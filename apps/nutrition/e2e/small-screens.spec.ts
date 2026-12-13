@@ -17,7 +17,7 @@ test('320 px: every main screen fits and keeps its values whole', async ({ page 
     await page.request.post('/api/v1/body-weights', { data: { date: daysAgo(i), weightKg: 70 + i * 0.05 } })
   }
 
-  for (const path of ['/', '/stats', '/calendar', '/checkin', '/nutrients', '/supplements', '/foods', '/settings', '/settings/targets', '/settings/photos']) {
+  for (const path of ['/', '/stats', '/calendar', '/checkin', '/nutrients', '/supplements', '/foods', '/settings', '/settings/targets']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     const problems = await page.evaluate(() => {

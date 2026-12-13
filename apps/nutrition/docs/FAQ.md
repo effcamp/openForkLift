@@ -79,9 +79,7 @@ Out of the box, few: 363 USDA foods and 14 supplement labels. That seed is small
 
 ### Does an AI see my data?
 
-Not unless you set one up. AI is off by default and is only used for pictures: meal photos and photographed nutrition labels.
-
-With a local model (Ollama), the photo never leaves your server. With an API key for a hosted model, the provider counts as a third party: each user has to switch that on first, and then only the photo is sent, resized and without metadata.
+No. openForkLift removed upstream's AI features (meal photos, label reading, "describe with AI"). Nothing in the app calls an AI service.
 
 Search, "describe your meal", your targets and the weekly check-in use no AI at all. That part is ordinary maths.
 

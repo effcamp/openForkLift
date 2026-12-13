@@ -12,7 +12,7 @@ interface Src {
 
 export default function AboutPage() {
   const t = useBrowserT()
-  const r = useApi<{ sources: Src[]; ai: { provider: string; thirdParty: boolean } }>('/api/v1/sources')
+  const r = useApi<{ sources: Src[] }>('/api/v1/sources')
   return (
     <PublicShell title={t('about.title')}>
       <p className="mb-4 text-[0.9375rem]">{t('about.text')}</p>

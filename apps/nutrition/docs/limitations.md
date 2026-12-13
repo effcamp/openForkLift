@@ -7,7 +7,6 @@
 - For Swiss foods: download the FSVO workbook and run the Swiss importer (not bundled, see data-sources.md).
 - For a large packaged-food catalogue: import a filtered Open Food Facts dump; otherwise products are fetched
   live on first scan.
-- For AI photos: run Ollama and pull a vision model (docs/ai-ollama.md).
 - Set `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` and `PRIVACY_BACKUP_RETENTION` so the privacy notice says who runs the server.
 - Put the app behind HTTPS (camera access requires a secure context, except on localhost).
 - Schedule database backups.

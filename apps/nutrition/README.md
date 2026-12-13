@@ -60,7 +60,6 @@ app, and the two can link up so the weekly check-in knows whether this cut is co
 | Barcode scanner | paid | free | paid app | **free** |
 | Adaptive expenditure + weekly check-in | no | no | yes (paid) | **yes** |
 | Vitamins and minerals report | partial | yes | yes (paid) | **yes, and says when data is missing** |
-| AI meal photo | paid, cloud | paid, cloud | paid, cloud | **on your own server (Ollama)** |
 | Import from other apps | | | | **MyFitnessPal, Cronometer, Lose It!, FatSecret, any CSV, with undo** |
 | Plan a day from your own meals | paid (Premium+) | no | no | **yes, scaled to your target** |
 | "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
@@ -125,7 +124,6 @@ read) and the two apps start talking about the same person:
   Italian, Spanish, Portuguese, Vietnamese and Chinese (Simplified and Traditional).
 - **Barcode scanner** with the camera, local catalogue first, then Open Food Facts, with **Nutri-Score and NOVA**.
 - **Label scanner**: photograph a nutrition table and the server's own AI fills in "Add a product".
-- **AI meal photos** (optional): local Ollama or an OpenAI-compatible endpoint; you confirm everything.
 - **Usually with**: the butter that always comes with your toast is offered in the meal, at your usual amount.
 - **Most protein per kcal**: one chip sorts any search by protein density.
 - **Quick entry from macros**: type protein, carbs and fat off a label, the energy is worked out.
@@ -240,7 +238,6 @@ flowchart LR
   web["Browser /<br>home-screen web app"] --> srv
   srv --> db
   srv -. "barcode lookups" .-> off["Open Food Facts"]
-  srv -. "optional: meal photos" .-> ai["Ollama or an AI provider"]
   srv <-. "optional: pairing code" .-> gym["openGym"]
 ```
 
@@ -288,8 +285,7 @@ documentation is drafted in Claude Code sessions.
   phones first.
 - **Tests hold the logic in place.** The maths behind targets, totals and supplements is covered by unit and
   end-to-end tests that run on every pull request.
-- **The app itself does not need an AI.** Nothing in a default install calls an AI service. Meal photo
-  analysis is opt-in and talks only to the provider you set up.
+- **No AI.** Nothing in the app calls an AI service (openForkLift removed upstream's AI meal photos).
 
 ## Support
 
