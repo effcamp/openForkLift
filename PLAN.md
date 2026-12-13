@@ -290,6 +290,9 @@ The repo is meant to be public, and done properly:
   NAS's shares or config, so agents can run containers and Testcontainers freely. Code lives in clones
   on the VM; GitHub is the source of truth, so push branches. The VM's setup is kept with the other NAS
   changes, outside this repo.
+- **Node.js 26** (the current LTS) everywhere: dev VM, CI and our images. It's pinned in `.nvmrc`.
+  openGym already builds on Node 26; openNutrition's Dockerfile and CI still use Node 22 and move up
+  as its parts are rewritten.
 - **Tests**: unit tests beside the code; API tests against a real Postgres (Testcontainers or a CI service);
   a few end-to-end checks for sync.
 - **Tooling**: one package manager with workspaces (npm or pnpm), TypeScript everywhere new, shared
