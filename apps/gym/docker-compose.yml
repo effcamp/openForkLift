@@ -1,10 +1,14 @@
+# openForkLift: images are ours (ghcr.io/effcamp/forklift-*), never upstream's. Until our release
+# workflow publishes them, a pull fails and compose builds from source instead (`docker compose up --build`).
+# FORKLIFT_VERSION in .env pins a release (e.g. 1.4.0); unset follows `stable`. See PLAN.md, Hosting.
+
 name: opengym
 
 services:
   # Passkey auth + per-user data (Node, no framework).
-  # image: prebuilt (docker compose pull). build: from source (docker compose up --build).
+  # image: our prebuilt image (docker compose pull). build: from source (docker compose up --build).
   api:
-    image: ghcr.io/duartesantos8/opengym-api:latest
+    image: ghcr.io/effcamp/forklift-gym-api:${FORKLIFT_VERSION:-stable}
     # Default target: no AI runtime, no AI dependency — the image every instance has always had.
     # To opt into the AI Coach, build the other target instead:
     #     API_TARGET=coach docker compose up --build api
@@ -35,7 +39,7 @@ services:
   # Builds the React frontend (multi-stage) and serves it, proxying /api → api
   # and the exercise animations, which are part of the image. Single origin for passkeys.
   web:
-    image: ghcr.io/duartesantos8/opengym-web:latest
+    image: ghcr.io/effcamp/forklift-gym-web:${FORKLIFT_VERSION:-stable}
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -77,7 +81,7 @@ services:
   # each request's own token. docs/MCP_REMOTE.md.
   mcp:
     profiles: [mcp]
-    image: ghcr.io/duartesantos8/opengym-mcp:latest
+    image: ghcr.io/effcamp/forklift-gym-mcp:${FORKLIFT_VERSION:-stable}
     build:
       context: .
       dockerfile: mcp/Dockerfile
