@@ -268,8 +268,10 @@ function cmdRm(args) {
     run('git', ['-C', root, 'worktree', 'remove', ...(args.force ? ['--force'] : []), dir])
     // PRs are squash-merged, so `git branch -d` can't see the merge. Delete the branch only when
     // GitHub says its PR is merged; otherwise keep it.
-    const pr = spawnSync('gh', ['pr', 'view', wt.branch, '--json', 'state', '-q', '.state'], { cwd: root, encoding: 'utf8' })
-    if (pr.status === 0 && pr.stdout.trim() === 'MERGED') {
+    const pr = wt.branch === '(detached)' ? null : spawnSync('gh', ['pr', 'view', wt.branch, '--json', 'state', '-q', '.state'], { cwd: root, encoding: 'utf8' })
+    if (!pr) {
+      // a detached worktree has no branch to delete
+    } else if (pr.status === 0 && pr.stdout.trim() === 'MERGED') {
       run('git', ['-C', root, 'branch', '-D', wt.branch])
     } else {
       console.log(`kept branch ${wt.branch} (its PR is not merged, or gh could not tell)`)

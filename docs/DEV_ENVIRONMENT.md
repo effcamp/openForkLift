@@ -36,20 +36,30 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
 | `GYM_MCP_PORT` | +3 | gym mcp run directly |
 | `GYM_WEB__PORT` | +10 | gym frontend dev server (Vite) |
 | `NUTRITION__PORT` | +11 | nutrition dev server (Next.js) |
-| `E2E_PORT` | +20 | nutrition Playwright app server |
+| `E2E_PORT` | +20 | app under test in `e2e/` (Playwright and the browse recorder) |
 | `MOCK_OFF_PORT`, `MOCK_OPENGYM_PORT` | +21, +22 | nutrition Playwright stand-ins |
+| `NUTRITION_E2E_PORT` | +23 | `apps/nutrition`'s own Playwright app server |
 | `POSTGRES_PORT` | +30 | a Postgres published to the host, if a stack needs one |
 
 A `SCOPE__NAME` variable reaches that one service as `NAME` (see docs/ENV.md), and `.env` derives
-`ORIGIN` and `APP_URL` from these ports. Slots are recorded in
+`ORIGIN` and `APP_URL` from these ports. The main checkout's own defaults for the Compose and e2e
+ports (`WEB_PORT=8081`, `APP_PORT=3002`, `E2E_PORT=8090`) are in `.env`, clear of the dev servers.
+
+The dev, compose and e2e scripts call `ensureWorktreeEnv()` before reading the env files, so a
+worktree made some other way (`git worktree add`, Claude Code's `EnterWorktree`) gets its port block
+the first time one of them runs, never the main checkout's ports. Slots are recorded in
 `.git/forklift-worktrees.json` (shared by all worktrees, never committed) under a lock, so two agents
 creating worktrees at once can't get the same slot.
 
-**Docker.** `COMPOSE_PROJECT_NAME=forklift-<name>` gives each worktree its own containers, named
-volumes (the Postgres data) and network. Compose reads it from `.env.local` as long as that file is
-passed with `--env-file` after `.env`. The gym stack's `./data` bind mount is already per worktree,
-since it's a path inside the checkout. `rm` finds everything by the compose project label, so it cleans
-up even if the compose files changed since the stack started.
+**Docker.** Start a stack with `npm run compose:gym -- up -d --build` or
+`npm run compose:nutrition -- up -d --build` (docs/ENV.md). Each app is its own Compose project,
+`forklift-<name>_gym` and `forklift-<name>_nutrition` (`forklift_gym` in the main checkout), so each
+worktree gets its own containers, named volumes (the Postgres data) and network, and the two stacks
+don't treat each other's services as orphans. Their ports come from the worktree's block and bind to
+`127.0.0.1`. The gym stack's `./data` bind mount is already per worktree, since it's a path inside the
+checkout. `list` shows the containers and `rm` removes everything whose compose project is
+`forklift-<name>` or `forklift-<name>_*`, by label, so it cleans up even if the compose files changed
+since the stack started.
 
 **Test databases.** Tests that need Postgres use `packages/test-postgres`:
 
@@ -67,7 +77,8 @@ start from. It needs nothing but Docker.
 - **Memory.** The dev machine has about 10 GB of RAM. A full stack with a browser (Next.js dev server,
   Vite, Postgres, Chromium) takes roughly 1.5 to 2 GB, so about 3 or 4 agents can run the whole app at
   the same time. Many more can run unit tests or Testcontainers at once. Stop your stack when you're done.
-- **Ports bind to every interface** in the upstream compose files. Use `127.0.0.1` for anything you
+- **Ports bind to every interface** when the compose files run without `scripts/compose.mjs` (as a
+  deployment does). Use the `compose:*` scripts in development, and `127.0.0.1` for anything else you
   start yourself.
 
 ## Why no devcontainers (for now)
