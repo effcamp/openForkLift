@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 // The ingest's own decisions, with the browser parts (decoding, canvas encoding, the <video>
 // probe) swapped for stand-ins: which path a file takes, what is refused and why, what the ref
 // says, and that what goes into the store is the scrubbed file under its own hash.

@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 // Videos made smaller on the device before upload (lib/video-shrink.js): the server's cap was too
 // tight for clips as phones film them.
 import { describe, expect, it, vi } from 'vitest'
