@@ -59,9 +59,9 @@ anything `main` hasn't, so `release` can't drift.
 3. **Ruleset `release tags`** (tag `refs/tags/v*`): restrict creations, restrict updates, restrict
    deletions, block force pushes; bypass: *Deploy keys*. Only the workflow's key then makes or moves a
    version tag.
-4. **Packages public**: after the first run, open each `forklift-*` package (profile → *Packages*) →
-   *Package settings* → *Change visibility* → Public, so a server pulls without logging in. New
-   packages start private; GitHub has no API for this.
+4. **Packages public**, so a server pulls without logging in. The packages link to this public repo
+   through their source label and could be pulled anonymously after the first test run (December 2026).
+   If one ever isn't: its *Package settings* → *Change visibility* → Public.
 
 The workflow pushes with the deploy key over SSH. Test releases fall back to the job token when the
 secret is missing; real releases refuse to start without it.
