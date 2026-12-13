@@ -30,7 +30,11 @@ Both upstreams already have more of this than expected:
 | Talks to the other | | `GET /api/v1/integration/summary` with a scoped token, built for openGym |
 | Extras we probably gut | iOS, Apple Watch, Wear OS, Garmin, Zepp, Helm/k8s/Nix, website, fastlane, trainers, AI coach, catalogue media sizes | iOS, website, app-store docs, food-data import scripts we don't use |
 
-**Conclusion:** use **openGym's frontend as the base of the app** (it is already a bundled, offline-first
+**Decided 2026-12-13: this is a rewrite.** Most code gets rewritten for our needs, with upstream as the
+reference and a source of code to port. The upstream copies in `apps/gym` and `apps/nutrition` stay
+until each part is replaced, then they're deleted.
+
+**Starting point:** model the app on **openGym's frontend** (it is already a bundled, offline-first
 Capacitor SPA with a Health Connect plugin) and add nutrition to it as a new module that talks to the
 nutrition API. Keep openNutrition's backend (API and database) and drop its Next.js pages over time.
 
@@ -85,8 +89,11 @@ the old copy.
 - **One user** (you). Multi-user, invites, trainers and admin screens can go. Auth: one long-lived,
   revocable **device token** per phone (openGym's pairing flow already does this) plus scoped tokens for
   MCP. Nutrition and health APIs accept the same token (validated by gym-api or a shared secret).
-- **Databases:** Postgres for nutrition and health (one Postgres container, two databases). gym-api keeps
-  its JSON files at first; moving it to Postgres is optional and later.
+- **Database (decided): one Postgres container for everything**, one schema per service (`gym`,
+  `nutrition`, `health`), each owned by its own service and DB user. openGym's JSON files are **not** kept:
+  they're simple and easy to back up, but each save rewrites a whole file, they can't be queried or joined,
+  and the whole point here (charts, MCP, "protein vs. volume") is querying lifting, food and health data
+  together. Read-only views for cross-domain analytics, used by MCP. Backups: nightly `pg_dump` to the array.
 
 ---
 
@@ -94,9 +101,13 @@ the old copy.
 
 - App server address: `https://fit.example.com`. NPM already has the `*.example.com` wildcard cert, and
   AdGuard on the router already resolves `*.example.com` to the NAS (<NAS_IP>).
-- **On the VPN, the split tunnel must include** the LAN (`<LAN_SUBNET>`, or just the NAS's address)
-  **and** send DNS to the router (<ROUTER_IP>), or `fit.example.com` won't resolve away from home.
-  _Open question: which VPN is it (WireGuard on the Merlin router, Tailscale, …)? The details depend on that._
+- **VPN: WireGuard on the Asus Merlin router**, already on the phone. For syncing at the gym, the phone's
+  WireGuard peer config needs:
+  - `AllowedIPs` that **include** the LAN (`<LAN_SUBNET>`, or at least the NAS `<NAS_IP>/32`),
+    so traffic to the NAS goes through the tunnel;
+  - `DNS = <ROUTER_IP>` (the router's AdGuard), so `fit.example.com` resolves to the NAS. Without it, public
+    DNS doesn't know the name (it's LAN-only), and the app looks offline.
+  - Check: on mobile data with WireGuard on, open `https://fit.example.com/api/health` in the phone's browser.
 - The app is **offline-first**: everything is written locally, queued in an outbox, and pushed when
   `GET /api/health` answers. Sync never blocks logging a set or a meal. openGym already works this way;
   the nutrition module has to be built the same way (openNutrition's web app is online-first).
@@ -117,9 +128,8 @@ the old copy.
    GitHub Release. openGym's `scripts/` and docs/APP_STORES.md show how upstream does this, so start from that.
 4. **Obtainium** (Android app, free, F-Droid/GitHub): you give it a source URL (here the GitHub repo), it
    checks the Releases for new APKs, notifies you, and installs updates. No Play Store needed.
-   - The repo is **private**, so Obtainium needs a GitHub **fine-grained token** with read-only
-     *Contents* access to this one repo (Obtainium → Settings → GitHub credentials).
-   - Alternative: publish release APKs to a separate public repo. Not needed for a personal app.
+   - With the repo **public**, Obtainium needs no token: add `https://github.com/effcamp/openForkLift`
+     as the source. (If it's private, Obtainium needs a fine-grained token with read-only *Contents* access.)
 5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
    warnings for it if they nag.
 
@@ -139,8 +149,25 @@ the old copy.
 Health Connect is an **on-device** store with no server API, so the app must read it and upload.
 
 - **Sources** write into Health Connect: Google Health/Fit and Fitbit (steps, sleep, heart rate,
-  exercise), **openScale** (through openScale Sync, or openScale's own Health Connect export in newer
-  versions) for weight and body composition, and others.
+  exercise), and **openScale → openScale Sync** (already on the phone) for weight and body composition.
+  openScale talks Bluetooth to the scale; openScale Sync copies its measurements into Health Connect.
+
+### One super fitness app? Yes, as a hub, not by absorbing everything
+
+openForkLift becomes the **one app you open**: log lifts and food, and see weight, body composition,
+sleep, steps and heart rate next to them. The other apps keep their jobs as **sensors** that feed
+Health Connect:
+
+| Keep separate | Why |
+|---|---|
+| openScale | Bluetooth protocols for dozens of scales, maintained by others. Re-doing that is a project of its own. |
+| Google Health / Fitbit | Owns the watch/phone sensors; Health Connect is the only way in anyway. |
+
+| Could absorb later | How |
+|---|---|
+| openScale Sync | Read openScale's data straight from its content provider (the same way openScale Sync does), and drop one app. Low priority: Health Connect already works. |
+
+Absorbing openScale itself is possible (both are open source) but not worth it until everything else works.
 - **The app reads** the record types we want (weight, body fat, lean mass, steps, sleep, heart rate,
   resting HR, exercise sessions, nutrition, hydration) with a **changes token** (Health Connect's
   incremental sync), so each run only fetches what's new.
@@ -201,7 +228,9 @@ Each phase ends with something working. Tick items off here as they're done.
 ### Phase 1: run upstream as-is on the NAS, learn what to keep
 - [ ] Run openGym (api + web) and openNutrition (+ Postgres) with docker compose on the NAS
 - [ ] Proxy hosts `gym.example.com` and `food.example.com` (temporary) through NPM
-- [ ] Use both for a week (browser + upstream APKs pointed at the NAS) and list features to keep or gut
+- [ ] `FEATURES.md`: inventory of every upstream feature (from the code and docs), each marked
+      keep / rewrite / cut, so the rewrite has a clear scope
+- [ ] Use both for a week (browser + upstream APKs pointed at the NAS) and settle the inventory
 - [ ] Write `upstream/UPSTREAM.md`
 
 ### Phase 2: own app identity and the APK pipeline
@@ -243,10 +272,34 @@ Each phase ends with something working. Tick items off here as they're done.
 
 ---
 
-## Open questions
+## Development practices
 
-1. Which VPN (WireGuard on the router, Tailscale, other)? It decides how DNS and the split tunnel get set up.
-2. App ID and display name: `io.github.effcamp.forklift` / "ForkLift"?
-3. Keep openGym's AI coach, or rely on Claude via MCP only?
-4. Is gym-api on JSON files fine long-term, or move it to Postgres in Phase 4?
-5. Which openScale setup: openScale's own Health Connect export, or the separate openScale Sync app?
+The repo is meant to be public, and done properly:
+
+- **Branches + PRs**: `main` is protected; work happens on branches and merges through PRs with green CI.
+  Small PRs, squash-merge.
+- **Commits**: Conventional Commits (`feat(gym-api): …`, `fix(android): …`); release notes and version
+  bumps generated from them (release-please or similar).
+- **CI on every PR**: lint, typecheck, unit tests per service and the app, build the Docker images and a
+  debug APK; only the parts a PR touches.
+- **Tests**: unit tests beside the code; API tests against a real Postgres (Testcontainers or a CI service);
+  a few end-to-end checks for sync.
+- **Tooling**: one package manager with workspaces (npm or pnpm), TypeScript everywhere new, shared
+  ESLint/Prettier configs, `.editorconfig`, Renovate or Dependabot for updates.
+- **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
+- **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
+  SECURITY (how to report), CHANGELOG.
+- **Secrets**: never in the repo; `.env.example` only; GitHub secrets for signing; secret scanning on.
+- **Public repo hygiene**: keep NAS-specific values (LAN IPs, hostnames) in `.env`/deploy config, not in code.
+
+## Decisions
+
+| # | Question | Decision (2026-12-13) |
+|---|---|---|
+| 1 | VPN | WireGuard on the Asus Merlin router, already on the phone (see Networking) |
+| 2 | App ID / name | `io.github.effcamp.forklift` / "ForkLift" |
+| 3 | Keep the AI coach? | Decide in the `FEATURES.md` inventory (Phase 1); default is Claude via MCP only |
+| 4 | gym data on JSON files? | No: one Postgres, schema per service |
+| 5 | openScale | openScale → openScale Sync → Health Connect → our app. openForkLift is the hub; absorbing openScale Sync is optional later |
+| 6 | Rewrite or adapt? | Rewrite, upstream as reference |
+| 7 | Repo visibility | Public (pending) |
