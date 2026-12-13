@@ -2,7 +2,7 @@
 // openGym web app reads the summary from its own origin through CORS, in a real browser.
 import { expect, test } from '@playwright/test'
 
-const OG = 'http://localhost:3298' // the stand-in openGym; OPENGYM_URL, so on the CORS allow-list
+const OG = `http://localhost:${process.env.MOCK_OPENGYM_PORT ?? 3298}` // the stand-in openGym; OPENGYM_URL, so on the CORS allow-list
 
 test('Link openGym: a code, redeemed from openGym\'s origin, then the summary through CORS', async ({ page, browser, baseURL }) => {
   const r = await page.request.post('/api/v1/auth/register', { data: { email: `pair-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Pia' } })
@@ -45,7 +45,7 @@ test('Link openGym: a code, redeemed from openGym\'s origin, then the summary th
 })
 
 test('a page on any other origin cannot read the summary', async ({ page, baseURL }) => {
-  await page.goto('http://localhost:3299/health') // the Open Food Facts stand-in: not on the list
+  await page.goto(`http://localhost:${process.env.MOCK_OFF_PORT ?? 3299}/health`) // the Open Food Facts stand-in: not on the list
   const res = await page.evaluate(async (base) => {
     try {
       await fetch(`${base}/api/v1/integration/summary?from=2026-01-01&to=2026-01-02`, { headers: { Authorization: 'Bearer on_x' } })
