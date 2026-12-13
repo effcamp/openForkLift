@@ -17,8 +17,6 @@
 name: Release
 
 on:
-  push: # TEMPORARY: test release from this branch before the workflow is on main; removed before merge
-    branches: [ci/release-pipeline]
   workflow_dispatch:
     inputs:
       test_release:
