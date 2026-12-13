@@ -37,7 +37,7 @@ FROM nginx/nginx-unprivileged:1-alpine
 # the entrypoint and the nginx master both stay uid 101. It can bind port 80 under Docker,
 # which sets net.ipv4.ip_unprivileged_port_start=0; the base image's EXPOSE 8080 is metadata,
 # and nothing here listens on it. Another runtime (most Kubernetes ones, Podman rootless)
-# needs NGINX_PORT=1024 or higher, or that sysctl: helm/ and kubernetes/ use 8080.
+# needs NGINX_PORT=1024 or higher, or that sysctl.
 #
 # An upgrade can put the packaged nginx.conf back (a `user` directive, pid under /run) and
 # recreate /var/cache/nginx as root, which is the mkdir a non-root master dies on. Restore
