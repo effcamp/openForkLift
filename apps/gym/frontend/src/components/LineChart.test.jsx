@@ -285,7 +285,7 @@ describe('every LineChart call site names its chart', () => {
   const files = jsx('').filter(f => readFileSync(resolve(process.cwd(), 'src', f), 'utf8').includes('<LineChart'))
 
   it('finds the charts, so an empty run is not a pass', () => {
-    expect(files.length).toBeGreaterThanOrEqual(5)
+    expect(files.length).toBeGreaterThanOrEqual(4)
   })
 
   for (const f of files) {

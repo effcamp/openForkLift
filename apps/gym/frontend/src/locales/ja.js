@@ -3608,7 +3608,7 @@ export default {
   "Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.": "AIコーチがオフの間、コーチによる定期レビューは休止します。設定とチャットは保持されます。",
   "Start from": "ベースを選択",
   "Streaks, challenges, badges, recaps and your year in openGym.": "連続記録、チャレンジ、バッジ、振り返り、openGymでの1年のまとめ。",
-  "Streaks, the Coach, themes, the lot.": "連続記録、コーチ、テーマなど、すべての機能。",
+  "Streaks, themes, the lot.": "連続記録、テーマなど、すべての機能。",
   "Switch off": "オフにする",
   "Switch off what you don’t use. Nothing gets deleted: switch it back on and it’s all still there.": "使わない機能はオフにできます。データは削除されず、オンに戻せばそのまま使えます。",
   "Switch off {0}?": "{0}をオフにしますか？",

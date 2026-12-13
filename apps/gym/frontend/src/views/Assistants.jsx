@@ -1,10 +1,10 @@
-// Coach → "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
+// "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
 // already pay for, by adding openGym to that app as a connector (lib/assistants.js says why it is
 // this and not a sign-in to the subscription). One screen: the address to paste, three cards with
 // three steps each, a live "Connected via Claude" once the assistant has used its token, and the
 // connected assistants with a way to cut them off. Where no assistant could reach this openGym
 // (a phone on its own, connectors off, an address only the home network knows) it says so plainly
-// and points at what works on the phone instead.
+// and points at running a server.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -149,13 +149,9 @@ function Unavailable({ user, config, nav }) {
       : t('Sign in first: the assistant connects to your profile on this server.'))
     : config == null ? t('Loading…')
       : t('Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.')
-  const setup = () => nav(MOBILE ? '/coach/setup' : '/coach')
   return <>
     <div className="as-none" role="note"><Icon name="info" /><p>{why}</p></div>
-    <Section title={t('What works right now')} footer={t('These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours.')}>
-      <Row icon="sparkles" iconTint="var(--indigo)" title={t('Sign in with OpenRouter')} subtitle={t('One sign-in for Claude, GPT, Gemini and more')} accessory="chevron" onClick={setup} />
-      <Row icon="key" iconTint="var(--orange)" title={t('Use an API key')} subtitle={t('Got Claude Max? Your plan includes monthly API credits for a key.')} accessory="chevron" onClick={setup} />
-      <Row icon="house" iconTint="var(--teal)" title={t('A model on your network')} subtitle={t('Ollama or LM Studio at home, nothing leaves your Wi-Fi')} accessory="chevron" onClick={setup} />
+    <Section title={t('What works right now')}>
       <Row icon="rocket" iconTint="var(--purple)" title={t('Run your own openGym server')} subtitle={t('Then the connectors work too. About ten minutes with Docker.')} accessory="chevron" onClick={() => open(SELF_HOSTING_DOCS)} />
     </Section>
   </>
