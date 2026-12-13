@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from '@babel/parser'
 import itPack from '../admin-locales/it.js'
-import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from './admin-coach-i18n.js'
 import { AUDIT_DYNAMIC_SOURCES } from './audit.js'
 import { _setLangState } from './i18n-core.js'
 import { adminT } from './admin-i18n.js'
@@ -12,7 +11,7 @@ import { adminT } from './admin-i18n.js'
 afterEach(() => _setLangState('en', {}, null, null))
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const files = ['../views/Admin.jsx', '../views/AdminCoach.jsx', './audit.js']
+const files = ['../views/Admin.jsx', './audit.js']
   .map(file => path.resolve(here, file))
 const source = files.map(file => fs.readFileSync(file, 'utf8')).join('\n')
 
@@ -50,7 +49,7 @@ describe('admin localization coverage', () => {
     const mismatched = [...new Set(keys.filter(key => placeholders(key).join() !== placeholders(itPack[key]).join()))]
     expect(mismatched).toEqual([])
 
-    const dynamic = [SETUP_TOKEN_RISK, ...COACH_GROUP_COPY.flat(), ...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts]
+    const dynamic = [...AUDIT_DYNAMIC_SOURCES.labels, ...AUDIT_DYNAMIC_SOURCES.reasons, ...AUDIT_DYNAMIC_SOURCES.acts]
     const missingDynamic = [...new Set(dynamic.filter(key => !(key in itPack)))]
     expect(missingDynamic).toEqual([])
     const mismatchedDynamic = [...new Set(dynamic.filter(key => placeholders(key).join() !== placeholders(itPack[key]).join()))]
@@ -65,7 +64,7 @@ describe('admin localization coverage', () => {
   })
 
   it('does not leave user-facing JSX text or confirmation/accessibility copy outside adminT', () => {
-    const technicalText = new Set(['Ollama', 'LM Studio', 'vLLM', 'OpenRouter', '/v1', '/v4', './data', 'secret', 'COACH_DISABLED'])
+    const technicalText = new Set(['/v1', '/v4', './data', 'secret'])
     const rawJsx = []
     const rawProps = []
     for (const file of files.filter(file => file.endsWith('.jsx'))) {
@@ -90,15 +89,5 @@ describe('admin localization coverage', () => {
 
     const confirmationLiterals = [...source.matchAll(/\b(?:title|message|confirmText):\s*(['"])([^'"\n]+)\1/g)].map(match => match[2])
     expect(confirmationLiterals).toEqual([])
-
-    _setLangState('it', {}, null, null)
-    expect(credentialHint({ state: 'none' }, { setupToken: false })).not.toBe('API key needed')
-    expect(credentialLabel('apikey')).toBe('chiave API')
-    for (const cls of ['timeout', 'missing', 'auth', 'provider', 'unusable', 'restart', 'nostate', 'off', 'toolarge', 'internal']) expect(failureTitle(cls)).not.toBe(cls)
-    _setLangState('en', {}, null, null)
-
-    expect(source).toMatch(/adminT\(g\.sourceTitle\)/)
-    expect(source).toMatch(/adminT\(g\.hint\)/)
-    expect(source).toMatch(/adminT\(e\.outcome === 'failed' \? 'failed' : e\.outcome === 'ready' \? 'ready' : e\.outcome\)/)
   })
 })
