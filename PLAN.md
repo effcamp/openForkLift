@@ -318,7 +318,7 @@ The repo is meant to be public, and done properly:
 |---|---|---|
 | 1 | VPN | Phone reaches the server over a VPN away from home; set up outside this repo |
 | 2 | App ID / name | `io.github.effcamp.forklift` / "ForkLift" |
-| 3 | Keep the AI coach? | Decide in the `FEATURES.md` inventory (Phase 1); default is Claude via MCP only |
+| 3 | Keep the AI coach? | **Decided: cut.** Removed (chore/remove-ai-coach). Coaching later through the MCP server, any provider (#20) |
 | 4 | gym data on JSON files? | No: one Postgres, schema per service |
 | 5 | openScale | openScale → openScale Sync → Health Connect → our app. openForkLift is the hub; absorbing openScale Sync is optional later |
 | 6 | Rewrite or adapt? | Rewrite, upstream as reference |

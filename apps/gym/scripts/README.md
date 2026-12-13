@@ -7,7 +7,7 @@ want. Run them from the repository root with Node 22 unless noted.
 
 | Script | What it does |
 |---|---|
-| `build-coach-assets.mjs` | `api/coach/core/library-data.js` and `prompts.js`, the Coach's copy of the catalogue and its prompts. `--check` in CI |
+| `build-coach-assets.mjs` | `api/coach/core/library-data.js`, the server-side copy of the exercise catalogue. `--check` in CI |
 | `build-coach-library.mjs` | Old name of the one above, only forwards to it |
 | `catalogue/validate.mjs` | Checks every entry in `catalogue/` (fields, words, ids) |
 | `catalogue/build.mjs` | Builds the app's exercise files from `catalogue/`. `--check` fails when they are out of date |
