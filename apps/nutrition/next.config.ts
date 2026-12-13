@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   env: { NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION ?? version },
   poweredByHeader: false,
-  // Type checking runs in `npm run typecheck` (TypeScript 7, `tsc`), which `npm run build` runs
+  // Type checking runs in `pnpm typecheck` (TypeScript 7, `tsc`), which `pnpm build` runs
   // first. next build's own checker would use the TypeScript 6 API package that `typescript` points
   // to for typescript-eslint, and repeat the same check about 5 times slower.
   typescript: { ignoreBuildErrors: true },

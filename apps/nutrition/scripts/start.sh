@@ -7,7 +7,10 @@ set -e
 cd "$(dirname "$0")/.."
 root=$(pwd)
 out=.next/standalone
-[ -f "$out/server.js" ] || { echo "No build found: run npm run build first" >&2; exit 1; }
+# In the repo's pnpm workspace, Next traces from the workspace root, so the server sits at the app's
+# path inside the standalone folder. In the Docker image (its own root) it is at the top.
+[ -f "$out/apps/nutrition/server.js" ] && out="$out/apps/nutrition"
+[ -f "$out/server.js" ] || { echo "No build found: run pnpm build first" >&2; exit 1; }
 rm -rf "$out/.next/static" "$out/public" "$out/drizzle"
 cp -r .next/static "$out/.next/static"
 cp -r public "$out/public"

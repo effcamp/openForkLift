@@ -13,9 +13,17 @@
   "devDependencies": {
     "@zeppos/device-types": "4.0.0",
     "@zeppos/zeus-cli": "1.9.3",
-    "@zeppos/zml": "0.0.27"
+    "@zeppos/zml": "0.0.27",
+    "esbuild": "^0.25.12"
   },
   "_moduleAliases": {
     "zeppos-app-utils": "node_modules/@zeppos/zeus-cli/private-modules/zeppos-app-utils"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
   }
 }

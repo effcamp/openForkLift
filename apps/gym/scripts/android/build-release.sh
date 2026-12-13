@@ -56,7 +56,7 @@ GRADLE_VER=$(sed -n 's/.*versionName "\(.*\)"/\1/p' android/app/build.gradle)
 # The phone build with one size of animations built in: the files and the size the page assumes,
 # and for an APK which kind it is, so its updater stays with that kind ($2: standard / hd).
 phone_build() {
-  APP_MEDIA_DIR="$QUALITY_ROOT/$1" VITE_BUILTIN_CLIP_PX="$1" VITE_APK_VARIANT="${2:-standard}" npm run build:mobile
+  APP_MEDIA_DIR="$QUALITY_ROOT/$1" VITE_BUILTIN_CLIP_PX="$1" VITE_APK_VARIANT="${2:-standard}" pnpm run build:mobile
   local n
   n=$(find android/app/src/main/assets/public/exercise-media/clip -name '*.webp' | wc -l)
   [ "$n" -gt 6000 ] || { echo "the $1 px phone build has only $n animations" >&2; exit 1; }

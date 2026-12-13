@@ -118,8 +118,8 @@ deployment and is kept outside this repo; real hostnames and addresses live only
 2. **Signing key**: generate one release keystore once, keep it in a password manager **and** an offline
    backup, and store it in GitHub Actions secrets. Every update must be signed with the same key, or
    Android refuses to update and you have to uninstall (and lose local data).
-3. **Workflow** `.github/workflows/android-release.yml`: on a tag `v*` → `npm ci` → build the web app →
-   `npx cap sync android` → `./gradlew assembleRelease` → sign → attach `openforklift-<version>.apk` to a
+3. **Workflow** `.github/workflows/android-release.yml`: on a tag `v*` → `pnpm install --frozen-lockfile` → build the web app →
+   `pnpm exec cap sync android` → `./gradlew assembleRelease` → sign → attach `openforklift-<version>.apk` to a
    GitHub Release. openGym's `scripts/` and docs/APP_STORES.md show how upstream does this, so start from that.
 4. **Obtainium** (Android app, free, F-Droid/GitHub): you give it a source URL (here the GitHub repo), it
    checks the Releases for new APKs, notifies you, and installs updates. No Play Store needed.
@@ -131,9 +131,9 @@ deployment and is kept outside this repo; real hostnames and addresses live only
 ### For fast development loops
 
 - **Debug APK over Wi-Fi**: enable *Wireless debugging* on the phone, `adb pair` / `adb connect` from a
-  machine with the Android SDK, then `npx cap run android` or `adb install -r app-debug.apk`. Debug builds
+  machine with the Android SDK, then `pnpm exec cap run android` or `adb install -r app-debug.apk`. Debug builds
   use a different application ID suffix (`.debug`) so they can sit beside the release app.
-- Most UI work doesn't need the phone at all: `npm run dev` in the browser, against the self-hosted services.
+- Most UI work doesn't need the phone at all: `pnpm dev` in the browser, against the self-hosted services.
 - _Decision: build debug APKs in CI only, or install the Android SDK on the dev machine (about 5–8 GB)?
   CI is enough to start._
 
@@ -294,20 +294,21 @@ The repo is meant to be public, and done properly:
   a few end-to-end checks for sync.
 - **Checking changes in the app**: Playwright in `e2e/`, on a phone-sized Chromium. Agents drive
   the running app with the Playwright CLI and record a video and trace of the session
-  (`npm run browse`, skill `validate-in-browser`); scripted specs run with `npm test`. Each
+  (`pnpm browse`, skill `validate-in-browser`); scripted specs run with `pnpm test`. Each
   worktree gets its own app port and browser session, so agents can check in parallel. Android
   (the app's WebView through Playwright's `_android` API) comes after the APK pipeline. See issue 12.
-- **Tooling**: one package manager with workspaces (npm or pnpm), TypeScript everywhere new, shared
+- **Tooling**: pnpm, enforced, with one workspace and one lockfile (decided 2026-12-13; see
+  docs/DEV_ENVIRONMENT.md#pnpm), TypeScript everywhere new, shared
   ESLint/Prettier configs, `.editorconfig`, Renovate or Dependabot for updates.
 - **TypeScript 7** (`tsc`, the native compiler) type-checks everything, in dev and in CI. Tools that
   still need the compiler's JavaScript API (typescript-eslint) get TypeScript 6 side by side through the
-  `typescript` → `@typescript/typescript6` npm alias, until TypeScript 7.1 ships its new API.
+  `typescript` → `@typescript/typescript6` package alias, until TypeScript 7.1 ships its new API.
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
 - **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
   SECURITY (how to report), CHANGELOG.
 - **Secrets**: never in the repo; GitHub secrets for signing; secret scanning on.
 - **Environment** ([docs/ENV.md](docs/ENV.md)): root `.env` is committed with every non-secret dev default;
-  gitignored `.env.local` holds overrides and secrets and wins. `npm run dev*` loads both. `.env.runner`
+  gitignored `.env.local` holds overrides and secrets and wins. `pnpm dev*` loads both. `.env.runner`
   is reserved for CI.
 - **Public repo hygiene**: keep deployment-specific values (LAN IPs, hostnames) in `.env`/deploy config, not in code.
 

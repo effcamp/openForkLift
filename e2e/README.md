@@ -10,29 +10,29 @@ For now the app under test is the gym frontend (`apps/gym/frontend`, Vite dev se
 ## Setup
 
 ```sh
+pnpm install      # from the repo root, if you haven't yet
 cd e2e
-npm ci
-npm run setup     # Chromium for Playwright, plus its system libraries (uses sudo)
+pnpm run setup    # Chromium for Playwright, plus its system libraries (uses sudo)
 ```
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm test` | Run the specs in `tests/`, headless on a Pixel 7-sized Chromium. Video and trace kept for failures. |
-| `npm run test:record` | The same, keeping video and trace for every test. |
-| `npm run test:ui` | Playwright's UI mode, to watch and debug tests. |
-| `npm run report` | Open the last HTML report (videos and traces are linked from it). |
-| `npm run app` | Run the app in the foreground on this worktree's port. |
-| `npm run browse -- start [path] [--label name] [--headed]` | Start a recorded session: app (if not running), browser, video, trace. |
-| `npm run pw -- <command>` | Drive the session with the [Playwright CLI](https://github.com/microsoft/playwright-cli): `snapshot`, `click e12`, `fill e5 "80"`, `video-chapter "Title"`, … |
-| `npm run browse -- stop` | Save everything to the session folder and close. |
-| `npm run browse -- status` | Show this worktree's app URL and open session. |
+| `pnpm test` | Run the specs in `tests/`, headless on a Pixel 7-sized Chromium. Video and trace kept for failures. |
+| `pnpm test:record` | The same, keeping video and trace for every test. |
+| `pnpm test:ui` | Playwright's UI mode, to watch and debug tests. |
+| `pnpm report` | Open the last HTML report (videos and traces are linked from it). |
+| `pnpm app` | Run the app in the foreground on this worktree's port. |
+| `pnpm browse start [path] [--label name] [--headed]` | Start a recorded session: app (if not running), browser, video, trace. |
+| `pnpm pw <command>` | Drive the session with the [Playwright CLI](https://github.com/microsoft/playwright-cli): `snapshot`, `click e12`, `fill e5 "80"`, `video-chapter "Title"`, … |
+| `pnpm browse stop` | Save everything to the session folder and close. |
+| `pnpm browse status` | Show this worktree's app URL and open session. |
 
 A session folder, `.artifacts/sessions/<timestamp>-<label>/`, holds:
 
 - `video.webm`: the whole session, with chapter cards and each action highlighted
-- `trace/`: open with `npx playwright show-trace .artifacts/sessions/<folder>/trace` (DOM
+- `trace/`: open with `pnpm exec playwright show-trace .artifacts/sessions/<folder>/trace` (DOM
   snapshots, network, console and every action, step by step)
 - `final.png`, `console.log`, `requests.txt`, and `app.log` when the session started the app
 
@@ -61,5 +61,5 @@ agents can check changes at the same time without touching each other's app, bro
 recordings. What they do share is the machine's CPU and memory: on
 the dev machine, keep it to three or four at once.
 
-The Playwright CLI always runs from the repo root (`npm run pw` takes care of that), because it
+The Playwright CLI always runs from the repo root (`pnpm pw` takes care of that), because it
 reads `.playwright/cli.config.json` from the working directory.

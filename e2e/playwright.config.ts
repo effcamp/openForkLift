@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 import { appCommand, appDir, artifactsDir, baseURL, port } from './env.mjs'
 
-// E2E_RECORD=1 (npm run test:record) keeps a video and a trace of every test, not only of failures.
+// E2E_RECORD=1 (pnpm test:record) keeps a video and a trace of every test, not only of failures.
 const record = Boolean(process.env.E2E_RECORD)
 
 export default defineConfig({
@@ -27,7 +27,7 @@ export default defineConfig({
     cwd: appDir,
     url: baseURL,
     // Reuse an app that is already running on this worktree's port (for example one started
-    // by `npm run app`); start one otherwise. The port is per worktree, so it is never another
+    // by `pnpm app`); start one otherwise. The port is per worktree, so it is never another
     // agent's app.
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

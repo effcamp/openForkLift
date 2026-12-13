@@ -8,7 +8,7 @@
     "build": "vite build",
     "build:mobile": "VITE_MOBILE=1 vite build && node scripts/check-season-clock.mjs dist && node ../scripts/catalogue/stage-media.mjs dist && cap sync && node scripts/check-mobile-bundle.mjs",
     "preview": "vite preview",
-    "test": "vitest run && npm run check:native-localizations",
+    "test": "vitest run && pnpm run check:native-localizations",
     "test:watch": "vitest",
     "typecheck": "tsc -p .",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
@@ -34,6 +34,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.19",
     "@capacitor/android": "^8.5.3",
     "@capacitor/cli": "^8.5.3",
     "@capacitor/ios": "^8.5.3",
@@ -41,9 +42,17 @@
     "@vitest/coverage-v8": "^4.1.12",
     "fast-check": "^4.10.2",
     "happy-dom": "^20.14.6",
+    "lightningcss": "^1.33.0",
     "linkedom": "^0.18.13",
     "typescript": "7.0.2",
     "vite": "^8.3.4",
     "vitest": "^4.1.12"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
   }
 }

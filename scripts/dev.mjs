@@ -2,10 +2,10 @@
 // Runs the services for local development with the layered environment from scripts/env.mjs
 // (.env, then .env.local on top). Used through the root package.json scripts:
 //
-//   npm run dev                      every service below, output prefixed with its name
-//   npm run dev:gym-api              one service
-//   npm run env -- gym-api           print what that service would get (secrets hidden)
-//   npm run with-env -- nutrition -- npm run db:migrate
+//   pnpm dev                         every service below, output prefixed with its name
+//   pnpm dev:gym-api                 one service
+//   pnpm run env gym-api             print what that service would get (secrets hidden)
+//   pnpm with-env nutrition -- pnpm db:migrate
 //                                    any command, with that service's environment, in its folder
 //                                    (use `-` instead of a service for the repo root, unscoped)
 
@@ -68,7 +68,7 @@ function run(id, cmd, args, env, { cwd, label, color } = {}) {
 function checkInstalled(id) {
   const dir = join(repoRoot, services[id].dir)
   if (!existsSync(join(dir, 'node_modules'))) {
-    console.error(`${id}: dependencies missing. Run: npm run setup  (or npm ci in ${services[id].dir})`)
+    console.error(`${id}: dependencies missing. Run: pnpm install (from the repo root)`)
     process.exit(1)
   }
 }
@@ -90,7 +90,7 @@ function startServices(ids) {
       color: colors[n % colors.length]
     })
   })
-  // One service stopping stops the others, so `npm run dev` never leaves half a stack running.
+  // One service stopping stops the others, so `pnpm dev` never leaves half a stack running.
   let exiting = false
   const stopAll = (code) => {
     if (exiting) return

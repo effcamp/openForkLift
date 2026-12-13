@@ -1,6 +1,6 @@
 // log_workout against the real api/server.js in a child process, on a temp data directory: what
 // the server stores when the MCP writes, read back off disk and through the server's own routes.
-// Needs api/'s dependencies (`npm ci` in api/). Without them it skips on a laptop and fails in CI,
+// Needs api/'s dependencies (`pnpm install` from the repo root). Without them it skips on a laptop and fails in CI,
 // so a green run there always means it ran.
 import { describe, test, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'node:crypto'
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
-if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `npm ci` in api/ before the MCP tests in CI')
+if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `pnpm install` (repo root) before the MCP tests in CI')
 
 const SECRET = crypto.randomBytes(32).toString('hex')
 const UID = 'u_mcp_1'
