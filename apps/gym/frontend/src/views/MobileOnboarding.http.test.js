@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 // #428: pairing with a plain http:// server works now; the connect sheet only says, once, that
 // http is not encrypted. Not for https://, a bare address (tried as https://) or the phone itself.
 import { describe, expect, it, vi } from 'vitest'

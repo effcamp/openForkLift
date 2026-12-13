@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createMediaSync } from './media-sync.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
