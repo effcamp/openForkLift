@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   env: { NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION ?? version },
   poweredByHeader: false,
+  // Type checking runs in `npm run typecheck` (TypeScript 7, `tsc`), which `npm run build` runs
+  // first. next build's own checker would use the TypeScript 6 API package that `typescript` points
+  // to for typescript-eslint, and repeat the same check about 5 times slower.
+  typescript: { ignoreBuildErrors: true },
   // Upgrade reminders in next dev/build and the default for `next upgrade --agent` (security advisories only).
   experimental: { agentUpgrade: 'security' },
   // Native / WASM packages are loaded from node_modules at runtime instead of being bundled.

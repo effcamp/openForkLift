@@ -19,9 +19,9 @@ the project.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` / `build` | Next.js dev server, production build (`output: standalone`) |
+| `npm run dev` / `build` | Next.js dev server, production build (`output: standalone`; runs `typecheck` first) |
 | `npm start` | run the production build like the Docker image does (`scripts/start.sh`: standalone server + static files; `next start` does not work with `output: standalone`) |
-| `npm run lint` / `typecheck` | ESLint (with the React Compiler rules), TypeScript |
+| `npm run lint` / `typecheck` | ESLint (with the React Compiler rules), TypeScript 7 (`tsc`; ESLint uses TypeScript 6 through the `typescript` alias, see `package.json`) |
 | `npm test` | unit + integration tests (Vitest, in-memory PGlite, no network) |
 | `npm run test:e2e` | Playwright end-to-end tests (needs `npm run build` first) |
 | `npm run db:generate` | create a migration after editing `src/db/schema.ts` |
