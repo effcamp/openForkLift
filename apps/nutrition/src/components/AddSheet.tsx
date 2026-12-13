@@ -75,7 +75,6 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
   const items = [
     { icon: 'magnifier', label: t('dash.quick.food'), path: `/add${q}`, tint: 'var(--blue)' },
     { icon: 'barcode', label: t('dash.quick.scan'), path: `/scan${q}`, tint: 'var(--orange)' },
-    { icon: 'camera', label: t('dash.quick.photo'), path: `/photo${q}`, tint: 'var(--purple)' },
     { icon: 'pill', label: t('dash.quick.supplement'), path: `/supplements?log=1&date=${d}`, tint: 'var(--green)' },
   ]
   const due = (stack.data?.items ?? []).flatMap((i) => i.today.doses.filter((x) => !x.taken).map((x) => ({ i, x }))).sort((a, b) => a.x.time.localeCompare(b.x.time))

@@ -1,8 +1,7 @@
 'use client'
 // "2 eggs, a banana and 200 g skyr": type it or say it, check what we found, log it all at once.
-// With an AI provider set up, the model reads the words (any wording, amounts guessed where none
-// are given) and the catalogue supplies the nutrients; a food the catalogue does not have is
-// logged with the model's own estimate. Without one it is plain search: instant, on any server.
+// Plain catalogue search, line by line: instant, and nothing leaves the server. An answer pasted
+// from the person's own AI chat is read as it is (lib/aiText).
 import { uuid } from '@/lib/client/uuid'
 import { useRouter } from 'next/navigation'
 import { useState, useSyncExternalStore } from 'react'
@@ -12,7 +11,7 @@ import { sheetFoodFromFood } from './FoodSheet'
 import Icon from './Icon'
 import { NumberInput, Sheet, toast, errorText } from './ui'
 import { defaultAmount, unitOptions } from './units'
-import { api, invalidate, useApi } from '@/lib/client/api'
+import { api, invalidate } from '@/lib/client/api'
 import { localISO } from '@/lib/client/format'
 import { foodName } from '@/lib/client/foodName'
 import { nutrientsFor } from '@/lib/nutrients/calc'
@@ -60,10 +59,6 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState<Recognition | null>(null)
   const [placing, setPlacing] = useState<Item | null>(null)
-  // was the list in front of the person worked out by the AI? Then every amount is a guess.
-  const [byAi, setByAi] = useState(false)
-  const status = useApi<{ enabled: boolean; available: boolean; consentRequired: boolean }>('/api/v1/ai/status')
-  const aiOn = !!status.data?.enabled && status.data.available && !status.data.consentRequired
   const canSpeak = useSyncExternalStore(() => () => {}, () => !!speechCtor(), () => false)
 
   function listen() {
@@ -84,15 +79,12 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
     // an answer pasted from the person's own AI chat: its numbers as they are, no search, no AI here
     const pasted = parsePasted(text)
     if (pasted) {
-      setByAi(false)
       setItems(pasted.map((p) => ({ key: uuid(), line: p.name, query: p.name, food: null, amount: null, unit: 'serving', on: true, pasted: true, estimate: { name: p.name, grams: p.grams, nutrients: p.nutrients } })))
       return
     }
     setBusy(true)
     try {
-      const r = await api<{ items: Omit<Item, 'key' | 'on'>[]; ai?: boolean; aiError?: string | null }>('/api/v1/foods/describe', { body: { text, ai: aiOn } })
-      setByAi(!!r.ai)
-      if (aiOn && !r.ai) toast(t('describe.aiFailed'), true)
+      const r = await api<{ items: Omit<Item, 'key' | 'on'>[] }>('/api/v1/foods/describe', { body: { text } })
       setItems(r.items.map((i) => ({ ...i, key: uuid(), on: !!i.food || !!i.estimate, amount: i.amount ?? (i.food ? defaultAmount(sheetFoodFromFood(i.food).basis, imperial).amount : null), unit: i.food && i.amount === null ? defaultAmount(sheetFoodFromFood(i.food).basis, imperial).unit : i.unit })))
     } catch (e) {
       toast(errorText(e, t), true)
@@ -117,7 +109,7 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
     setBusy(true)
     try {
       for (const i of chosen) {
-        if (i.food) await api('/api/v1/diary/entries', { hint: { name: i.food.name, nutrients: energyOf(i) }, body: { date, mealSlot: meal, foodId: i.food.id, amount: i.amount, unit: i.unit, sourceKind: 'search', estimated: byAi } })
+        if (i.food) await api('/api/v1/diary/entries', { hint: { name: i.food.name, nutrients: energyOf(i) }, body: { date, mealSlot: meal, foodId: i.food.id, amount: i.amount, unit: i.unit, sourceKind: 'search', estimated: false } })
         // not in the catalogue: the AI's numbers for the whole portion, as one estimated entry
         else await api('/api/v1/diary/entries', { hint: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, body: { date, mealSlot: meal, custom: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
       }
@@ -152,9 +144,9 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
             <Icon name="mic" />
           </button>
         )}
-        <button className="btn tinted" disabled={busy || text.trim().length < 2} onClick={() => void find()}>{busy && !items ? t(aiOn ? 'describe.thinking' : 'common.loading') : t(aiOn ? 'describe.findAi' : 'describe.find')}</button>
+        <button className="btn tinted" disabled={busy || text.trim().length < 2} onClick={() => void find()}>{busy && !items ? t('common.loading') : t('describe.find')}</button>
       </div>
-      <p className="small muted mt-2">{t(aiOn ? 'describe.hintAi' : 'describe.hint')}</p>
+      <p className="small muted mt-2">{t('describe.hint')}</p>
       {!items && (
         <div className="flex items-center gap-2 mt-2">
           <span className="small muted flex-1">{t('describe.pasteHint')}</span>

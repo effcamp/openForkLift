@@ -331,9 +331,6 @@ importers:
 
   apps/nutrition:
     dependencies:
-      '@anthropic-ai/sdk':
-        specifier: 1.8.0
-        version: 1.8.0(zod@4.6.7)
       '@electric-sql/pglite':
         specifier: ^0.5.8
         version: 0.5.17
@@ -7308,6 +7305,7 @@ snapshots:
       standardwebhooks: 1.4.2
     optionalDependencies:
       zod: 4.6.7
+    optional: true
 
   '@aparajita/capacitor-secure-storage@8.0.1':
     dependencies:
@@ -7394,7 +7392,8 @@ snapshots:
     dependencies:
       '@babel/types': 7.29.18
 
-  '@babel/runtime@7.29.19': {}
+  '@babel/runtime@7.29.19':
+    optional: true
 
   '@babel/template@7.29.17':
     dependencies:
@@ -8412,7 +8411,8 @@ snapshots:
       - bluebird
       - supports-color
 
-  '@opentelemetry/api@1.10.0': {}
+  '@opentelemetry/api@1.10.0':
+    optional: true
 
   '@oxc-project/types@0.161.0': {}
 
@@ -11751,6 +11751,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.19
       ts-algebra: 2.0.0
+    optional: true
 
   json-schema-traverse@0.4.1: {}
 
@@ -13441,7 +13442,8 @@ snapshots:
 
   stackback@0.0.2: {}
 
-  standardwebhooks@1.4.2: {}
+  standardwebhooks@1.4.2:
+    optional: true
 
   statuses@2.0.2: {}
 
@@ -13756,7 +13758,8 @@ snapshots:
 
   treeverse@1.0.4: {}
 
-  ts-algebra@2.0.0: {}
+  ts-algebra@2.0.0:
+    optional: true
 
   ts-api-utils@2.5.0(@typescript/typescript6@6.0.2):
     dependencies:

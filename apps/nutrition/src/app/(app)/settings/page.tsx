@@ -22,7 +22,6 @@ import { ringColor, userRings } from '@/lib/client/rings'
 export default function SettingsPage() {
   const { t, user } = useApp()
   const targets = useApi<{ current: Targets | null }>('/api/v1/me/targets')
-  const ai = useApi<{ enabled: boolean }>('/api/v1/ai/status')
   const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
   const server = useApi<{ login: boolean }>('/api/v1/auth/config')
   const cur = targets.data?.current
@@ -65,12 +64,12 @@ export default function SettingsPage() {
           {hits.length === 0 && <p className="p-4 muted text-center">{t('settings.searchNone', { q: q.trim() })}</p>}
         </Section>
       )}
-      {!searching && <SettingsRoot cur={cur} ai={ai.data} og={og.data} login={server.data?.login !== false} signOut={signOut} />}
+      {!searching && <SettingsRoot cur={cur} og={og.data} login={server.data?.login !== false} signOut={signOut} />}
     </>
   )
 }
 
-function SettingsRoot({ cur, ai, og, login, signOut }: { cur: Targets | null | undefined; ai: { enabled: boolean } | undefined; og: { linked: boolean } | undefined; login: boolean; signOut: () => void }) {
+function SettingsRoot({ cur, og, login, signOut }: { cur: Targets | null | undefined; og: { linked: boolean } | undefined; login: boolean; signOut: () => void }) {
   const { t, fmt, user } = useApp()
   return (
     <>
@@ -96,7 +95,6 @@ function SettingsRoot({ cur, ai, og, login, signOut }: { cur: Targets | null | u
       <Section>
         <SettingsLink id="general" value={`${LOCALES.find((l) => l.id === user.locale)?.name ?? user.locale} · ${user.energyUnit === 'kj' ? 'kJ' : 'kcal'}`} />
         <SettingsLink id="look" value={`${t(`settings.theme.${user.theme}` as MessageKey)} · ${t(`accent.${accentId(user.settings.accent)}` as MessageKey)}`} />
-        <SettingsLink id="photos" value={ai ? (ai.enabled ? t('settings.on') : t('settings.off')) : undefined} />
       </Section>
       <IphoneSection />
       <Section>

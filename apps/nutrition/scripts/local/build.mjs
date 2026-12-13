@@ -20,7 +20,6 @@ const steps = process.argv.slice(2).length ? process.argv.slice(2) : ['worker', 
 // Files of the server that are swapped for a phone version, and Node modules that become shims.
 const REPLACE = new Map([
   [r('src/db/index.ts'), r('local/shims/db.ts')],
-  [r('src/modules/ai/image.ts'), r('local/shims/image.ts')],
   [r('src/server/publicFetch.ts'), r('local/shims/publicFetch.ts')],
 ])
 const MODULES = {

@@ -26,7 +26,8 @@ Both upstreams already have more of this than expected:
 | Android | Capacitor app, **bundles the UI**, works alone or synced to a server | Capacitor *shell* that opens the server's pages (or runs an embedded PGlite server in "phone only" mode) |
 | Backend | `api/`: plain `node:http`, JSON files in `./data`, passkeys + device pairing, OAuth, scoped tokens | Next.js route handlers under `/api/v1/*` (diary, foods, barcode, recipes, body-weights, …), PostgreSQL via Drizzle |
 | Health Connect | Native plugin: **reads** activities, **writes** exercise + weight | Native plugin: **writes** daily energy/macros/water, reads nothing |
-| MCP | `mcp/`: stdio **and** Streamable HTTP server, scoped tokens, read and write tools | none (docs on using it with Claude Code) |
+| MCP | `mcp/`: stdio **and** Streamable HTTP server, scoped tokens, read and write tools | none |
+| AI | AI Coach: LLM providers, Claude Agent SDK, Codex CLI (removed, chore/remove-ai-coach) | AI meal photos, label reading and "describe with AI" via Anthropic, Ollama or any OpenAI-compatible API, plus a Claude Code bridge on the host (removed, chore/remove-ai-meal-photos) |
 | Talks to the other | | `GET /api/v1/integration/summary` with a scoped token, built for openGym |
 | Extras we probably gut | iOS, Apple Watch, Wear OS, Garmin, Zepp, Helm/k8s/Nix, website, fastlane, trainers, AI coach, catalogue media sizes | iOS, website, app-store docs, food-data import scripts we don't use |
 
