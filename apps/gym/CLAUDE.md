@@ -21,7 +21,8 @@ frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, 
             watch protocol as the Apple Watch (lib/watch-sync.js). garmin/ is the Garmin Connect IQ
             watch app (Monkey C; docs/GARMIN.md), on a cut-down snapshot (lib/garmin-snapshot.js).
 api/        Backend: server.js (plain node:http) plus small testable modules beside it.
-            coach/ is the optional AI coach; coach/core/ is shared with the phone apps.
+            coach/core/ is shared domain code (exercise library, streaks, routine validation),
+            imported by the app too. (openForkLift removed upstream's AI Coach.)
             openapi.yaml documents every route.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
@@ -90,7 +91,7 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
   - `recovery.js` / `recovery-view.js`: the fatigue and muscle-recovery model.
   - `warmup-ramp.js` (+ `warmup-snap.js`): automatic warm-ups by load, a slot's own warm-up rows,
     rounded to the active gym (plates.js dropGrid); history.js rerampWarmups keeps them aimed.
-  - `coach-adapt.js`: applies the Coach's changes to the workout in progress (the `adapt` job).
+  - `coach-adapt.js`: applies a list of changes to the workout in progress (daily-form uses it).
   - `workout-model.js`, `supersetFlow.js`: the in-session workout state machine.
   - `sync-merge.js`: the field-by-field merge behind the 409 retry (see "Sync" below).
   - `exercises.js` / `exercises-data.js`: the exercise library (5,632 catalogue exercises plus
@@ -149,7 +150,7 @@ together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity test), `lib/glyph
 `api/queue.js` (mirrored test cases only, nothing compares the code), and the workout card's
 button moves in `android/.../WorkoutCard.java` and `LiveActivityTick` in
 `ios/App/App/WorkoutActivity.swift` (each has its own tests). The other way round,
-`lib/coach-local.js` imports `api/coach/core/` directly so the phones run the same coach pipeline.
+`lib/` imports `api/coach/core/` directly (streaks, starter plans, the routine library).
 
 ### MCP server (`mcp/src`)
 
@@ -186,7 +187,7 @@ never feed the media to an AI tool.
 ## Guidelines from CONTRIBUTING.md worth knowing before changing code
 
 - **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand (plus Capacitor
-  plugins). `api/`: three dependencies. New dependencies are a hard sell either side.
+  plugins). `api/`: two dependencies. New dependencies are a hard sell either side.
 - Don't commit `data/`. Don't add or replace anything in `catalogue/media/`.
 - Training-logic changes (progression, 1RM, session read-back) need a unit test in `src/lib`
   beside the code.

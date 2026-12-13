@@ -3945,7 +3945,7 @@ export default {
   "Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.": "Evaluasi rutin Pelatih dijeda selama Pelatih AI dinonaktifkan. Pengaturan dan obrolanmu tetap tersimpan.",
   "Start from": "Mulai dari",
   "Streaks, challenges, badges, recaps and your year in openGym.": "Streak, tantangan, lencana, rekap, dan kilas balik tahunanmu di openGym.",
-  "Streaks, the Coach, themes, the lot.": "Streak, Pelatih, tema, semuanya lengkap.",
+  "Streaks, themes, the lot.": "Streak, tema, semuanya lengkap.",
   "Switch off": "Nonaktifkan",
   "Switch off what you don’t use. Nothing gets deleted: switch it back on and it’s all still there.": "Nonaktifkan modul yang tidak kamu gunakan. Tidak ada data yang dihapus: aktifkan kembali dan semuanya tetap ada di sana.",
   "Switch off {0}?": "Nonaktifkan {0}?",

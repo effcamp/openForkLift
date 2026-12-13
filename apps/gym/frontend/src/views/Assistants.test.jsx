@@ -96,12 +96,12 @@ describe('Use your subscription', () => {
     expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
   })
 
-  it('is honest when there is no server: in-app options instead, nothing to copy', async () => {
+  it('is honest when there is no server: points at running one, nothing to copy', async () => {
     mocks.user = null
     await render(<Assistants />)
     expect(host.querySelector('.as-addr')).toBe(null)
     expect(host.textContent).toContain('What works right now')
-    expect(host.textContent).toContain('Got Claude Max?')
+    expect(host.textContent).toContain('Run your own openGym server')
     expect(mocks.calls).toEqual([])
   })
 
