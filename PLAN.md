@@ -142,8 +142,8 @@ the old copy.
   machine with the Android SDK, then `npx cap run android` or `adb install -r app-debug.apk`. Debug builds
   use a different application ID suffix (`.debug`) so they can sit beside the release app.
 - Most UI work doesn't need the phone at all: `npm run dev` in the browser, against the NAS services.
-- _Decision: build debug APKs in CI only, or install the Android SDK in a dev container on the NAS
-  (about 5–8 GB)? CI is enough to start._
+- _Decision: build debug APKs in CI only, or install the Android SDK on the dev VM (about 5–8 GB)?
+  CI is enough to start._
 
 ---
 
@@ -285,6 +285,11 @@ The repo is meant to be public, and done properly:
   bumps generated from them (release-please or similar).
 - **CI on every PR**: lint, typecheck, unit tests per service and the app, build the Docker images and a
   debug APK; only the parts a PR touches.
+- **Dev environment**: agents work in a dedicated dev VM on the NAS (Debian, full Docker, passwordless
+  sudo), not in the NAS's own Claude container, which only has read-only Docker. The VM can't see the
+  NAS's shares or config, so agents can run containers and Testcontainers freely. Code lives in clones
+  on the VM; GitHub is the source of truth, so push branches. The VM's setup is kept with the other NAS
+  changes, outside this repo.
 - **Tests**: unit tests beside the code; API tests against a real Postgres (Testcontainers or a CI service);
   a few end-to-end checks for sync.
 - **Tooling**: one package manager with workspaces (npm or pnpm), TypeScript everywhere new, shared
@@ -306,3 +311,4 @@ The repo is meant to be public, and done properly:
 | 5 | openScale | openScale → openScale Sync → Health Connect → our app. openForkLift is the hub; absorbing openScale Sync is optional later |
 | 6 | Rewrite or adapt? | Rewrite, upstream as reference |
 | 7 | Repo visibility | Public (pending) |
+| 8 | Where agents develop | A dev VM on the NAS with full Docker, not the NAS's Claude container (see Development practices) |
