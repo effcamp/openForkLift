@@ -15,3 +15,47 @@ architecture, phases and decisions live there. Keep it updated as work progresse
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - Practices (see PLAN.md): branches + PRs into protected `main`, Conventional Commits, small commits,
   tests with CI, migrations only. Don't rewrite or force-push `main`.
+
+## Worktrees: every task gets its own
+
+Several agents work in this repo at the same time, so **never share a checkout**. Each task gets its
+own branch and its own git worktree.
+
+- **The main checkout (`/work/projects/openForkLift`) stays on `main` and is never edited.** Use it
+  only to fetch and to add or remove worktrees. Don't `checkout`/`switch` branches there.
+- **Worktrees live in `.claude/worktrees/<name>`** (ignored by git). Claude Code's own worktree
+  feature (`EnterWorktree`, `claude --worktree`) uses the same folder.
+- **Branch from a fresh `origin/main`**, not from whatever is checked out. Name branches
+  `<type>/<topic>` with Conventional Commit types (`feat/…`, `fix/…`, `docs/…`, `chore/…`,
+  `refactor/…`, `test/…`, `ci/…`). If a tool picked another name, rename it before pushing
+  (`git branch -m <type>/<topic>`).
+
+```sh
+# start
+cd /work/projects/openForkLift
+git fetch origin
+git worktree add .claude/worktrees/<name> -b <type>/<topic> origin/main
+cd .claude/worktrees/<name>          # do all the work from here
+
+# finish: push and open a PR into main
+git push -u origin <type>/<topic>
+
+# clean up after the PR is merged (from the main checkout)
+git worktree remove .claude/worktrees/<name>
+git branch -d <type>/<topic>
+git pull --ff-only                   # keep the main checkout's main current
+```
+
+What all worktrees share, and how not to step on each other:
+
+- **Branches, tags and the stash are shared.** Only touch branches you created; never delete,
+  rename, reset or force-push someone else's. Don't use `git stash` (another agent may pop your entry
+  or you theirs); make a WIP commit on your branch instead.
+- **One branch per worktree.** Git refuses to check out a branch that's already checked out in another
+  worktree; don't get round that with `--force`. `git worktree list` shows who has what.
+- **Never remove a worktree you didn't create.** `git worktree prune` is safe: it only forgets
+  worktrees whose folder is already gone.
+- **Ports and containers.** Parallel dev servers need different ports. Run docker compose with
+  `COMPOSE_PROJECT_NAME=<name>` so stacks from different worktrees don't share container names.
+- **Disk.** Each worktree is a full checkout (~375 MB, mostly exercise media) plus its own
+  `node_modules`. Remove it once its branch is merged or abandoned.
