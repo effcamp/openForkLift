@@ -109,24 +109,98 @@ deployment and is kept outside this repo; real hostnames and addresses live only
 
 ---
 
-## Building the APK and getting it onto the phone
+## Releases
 
-### Recommended: GitHub Actions → GitHub Release → Obtainium
+```
+feature branch ──PR──► main ──(run the Release workflow)──► checks ──► images ──► merge into release,
+                                                            tag vX.Y.Z, GitHub Release, :stable
+                                                            (later: signed APK on the Release ──► Obtainium)
+```
+
+How to run one, and the one-time setup, are in [docs/RELEASES.md](docs/RELEASES.md).
+
+### Branches: `main` and `release`
+
+No dev → staging → prod chain; two long-lived branches are enough for one person and one phone.
+
+- **`main`**: everything lands here through PRs. Changes accumulate; not everything on `main` is shipped.
+- **`release`**: what's shipped. It only ever receives **merge commits of `main`**, made by the
+  *Release* workflow, each tagged `vX.Y.Z`.
+- **Releasing** is a button: run *Release* (`.github/workflows/release.yml`, `workflow_dispatch`, also from
+  the GitHub app on the phone) on `main`. In order, and each step only if everything before it passed:
+  1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
+     the merge's files are exactly `main`'s. Nothing to release → stop.
+  2. **checks**: typecheck, lint and unit tests of every package; the gym frontend suite in 4 shards.
+     The full suite runs here and not on every PR.
+  3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below).
+  4. **publish**: create the merge commit on `release`, tag it `vX.Y.Z`, push both atomically, publish
+     the GitHub Release with notes generated from the commits, then move every image's `:stable` to `X.Y.Z`.
+  So a red run leaves `release`, the tags, the Releases and `:stable` untouched.
+- **Nothing else commits to `release`**: a ruleset lets only the release deploy key create, update or
+  push it, and the same for `v*` tags. The workflow never commits a version bump back either.
+- **Hotfixes**: fix on `main` through a PR, then release again. If `main` holds unfinished work that
+  mustn't ship, put it behind a flag or revert it on `main` first; `release` never takes a commit
+  that isn't on `main` (the plan step refuses one).
+- **Test runs**: the *test release* box publishes `X.Y.Z-rc.<run>` images and a GitHub **pre-release**, and
+  leaves `release` and `:stable` alone. Use it to try the pipeline itself.
+
+### Versioning
+
+- The version is **computed at release time from tags and commits**, not stored in the repo
+  (`scripts/release-version.mjs`): take the highest `vX.Y.Z` tag and bump it from the Conventional Commits
+  since then (`fix:` → patch, `feat:` → minor, `!`/`BREAKING CHANGE` → major). The first release is
+  `v0.1.0`. Pre-release tags (`-rc.N`) never count as the last release.
+- One version for everything: the images, the GitHub Release and (later) the APK.
+- If there's nothing to release (no `feat`/`fix`/breaking commit since the last tag), the workflow stops.
+- With squash-merge, the **PR title** is the commit that counts, so it must follow the convention.
+
+### Images
+
+One image per service, `ghcr.io/effcamp/forklift-<service>`, public, `linux/amd64` only:
+`gym-api`, `gym-web`, `gym-mcp`, `nutrition` and `nutrition-tools` (nutrition's one-off migrate, seed and
+import jobs; the `nutrition` image migrates by itself on start). Tags: `X.Y.Z` (fixed) and `stable`
+(the latest release). The compose files use `${FORKLIFT_VERSION:-stable}`, so a server follows `stable`
+or pins a version. The labels are ours (source, licence, version, revision), not upstream's. Postgres
+stays a stock image; the data lives in the server's volumes, never in our images.
+
+A server learns about a new version from the GitHub Release (feed or notification) or by watching the
+`stable` tag; how a given server does that is set up outside this repo.
+
+### The APK (Phase 2)
 
 1. **Own app identity**: new application ID (e.g. `io.github.effcamp.forklift`), name and icon. Never ship as
    `ch.duartesantos.*`: that is the upstream author's identity and would clash with their APKs.
 2. **Signing key**: generate one release keystore once, keep it in a password manager **and** an offline
    backup, and store it in GitHub Actions secrets. Every update must be signed with the same key, or
    Android refuses to update and you have to uninstall (and lose local data).
-3. **Workflow** `.github/workflows/android-release.yml`: on a tag `v*` → `pnpm install --frozen-lockfile` → build the web app →
-   `pnpm exec cap sync android` → `./gradlew assembleRelease` → sign → attach `openforklift-<version>.apk` to a
-   GitHub Release. openGym's `scripts/` and docs/APP_STORES.md show how upstream does this, so start from that.
-4. **Obtainium** (Android app, free, F-Droid/GitHub): you give it a source URL (here the GitHub repo), it
-   checks the Releases for new APKs, notifies you, and installs updates. No Play Store needed.
-   - With the repo **public**, Obtainium needs no token: add `https://github.com/effcamp/openForkLift`
-     as the source. (If it's private, Obtainium needs a fine-grained token with read-only *Contents* access.)
+3. **An `apk` job in `release.yml`**, beside `images`: `pnpm install --frozen-lockfile` → build the web app →
+   `pnpm exec cap sync android` → `./gradlew assembleRelease` with `versionName` = the version and
+   `versionCode` = the plan step's `version_code` (`major*10000 + minor*100 + patch`, so it always rises)
+   → sign → attach `openforklift-<version>.apk` to the GitHub Release. openGym's
+   `scripts/android/build-release.sh` and docs/APP_STORES.md show how upstream builds and signs; start from
+   that, without its media pipeline.
+4. **Obtainium** (see below) watches the repo's Releases and installs the new APK.
 5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
    warnings for it if they nag.
+
+### How Obtainium works
+
+[Obtainium](https://github.com/ImranR98/Obtainium) is a free Android app that installs and updates apps
+directly from where they're published (here GitHub Releases), with no Play Store.
+
+1. Install it once from its GitHub releases or F-Droid, and allow it to *install unknown apps*.
+2. *Add App* → paste `https://github.com/effcamp/openForkLift` → save. With the repo **public** it needs
+   no token. (If it's private, Obtainium needs a fine-grained token with read-only *Contents* access.)
+3. It checks the repo's Releases in the background. When a newer release has an APK attached, it notifies
+   you and installs it with a tap. Test releases are pre-releases, which Obtainium skips by default.
+
+### Later, optional: a beta channel
+
+If test builds on the phone become useful: test releases also attach an APK built with app ID
+`io.github.effcamp.forklift.beta` (installs beside the real app, own data). Add it in Obtainium as a
+second entry from the same repo, with *include pre-releases* on and an APK filter for `-beta`.
+
+## Getting test builds onto the phone
 
 ### For fast development loops
 
@@ -231,7 +305,9 @@ Each phase ends with something working. Tick items off here as they're done.
 ### Phase 2: own app identity and the APK pipeline
 - [ ] New app ID, name, icon; remove iOS and watch targets from the build
 - [ ] Release keystore created, backed up, stored as GitHub secrets
-- [ ] `android-release.yml`: tag → signed APK on a GitHub Release
+- [x] `release` branch, rulesets on `release` and `v*` tags, Release workflow: checks → images on GHCR →
+      merge into `release`, tag, GitHub Release (docs/RELEASES.md)
+- [ ] `apk` job in `release.yml`: signed APK with the release's version on the GitHub Release
 - [ ] Obtainium installed and tracking the repo; first install on the phone
 - [ ] App connects to `gym.example.com` at home and over the VPN
 
@@ -275,11 +351,12 @@ Each phase ends with something working. Tick items off here as they're done.
 The repo is meant to be public, and done properly:
 
 - **Branches + PRs**: `main` is protected; work happens on branches and merges through PRs with green CI.
-  Small PRs, squash-merge.
-- **Commits**: Conventional Commits (`feat(gym-api): …`, `fix(android): …`); release notes and version
-  bumps generated from them (release-please or similar).
-- **CI on every PR**: lint, typecheck, unit tests per service and the app, build the Docker images and a
-  debug APK; only the parts a PR touches.
+  Small PRs, squash-merge. Releases ship by running the *Release* workflow (see *Releases*).
+- **Commits**: Conventional Commits (`feat(gym-api): …`, `fix(android): …`); the release's version number and
+  notes are generated from them. With squash-merge, the **PR title** is the commit that counts, so it must
+  follow the convention too.
+- **CI**: the full checks run in the *Release* workflow, before anything is published, not on every PR
+  (decided 2026-12-13). Locally, run what a change touches (docs/DEV_ENVIRONMENT.md).
 - **Dev environment**: agents work on a dedicated dev machine with full Docker, where they can run
   containers and Testcontainers freely. GitHub is the source of truth, so push branches. The machine's
   own setup is kept outside this repo. Each task gets its own git worktree with its own port block and
@@ -325,3 +402,4 @@ The repo is meant to be public, and done properly:
 | 7 | Repo visibility | Public (pending) |
 | 8 | Where agents develop | A dedicated dev machine with full Docker (see Development practices) |
 | 9 | Env files | Committed `.env` (defaults, no secrets) + gitignored `.env.local` (overrides, secrets) at the root, loaded by the root `package.json` scripts; worktrees also read the main checkout's `.env.local` |
+| 10 | Branching and releases | `main` + `release`. Work accumulates on `main`; the manually run *Release* workflow tests `main`, builds and pushes the images, then merges `main` into `release` with a merge commit, tags `vX.Y.Z`, publishes the GitHub Release and moves `:stable`. Version from Conventional Commits. Only the release deploy key may push `release` and `v*` tags. amd64 images, public on GHCR. No dev/staging/prod chain |
