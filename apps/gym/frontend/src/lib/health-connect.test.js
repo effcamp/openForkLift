@@ -80,7 +80,7 @@ describe('sessionType', () => {
 describe('the native tables', () => {
   const src = f => readFileSync(new URL(f, import.meta.url), 'utf8')
   it('Health Connect knows every type it has a constant for', () => {
-    const s = src('../../android/app/src/main/java/ch/duartesantos/opengym/HealthWrite.java')
+    const s = src('../../android/app/src/main/java/io/github/effcamp/forklift/HealthWrite.java')
     for (const name of SESSION_TYPES.filter(n => !['jump_rope', 'mixed_cardio', 'other_workout'].includes(n))) {
       expect(s).toContain(`case "${name}": return`)
     }

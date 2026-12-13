@@ -77,7 +77,7 @@ describe('activities: from the health store', () => {
     expect(activityFromHealth(rec, {}, 'hc', now)).toMatchObject({ d: '2026-11-02', sport: 'run', min: 42, src: 'hc' })
   })
   it('skips openGym\'s own, strength, gym cardio, walks, short ones and the future', () => {
-    expect(isOwnRecord({ origin: 'ch.duartesantos.opengym' })).toBe(true)
+    expect(isOwnRecord({ origin: 'io.github.effcamp.forklift' })).toBe(true)
     expect(isOwnRecord({ origin: 'ch.opengym.app.watchkitapp' })).toBe(true)
     expect(isOwnRecord({ clientId: 'opengym-w-1' })).toBe(true)
     expect(activityFromHealth({ ...rec, origin: 'ch.opengym.app' }, {}, 'ah', now)).toBe(null)

@@ -18,9 +18,9 @@ const rec = (d, h, kg, extra = {}) => ({ t: at(d, h), kg, id: `r${d}${h}`, origi
 describe('isOwnRecord', () => {
   it('knows openGym by client id and by origin', () => {
     expect(isOwnRecord({ clientId: 'opengym-bw-2026-10-15', origin: 'x' })).toBe(true)
-    expect(isOwnRecord({ origin: 'ch.duartesantos.opengym' })).toBe(true)
-    expect(isOwnRecord({ origin: 'ch.duartesantos.opengym.test' })).toBe(true)
-    expect(isOwnRecord({ origin: 'ch.duartesantos.opengymx' })).toBe(false)
+    expect(isOwnRecord({ origin: 'io.github.effcamp.forklift' })).toBe(true)
+    expect(isOwnRecord({ origin: 'io.github.effcamp.forklift.test' })).toBe(true)
+    expect(isOwnRecord({ origin: 'io.github.effcamp.forkliftx' })).toBe(false)
     expect(isOwnRecord({ origin: 'com.garmin.android.apps.connectmobile', clientId: 'abc' })).toBe(false)
   })
 })
@@ -93,7 +93,7 @@ describe('mergeWeighIns', () => {
 
   it('skips openGym’s own records and implausible weights', () => {
     const S = { unit: 'kg', bodyweight: [] }
-    mergeWeighIns(S, [rec(14, 7, 80, { clientId: 'opengym-bw-2026-10-14' }), rec(15, 7, 80, { origin: 'ch.duartesantos.opengym' }), rec(16, 7, 5), rec(17, 7, 900)], { src: 'hc' })
+    mergeWeighIns(S, [rec(14, 7, 80, { clientId: 'opengym-bw-2026-10-14' }), rec(15, 7, 80, { origin: 'io.github.effcamp.forklift' }), rec(16, 7, 5), rec(17, 7, 900)], { src: 'hc' })
     expect(S.bodyweight).toEqual([])
   })
 

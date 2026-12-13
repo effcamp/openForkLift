@@ -303,7 +303,7 @@ default, each independent of writing and of the other:
   permission), afterwards from the newest seen minus two days. `lib/health-read.js` `mergeWeighIns`
   keeps every sample with its time as a weigh-in of its day (#859, `lib/weigh-ins.js`), under an id
   made from the hub's own record id, so two phones reading the same sample add it once. It skips
-  openGym's own records (`clientRecordId` `opengym-*`, origin `ch.duartesantos.opengym*`), a sample
+  openGym's own records (`clientRecordId` `opengym-*`, origin `io.github.effcamp.forklift*`), a sample
   at a minute the day already has a weigh-in for (typed in, or read before), one removed in openGym
   (the day's `gone`), and a whole day deleted in openGym after it was measured, and converts to lb
   for an lb profile. Imported weigh-ins carry `src` and are never written back (`healthRecords`
