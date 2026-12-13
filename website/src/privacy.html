@@ -1,0 +1,53 @@
+<!-- title: Privacy: openNutrition -->
+<!-- description: What this website stores (nothing about you) and what the openNutrition app does with your data on the server you choose: no ads, no tracking, export and delete at any time. -->
+<!-- layout: ref -->
+<h1>Privacy</h1>
+<p class="lead">Short, because there is not much to confess. One part is about this website, the other about the app.</p>
+<h2 id="site">This website</h2>
+    <ul>
+      <li><b>No cookies.</b> None are set. For the open tab only, your browser keeps the Discord and GitHub numbers shown in the menu, so they are not fetched again on every page; closing the tab clears them.</li>
+      <li><b>Two lookups from your browser.</b> To show those numbers, your browser asks discord.com for the public numbers of the invite link and api.github.com for the repository. Both see your address, as any website would; nothing else is sent.</li>
+      <li><b>Page views are counted, people are not.</b> opennutrition.ch counts page views with a self-hosted, cookieless <a href="https://umami.is" rel="noopener">Umami</a> on a server run by Duarte Santos: no cookies, no cross-site tracking, no personal profile.</li>
+      <li><b>No ads.</b> No fonts, no scripts and no pictures from anyone else. The counter is the one script that is not on this address; it comes from the same person's stats server.</li>
+    </ul>
+    <p>Like every web server, the machine that hosts these pages sees the address a request comes from. Nothing on this site adds to that.</p>
+
+    <h2 id="app">The app</h2>
+    <p>openNutrition is software you host yourself, or that someone you know hosts for you. So the person who runs the server looks after your data, not the openNutrition project. The project never receives it, because there is nowhere for it to go. The one exception is the beta server below.</p>
+
+    <h3 id="beta">The beta server nutrition.duarte-santos.ch</h3>
+    <p>During the beta, testers can use a server run by Duarte Santos (<a href="mailto:contact@duarte-santos.ch">contact@duarte-santos.ch</a>) in Switzerland. If you use it, he looks after your data:</p>
+    <ul>
+      <li><b>What is stored:</b> your email, name, password hash, diary, body weight, supplements, settings, and meal photos if you keep them.</li>
+      <li><b>What it is used for:</b> only to run the app for you. It is never sold or used for advertising.</li>
+      <li><b>Who else gets it:</b> no one. Photo analysis runs on his own machines.</li>
+      <li><b>Deleting it:</b> Settings → Account → Delete account removes everything at once, or email <a href="mailto:contact@duarte-santos.ch">contact@duarte-santos.ch</a>.</li>
+    </ul>
+
+    <h3 id="stored">What is stored</h3>
+    <p>Your account (email, name, password hash), your diary entries, recipes, saved meals, supplements and intakes, body weight, targets and settings. All of it sits in the database of the server you use.</p>
+    <p>With "Use on this phone only" in the Android app there is no server at all: everything sits in the app's own storage on the phone, and nobody else ever sees it. A backup file is made only when you ask for one.</p>
+    <p>Meal photos are stored only if you choose to keep them. By default they are deleted right after analysis.</p>
+
+    <h3 id="leaves">What leaves the server</h3>
+    <ul>
+      <li><b>Update check (Android APK only):</b> a few times a day the app asks opennutrition.ch whether a newer version exists. That request carries no account data; the website's server sees the address it comes from, like for any page.</li>
+      <li><b>Online food lookups:</b> only the barcode or the search words you look up, when you scan or press the online search button. No account data.</li>
+      <li><b>AI photo analysis, if the admin set it up:</b> the meal photo you submit, resized and without metadata. If the model runs outside the server, you have to opt in first in Settings.</li>
+      <li><b>Product pictures</b> from Open Food Facts load from their servers when shown.</li>
+    </ul>
+
+    <h3 id="health">Apple Health and Health Connect</h3>
+    <p>Off until you turn it on in Settings, App. The phone app then writes what each logged day adds up to (energy, protein, carbohydrates, fat, fibre, sugar, sodium, caffeine and water) to Apple Health on an iPhone or Health Connect on Android, on that phone. openNutrition reads nothing from them, and nothing written there is sent anywhere by openNutrition. Turning it off stops the writing; what is already there stays until you delete it in Apple Health or Health Connect.</p>
+
+    <h3 id="tracking">No tracking</h3>
+    <p>No advertising, no analytics, no tracking pixels and no telemetry. The barcode scanner reads the code on the phone itself; it no longer uses Google's ML Kit.</p>
+
+    <h3 id="rights">Your rights</h3>
+    <p>Export everything as JSON, or as CSV for spreadsheets, and delete your account in Settings at any time. Deleting removes your data from the database. Backups the operator made may still hold it for a while. Each server's own privacy page says who runs it and for how long.</p>
+
+    <h3 id="medical">Not medical advice</h3>
+    <p>openNutrition shows the data you enter and label data from public databases. Nothing in the app is medical or dietary advice.</p>
+
+    <h2 id="contact">Contact</h2>
+    <p>About this website or the project: <a href="mailto:contact@duarte-santos.ch">contact@duarte-santos.ch</a>. About your data on a particular server: ask the person who runs that server. Their name should be on the privacy page inside the app.</p>

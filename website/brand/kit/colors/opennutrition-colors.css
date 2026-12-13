@@ -1,0 +1,8 @@
+/* openNutrition colours. The same family as openGym. */
+:root {
+  --opennutrition-lime: #A3E635;
+  --opennutrition-ground: #0C0E12;
+  --opennutrition-lime-on-light: #65A30D;
+  --opennutrition-green-text-on-light: #4D7C0F;
+  --opennutrition-mono: #F2F2F7;
+}

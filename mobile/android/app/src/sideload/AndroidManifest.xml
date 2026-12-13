@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Updates from inside the app (Settings, Updates): the app downloads its own newer APK from
+         the project site and hands it to Android's installer, after the person allowed it once.
+         Only in this build: Google Play updates the Play build itself. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Reminders on the minute without a trip to the system settings (Android 13 and up).
+         Google Play only accepts USE_EXACT_ALARM for apps whose core is alarms or a calendar, so
+         the Play build leaves it out: there the reminders are exact on Android 12 and inexact
+         (within a few minutes) from Android 13 on, see src/lib/client/nativeReminders.ts. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+</manifest>

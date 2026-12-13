@@ -1,0 +1,20 @@
+name: Idea
+description: Something openNutrition should do, or do better
+labels: ["idea"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation, not the solution yet. "I log the same breakfast every day and..." works great.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: textarea
+    id: elsewhere
+    attributes:
+      label: Seen it somewhere else?
+      description: Another app that does it well, with a screenshot if you have one.

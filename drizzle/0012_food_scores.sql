@@ -1,0 +1,1 @@
+ALTER TABLE "foods" ADD COLUMN "scores" jsonb DEFAULT '{}'::jsonb NOT NULL;

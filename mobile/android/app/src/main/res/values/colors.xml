@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo's ground and its lime (mobile/assets/icon.svg). -->
+    <color name="ic_launcher_background">#0c0e12</color>
+    <color name="ground">#0c0e12</color>
+    <color name="lime">#a3e635</color>
+    <!-- Behind the web view while a page loads: the app's own page background, light or dark
+         (values-night/colors.xml), as the server's pages follow the phone's theme by default. -->
+    <color name="window">#f2f2f7</color>
+</resources>

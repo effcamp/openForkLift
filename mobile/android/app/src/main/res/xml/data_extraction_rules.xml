@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: as backup_rules.xml. Only the server address, never the session. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="openNutrition.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="openNutrition.xml" />
+    </device-transfer>
+</data-extraction-rules>

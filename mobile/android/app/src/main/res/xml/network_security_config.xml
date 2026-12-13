@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only servers this app talks to are the ones its user typed into the server picker.
+
+     Plain http: plenty of self-hosted servers run on a home network without a certificate
+     (http://192.168.1.20:3000). The iPhone app allows that for local addresses only
+     (NSAllowsLocalNetworking). Android cannot scope cleartext to "private addresses", so it is
+     allowed app wide here, as in openGym, and the picker keeps the same rule as on the iPhone:
+     it refuses http:// for anything that is not a local address (mobile/shell/server.ts,
+     normalizeServerUrl), and OnServerPlugin refuses to save such an address.
+
+     Certificates: a server behind a private CA (Caddy "tls internal", a home PKI) only opens when
+     the app trusts the CAs the owner of the phone installed, as the phone's browser does. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
