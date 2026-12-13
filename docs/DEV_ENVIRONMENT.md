@@ -121,6 +121,61 @@ with `// @vitest-environment happy-dom`; leave it off for logic, API and storage
 happy-dom costs time in every file that asks for it. `src/test-setup.js` loads happy-dom only in DOM
 files.
 
+## Building the Android app
+
+The gym app ships to Android through Capacitor (`apps/gym/frontend/android`). The dev machine needs a
+JDK and the Android SDK; Android Studio isn't needed.
+
+**One-time setup** (Debian 13; about 0.6 GB for the SDK and 2 GB of Gradle cache after the first build):
+
+```sh
+sudo apt-get install -y openjdk-21-jdk-headless unzip   # Capacitor 8 compiles for Java 21
+
+# Android command-line tools: take the newest commandlinetools-linux-*_latest.zip from
+# https://developer.android.com/studio#command-line-tools-only
+sudo mkdir -p /opt/android-sdk && sudo chown "$USER" /opt/android-sdk
+unzip commandlinetools-linux-*_latest.zip -d /tmp/clt
+mkdir -p /opt/android-sdk/cmdline-tools && mv /tmp/clt/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+
+# in ~/.profile
+export ANDROID_HOME=/opt/android-sdk
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+# packages: the platform matching compileSdk in apps/gym/frontend/android/variables.gradle
+sdkmanager "platform-tools" "platforms/android-36" "build-tools/36.0.0"
+```
+
+Recent command-line tools name packages with `/` (`platforms/android-36`), not `;`, and accept the
+licences by themselves. Gradle downloads any other build-tools version the Android Gradle plugin wants
+(today 35.0.0) on the first build.
+
+**Debug build**, from a worktree that has the exercise media (not `--no-media`: `build:mobile` stages
+the exercise clips into the app) and `--install gym-frontend`:
+
+```sh
+cd apps/gym/frontend
+pnpm run build:mobile                  # web bundle + media + cap sync into android/
+cd android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours plus the watch app
+```
+
+The APKs land in `app/build/outputs/apk/<flavour>/debug/` (`sideload`, `play`, `fdroid`, `offline`)
+and `wear/build/outputs/apk/debug/`. Build one flavour with `./gradlew assembleSideloadDebug`. Debug
+builds are signed with the SDK's debug key and install next to a release build (`.test` suffix).
+Install on a phone over USB or wireless debugging with `adb install -r <apk>`.
+
+Under pnpm, `cap sync` rewrites the generated `android/capacitor.settings.gradle` (and the iOS
+`Podfile`) with paths into `node_modules/.pnpm/<pkg>@<version>/`. The build works with them, but they
+change with every dependency bump: don't commit them (`git checkout` both after a build).
+
+**Target.** The app builds with `compileSdk`/`targetSdk` 36 (Android 16) and runs on Android 17.
+Targeting API 37 needs Android Gradle plugin 9.1.1 or later (and Gradle 9.3.1+); that's its own change.
+
+**Emulator** (optional, not installed). The VM has `/dev/kvm`, so an x86_64 emulator can run headless
+for agent testing: add yourself to the `kvm` group, then
+`sdkmanager "emulator" "system-images/android-37.0/google_apis/x86_64"`, create an AVD with
+`avdmanager`, and start it with `emulator -avd <name> -no-window -no-audio`. Expect 2 to 3 GB of RAM
+while it runs, which counts against the limits below.
+
 ## Limits
 
 - **Memory.** The dev machine has about 10 GB of RAM. A full stack with a browser (Next.js dev server,
