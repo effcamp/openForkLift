@@ -60,7 +60,7 @@ What all worktrees share, and how not to step on each other:
   worktree; don't get round that with `--force`. `git worktree list` shows who has what.
 - **Never remove a worktree you didn't create.** `git worktree prune` is safe: it only forgets
   worktrees whose folder is already gone.
-- **Ports and containers.** Use the ports in your worktree's `.env.local` (`WEB_PORT`, `VITE_PORT`, …),
+- **Ports and containers.** Use the ports in your worktree's `.env.local` (`WEB_PORT`, `GYM_WEB__PORT`, …),
   never an app's default port, and always run docker compose with that `.env.local` so
   `COMPOSE_PROJECT_NAME=forklift-<name>` keeps your containers, volumes and network apart. Tests that
   need Postgres use `packages/test-postgres` (Testcontainers, random ports).

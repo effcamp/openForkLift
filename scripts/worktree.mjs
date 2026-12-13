@@ -24,10 +24,10 @@ export const MAX_SLOT = 99
 export const PORTS = {
   WEB_PORT: 0, //            gym web (nginx) published by apps/gym/docker-compose.yml
   APP_PORT: 1, //            nutrition app published by apps/nutrition/docker-compose.yml
-  GYM_API_PORT: 2, //        gym api when run directly (node server.js reads PORT)
+  GYM_API__PORT: 2, //       gym api run natively (root scripts pass it to the api as PORT)
   GYM_MCP_PORT: 3, //        gym mcp when run directly
-  VITE_PORT: 10, //          gym frontend dev server (vite --port)
-  NEXT_PORT: 11, //          nutrition dev server (next dev -p)
+  GYM_WEB__PORT: 10, //      gym frontend dev server (vite)
+  NUTRITION__PORT: 11, //    nutrition dev server (next dev)
   E2E_PORT: 20, //           nutrition Playwright app server (playwright.config.ts reads E2E_PORT)
   MOCK_OFF_PORT: 21, //      nutrition e2e stand-in for Open Food Facts
   MOCK_OPENGYM_PORT: 22, //  nutrition e2e stand-in for openGym
@@ -49,10 +49,9 @@ export function envBlock(name, slot) {
     `WORKTREE_NAME=${name}`,
     `WORKTREE_SLOT=${slot}`,
     `COMPOSE_PROJECT_NAME=forklift-${name}`,
+    // SCOPE__NAME reaches that service as NAME (see docs/ENV.md); ORIGIN and APP_URL are derived
+    // from these ports in .env, so they aren't written here.
     ...Object.entries(p).map(([k, v]) => `${k}=${v}`),
-    // URLs that follow the published ports (gym's CSRF guard and nutrition's links check these).
-    `ORIGIN=http://localhost:${p.WEB_PORT}`,
-    `APP_URL=http://localhost:${p.APP_PORT}`,
     END,
   ]
   return lines.join('\n') + '\n'

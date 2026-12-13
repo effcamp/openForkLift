@@ -32,15 +32,16 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
 |---|---|---|
 | `WEB_PORT` | +0 | gym web, published by `apps/gym/docker-compose.yml` |
 | `APP_PORT` | +1 | nutrition app, published by `apps/nutrition/docker-compose.yml` |
-| `GYM_API_PORT` | +2 | gym api run directly (it reads `PORT`) |
+| `GYM_API__PORT` | +2 | gym api run natively (reaches it as `PORT`) |
 | `GYM_MCP_PORT` | +3 | gym mcp run directly |
-| `VITE_PORT` | +10 | gym frontend dev server (`vite --port`) |
-| `NEXT_PORT` | +11 | nutrition dev server (`next dev -p`) |
+| `GYM_WEB__PORT` | +10 | gym frontend dev server (Vite) |
+| `NUTRITION__PORT` | +11 | nutrition dev server (Next.js) |
 | `E2E_PORT` | +20 | nutrition Playwright app server |
 | `MOCK_OFF_PORT`, `MOCK_OPENGYM_PORT` | +21, +22 | nutrition Playwright stand-ins |
 | `POSTGRES_PORT` | +30 | a Postgres published to the host, if a stack needs one |
 
-`ORIGIN` and `APP_URL` follow `WEB_PORT` and `APP_PORT`. Slots are recorded in
+A `SCOPE__NAME` variable reaches that one service as `NAME` (see docs/ENV.md), and `.env` derives
+`ORIGIN` and `APP_URL` from these ports. Slots are recorded in
 `.git/forklift-worktrees.json` (shared by all worktrees, never committed) under a lock, so two agents
 creating worktrees at once can't get the same slot.
 

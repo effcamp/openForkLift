@@ -27,7 +27,8 @@ test('mergeEnvLocal puts the block first and keeps the user lines', () => {
   const block = envBlock('demo', 2)
   assert.match(block, /^COMPOSE_PROJECT_NAME=forklift-demo$/m)
   assert.match(block, /^WEB_PORT=20200$/m)
-  assert.match(block, /^ORIGIN=http:\/\/localhost:20200$/m)
+  assert.match(block, /^GYM_API__PORT=20202$/m)
+  assert.doesNotMatch(block, /^(PORT|ORIGIN|APP_URL)=/m)
 
   const fresh = mergeEnvLocal(null, block)
   assert.equal(fresh, block)
