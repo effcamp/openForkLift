@@ -84,7 +84,7 @@ function exercisesChunk(dir) {
 
 const sample = names => names.slice(0, 5).join(', ') + (names.length > 5 ? ` and ${names.length - 5} more` : '')
 
-/** Problems with one built copy (dist/, ios/App/App/public, ...); [] when it is whole. */
+/** Problems with one built copy (dist/, android/app/src/main/assets/public); [] when it is whole. */
 export function checkAppMedia(dir, exdb) {
   const js = exercisesChunk(dir)
   if (!js) return [`${dir}: no bundle chunk names ${DEFAULT_CLIP_BASE}, cannot tell what the app asks for`]

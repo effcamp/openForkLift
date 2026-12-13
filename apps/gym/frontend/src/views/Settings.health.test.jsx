@@ -173,22 +173,6 @@ describe('Settings — Apple Health', () => {
     expect(mocks.menuSheet.mock.calls[0][0].title).toBe('Stop writing to Apple Health?')
   })
 
-  // The Apple Watch's Zones page (#1108): the age from Apple Health, asked for from here too.
-  it('switches the watch’s heart-rate zones, asking for the birth date when on, on the iPhone only', async () => {
-    await mount()
-    const zones = () => row('Birth date, for heart-rate zones').querySelector('[role="switch"]')
-    expect(zones().getAttribute('aria-checked')).toBe('true')
-    await act(async () => { zones().click() })
-    expect(JSON.parse(localStorage.getItem('gym_watch_v1')).show.zones).toBe(false)
-    expect(mocks.allowBirthDate).not.toHaveBeenCalled()
-    await act(async () => { zones().click() })
-    expect(JSON.parse(localStorage.getItem('gym_watch_v1')).show.zones).toBe(true)
-    expect(mocks.allowBirthDate).toHaveBeenCalledTimes(1)
-    mocks.android = true
-    mocks.status = { status: 'available', granted: false }
-    await mount()
-    expect(row('Birth date, for heart-rate zones')).toBeFalsy()
-  })
 
   // watch-apple (#1108 review): the row belongs to the Apple Watch, so it goes with the Watch module.
   it('leaves the birth date row out with the Watch module off', async () => {

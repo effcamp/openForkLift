@@ -53,7 +53,6 @@ import { glanceOf, kindOf, plainLift, detailsFor, workButtons, restButtons, sess
 import { setValues, sessionValues, heartSource, clip, effortText } from './live-tiles.js'
 import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'
 import { isPaused } from './workout-pause.js'
-import { liveHeartRate, onLiveHeartRate } from './phone-workout.js'
 import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.js'
 
 export const LIVE_VERSION = 4
@@ -76,7 +75,6 @@ const PAGE_DRAWN = ['prev', 'warm', 'addSet']
 // that fails, an entry it cannot read): the next try goes without `seen`, which the native side
 // takes as it is. The page's state always gets through in the end; a card is never stuck.
 const STALE_RETRIES = 3
-const HEART_EVERY_MS = 15000
 // The sets after the current one the activity carries, so its Done can move on without the page.
 export const LIVE_AHEAD = 8
 // The first open set of this many later exercises, so Next exercise works without the page too.
@@ -717,7 +715,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
       // Taken here, with no await before the state is built: exactly the taps it has in it.
       const seen = seenIds.slice()
       const ui = useUI.getState()
-      const live = buildLiveActivity(useStore.getState().S, ui.timer, { work: ui.work, countIn: ui.countIn, autoNext: !!ui.timer?.autoNext, circuit: useCircuit?.getState().run || null }, { live: liveHeartRate(), now: Date.now() })
+      const live = buildLiveActivity(useStore.getState().S, ui.timer, { work: ui.work, countIn: ui.countIn, autoNext: !!ui.timer?.autoNext, circuit: useCircuit?.getState().run || null }, { now: Date.now() })
       const json = live ? JSON.stringify(live) : ''
       // Calories and the like move on by themselves: a fresh look a minute later, while one is shown.
       clearTimeout(beat)
@@ -767,11 +765,6 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
   // A circuit's step starting, pausing or ending (lib/circuit.js), not its every second.
   const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}` : '')
   const offCircuit = useCircuit ? useCircuit.subscribe((s, prev) => { if (stepOf(s.run) !== stepOf(prev.run)) schedule() }) : () => {}
-  // Heart rate, calories and the like change with no tap: at most one update per HEART_EVERY_MS for
-  // them, and only while a surface shows one (an unchanged card is never sent anyway).
-  const ticking = () => { try { return liveNeeds(useStore.getState().S).sx.length > 0 } catch { return false } }
-  let lastBeat = 0
-  const offHr = onLiveHeartRate(() => { const now = Date.now(); if (now - lastBeat >= HEART_EVERY_MS && ticking()) { lastBeat = now; schedule() } })
   const sub = await p.LiveActivity.addListener('liveActivityEvent', () => { heard = true; drainLiveEvents() }).catch(() => null)
   // Coming back: Live Activities may have been switched on (or off) in the iPhone's Settings
   // meanwhile. `supported` was read once at launch before, so turning them on did nothing until
@@ -798,7 +791,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
   // At launch: a workout that ended while the app was gone takes its activity with it.
   if (supported) send()
   drainLiveEvents()
-  return () => { if (sendNow === direct) sendNow = null; offStore(); offUI(); offCircuit(); offHr(); offMaster(); clearTimeout(beat); sub?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm) }
+  return () => { if (sendNow === direct) sendNow = null; offStore(); offUI(); offCircuit(); offMaster(); clearTimeout(beat); sub?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm) }
 }
 
 /* ---------- Settings' "Try it": the real widget with a sample moment ---------- */

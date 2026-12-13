@@ -7,8 +7,7 @@ import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavig
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
-import { setWeightDecimals, isoOf } from './lib/format.js'
-import { withWatchForm } from './lib/daily-form.js'
+import { setWeightDecimals } from './lib/format.js'
 import { accentValue, applyAccent } from './lib/accent.js'
 import { seasonAccent } from './lib/seasonal.js'
 import { setLang, useLang, baseLang, t } from './lib/i18n.js'
@@ -18,10 +17,9 @@ import { setKnownBands } from './lib/bands.js'
 import { buzzAsAlarm } from './lib/rest-alert.js'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.js'
 import { onGymReminderOpen, readGymConfig, readGymLeft, onGymLeft } from './lib/gym-reminder.js'
-import { startForgotten, keepGoing } from './lib/forgotten-phone.js'
+import { startForgotten } from './lib/forgotten-phone.js'
 import { openForgottenPrompt } from './components/ForgottenPrompt.jsx'
 import { autoGymHere } from './lib/gym-auto.js'
-import { workoutVolume, pickedExerciseConfig } from './lib/history.js'
 import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.js'
 import { applyProfileSteps, profileStep } from './lib/weight-step.js'
 import { stepPlaces } from './lib/progression.js'
@@ -29,14 +27,6 @@ import { applyOrientation } from './lib/orientation.js'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 import { pageMotion } from './lib/page-motion.js'
-import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.js'
-import { buildSessionEntry } from './lib/session-start.js'
-import { EXIDX } from './lib/exercises.js'
-import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
-import { startWatchRelay } from './lib/watch-relay.js'
-import { startPhoneWorkout, setSessionDeadline } from './lib/phone-workout.js'
-import { stampWorkout } from './lib/sync-merge.js'
-import { logWeighIn } from './lib/bodyweight.js'
 import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetActions } from './lib/widget-logger.js'
 import { startWidgetLinks } from './lib/widget-links.js'
@@ -54,7 +44,7 @@ import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.js'
 import { useTour } from './lib/tour.js'
 import { useTourOffer } from './lib/tour-offer.js'
-import { exitWorkoutEdit, startFlow, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
+import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
@@ -496,49 +486,6 @@ export default function App() {
   }, [])
   // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.js)
   useEffect(() => installEdgeSwipeBack(), [])
-  // iPhone app with an Apple Watch, Android with Wear OS: the running workout goes to the watch,
-  // its ticks come back (lib/watch-sync.js). A Zepp OS watch the same way over the user's own
-  // server (lib/watch-relay.js), from the web app too. Without a paired watch, nothing is sent.
-  useEffect(() => {
-    let stop = null, gone = false, stopRelay = null
-    if (MOBILE) startWatchSync({ useStore, useUI }).then(fn => { if (gone) fn(); else stop = fn })
-    startWatchRelay({ useStore, useUI }).then(fn => { if (gone) fn(); else stopRelay = fn }).catch(() => {})
-    // A session started on the watch starts here as the phone's Start does, with the watch's id
-    // and start time, and no weigh-in question (the lifter is at the watch, not here).
-    const unbind = bindWatchAppActions({
-      start: (ids, { bw = null, ...opts } = {}) => beginWorkout(ids, bw, opts),
-      // The watch's weigh-in: logged as the phone's check-in logs one (today's replaces today's).
-      weighIn: ({ w, at }) => useStore.getState().update(s => { logWeighIn(s, w, at) }),
-      // The watch's daily check-in (#1535): stored on its day as the phone's own, unless that day has one.
-      dailyForm: ({ form, at }) => {
-        const d = isoOf(new Date(at))
-        if (withWatchForm(useStore.getState().S.dayForm, d, form)) useStore.getState().update(s => { s.dayForm = withWatchForm(s.dayForm, d, form) || s.dayForm })
-      },
-      // The watch removed its copies of deleted workouts from Apple Health: the phone's removal
-      // runs again, finds them gone and stops retrying them.
-      healthDeleted: () => { import('./lib/health-sync.js').then(m => m.syncHealth(useStore.getState().S)).catch(() => {}) },
-      patchSet: (where, fields, opts = {}) => useStore.getState().update(s => {
-        patchSetIn(s, where, fields, stampWorkout, { ...opts, recount: w => { w.vol = workoutVolume(w) } })
-      }),
-      // A set from the watch for a row the running workout does not have (the exercise taken out
-      // here meanwhile, a routine changed since the watch last heard): the workout gets the row with
-      // the set in it, the exercise built as adding it by hand builds it. Not for an exercise this phone does not know.
-      ensureSet: (where, fields) => {
-        let ok = false
-        useStore.getState().update(s => {
-          ok = ensureWatchSet(s, where, exId => (EXIDX[exId] ? buildSessionEntry(s, exId, pickedExerciseConfig(exId, undefined, s), null, null) : null), fields)
-        })
-        return ok
-      },
-      // A set the watch's set menu added or took out (lib/watch-sync.js addWatchSet, removeWatchSet).
-      edit: fn => { let ok = false; useStore.getState().update(s => { ok = !!fn(s) }); return ok },
-      // "Keep going" on a watch's "Still training?": the phone stops asking too (lib/forgotten-phone.js).
-      stillHere: at => keepGoing(at),
-      // Ticks from the watch are the workout screen's to apply: it opens, and drains the queue.
-      openWorkout: () => { if (!String(window.location.hash || '').startsWith('#/workout')) navToWorkout() },
-    })
-    return () => { gone = true; stop?.(); stopRelay?.(); unbind() }
-  }, [])
   // Settings → Workout → Forgotten workouts (lib/forgotten-phone.js): "Still training?" after a
   // quiet spell, "Looks like you left the gym" from the gym reminder, and the finish nobody answered.
   useEffect(() => {
@@ -550,7 +497,6 @@ export default function App() {
       discard: () => confirmSheet({
         title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
         onConfirm: () => {
-          markDiscarded(useStore.getState().S.active?.id)
           useStore.getState().update(s => { s.active = null })
           useUI.getState().stopRest(); useUI.getState().stopWork()
           nav('/home')
@@ -558,28 +504,10 @@ export default function App() {
       }),
       openPrompt: openForgottenPrompt(useUI),
       gymOn: () => readGymConfig().on,
-      // Keep going here counts as the phone used in the workout: the watches' clocks start again too.
-      noteUse: (wid, at) => notePhoneOpen(wid, at),
       readLeft: readGymLeft,
       onLeft: onGymLeft,
-      sessionDeadline: setSessionDeadline,
     })
   }, [ready])
-  // iPhone app on iOS 26+: the phone's own workout session when no Apple Watch app takes the
-  // workout, so AirPods that measure the heart rate fill each set's, as the watch does (#818,
-  // lib/phone-workout.js). Nothing on the web, on Android or on an older iOS.
-  useEffect(() => {
-    if (!MOBILE) return
-    let stop = null, gone = false
-    startPhoneWorkout({
-      useStore, useUI,
-      apply: patches => useStore.getState().update(s => {
-        for (const { where, fields } of patches) patchSetIn(s, where, fields, stampWorkout, { recount: w => { w.vol = workoutVolume(w) } })
-      }),
-      watch: { status: watchStatus, claimed: watchClaimed, onClaim: onWatchClaim, prefs: readWatchPrefs, reported: readWatchStatus },
-    }).then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
-    return () => { gone = true; stop?.() }
-  }, [])
   // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.js, iPhone and Android) and
   // the workout's Live Activity (lib/live-activity.js, iPhone). Nothing at all on the web.
   useEffect(() => {

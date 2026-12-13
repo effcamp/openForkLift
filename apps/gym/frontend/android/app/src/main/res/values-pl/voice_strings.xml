@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Written by frontend/ios/ci/voice-strings.mjs: change it there. -->
+<!-- The launcher shortcuts' labels (res/xml/shortcuts.xml). -->
 <resources>
     <string name="shortcut_start">Rozpocznij trening</string>
     <string name="shortcut_weigh">Zapisz wagę</string>
