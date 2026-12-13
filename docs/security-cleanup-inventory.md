@@ -142,7 +142,8 @@ Tests exist and mostly run without external services: gym frontend ~960 vitest f
 no Testcontainers, no pinned Node version, and no active CI.
 
 The original NAS agent container could run dev servers and unit/API tests, but had Node 20
-(upstream targets 22), no Chromium/Playwright, read-only Docker and no Android SDK. For agents to use
-the app as a user would, the dev image needs Node 22, pnpm and Playwright with Chromium. Then:
+(openGym builds on Node 26, openNutrition on 22), no Chromium/Playwright, read-only Docker and no
+Android SDK. For agents to use the app as a user would, the dev VM needs Node 26 (the project's
+pinned version), pnpm and Playwright with Chromium. Then:
 Testcontainers + real Postgres in CI, and an Android emulator in CI (or the phone over `adb`) for
 Health Connect.
