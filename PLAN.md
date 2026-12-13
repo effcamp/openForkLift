@@ -282,11 +282,15 @@ The repo is meant to be public, and done properly:
   debug APK; only the parts a PR touches.
 - **Dev environment**: agents work on a dedicated dev machine with full Docker, where they can run
   containers and Testcontainers freely. GitHub is the source of truth, so push branches. The machine's
-  own setup is kept outside this repo.
+  own setup is kept outside this repo. Each task gets its own git worktree with its own port block and
+  Compose project (`scripts/worktree.mjs`, see docs/DEV_ENVIRONMENT.md), so several agents can run the
+  whole app at once. _Decided 2026-12-13: no devcontainers for now_ (the dev machine is already the
+  isolated environment; revisit for VS Code/Codespaces use from another machine).
 - **Node.js 26** (the current LTS) everywhere: dev machine, CI and our images. It's pinned in `.nvmrc`.
   openGym already builds on Node 26; openNutrition's Dockerfile and CI still use Node 22 and move up
   as its parts are rewritten.
-- **Tests**: unit tests beside the code; API tests against a real Postgres (Testcontainers or a CI service);
+- **Tests**: unit tests beside the code; API tests against a real Postgres via Testcontainers
+  (`packages/test-postgres`, decided 2026-12-13);
   a few end-to-end checks for sync.
 - **Checking changes in the app**: Playwright in `e2e/`, on a phone-sized Chromium. Agents drive
   the running app with the Playwright CLI and record a video and trace of the session
@@ -298,7 +302,10 @@ The repo is meant to be public, and done properly:
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
 - **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
   SECURITY (how to report), CHANGELOG.
-- **Secrets**: never in the repo; `.env.example` only; GitHub secrets for signing; secret scanning on.
+- **Secrets**: never in the repo; GitHub secrets for signing; secret scanning on.
+- **Environment** ([docs/ENV.md](docs/ENV.md)): root `.env` is committed with every non-secret dev default;
+  gitignored `.env.local` holds overrides and secrets and wins. `npm run dev*` loads both. `.env.runner`
+  is reserved for CI.
 - **Public repo hygiene**: keep deployment-specific values (LAN IPs, hostnames) in `.env`/deploy config, not in code.
 
 ## Decisions
@@ -313,3 +320,4 @@ The repo is meant to be public, and done properly:
 | 6 | Rewrite or adapt? | Rewrite, upstream as reference |
 | 7 | Repo visibility | Public (pending) |
 | 8 | Where agents develop | A dedicated dev machine with full Docker (see Development practices) |
+| 9 | Env files | Committed `.env` (defaults, no secrets) + gitignored `.env.local` (overrides, secrets) at the root, loaded by the root `package.json` scripts; worktrees also read the main checkout's `.env.local` |

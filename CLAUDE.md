@@ -14,6 +14,8 @@ architecture, phases and decisions live there. Keep it updated as work progresse
 - **No home-server or network setup in the repo** (hosting, updates, VPN, DNS, dev machine): that lives
   outside it. The repo describes the app and its services generically.
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
+- **Env** (docs/ENV.md): run services with the root `npm run dev*` scripts, which load `.env` (committed,
+  no secrets) then `.env.local` (gitignored). In a worktree, set your own ports in its `.env.local`.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - **Check user-facing changes in the app** before calling them done: `e2e/README.md` and the
   `validate-in-browser` skill (recorded browser session, per-worktree port).
@@ -35,20 +37,23 @@ own branch and its own git worktree.
   (`git branch -m <type>/<topic>`).
 
 ```sh
-# start
+# start: worktree from a fresh origin/main, its own port block and compose project in .env.local
 cd /work/projects/openForkLift
-git fetch origin
-git worktree add .claude/worktrees/<name> -b <type>/<topic> origin/main
+node scripts/worktree.mjs new <name> <type>/<topic> [--no-media] [--install gym-frontend,nutrition|all]
 cd .claude/worktrees/<name>          # do all the work from here
 
 # finish: push and open a PR into main
 git push -u origin <type>/<topic>
 
-# clean up after the PR is merged (from the main checkout)
-git worktree remove .claude/worktrees/<name>
-git branch -d <type>/<topic>
+# clean up after the PR is merged (from the main checkout): removes its containers and volumes,
+# the worktree, its port slot, and the branch once GitHub shows the PR merged
+node scripts/worktree.mjs rm <name>
 git pull --ff-only                   # keep the main checkout's main current
 ```
+
+A worktree made another way (e.g. Claude Code's `EnterWorktree`) gets its ports with
+`node scripts/worktree.mjs env` run inside it. `node scripts/worktree.mjs list` shows every worktree,
+its ports and its running containers. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md).
 
 What all worktrees share, and how not to step on each other:
 
@@ -59,7 +64,10 @@ What all worktrees share, and how not to step on each other:
   worktree; don't get round that with `--force`. `git worktree list` shows who has what.
 - **Never remove a worktree you didn't create.** `git worktree prune` is safe: it only forgets
   worktrees whose folder is already gone.
-- **Ports and containers.** Parallel dev servers need different ports. Run docker compose with
-  `COMPOSE_PROJECT_NAME=<name>` so stacks from different worktrees don't share container names.
-- **Disk.** Each worktree is a full checkout (~375 MB, mostly exercise media) plus its own
-  `node_modules`. Remove it once its branch is merged or abandoned.
+- **Ports and containers.** Use the ports in your worktree's `.env.local` (`WEB_PORT`, `GYM_WEB__PORT`, …),
+  never an app's default port, and always run docker compose with that `.env.local` so
+  `COMPOSE_PROJECT_NAME=forklift-<name>` keeps your containers, volumes and network apart. Tests that
+  need Postgres use `packages/test-postgres` (Testcontainers, random ports).
+- **Disk and memory.** Each worktree is a full checkout (~375 MB, mostly exercise media; ~145 MB with
+  `--no-media`) plus its own `node_modules`. The machine fits about 3 to 4 full app stacks with a browser
+  at once; stop yours when done. Remove the worktree once its branch is merged or abandoned.
