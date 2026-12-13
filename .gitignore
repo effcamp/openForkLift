@@ -1,7 +1,14 @@
 node_modules/
+
+# Environment (docs/ENV.md). The root .env holds committed, non-secret dev defaults; every other
+# .env (the per-deployment ones next to a docker-compose.yml) and every .env.local stays private.
 .env
+!/.env
 .env.local
 .env.*.local
+# Local dev data (gym JSON files, PGlite database, uploads), per checkout
+.data/
+
 .DS_Store
 
 # agent worktrees (see CLAUDE.md) and personal Claude Code settings

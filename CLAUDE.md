@@ -14,6 +14,8 @@ architecture, phases and decisions live there. Keep it updated as work progresse
 - **No home-server or network setup in the repo** (hosting, updates, VPN, DNS, dev machine): that lives
   outside it. The repo describes the app and its services generically.
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
+- **Env** (docs/ENV.md): run services with the root `npm run dev*` scripts, which load `.env` (committed,
+  no secrets) then `.env.local` (gitignored). In a worktree, set your own ports in its `.env.local`.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - Practices (see PLAN.md): branches + PRs into protected `main`, Conventional Commits, small commits,
   tests with CI, migrations only. Don't rewrite or force-push `main`.
