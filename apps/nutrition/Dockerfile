@@ -10,7 +10,7 @@
 # `pnpm deploy` writes this app's own node_modules (dev dependencies included) into /app from the
 # lockfile, so /app builds as a project of its own.
 
-FROM node:22-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 # The pnpm version is the root package.json's packageManager field, so there is one place to bump it.
 RUN --mount=type=bind,from=workspace,source=package.json,target=/tmp/root-package.json \
     npm install -g --no-audit --no-fund "$(node -p "require('/tmp/root-package.json').packageManager.split('+')[0]")" \
@@ -33,7 +33,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 CMD ["pnpm", "run", "db:migrate"]
 
-FROM node:22-bookworm-slim AS app
+FROM node:26-bookworm-slim AS app
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 AUTO_MIGRATE=true UPLOAD_DIR=/data/uploads
 RUN groupadd -r app && useradd -r -g app -d /app app && mkdir -p /data/uploads && chown -R app:app /data
