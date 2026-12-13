@@ -113,7 +113,7 @@ jobs:
     if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: true
+      fail-fast: false # report every failing check, not just the first
       matrix:
         include:
           - name: scripts
