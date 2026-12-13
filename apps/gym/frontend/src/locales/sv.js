@@ -1738,7 +1738,7 @@ export default {
   'Get the Android app': 'Hämta Android-appen',
   'Download the APK from opengym.ch': 'Ladda ner APK-filen från opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Nya versioner kontrolleras på GitHub. Nedladdningen verifieras mot sin kontrollsumma innan installationsprogrammet öppnas.',
-  'The web app updates together with your server. The Android app installs its own updates from here.': 'Webbappen uppdateras tillsammans med din server. Android-appen installerar sina egna uppdateringar härifrån.',
+  'The web app updates together with your server.': 'Webbappen uppdateras tillsammans med din server.',
   'Starting download…': 'Startar nedladdning…',
   'Downloading update…': 'Laddar ner uppdatering…',
   '{0} %': '{0} %',

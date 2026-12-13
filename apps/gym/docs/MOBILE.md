@@ -416,8 +416,7 @@ and **Delete**.
   Settings is a yes too (`lib/anim-packs.js` offerFor, needsConsent). The pack modules
   are generated on the release machine by `scripts/android/make-asset-packs.mjs` and never
   committed. The `sideload` flavour (the APKs) answers "unavailable" and only ever has its
-  built-in animations: 180 px in the Standard APK, 240 px in Plus, 360 px in HD. Each APK's updater
-  stays with its own kind (`pickApk` in `lib/update.js`, told by `VITE_APK_VARIANT`).
+  built-in animations: 180 px in the Standard APK, 240 px in Plus, 360 px in HD.
 
 App Store Connect, once: the App Group `group.ch.opengym.app`; the bundle id
 `ch.opengym.app.AnimationPacksDownloader` (an app extension); the App Groups capability on
@@ -750,7 +749,8 @@ needs its activity-alias in `AndroidManifest.xml`, its name in `AppIcons.java` a
 
 ## Distributing your own build
 
-The signed APK stays the way to get openGym on Android without a store, and it updates itself.
+The signed APK stays the way to get openGym on Android without a store. It does not update itself
+(the in-app updater was removed): install a newer APK over it, by hand or with a tool such as Obtainium.
 The [App Store app](https://apps.apple.com/app/id6822275400) and the
 Google Play build come from the same code; how they are built and uploaded is in
 [APP_STORES.md](APP_STORES.md).
@@ -764,8 +764,7 @@ each with its `.sha256` beside it, and [opengym.ch](https://opengym.ch) links to
 - **`openGym-Plus-X.Y.Z.apk` (Plus):** the same app with 240 px animations, about 424 MB.
 - **`openGym-HD-X.Y.Z.apk` (HD):** the same app with 360 px animations, about 760 MB.
 
-Same app id, same key: install one over another and the data stays. The in-app updater keeps
-each on its own kind. Android asks you to allow installs from the browser the first time; that's
+Same app id, same key: install one over another and the data stays. Android asks you to allow installs from the browser the first time; that's
 standard for any app from outside Google Play. Check the `.sha256` if you got the file from
 anywhere else.
 

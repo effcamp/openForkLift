@@ -1730,7 +1730,7 @@ export default {
   "Get the Android app": "Gauti „Android“ programą",
   "Download the APK from opengym.ch": "Atsisiųskite APK iš opengym.ch",
   "Releases are checked on GitHub. The download is verified against its checksum before the installer opens.": "Išleidimai tikrinami „GitHub“. Prieš atidarant diegimo įrankį, atsisiuntimas patikrinamas pagal kontrolinę sumą.",
-  "The web app updates together with your server. The Android app installs its own updates from here.": "„Web“ programa atnaujinama kartu su jūsų serveriu. „Android“ programa savo atnaujinimus įdiegia iš čia.",
+  "The web app updates together with your server.": "„Web“ programa atnaujinama kartu su jūsų serveriu.",
   "Starting download…": "Pradedama atsisiųsti…",
   "Downloading update…": "Atsisiunčiamas atnaujinimas…",
   "{0} %": "{0} %",

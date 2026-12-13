@@ -6,8 +6,8 @@
 #   openGym-Offline-<version>.apk  openGym Offline: the F-Droid code without INTERNET, its own
 #                              package (ch.duartesantos.opengym.offline), 180 px built in, no updater
 #   openGym-<version>.aab      the Google Play bundle: Play updates it
-# Each from its own phone build (owner, v1.4.2). The APKs have no packs and update themselves,
-# each to its own kind (lib/update.js pickApk, told by VITE_APK_VARIANT); both are the same app
+# Each from its own phone build (owner, v1.4.2). The APKs have no packs and do not update
+# themselves (VITE_APK_VARIANT only names the kind in Settings → About); both are the same app
 # with the same key, so installing one over another keeps the data. The Play bundle carries
 # 180 px built in, like the App Store app, and every sharper quality whose folder exists as an on-demand Play asset pack
 # (scripts/android/make-asset-packs.mjs), which Google Play delivers when someone picks it. These

@@ -4276,7 +4276,7 @@ export const PT_BR_OVERRIDES = {
   'You have the latest version.': 'Você está na versão mais recente.',
   'Get the Android app': 'Baixar o app Android',
   'Download the APK from opengym.ch': 'Baixe o APK em opengym.ch',
-  'The web app updates together with your server. The Android app installs its own updates from here.': 'O app web é atualizado junto com o seu servidor. O app Android instala as próprias atualizações por aqui.',
+  'The web app updates together with your server.': 'O app web é atualizado junto com o seu servidor.',
   'Checksum not available, so not installing': 'Checksum indisponível, por isso não instalamos',
   'Back online and synced with the server.': 'Online de novo e sincronizado com o servidor.',
   'The same patterns, different variations: enough overlap to progress, enough difference to stay fresh.': 'Os mesmos padrões, variações diferentes: sobreposição suficiente para progredir, diferença suficiente para não enjoar.',

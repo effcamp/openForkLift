@@ -1443,7 +1443,7 @@ export default {
   "Get the Android app": "Androidアプリを入手",
   "Download the APK from opengym.ch": "opengym.chからAPKをダウンロード",
   "Releases are checked on GitHub. The download is verified against its checksum before the installer opens.": "GitHubでリリースを確認します。ダウンロードしたファイルのチェックサムを照合してから、インストーラーを開きます。",
-  "The web app updates together with your server. The Android app installs its own updates from here.": "ウェブアプリはサーバーと一緒に更新されます。Androidアプリの更新はここからインストールします。",
+  "The web app updates together with your server.": "ウェブアプリはサーバーと一緒に更新されます。",
   "Starting download…": "ダウンロードを開始しています…",
   "Downloading update…": "更新をダウンロード中…",
   "{0} %": "{0} %",

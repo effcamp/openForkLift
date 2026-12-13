@@ -1737,7 +1737,7 @@ export default {
   'Get the Android app': 'Android-App holen',
   'Download the APK from opengym.ch': 'APK von opengym.ch laden',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Releases werden auf GitHub geprüft. Der Download wird vor dem Öffnen des Installers gegen seine Prüfsumme verifiziert.',
-  'The web app updates together with your server. The Android app installs its own updates from here.': 'Die Web-App aktualisiert sich mit deinem Server. Die Android-App installiert ihre Updates von hier aus.',
+  'The web app updates together with your server.': 'Die Web-App aktualisiert sich mit deinem Server.',
   'Starting download…': 'Download wird gestartet…',
   'Downloading update…': 'Update wird heruntergeladen…',
   '{0} %': '{0} %',

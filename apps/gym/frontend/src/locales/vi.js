@@ -1729,7 +1729,7 @@ export default {
   'Get the Android app': 'Tải ứng dụng Android',
   'Download the APK from opengym.ch': 'Tải tệp APK từ opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Các bản phát hành được kiểm tra trên GitHub. Tệp tải về sẽ được xác minh mã checksum trước khi mở trình cài đặt.',
-  'The web app updates together with your server. The Android app installs its own updates from here.': 'Ứng dụng web cập nhật đồng thời với máy chủ của bạn. Ứng dụng Android sẽ tự cài đặt bản cập nhật từ đây.',
+  'The web app updates together with your server.': 'Ứng dụng web cập nhật đồng thời với máy chủ của bạn.',
   'Starting download…': 'Đang bắt đầu tải xuống…',
   'Downloading update…': 'Đang tải bản cập nhật…',
   '{0} %': '{0} %',

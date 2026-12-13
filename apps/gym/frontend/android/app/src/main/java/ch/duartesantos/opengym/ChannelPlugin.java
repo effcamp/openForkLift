@@ -7,9 +7,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Which build this is: "sideload" (the APK from GitHub and opengym.ch, which updates itself) or
- * "play" (Google Play, which updates it). The page asks once (lib/channel.js) and shows the
- * updater only in the first.
+ * Which build this is: "sideload" (the APK built from this repository) or "play" (Google Play).
+ * The page asks once (lib/channel.js). No build updates itself.
  */
 @CapacitorPlugin(name = "Channel")
 public class ChannelPlugin extends Plugin {
