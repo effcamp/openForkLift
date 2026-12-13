@@ -4,9 +4,9 @@ _Written 2026-12-13. A living document: update it as decisions are made._
 
 ## Goal
 
-One Android app for lifting **and** food, backed by a few small services on the NAS, that:
+One Android app for lifting **and** food, backed by a few small self-hosted services on a home server, that:
 
-1. works offline and syncs whenever the phone can reach the NAS (home Wi-Fi, or the split-tunnel VPN);
+1. works offline and syncs whenever the phone can reach the server (home Wi-Fi, or a VPN);
 2. pulls in health data through **Health Connect** (Google Health/Fit, openScale via openScale Sync, …);
 3. exposes everything to **Claude over MCP**, first on the LAN, later through a Cloudflare Tunnel, so
    Claude chat can help with training and nutrition goals and make charts of all of it.
@@ -43,9 +43,9 @@ nutrition API. Keep openNutrition's backend (API and database) and drop its Next
 ## Target architecture
 
 ```
-                 phone (Android)                                    NAS (Unraid, Docker)
+                 phone (Android)                                    home server (Docker)
  ┌─────────────────────────────────────────┐          ┌───────────────────────────────────────────┐
- │ openForkLift app (Capacitor + React)     │  HTTPS   │ NPM  fit.example.com ─► gateway (nginx)      │
+ │ openForkLift app (Capacitor + React)     │  HTTPS   │ proxy fit.example.com ─► gateway (nginx)     │
  │  • Lifting module   (from openGym)       │ ───────► │        /api/gym/*        ─► gym-api        │
  │  • Food module      (new, nutrition API) │ when     │        /api/nutrition/*  ─► nutrition-api ─► postgres
  │  • Health module    (Health Connect)     │ reachable│        /api/health/*     ─► health-api    ─► postgres
@@ -70,7 +70,7 @@ services/
 packages/
   shared/             shared types, API clients, units, date handling
 deploy/
-  docker-compose.yml  the whole stack for the NAS
+  docker-compose.yml  the whole stack for the server
   .env.example
 upstream/
   UPSTREAM.md         last reviewed upstream commits + notes on what we took
@@ -97,20 +97,12 @@ the old copy.
 
 ---
 
-## Networking: home Wi-Fi and split-tunnel VPN
+## Networking
 
-> Hostnames and addresses here are placeholders (`example.com`, `<NAS_IP>`, `<LAN_SUBNET>`, `<ROUTER_IP>`).
-> The real values live only in the deployment's `.env` on the NAS, never in the repo.
+The phone reaches the server at home and, away from home, over a VPN; the app only needs one server
+address (`https://fit.example.com` here). How the network, DNS, TLS and VPN are set up is specific to the
+deployment and is kept outside this repo; real hostnames and addresses live only in the deployment's `.env`.
 
-- App server address: `https://fit.example.com`. NPM already has the `*.example.com` wildcard cert, and
-  AdGuard on the router already resolves `*.example.com` to the NAS (<NAS_IP>).
-- **VPN: WireGuard on the Asus Merlin router**, already on the phone. For syncing at the gym, the phone's
-  WireGuard peer config needs:
-  - `AllowedIPs` that **include** the LAN (`<LAN_SUBNET>`, or at least the NAS `<NAS_IP>/32`),
-    so traffic to the NAS goes through the tunnel;
-  - `DNS = <ROUTER_IP>` (the router's AdGuard), so `fit.example.com` resolves to the NAS. Without it, public
-    DNS doesn't know the name (it's LAN-only), and the app looks offline.
-  - Check: on mobile data with WireGuard on, open `https://fit.example.com/api/health` in the phone's browser.
 - The app is **offline-first**: everything is written locally, queued in an outbox, and pushed when
   `GET /api/health` answers. Sync never blocks logging a set or a meal. openGym already works this way;
   the nutrition module has to be built the same way (openNutrition's web app is online-first).
@@ -123,8 +115,8 @@ the old copy.
 
 1. **Own app identity**: new application ID (e.g. `io.github.effcamp.forklift`), name and icon. Never ship as
    `ch.duartesantos.*`: that is the upstream author's identity and would clash with their APKs.
-2. **Signing key**: generate one release keystore once, keep it in a password manager **and** a backup on
-   the NAS, and store it in GitHub Actions secrets. Every update must be signed with the same key, or
+2. **Signing key**: generate one release keystore once, keep it in a password manager **and** an offline
+   backup, and store it in GitHub Actions secrets. Every update must be signed with the same key, or
    Android refuses to update and you have to uninstall (and lose local data).
 3. **Workflow** `.github/workflows/android-release.yml`: on a tag `v*` → `npm ci` → build the web app →
    `npx cap sync android` → `./gradlew assembleRelease` → sign → attach `openforklift-<version>.apk` to a
@@ -141,8 +133,8 @@ the old copy.
 - **Debug APK over Wi-Fi**: enable *Wireless debugging* on the phone, `adb pair` / `adb connect` from a
   machine with the Android SDK, then `npx cap run android` or `adb install -r app-debug.apk`. Debug builds
   use a different application ID suffix (`.debug`) so they can sit beside the release app.
-- Most UI work doesn't need the phone at all: `npm run dev` in the browser, against the NAS services.
-- _Decision: build debug APKs in CI only, or install the Android SDK on the dev VM (about 5–8 GB)?
+- Most UI work doesn't need the phone at all: `npm run dev` in the browser, against the self-hosted services.
+- _Decision: build debug APKs in CI only, or install the Android SDK on the dev machine (about 5–8 GB)?
   CI is enough to start._
 
 ---
@@ -226,14 +218,14 @@ Each phase ends with something working. Tick items off here as they're done.
 
 ### Phase 0: foundation (done 2026-12-13)
 - [x] Repo with both upstreams as squashed subtrees, private on GitHub (`effcamp/openForkLift`)
-- [x] Own Claude Code project on the NAS (`proj` / Remote Control)
+- [x] Claude Code set up to work on the repo
 
-### Phase 1: run upstream as-is on the NAS, learn what to keep
-- [ ] Run openGym (api + web) and openNutrition (+ Postgres) with docker compose on the NAS
-- [ ] Proxy hosts `gym.example.com` and `food.example.com` (temporary) through NPM
+### Phase 1: run upstream as-is on the home server, learn what to keep
+- [ ] Run openGym (api + web) and openNutrition (+ Postgres) with docker compose on the home server
+- [ ] Proxy hosts `gym.example.com` and `food.example.com` (temporary) through the reverse proxy
 - [ ] `FEATURES.md`: inventory of every upstream feature (from the code and docs), each marked
       keep / rewrite / cut, so the rewrite has a clear scope
-- [ ] Use both for a week (browser + upstream APKs pointed at the NAS) and settle the inventory
+- [ ] Use both for a week (browser + upstream APKs pointed at the server) and settle the inventory
 - [ ] Write `upstream/UPSTREAM.md`
 
 ### Phase 2: own app identity and the APK pipeline
@@ -246,7 +238,7 @@ Each phase ends with something working. Tick items off here as they're done.
 ### Phase 3: gut
 - [x] Extra deployment targets: Helm, Kubernetes, Nix, Mac guide, both websites, the Cloudflare
       worker, the routines library, fastlane listings (2026-12-13). Deployment stays one basic
-      docker compose on the NAS, configured through `.env`.
+      docker compose, configured through `.env`.
 - [ ] Remove the rest Phase 1 marked as unneeded (iOS, watches, trainers, multi-user/invites,
       AI coach, AI meal photos, exercise media, unused food importers)
 - [ ] Each removal its own commit, so it is easy to revert
@@ -288,12 +280,10 @@ The repo is meant to be public, and done properly:
   bumps generated from them (release-please or similar).
 - **CI on every PR**: lint, typecheck, unit tests per service and the app, build the Docker images and a
   debug APK; only the parts a PR touches.
-- **Dev environment**: agents work in a dedicated dev VM on the NAS (Debian, full Docker, passwordless
-  sudo), not in the NAS's own Claude container, which only has read-only Docker. The VM can't see the
-  NAS's shares or config, so agents can run containers and Testcontainers freely. Code lives in clones
-  on the VM; GitHub is the source of truth, so push branches. The VM's setup is kept with the other NAS
-  changes, outside this repo.
-- **Node.js 26** (the current LTS) everywhere: dev VM, CI and our images. It's pinned in `.nvmrc`.
+- **Dev environment**: agents work on a dedicated dev machine with full Docker, where they can run
+  containers and Testcontainers freely. GitHub is the source of truth, so push branches. The machine's
+  own setup is kept outside this repo.
+- **Node.js 26** (the current LTS) everywhere: dev machine, CI and our images. It's pinned in `.nvmrc`.
   openGym already builds on Node 26; openNutrition's Dockerfile and CI still use Node 22 and move up
   as its parts are rewritten.
 - **Tests**: unit tests beside the code; API tests against a real Postgres (Testcontainers or a CI service);
@@ -304,17 +294,17 @@ The repo is meant to be public, and done properly:
 - **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
   SECURITY (how to report), CHANGELOG.
 - **Secrets**: never in the repo; `.env.example` only; GitHub secrets for signing; secret scanning on.
-- **Public repo hygiene**: keep NAS-specific values (LAN IPs, hostnames) in `.env`/deploy config, not in code.
+- **Public repo hygiene**: keep deployment-specific values (LAN IPs, hostnames) in `.env`/deploy config, not in code.
 
 ## Decisions
 
 | # | Question | Decision (2026-12-13) |
 |---|---|---|
-| 1 | VPN | WireGuard on the Asus Merlin router, already on the phone (see Networking) |
+| 1 | VPN | Phone reaches the server over a VPN away from home; set up outside this repo |
 | 2 | App ID / name | `io.github.effcamp.forklift` / "ForkLift" |
 | 3 | Keep the AI coach? | Decide in the `FEATURES.md` inventory (Phase 1); default is Claude via MCP only |
 | 4 | gym data on JSON files? | No: one Postgres, schema per service |
 | 5 | openScale | openScale → openScale Sync → Health Connect → our app. openForkLift is the hub; absorbing openScale Sync is optional later |
 | 6 | Rewrite or adapt? | Rewrite, upstream as reference |
 | 7 | Repo visibility | Public (pending) |
-| 8 | Where agents develop | A dev VM on the NAS with full Docker, not the NAS's Claude container (see Development practices) |
+| 8 | Where agents develop | A dedicated dev machine with full Docker (see Development practices) |

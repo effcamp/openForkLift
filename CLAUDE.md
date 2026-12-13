@@ -9,8 +9,10 @@ architecture, phases and decisions live there. Keep it updated as work progresse
   `git fetch upstream-gym main` / `upstream-nutrition` and the review process in PLAN.md.
 - Each upstream app has its own CLAUDE.md / AGENTS.md: read it when working in that folder.
 - **The repo is public.** Never commit real hostnames, domains, IPs, tokens or other secrets. Use
-  placeholders (`example.com`, `<NAS_IP>`, `<LAN_SUBNET>`, `<ROUTER_IP>`); real values go only in the
-  deployment's `.env` on the NAS, which is gitignored.
+  placeholders (`example.com`, `<SERVER_IP>`, `<LAN_SUBNET>`); real values go only in the
+  deployment's `.env`, which is gitignored.
+- **No home-server or network setup in the repo** (hosting, updates, VPN, DNS, dev machine): that lives
+  outside it. The repo describes the app and its services generically.
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - Practices (see PLAN.md): branches + PRs into protected `main`, Conventional Commits, small commits,
