@@ -31,7 +31,6 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   ...page('look', 'look.title', ['settings.theme', 'look.accent', 'look.textSize', 'look.motion']),
   { href: '/settings/today', key: 'today.custom.title', page: 'look.title' },
   { href: '/settings/stats', key: 'stats.custom.title', page: 'look.title' },
-  ...page('photos', 'settings.ai', ['settings.aiProvider', 'settings.aiConsent', 'settings.retention', ['ai.setup', { admin: true }], ['ai.cost.title', { admin: true }], ['ai.cc.title', { admin: true, local: 'never' }]]),
   ...page('data', 'settings.data', ['settings.export', 'settings.privacy', 'settings.tokens', 'share.settingsTitle', 'pair.row', ['local.backupTitle', { local: 'only' }]]),
   ...page('import', 'import.title', []),
   ...page('account', 'settings.account', ['auth.displayName', ['settings.passkeys', { local: 'never' }], ['device.row', { local: 'never' }], ['settings.sessions', { local: 'never' }], ['settings.password', { local: 'never' }], 'settings.delete', ['settings.invites', { admin: true, local: 'never' }]]),

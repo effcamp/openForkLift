@@ -10,7 +10,6 @@ flowchart LR
   proxy --> app["openNutrition<br>Next.js, port 3000"]
   app --> db[("PostgreSQL 17")]
   app -. barcode lookups .-> off["Open Food Facts"]
-  app -. optional .-> ai["Ollama or an AI provider<br>(meal photos)"]
   app -. optional, read only .-> gym["your openGym server"]
 ```
 
@@ -46,9 +45,6 @@ You decide how the door works. Three ways:
 `LOGIN_REQUIRED=false` means exactly what it says: anyone who can reach the address reads and changes your
 data. Never combine it with a public URL. On a server that already has accounts, the first admin becomes
 "you". To go back to sign-in later, set a password in Settings, Account first, then remove the variable.
-
-Optional local AI: `docker compose --profile ai up -d`, pull a vision model (`gemma3:4b` runs on a plain CPU,
-about 1 to 3 minutes per photo), then pick it in Settings, AI meal photos. Details: [docs/ai-ollama.md](ai-ollama.md).
 
 ### More foods
 

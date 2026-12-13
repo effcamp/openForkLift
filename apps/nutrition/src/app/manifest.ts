@@ -24,7 +24,6 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     shortcuts: [
       { name: t('manifest.addFood'), url: '/add', icons: icon },
       { name: t('manifest.scan'), url: '/scan', icons: icon },
-      { name: t('manifest.photo'), url: '/photo', icons: icon },
       { name: t('manifest.water'), url: '/?water=250', icons: icon },
     ],
   }

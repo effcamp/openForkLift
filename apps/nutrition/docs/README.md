@@ -21,8 +21,6 @@ The guide for people using the app is also on [opennutrition.ch/docs](https://op
 | [Configuration](CONFIGURATION.md) | You want every setting in `.env` with its default |
 | [Backup and restore](backup-restore.md) | Before every update, and before you need it |
 | [Food data](data-sources.md) | You want more foods, or need to know the licence of each dataset |
-| [Meal photos with Ollama](ai-ollama.md) | You want photo analysis on your own machine |
-| [Meal photos with Claude Code](CLAUDE_CODE.md) | You want photo analysis through Claude Code with your own Claude plan |
 
 ## Working on it
 

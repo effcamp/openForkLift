@@ -48,24 +48,6 @@ const schema = z.object({
   COMMERCIAL_BARCODE_PROVIDER: z.string().optional(),
   COMMERCIAL_BARCODE_API_KEY: z.string().optional(),
 
-  AI_PROVIDER: z.enum(['none', 'ollama', 'openai-compatible', 'anthropic', 'mock']).default('none'),
-  /** Claude through Anthropic's API: a key from console.anthropic.com (not a Claude.ai login) */
-  ANTHROPIC_API_KEY: z.string().optional(),
-  ANTHROPIC_MODEL: z.string().optional(),
-  /** Claude Code on this server (scripts/claude-code-bridge.mjs): its address and shared secret.
-   * Whose photos go there is chosen in the app, by the admin, for their own account only. */
-  CLAUDE_CODE_BRIDGE_URL: z.string().optional(),
-  CLAUDE_CODE_BRIDGE_SECRET: z.string().optional(),
-  OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
-  OLLAMA_MODEL: z.string().default('gemma3:4b'),
-  OPENAI_COMPAT_BASE_URL: z.string().optional(),
-  OPENAI_COMPAT_API_KEY: z.string().optional(),
-  OPENAI_COMPAT_MODEL: z.string().optional(),
-  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
-  /** how long the upload waits for the answer before the page switches to polling */
-  AI_INLINE_WAIT_MS: z.coerce.number().int().min(0).default(20000),
-  AI_IS_THIRD_PARTY: bool(false),
-
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_UPLOAD_MB: z.coerce.number().min(1).max(50).default(10),
 })
