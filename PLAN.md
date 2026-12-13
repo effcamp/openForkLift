@@ -304,7 +304,8 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] Write `upstream/UPSTREAM.md`
 
 ### Phase 2: own app identity and the APK pipeline
-- [ ] New app ID, name, icon; remove iOS and watch targets from the build
+- [x] New app ID `io.github.effcamp.forklift` and launcher name "ForkLift" (#31); iOS and watch targets removed (#32)
+- [ ] Own icon, and the rest of upstream's branding in the app (in-app "openGym" text, opengym.ch links and App Links)
 - [ ] Release keystore created, backed up, stored as GitHub secrets
 - [x] `release` branch, rulesets on `release` and `v*` tags, Release workflow: checks → images on GHCR →
       merge into `release`, tag, GitHub Release (docs/RELEASES.md)
