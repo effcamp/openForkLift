@@ -17,8 +17,7 @@ This guide takes you from "just cloned it" to "using it from my phone over the i
 - [Which passkey providers work](#which-passkey-providers-work)
 - [Troubleshooting](#troubleshooting)
 
-HTTPS on a LAN without a public domain has [its own guide](SELF_HOSTING_HTTPS.md), and so does
-[a Mac at home with Tailscale](SELF_HOSTING_MAC.md). Short answers to common questions are in the [FAQ](FAQ.md).
+HTTPS on a LAN without a public domain has [its own guide](SELF_HOSTING_HTTPS.md). Short answers to common questions are in the [FAQ](FAQ.md).
 
 > **Rather not run a server?** [ElfHosted](https://store.elfhosted.com/product/opengym/?utm_source=opengym&utm_medium=docs&utm_campaign=opengym-sponsor) runs your own private openGym for you, and your data stays yours. There's no Docker or HTTPS to set up, the AI coach is included with no API key needed, and updates and daily backups are handled for you. Try it with a $1, 7-day trial.
 > ElfHosted sponsors openGym. Everything below is for running it yourself, which stays free and fully supported.
