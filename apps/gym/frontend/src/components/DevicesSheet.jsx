@@ -30,7 +30,6 @@ export function DevicesSheet({ close }) {
     <h3>{t('Devices')}</h3>
     <div className="card" style={{ textAlign: 'center' }}>
       <b>{t('No devices connected')}</b>
-      <div className="muted small" style={{ margin: '4px 0 12px' }}>{t('Connect a server in Settings')}</div>
       <Button className="dev-fix" style={{ margin: 0 }} onClick={() => closeThenNav(close, '/settings')}>{t('Open Settings')}</Button>
     </div>
   </>
