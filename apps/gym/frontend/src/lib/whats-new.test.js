@@ -1,7 +1,7 @@
 // What's new after an update (lib/whats-new.js): once per version per device, never on a fresh
 // install, and the "a newer version is out" nudge at most once a day and once per version.
 import { describe, expect, it } from 'vitest'
-import { takeWhatsNew, takeUpdateNudge, notesFor, NOTES } from './whats-new.js'
+import { takeWhatsNew, notesFor, NOTES } from './whats-new.js'
 
 const mem = (init = {}) => {
   const m = new Map(Object.entries(init))
@@ -46,25 +46,6 @@ describe('What\'s new', () => {
   it('storage that throws never breaks the start', () => {
     const bad = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
     expect(() => takeWhatsNew(withData, '1.4.6', bad)).not.toThrow()
-  })
-})
-
-describe('the update nudge', () => {
-  const DAY = 24 * 3600 * 1000
-  it('says a newer version is out once, and never again for that version', () => {
-    const st = mem()
-    expect(takeUpdateNudge('1.4.7', '1.4.6', 0, st)).toBe(true)
-    expect(takeUpdateNudge('1.4.7', '1.4.6', 3 * DAY, st)).toBe(false)
-  })
-  it('a still newer one waits until a day has passed', () => {
-    const st = mem()
-    takeUpdateNudge('1.4.7', '1.4.6', 0, st)
-    expect(takeUpdateNudge('1.4.8', '1.4.6', DAY / 2, st)).toBe(false)
-    expect(takeUpdateNudge('1.4.8', '1.4.6', DAY + 1, st)).toBe(true)
-  })
-  it('not newer: nothing', () => {
-    expect(takeUpdateNudge('1.4.6', '1.4.6', 0, mem())).toBe(false)
-    expect(takeUpdateNudge('1.4.5', '1.4.6', 0, mem())).toBe(false)
   })
 })
 

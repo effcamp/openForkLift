@@ -3,7 +3,7 @@
 //
 // What counts: fetch and XMLHttpRequest from the page, EventSource and WebSocket, sendBeacon, the
 // native calls that skip the WebView (lib/capacitor-fetch.js nativeFetch: the Coach, WebDAV, the
-// gym search; lib/update.js: the APK download), and everything the page loads by itself (pictures
+// gym search), and everything the page loads by itself (pictures
 // such as map tiles, frames such as a YouTube player), which the browser's resource timing reports.
 // What does not: the app's own files (same origin, data:, blob:), which never leave the phone.
 //
