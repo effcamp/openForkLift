@@ -8,6 +8,16 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 `frontend/src/views`, `frontend/src/lib`, `api/openapi.yaml`, `mcp/src`, openNutrition's
 `src/app` pages and `/api/v1` routes, and both apps' Android native code.
 
+## Decided so far
+
+- 2026-12-13: the headline calls are accepted: keep the training logic and nutrition maths, do the
+  rewrites listed under each area, and cut multi-user, iOS, the Apple/Garmin/Zepp watches, the AI
+  coach and the extra deployment targets. Deployment stays a basic docker compose for one server,
+  with nothing hard-coded.
+- 2026-12-13: exercise media (catalogue pictures and animations) and AI meal photos / label scanner:
+  **cut**.
+- The remaining **ask** rows are still open.
+
 ## How to read this
 
 - **Where**: `gym/…` means `apps/gym/…`, `nut/…` means `apps/nutrition/…`.
@@ -89,9 +99,9 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `gym/catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.js` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
-| Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | ask | **Licensed from Gym visual, not AGPL.** NOTICE allows a non-commercial fork to keep them unmodified with the notice. Keep 180 px only, or drop media? |
+| Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence |
 | Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.jsx`, `views/Muscles.jsx`, `components/BodyMap.jsx`, `lib/typo-check.js` | keep | Core |
-| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.jsx`, `lib/media-ingest.js`, `gym/api/media.js` | rewrite | Want it; media go to NAS storage, not JSON-adjacent uploads |
+| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.jsx`, `lib/media-ingest.js`, `gym/api/media.js` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.js`, `lib/exercise-merge.js`, `lib/similar-exercises.js` | keep | Small, useful after imports |
 | kg or lb per exercise | Unit per exercise | `lib/ex-unit.js` | keep | Some machines are in lb |
 | Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.js` | ask | Only if you do bodyweight progressions |
@@ -174,7 +184,7 @@ Health Connect (openScale) and manual entry.
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
 | Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | ask | Any allergies to track? |
 | Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user) |
-| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | ask | See §13 (AI on the NAS) |
+| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | cut | Decided 2026-12-13: no AI photo features |
 | USDA FoodData Central | Bundled foods (seed) | `nut/seed/`, `scripts/import/usda.ts` | keep | Base database |
 | Open Food Facts | Barcode lookups, optional bulk import | `scripts/import/off.ts`, `docs/data-sources.md` | keep | Barcodes |
 | Swiss and Taiwan databases | Regional food tables | `scripts/import/swiss.ts`, `tfda.ts`, `swiss-names.ts` | ask | Only useful if you shop there |
@@ -228,10 +238,10 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| AI coach (openGym) | Drafts routines, weekly reviews, chat, debriefs; Anthropic/OpenAI/Gemini/Ollama/Agent SDK | `gym/api/coach/`, `views/Coach*.jsx`, `lib/coach*.js`, `docs/AI_COACH.md` | cut | Decision #3 default: Claude via MCP only. Its prompts in `api/coach/prompts` are worth reading when writing MCP tools |
+| AI coach (openGym) | Drafts routines, weekly reviews, chat, debriefs; Anthropic/OpenAI/Gemini/Ollama/Agent SDK | `gym/api/coach/`, `views/Coach*.jsx`, `lib/coach*.js`, `docs/AI_COACH.md` | cut | Decided 2026-12-13 (decision #3): Claude via MCP only. Its prompts in `api/coach/prompts` are worth reading when writing MCP tools |
 | Coach cohort comparison | Compare with others on the instance | `gym/api/coach/cohort.js` | cut | Multi-user |
-| AI meal photo | Ollama or OpenAI-compatible estimates a meal from a photo | `/api/v1/ai/analyze`, `docs/ai-ollama.md` | ask | Needs a model on the NAS (GPU?) or a paid API. Could be done in Claude chat instead |
-| Claude Code bridge for meal photos | Uses a Claude plan through Claude Code, no API key | `nut/scripts/claude-code-bridge.mjs`, `docs/CLAUDE_CODE.md` | ask | Interesting fit with "Claude via MCP"; depends on the above |
+| AI meal photo | Ollama or OpenAI-compatible estimates a meal from a photo | `/api/v1/ai/analyze`, `docs/ai-ollama.md` | cut | Decided 2026-12-13: won't be used |
+| Claude Code bridge for meal photos | Uses a Claude plan through Claude Code, no API key | `nut/scripts/claude-code-bridge.mjs`, `docs/CLAUDE_CODE.md` | cut | Goes with AI meal photos |
 | Admin AI settings | Provider config UI | `/api/v1/admin/ai` | cut | Env config is enough |
 
 ## 14. Health Connect and health data
@@ -376,7 +386,7 @@ Grouped so they can be answered in one go. Each maps to an **ask** row above.
 10. Supplements (and the DSLD label database)?
 11. Allergens?
 12. Regional food databases (Swiss, Taiwan) or just USDA + Open Food Facts?
-13. AI meal photos / label scanner: run a model on the NAS, use the Claude Code bridge, or skip?
+13. ~~AI meal photos / label scanner~~ Decided: cut.
 14. Patterns: in-app, or leave it to Claude?
 
 **Body and health**
@@ -405,7 +415,7 @@ Grouped so they can be answered in one go. Each maps to an **ask** row above.
 31. Human coach share link?
 
 **Project**
-32. Exercise media: keep the 180 px Gym visual media under their licence, or drop media?
+32. ~~Exercise media~~ Decided: cut. Still open: photos/videos on your own custom exercises?
 33. Language(s) of the UI?
 34. Keep a demo seed for development?
 35. Port the e2e tap-count tests?
