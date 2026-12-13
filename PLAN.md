@@ -244,8 +244,11 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] App connects to `gym.example.com` at home and over the VPN
 
 ### Phase 3: gut
-- [ ] Remove what Phase 1 marked as unneeded (candidates: iOS, watches, Helm/k8s/Nix, website,
-      fastlane, trainers, multi-user/invites, AI coach, unused food importers)
+- [x] Extra deployment targets: Helm, Kubernetes, Nix, Mac guide, both websites, the Cloudflare
+      worker, the routines library, fastlane listings (2026-12-13). Deployment stays one basic
+      docker compose on the NAS, configured through `.env`.
+- [ ] Remove the rest Phase 1 marked as unneeded (iOS, watches, trainers, multi-user/invites,
+      AI coach, AI meal photos, exercise media, unused food importers)
 - [ ] Each removal its own commit, so it is easy to revert
 
 ### Phase 4: monorepo restructure
