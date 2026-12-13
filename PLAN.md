@@ -282,11 +282,15 @@ The repo is meant to be public, and done properly:
   debug APK; only the parts a PR touches.
 - **Dev environment**: agents work on a dedicated dev machine with full Docker, where they can run
   containers and Testcontainers freely. GitHub is the source of truth, so push branches. The machine's
-  own setup is kept outside this repo.
+  own setup is kept outside this repo. Each task gets its own git worktree with its own port block and
+  Compose project (`scripts/worktree.mjs`, see docs/DEV_ENVIRONMENT.md), so several agents can run the
+  whole app at once. _Decided 2026-12-13: no devcontainers for now_ (the dev machine is already the
+  isolated environment; revisit for VS Code/Codespaces use from another machine).
 - **Node.js 26** (the current LTS) everywhere: dev machine, CI and our images. It's pinned in `.nvmrc`.
   openGym already builds on Node 26; openNutrition's Dockerfile and CI still use Node 22 and move up
   as its parts are rewritten.
-- **Tests**: unit tests beside the code; API tests against a real Postgres (Testcontainers or a CI service);
+- **Tests**: unit tests beside the code; API tests against a real Postgres via Testcontainers
+  (`packages/test-postgres`, decided 2026-12-13);
   a few end-to-end checks for sync.
 - **Tooling**: one package manager with workspaces (npm or pnpm), TypeScript everywhere new, shared
   ESLint/Prettier configs, `.editorconfig`, Renovate or Dependabot for updates.
