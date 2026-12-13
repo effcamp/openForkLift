@@ -99,6 +99,9 @@ the old copy.
 
 ## Networking: home Wi-Fi and split-tunnel VPN
 
+> Hostnames and addresses here are placeholders (`example.com`, `<NAS_IP>`, `<LAN_SUBNET>`, `<ROUTER_IP>`).
+> The real values live only in the deployment's `.env` on the NAS, never in the repo.
+
 - App server address: `https://fit.example.com`. NPM already has the `*.example.com` wildcard cert, and
   AdGuard on the router already resolves `*.example.com` to the NAS (<NAS_IP>).
 - **VPN: WireGuard on the Asus Merlin router**, already on the phone. For syncing at the gym, the phone's
