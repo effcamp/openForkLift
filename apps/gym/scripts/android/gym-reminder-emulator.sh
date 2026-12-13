@@ -20,7 +20,7 @@ set -uo pipefail
 APK=${1:?debug apk}
 ADB=${ADB:-/opt/android-sdk/platform-tools/adb}
 CDP=${CDP:-/root/homelab/scripts/android-repro/cdp.mjs}
-PKG=${PKG:-ch.duartesantos.opengym.test}
+PKG=${PKG:-io.github.effcamp.forklift.test}
 PREFS=shared_prefs/opengym_gym_reminder.xml
 LAT=47.3769; LNG=8.5417          # the gym (Zurich)
 FAR_LAT=47.4200; FAR_LNG=8.5900  # 5 km away
@@ -32,7 +32,7 @@ cdp() { PKG=$PKG timeout 90 node --experimental-websocket "$CDP" eval "$1" 2>&1 
 at() { $ADB shell cmd location providers set-test-provider-location fused --location "$1,$2" --accuracy 10; $ADB emu geo fix "$2" "$1" >/dev/null; }
 count() { $ADB shell dumpsys notification --noredact | grep -c "Gym spotted"; }
 foreground() {
-  $ADB shell am start -n "$PKG/ch.duartesantos.opengym.MainActivity" >/dev/null 2>&1
+  $ADB shell am start -n "$PKG/io.github.effcamp.forklift.MainActivity" >/dev/null 2>&1
   for i in $(seq 1 60); do
     $ADB shell cat /proc/net/unix | grep -q "webview_devtools_remote_$($ADB shell pidof $PKG | tr -d '\r')" && break
     sleep 3

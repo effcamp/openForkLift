@@ -65,7 +65,7 @@ describe('system bars follow the theme on Android', () => {
   it('the app sends every resolved theme, and the activity registers the plugin', () => {
     const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
     expect(app).toMatch(/function applyPrefs[\s\S]*?setSystemBarsLight\(de\.dataset\.theme === 'light'\)/)
-    const dir = '../../android/app/src/main/java/ch/duartesantos/opengym/'
+    const dir = '../../android/app/src/main/java/io/github/effcamp/forklift/'
     const activity = readFileSync(new URL(dir + 'MainActivity.java', import.meta.url), 'utf8')
     const plugin = readFileSync(new URL(dir + 'BarIconsPlugin.java', import.meta.url), 'utf8')
     expect(activity).toMatch(/registerPlugin\(BarIconsPlugin\.class\);[\s\S]*super\.onCreate/)
@@ -101,7 +101,7 @@ describe('the accent reaches what Android draws itself (#980)', () => {
     const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
     expect(app).toMatch(/function applyPrefs[\s\S]*?setSystemAccent\(accent\)/)
     const dir = '../../android/app/src/main/'
-    const activity = readFileSync(new URL(dir + 'java/ch/duartesantos/opengym/MainActivity.java', import.meta.url), 'utf8')
+    const activity = readFileSync(new URL(dir + 'java/io/github/effcamp/forklift/MainActivity.java', import.meta.url), 'utf8')
     expect(activity).toMatch(/super\.onCreate\(savedInstanceState\);[\s\S]*AccentTheme\.apply\(this\)/)
     const styles = readFileSync(new URL(dir + 'res/values/styles.xml', import.meta.url), 'utf8')
     for (const n of ['Lime', 'Sky', 'Orange', 'Violet', 'Pink', 'Red', 'Teal', 'Gold']) {

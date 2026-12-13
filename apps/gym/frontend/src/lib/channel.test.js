@@ -99,10 +99,10 @@ describe('install channel', () => {
     expect(main).not.toContain('REQUEST_INSTALL_PACKAGES')
     for (const flavour of ['main', 'sideload', 'play', 'fdroid', 'offline']) {
       const dir = new URL(`src/${flavour}/`, app)
-      expect(existsSync(new URL('java/ch/duartesantos/opengym/InstallPlugin.java', dir))).toBe(false)
+      expect(existsSync(new URL('java/io/github/effcamp/forklift/InstallPlugin.java', dir))).toBe(false)
       const manifest = new URL('AndroidManifest.xml', dir)
       if (existsSync(manifest)) expect(readFileSync(manifest, 'utf8')).not.toContain('REQUEST_INSTALL_PACKAGES')
-      const plugins = new URL('java/ch/duartesantos/opengym/FlavorPlugins.java', dir)
+      const plugins = new URL('java/io/github/effcamp/forklift/FlavorPlugins.java', dir)
       if (existsSync(plugins)) expect(readFileSync(plugins, 'utf8')).not.toContain('InstallPlugin')
     }
   })
@@ -121,7 +121,7 @@ describe('install channel', () => {
     expect(gradle).not.toMatch(/play-services-wearable|connectiq/)
     expect(existsSync(new URL('src/gms/', app))).toBe(false)
     expect(existsSync(new URL('src/ciq/', app))).toBe(false)
-    const fd = new URL('src/fdroid/java/ch/duartesantos/opengym/', app)
+    const fd = new URL('src/fdroid/java/io/github/effcamp/forklift/', app)
     for (const f of ['FlavorPlugins.java', 'AnimationPacksPlugin.java']) {
       const src = readFileSync(new URL(f, fd), 'utf8')
       expect(src).not.toMatch(/import com\.google|InstallPlugin/)

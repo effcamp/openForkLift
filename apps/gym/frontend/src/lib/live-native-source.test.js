@@ -6,8 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const read = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8')
-const receiver = read('../../android/app/src/main/java/ch/duartesantos/opengym/WorkoutCardReceiver.java')
-const card = read('../../android/app/src/main/java/ch/duartesantos/opengym/WorkoutCard.java')
+const receiver = read('../../android/app/src/main/java/io/github/effcamp/forklift/WorkoutCardReceiver.java')
+const card = read('../../android/app/src/main/java/io/github/effcamp/forklift/WorkoutCard.java')
 const glance = read('./live-glance.js')
 const between = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)))
 
@@ -32,10 +32,10 @@ describe('Try it: a preview logs nothing', () => {
 
 // The slow Lock Screen (owner, 1.4.5): a tap has to show at once and stay shown.
 describe('a tap answers at once and is not drawn over', () => {
-  const javaPlugin = read('../../android/app/src/main/java/ch/duartesantos/opengym/LiveActivityPlugin.java')
+  const javaPlugin = read('../../android/app/src/main/java/io/github/effcamp/forklift/LiveActivityPlugin.java')
   it('Android: the same guard, checked and saved under the lock the buttons queue with, only for the workout the card is of', () => {
     const update = between(javaPlugin, 'public void update', 'public void end')
-    const note = read('../../android/app/src/main/java/ch/duartesantos/opengym/WorkoutNotification.java')
+    const note = read('../../android/app/src/main/java/io/github/effcamp/forklift/WorkoutNotification.java')
     expect(update).toMatch(/if \(!WorkoutNotification\.saveUnlessUnseen\(ctx, attributes, state, seen\)\) \{/)
     expect(update).toMatch(/stale\.put\("stale", true\);/)
     expect(update.indexOf('saveUnlessUnseen(')).toBeLessThan(update.indexOf('WorkoutNotification.refresh('))
