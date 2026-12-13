@@ -20,7 +20,7 @@ trap 'docker rm -f "$files" >/dev/null' EXIT
 bad=$(docker export "$files" | tar -t \
   | grep -v -E '(^|/)node_modules/' \
   | grep -E '(^|/)\.env(\.[^/]*)?$|(^|/)(id_rsa|id_ed25519|release_key)$|\.(jks|keystore|p12|pem|key)$' \
-  | grep -v -E '\.env\.example$|^etc/ssl/|^usr/(lib|share)/|^usr/local/lib/node_modules/' || true)
+  | grep -v -E '\.env\.example$|^etc/(ssl|pki|ca-certificates)[^/]*/|^usr/(lib|share)/|^usr/local/lib/node_modules/' || true)
 if [ -n "$bad" ]; then
   echo "::error::$image contains files that look like secrets:"; echo "$bad"; fail=1
 fi
