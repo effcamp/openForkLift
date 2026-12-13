@@ -11,7 +11,6 @@ import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { localISO } from '@/lib/client/format'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
-import { SODIUM_TO_SALT } from '@/lib/nutrients/units'
 
 // EU labels state salt; we store sodium (salt / 2.5).
 const FIELDS: { key: string; unit: string }[] = [
@@ -87,36 +86,6 @@ export default function ContributePage() {
       setBusy(false)
     }
   }
-  // read the label from a photo: the model copies the table, the person checks it
-  const ai = useApi<{ enabled: boolean; consentRequired: boolean }>('/api/v1/ai/status')
-  const [reading, setReading] = useState(false)
-  const [readOk, setReadOk] = useState<null | { fromServing: boolean }>(null)
-  async function readLabel(file: File) {
-    setReading(true)
-    setError(null)
-    try {
-      const form = new FormData()
-      form.append('photo', file)
-      const { label } = await api<{ label: { name: string | null; brand: string | null; basisUnit: 'g' | 'ml'; nutrients: Record<string, number>; servingSize: number | null; convertedFromServing: boolean } }>('/api/v1/ai/label', { form })
-      const n = label.nutrients
-      const next: Record<string, number | null> = {}
-      for (const f of FIELDS) {
-        const v = f.key === 'salt' ? (n.sodium !== undefined ? (n.sodium * SODIUM_TO_SALT) / 1000 : undefined) : f.key === 'energy' && n.energy !== undefined && kj ? n.energy * 4.184 : n[f.key]
-        next[f.key] = v === undefined ? null : Math.round(v * 10) / 10
-      }
-      setVals(next)
-      setPer('100')
-      setBasis(label.basisUnit)
-      if (!name.trim() && label.name) setName(label.name)
-      if (!brand.trim() && label.brand) setBrand(label.brand)
-      if (label.servingSize && !servingSize) setServingSize(label.servingSize)
-      setReadOk({ fromServing: label.convertedFromServing })
-    } catch (e) {
-      setError((e as ApiError).message)
-    } finally {
-      setReading(false)
-    }
-  }
   const kj = user.energyUnit === 'kj'
 
   async function submit(e: React.FormEvent) {
@@ -164,16 +133,6 @@ export default function ContributePage() {
     <>
       <Header title={editId ? t('contribute.editTitle') : copyId ? t('contribute.copyTitle') : t('contribute.title')} back={{ label: t('common.back'), to: '/' }} />
       <p className="small muted mb-4">{copyId ? t('contribute.copyHint') : t('contribute.hint')}</p>
-      {ai.data?.enabled && !ai.data.consentRequired && (
-        <section className="card">
-          <label className="btn tinted">
-            <Icon name="camera" /> {reading ? t('label.reading') : t('label.read')}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={reading} data-testid="label-input" onChange={(e) => e.target.files?.[0] && void readLabel(e.target.files[0])} />
-          </label>
-          <p className="small muted mt-2">{reading ? t('label.readingHint') : t('label.hint')}</p>
-          {readOk && <div className="banner info mt-2"><Icon name="info" /><span>{readOk.fromServing ? t('label.checkServing') : t('label.check')}</span></div>}
-        </section>
-      )}
       <form onSubmit={submit}>
         <div className="card">
           <label className="lbl" htmlFor="c-name">{t('common.name')}</label>

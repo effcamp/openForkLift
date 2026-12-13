@@ -44,6 +44,5 @@ export async function GET() {
       contact: c.PRIVACY_CONTACT?.trim() || null,
       backupRetention: c.PRIVACY_BACKUP_RETENTION?.trim() || null,
     },
-    ai: { provider: c.AI_PROVIDER, thirdParty: c.AI_IS_THIRD_PARTY || c.AI_PROVIDER === 'openai-compatible' },
   })
 }

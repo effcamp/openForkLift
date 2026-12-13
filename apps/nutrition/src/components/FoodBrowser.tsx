@@ -112,7 +112,6 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
           <Link href={`/scan${qs}`} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="barcode" /></span>{t('dash.quick.scan')}</Link>
           {mode === 'log' ? (
             <>
-              <Link href={`/photo${qs}`} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="camera" /></span>{t('dash.quick.photo')}</Link>
               <button onClick={() => setDescribing(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--pink, #ff375f)' } as React.CSSProperties}><Icon name="mic" /></span>{t('describe.short')}</button>
               <button onClick={() => setQuick(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="bolt" /></span>{t('add.tab.quick')}</button>
               {meal !== 'drinks' && <button onClick={() => setAveraging(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="clock" /></span>{t('avg.short')}</button>}

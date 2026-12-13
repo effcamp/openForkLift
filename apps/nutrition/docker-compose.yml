@@ -6,7 +6,6 @@
 #   cp .env.example .env   # set POSTGRES_PASSWORD at least
 #   docker compose up -d
 #   docker compose --profile tools run --rm tools pnpm db:seed
-# Optional local AI (Ollama): docker compose --profile ai up -d  (then pull a vision model, see docs/ai-ollama.md)
 
 services:
   db:
@@ -53,16 +52,6 @@ services:
     volumes:
       - ./imports:/app/imports:ro
 
-  ollama:
-    profiles: ["ai"]
-    image: ollama/ollama:0.40.2
-    restart: unless-stopped
-    volumes:
-      - ollama:/root/.ollama
-    # GPU: uncomment for NVIDIA hosts with the container toolkit
-    # deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
-
 volumes:
   db:
   uploads:
-  ollama:

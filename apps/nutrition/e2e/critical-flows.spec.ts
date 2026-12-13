@@ -1,8 +1,7 @@
 // The critical user flows, end to end, against a production build with mock providers:
-// register/sign in, targets, search+log, barcode scan+log, meal photo+confirm, supplement,
+// register/sign in, targets, search+log, barcode scan+log, supplement,
 // totals and charts. No paid keys and no external AI service are needed.
 import { expect, test, type Page } from '@playwright/test'
-import sharp from 'sharp'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -104,28 +103,6 @@ test('4b. an unknown barcode offers manual entry and contribution', async () => 
   await page.getByRole('button', { name: 'Look up' }).click()
   await expect(page.getByText('No product found for 4006381333931.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add a missing product' })).toBeVisible()
-})
-
-test('5. photograph a meal and confirm the AI estimate', async () => {
-  await page.goto('/photo?meal=lunch')
-  // any real photo will do: the mock provider returns a fixed answer
-  const jpeg = await sharp({ create: { width: 640, height: 480, channels: 3, background: '#c8a060' } }).jpeg().toBuffer()
-  await page.getByTestId('photo-input').setInputFiles({ name: 'meal.jpg', mimeType: 'image/jpeg', buffer: jpeg })
-  await expect(page.getByText('These are estimates.', { exact: false })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'rolled oats' })).toBeVisible()
-  // nothing is saved before confirming
-  await page.goto('/')
-  await expect(page.locator('section[aria-label="Lunch"].meal-empty')).toBeVisible()
-  await expect(page.locator('section[aria-label="Lunch"] button.lrow')).toHaveCount(0)
-  await page.goBack()
-  await page.getByTestId('photo-input').setInputFiles({ name: 'meal.jpg', mimeType: 'image/jpeg', buffer: jpeg })
-  const banana = page.getByRole('region', { name: 'banana' })
-  await banana.getByLabel('grams (estimate)').fill('130')
-  await page.getByRole('button', { name: /Save 2 items/ }).click()
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
-  const lunch = page.locator('section[aria-label="Lunch"]')
-  await expect(lunch.getByText('estimated').first()).toBeVisible()
-  await expect(lunch.locator('button.lrow')).toHaveCount(2)
 })
 
 test('6. log a supplement', async () => {

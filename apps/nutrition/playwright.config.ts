@@ -44,7 +44,6 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         E2E_PORT: String(PORT),
-        AI_PROVIDER: 'mock',
         OFF_BASE_URL: `http://localhost:${MOCK_OFF_PORT}`,
         OPENGYM_URL: `http://localhost:${MOCK_OPENGYM_PORT}`,
         DSLD_ENABLED: 'false',
