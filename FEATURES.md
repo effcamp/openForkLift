@@ -19,7 +19,8 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 - 2026-12-13: second round of answers recorded in each row and in [Open questions](#open-questions).
   Training modes (circuits, bands, tempo, ladders) are kept for now, **to be revisited after a few
   weeks of real use**. Charts and progress views stay; only the gamification and recaps are cut.
-- Still open: the rows marked **ask** (questions 1, 5, 10, 17, 22, 28a below).
+- 2026-12-13: final round answered; no open questions left. To revisit after real use: training
+  modes (2), widget and check-in (28).
 
 ## How to read this
 
@@ -43,7 +44,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 |---|---|---|---|---|
 | Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.jsx`, `lib/session-start.js`, `lib/workout-model.js` | keep | The heart of the app |
 | Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.js` | keep | Core training logic, well tested |
-| Card / list / focus views | Three layouts of the workout screen | `views/Workout.jsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | ask | Leaning one layout to start (list); owner picks once he has seen them |
+| Card / list / focus views | Three layouts of the workout screen | `views/Workout.jsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
 | Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.jsx`, `lib/rest-alert.js`, `lib/rest-next.js` | keep | Used every set |
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
 | Supersets, drop sets, rest-pause, pyramids | Grouped exercises and set intensifiers | `lib/supersetFlow.js`, `lib/superset-meta.js`, `lib/pyramid.js` | keep | Common training structures |
@@ -55,7 +56,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Tempo | Tempo prescription per exercise | `lib/tempo.js`, `components/Tempo.jsx` | keep | Decided 2026-12-13: keep; revisit after real use |
 | Set notes, set tags, set records, set trend | Notes per set, tags (failure etc.), per-set PRs, "up from last time" | `lib/set-notes.js`, `lib/set-tags.js`, `lib/set-records.js`, `lib/set-trend.js` | keep | Small, useful, good input for MCP |
 | Swipe to delete / copy a set, undo | Gestures on set rows | `components/SwipeRow.jsx`, `lib/use-swipe-row.js` | keep | Fast logging |
-| Backup exercise ("machine taken") | Planned substitute swaps in, keeps sets/reps | `lib/active-exercise-swap.js`, `lib/exercise-substitutes.js` | keep | Real gym problem |
+| Backup exercise ("machine taken") | Planned substitute swaps in, keeps sets/reps | `lib/active-exercise-swap.js`, `lib/exercise-substitutes.js` | keep | Decided 2026-12-13: keep. Also covers an ad-hoc swap mid-workout to a suggested variation from the same movement family (e.g. another curl) when a machine is taken or time is short |
 | Pause a workout, forgotten-workout detection | Pause the clock; notice a session left running | `lib/workout-pause.js`, `lib/forgotten-workout.js` | keep | Keeps durations honest |
 | Live session volume | Volume shown at the end of the progress bar | `views/Workout.jsx` | keep | Trivial |
 | Keep screen awake | Wake lock while training | `lib/wakelock.js` | keep | Trivial |
@@ -88,8 +89,8 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Move a session to another day | Without changing the plan | `views/Plan.jsx` | keep | Small |
 | Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.jsx`, `lib/programmes.js` | keep | Real periodisation |
 | Planned deloads | Deload cycle | `lib/deload-cycle.js`, `components/DeloadCard.jsx` | keep | Part of progression |
-| Starter plans | PPL, Upper/Lower, Full Body, 5×5 | `lib/starter.js`, `gym/routines/` | ask | Useful only on first run; you probably have your own plan |
-| Routine folders, favourites, backups | Organise routines, keep copies before edits | `lib/routine-folders.js`, `lib/routine-favs.js`, `lib/routine-backups.js` | ask | Depends on how many routines you keep |
+| Starter plans | PPL, Upper/Lower, Full Body, 5×5 | `lib/starter.js`, `gym/routines/` | cut | Decided 2026-12-13: cut; owner writes their own routines and splits |
+| Routine folders, favourites, backups | Organise routines, keep copies before edits | `lib/routine-folders.js`, `lib/routine-favs.js`, `lib/routine-backups.js` | keep | Decided 2026-12-13: keep, for organising own routines |
 | Routine from a workout | Save a logged session as a routine | `components/RoutineFromWorkout.jsx` | keep | Small |
 | Muscle map per session | Tiny body map of what a routine works | `components/MiniBodyMap.jsx`, `lib/muscles.js` | keep | Cheap with the body map (§4) |
 | Session builder | Build an ad-hoc session | `components/SessionBuilder.jsx`, `lib/session-builder.js` | keep | Unplanned days |
@@ -235,7 +236,7 @@ one app and one database, so the link itself goes; the features built on it stay
 |---|---|---|---|---|
 | Supplements as records | Label ingredients, compound vs elemental amounts | `/api/v1/supplements`, `/compounds`, `nut/src/app/(app)/supplements` | keep | Decided 2026-12-13: keep; owner takes supplements and wants them tracked |
 | Supplement stack and schedules | What you take, when; "Taken" button | `/api/v1/stack`, `/api/v1/intakes` | keep | Decided 2026-12-13: keep |
-| NIH DSLD label database | US supplement labels, barcode lookup | `nut/seed/dsld`, `/api/v1/supplements/dsld`, `scripts/import/dsld.ts` | ask | Supplements stay; is the large DSLD seed worth it, or enter labels by hand? |
+| NIH DSLD label database | US supplement labels, barcode lookup | `nut/seed/dsld`, `/api/v1/supplements/dsld`, `scripts/import/dsld.ts` | keep | Decided 2026-12-13: keep for now |
 
 ## 13. AI: coach, meal photos
 
@@ -252,7 +253,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.js`, `lib/active-energy.js` | rewrite | Into the merged plugin (PLAN Phase 6) |
-| Write weight | gym writes weigh-ins | `HealthWrite.java` | ask | Leaning: no weight writes at all, openScale handles weight. Confirm |
+| Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect |
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin |
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.js` | rewrite | Becomes the general reader (changes token, background) |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.js` | keep | Pure matching logic; data via the new reader |
@@ -267,7 +268,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Offline-first local store | Zustand store in localStorage, mirrored to a file on the phone | `gym/frontend/src/store/useStore.js`, `lib/mobile.js` | rewrite | Keep the idea; data model splits per service and needs an outbox for nutrition/health |
-| Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | `lib/sync-merge.js`, `gym/api/sync-stamps.js` | ask | Works well, but it's tied to one JSON document. With Postgres, keep doc-style sync for the gym module, or move to per-record sync with an outbox like nutrition? |
+| Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | `lib/sync-merge.js`, `gym/api/sync-stamps.js` | rewrite | Decided 2026-12-13: move to per-record sync with an outbox, same as nutrition |
 | Queued writes with idempotency keys | Nutrition's offline queue, duplicates dropped | `nut/src/lib/client` | keep | The pattern for every module's outbox |
 | Offline banner, connection states | Shows when working offline | `components/SyncBanner.jsx` | keep | Small |
 | Phone-only mode (no server) | gym: local store; nutrition: embedded server on PGlite | `nut/local/`, `nut/mobile/…/OnServerPlugin.java` | cut | We always have the NAS; the outbox covers offline. PGlite-in-app is heavy |
@@ -296,7 +297,7 @@ one app and one database, so the link itself goes; the features built on it stay
 |---|---|---|---|---|
 | Webhooks (Home Assistant, n8n, ntfy) | Signed POST on workout finished / record / weigh-in | `gym/api/integrations/`, `docs/INTEGRATIONS.md`, `docs/HOME_ASSISTANT.md` | cut | Decided 2026-12-13: cut (security decision) |
 | Strava | OAuth provider, runs and rides | `gym/api/integrations/providers/strava.js` | cut | Health Connect brings activities in |
-| Calendar feed (ICS) | Subscribe to your plan in a calendar app | `gym/api/integrations/calendar.js`, `docs/CALENDAR.md` | rewrite | Decided 2026-12-13: later |
+| Calendar feed (ICS) | Subscribe to your plan in a calendar app | `gym/api/integrations/calendar.js`, `docs/CALENDAR.md` | cut | Decided 2026-12-13: cut |
 | Garmin .fit export | Export a workout as a FIT file | `lib/fit-export.js` | cut | Health Connect covers export |
 | WebDAV backup | Back up to a WebDAV folder | `lib/webdav.js`, `docs/WEBDAV_BACKUP.md` | cut | Nightly `pg_dump` on the NAS |
 | Backup folder on the phone | Auto-backup JSON into a phone folder | `BackupFolderPlugin.java`, `lib/mobile.js` | keep | Decided 2026-12-13: keep |
@@ -319,9 +320,9 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Notifications: reminders | Rest timer, workout reminder, nutrition reminders (evening log, weigh-in, protein check, weekly summary), quiet hours | `gym/api/push-messages.js`, `nut/api/v1/push`, settings | rewrite | Local Android notifications instead of Web Push from the server |
-| Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.js` | ask | Do you use widgets? |
+| Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.js` | keep | Decided 2026-12-13: keep for now; revisit |
 | Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut | Decided 2026-12-13: cut (no background location, security decision) |
-| Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.jsx`, `lib/barcode.js`, `lib/qr.js` | ask | Handy if your gym scans a card |
+| Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.jsx`, `lib/barcode.js`, `lib/qr.js` | keep | Decided 2026-12-13: keep for now; revisit |
 | NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.js`, `components/VoiceShortcuts.jsx` | cut | Low value |
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
@@ -372,21 +373,21 @@ one app and one database, so the link itself goes; the features built on it stay
 
 ## Open questions
 
-Answers so far (2026-12-13). Still open: **1, 5, 10, 17, 22, 28a**.
+All answered (2026-12-13).
 
 **How you train**
-1. Workout screen layout: **open**. Leaning one layout to start (list); to pick after seeing them.
+1. Workout screen layout: one layout, the list.
 2. Circuits/AMRAP/EMOM, bands, tempo, calisthenics ladders: keep all; **revisit after real use**.
 3. Spoken cues: cut.
 4. Form videos per set: cut.
-5. Starter plans, routine folders/favourites/backups: **open**.
+5. Starter plans: cut (own routines and splits). Routine folders, favourites and backups: keep.
 6. More than one gym (auto-switch by location): cut (no background location).
 7. Recovery sessions: cut.
 
 **How you eat**
 8. Plan ahead + shopping list: keep. "Plan it for me": via Claude/MCP, not in-app.
 9. Fasting timer, meal split, calendar rings: cut.
-10. Supplements: keep. **Open**: the DSLD label database.
+10. Supplements: keep, with the DSLD label database for now.
 11. Allergens: cut.
 12. Food databases: USDA + Open Food Facts only.
 13. ~~AI meal photos / label scanner~~ Decided: cut.
@@ -395,7 +396,7 @@ Answers so far (2026-12-13). Still open: **1, 5, 10, 17, 22, 28a**.
 **Body and health**
 15. Progress photos: cut.
 16. Weigh-in prompt before workouts: cut (openScale feeds weight).
-17. Write weigh-ins to Health Connect: **open**; leaning no writes, openScale handles weight.
+17. Write weigh-ins to Health Connect: no; openScale handles weight.
 18. Recovery tips on Home: later (Phase 8).
 
 **Motivation**
@@ -404,15 +405,15 @@ Answers so far (2026-12-13). Still open: **1, 5, 10, 17, 22, 28a**.
 21. Gym and nutrition day notes: merged into one.
 
 **Sync and auth**
-22. Gym data sync: **open**; leaning per-record sync with an outbox, same as nutrition.
+22. Gym data sync: per-record sync with an outbox, same as nutrition.
 23. Passkeys: cut. Device tokens, plus a password for a browser.
 24. MCP write tools: keep, behind a write scope that is off by default.
 
 **Integrations and extras**
 25. Webhooks: cut.
-26. Calendar feed: later.
+26. Calendar feed: cut.
 27. Phone backup folder: keep.
-28. Home-screen widget, membership-card check-in: **open**. Gym reminder (geofence): cut.
+28. Home-screen widget, membership-card check-in: keep for now, **revisit**. Gym reminder (geofence): cut.
 29. Wear OS watch: cut.
 30. Importing history from other apps: cut (workouts and food).
 31. Human coach share link: cut.
