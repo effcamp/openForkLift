@@ -25,7 +25,6 @@ src/server/     Sessions, passwords, request helpers, rate limits, idempotency
 src/db/         Drizzle schema; migrations live in drizzle/
 local/          The on-phone app: the same server running inside the Android/iPhone app (local/README.md)
 mobile/         The Capacitor shells for Android and iPhone
-website/        The static site at opennutrition.ch
 seed/           Bundled open food data (USDA Foundation Foods, NIH DSLD labels)
 tests/, e2e/    Vitest unit and integration tests, Playwright flows
 docs/           Architecture, data sources, AI setup, backups, limitations
