@@ -147,6 +147,34 @@ the old copy.
 
 ---
 
+## Hosting on the NAS: images and updates
+
+The NAS only runs images; it never builds them and never pulls upstream's.
+
+1. **CI builds the images.** The same release run that builds the APK (on a push to `release`) builds
+   each service image and pushes it to GHCR as `ghcr.io/effcamp/forklift-<service>`, tagged `vX.Y.Z`
+   and a moving `stable`. Phone and server then share one version number. Base images are pinned by
+   digest and bumped by Renovate/Dependabot PRs. amd64 only (the NAS).
+2. **One compose stack** (`deploy/docker-compose.yml`, Phase 4) names every image as
+   `ghcr.io/effcamp/forklift-<service>:${FORKLIFT_VERSION:-stable}`; data lives in bind mounts under
+   appdata, and real values only in the NAS's `.env`. On Unraid it's managed with the Compose Manager
+   Plus plugin. The stock Docker tab's "update available" badge is unreliable for compose stacks, so
+   it isn't the update signal.
+3. **Updates are offered, not forced.** [What's Up Docker](https://github.com/getwud/wud) runs beside
+   the stack, watches the `stable` tag, notifies after a release (ntfy or email) and updates with one
+   click. Auto-applying can be turned on for patch releases only. No Watchtower: the original project
+   is archived and only forks are maintained. (Diun would do notify-only.)
+4. **Safe to update and to roll back.** Each service runs its own migrations at start-up (forward only).
+   A `pg_dump` runs before every update, on top of the nightly one. Rolling back means setting
+   `FORKLIFT_VERSION` to the previous tag, which only works while migrations stay backward-compatible
+   for one release; otherwise restore the dump.
+
+Until the release workflow publishes images, `apps/*/docker-compose.yml` already use these names, so a
+pull fails and compose builds from source at the reviewed commit. NAS-side setup (plugin, WUD,
+notifications, backups) is prepared as a NAS change, outside this repo.
+
+---
+
 ## Health Connect
 
 Health Connect is an **on-device** store with no server API, so the app must read it and upload.
@@ -255,6 +283,8 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] Move to `apps/android`, `services/*`, `deploy/`, `packages/shared` (layout above)
 - [ ] Gateway + single `fit.example.com`, one docker compose for the whole stack
 - [ ] One device token accepted by every service
+- [ ] Release run also builds and pushes the service images to GHCR (see Hosting on the NAS)
+- [ ] NAS: stack under Compose Manager Plus, What's Up Docker for update notices, `pg_dump` before updates
 
 ### Phase 5: food in the app
 - [ ] Nutrition module in the app: diary, barcode scan (openGym already has ML Kit scanning), foods,
