@@ -3,3 +3,7 @@ node_modules/
 .env.local
 .env.*.local
 .DS_Store
+
+# agent worktrees (see CLAUDE.md) and personal Claude Code settings
+.claude/worktrees/
+.claude/settings.local.json
