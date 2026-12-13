@@ -1,0 +1,63 @@
+# e2e: browser checks and recorded sessions
+
+End-to-end checks for the app with [Playwright](https://playwright.dev), and recorded browser
+sessions that agents (or people) use to check a change and attach to a PR. The plan is in
+[issue 12](https://github.com/effcamp/openForkLift/issues/12).
+
+For now the app under test is the gym frontend (`apps/gym/frontend`, Vite dev server). It moves to
+`apps/android` with the restructure in PLAN.md.
+
+## Setup
+
+```sh
+cd e2e
+npm ci
+npm run setup     # Chromium for Playwright, plus its system libraries (uses sudo)
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm test` | Run the specs in `tests/`, headless on a Pixel 7-sized Chromium. Video and trace kept for failures. |
+| `npm run test:record` | The same, keeping video and trace for every test. |
+| `npm run test:ui` | Playwright's UI mode, to watch and debug tests. |
+| `npm run report` | Open the last HTML report (videos and traces are linked from it). |
+| `npm run app` | Run the app in the foreground on this worktree's port. |
+| `npm run browse -- start [path] [--label name] [--headed]` | Start a recorded session: app (if not running), browser, video, trace. |
+| `npm run pw -- <command>` | Drive the session with the [Playwright CLI](https://github.com/microsoft/playwright-cli): `snapshot`, `click e12`, `fill e5 "80"`, `video-chapter "Title"`, … |
+| `npm run browse -- stop` | Save everything to the session folder and close. |
+| `npm run browse -- status` | Show this worktree's app URL and open session. |
+
+A session folder, `.artifacts/sessions/<timestamp>-<label>/`, holds:
+
+- `video.webm`: the whole session, with chapter cards and each action highlighted
+- `trace/`: open with `npx playwright show-trace .artifacts/sessions/<folder>/trace` (DOM
+  snapshots, network, console and every action, step by step)
+- `final.png`, `console.log`, `requests.txt`, and `app.log` when the session started the app
+
+Everything under `.artifacts/` is gitignored.
+
+## Environment
+
+`env.mjs` loads `.env.local` and then `.env` from the repo root (a variable already set in the
+shell wins, then `.env.local`, then `.env`). It reads:
+
+| Variable | Default | |
+|---|---|---|
+| `E2E_PORT` | derived from the worktree path (41000–41999) | Port the app runs on |
+| `E2E_BASE_URL` | `http://127.0.0.1:$E2E_PORT` | Test against an app that runs elsewhere |
+| `E2E_DEVICE` | `Pixel 7` | Device the browse session emulates |
+| `E2E_RECORD` | unset | Keep video and trace for every test |
+| `PLAYWRIGHT_CLI_SESSION` | `forklift-$E2E_PORT` | Browser session name for the CLI |
+
+## Running several at once
+
+Each worktree runs its own app on its own port, and the Playwright CLI keeps a separate
+workspace per worktree (the `.playwright/` folder at the repo root holds its config), so several
+agents can check changes at the same time without touching each other's app, browser, cookies or
+recordings. What they do share is the machine's CPU and memory: on
+the dev machine, keep it to three or four at once.
+
+The Playwright CLI always runs from the repo root (`npm run pw` takes care of that), because it
+reads `.playwright/cli.config.json` from the working directory.

@@ -1,0 +1,7 @@
+{
+  "outputDir": "../e2e/.artifacts/cli",
+  "browser": {
+    "browserName": "chromium",
+    "launchOptions": { "headless": true, "channel": "chromium" }
+  }
+}
