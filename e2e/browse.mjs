@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Recorded browser sessions for checking a change by hand or by agent.
 //
-//   npm run browse -- start [path] [--label <name>] [--headed]
+//   pnpm browse start [path] [--label <name>] [--headed]
 //                                   start this worktree's app if needed, open a phone-sized
 //                                   browser, start video + trace, go to <path> (default /)
-//   npm run pw -- <playwright-cli command>
+//   pnpm pw <playwright-cli command>
 //                                   drive the session: snapshot, click e12, fill e5 "80", …
-//   npm run pw -- video-chapter "Add a set"
+//   pnpm pw video-chapter "Add a set"
 //                                   mark a step in the video
-//   npm run browse -- stop          save video, trace, console, requests and a final
+//   pnpm browse stop                save video, trace, console, requests and a final
 //                                   screenshot, close the browser, print the folder
-//   npm run browse -- status        show the open session and the app's URL
-//   npm run browse -- app           run the app in the foreground on this worktree's port
+//   pnpm browse status              show the open session and the app's URL
+//   pnpm browse app                 run the app in the foreground on this worktree's port
 //
 // Every worktree has its own port (see env.mjs) and its own Playwright CLI workspace (the
 // `.playwright/` folder at the repo root), so parallel agents never share an app or a browser.
@@ -69,7 +69,7 @@ function stopApp() {
   const pid = Number(readFileSync(appPidFile, 'utf8'))
   rmSync(appPidFile)
   try {
-    process.kill(-pid, 'SIGTERM') // the whole process group: npx and vite
+    process.kill(-pid, 'SIGTERM') // the whole process group: pnpm and vite
     return true
   } catch {
     return false
@@ -90,7 +90,7 @@ function show(path) {
 
 async function start(args) {
   if (readState()) {
-    console.error('A session is already open. Run `npm run browse -- stop` first.')
+    console.error('A session is already open. Run `pnpm browse stop` first.')
     process.exit(1)
   }
   const labelAt = args.indexOf('--label')
@@ -114,8 +114,8 @@ async function start(args) {
   console.log(`
 Recording session \`${session}\` to ${show(dir)}
 App: ${baseURL}${startedApp ? ' (started by this session; stopped again on stop)' : ''}
-Drive it with \`npm run pw -- <command>\` (snapshot, click <ref>, fill <ref> <text>, video-chapter <title>, …).
-Finish with \`npm run browse -- stop\`.`)
+Drive it with \`pnpm pw <command>\` (snapshot, click <ref>, fill <ref> <text>, video-chapter <title>, …).
+Finish with \`pnpm browse stop\`.`)
 }
 
 async function stop() {
@@ -139,7 +139,7 @@ async function stop() {
   writeFileSync(join(dir, 'requests.txt'), run(['--raw', 'requests', '--all']))
 
   // The CLI writes traces into its output folder; move this one next to the video so the
-  // session folder holds everything. `npx playwright show-trace <folder>/trace` opens it.
+  // session folder holds everything. `pnpm exec playwright show-trace <folder>/trace` opens it.
   const traced = run(['tracing-stop'])
   const id = traced.match(/trace-(\d+)\.trace/)?.[1]
   const traces = join(cliOutDir, 'traces')
@@ -180,7 +180,7 @@ function app() {
 }
 
 const [command, ...rest] = process.argv.slice(2)
-// Pass-through for `npm run pw`: output and exit code straight from the CLI.
+// Pass-through for `pnpm pw`: output and exit code straight from the CLI.
 function passthrough(args) {
   const child = spawn(process.execPath, [cliPath, `-s=${session}`, ...args], { cwd: repoRoot, stdio: 'inherit' })
   child.on('exit', (code) => process.exit(code ?? 0))

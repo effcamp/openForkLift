@@ -15,7 +15,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
-if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `npm ci` in api/ before the MCP tests in CI')
+if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `pnpm install` (repo root) before the MCP tests in CI')
 
 const SECRET = crypto.randomBytes(32).toString('hex')
 const A = 'u_http_a', B = 'u_http_b'

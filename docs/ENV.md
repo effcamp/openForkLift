@@ -11,15 +11,15 @@ Local development reads its settings from two files at the repo root:
 ## Running
 
 ```sh
-npm run setup            # npm ci in each service (once per checkout)
-npm run dev              # gym-api, gym-web and nutrition together, output prefixed
-npm run dev:gym          # gym-api + gym-web
-npm run dev:gym-api      # one service; also dev:gym-web, dev:nutrition
-npm run env -- gym-api   # print what a service gets, secrets shown as <set>
-npm run with-env -- nutrition -- npm run db:migrate   # any command, with a service's env, in its folder
-npm run with-env -- - -- node some-script.mjs         # `-`: repo root, no service scope
-npm run compose:gym -- up -d --build                  # an app's Docker stack, same env (see below)
-npm run compose:nutrition -- down -v
+pnpm install             # every service's dependencies (once per checkout, from the repo root)
+pnpm dev                 # gym-api, gym-web and nutrition together, output prefixed
+pnpm dev:gym             # gym-api + gym-web
+pnpm dev:gym-api         # one service; also dev:gym-web, dev:nutrition
+pnpm run env gym-api     # print what a service gets, secrets shown as <set>
+pnpm with-env nutrition -- pnpm db:migrate        # any command, with a service's env, in its folder
+pnpm with-env - -- node some-script.mjs           # `-`: repo root, no service scope
+pnpm compose:gym up -d --build                    # an app's Docker stack, same env (see below)
+pnpm compose:nutrition down -v
 ```
 
 With the defaults: the gym app is on <http://localhost:8080> (Vite, proxying `/api` to gym-api on
@@ -32,7 +32,7 @@ Lowest first; a later layer overrides an earlier one:
 1. `.env`
 2. the main checkout's `.env.local`, when running from a git worktree
 3. `.env.local` of this checkout
-4. the shell environment (`DATA_DIR=/tmp/x npm run dev:gym-api`)
+4. the shell environment (`DATA_DIR=/tmp/x pnpm dev:gym-api`)
 
 Layer 2 is there for worktrees: put secrets in the main checkout's `.env.local` once, and every
 worktree picks them up. A worktree's own `.env.local` then only needs what must differ, typically
@@ -58,7 +58,7 @@ are expanded after the layers are merged.
   `GYM_API__PORT`.
 - Paths (`DATA_DIR`, `UPLOAD_DIR`, a `pglite:` `DATABASE_URL`) are relative to the repo root and made
   absolute before the service starts in its own folder.
-- No secrets in `.env`: `npm run test:scripts` fails if a `*_SECRET`, `*_PASSWORD`, `*_TOKEN` or
+- No secrets in `.env`: `pnpm test:scripts` fails if a `*_SECRET`, `*_PASSWORD`, `*_TOKEN` or
   `*_API_KEY` there has a value, or a URL carries credentials.
 - No real hostnames, domains or addresses anywhere in the repo. Use `localhost` and `example.com`.
 
@@ -67,9 +67,9 @@ are expanded after the layers are merged.
 - The root `package.json` scripts above, through `scripts/dev.mjs` and `scripts/env.mjs` (no
   dependencies; Node's own `util.parseEnv`).
 - **Not the services' own test suites.** gym-api's tests start servers with `...process.env` and
-  expect a clean environment; run them from the service folder as before (`npm test`).
-- **Docker Compose for development**, through `npm run compose:gym` / `compose:nutrition`
-  (`scripts/compose.mjs`; anything after `--` goes to `docker compose`). It merges the same layers,
+  expect a clean environment; run them from the service folder as before (`pnpm test`).
+- **Docker Compose for development**, through `pnpm compose:gym` / `compose:nutrition`
+  (`scripts/compose.mjs`; anything after the script name goes to `docker compose`). It merges the same layers,
   takes the app's scope (`GYM_API`, `NUTRITION`), and then:
   - drops names only the native dev servers use (`PORT`, `HOST`, `DATA_DIR`, `DATABASE_URL`,
     `UPLOAD_DIR`, `API_TARGET`, `API_ORIGIN`; and the gym api's `TRUST_PROXY`, which the compose file

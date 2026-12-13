@@ -14,18 +14,21 @@ squash commit records which upstream commit was imported.
 
 ```
 apps/nutrition/   openNutrition (Next.js + Drizzle/PGlite, mobile/)
-apps/gym/         openGym (npm workspaces: api, frontend, web, mcp, …)
+apps/gym/         openGym (api, frontend, web, mcp, …)
 packages/         shared code, as the two apps are merged (empty for now)
 ```
 
-For now each app keeps its own `package.json`, lockfile, Dockerfile and docker-compose.
+The repo is one [pnpm](https://pnpm.io) workspace (`pnpm-workspace.yaml`) with one `pnpm-lock.yaml`.
+Each app keeps its own `package.json`, Dockerfile and docker-compose. npm and yarn are blocked: see
+[docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#pnpm).
 
 ## Running locally
 
 ```sh
-npm run setup                          # install each service's dependencies
+npm install -g pnpm                    # once per machine; pnpm then uses the version in package.json
+pnpm install                           # every app's dependencies, from the repo root
 cp .env.local.example .env.local       # optional: your overrides and secrets
-npm run dev                            # gym (http://localhost:8080) and nutrition (http://localhost:3001)
+pnpm dev                               # gym (http://localhost:8080) and nutrition (http://localhost:3001)
 ```
 
 Settings come from `.env` (committed, no secrets) with `.env.local` (gitignored) on top. See

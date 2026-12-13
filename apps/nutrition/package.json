@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "npm run typecheck && next build",
+    "build": "pnpm run typecheck && next build",
     "start": "sh scripts/start.sh",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
@@ -55,6 +55,7 @@
     "@types/web-push": "^3.6.4",
     "@typescript/native": "npm:typescript@^7.0.2",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.5.29",
@@ -62,5 +63,12 @@
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.0.3"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
   }
 }

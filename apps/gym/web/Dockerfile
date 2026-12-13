@@ -7,24 +7,36 @@
 # QEMU — and QEMU-emulated npm installs are known to corrupt esbuild/rollup's platform-
 # specific native binaries, which is what breaks `vite build` with unrelated-looking
 # module-resolution errors.
+#
+# Dependencies come from the repo's pnpm workspace (one pnpm-lock.yaml at the root), passed in as
+# the `workspace` build context; compose sets it. By hand, from apps/gym:
+#   docker build --build-context workspace=../.. -f web/Dockerfile .
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
+# The pnpm version is the root package.json's packageManager field, so there is one place to bump it.
+RUN --mount=type=bind,from=workspace,source=package.json,target=/tmp/root-package.json \
+    npm install -g --no-audit --no-fund "$(node -p "require('/tmp/root-package.json').packageManager.split('+')[0]")"
+WORKDIR /ws
+COPY --from=workspace package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY --from=workspace scripts/only-pnpm.mjs ./scripts/
+COPY frontend/package.json ./apps/gym/frontend/
 # The frontend sits at /app/frontend, not /app: the Coach's runtime-neutral core lives in
 # api/coach/core and is imported from frontend/src as ../../../api/coach/core/*, so the two
 # have to keep the same relative position they have in the repository. Copying frontend/ alone
 # is exactly what made the v1.2.15 web image fail to build.
+# `pnpm deploy` writes the frontend's own node_modules (dev dependencies included: vite builds it)
+# from the lockfile. --ignore-scripts: the web image only needs `vite build`, and no postinstall
+# should be able to break it (@capacitor/assets' sharp download once timed out on the shared
+# runners; the icon tool is now run with npx, docs/MOBILE.md, and not installed here).
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm --filter opengym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
 WORKDIR /app/frontend
-COPY frontend/package.json frontend/package-lock.json* ./
-# --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
-# break it (@capacitor/assets' sharp download once timed out on the shared runners; the icon
-# tool is now run with npx, docs/MOBILE.md, and not installed here).
-RUN npm ci --ignore-scripts
 COPY api/coach/core/ /app/api/coach/core/
 COPY frontend/ ./
 # Which build this is, shown in the app as "1.3.8+<build>" next to the version. Without it every
 # image built between two releases calls itself the same thing, and "which build are you running?"
 # cannot be answered from the phone. Unset, the app reports package.json's version as before.
 ARG APP_BUILD=""
-RUN APP_BUILD="$APP_BUILD" npm run build
+RUN APP_BUILD="$APP_BUILD" pnpm run build
 
 # nginx/nginx-unprivileged, not nginxinc/: upstream moved its Docker Hub repository in October 2026
 # (nginxinc/docker-nginx-unprivileged#428) and stopped pushing to the old name at 1.31.7, so

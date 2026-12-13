@@ -32,14 +32,14 @@ GRADLE_ARGS=${GRADLE_ARGS:---max-workers=2}
 
 cd "$MOBILE"
 VER=$(node -p "require('./package.json').version")
-[ -d node_modules/@capacitor/android ] || npm ci
+[ -d node_modules/@capacitor/android ] || pnpm install --frozen-lockfile --filter ./
 # The on-phone app ("Use on this phone only") is part of the Android app: built in the repository
 # root unless it is there already (ON_LOCAL_REBUILD=1 builds it again).
 if [ "${ON_LOCAL_REBUILD:-0}" = 1 ] || [ ! -f ../.local-out/local/built.json ]; then
   (cd .. && nice -n 19 node scripts/local/build.mjs)
 fi
 # The shell and the on-phone app into www, then www and the plugin list into the Android project.
-npm run build:android
+pnpm run build:android
 [ -f android/app/src/main/assets/public/index.html ] || { echo "the shell is not in the Android project" >&2; exit 1; }
 [ -f android/app/src/main/assets/public/app-index.html ] || { echo "the on-phone app is not in the Android project" >&2; exit 1; }
 

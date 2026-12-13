@@ -12,9 +12,10 @@ working in parallel are never affected.
 ## First time in a worktree
 
 ```sh
+pnpm install         # from the worktree root: every package, linked from pnpm's shared store
 cd e2e
-npm ci
-npm run setup        # downloads Chromium (once per machine) and its system libraries
+pnpm run setup       # downloads Chromium (once per machine) and its system libraries
+                     # (`pnpm run setup`, not `pnpm setup`, which is pnpm's own command)
 ```
 
 ## Exploratory check, recorded
@@ -22,9 +23,9 @@ npm run setup        # downloads Chromium (once per machine) and its system libr
 1. Start a session. This starts the app on this worktree's port if it isn't running, opens a
    Pixel 7-sized Chromium, and starts the video and the trace:
    ```sh
-   npm run browse -- start /some/path --label short-name-of-the-change
+   pnpm browse start /some/path --label short-name-of-the-change
    ```
-2. Drive it with `npm run -s pw -- <command>` (the Playwright CLI, already bound to your session):
+2. Drive it with `pnpm -s pw <command>` (the Playwright CLI, already bound to your session):
    - `snapshot` or `find "Add set"` to see the page and get element refs (`e12`)
    - `click e12`, `fill e5 "80"`, `press Enter`, `goto /#/home`, `go-back`
    - `video-chapter "Log a set"` before each step you want marked in the video
@@ -32,13 +33,13 @@ npm run setup        # downloads Chromium (once per machine) and its system libr
      relative to the repo root, where the CLI runs)
    - `console error` and `requests` to check for errors and failed calls
    - `network-state-set offline` / `online` to check offline behaviour
-   - `npx playwright-cli --help` lists everything; the full reference is in
+   - `pnpm exec playwright-cli --help` lists everything; the full reference is in
      `node_modules/@playwright/cli/skills/playwright-cli/`
 3. Stop. This saves the video, the trace, the console, the requests and a final screenshot to
    `e2e/.artifacts/sessions/<timestamp>-<label>/`, closes the browser, and stops the app if the
    session started it:
    ```sh
-   npm run browse -- stop
+   pnpm browse stop
    ```
    It prints the console errors. With no API running, `502` errors on `/api/...` are expected;
    anything else is worth a look.
@@ -47,8 +48,8 @@ Look at `final.png` (and any step screenshots) yourself before you call the chan
 
 ## Scripted checks
 
-- `npm test`: all specs in `e2e/tests/`, headless, video + trace kept for failures
-- `npm run test:record`: the same, keeping video + trace for every test
+- `pnpm test`: all specs in `e2e/tests/`, headless, video + trace kept for failures
+- `pnpm test:record`: the same, keeping video + trace for every test
 - Add a spec to `e2e/tests/` when a flow is worth checking on every change.
 
 ## Reporting
@@ -59,7 +60,7 @@ attach `video.webm` or the screenshots where the PR tool allows it. Never commit
 
 ## Good to know
 
-- One session per worktree at a time; `npm run browse -- status` shows what is open.
+- One session per worktree at a time; `pnpm browse status` shows what is open.
 - Keep it to three or four agents running browsers at once on the dev machine; more just slows
   everyone down.
 - The app's port is `E2E_PORT`: the worktree's port block in `.env.local` (made on first run if

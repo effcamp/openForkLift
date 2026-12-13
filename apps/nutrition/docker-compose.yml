@@ -5,7 +5,7 @@
 # openNutrition with PostgreSQL. Quick start:
 #   cp .env.example .env   # set POSTGRES_PASSWORD at least
 #   docker compose up -d
-#   docker compose --profile tools run --rm tools npm run db:seed
+#   docker compose --profile tools run --rm tools pnpm db:seed
 # Optional local AI (Ollama): docker compose --profile ai up -d  (then pull a vision model, see docs/ai-ollama.md)
 
 services:
@@ -25,7 +25,7 @@ services:
       retries: 5
 
   app:
-    build: { context: ., target: app }
+    build: { context: ., target: app, additional_contexts: { workspace: ../.. } }
     image: ghcr.io/effcamp/forklift-nutrition:${FORKLIFT_VERSION:-stable}
     restart: unless-stopped
     depends_on:
@@ -43,7 +43,7 @@ services:
   # One-off jobs: seed, imports, migrations. Mount ./imports for dataset files.
   tools:
     profiles: ["tools"]
-    build: { context: ., target: tools }
+    build: { context: ., target: tools, additional_contexts: { workspace: ../.. } }
     image: ghcr.io/effcamp/forklift-nutrition-tools:${FORKLIFT_VERSION:-stable}
     depends_on:
       db: { condition: service_healthy }

@@ -1,7 +1,7 @@
 // node --test scripts/
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allocateSlot, envBlock, mergeEnvLocal, portsFor, validName, PORTS, SLOT_SIZE, BEGIN, END } from './worktree.mjs'
+import { allocateSlot, envBlock, installArgs, mergeEnvLocal, portsFor, validName, PORTS, SLOT_SIZE, BEGIN, END } from './worktree.mjs'
 
 test('each slot gets its own non-overlapping port block', () => {
   const seen = new Set()
@@ -49,4 +49,17 @@ test('mergeEnvLocal puts the block first and keeps the user lines', () => {
 test('validName', () => {
   for (const ok of ['env-files', 'a', 'dev-env-2']) assert.ok(validName(ok), ok)
   for (const bad of ['', 'Env', '-x', 'a_b', 'a/b', 'x'.repeat(41), undefined]) assert.ok(!validName(bad), String(bad))
+})
+
+test('--install all is one pnpm install of the whole workspace', () => {
+  assert.deepEqual(installArgs('all'), ['install', '--frozen-lockfile', '--prefer-offline'])
+})
+
+test('--install with names filters the workspace by folder', () => {
+  assert.deepEqual(installArgs('gym-frontend,nutrition'), [
+    'install', '--frozen-lockfile', '--prefer-offline',
+    '--filter', './apps/gym/frontend', '--filter', './apps/nutrition',
+  ])
+  assert.throws(() => installArgs('gym-frontend,nope'), /unknown nope/)
+  assert.throws(() => installArgs(''), /one or more/)
 })
