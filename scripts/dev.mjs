@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+// Runs the services for local development with the layered environment from scripts/env.mjs
+// (.env, then .env.local on top). Used through the root package.json scripts:
+//
+//   npm run dev                      every service below, output prefixed with its name
+//   npm run dev:gym-api              one service
+//   npm run env -- gym-api           print what that service would get (secrets hidden)
+//   npm run with-env -- nutrition -- npm run db:migrate
+//                                    any command, with that service's environment, in its folder
+//                                    (use `-` instead of a service for the repo root, unscoped)
+
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { forScope, loadLayers, looksSecret, repoRoot, scopeOf } from './env.mjs'
+
+const bin = (dir, name) => join(repoRoot, dir, 'node_modules', '.bin', name)
+
+/** What each service runs, from which folder, and which of its variables are paths. */
+export const services = {
+  'gym-api': {
+    dir: 'apps/gym/api',
+    paths: ['DATA_DIR'],
+    mkdirs: ['DATA_DIR'],
+    command: () => [process.execPath, ['--watch', 'server.js']]
+  },
+  'gym-web': {
+    dir: 'apps/gym/frontend',
+    paths: [],
+    command: (env) => [bin('apps/gym/frontend', 'vite'), ['--port', env.PORT, '--strictPort', '--host', env.HOST]]
+  },
+  nutrition: {
+    dir: 'apps/nutrition',
+    paths: ['DATABASE_URL', 'UPLOAD_DIR'],
+    mkdirs: ['UPLOAD_DIR'],
+    command: (env) => [bin('apps/nutrition', 'next'), ['dev', '-p', env.PORT, '-H', env.HOST]]
+  }
+}
+
+export function envFor(id, layers = loadLayers()) {
+  const svc = services[id]
+  return forScope(layers.vars, id === '-' ? null : scopeOf(id), { paths: svc?.paths ?? [] })
+}
+
+const colors = [36, 35, 33, 32, 34]
+function pipe(stream, out, label, color) {
+  let buf = ''
+  stream.on('data', (chunk) => {
+    buf += chunk
+    const lines = buf.split('\n')
+    buf = lines.pop()
+    for (const l of lines) out.write(`\x1b[${color}m${label}\x1b[0m ${l}\n`)
+  })
+  stream.on('end', () => { if (buf) out.write(`\x1b[${color}m${label}\x1b[0m ${buf}\n`) })
+}
+
+function run(id, cmd, args, env, { cwd, label, color } = {}) {
+  const child = spawn(cmd, args, { cwd, env, stdio: label ? ['ignore', 'pipe', 'pipe'] : 'inherit' })
+  if (label) {
+    pipe(child.stdout, process.stdout, label, color)
+    pipe(child.stderr, process.stderr, label, color)
+  }
+  child.on('error', (e) => console.error(`${id}: ${e.message}`))
+  return child
+}
+
+function checkInstalled(id) {
+  const dir = join(repoRoot, services[id].dir)
+  if (!existsSync(join(dir, 'node_modules'))) {
+    console.error(`${id}: dependencies missing. Run: npm run setup  (or npm ci in ${services[id].dir})`)
+    process.exit(1)
+  }
+}
+
+function startServices(ids) {
+  const layers = loadLayers()
+  console.error(`env: ${layers.files.map((f) => relative(process.cwd(), f) || f).join(' < ')}`)
+  const many = ids.length > 1
+  const width = Math.max(...ids.map((i) => i.length))
+  const children = ids.map((id, n) => {
+    checkInstalled(id)
+    const svc = services[id]
+    const env = envFor(id, layers)
+    for (const name of svc.mkdirs ?? []) if (env[name]) mkdirSync(env[name].replace(/^pglite:/, ''), { recursive: true })
+    const [cmd, args] = svc.command(env)
+    return run(id, cmd, args, env, {
+      cwd: join(repoRoot, svc.dir),
+      label: many ? `[${id.padEnd(width)}]` : null,
+      color: colors[n % colors.length]
+    })
+  })
+  // One service stopping stops the others, so `npm run dev` never leaves half a stack running.
+  let exiting = false
+  const stopAll = (code) => {
+    if (exiting) return
+    exiting = true
+    for (const c of children) if (c.exitCode === null) c.kill('SIGTERM')
+    process.exitCode = code
+  }
+  for (const c of children) c.on('exit', (code, sig) => stopAll(code ?? (sig ? 1 : 0)))
+  for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => stopAll(0))
+}
+
+function usage() {
+  console.error(`usage: dev.mjs <service...|all>
+       dev.mjs --print <service|->
+       dev.mjs --exec <service|-> -- <command> [args...]
+services: ${Object.keys(services).join(', ')}`)
+  process.exit(2)
+}
+
+function known(id) {
+  if (id !== '-' && !services[id]) { console.error(`unknown service: ${id}`); usage() }
+  return id
+}
+
+const argv = process.argv.slice(2)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (argv[0] === '--print') {
+    const id = known(argv[1] ?? usage())
+    const { files } = loadLayers()
+    // Only what the files set (and their scoped copies): the whole shell environment is noise.
+    const fromFiles = envFor(id, loadLayers({ shell: {} }))
+    const env = envFor(id)
+    console.log(`# ${id}: ${files.map((f) => relative(repoRoot, f) || f).join(' < ')} < shell`)
+    for (const k of Object.keys(fromFiles).sort()) {
+      if (k.includes('__')) continue
+      const v = env[k]
+      console.log(`${k}=${looksSecret(k) && v ? '<set>' : v}`)
+    }
+  } else if (argv[0] === '--exec') {
+    const id = known(argv[1] ?? usage())
+    const sep = argv.indexOf('--')
+    const cmd = argv.slice(sep + 1)
+    if (sep < 0 || !cmd.length) usage()
+    const cwd = id === '-' ? repoRoot : join(repoRoot, services[id].dir)
+    const child = spawn(cmd[0], cmd.slice(1), { cwd, env: envFor(id), stdio: 'inherit', shell: process.platform === 'win32' })
+    child.on('exit', (code, sig) => { process.exitCode = code ?? (sig ? 1 : 0) })
+    child.on('error', (e) => { console.error(e.message); process.exitCode = 127 })
+  } else {
+    if (!argv.length) usage()
+    const ids = argv.includes('all') ? Object.keys(services) : argv.map(known)
+    startServices(ids)
+  }
+}

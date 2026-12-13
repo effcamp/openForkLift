@@ -18,8 +18,18 @@ apps/gym/         openGym (npm workspaces: api, frontend, web, mcp, …)
 packages/         shared code, as the two apps are merged (empty for now)
 ```
 
-For now each app keeps its own `package.json`, lockfile, Dockerfile and docker-compose; build and
-run them from their own folder.
+For now each app keeps its own `package.json`, lockfile, Dockerfile and docker-compose.
+
+## Running locally
+
+```sh
+npm run setup                          # install each service's dependencies
+cp .env.local.example .env.local       # optional: your overrides and secrets
+npm run dev                            # gym (http://localhost:8080) and nutrition (http://localhost:3001)
+```
+
+Settings come from `.env` (committed, no secrets) with `.env.local` (gitignored) on top. See
+[docs/ENV.md](docs/ENV.md).
 
 ## Pulling upstream changes
 
