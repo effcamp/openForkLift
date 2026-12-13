@@ -1,0 +1,36 @@
+# openForkLift
+
+A monorepo combining forks of two AGPL-3.0 projects by Duarte Santos:
+
+| Path | Upstream | Remote |
+|---|---|---|
+| `apps/nutrition/` | [DuarteSantos8/openNutrition](https://github.com/DuarteSantos8/openNutrition) | `upstream-nutrition` |
+| `apps/gym/` | [DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym) | `upstream-gym` |
+
+Each app was imported with `git subtree --squash`, so upstream history is not in this repo; a single
+squash commit records which upstream commit was imported.
+
+## Layout
+
+```
+apps/nutrition/   openNutrition (Next.js + Drizzle/PGlite, mobile/)
+apps/gym/         openGym (npm workspaces: api, frontend, web, mcp, …)
+packages/         shared code, as the two apps are merged (empty for now)
+```
+
+For now each app keeps its own `package.json`, lockfile, Dockerfile and docker-compose; build and
+run them from their own folder.
+
+## Pulling upstream changes
+
+```sh
+git subtree pull --prefix apps/nutrition upstream-nutrition main --squash
+git subtree pull --prefix apps/gym       upstream-gym       main --squash
+```
+
+Commit your own changes before pulling. Conflicts get resolved like a normal merge. Keeping local
+edits inside `apps/*` small and well separated makes these pulls easier.
+
+## License
+
+AGPL-3.0 (see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md)).
