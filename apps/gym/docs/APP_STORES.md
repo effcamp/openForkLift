@@ -9,10 +9,9 @@ openGym ships to phones three ways, and to watches two more, all from the same c
 | iPhone (+ Apple Watch) | App Store, TestFlight beta | the App Store | Mac runner (compile) + release machine (finish, sign, upload) |
 
 The two Android builds are flavours of one Gradle project (`frontend/android/app/build.gradle`):
-`sideload` keeps the updater (InstallPlugin, `REQUEST_INSTALL_PACKAGES`), `play` leaves both out,
-since Google Play does not allow an app to update itself. Same application id, same key, so a
-phone can move from the APK to Play without losing its data. The page asks which build it runs in
-(`ChannelPlugin`, `lib/channel.js`) and shows the update row only in the APK.
+neither carries an updater or `REQUEST_INSTALL_PACKAGES` (the in-app updater was removed). Same
+application id, same key, so a phone can move from the APK to Play without losing its data. The
+page asks which build it runs in (`ChannelPlugin`, `lib/channel.js`).
 
 **Why the release machine:** the full-quality exercise animations may only ever be inside the
 app package itself (Gym visual licence, Part B), never in a repository, a CI run or a file anyone

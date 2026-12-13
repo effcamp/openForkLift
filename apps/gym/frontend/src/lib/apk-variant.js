@@ -1,8 +1,6 @@
 // Which of the sideloaded APKs this is: Standard (180 px built in), Plus (240 px) or HD (360 px).
 // The same app each time, only the exercise animations inside differ (scripts/android/build-release.sh
-// sets VITE_APK_VARIANT with VITE_BUILTIN_CLIP_PX). lib/update.js updates each kind only to
-// itself; Settings → About shows which one a phone has. Its own module so the About page can read
-// it without the updater.
+// sets VITE_APK_VARIANT with VITE_BUILTIN_CLIP_PX). Settings → About shows which one a phone has.
 import { BUILTIN_PX } from './anim-quality.js'
 
 const ENV = import.meta.env || {}

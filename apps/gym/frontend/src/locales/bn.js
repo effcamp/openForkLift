@@ -1776,7 +1776,7 @@ export default {
   'Get the Android app': 'Android অ্যাপ নিন',
   'Download the APK from opengym.ch': 'opengym.ch থেকে APK ডাউনলোড করুন',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'রিলিজগুলো GitHub-এ দেখা হয়। ইনস্টলার খোলার আগে ডাউনলোডটি তার চেকসামের সাথে মিলিয়ে দেখা হয়।',
-  'The web app updates together with your server. The Android app installs its own updates from here.': 'ওয়েব অ্যাপ আপনার সার্ভারের সাথে একসাথে আপডেট হয়। Android অ্যাপ এখান থেকে নিজের আপডেট ইনস্টল করে।',
+  'The web app updates together with your server.': 'ওয়েব অ্যাপ আপনার সার্ভারের সাথে একসাথে আপডেট হয়।',
   'Starting download…': 'ডাউনলোড শুরু হচ্ছে…',
   'Downloading update…': 'আপডেট ডাউনলোড হচ্ছে…',
   '{0} %': '{0} %',

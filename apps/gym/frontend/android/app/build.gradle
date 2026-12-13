@@ -55,14 +55,13 @@ android {
             ]
         }
     }
-    // Where the app is installed from. "sideload" is the APK on GitHub and opengym.ch: it checks
-    // GitHub for a newer release and installs it itself (InstallPlugin, REQUEST_INSTALL_PACKAGES).
-    // "play" is the Google Play build: Play installs the updates, so the updater, its permission
-    // and its plugin are left out (Play does not allow an app to update itself). Same
+    // Where the app is installed from. "sideload" is the APK built from this repository; it does
+    // not update itself (no updater, no REQUEST_INSTALL_PACKAGES): whoever installed it updates it.
+    // "play" is the Google Play build: Play installs the updates. Same
     // applicationId and the same signing key, so a phone can move from one to the other without
     // losing its data. The page asks which one it runs in (ChannelPlugin, lib/channel.js).
     // "fdroid" is the build F-Droid makes from the public source: nothing from Google Play services
-    // or ML Kit (see the F-Droid block below the dependencies), no updater (F-Droid updates it),
+    // or ML Kit (see the F-Droid block below the dependencies), F-Droid updates it,
     // the repository's 180 px animations only. Same applicationId and versionCode as the APK;
     // F-Droid signs it with its own key unless its build matches ours (docs/APP_STORES.md).
     // "offline" is openGym Offline: the F-Droid build with the INTERNET permission taken out

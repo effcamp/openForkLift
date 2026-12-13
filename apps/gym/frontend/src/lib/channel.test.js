@@ -25,34 +25,30 @@ beforeEach(() => {
 })
 
 describe('install channel', () => {
-  it('the APK from GitHub updates itself', async () => {
-    const { getChannel, selfUpdates } = await import('./channel.js')
+  it('the sideloaded APK says "sideload"', async () => {
+    const { getChannel } = await import('./channel.js')
     expect(await getChannel()).toBe('sideload')
-    expect(await selfUpdates()).toBe(true)
   })
 
-  it('the Google Play build does not', async () => {
+  it('the Google Play build says "play"', async () => {
     h.answer = { channel: 'play' }
-    const { getChannel, selfUpdates } = await import('./channel.js')
+    const { getChannel } = await import('./channel.js')
     expect(await getChannel()).toBe('play')
-    expect(await selfUpdates()).toBe(false)
   })
 
   it('the F-Droid build is updated by F-Droid and has no native scanner', async () => {
     h.answer = { channel: 'fdroid' }
-    const { getChannel, selfUpdates, nativeScanner, gymReminderBuilt } = await import('./channel.js')
+    const { getChannel, nativeScanner, gymReminderBuilt } = await import('./channel.js')
     expect(await getChannel()).toBe('fdroid')
-    expect(await selfUpdates()).toBe(false)
     expect(await nativeScanner()).toBe(false)
     expect(await gymReminderBuilt()).toBe(true)
   })
 
   it('openGym Offline is updated by nobody, scans like F-Droid and sets the offline flag', async () => {
     h.answer = { channel: 'offline' }
-    const { getChannel, selfUpdates, nativeScanner, initBuildCaps } = await import('./channel.js')
+    const { getChannel, nativeScanner, initBuildCaps } = await import('./channel.js')
     const caps = await import('./build-caps.js')
     expect(await getChannel()).toBe('offline')
-    expect(await selfUpdates()).toBe(false)
     expect(await nativeScanner()).toBe(false)
     expect(await initBuildCaps()).toBe(true)
     expect(caps.offlineBuild()).toBe(true)
@@ -76,9 +72,8 @@ describe('install channel', () => {
 
   it('the iPhone app is the App Store\'s', async () => {
     h.platform = 'ios'
-    const { getChannel, selfUpdates } = await import('./channel.js')
+    const { getChannel } = await import('./channel.js')
     expect(await getChannel()).toBe('appstore')
-    expect(await selfUpdates()).toBe(false)
   })
 
   it('the gym reminder is there unless the build left background location out', async () => {
@@ -95,16 +90,21 @@ describe('install channel', () => {
     expect(await m.gymReminderBuilt()).toBe(true)
   })
 
-  it('the Play flavour says "play" and leaves the updater out', async () => {
+  it('no flavour carries an updater or the permission to install apps', async () => {
     const { readFileSync, existsSync } = await import('node:fs')
     const app = new URL('../../android/app/', import.meta.url)
     const gradle = readFileSync(new URL('build.gradle', app), 'utf8')
     expect(gradle).toMatch(/play \{[\s\S]*?buildConfigField "String", "CHANNEL", '"play"'/)
     const main = readFileSync(new URL('src/main/AndroidManifest.xml', app), 'utf8')
     expect(main).not.toContain('REQUEST_INSTALL_PACKAGES')
-    expect(existsSync(new URL('src/main/java/ch/duartesantos/opengym/InstallPlugin.java', app))).toBe(false)
-    const play = readFileSync(new URL('src/play/java/ch/duartesantos/opengym/FlavorPlugins.java', app), 'utf8')
-    expect(play).not.toContain('InstallPlugin')
+    for (const flavour of ['main', 'sideload', 'play', 'fdroid', 'offline']) {
+      const dir = new URL(`src/${flavour}/`, app)
+      expect(existsSync(new URL('java/ch/duartesantos/opengym/InstallPlugin.java', dir))).toBe(false)
+      const manifest = new URL('AndroidManifest.xml', dir)
+      if (existsSync(manifest)) expect(readFileSync(manifest, 'utf8')).not.toContain('REQUEST_INSTALL_PACKAGES')
+      const plugins = new URL('java/ch/duartesantos/opengym/FlavorPlugins.java', dir)
+      if (existsSync(plugins)) expect(readFileSync(plugins, 'utf8')).not.toContain('InstallPlugin')
+    }
   })
   it('the F-Droid flavour carries nothing from Google Play services', async () => {
     const { readFileSync, existsSync } = await import('node:fs')
