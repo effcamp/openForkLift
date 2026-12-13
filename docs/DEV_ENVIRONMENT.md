@@ -19,9 +19,35 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
 - `--no-media` leaves out `apps/gym/catalogue/media` (216 MB of exercise images) with a sparse
   checkout, which takes a worktree from about 375 MB to about 145 MB. Use it unless the task touches
   exercise media; the gym dev server can proxy media from elsewhere with `MEDIA_TARGET`.
-- `--install` runs `npm ci --prefer-offline` in the listed folders (`gym`, `gym-api`, `gym-frontend`,
-  `gym-mcp`, `nutrition`). npm's cache in `~/.npm` is shared by every worktree, so after the first install
-  it is mostly a copy from disk.
+- `--install all` runs `pnpm install --frozen-lockfile --prefer-offline` in the new worktree;
+  `--install gym-frontend,nutrition` installs only those workspace projects (also `gym`, `gym-api`,
+  `gym-mcp`, `e2e`, `test-postgres`). See [pnpm](#pnpm) for why that's quick.
+
+## pnpm
+
+The repo is one pnpm workspace (`pnpm-workspace.yaml`, one `pnpm-lock.yaml`). Install from the repo
+root with `pnpm install`; it installs every app, `e2e/` and `packages/*`.
+
+- **Why pnpm.** pnpm keeps one content-addressed store per machine (`~/.local/share/pnpm/store`) and
+  hard-links packages from it into each checkout's `node_modules`. A new worktree's install is mostly
+  links: seconds, and close to no extra disk, however many worktrees there are.
+- **Getting it.** Node 26 no longer ships Corepack, so install pnpm once with `npm install -g pnpm`. The
+  root `package.json` pins the version in `packageManager`; pnpm switches to that version by itself.
+- **Enforced.** Every `package.json` has `devEngines.packageManager` set to pnpm, so `npm install`,
+  `npm ci`, `npm run` and `npx` fail inside the repo. yarn refuses the `packageManager` field, and the
+  root `preinstall` (`scripts/only-pnpm.mjs`) stops anything else. Use `pnpm exec <bin>` for `npx`.
+- **Install scripts** are off unless `allowBuilds` in `pnpm-workspace.yaml` allows them. A new
+  dependency that wants one makes `pnpm install` fail with `ERR_PNPM_IGNORED_BUILDS`: decide with
+  `pnpm approve-builds <pkg>` (or `!<pkg>` to deny), which records it there.
+- **Strict `node_modules`.** A package can only import what its own `package.json` declares. If
+  something fails with "Cannot find package" after an install, add the dependency to that package.
+- **Name clashes.** `pnpm <script>` runs a script unless pnpm has a command of that name: use
+  `pnpm run setup` (e2e's Playwright setup) and `pnpm run env` (root), since `pnpm setup` and
+  `pnpm env` are pnpm's own.
+- **Docker images** install from the same lockfile. Each Dockerfile gets the repo root as an extra
+  build context named `workspace` (compose sets `additional_contexts`) and runs `pnpm deploy`, which
+  writes a self-contained `node_modules` for that one app. By hand:
+  `docker build --build-context workspace=../.. ./api` from `apps/gym`.
 
 ## What each worktree gets
 
@@ -51,8 +77,8 @@ the first time one of them runs, never the main checkout's ports. Slots are reco
 `.git/forklift-worktrees.json` (shared by all worktrees, never committed) under a lock, so two agents
 creating worktrees at once can't get the same slot.
 
-**Docker.** Start a stack with `npm run compose:gym -- up -d --build` or
-`npm run compose:nutrition -- up -d --build` (docs/ENV.md). Each app is its own Compose project,
+**Docker.** Start a stack with `pnpm compose:gym up -d --build` or
+`pnpm compose:nutrition up -d --build` (docs/ENV.md). Each app is its own Compose project,
 `forklift-<name>_gym` and `forklift-<name>_nutrition` (`forklift_gym` in the main checkout), so each
 worktree gets its own containers, named volumes (the Postgres data) and network, and the two stacks
 don't treat each other's services as orphans. Their ports come from the worktree's block and bind to

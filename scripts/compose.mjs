@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Runs an app's Docker Compose stack for local development with the same layered env as
-// `npm run dev` (scripts/env.mjs), so a worktree's stack uses that worktree's ports and its own
+// `pnpm dev` (scripts/env.mjs), so a worktree's stack uses that worktree's ports and its own
 // containers and volumes (scripts/worktree.mjs).
 //
-//   npm run compose:gym -- up -d --build       any docker compose arguments after `--`
-//   npm run compose:nutrition -- logs -f app
-//   npm run compose:nutrition -- down -v
+//   pnpm compose:gym up -d --build            any docker compose arguments after the app
+//   pnpm compose:nutrition logs -f app
+//   pnpm compose:nutrition down -v
 //
 // It writes the merged env for that app to .data/compose/<app>.env and hands it to compose twice:
 // with --env-file, for the ${…} in docker-compose.yml (ports, project name), and as the services'
@@ -69,7 +69,9 @@ export function toEnvFile(vars) {
 }
 
 if (import.meta.main) {
-  const [app, ...args] = process.argv.slice(2)
+  const [app, ...rest] = process.argv.slice(2)
+  // `pnpm compose:gym -- up` hands the `--` on (npm used to drop it); docker compose doesn't want it.
+  const args = rest[0] === '--' ? rest.slice(1) : rest
   if (!apps[app]) {
     console.error(`usage: node scripts/compose.mjs <${Object.keys(apps).join('|')}> <docker compose args…>`)
     process.exit(1)

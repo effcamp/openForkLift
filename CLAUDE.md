@@ -14,7 +14,9 @@ architecture, phases and decisions live there. Keep it updated as work progresse
 - **No home-server or network setup in the repo** (hosting, updates, VPN, DNS, dev machine): that lives
   outside it. The repo describes the app and its services generically.
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
-- **Env** (docs/ENV.md): run services with the root `npm run dev*` scripts, which load `.env` (committed,
+- **pnpm only** (docs/DEV_ENVIRONMENT.md#pnpm): one workspace, one `pnpm-lock.yaml`; `pnpm install` from
+  the root. npm, npx and yarn are blocked in the repo; use `pnpm <script>` and `pnpm exec <bin>`.
+- **Env** (docs/ENV.md): run services with the root `pnpm dev*` scripts, which load `.env` (committed,
   no secrets) then `.env.local` (gitignored). In a worktree, set your own ports in its `.env.local`.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - **Check user-facing changes in the app** before calling them done: `e2e/README.md` and the
@@ -69,5 +71,5 @@ What all worktrees share, and how not to step on each other:
   `COMPOSE_PROJECT_NAME=forklift-<name>` keeps your containers, volumes and network apart. Tests that
   need Postgres use `packages/test-postgres` (Testcontainers, random ports).
 - **Disk and memory.** Each worktree is a full checkout (~375 MB, mostly exercise media; ~145 MB with
-  `--no-media`) plus its own `node_modules`. The machine fits about 3 to 4 full app stacks with a browser
+  `--no-media`) plus its own `node_modules` (hard links into pnpm's shared store, so little extra disk). The machine fits about 3 to 4 full app stacks with a browser
   at once; stop yours when done. Remove the worktree once its branch is merged or abandoned.
