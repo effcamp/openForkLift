@@ -4,7 +4,8 @@
 #   1. plan    works out the version from the Conventional Commits since the last vX.Y.Z tag and
 #              checks that `main` merges into `release` cleanly. Stops if there's nothing to release.
 #   2. checks  typecheck, lint and unit tests; the gym frontend suite runs in shards.
-#   3. images  builds every service image and pushes it to GHCR as :X.Y.Z.
+#   3. images  builds every service image, checks it holds no env files or keys, pushes it to
+#              GHCR as :X.Y.Z.
 #   4. publish merges `main` into `release` with a merge commit, tags it vX.Y.Z, pushes both, creates
 #              the GitHub Release, then moves every image's :stable tag to X.Y.Z.
 # A red step stops the run: `release`, the tag, the GitHub Release and :stable only change once
@@ -168,7 +169,8 @@ jobs:
       - name: Build date
         id: date
         run: echo "now=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
+      - name: Build
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -176,7 +178,7 @@ jobs:
           build-contexts: workspace=.
           platforms: linux/amd64
           pull: true
-          push: true
+          load: true # check it below, then push
           provenance: false
           tags: ${{ env.IMAGE_PREFIX }}${{ matrix.image }}:${{ needs.plan.outputs.version }}
           build-args: |
@@ -201,6 +203,16 @@ jobs:
             org.opencontainers.image.created=${{ steps.date.outputs.now }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Check the image (no env files, keys or secrets; our labels)
+        run: scripts/release-image-check.sh "$IMAGE" "${{ github.server_url }}/${{ github.repository }}"
+        env:
+          IMAGE: ${{ env.IMAGE_PREFIX }}${{ matrix.image }}:${{ needs.plan.outputs.version }}
+
+      - name: Push
+        run: docker push "$IMAGE"
+        env:
+          IMAGE: ${{ env.IMAGE_PREFIX }}${{ matrix.image }}:${{ needs.plan.outputs.version }}
 
   publish:
     needs: [plan, checks, images]

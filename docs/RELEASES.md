@@ -41,6 +41,10 @@ versions under each package's *Package settings → Manage versions* (or leave t
 node scripts/release-version.mjs --notes /tmp/notes.md   # release=…, version=…, tag=…
 ```
 
+Before pushing, `scripts/release-image-check.sh` checks every image: no env files (other than
+`*.example`), private keys or keystores in it, nothing secret-looking in its history or environment, and
+its source label pointing at this repo. A hit fails the run before anything is pushed.
+
 `scripts/release-merge.sh check <sha>` is the plan step's merge check: it refuses when `release` has
 anything `main` hasn't, so `release` can't drift.
 
