@@ -51,7 +51,7 @@ export default function Home() {
   // Once per app start: What's new after an update, or that a newer APK is out (components/WhatsNew.jsx).
   // Only once the profile is in: before that an upgrade looks like a fresh install and its notes are lost.
   const ready = useStore(s => s.ready)
-  useEffect(() => { if (ready) lookOnStart(useStore.getState().S, () => nav('/settings/about')) }, [ready])
+  useEffect(() => { if (ready) lookOnStart(useStore.getState().S) }, [ready])
 
   const today = new Date()
   // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the

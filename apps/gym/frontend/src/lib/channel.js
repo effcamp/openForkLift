@@ -1,6 +1,6 @@
 // Where this copy of the app came from, which decides who installs its updates:
-//   'sideload' the APK from GitHub or opengym.ch: it checks GitHub and installs updates itself
-//   'play'     Google Play, which updates it (and does not allow an app to update itself)
+//   'sideload' the APK built from this repository: whoever installed it updates it
+//   'play'     Google Play, which updates it
 //   'fdroid'   F-Droid, which builds it from source and updates it. Nothing from Google Play
 //              services in it: no Wear OS link, and the check-in scanner is the browser's
 //   'offline'  openGym Offline: the F-Droid build without the INTERNET permission, its own package
@@ -43,11 +43,6 @@ export async function getChannel() {
 /** Whether this phone build can offer the gym reminder (it needs background location). */
 export async function gymReminderBuilt() {
   return (await channelInfo()).gymReminder
-}
-
-// The in-app updater is for the sideloaded APK only.
-export async function selfUpdates() {
-  return (await getChannel()) === 'sideload'
 }
 
 /** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and openGym

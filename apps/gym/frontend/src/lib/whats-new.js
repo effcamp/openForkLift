@@ -1,4 +1,4 @@
-// What's new after an update, and the nudge that one is out (v1.4.6, the owner's idea).
+// What's new after an update (v1.4.6).
 //
 // The notes travel inside the app, per version, through t(): an update brings its own words in
 // every language and needs nothing from a server. Which version this device last saw is kept on
@@ -9,11 +9,9 @@
 // existed that already has workouts (an upgrade from 1.4.5). A fresh install has nothing to
 // compare with and just notes the version.
 import { t } from './i18n.js'
-import { compareSemver } from './update.js'
+import { compareSemver } from './semver.js'
 
 const SEEN_KEY = 'gym_seen_version'
-const NUDGE_KEY = 'gym_update_nudged'
-const DAY_MS = 24 * 3600 * 1000
 
 /** The top changes of a version, as { icon, text } rows. Functions, so t() reads the language
  *  at the moment the sheet opens. */
@@ -56,19 +54,4 @@ export function takeWhatsNew(S, version, store = storage()) {
   if (!NOTES[v]) return false
   if (seen) return true
   return (S?.workouts?.length || 0) > 0
-}
-
-/**
- * Whether to say that `latest` is out: only a newer version, at most once a day, and a version
- * that was already mentioned is not mentioned again. Notes it when it says yes.
- */
-export function takeUpdateNudge(latest, current, now = Date.now(), store = storage()) {
-  const v = base(latest)
-  if (!v || compareSemver(v, base(current)) <= 0) return false
-  let last = null
-  try { last = JSON.parse(read(store, NUDGE_KEY) || 'null') } catch { last = null }
-  if (last?.v === v) return false
-  if (Number.isFinite(last?.at) && now - last.at < DAY_MS) return false
-  write(store, NUDGE_KEY, JSON.stringify({ v, at: now }))
-  return true
 }

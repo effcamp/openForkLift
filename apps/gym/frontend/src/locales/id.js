@@ -1775,7 +1775,7 @@ export default {
   "Get the Android app": "Dapatkan aplikasi Android",
   "Download the APK from opengym.ch": "Unduh APK dari opengym.ch",
   "Releases are checked on GitHub. The download is verified against its checksum before the installer opens.": "Rilis diperiksa di GitHub. Unduhan diverifikasi berdasarkan checksumnya sebelum penginstal dibuka.",
-  "The web app updates together with your server. The Android app installs its own updates from here.": "Aplikasi web diperbarui bersama dengan servermu. Aplikasi Android menginstal pembaruannya sendiri dari sini.",
+  "The web app updates together with your server.": "Aplikasi web diperbarui bersama dengan servermu.",
   "Starting download…": "Mulai mengunduh…",
   "Downloading update…": "Mengunduh pembaruan…",
   "{0} %": "{0} %",
