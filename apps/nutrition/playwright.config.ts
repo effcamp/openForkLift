@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 import { writeBarcodeY4m } from './e2e/barcode-video'
 
-const PORT = Number(process.env.E2E_PORT ?? 3200)
+// NUTRITION_E2E_PORT, not E2E_PORT: that one is the root e2e/ suite's app (scripts/worktree.mjs).
+const PORT = Number(process.env.NUTRITION_E2E_PORT ?? 3200)
 // The stand-ins' ports can move too, so e2e runs in parallel worktrees don't collide (scripts/worktree.mjs).
 const MOCK_OFF_PORT = Number(process.env.MOCK_OFF_PORT ?? 3299)
 const MOCK_OPENGYM_PORT = Number(process.env.MOCK_OPENGYM_PORT ?? 3298)

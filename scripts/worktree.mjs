@@ -28,9 +28,10 @@ export const PORTS = {
   GYM_MCP_PORT: 3, //        gym mcp when run directly
   GYM_WEB__PORT: 10, //      gym frontend dev server (vite)
   NUTRITION__PORT: 11, //    nutrition dev server (next dev)
-  E2E_PORT: 20, //           nutrition Playwright app server (playwright.config.ts reads E2E_PORT)
+  E2E_PORT: 20, //           app under test in e2e/ (Playwright and the browse recorder)
   MOCK_OFF_PORT: 21, //      nutrition e2e stand-in for Open Food Facts
   MOCK_OPENGYM_PORT: 22, //  nutrition e2e stand-in for openGym
+  NUTRITION_E2E_PORT: 23, // apps/nutrition's own Playwright app server
   POSTGRES_PORT: 30, //      a Postgres published to the host, if a stack needs one
 }
 
@@ -94,6 +95,11 @@ function registryPath() {
   return join(git(['rev-parse', '--path-format=absolute', '--git-common-dir']), 'forklift-worktrees.json')
 }
 
+function readRegistry() {
+  const file = registryPath()
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+}
+
 function withRegistry(fn) {
   const file = registryPath()
   const lock = file + '.lock'
@@ -132,9 +138,18 @@ function worktrees() {
   })
 }
 
-function composeContainers(project) {
-  const r = spawnSync('docker', ['ps', '-a', '--filter', `label=com.docker.compose.project=${project}`, '--format', '{{.Names}}\t{{.Status}}'], { encoding: 'utf8' })
-  return r.status === 0 ? r.stdout.trim().split('\n').filter(Boolean) : []
+// scripts/compose.mjs runs each app as its own project, `<base>_<app>` (e.g. forklift-x_gym), so the
+// two stacks don't treat each other's services as orphans. `_` can't occur in a worktree name, so
+// `forklift-a_` never matches the projects of a worktree called `a-gym`.
+export const ownsProject = (base, project) => project === base || project.startsWith(base + '_')
+
+// Docker objects (containers, volumes, networks) whose compose project belongs to `base`.
+function composeObjects(kind, base) {
+  const list = { container: ['ps', '-a'], volume: ['volume', 'ls'], network: ['network', 'ls'] }[kind]
+  const fmt = kind === 'container' ? '{{.ID}}\t{{.Label "com.docker.compose.project"}}\t{{.Names}}\t{{.Status}}' : '{{.Name}}\t{{.Label "com.docker.compose.project"}}'
+  const r = spawnSync('docker', [...list, '--filter', 'label=com.docker.compose.project', '--format', fmt], { encoding: 'utf8' })
+  if (r.status !== 0) return []
+  return r.stdout.trim().split('\n').filter(Boolean).map((l) => l.split('\t')).filter(([, p]) => ownsProject(base, p))
 }
 
 const run = (cmd, args, opts = {}) => {
@@ -184,6 +199,30 @@ function cmdNew(args) {
   console.log(`\ncd ${dir}`)
 }
 
+/**
+ * Called by the dev, compose and e2e scripts before they read the env files: a worktree that has no
+ * port block yet (one made with `git worktree add` or Claude Code's EnterWorktree) gets one, so it
+ * never falls back to the main checkout's ports. Does nothing in the main checkout or outside git.
+ */
+export function ensureWorktreeEnv(dir) {
+  let top, root
+  try {
+    top = resolve(git(['-C', dir, 'rev-parse', '--show-toplevel'], { stdio: ['ignore', 'pipe', 'ignore'] }))
+    root = resolve(git(['-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { stdio: ['ignore', 'pipe', 'ignore'] }), '..')
+  } catch { return null }
+  if (top === root) return null
+  const name = basename(top)
+  if (!validName(name)) throw new Error(`worktree folder ${name} can't be named in a port block; rename it (lowercase, digits, dashes)`)
+  // Rewrite the block when it is missing or out of date (a newer script added a port), and only then.
+  const file = join(top, '.env.local')
+  const existing = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  const known = readRegistry()[name]
+  if (known && existing.includes(envBlock(name, known))) return known
+  const slot = writeEnv(top, name)
+  if (!existing.includes(BEGIN)) console.error(`worktree ${name}: gave it port slot ${slot} (ports ${PORT_BASE + slot * SLOT_SIZE}+) in ${file}`)
+  return slot
+}
+
 function cmdEnv() {
   const dir = git(['rev-parse', '--show-toplevel'])
   if (resolve(dir) === mainRoot()) throw new Error('the main checkout keeps the default ports; run this inside a worktree')
@@ -202,7 +241,7 @@ function cmdList() {
     const slot = name ? slots[name] : 0
     const ports = slot === undefined ? 'no slot (run `worktree.mjs env` inside it)' : slot === 0 ? 'default ports' : `ports ${PORT_BASE + slot * SLOT_SIZE}+`
     console.log(`${name ?? '(main)'}\t${wt.branch}\t${ports}`)
-    if (name) for (const c of composeContainers(`forklift-${name}`)) console.log(`    ${c}`)
+    if (name) for (const [, , n, st] of composeObjects('container', `forklift-${name}`)) console.log(`    ${n}\t${st}`)
   }
 }
 
@@ -216,12 +255,12 @@ function cmdRm(args) {
   // Containers and volumes first: they are found by compose project label, so this works even if
   // the compose files have changed since they were started.
   const project = `forklift-${name}`
-  const ids = (q) => spawnSync('docker', [...q, '-q', '--filter', `label=com.docker.compose.project=${project}`], { encoding: 'utf8' }).stdout?.trim().split('\n').filter(Boolean) ?? []
-  const containers = ids(['ps', '-a'])
+  const ids = (kind) => composeObjects(kind, project).map(([id]) => id)
+  const containers = ids('container')
   if (containers.length) run('docker', ['rm', '-f', ...containers], { stdio: 'ignore' })
-  const volumes = ids(['volume', 'ls'])
+  const volumes = ids('volume')
   if (volumes.length) run('docker', ['volume', 'rm', ...volumes], { stdio: 'ignore' })
-  const networks = ids(['network', 'ls'])
+  const networks = ids('network')
   if (networks.length) run('docker', ['network', 'rm', ...networks], { stdio: 'ignore' })
   console.log(`removed ${containers.length} container(s), ${volumes.length} volume(s), ${networks.length} network(s) of ${project}`)
 
@@ -229,8 +268,10 @@ function cmdRm(args) {
     run('git', ['-C', root, 'worktree', 'remove', ...(args.force ? ['--force'] : []), dir])
     // PRs are squash-merged, so `git branch -d` can't see the merge. Delete the branch only when
     // GitHub says its PR is merged; otherwise keep it.
-    const pr = spawnSync('gh', ['pr', 'view', wt.branch, '--json', 'state', '-q', '.state'], { cwd: root, encoding: 'utf8' })
-    if (pr.status === 0 && pr.stdout.trim() === 'MERGED') {
+    const pr = wt.branch === '(detached)' ? null : spawnSync('gh', ['pr', 'view', wt.branch, '--json', 'state', '-q', '.state'], { cwd: root, encoding: 'utf8' })
+    if (!pr) {
+      // a detached worktree has no branch to delete
+    } else if (pr.status === 0 && pr.stdout.trim() === 'MERGED') {
       run('git', ['-C', root, 'branch', '-D', wt.branch])
     } else {
       console.log(`kept branch ${wt.branch} (its PR is not merged, or gh could not tell)`)

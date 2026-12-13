@@ -13,6 +13,8 @@
     "dev:gym-api": "node scripts/dev.mjs gym-api",
     "dev:gym-web": "node scripts/dev.mjs gym-web",
     "dev:nutrition": "node scripts/dev.mjs nutrition",
+    "compose:gym": "node scripts/compose.mjs gym",
+    "compose:nutrition": "node scripts/compose.mjs nutrition",
     "env": "node scripts/dev.mjs --print",
     "with-env": "node scripts/dev.mjs --exec",
     "test:scripts": "node --test scripts/"

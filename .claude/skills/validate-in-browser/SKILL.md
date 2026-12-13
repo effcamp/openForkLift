@@ -62,6 +62,6 @@ attach `video.webm` or the screenshots where the PR tool allows it. Never commit
 - One session per worktree at a time; `npm run browse -- status` shows what is open.
 - Keep it to three or four agents running browsers at once on the dev machine; more just slows
   everyone down.
-- The app's port comes from `E2E_PORT` (`.env.local` or the shell), otherwise it is derived from
-  the worktree path. `E2E_DEVICE` picks another device, `--headed` shows the window where there is
+- The app's port is `E2E_PORT`: the worktree's port block in `.env.local` (made on first run if
+  missing), `.env` in the main checkout, or the shell. `E2E_DEVICE` picks another device, `--headed` shows the window where there is
   a display.

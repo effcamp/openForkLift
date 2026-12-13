@@ -40,12 +40,14 @@ Everything under `.artifacts/` is gitignored.
 
 ## Environment
 
-`env.mjs` loads `.env.local` and then `.env` from the repo root (a variable already set in the
-shell wins, then `.env.local`, then `.env`). It reads:
+`env.mjs` loads the repo's env files with the same loader as the root dev scripts
+(`scripts/env.mjs`: `.env`, then the main checkout's `.env.local`, then this checkout's `.env.local`,
+then the shell), in the gym frontend's scope (`GYM_WEB`). In a worktree without a port block it
+makes one first (`scripts/worktree.mjs`). It reads:
 
 | Variable | Default | |
 |---|---|---|
-| `E2E_PORT` | derived from the worktree path (41000–41999) | Port the app runs on |
+| `E2E_PORT` | `8090` from `.env`; in a worktree, slot base + 20 from its `.env.local` | Port the app runs on |
 | `E2E_BASE_URL` | `http://127.0.0.1:$E2E_PORT` | Test against an app that runs elsewhere |
 | `E2E_DEVICE` | `Pixel 7` | Device the browse session emulates |
 | `E2E_RECORD` | unset | Keep video and trace for every test |

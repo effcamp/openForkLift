@@ -18,6 +18,8 @@ npm run dev:gym-api      # one service; also dev:gym-web, dev:nutrition
 npm run env -- gym-api   # print what a service gets, secrets shown as <set>
 npm run with-env -- nutrition -- npm run db:migrate   # any command, with a service's env, in its folder
 npm run with-env -- - -- node some-script.mjs         # `-`: repo root, no service scope
+npm run compose:gym -- up -d --build                  # an app's Docker stack, same env (see below)
+npm run compose:nutrition -- down -v
 ```
 
 With the defaults: the gym app is on <http://localhost:8080> (Vite, proxying `/api` to gym-api on
@@ -66,10 +68,25 @@ are expanded after the layers are merged.
   dependencies; Node's own `util.parseEnv`).
 - **Not the services' own test suites.** gym-api's tests start servers with `...process.env` and
   expect a clean environment; run them from the service folder as before (`npm test`).
-- **Not Docker Compose deployments.** `apps/gym/docker-compose.yml` and `apps/nutrition/docker-compose.yml`
-  read a `.env` next to themselves (copied from the `.env.example` beside them, which also lists every
-  option each upstream service has). A deployment's `.env` holds real hostnames and secrets and lives
-  only on the server. The future `deploy/` stack gets its own `.env.example`.
+- **Docker Compose for development**, through `npm run compose:gym` / `compose:nutrition`
+  (`scripts/compose.mjs`; anything after `--` goes to `docker compose`). It merges the same layers,
+  takes the app's scope (`GYM_API`, `NUTRITION`), and then:
+  - drops names only the native dev servers use (`PORT`, `HOST`, `DATA_DIR`, `DATABASE_URL`,
+    `UPLOAD_DIR`, `API_TARGET`, `API_ORIGIN`; and the gym api's `TRUST_PROXY`, which the compose file
+    sets for its nginx), so the containers keep their own ports and data paths;
+  - sets `ORIGIN` from `WEB_PORT` (gym) and `APP_URL` from `APP_PORT` (nutrition), the ports the
+    stacks publish; a fixed dev `POSTGRES_PASSWORD` unless you set one in `.env.local`;
+  - publishes ports on `HOST` (`127.0.0.1` by default) through `PUBLISH_HOST`;
+  - names the project `<COMPOSE_PROJECT_NAME>_<app>` (`forklift_gym`, or `forklift-<worktree>_gym`).
+
+  The result is written to `.data/compose/<app>.env` and passed to Compose both as `--env-file` and
+  as the services' `env_file` (`FORKLIFT_ENV_FILE`). Values that hold a `'` or a newline can't be
+  passed and stop the script. The shell still wins inside Compose for the `${…}` in the compose file.
+- **Not Docker Compose deployments.** Run plainly, `apps/gym/docker-compose.yml` and
+  `apps/nutrition/docker-compose.yml` read a `.env` next to themselves (copied from the `.env.example`
+  beside them, which also lists every option each upstream service has) and publish on every
+  interface, as before. A deployment's `.env` holds real hostnames and secrets and lives only on the
+  server. The future `deploy/` stack gets its own `.env.example`.
 - Next.js and Vite still read `.env` files in their own folders. There are none; keep it that way and
   put settings in the root files.
 
