@@ -15,6 +15,8 @@ architecture, phases and decisions live there. Keep it updated as work progresse
   outside it. The repo describes the app and its services generically.
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
+- **Check user-facing changes in the app** before calling them done: `e2e/README.md` and the
+  `validate-in-browser` skill (recorded browser session, per-worktree port).
 - Practices (see PLAN.md): branches + PRs into protected `main`, Conventional Commits, small commits,
   tests with CI, migrations only. Don't rewrite or force-push `main`.
 
