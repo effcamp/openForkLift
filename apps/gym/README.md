@@ -225,8 +225,7 @@ yourself and connecting to your server: [docs/MOBILE.md](docs/MOBILE.md).
 
 - **`frontend/`** is React 19 and Vite (React Router, Zustand), built to static files inside Docker.
 - **`api/`** is plain `node:http` with three dependencies: `@simplewebauthn/server` for passkeys,
-  `web-push` for notifications and `undici` for the AI coach's provider calls. Everything is
-  stored as JSON under `./data`.
+  `web-push` for notifications. Everything is stored as JSON under `./data`.
 - **`web/`** builds the frontend and serves it with nginx, proxying `/api` so the whole app sits on
   one origin, which passkeys require.
 

@@ -187,7 +187,7 @@ never feed the media to an AI tool.
 ## Guidelines from CONTRIBUTING.md worth knowing before changing code
 
 - **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand (plus Capacitor
-  plugins). `api/`: three dependencies. New dependencies are a hard sell either side.
+  plugins). `api/`: two dependencies. New dependencies are a hard sell either side.
 - Don't commit `data/`. Don't add or replace anything in `catalogue/media/`.
 - Training-logic changes (progression, 1RM, session read-back) need a unit test in `src/lib`
   beside the code.
