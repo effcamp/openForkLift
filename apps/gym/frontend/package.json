@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run && pnpm run check:native-localizations",
     "test:watch": "vitest",
+    "test:changed": "vitest run --changed",
+    "test:related": "vitest related --run",
     "typecheck": "tsc -p .",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
     "pdf:check": "node scripts/pdf/render-samples.mjs --out pdf-samples --langs en,de,ar --paper A4,Letter --check",

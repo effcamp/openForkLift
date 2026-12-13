@@ -98,6 +98,29 @@ await pg.stop()                    // optional: Testcontainers' Ryuk removes it 
 Each run gets a fresh database on its own port, so test runs never collide, whichever worktree they
 start from. It needs nothing but Docker.
 
+## Running only the tests a change touches
+
+The gym frontend's full Vitest run (about 960 files, 10,900 tests) takes 3 to 4 minutes, mostly
+per-file start-up: every file gets its own isolated worker. In the inner loop, run only what your
+change can affect, and leave the full run for before you push. From `apps/gym/frontend`:
+
+| Command | Runs |
+| --- | --- |
+| `pnpm test:watch` | Watch mode: re-runs the tests that import a file when you save it. |
+| `pnpm test:changed` | Tests affected by uncommitted changes (`vitest run --changed`). |
+| `pnpm test:changed origin/main` | Tests affected by everything on your branch since `origin/main`. |
+| `pnpm test:related src/lib/foo.js …` | Tests that import those source files, directly or not. |
+| `pnpm exec vitest run src/lib/foo.test.js` | One file (add `-t "name"` for one test). |
+
+"Affected" follows the import graph, so a change to a widely used module (`src/lib/api.js`, the
+store, `src/test-setup.js`, the Vite config) still runs most or all of the suite. `pnpm test` runs
+everything plus the native-localization check.
+
+**DOM only where needed.** Test files run in Node by default. A file that needs a browser DOM starts
+with `// @vitest-environment happy-dom`; leave it off for logic, API and storage tests, since setting up
+happy-dom costs time in every file that asks for it. `src/test-setup.js` loads happy-dom only in DOM
+files.
+
 ## Limits
 
 - **Memory.** The dev machine has about 10 GB of RAM. A full stack with a browser (Next.js dev server,
