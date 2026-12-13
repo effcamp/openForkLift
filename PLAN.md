@@ -292,6 +292,11 @@ The repo is meant to be public, and done properly:
 - **Tests**: unit tests beside the code; API tests against a real Postgres via Testcontainers
   (`packages/test-postgres`, decided 2026-12-13);
   a few end-to-end checks for sync.
+- **Checking changes in the app**: Playwright in `e2e/`, on a phone-sized Chromium. Agents drive
+  the running app with the Playwright CLI and record a video and trace of the session
+  (`npm run browse`, skill `validate-in-browser`); scripted specs run with `npm test`. Each
+  worktree gets its own app port and browser session, so agents can check in parallel. Android
+  (the app's WebView through Playwright's `_android` API) comes after the APK pipeline. See issue 12.
 - **Tooling**: one package manager with workspaces (npm or pnpm), TypeScript everywhere new, shared
   ESLint/Prettier configs, `.editorconfig`, Renovate or Dependabot for updates.
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
