@@ -9,14 +9,16 @@
 // The stand-in is happy-dom's own Storage, and the `Storage` global goes with it: the multi-tab
 // and quota tests patch Storage.prototype.setItem, and Node's Storage class would leave that
 // patch on a prototype nobody uses.
-import { Storage } from 'happy-dom'
+//
+// happy-dom is imported only when the file runs in a DOM environment: a top-level import loaded it
+// into every test file, node-environment ones included, which cost about 0.1 s per file.
 
 // `in`, not reading s.getItem: happy-dom binds a method onto the instance the first time it is
 // read, and then a test that patches Storage.prototype.setItem (the multi-tab and quota tests)
 // never sees the calls.
 const usable = s => s != null && typeof s === 'object' && 'getItem' in s && 'setItem' in s
 
-export function ensureWebStorage(g = globalThis) {
+export function ensureWebStorage(g, Storage) {
   // Only a DOM environment; a node-environment test that wants storage brings its own stub.
   if (typeof g.document === 'undefined') return
   for (const key of ['localStorage', 'sessionStorage']) {
@@ -28,4 +30,7 @@ export function ensureWebStorage(g = globalThis) {
   }
 }
 
-ensureWebStorage()
+if (typeof document !== 'undefined') {
+  const { Storage } = await import('happy-dom')
+  ensureWebStorage(globalThis, Storage)
+}

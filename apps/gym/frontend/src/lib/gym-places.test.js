@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The gym search's places (1.4.4): the Photon type-ahead and the Nominatim fallback with their

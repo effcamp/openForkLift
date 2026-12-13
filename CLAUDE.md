@@ -21,6 +21,10 @@ architecture, phases and decisions live there. Keep it updated as work progresse
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - **Check user-facing changes in the app** before calling them done: `e2e/README.md` and the
   `validate-in-browser` skill (recorded browser session, per-worktree port).
+- **Gym tests in the inner loop**: from `apps/gym/frontend`, run `pnpm test:changed` (or
+  `pnpm test:related <files>`, `pnpm test:watch`) instead of the full 3 to 4 minute suite; run `pnpm test`
+  once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
+  need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
 - Practices (see PLAN.md): branches + PRs into protected `main`, Conventional Commits, small commits,
   tests with CI, migrations only. Don't rewrite or force-push `main`.
 

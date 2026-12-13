@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { takeOidcReturn, oidcArrival, clearOidcArrival, oidcErrorText, oidcOkText, startWebSignIn, startUrl, oidcOn, oidcOnly, oidcLabel } from './oidc.js'
 

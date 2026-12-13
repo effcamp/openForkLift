@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 /* The sync push can go up gzipped (#1489, the idea of PR #1490): api(path, { gzip: true }) sends
    the body gzipped with Content-Encoding: gzip where CompressionStream exists, and plain where it
    does not or when nobody asked (a server that never said it takes gzip). The `gzip` flag itself

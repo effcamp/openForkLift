@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 // #428, #329: the phone app pairs with a plain http:// server too (the Android WebView allows the
 // mixed content and the cleartext now), so an http:// address that fails is probed like any
 // other instead of being blamed on http. And a home server typed without a scheme is tried as
