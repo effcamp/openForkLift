@@ -25,7 +25,6 @@ import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
 import { accentValue } from '../lib/accent.js'
 import { t } from '../lib/i18n.js'
-import { bindCircuitSource, circuitChanged } from '../lib/watch-sync.js'
 
 const KEY = 'gym_circuit_v1'
 const TICK_MS = 200
@@ -277,10 +276,6 @@ let wired = false
 export function wireCircuit() {
   if (wired) return
   wired = true
-  // The watches count a circuit's rests too (lib/watch-sync.js), told when a step changes.
-  bindCircuitSource(() => useCircuit.getState().run)
-  const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}` : '')
-  useCircuit.subscribe((s, prev) => { if (stepOf(s.run) !== stepOf(prev.run)) circuitChanged() })
   useStore.subscribe((s, prev) => {
     const run = useCircuit.getState().run
     if (!run) return
