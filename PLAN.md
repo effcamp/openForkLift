@@ -299,6 +299,9 @@ The repo is meant to be public, and done properly:
   (the app's WebView through Playwright's `_android` API) comes after the APK pipeline. See issue 12.
 - **Tooling**: one package manager with workspaces (npm or pnpm), TypeScript everywhere new, shared
   ESLint/Prettier configs, `.editorconfig`, Renovate or Dependabot for updates.
+- **TypeScript 7** (`tsc`, the native compiler) type-checks everything, in dev and in CI. Tools that
+  still need the compiler's JavaScript API (typescript-eslint) get TypeScript 6 side by side through the
+  `typescript` → `@typescript/typescript6` npm alias, until TypeScript 7.1 ships its new API.
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
 - **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
   SECURITY (how to report), CHANGELOG.
