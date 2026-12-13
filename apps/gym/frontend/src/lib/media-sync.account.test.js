@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 // GHSA-699c-6p5r-q574: a media sync started under account A and still going after this browser
 // signed in as B (another tab) used to send A's files in B's session, and a late download could
 // put A's file back after the sign-out cleared it. Network and storage are simulated here.

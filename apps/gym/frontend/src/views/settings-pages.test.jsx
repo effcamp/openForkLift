@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, pageTrail, fold } from './settings-pages.js'
+import { activeSeason } from '../lib/seasonal.js'
+import { adventOpenable } from '../lib/advent.js'
+import { hasMotion } from '../lib/shake.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -246,8 +249,17 @@ describe('the search lands on a row', () => {
     ...guestWeb, user: mocks.user, mobile: mocks.MOBILE, pushOK: !mocks.MOBILE && mocks.push,
     reminderOn: !!mocks.S.reminder?.on, nudge: !!mocks.S.reminder?.nudge, autoBackup: !!mocks.S.autoBackup,
     synced: !!mocks.sync, installTip: !mocks.MOBILE, hasMedia: false, wakeOK: true,
+    motion: hasMotion(), advent: activeSeason(mocks.S) === 'christmas' && adventOpenable(),
   })
-  for (const [name, setUp] of Object.entries(scenarios)) it(name, async () => {
+  // Christmas only exists in December (lib/seasonal.js `hidden`), so each scenario runs on a day in
+  // it and a day out of it: what Themes shows must not depend on the day the tests run.
+  const DAYS = { 'in December': new Date(2026, 11, 13, 12), 'in June': new Date(2026, 5, 15, 12) }
+  const onDay = (date, fn) => async () => {
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
+    vi.setSystemTime(date)
+    try { await fn() } finally { vi.useRealTimers() }
+  }
+  for (const [name, setUp] of Object.entries(scenarios)) for (const [day, date] of Object.entries(DAYS)) it(`${name}, ${day}`, onDay(date, async () => {
     setUp()
     const ctx = ctxNow()
     const byPage = {}
@@ -259,7 +271,7 @@ describe('the search lands on a row', () => {
       const have = [...titles(), ...[...host.querySelectorAll('.btn')].map(b => b.textContent.trim())]
       for (const title of want) expect(have, `${page}: ${title}`).toContain(title)
     }
-  })
+  }))
 
   // Rows that are not settings, so the search leaves them out (#1105). One line each, with why.
   const NOT_SEARCHABLE = new Set([
@@ -278,7 +290,7 @@ describe('the search lands on a row', () => {
   // The other way round (#1105): every row a page shows can be found, so a new row cannot slip
   // past the search. A row that opens a page (a sub-page, or Zepp inside Watches) counts through
   // that page's own entry.
-  for (const [name, setUp] of Object.entries(scenarios)) it(`${name}: every row on a page is in the search`, async () => {
+  for (const [name, setUp] of Object.entries(scenarios)) for (const [day, date] of Object.entries(DAYS)) it(`${name}, ${day}: every row on a page is in the search`, onDay(date, async () => {
     setUp()
     const ctx = ctxNow()
     const missing = []
@@ -292,7 +304,7 @@ describe('the search lands on a row', () => {
       for (const title of titles()) if (!known.has(title) && !NOT_SEARCHABLE.has(`${page}: ${title}`)) missing.push(`${page}: ${title}`)
     }
     expect(missing).toEqual([])
-  })
+  }))
 
   // Settings → Look & Home → Text size (1.4.5): people ask for a bigger font in their own words.
   it('finds Text size by font, text, size and bigger, in every language', async () => {

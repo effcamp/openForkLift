@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { phoneSignIn, appPair, startAddress, openForReturn, APP_RETURN } from './oidc-app.js'
 

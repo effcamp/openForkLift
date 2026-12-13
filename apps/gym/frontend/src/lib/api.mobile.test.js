@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 
 /* The phone build with no server to talk to. Its WebView's own origin is Capacitor's local asset
    server, which answers every path — PUT /api/data included — with index.html and a 200. A phone

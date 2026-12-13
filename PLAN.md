@@ -287,8 +287,8 @@ The repo is meant to be public, and done properly:
   whole app at once. _Decided 2026-12-13: no devcontainers for now_ (the dev machine is already the
   isolated environment; revisit for VS Code/Codespaces use from another machine).
 - **Node.js 26** (the current LTS) everywhere: dev machine, CI and our images. It's pinned in `.nvmrc`.
-  openGym already builds on Node 26; openNutrition's Dockerfile and CI still use Node 22 and move up
-  as its parts are rewritten.
+  Every Dockerfile uses a Node 26 base (openNutrition's and gym-mcp's moved up from Node 22 on
+  2026-12-13).
 - **Tests**: unit tests beside the code; API tests against a real Postgres via Testcontainers
   (`packages/test-postgres`, decided 2026-12-13);
   a few end-to-end checks for sync.
