@@ -117,16 +117,16 @@ describe('install channel', () => {
     }
     expect(gradle).toContain("exclude module: 'capacitor-mlkit-barcode-scanning'")
     expect(gradle).not.toContain('google-services')
-    // The Wear OS link imports Play services: kept out of src/main.
-    const main = new URL('src/main/java/ch/duartesantos/opengym/', app)
-    expect(existsSync(new URL('WatchBridgePlugin.java', main))).toBe(false)
-    expect(existsSync(new URL('WatchListenerService.java', main))).toBe(false)
+    // The watch links are gone (they pulled in Play services and Garmin's closed SDK).
+    expect(gradle).not.toMatch(/play-services-wearable|connectiq/)
+    expect(existsSync(new URL('src/gms/', app))).toBe(false)
+    expect(existsSync(new URL('src/ciq/', app))).toBe(false)
     const fd = new URL('src/fdroid/java/ch/duartesantos/opengym/', app)
-    for (const f of ['FlavorPlugins.java', 'AnimationPacksPlugin.java', 'WatchBridgePlugin.java']) {
+    for (const f of ['FlavorPlugins.java', 'AnimationPacksPlugin.java']) {
       const src = readFileSync(new URL(f, fd), 'utf8')
       expect(src).not.toMatch(/import com\.google|InstallPlugin/)
     }
     const manifest = readFileSync(new URL('src/fdroid/AndroidManifest.xml', app), 'utf8')
-    expect(manifest).toMatch(/WatchListenerService" tools:node="remove"/)
+    expect(manifest).toMatch(/mlkit\.vision\.DEPENDENCIES" tools:node="remove"/)
   })
 })

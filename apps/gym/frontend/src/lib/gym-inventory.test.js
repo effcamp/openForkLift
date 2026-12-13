@@ -10,7 +10,6 @@ import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbe
 import { barTypeWeight } from './bar.js'
 import { mergeStates, stampChange } from './sync-merge.js'
 import { buildCompletedWorkout } from './finish-workout.js'
-import { buildSnapshot } from './watch-sync.js'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id
 const CURL = EXDB.find(e => e.eq === 'dumbbell' && /curl/.test(e.n)).id
@@ -226,15 +225,6 @@ describe('mid-workout', () => {
     expect(S.active.gym).toEqual({ id: 'home', name: 'Home gym' })
   })
 
-  it('the watch is handed the moved weights', () => {
-    let S = migrated()
-    S = session(S)
-    switchGym(S, 'home', 3000)
-    reRoundOpenSets(S)
-    const snap = buildSnapshot(S)
-    const curl = snap.active.entries.find(e => e.id === CURL)
-    expect(curl.sets.map(s => s.w)).toEqual([10, 10])
-  })
 
   it('a finished workout names its gym; a session without gyms does not', () => {
     const S = session(migrated())

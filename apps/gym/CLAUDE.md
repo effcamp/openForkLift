@@ -7,19 +7,15 @@ For people, the same map with diagrams is [docs/ARCHITECTURE.md](docs/ARCHITECTU
 
 openGym is a self-hosted gym and body-weight tracker. Two containers (`api` + `web`) plus a
 `./data` folder the user owns: no third-party account, no telemetry. Passkey (WebAuthn) login,
-installable as a PWA, and Capacitor apps for Android and iPhone (with an Apple Watch app and
-widgets) that work on their own or synced to a server. License: AGPL-3.0-or-later; the exercise
+installable as a PWA, and a Capacitor app for Android (with widgets) that works on its own or
+synced to a server. (openForkLift removed upstream's iPhone app and every watch app.) License: AGPL-3.0-or-later; the exercise
 media are licensed separately (NOTICE.md).
 
 ## Project layout
 
 ```
 frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
-            android/ + ios/ are the Capacitor shells (docs/MOBILE.md); ios/ also holds the watch
-            app (Watch, WatchCore, WatchWidgets), the widgets and the animation-pack downloader.
-            android/wear is the Wear OS watch app (Kotlin, Compose; docs/WEAR_OS.md), on the same
-            watch protocol as the Apple Watch (lib/watch-sync.js). garmin/ is the Garmin Connect IQ
-            watch app (Monkey C; docs/GARMIN.md), on a cut-down snapshot (lib/garmin-snapshot.js).
+            android/ is the Capacitor shell (docs/MOBILE.md).
 api/        Backend: server.js (plain node:http) plus small testable modules beside it.
             coach/core/ is shared domain code (exercise library, streaks, routine validation),
             imported by the app too. (openForkLift removed upstream's AI Coach.)
@@ -66,8 +62,7 @@ There is no linter/formatter config and no TypeScript; match the existing style 
 
 GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
 pushes `main` and `v*` tags to the GitLab mirror (fast-forward only, never push or merge there).
-Pull requests are gated by `.github/workflows/test.yml`; `ios.yml` compiles the iPhone app on a Mac
-runner. Release packages (APK, Play bundle, App Store IPA) are built and signed on the release
+Pull requests are gated by `.github/workflows/test.yml`. Release packages (APK, Play bundle) are built and signed on the release
 machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
 
 ## Architecture
@@ -148,8 +143,7 @@ The API image cannot import the frontend, so some rules are hand-copied. Change 
 together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity test), `lib/glyphs.js` and
 `api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
 `api/queue.js` (mirrored test cases only, nothing compares the code), and the workout card's
-button moves in `android/.../WorkoutCard.java` and `LiveActivityTick` in
-`ios/App/App/WorkoutActivity.swift` (each has its own tests). The other way round,
+button moves in `android/.../WorkoutCard.java` and `lib/live-glance.js` (each has its own tests). The other way round,
 `lib/` imports `api/coach/core/` directly (streaks, starter plans, the routine library).
 
 ### MCP server (`mcp/src`)

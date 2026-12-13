@@ -263,14 +263,11 @@ test('a sync push still uploading when the account is deleted does not bring the
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history stays deleted');
 });
 
-test('a watch posting its events while the account is deleted does not recreate the mailbox', async t => {
+test('a leftover mailbox of the removed watch relay goes with the account', async t => {
   const h = await startServer(t);
-  const call = (method, route, headers, body) => fetch(h.api + route, { method, headers, body: JSON.stringify(body) }).then(async r => ({ status: r.status, body: await r.json() }));
-  const { body: { code } } = await call('POST', '/api/watch/pair', as(USER), {});
-  const { body: { token } } = await call('POST', '/api/watch/redeem', { 'Content-Type': 'application/json' }, { code, name: 'Watch' });
-  const events = [{ id: 'z-1', type: 'finish', wid: 'w-1', at: 1 }];
-  const post = await slowRequest(h, 'POST', '/api/watch/box', { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, { events },
-    () => h.del(USER, { name: 'Mallory', current: GOOD }).then(r => assert.equal(r.status, 200)));
-  assert.equal(post.status, 401, 'the link went with the account');
-  assert.equal(fs.existsSync(path.join(h.dataDir, `watch-${USER}.json`)), false, 'no mailbox for a gone profile');
+  const box = path.join(h.dataDir, `watch-${USER}.json`);
+  fs.writeFileSync(box, '{}');
+  const r = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(r.status, 200);
+  assert.equal(fs.existsSync(box), false, 'no mailbox for a gone profile');
 });

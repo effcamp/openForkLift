@@ -1,5 +1,9 @@
 # Device link status
 
+> **openForkLift:** the watches, the iPhone app and its heart-rate source were removed. The sign now
+> shows the sync server only (`lib/device-link-status.js`); the watch rows below are upstream's
+> design, kept for reference.
+
 A small sign that tells the lifter, at a glance, whether the things around the workout are talking
 to each other: the watch on the wrist, the heart-rate source, the sync server. On the phone it sits
 in the workout's top bar and opens a sheet that names each device; on each watch it is a discreet
@@ -31,7 +35,6 @@ is one simple, honest answer in the place the lifter is looking.
 - No millisecond or "kbps" numbers anywhere. Speed is a word.
 - No new Bluetooth code or dependency. Bluetooth chest straps read directly by the app (and so
   Android straps, strap battery, signal strength) are a separate, later feature.
-- Not building the phone half of the Garmin link (docs/GARMIN.md "to do"); that is its own project.
 - No connect/pair/settings actions inside the sheet beyond one pointer to where a device is set up.
 - No change to Settings → Watch, the SyncBanner or the integration cards.
 

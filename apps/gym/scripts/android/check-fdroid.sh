@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the F-Droid build (flavour "fdroid", docs/APP_STORES.md) carries nothing non-free:
 #   1. its runtime classpath has nothing from Google Play services, Firebase, ML Kit, Play Core or
-#      Garmin's Connect IQ Mobile SDK (closed source, docs/GARMIN.md);
+#      Garmin's Connect IQ Mobile SDK (closed source; the watch link was removed, this keeps it out);
 #   2. the APK, if built, lists no ML Kit plugin and asks for no install permission, and its
 #      manifest names nothing from Google Play services.
 # Run from the repository root after `npm run build:mobile` (in frontend/) and, for part 2,

@@ -5,13 +5,12 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useDeviceLink } from './useDeviceLink.js'
-import { _resetDeviceLink } from '../lib/device-link-live.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let host, root, got
-const Probe = () => { got = useDeviceLink({ live: false }); return null }
-beforeEach(() => { _resetDeviceLink(); host = document.createElement('div'); root = createRoot(host) })
+const Probe = () => { got = useDeviceLink(); return null }
+beforeEach(() => { host = document.createElement('div'); root = createRoot(host) })
 afterEach(() => { act(() => root.unmount()); useStore.setState({ sync: { status: 'local' } }) })
 
 describe('useDeviceLink', () => {
