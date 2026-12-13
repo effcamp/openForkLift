@@ -1,8 +1,8 @@
 # Security and AI cleanup inventory
 
 _Audited 2026-12-13 against upstream openGym `97f0c91` (`apps/gym`) and openNutrition `d49f618`
-(`apps/nutrition`). **Nothing has been removed yet.** This only lists what to remove. Each item says
-what it is, why it's flagged and what to do; removals happen after review, one commit each._
+(`apps/nutrition`). Each item says what it is, why it's flagged and what to do; removals happen
+after review, one commit each. Progress is tracked in **Status** at the end._
 
 Severity: **High** = sends your data or credentials somewhere, runs AI tools, or installs code.
 **Medium** = hardening, or something that points at upstream's infrastructure. **Low** = inert
@@ -94,3 +94,55 @@ Each step is its own branch/PR, so it's easy to revert:
 4. **Self-updater (C1)** and `REQUEST_INSTALL_PACKAGES`.
 5. With the Phase 2/3 identity change and gutting: C3, C4, D1, D2, E5, F3; F2 once decided.
 6. Before Phase 7 goes public: security review of B3.
+
+---
+
+## Status (2026-12-13)
+
+| Item | State | Where |
+|---|---|---|
+| A2, A3, A4, C5 (FUNDING.yml files), E1, E2, E3 | **Done**, in review | `chore/remove-inert-upstream-files` |
+| E4 (routines service), E5 (websites, fastlane, cloudflare) | **Done**, in review | PR #3 `chore/remove-deployment-and-platforms` (FEATURES.md session) |
+| iOS, Apple/Garmin/Zepp/Wear OS watches | Next on the FEATURES.md session's list, branched from `main` after `chore/remove-inert-upstream-files` merges (both edit `apps/gym/frontend/src/lib/rest-alert.native.test.js`) | not started |
+| **B1** AI Coach | Decided **cut** in FEATURES.md (§13, PR #1). Removal not started | next |
+| **B2** AI meal photos, label scanner, Claude Code bridge, Ollama service | Decided **cut** in FEATURES.md (§13). Removal not started. Also fix PLAN.md's "openNutrition has no AI" | next |
+| **C1** self-updater + `REQUEST_INSTALL_PACKAGES` | Decided **cut** in FEATURES.md. Removal not started | next |
+| **F2** exercise media | Decided **cut** in FEATURES.md (180 px or nothing; nothing). Removal not started. The build, tests and `web/Dockerfile` use `catalogue/media`, so this one touches code | next |
+| F1 api container non-root | After B1 | — |
+| C3, C4, D1, D2, F3 | With the Phase 2/3 identity change and gutting | — |
+| C2 | Phase 1: build images from source, don't pull upstream's `:latest` | — |
+| C5 (donation buttons in `Settings.jsx`) | With the identity change | — |
+| B3 | Security review before the Cloudflare tunnel (Phase 7) | — |
+
+Suggested branches: `chore/remove-ai-coach`, `chore/remove-ai-meal-photos`, `chore/remove-self-updater`,
+`chore/remove-exercise-media`, one worktree each (see CLAUDE.md).
+
+### Repo size (follow-up to F2)
+
+A worktree is ~374 MB; 216 MB of that is `catalogue/media` (157 MB mp4, 34 MB webp, 13,109 files),
+~53 MB the catalogue text and translations, ~64 MB the gym frontend (mostly files generated from the
+catalogue). `.git` is 245 MB, shared by all worktrees.
+
+- Deleting the media in a commit keeps it in git history. If the repo is going public, the licensed
+  media would stay downloadable there, and every clone pays the 216 MB. Rewriting history
+  (`git filter-repo`) is cheap now, while `main` is a few commits, but means force-pushing `main`:
+  **only with the owner's explicit OK**.
+- Until then, a worktree can skip the media:
+  `git sparse-checkout set --no-cone '/*' '!apps/gym/catalogue/media/'`.
+- Generated frontend files (`src/instr/`, `exercise-names/`, `exercise-desc/`) could be built
+  instead of committed.
+- pnpm workspaces would share one package store across worktrees instead of a `node_modules`
+  copy (~180 MB for the gym frontend) per worktree.
+
+### Agent dev environment (follow-up)
+
+Tests exist and mostly run without external services: gym frontend ~960 vitest files, gym api ~140
+(`node --test`), mcp 10 (vitest, some over HTTP), nutrition 114 vitest files on in-memory PGlite plus
+26 Playwright e2e that start the app on PGlite with mock upstreams. There is no dev container,
+no Testcontainers, no pinned Node version, and no active CI.
+
+The original NAS agent container could run dev servers and unit/API tests, but had Node 20
+(upstream targets 22), no Chromium/Playwright, read-only Docker and no Android SDK. For agents to use
+the app as a user would, the dev image needs Node 22, pnpm and Playwright with Chromium. Then:
+Testcontainers + real Postgres in CI, and an Android emulator in CI (or the phone over `adb`) for
+Health Connect.
