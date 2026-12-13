@@ -17,6 +17,8 @@ architecture, phases and decisions live there. Keep it updated as work progresse
 - **Env** (docs/ENV.md): run services with the root `npm run dev*` scripts, which load `.env` (committed,
   no secrets) then `.env.local` (gitignored). In a worktree, set your own ports in its `.env.local`.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
+- **Check user-facing changes in the app** before calling them done: `e2e/README.md` and the
+  `validate-in-browser` skill (recorded browser session, per-worktree port).
 - Practices (see PLAN.md): branches + PRs into protected `main`, Conventional Commits, small commits,
   tests with CI, migrations only. Don't rewrite or force-push `main`.
 
