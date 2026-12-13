@@ -1,6 +1,6 @@
 # openForkLift: images are ours (ghcr.io/effcamp/forklift-*), never upstream's. Until our release
 # workflow publishes them, a pull fails and compose builds from source instead (`docker compose up --build`).
-# FORKLIFT_VERSION in .env pins a release (e.g. 1.4.0); unset follows `stable`. See PLAN.md, Hosting.
+# FORKLIFT_VERSION in .env pins a release (e.g. 1.4.0); unset follows `stable`.
 
 name: opengym
 
