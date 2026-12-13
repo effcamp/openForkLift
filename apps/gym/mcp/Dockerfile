@@ -10,7 +10,7 @@
 # Dependencies come from the repo's pnpm workspace (one pnpm-lock.yaml at the root), passed in as
 # the `workspace` build context; compose sets it. `pnpm deploy` writes mcp's own production
 # node_modules from the lockfile.
-FROM node:22.23.4-alpine AS deps
+FROM node:26-alpine AS deps
 # The pnpm version is the root package.json's packageManager field, so there is one place to bump it.
 RUN --mount=type=bind,from=workspace,source=package.json,target=/tmp/root-package.json \
     npm install -g --no-audit --no-fund "$(node -p "require('/tmp/root-package.json').packageManager.split('+')[0]")"
@@ -21,7 +21,7 @@ COPY mcp/package.json ./apps/gym/mcp/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter opengym-mcp deploy --frozen-lockfile --prod /out
 
-FROM node:22.23.4-alpine
+FROM node:26-alpine
 
 ARG VERSION=dev
 ARG VCS_REF=dev
