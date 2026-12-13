@@ -119,22 +119,73 @@ the old copy.
 
 ## Building the APK and getting it onto the phone
 
-### Recommended: GitHub Actions → GitHub Release → Obtainium
+### Recommended: `release` branch → GitHub Actions → GitHub Release → Obtainium
+
+```
+feature branch ──PR──► main ──(promote when ready)──► release ──► CI: version, tag, build, sign,
+                                                                   GitHub Release ──► Obtainium on the phone
+```
 
 1. **Own app identity**: new application ID (e.g. `io.github.effcamp.forklift`), name and icon. Never ship as
    `ch.duartesantos.*`: that is the upstream author's identity and would clash with their APKs.
 2. **Signing key**: generate one release keystore once, keep it in a password manager **and** a backup on
    the NAS, and store it in GitHub Actions secrets. Every update must be signed with the same key, or
    Android refuses to update and you have to uninstall (and lose local data).
-3. **Workflow** `.github/workflows/android-release.yml`: on a tag `v*` → `npm ci` → build the web app →
-   `npx cap sync android` → `./gradlew assembleRelease` → sign → attach `openforklift-<version>.apk` to a
-   GitHub Release. openGym's `scripts/` and docs/APP_STORES.md show how upstream does this, so start from that.
-4. **Obtainium** (Android app, free, F-Droid/GitHub): you give it a source URL (here the GitHub repo), it
-   checks the Releases for new APKs, notifies you, and installs updates. No Play Store needed.
-   - With the repo **public**, Obtainium needs no token: add `https://github.com/effcamp/openForkLift`
-     as the source. (If it's private, Obtainium needs a fine-grained token with read-only *Contents* access.)
+3. **Workflow** `.github/workflows/android-release.yml`: on **push to `release`** → work out the next
+   version (see *Versioning*) → create tag `vX.Y.Z` → `npm ci` → build the web app → `npx cap sync android`
+   → `./gradlew assembleRelease` → sign → publish a GitHub Release for the tag with
+   `openforklift-<version>.apk` attached and release notes generated from the commits. openGym's
+   `scripts/` and docs/APP_STORES.md show how upstream builds and signs, so start from that.
+4. **Obtainium** (see below) watches the repo's Releases and installs the new APK.
 5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
    warnings for it if they nag.
+
+### Branches: `main` and `release`
+
+No dev → staging → prod chain; two long-lived branches are enough for one person and one phone.
+
+- **`main`**: everything lands here through PRs with green CI. Always builds, not necessarily shipped.
+- **`release`**: what's on the phone. It only ever moves **forward to a commit already on `main`**;
+  pushing to it is what ships a release.
+- **Promote** with `git push origin main:release` (a fast-forward), or with a manually run
+  *Promote to release* workflow (`workflow_dispatch`, so it can be done from the GitHub app on the phone).
+  The workflow refuses if `release` has commits that aren't on `main`.
+- **Nothing commits directly to `release`, not even CI.** The release workflow creates a tag but never
+  commits a version bump back; otherwise `release` drifts from `main` and merges start going both ways.
+- **Branch protection on `release`**: no force-push, no deletion; pushes only by the owner and the
+  promote workflow.
+- **Hotfixes**: fix on `main` through a PR, then promote again. Only if `main` holds unfinished work that
+  mustn't ship, cherry-pick the fix onto `release` and promote `main` over it once it has caught up.
+
+### Versioning
+
+- The version is **computed at build time from tags and commits**, not stored in the repo: take the last
+  `v*` tag and bump it from the Conventional Commits since then (`fix:` → patch, `feat:` → minor,
+  `!`/`BREAKING CHANGE` → major). Tools such as git-cliff or semantic-release can do this; pick one in Phase 2.
+- `versionName` = the tag without the `v` (`v1.4.0` → `1.4.0`), so Obtainium can match the installed
+  version against the latest release.
+- `versionCode` **must go up with every release** or Android refuses the update. Derive it from the
+  version (`major*10000 + minor*100 + patch`) so it is reproducible.
+- If there's nothing to release (no `feat`/`fix` since the last tag), the workflow stops without tagging.
+
+### How Obtainium works
+
+[Obtainium](https://github.com/ImranR98/Obtainium) is a free Android app that installs and updates apps
+directly from where they're published (here GitHub Releases), with no Play Store.
+
+1. Install it once from its GitHub releases or F-Droid, and allow it to *install unknown apps*.
+2. *Add App* → paste `https://github.com/effcamp/openForkLift` → save. With the repo **public** it needs
+   no token. (If it's private, Obtainium needs a fine-grained token with read-only *Contents* access.)
+3. It checks the repo's Releases in the background. When a newer release has an APK attached, it notifies
+   you and installs it with a tap. On recent Android versions it can usually update apps it installed
+   itself without asking each time.
+
+### Later, optional: a beta channel
+
+If test builds on the phone become useful: every merge to `main` also publishes a GitHub **pre-release**
+APK built with app ID `io.github.effcamp.forklift.beta` (installs beside the real app, own data). Add it in
+Obtainium as a second entry from the same repo, with *include pre-releases* on and an APK filter for
+`-beta`. Not needed to start.
 
 ### For fast development loops
 
@@ -239,7 +290,9 @@ Each phase ends with something working. Tick items off here as they're done.
 ### Phase 2: own app identity and the APK pipeline
 - [ ] New app ID, name, icon; remove iOS and watch targets from the build
 - [ ] Release keystore created, backed up, stored as GitHub secrets
-- [ ] `android-release.yml`: tag → signed APK on a GitHub Release
+- [ ] `release` branch created from `main`, with branch protection (no force-push or deletion)
+- [ ] `android-release.yml`: push to `release` → version from commits → tag → signed APK on a GitHub Release
+- [ ] `promote-release.yml`: manual button that fast-forwards `release` to `main`
 - [ ] Obtainium installed and tracking the repo; first install on the phone
 - [ ] App connects to `gym.example.com` at home and over the VPN
 
@@ -280,9 +333,11 @@ Each phase ends with something working. Tick items off here as they're done.
 The repo is meant to be public, and done properly:
 
 - **Branches + PRs**: `main` is protected; work happens on branches and merges through PRs with green CI.
-  Small PRs, squash-merge.
-- **Commits**: Conventional Commits (`feat(gym-api): …`, `fix(android): …`); release notes and version
-  bumps generated from them (release-please or similar).
+  Small PRs, squash-merge. Releases ship by promoting `main` to the `release` branch (see *Building the
+  APK*).
+- **Commits**: Conventional Commits (`feat(gym-api): …`, `fix(android): …`); release notes and the version
+  number are generated from them when `release` is pushed. With squash-merge, the **PR title** is the
+  commit that counts, so it must follow the convention too.
 - **CI on every PR**: lint, typecheck, unit tests per service and the app, build the Docker images and a
   debug APK; only the parts a PR touches.
 - **Tests**: unit tests beside the code; API tests against a real Postgres (Testcontainers or a CI service);
@@ -306,3 +361,4 @@ The repo is meant to be public, and done properly:
 | 5 | openScale | openScale → openScale Sync → Health Connect → our app. openForkLift is the hub; absorbing openScale Sync is optional later |
 | 6 | Rewrite or adapt? | Rewrite, upstream as reference |
 | 7 | Repo visibility | Public (pending) |
+| 8 | Branching and releases | `main` + `release`. Work merges into `main`; promoting (fast-forward) `main` to `release` triggers version, tag, signed APK and GitHub Release; Obtainium installs it. No dev/staging/prod chain |
