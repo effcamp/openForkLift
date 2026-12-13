@@ -42,77 +42,36 @@ import { buildIcs } from './integrations/calendar.js';
 import { deriveKey, seal as sealText, open as openSealed } from './integrations/crypto.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
-import { createOrgStore } from './trainers/org-store.js';
-import { trainerRoutes } from './trainers/routes.js';
-import { dashboardRoutes } from './trainers/dashboard-routes.js';
-import { createNotify } from './trainers/notify.js';
-import { OrgError } from './trainers/org-store.js';
-import { nutritionSourceFrom } from './sources/nutrition.js';
-import { createPermissions } from './permissions.js';
 import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
-import { createBudgets, createCodeGuard } from './budgets.js';
-import { libraryConfig, publicLibraryConfig } from './library/config.js';
-import { createLibraryStore } from './library/store.js';
-import { libraryRoutes } from './library/routes.js';
-import { currentConsent } from './consent.js';
-import { oidcConfig } from './oidc/config.js';
-import { createProvider } from './oidc/provider.js';
-import { oidcRoutes } from './oidc/routes.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
 const RP_NAME = process.env.RP_NAME || 'openGym';
-// Admin dashboard (issue): admins are matched by uid (or the admin flag FIRST_USER_ADMIN sets);
-// INVITE_ONLY gates new signups behind a code the admin generates. Off by default, so a fresh
-// self-hosted instance stays open.
+// One person uses this server (openForkLift). ADMIN_UIDS still marks a profile from an older
+// instance as its admin; on a new one the first and only profile is the owner.
 const ADMIN_UIDS = (process.env.ADMIN_UIDS || '').split(',').map(s => s.trim()).filter(Boolean);
-const INVITE_ONLY = /^(1|true|yes|on)$/i.test(process.env.INVITE_ONLY || '');
-// The first profile made on an instance with no profiles at all becomes its admin (#328), so a
-// fresh install has someone who can open the admin dashboard without editing ADMIN_UIDS and
-// restarting. Stored on the user record (user.admin), which isAdmin already honours. It is
-// decided at the moment of registration only: an instance that already has profiles changes
-// nothing on upgrade. Default OFF: an existing instance with no profiles yet (guest-only, or phones
-// kept local) would otherwise hand admin to whoever signs up first after the upgrade.
-// FIRST_USER_ADMIN=1 turns it on for a fresh install.
-const FIRST_USER_ADMIN = /^(1|true|yes|on)$/i.test(process.env.FIRST_USER_ADMIN || '');
-// Checked synchronously right before db.users.push, with no await in between, so two
-// registrations racing each other cannot both see an empty instance.
-function claimFirstAdmin(req, user) {
-  if (!FIRST_USER_ADMIN || db.users.length !== 0) return;
+// Sign-up is open only while the server has no profile: the first profile is the owner, and once
+// it exists every sign-up route answers 403 'closed'. Checked synchronously right before
+// db.users.push, with no await in between, so two sign-ups racing each other cannot both win.
+function signupClosed(req, res, name) {
+  if (db.users.length === 0) return false;
+  audit(req, 'auth.register.denied', { ok: false, name, msg: 'closed' });
+  json(res, 403, { error: 'this server already has its profile', code: 'closed' });
+  return true;
+}
+function claimOwner(req, user) {
   user.admin = true;
   user.owner = true;
   audit(req, 'admin.first-user', { user });
 }
-// Guest mode ("Continue without account") keeps everything in the browser and never touches this
-// server — but on an instance meant for a known set of people, an entrance nobody can walk back
-// out of is still the wrong front door (#42). Default ON, so existing instances are unchanged;
-// the polarity is inverted from INVITE_ONLY because the safe default here is the permissive one.
-const ALLOW_GUEST = !/^(0|false|no|off)$/i.test(process.env.ALLOW_GUEST || '');
 // Name-and-password sign-in next to passkeys (#118). Off by default: it adds a second way into
 // every account that opts in, so an instance has to ask for it. While it is off every password
 // route answers 404 and the app shows none of it; hashes already stored stay where they are.
 const PASSWORD_LOGIN = /^(1|true|yes|on)$/i.test(process.env.PASSWORD_LOGIN || '');
-// Trainers, gym leads and studios (docs/TRAINERS.md). Off by default: with it off every
-// /api/sharing, /api/trainer and /api/admin/gyms route answers 404 and the app shows nothing.
-const TRAINERS = /^(1|true|yes|on)$/i.test(process.env.TRAINERS || '');
-// How a gym lead gets to see a member: 'row' (own consent row, default), 'mirror' or 'none'
-// (api/trainers/scopes.js LEAD_MODES).
-const TRAINERS_LEAD_ACCESS = process.env.TRAINERS_LEAD_ACCESS || 'row';
-// Whether the admin dashboard shows a member's workouts and weigh-ins (1.4.5: off by default).
-// Off, admins see counts only; on, every look is in the activity log and the member's sharing log.
-const ADMIN_DATA_VIEW = /^(1|true|yes|on)$/i.test(process.env.ADMIN_DATA_VIEW || '');
-// The community library (docs/dev/SHARED-LIBRARY-API.md): LIBRARY=on, off by default. SHARING=off
-// still closes it. Read once; library/config.js has every SHARE_* switch.
-const LIBRARY = libraryConfig(process.env);
-// Sign in with an identity provider (#130, docs/SELF_HOSTING.md): on once OIDC_ISSUER and
-// OIDC_CLIENT_ID are set. OIDC_ONLY makes the provider the one way in (admins keep their passkeys).
-const OIDC = oidcConfig(process.env, { origin: ORIGIN });
-for (const p of OIDC.problems) console.warn('OIDC is off:', p);
-let oidcApi = null;   // the routes and helpers, made once everything they need exists (below)
 // The language the sign-in screen, and every profile that never picked one, starts in (#303) —
 // for an instance whose people share a language. Only a tag's shape is checked here; the app
 // matches it against the languages it has and ignores one it does not know. Unset, it is left
@@ -170,7 +129,7 @@ const dbFile = path.join(DATA, 'db.json');
 function loadDb() {
   let raw;
   try { raw = fs.readFileSync(dbFile, 'utf8'); }
-  catch (e) { if (e.code === 'ENOENT') return { users: [], creds: [], subs: [], invites: [] }; throw e; }
+  catch (e) { if (e.code === 'ENOENT') return { users: [], creds: [], subs: [] }; throw e; }
   const parse = text => { const v = JSON.parse(text); if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('not an object'); return v; };
   try { return parse(raw); } catch (err) {
     const aside = `${dbFile}.unreadable-${Date.now()}`;
@@ -190,7 +149,6 @@ let db = loadDb();
 db.users = db.users || [];
 db.creds = db.creds || [];
 db.subs = db.subs || [];
-db.invites = db.invites || [];
 db.deviceLinks = db.deviceLinks || [];   // unused one-time device links, hashed (device-link.js)
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
 // One owner per instance, any number of admins. Admins run the place day to day (users, invites,
@@ -209,16 +167,8 @@ function ownerId() {
   return db.users.find(isAdmin)?.id || null;
 }
 const isOwner = user => !!user && isAdmin(user) && user.id === ownerId();
-// Studios, roles and grants (org.json), each member's sharing log (share/<uid>.json), and the one
-// check every trainer, gym and library route asks (permissions.js).
-const org = createOrgStore({ file: path.join(DATA, 'org.json'), leadMode: TRAINERS_LEAD_ACCESS });
+// Each profile's sharing log (share/<uid>.json): what scoped tokens read and wrote.
 const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0) });
-const perms = createPermissions({
-  org, userById: id => db.users.find(u => u.id === id) || null, isAdmin, isOwner,
-  flags: () => ({ trainers: TRAINERS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on })
-});
-const budgets = createBudgets();
-const codeGuard = createCodeGuard();
 // 0600: db.json holds passkey credential material. It used to be covered by a blanket 0700 on
 // the whole directory; now that the directory stays traversable, the file carries its own mode.
 // Once the new version is on disk, a second copy of it goes to db.json.bak, the same durable
@@ -490,35 +440,6 @@ function readStateCached(uid) {
   return S;
 }
 
-// A write the server makes into a profile on someone's behalf: a trainer's change, a suggestion the
-// member took, the member's Undo of a trainer change (trainers/ops.js). The same steps as PUT
-// /api/data, synchronous from read to rename so nothing can write in between: `fn(next, t)` changes
-// a copy of the stored document and stamps what it changed at `t` (a time later than every stamp in
-// it, so the change wins the member's devices' merge like one from a second device), then stampPut
-// joins the records and the document goes in one revision further. The devices see the new revision
-// on their next check (every half minute) and merge it. `skipIf(result)` true leaves the file alone.
-// A profile with no document on the server yet is refused: there is nothing of theirs to merge into.
-function writeStateAs(uid, fn, { skipIf = null } = {}) {
-  const cur = readStateStrict(uid);
-  if (cur === UNREADABLE) throw new OrgError(503, 'state-unreadable', 'that profile cannot be read right now');
-  if (!cur) throw new OrgError(409, 'not-synced', 'they have not synced this profile with the server yet');
-  const next = JSON.parse(JSON.stringify(cur));
-  const t = Math.max(Date.now(), highestStamp(cur) + 1);
-  const result = fn(next, t);
-  if (skipIf && skipIf(result)) return result;
-  stampPut(cur, next, { stamped: true, now: t });
-  const curRev = cur._rev || 0;
-  next._rev = curRev + 1;
-  next._ts = t;
-  next._wids = [...(Array.isArray(cur._wids) ? cur._wids : []), ...(cur._wid ? [cur._wid] : [])].filter(x => typeof x === 'string').slice(-WID_KEEP);
-  next._wid = crypto.randomBytes(8).toString('hex');
-  delete next.active;
-  atomicWrite(stateFile(uid), JSON.stringify(next));
-  stateCache.delete(uid);
-  if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
-  try { integrations.onStateWrite(uid, cur, next); } catch (e) { console.error('integrations onStateWrite', e); }
-  return result;
-}
 // The write every route that replaces a profile's document ends in: PUT /api/data, and a scoped
 // token's PUT /api/token/data (tokens.js). `cur` is the stored document, `state` the one to store
 // (mutated), `overRead` whether the writer sent the revision it read and it is the current one.
@@ -845,13 +766,11 @@ const clearCookie = COOKIE === LEGACY_COOKIE
 // any site sign a visitor into the attacker's account and collect what they log (login CSRF).
 // The watch relay's two routes for the watch are the same kind: the code in the body, or a watch
 // token in the Authorization header, which no browser attaches on its own.
-// The phone's OIDC redeem is the same kind as pair/redeem: a one-time code and the verifier only
-// the app holds, in the body; the token comes back in the body, never as a cookie.
 // A scoped token's write (tokens.js) is the same kind as the watch's: the token in the
 // Authorization header is the only credential the route reads, and no browser attaches one.
 // The connector's OAuth registration and token exchange (oauth.js) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
-const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'POST /api/pair/redeem', 'POST /api/watch/redeem', 'POST /api/watch/box', 'POST /api/oidc/app/redeem', 'PUT /api/token/data']);
+const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'POST /api/pair/redeem', 'POST /api/watch/redeem', 'POST /api/watch/box', 'PUT /api/token/data']);
 // The routes that answer to the credential in the body and never to a Bearer. No Bearer is the
 // credential that acts there, so none buys the shortcut below: any valid token would do, the
 // attacker's own included.
@@ -1444,11 +1363,9 @@ function loginTarget(body) {
 }
 const acctKey = u => 'acct:' + u.id;
 const passkeyCount = u => db.creds.filter(c => c.userId === u.id).length;
-const publicUser = u => ({ id: u.id, name: u.name, admin: isAdmin(u), ...(isOwner(u) ? { owner: true } : {}), ...(oidcWayIn(u) ? { oidc: true } : {}) });
-// A linked provider identity is a way in while the provider is configured (and the same issuer).
-const oidcWayIn = u => !!(OIDC.enabled && u?.oidc && String(u.oidc.iss || '').replace(/\/+$/, '') === OIDC.issuer);
+const publicUser = u => ({ id: u.id, name: u.name, admin: isAdmin(u), ...(isOwner(u) ? { owner: true } : {})});
 // The ways in besides passkeys, for "never remove the last one".
-const otherWaysIn = u => (passwordWayIn(u) ? 1 : 0) + (oidcWayIn(u) ? 1 : 0);
+const otherWaysIn = u => (passwordWayIn(u) ? 1 : 0);
 const POLICY_ERRORS = {
   'too-short': `the password needs at least ${MIN_LENGTH} characters`,
   'too-long': `the password can have at most ${MAX_LENGTH} characters`,
@@ -1545,11 +1462,6 @@ function passwordAttempt(req, res, k) {
 // proof is logged as `auth.proof.fail` for that change, not as a failed sign-in — the owner was
 // signed in all along, and "Password sign-in failed" sent an admin looking for the wrong thing.
 async function proveOwner(req, res, user, body, act) {
-  if (body.provider === true && oidcApi) {
-    if (oidcApi.providerProof(req, user)) return 'provider';
-    json(res, 403, { error: 'sign in with your provider again first', code: 'reauth-required' });
-    return null;
-  }
   if (body.credential) {
     if (await passkeyStepUp(user, body)) return 'passkey';
     audit(req, 'auth.proof.fail', { ok: false, user, msg: 'step-up-failed', act });
@@ -1613,14 +1525,6 @@ function removeAccount(u) {
   try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, e.message); }
   // Their integrations: connections, sealed secrets and anything still waiting to be sent.
   try { integrations.removeUser(u.id); } catch (e) { console.error('integrations: could not remove', u.id, e.message); }
-  // Their grants, consents, roles and sharing log; as a trainer their name leaves members' logs.
-  try {
-    const members = org.removeUser(u.id);
-    shareLog.remove(u.id);
-    shareLog.anonymize(members, u.id);
-  } catch (e) { console.error('org: could not remove', u.id, e.message); }
-  // What they shared with the server stops being shared; copies others took stay theirs.
-  try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
   saveDb();
 }
 
@@ -1654,7 +1558,6 @@ const passwordRoutes = {
       return json(res, 403, { error: 'this account has been disabled', code: 'disabled' });
     }
     check.ok();
-    if (oidcOnlyRefused(res, user)) return audit(req, 'auth.password.fail', { ok: false, user, msg: 'oidc-only' });
     // A hash made with older parameters is replaced now, while the password is at hand.
     if (needsRehash(rec.h)) {
       try {
@@ -1674,14 +1577,7 @@ const passwordRoutes = {
     const body = await readBody(req);
     const name = text(body.name).trim().slice(0, 40);
     if (!name) return json(res, 400, { error: 'name required', code: 'missing' });
-    const code = text(body.code).trim().toUpperCase();
-    const invite = () => db.invites.find(i => i.code === code && !i.usedBy && !i.revoked);
-    if (INVITE_ONLY && addressPaused(req, res, 'signup')) return;
-    if (INVITE_ONLY && !invite()) {
-      audit(req, 'auth.register.denied', { ok: false, name, msg: 'invite-rejected' });
-      strikeAddress(req, 'signup');
-      return json(res, 403, { error: 'a valid invite code is required', code: 'invite' });
-    }
+    if (signupClosed(req, res, name)) return;
     const problem = passwordProblem(body.password, name);
     if (problem) return policyError(res, problem);
     const taken = () => json(res, 409, { error: 'another profile already signs in with this name', code: 'name-taken' });
@@ -1706,14 +1602,8 @@ const passwordRoutes = {
     };
     if (email && addressPaused(req, res, 'email')) return;
     const h = await hashPassword(body.password);
-    let inv = null;
-    if (INVITE_ONLY) {
-      inv = invite();
-      if (!inv) {
-        audit(req, 'auth.register.fail', { ok: false, name, msg: 'invite-invalid' });
-        return json(res, 403, { error: 'invite code is no longer valid, ask for a new one', code: 'invite' });
-      }
-    }
+    // Checked again after the hash: another sign-up may have finished in the meantime.
+    if (signupClosed(req, res, name)) return;
     if (nameTaken(name)) {
       // No name in the row: it is an address, and the log keeps none (maskEmail is for owners).
       if (nameIsAddress) { strikeAddress(req, 'email'); audit(req, 'auth.register.fail', { ok: false, msg: 'email-taken' }); }
@@ -1723,11 +1613,10 @@ const passwordRoutes = {
     if (email && emailTaken(email)) return emailRefused();
     const created = new Date().toISOString();
     const user = { id: crypto.randomBytes(12).toString('base64url'), name, created, pw: { h, set: created }, ...(email ? { email } : {}) };
-    if (inv) { user.invitedBy = inv.code; inv.usedBy = user.id; inv.usedAt = created; }
-    claimFirstAdmin(req, user);
+    claimOwner(req, user);
     db.users.push(user);
     saveDb();
-    audit(req, 'auth.register.ok', { user, msg: inv ? inv.code + ' · password' : 'password' });
+    audit(req, 'auth.register.ok', { user, msg: 'password' });
     json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(user) });
   },
 
@@ -1783,7 +1672,7 @@ const passwordRoutes = {
     const body = await readBody(req);
     const lastWayIn = () => json(res, 409, { error: 'the password is the only way into this profile', code: 'last-way-in' });
     if (!hasPassword(user)) return json(res, 200, { ok: true });
-    if (!passkeyCount(user) && !oidcWayIn(user)) return lastWayIn();
+    if (!passkeyCount(user)) return lastWayIn();
     const proof = await proveOwner(req, res, user, body, 'password-remove');
     if (!proof) return;
     // Everything above awaited: the session may have ended, and the profile's last passkey may
@@ -1791,7 +1680,7 @@ const passwordRoutes = {
     if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
     if (proof === 'passkey') saveDb();   // the confirming passkey's counter and last use
     if (!hasPassword(user)) return json(res, 200, { ok: true });
-    if (!passkeyCount(user) && !oidcWayIn(user)) return lastWayIn();
+    if (!passkeyCount(user)) return lastWayIn();
     delete user.pw;
     saveDb();
     audit(req, 'auth.password.remove', { user });
@@ -1843,31 +1732,6 @@ const passwordRoutes = {
     removeEmail(req, res, user, await readBody(req));
   },
 
-  // An admin hands out a one-time code; the person redeems it below with a password of their
-  // choosing. Issuing it ends the old password and every session of the account at once: a
-  // reset is asked for when access is lost or in doubt, and a password someone else may know
-  // should not keep working for the day the code is valid. Passkeys are left alone. The code is
-  // shown once and stored only as a hash. Admin accounts are refused, as they are by disable —
-  // one admin must not be able to take over another's login.
-  'POST /api/admin/user/password-reset': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const body = await readBody(req);
-    const u = db.users.find(x => x.id === body.id);
-    if (!u) return json(res, 404, { error: 'no such user' });
-    if (isAdmin(u)) return json(res, 400, { error: 'an admin sets their own password in Settings' });
-    if (nameTaken(u.name, u.id)) return json(res, 409, { error: 'another profile already signs in with this name', code: 'name-taken' });
-    const code = makeResetCode();
-    delete u.pw;
-    u.pwReset = { h: hashResetCode(code), exp: Date.now() + RESET_TTL_MS, by: admin.id };
-    u.sv = sessionVersion(u) + 1;
-    for (const [k, v] of pairings) if (v.uid === u.id) pairings.delete(k);
-    dropDeviceLinks(db, u.id);
-    presence.delete(u.id);
-    saveDb();
-    audit(req, 'admin.password.reset', { user: admin, target: u });
-    json(res, 200, { ok: true, name: u.name, code, expires: u.pwReset.exp });
-  },
-
   'POST /api/login/password-reset': async (req, res) => {
     const body = await readBody(req);
     // The name or the e-mail, in the same fields sign-in takes them (loginTarget).
@@ -1891,7 +1755,6 @@ const passwordRoutes = {
       audit(req, 'auth.password.reset', { ok: false, user, msg: 'account-disabled' });
       return json(res, 403, { error: 'this account has been disabled', code: 'disabled' });
     }
-    if (oidcOnlyRefused(res, user)) return;
     // The code is good and stays good until a password is actually set with it.
     const problem = passwordProblem(body.next, user.name);
     if (problem) return policyError(res, problem);
@@ -2154,7 +2017,6 @@ const passkeyRoutes = {
       return json(res, 400, { error: 'challenge expired, try again', code: 'challenge-expired' });
     }
     const owner = db.users.find(u => u.id === link.userId);
-    if (oidcOnlyRefused(res, owner)) return;
     const cred = await newPasskey(req, res, c, body, 'auth.link.fail', owner || { id: link.userId });
     if (!cred) return;
     // Everything above awaited: the code may have been used, replaced or dropped since (a sign-out
@@ -2328,20 +2190,6 @@ const mediaRoutes = {
   }
 };
 
-/* ---------- the community library (library/) ---------- */
-// Items people chose to share with everyone on this server, their files apart from uploads/,
-// and the blocklist (removed files plus every built-in catalogue file, by hash).
-const libStore = createLibraryStore({ dir: path.join(DATA, 'shared') });
-const library = libraryRoutes({
-  json, readBody, readSession, requireAdmin, isAdmin, audit, saveDb, origin: ORIGIN,
-  userById: id => db.users.find(u => u.id === id) || null,
-  perms, budgets, log: shareLog, media: MEDIA, store: libStore, cfg: LIBRARY, sendFile: sendMediaFile
-});
-if (LIBRARY.on) {
-  const sweepShared = () => { try { const r = libStore.sweep({ graceDays: LIBRARY.graceDays }); if (r.removed) console.log(`library: swept ${r.removed} unshared file(s)`); } catch (e) { console.error('library: sweep failed', e.message); } };
-  setInterval(sweepShared, 3600000).unref();
-}
-
 /* ---------- routes ---------- */
 // A health check that only proves the port answers is the one that lies on the day it matters:
 // a full disk, or a bind mount that came back read-only, leaves every write path in here broken
@@ -2373,47 +2221,6 @@ function dataWritable() {
   dataProbe = { at: now, ok };
   return ok;
 }
-
-// The trainer feature's routes (docs/TRAINERS.md): roles and consent (trainers/routes.js) and the
-// dashboard on top of it (trainers/dashboard-routes.js), sharing one guard and one sharing log.
-const NUTRITION = nutritionSourceFrom(process.env);
-const trainerNotify = createNotify({ log: shareLog, sendPush: (uid, p) => sendPush(uid, p), langOf: uid => readStateCached(uid)?.lang || 'en' });
-const trainerRolesOf = uid => {
-  const r = org.rolesOf(uid);
-  return { trainer: r.freeTrainer || r.staff.some(x => x.role === 'trainer' && org.activeGym(x.gymId)), lead: r.staff.some(x => x.role === 'lead' && org.activeGym(x.gymId)) };
-};
-const trainerApi = trainerRoutes({
-  json, readBody, readSession, requireAdmin, isAdmin, audit, origin: ORIGIN,
-  userById: id => db.users.find(u => u.id === id) || null,
-  addressOf: req => limitAddress(req),
-  org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify, nutrition: NUTRITION
-});
-// OIDC (#130): its own burst budget per address, and wrong states, tokens or codes count
-// toward the same address pause the other sign-in routes use.
-const OIDC_BURST = createWindow({ max: 30, windowMs: 60000 });
-setInterval(() => OIDC_BURST.sweep(), 60000).unref();
-if (OIDC.enabled) {
-  oidcApi = oidcRoutes({
-    cfg: OIDC, provider: createProvider(OIDC), secure: !!SECURE,
-    json, readBody, readSession, sessionOf, audit, auditFail, saveDb, publicUser, requireAdmin,
-    db: () => db, sessionCookie, makeSession, claimFirstAdmin, isAdmin, nameTaken, normalizeEmail,
-    inviteOnly: INVITE_ONLY, proveOwner, otherWaysIn: u => passkeyCount(u) + (passwordWayIn(u) ? 1 : 0),
-    cookieValues,
-    syncRoles: TRAINERS ? (uid, roles) => org.syncClaimRoles(uid, roles) : null,
-    throttle: req => { const a = limitAddress(req); return OIDC_BURST.take(a) || ADDR_FAILS.retryAfter('oidc|' + a); },
-    strike: req => strikeAddress(req, 'oidc')
-  });
-}
-// OIDC_ONLY: the provider is the way in. Passkeys and passwords still sign in an admin, so an
-// outage at the provider never locks the operator out of their own server.
-const oidcOnlyRefused = (res, user) => {
-  if (!OIDC.enabled || !OIDC.only || (user && isAdmin(user))) return false;
-  json(res, 403, { error: `sign in with ${OIDC.label} instead`, code: 'oidc-only' });
-  return true;
-};
-const OIDC_ONLY_SIGNUPS = new Set(['POST /api/register/options', 'POST /api/register/verify', 'POST /api/register/password']);
-// Offers to stay with a trainer privately run out after 30 days even if nobody opens the app.
-if (TRAINERS) { const offerSweep = setInterval(() => { try { org.expireOffers(); } catch (e) { console.error('org offers', e.message); } }, 3600000); offerSweep.unref?.(); }
 
 /* ---------- the MCP connector's OAuth (oauth.js) ---------- */
 const APP_BASE = String(process.env.BASE_PATH || '').replace(/\/+$/, '');
@@ -2567,7 +2374,8 @@ const routes = {
   // Public config the login screen needs before anyone is signed in.
   'GET /api/config': async (req, res) => {
     json(res, 200, {
-      invite_only: INVITE_ONLY, allow_guest: ALLOW_GUEST,
+      // One profile per server: sign-up is open only until it exists.
+      signup_open: db.users.length === 0,
       // Whether this request came with a session GET /api/me would accept (the same check). The
       // cookie is HttpOnly, so the app cannot look for itself: a guest's every start asked
       // /api/me only to be told 401, which browsers print in the console as an error. With a
@@ -2582,22 +2390,14 @@ const routes = {
       // pushes; an older server leaves it out and the app sends the body plain, as it always did.
       ...(readSession(req) ? { gzip_body: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
-      // Public like the flags above: the sign-in screen draws its provider button from it.
-      ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),
       // Public: the sign-in screen is the first thing that reads it.
       ...(DEFAULT_LANG ? { default_lang: DEFAULT_LANG } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
-      // The community library: only to a session and only with LIBRARY=on.
-      ...(LIBRARY.on && readSession(req) ? { shared: publicLibraryConfig(LIBRARY, currentConsent('library')) } : {}),
       // Which integrations this server offers (only to a session). Absent
       // with INTEGRATIONS unset, which is how the app knows to show the server cards as off.
-      ...(readSession(req) && integrations.publicConfig() ? { integrations: integrations.publicConfig() } : {}),
-      // Trainers and studios (docs/TRAINERS.md): only to a session and only when on, so the app
-      // shows no trace of the feature anywhere else.
-      // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
-      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {})
+      ...(readSession(req) && integrations.publicConfig() ? { integrations: integrations.publicConfig() } : {})
     });
   },
 
@@ -2620,12 +2420,7 @@ const routes = {
     const body = await readBody(req);
     const name = text(body.name).trim().slice(0, 40);
     if (!name) return json(res, 400, { error: 'name required' });
-    const code = text(body.code).trim().toUpperCase();
-    if (INVITE_ONLY && !db.invites.some(i => i.code === code && !i.usedBy && !i.revoked)) {
-      // The rejected code itself is never recorded — a near-miss guess in the log is a liability.
-      audit(req, 'auth.register.denied', { ok: false, name, msg: 'invite-rejected' });
-      return json(res, 403, { error: 'a valid invite code is required', code: 'invite' });
-    }
+    if (signupClosed(req, res, name)) return;
     const uid = crypto.randomBytes(12).toString('base64url');
     const options = await generateRegistrationOptions({
       rpName: RP_NAME, rpID: RP_ID,
@@ -2634,7 +2429,7 @@ const routes = {
       authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
       excludeCredentials: []
     });
-    const cid = putChallenge({ kind: 'register', challenge: options.challenge, name, uid, code });
+    const cid = putChallenge({ kind: 'register', challenge: options.challenge, name, uid });
     json(res, 200, { cid, options });
   },
 
@@ -2668,18 +2463,10 @@ const routes = {
       audit(req, 'auth.register.fail', { ok: false, name: c.name, msg: 'credential-exists' });
       return json(res, 409, { error: 'credential already registered' });
     }
-    // Re-check the invite at the last moment (it may have been used/revoked since options), then burn it.
-    let invite = null;
-    if (INVITE_ONLY) {
-      invite = db.invites.find(i => i.code === c.code && !i.usedBy && !i.revoked);
-      if (!invite) {
-        audit(req, 'auth.register.fail', { ok: false, name: c.name, msg: 'invite-invalid' });
-        return json(res, 403, { error: 'invite code is no longer valid, ask for a new one', code: 'invite' });
-      }
-    }
+    // Checked again at the last moment: another sign-up may have finished since the options.
+    if (signupClosed(req, res, c.name)) return;
     const user = { id: c.uid, name: c.name, created: new Date().toISOString() };
-    if (invite) { user.invitedBy = invite.code; invite.usedBy = user.id; invite.usedAt = user.created; }
-    claimFirstAdmin(req, user);
+    claimOwner(req, user);
     db.users.push(user);
     db.creds.push({
       id: credential.id, userId: user.id,
@@ -2690,7 +2477,7 @@ const routes = {
       created: user.created, lastUsed: user.created
     });
     saveDb();
-    audit(req, 'auth.register.ok', { user, msg: invite ? invite.code : null });
+    audit(req, 'auth.register.ok', { user });
     json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(user) });
   },
 
@@ -2752,7 +2539,6 @@ const routes = {
       audit(req, 'auth.login.fail', { ok: false, user, msg: 'account-disabled' });
       return json(res, 403, { error: 'this account has been disabled', code: 'disabled' });
     }
-    if (oidcOnlyRefused(res, user)) return audit(req, 'auth.login.fail', { ok: false, user, msg: 'oidc-only' });
     audit(req, 'auth.login.ok', { user });
     json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(user) });
   },
@@ -2762,9 +2548,7 @@ const routes = {
   'POST /api/logout': async (req, res) => {
     const user = readSession(req);
     if (user) audit(req, 'auth.logout', { user });
-    // OIDC_LOGOUT: where the browser goes next to end the provider's session too.
-    const out = user && oidcApi ? oidcApi.logoutUrl(user) : null;
-    json(res, 200, { ok: true, ...(out ? { provider_logout: out } : {}) }, { 'Set-Cookie': clearCookie });
+    json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
 
   // "Sign out everywhere" — bumps this user's session version, which invalidates every cookie
@@ -2779,7 +2563,6 @@ const routes = {
     // does an unused device link.
     for (const [k, v] of pairings) if (v.uid === user.id) pairings.delete(k);
     dropDeviceLinks(db, user.id);
-    oidcApi?.forget(user.id);
     // Every scoped token ends with the sessions (its version would stop matching anyway); gone
     // from the list too, so Settings shows what still works.
     for (const r of revokeTokens(db, user.id)) logToken(user.id, 'token.end', r);
@@ -3127,7 +2910,6 @@ const routes = {
 
   // Always there: more passkeys and device links need nothing an instance has to switch on.
   ...passkeyRoutes,
-  ...(oidcApi ? oidcApi.routes : {}),
 
   // `rev` is the server's own count of writes to this profile (also stored inside the document as
   // `_rev`, so every other reader of the file — reminder tick, admin, Coach, MCP — is unaffected).
@@ -3362,270 +3144,10 @@ const routes = {
     json(res, 200, { ok: true });
   },
 
-  /* ---------- admin dashboard ---------- */
-  // One row per user, cheap enough for a personal instance (stateSummary reads a file only when it
-  // changed). Operational numbers only: how much is there, when it last synced, whether pushes
-  // work. With ADMIN_DATA_VIEW on it also says when each person last trained and what they are
-  // training right now, as it did before 1.4.5, and that look is in the activity log.
-  'GET /api/admin/users': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const view = ADMIN_DATA_VIEW;
-    const users = db.users.map(u => {
-      const S = readState(u.id) || {};
-      const workouts = records(S.workouts);
-      const last = workouts[workouts.length - 1];
-      const live = livePresence(u.id);
-      return {
-        id: u.id, name: u.name, created: u.created || null,
-        disabled: !!u.disabled, admin: isAdmin(u), owner: isOwner(u), invitedBy: u.invitedBy || null,
-        workouts: workouts.length,
-        ...(view ? { lastWorkout: last ? last.d : null } : {}),
-        lastSync: lastSyncOf(u, S),
-        hasPush: db.subs.some(s => s.userId === u.id),
-        // Training right now is a fact about the server's load; which routine and how far along is theirs.
-        live: live ? (view ? live : { startedAt: live.startedAt }) : null,
-        // The sign-in e-mail is an admin's to see (to hand out a reset code, to tell two
-        // profiles apart), and only while the instance takes passwords at all.
-        ...(PASSWORD_LOGIN ? { password: hasPassword(u), email: u.email || null } : {})
-      };
-    });
-    if (view) audit(req, 'admin.data-view', { user: admin, msg: 'user list' });
-    json(res, 200, { users, invite_only: INVITE_ONLY, data_view: view, ...(TRAINERS ? { trainers: true } : {}), ...(PASSWORD_LOGIN ? { password_login: true } : {}), now: Date.now() });
-  },
-
-  // Drill-down for one user. Without ADMIN_DATA_VIEW: counts, storage and roles, never a workout
-  // or a weigh-in. With it: the full workout history and body-weight log as before 1.4.5, and the
-  // look is written to the activity log and to the member's own sharing log.
-  'GET /api/admin/user': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const id = new URL(req.url, 'http://x').searchParams.get('id');
-    const u = db.users.find(x => x.id === id);
-    if (!u) return json(res, 404, { error: 'no such user' });
-    const S = readState(u.id) || {};
-    let bytes = 0;
-    try { bytes = fs.statSync(stateFile(u.id)).size; } catch { /* no state yet */ }
-    const base = {
-      user: {
-        id: u.id, name: u.name, created: u.created || null, disabled: !!u.disabled, admin: isAdmin(u), owner: isOwner(u), invitedBy: u.invitedBy || null,
-        // Only on an instance with password sign-in: whether they have one, and until when an
-        // unused reset code is good.
-        ...(PASSWORD_LOGIN ? { password: hasPassword(u), email: u.email || null, resetUntil: u.pwReset?.exp > Date.now() ? u.pwReset.exp : null } : {}),
-        // Until when an unused recovery code is good (#584), on every instance.
-        recoveryUntil: recoveryLinkOf(db, u.id)?.exp || null
-      },
-      unit: S.unit || 'kg',
-      lastSync: lastSyncOf(u, S),
-      hasPush: db.subs.some(s => s.userId === u.id),
-      bytes,
-      counts: {
-        workouts: records(S.workouts).length, bodyweight: records(S.bodyweight).length,
-        measurements: records(S.measurements).length, routines: records(S.routines).length
-      },
-      ...(TRAINERS ? { roles: org.rolesOf(u.id), grants: org.get().grants.filter(g => g.memberId === u.id && g.status === 'active').length } : {}),
-      data_view: false
-    };
-    const may = perms.can(admin, 'admin:data-view', { memberId: u.id });
-    if (!may.ok) return json(res, 200, base);
-    const wait = budgets.take('data.admin', admin.id);
-    if (wait) return json(res, 429, { error: 'slow down a little', code: 'rate-limited', retryAfter: wait }, { 'Retry-After': String(wait) });
-    audit(req, 'admin.data-view', { user: admin, target: u });
-    if (u.id !== admin.id) {
-      try { shareLog.append(u.id, { ev: 'data.admin-view', actor: { kind: 'admin', id: admin.id, name: admin.name } }); }
-      catch (e) { console.error('share log', e.message); }
-    }
-    json(res, 200, {
-      ...base,
-      data_view: true,
-      routines: records(S.routines).map(r => ({ id: r.id, name: r.name, emoji: r.emoji, count: records(r.ex).length })),
-      bodyweight: records(S.bodyweight),
-      // records() already copied, so this reverse is ours: newest first for display. A workout's
-      // photos and videos are the owner's own: the admin view gets no refs to them.
-      workouts: records(S.workouts).reverse().map(({ media, ...w }) => w)
-    });
-  },
-
-  // A recovery code (#584): for someone who lost every way in, on any instance, password sign-in
-  // or not. The person enters it on the sign-in screen, and the device they use gets a new passkey
-  // for the profile (POST /api/device-link/*, the same redemption a device link has). Who may make
-  // one for whom: any admin for a profile that is not an admin; the owner for an admin; nobody here
-  // for the owner, who uses the server's own command (recover.js), since no one else may take over
-  // the owner's login. Not for oneself, and not for a disabled profile. See issueRecovery.
-  'POST /api/admin/user/recovery': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const body = await readBody(req);
-    const u = db.users.find(x => x.id === body.id);
-    if (!u) return json(res, 404, { error: 'no such user' });
-    if (u.id === admin.id) return json(res, 400, { error: 'you are signed in: add a passkey in Settings instead', code: 'self' });
-    if (isOwner(u)) return json(res, 403, { error: 'the owner recovers with the server command (recover.js)', code: 'owner' });
-    if (isAdmin(u) && !isOwner(admin)) { audit(req, 'admin.denied', { ok: false, user: admin, target: u, msg: 'recovery' }); return json(res, 403, { error: 'only the owner can make a recovery code for an admin' }); }
-    if (u.disabled) return json(res, 400, { error: 'enable the account first', code: 'disabled' });
-    const { code, link } = issueRecovery(req, u, admin);
-    json(res, 200, { ok: true, name: u.name, code, expires: link.exp });
-  },
-
-  'POST /api/admin/user/disable': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const body = await readBody(req);
-    const u = db.users.find(x => x.id === body.id);
-    if (!u) return json(res, 404, { error: 'no such user' });
-    if (isAdmin(u)) return json(res, 400, { error: 'cannot disable an admin' });
-    u.disabled = !!body.disabled;
-    if (u.disabled) presence.delete(u.id);   // drop them off "training now" at once
-    // A device link made before the lock would otherwise still be waiting when it is lifted.
-    if (u.disabled) dropDeviceLinks(db, u.id);
-    saveDb();
-    audit(req, u.disabled ? 'admin.user.disable' : 'admin.user.enable', { user: admin, target: u });
-    json(res, 200, { ok: true, id: u.id, disabled: u.disabled });
-  },
-
-  // Disable locks an account out; this removes it. The one destructive action in the app, so the
-  // client asks twice and this end refuses the two cases that cannot be undone from the UI
-  // afterwards: an admin deleting themselves, and the last admin standing (issue #107).
-  // The invite code that let them in stays burned — it was used, and freeing it would quietly
-  // widen an invite-only instance. `GET /api/admin/user` is the export: the dashboard offers it
-  // before the confirm, so the training history can be kept if anyone wants it.
-  'POST /api/admin/user/delete': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const body = await readBody(req);
-    const u = db.users.find(x => x.id === body.id);
-    if (!u) return json(res, 404, { error: 'no such user' });
-    if (u.id === admin.id) return json(res, 400, { error: 'you cannot delete your own account' });
-    if (isAdmin(u) && db.users.filter(isAdmin).length <= 1) return json(res, 400, { error: 'cannot delete the last admin' });
-    if (isOwner(u)) return json(res, 400, { error: 'the owner cannot be deleted; hand the role to another admin first' });
-    if (isAdmin(u) && !isOwner(admin)) { audit(req, 'admin.denied', { ok: false, user: admin, target: u }); return json(res, 403, { error: 'only the owner can delete an admin' }); }
-    const name = u.name;
-    removeAccount(u);
-    // Logged with the name, because the id is about to mean nothing to anyone reading this back.
-    audit(req, 'admin.user.delete', { user: admin, msg: name });
-    json(res, 200, { ok: true, id: u.id });
-  },
-
-  // Appoint or remove an admin. Owner only, never on themselves, and not for an admin named in
-  // ADMIN_UIDS: that one comes back on the next restart whatever db.json says, so the switch
-  // would lie. A disabled account is enabled first, so nobody is promoted while locked out.
-  'POST /api/admin/user/role': async (req, res) => {
-    const owner = requireOwner(req, res); if (!owner) return;
-    const body = await readBody(req);
-    const u = db.users.find(x => x.id === body.id);
-    if (!u) return json(res, 404, { error: 'no such user' });
-    if (u.id === owner.id) return json(res, 400, { error: 'the owner stays an admin' });
-    if (typeof body.admin !== 'boolean') return json(res, 400, { error: 'admin must be true or false' });
-    if (ADMIN_UIDS.includes(u.id)) return json(res, 400, { error: 'this admin is set in ADMIN_UIDS on the server' });
-    if (body.admin && u.disabled) return json(res, 400, { error: 'enable the account first' });
-    if (body.admin) u.admin = true; else { delete u.admin; delete u.owner; }
-    saveDb();
-    audit(req, body.admin ? 'admin.role.grant' : 'admin.role.revoke', { user: owner, target: u });
-    json(res, 200, { ok: true, id: u.id, admin: isAdmin(u) });
-  },
-
-  // Hand the owner role to another admin. The old owner stays an admin.
-  'POST /api/admin/owner': async (req, res) => {
-    const owner = requireOwner(req, res); if (!owner) return;
-    const body = await readBody(req);
-    const u = db.users.find(x => x.id === body.id);
-    if (!u) return json(res, 404, { error: 'no such user' });
-    if (u.id === owner.id) return json(res, 400, { error: 'you already are the owner' });
-    if (!isAdmin(u) || u.disabled) return json(res, 400, { error: 'make them an admin first' });
-    for (const x of db.users) delete x.owner;
-    u.owner = true;
-    saveDb();
-    audit(req, 'admin.owner.transfer', { user: owner, target: u });
-    json(res, 200, { ok: true, id: u.id });
-  },
-
-  'GET /api/admin/invites': async (req, res) => {
-    if (!requireAdmin(req, res)) return;
-    // resolve usedBy uid → name for display
-    const invites = db.invites.map(i => ({
-      ...i, usedByName: i.usedBy ? (db.users.find(u => u.id === i.usedBy) || {}).name || null : null
-    }));
-    json(res, 200, { invites, invite_only: INVITE_ONLY });
-  },
-
-  'POST /api/admin/invites/new': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const body = await readBody(req);
-    let code;
-    // 16 hex chars = 64 bits, up from 8 chars / 32 bits. Passkey signup has no rate limiting by
-    // design (that's the reverse proxy's job) and /api/register/options tells a caller whether a
-    // code is good, so the code itself has to be the thing that isn't worth guessing. Codes already
-    // in db.json keep working — validation is an exact string compare, never a length or format check.
-    do { code = crypto.randomBytes(8).toString('hex').toUpperCase(); } while (db.invites.some(i => i.code === code));
-    const invite = { code, note: text(body.note).slice(0, 60), createdBy: admin.id, created: new Date().toISOString() };
-    db.invites.push(invite);
-    saveDb();
-    audit(req, 'admin.invite.create', { user: admin, msg: code });
-    json(res, 200, { invite });
-  },
-
-  'POST /api/admin/invites/revoke': async (req, res) => {
-    const admin = requireAdmin(req, res); if (!admin) return;
-    const body = await readBody(req);
-    const inv = db.invites.find(i => i.code === text(body.code).toUpperCase());
-    if (!inv) return json(res, 404, { error: 'no such code' });
-    if (inv.usedBy) return json(res, 400, { error: 'already used, cannot revoke' });
-    db.invites = db.invites.filter(i => i.code !== inv.code);
-    saveDb();
-    audit(req, 'admin.invite.revoke', { user: admin, msg: inv.code });
-    json(res, 200, { ok: true });
-  },
-
-  /* ---------- activity log ---------- */
-  // Newest first, paged by id. Not by offset: the log grows at the front of this view, so an
-  // offset cursor would repeat a row whenever an event lands between two pages; and not by
-  // timestamp, because two events can share a millisecond. auditKeep() runs on read as well as
-  // on the hourly compaction, so nothing past its retention is ever served.
-  'GET /api/admin/audit': async (req, res) => {
-    if (!requireAdmin(req, res)) return;
-    const q = new URL(req.url, 'http://x').searchParams;
-    const limit = Math.max(1, Math.min(200, +q.get('limit') || 100));
-    const before = +q.get('before') || Infinity;
-    const cat = q.get('cat') || '';
-    let rows = auditKeep(auditLines()).reverse();
-    if (cat === 'fail') rows = rows.filter(r => !r.ok);
-    else if (cat) rows = rows.filter(r => String(r.ev).startsWith(cat + '.'));
-    const page = rows.filter(r => r.id < before).slice(0, limit);
-    json(res, 200, {
-      events: page,
-      total: rows.length,
-      nextBefore: page.length === limit ? page[page.length - 1].id : null,
-      enabled: AUDIT_ON, ip_mode: AUDIT_IP,
-      retention: { max: AUDIT_MAX, days: AUDIT_DAYS },
-      now: Date.now()
-    });
-  },
-
-  // Deleting the log is itself logged, and auditSeq is not reset — so a clear always leaves a
-  // visible gap in the ids and can't be used to quietly erase a trace. There is no export route:
-  // ./data/audit.log already is the export, in a format jq reads directly.
-  // Owner only: an admin who could clear it could erase the trace of what they did.
-  'POST /api/admin/audit/clear': async (req, res) => {
-    const admin = requireOwner(req, res); if (!admin) return;
-    try { fs.unlinkSync(auditFile); } catch { /* nothing logged yet */ }
-    auditCount = 0;
-    audit(req, 'admin.audit.clear', { user: admin });
-    json(res, 200, { ok: true });
-  },
-
   /* ---------- integrations ---------- */
   // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
   // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
   ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: ORIGIN }),
-
-  /* ---------- trainers, gym leads, studios ---------- */
-  // trainers/routes.js. Every decision about another profile is permissions.js; with TRAINERS
-  // off the routes answer 404 'trainers-off'.
-  ...trainerApi.routes,
-  ...dashboardRoutes({
-    json, readBody, audit, origin: ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
-    org, perms, log: shareLog, budgets, notify: trainerNotify, nutrition: NUTRITION, helpers: trainerApi.helpers,
-    state: { read: uid => readStateCached(uid), write: writeStateAs },
-    media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
-  }),
-
-  /* ---------- the community library ---------- */
-  // library/routes.js and library/moderation.js; with LIBRARY off they answer 404 'sharing-off'.
-  ...library.routes,
 
   /* ---------- photos & videos ---------- */
   // Absent, not refusing, when MEDIA_UPLOADS=0: a 404 is what a server from before the feature
@@ -3703,18 +3225,10 @@ const server = http.createServer(async (req, res) => {
   // above stays a plain lookup, and so csrfOk and the catch-all see one name for every file.
   const mm = /^\/api\/media\/([0-9a-f]{64})$/.exec(url.pathname);
   if (mm) { key = req.method + ' /api/media/{hash}'; req.mediaHash = mm[1]; }
-  // The library's templates, the same way: an item id, a shared file, a person to ban.
-  const lm = /^\/api\/shared\/media\/([0-9a-f]{64})$/.exec(url.pathname);
-  if (lm) { key = req.method + ' /api/shared/media/{hash}'; req.mediaHash = lm[1]; }
-  const li = /^\/api\/(admin\/)?shared\/(s_[a-z2-7]{16})(\/import|\/report)?$/.exec(url.pathname);
-  if (li && !(li[1] && li[3])) { key = `${req.method} /api/${li[1] || ''}shared/{id}${li[3] || ''}`; req.itemId = li[2]; }
   const lc = /^\/api\/calendar\/(ogt_[A-Za-z0-9_-]{43})\.ics$/.exec(url.pathname);
   if (lc) { key = req.method + ' /api/calendar/{token}.ics'; req.calToken = lc[1]; }
-  const lu = /^\/api\/admin\/users\/([A-Za-z0-9_-]{1,64})\/sharing$/.exec(url.pathname);
-  if (lu) { key = req.method + ' /api/admin/users/{uid}/sharing'; req.targetUid = lu[1]; }
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
-  if (OIDC_ONLY_SIGNUPS.has(key) && oidcOnlyRefused(res, null)) return;
   if (!csrfOk(req, key)) {
     // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller
     // is simply not signed in. That is the paired app once its token is revoked or expired, and it
