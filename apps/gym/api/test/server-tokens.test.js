@@ -35,7 +35,7 @@ const STATE = uid => ({
 async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-tokens-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [] }));
   for (const u of USERS) fs.writeFileSync(path.join(dataDir, `state-${u.id}.json`), JSON.stringify(STATE(u.id)));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -152,7 +152,7 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.ok(log.some(e => e.ev === 'access' && e.actor.kind === 'token' && e.cat === 'workouts'));
 });
 
-test('revoke, sign out everywhere, a disabled and a deleted account all end a token', async t => {
+test('revoke and sign out everywhere end a token', async t => {
   const h = await startServer(t);
   const mk = async uid => (await h.call('POST', '/api/tokens', { headers: page(uid), body: { scopes: { workouts: 'view' } } })).body;
   const a = await mk('u_t_1');
@@ -170,17 +170,6 @@ test('revoke, sign out everywhere, a disabled and a deleted account all end a to
   assert.equal((await h.call('POST', '/api/logout/all', { headers: page('u_t_1') })).status, 200);
   assert.equal(await ok(b.token), 401);
   assert.equal((await h.call('GET', '/api/tokens', { headers: page('u_t_1', 1) })).body.tokens.length, 0);
-  // Disabled by an admin: refused; enabled again: back.
-  const c = await mk('u_t_2');
-  assert.equal(await ok(c.token), 200);
-  assert.equal((await h.call('POST', '/api/admin/user/disable', { headers: page('u_t_1', 1), body: { id: 'u_t_2', disabled: true } })).status, 200);
-  assert.equal(await ok(c.token), 401);
-  assert.equal((await h.call('POST', '/api/admin/user/disable', { headers: page('u_t_1', 1), body: { id: 'u_t_2', disabled: false } })).status, 200);
-  assert.equal(await ok(c.token), 200);
-  // Deleted: gone with the account.
-  assert.equal((await h.call('POST', '/api/admin/user/delete', { headers: page('u_t_1', 1), body: { id: 'u_t_2' } })).status, 200);
-  assert.equal(await ok(c.token), 401);
-  assert.ok(!fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8').includes('u_t_2"'), 'no token row of the deleted account is left');
 });
 
 test('rate limited per token, and API_TOKENS=off takes the routes away', async t => {

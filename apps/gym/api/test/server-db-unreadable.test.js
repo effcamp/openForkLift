@@ -17,11 +17,11 @@ const SECRET = crypto.randomBytes(32).toString('hex');
 const cookie = uid => { const p = `${uid}:${Date.now() + 86400000}:0`; return `gymsid=${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`; };
 const USERS = [{ id: 'u_a', name: 'Anna', created: new Date().toISOString() }, { id: 'u_b', name: 'Bruno', created: new Date().toISOString() }];
 
-function dataDir(t) {
+function dataDir(t, users = USERS) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-dbx-'));
   t.after(() => fs.rmSync(d, { recursive: true, force: true }));
   fs.writeFileSync(path.join(d, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
+  fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify({ users, creds: [], subs: [] }));
   return d;
 }
 function start(t, d, env = {}) {
@@ -63,7 +63,7 @@ test('db.json cut short after a save: the copy kept with it is used, and every a
 // QA retest 2026-10-06: db.json.bak was the version before the last save, so falling back to it
 // lost whatever that save wrote, such as the profile just created.
 test('db.json unreadable after a sign-up: the copy kept is the last save, so the new profile is still there', async t => {
-  const d = dataDir(t);
+  const d = dataDir(t, []);   // sign-up is open only on a server with no profile
   let h = start(t, d, { PASSWORD_LOGIN: '1' });
   const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
   const r = await fetch(`${base}/api/register/password`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:8080' },
@@ -77,7 +77,7 @@ test('db.json unreadable after a sign-up: the copy kept is the last save, so the
   fs.writeFileSync(path.join(d, 'db.json'), '{"users":[{"id"');
   h = start(t, d, { PASSWORD_LOGIN: '1' });
   const base2 = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
-  for (const uid of ['u_a', 'u_b', carla]) {
+  for (const uid of [carla]) {
     const me = await (await fetch(`${base2}/api/me`, { headers: { Cookie: cookie(uid) } })).json();
     assert.equal(me.user?.id, uid);
   }

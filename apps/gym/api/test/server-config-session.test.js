@@ -1,5 +1,5 @@
-/* GET /api/config: the flags the login screen and the pre-login boot need (invite_only for the
-   invite field, allow_guest for "continue without account") are public; the rest is for a session. */
+/* GET /api/config: the flags the login screen and the pre-login boot need (signup_open for the
+   sign-up form) are public; the rest is for a session. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -23,12 +23,12 @@ async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-config-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
-    users: [{ id: UID, name: 'C', created: new Date().toISOString() }], creds: [], subs: [], invites: []
+    users: [{ id: UID, name: 'C', created: new Date().toISOString() }], creds: [], subs: []
   }));
   // MEDIA_UPLOADS=0: the answers below are compared whole, and they are about the login flags. The public media block has its own tests in server-media.test.js.
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', INVITE_ONLY: '1', ALLOW_GUEST: '0', MEDIA_UPLOADS: '0', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', MEDIA_UPLOADS: '0', ...env }
   });
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   let log = '';
@@ -43,15 +43,15 @@ test('GET /api/config: the login flags are public, the session-only keys need a 
   const config = headers => fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
 
   // Nobody signed in — what the login screen and boot() actually read, and nothing else.
-  assert.deepEqual(await config(), { invite_only: true, allow_guest: false, signed_in: false });
+  assert.deepEqual(await config(), { signup_open: false, signed_in: false });
 
   // A session cookie, and the paired mobile app's header, get the session-only keys.
-  assert.deepEqual(await config({ Cookie: `gymsid=${mint(UID)}` }), { invite_only: true, allow_guest: false, signed_in: true, gzip_body: true, api_tokens: true });
+  assert.deepEqual(await config({ Cookie: `gymsid=${mint(UID)}` }), { signup_open: false, signed_in: true, gzip_body: true, api_tokens: true });
   assert.equal((await config({ Authorization: `Bearer ${mint(UID)}` })).signed_in, true);
 
   // A signature that does not verify is a stranger, not a session.
   const forged = await config({ Cookie: 'gymsid=u_cfg_1:99999999999999:0.notarealmac' });
-  assert.deepEqual(forged, { invite_only: true, allow_guest: false, signed_in: false });
+  assert.deepEqual(forged, { signup_open: false, signed_in: false });
 });
 
 /* The console of every guest start showed "GET /api/me 401": the session cookie is HttpOnly, so
@@ -89,7 +89,7 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
 test('GET /api/config: DEFAULT_LANG is public when set, absent when unset or malformed (#303)', async t => {
   const set = await startServer(t, { DEFAULT_LANG: 'pt-BR' });
   const anon = await fetch(`${set.api}/api/config`).then(r => r.json());
-  assert.deepEqual(anon, { invite_only: true, allow_guest: false, signed_in: false, default_lang: 'pt-BR' }, 'the sign-in screen can read it');
+  assert.deepEqual(anon, { signup_open: false, signed_in: false, default_lang: 'pt-BR' }, 'the sign-in screen can read it');
 
   const bad = await startServer(t, { DEFAULT_LANG: '<script>' });
   assert.equal('default_lang' in await fetch(`${bad.api}/api/config`).then(r => r.json()), false);

@@ -40,7 +40,7 @@ async function start(t, env = {}) {
       { id: U2, name: 'Bo', created: new Date().toISOString() },
       { id: ADMIN, name: 'Admin', created: new Date().toISOString(), admin: true }
     ],
-    creds: [], subs: [], invites: []
+    creds: [], subs: []
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -393,7 +393,7 @@ test('PUT /api/data still answers 200 when the media bookkeeping fails', async t
   assert.equal(saved._rev, 1, 'the state itself was saved');
 });
 
-test('folders are 0700 and files 0600, and an admin deleting the profile removes its folder', async t => {
+test('folders are 0700 and files 0600', async t => {
   const h = await start(t);
   const a = M.jpeg();
   await h.put(a);
@@ -405,10 +405,6 @@ test('folders are 0700 and files 0600, and an admin deleting the profile removes
   assert.equal(mode(path.join(h.uploads, U1, `${M.sha(a)}.jpg`)), 0o600);
   assert.equal(mode(path.join(h.uploads, U1, '.gc.json')), 0o600);
 
-  const del = await fetch(`${h.api}/api/admin/user/delete`, { method: 'POST', headers: { ...cookie(ADMIN), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: U1 }) });
-  assert.equal(del.status, 200);
-  assert.equal(fs.existsSync(path.join(h.uploads, U1)), false);
-  assert.equal(fs.existsSync(path.join(h.uploads, U2)), true, 'nobody else is touched');
 });
 
 test('/api/config carries the caps; MEDIA_UPLOADS=0 takes the block and every route away', async t => {

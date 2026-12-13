@@ -21,16 +21,15 @@ info:
     and sends it as `Authorization: Bearer <token>` instead.
 
     An instance started with `PASSWORD_LOGIN=1` also offers **name-and-password
-    sign-in** (tag `password`): opt-in per profile, scrypt-hashed, throttled, with an
-    admin-issued one-time reset code instead of e-mail. A profile may also add an e-mail
+    sign-in** (tag `password`): opt-in per profile, scrypt-hashed, throttled, with no
+    reset by e-mail. A profile may also add an e-mail
     address to sign in with instead of its name (`/api/account/email`); no mail is ever
     sent to it. Its routes set exactly the same cookie. With the flag off (the default)
     every one of them answers 404.
 
     ### Throttling
     The `password` routes are counted per client address: at most 60 requests a minute
-    across them, and wrong answers (a password, a reset code, an invite code on password
-    signup, an e-mail address already in use) pause the address from the 21st on, for 30 s,
+    across them, and wrong answers (a password, an e-mail address already in use) pause the address from the 21st on, for 30 s,
     doubling up to 15 min. Wrong passwords also pause the *account* they were tried
     against from the 6th on, for 1 min doubling up to 1 h (the same pause whether the account
     was named by its name or its e-mail), and an identifier that names no account is
@@ -41,7 +40,7 @@ info:
     throttled (their failures reach the audit log at most ten a minute per address).
     The two routes that redeem a one-time device link (tag `passkeys`) share
     the per-address budget, and wrong codes pause the address for link redemption only,
-    from the 21st on, the way wrong reset codes do. Adding or removing a passkey in Settings
+    from the 21st on. Adding or removing a passkey in Settings
     (`POST /api/account/passkeys/options`, `DELETE /api/account/passkeys`) and making a
     device code (`POST /api/account/device-link`) spend the per-address budget too, and a
     current password given there as proof counts like one given at sign-in.
@@ -77,26 +76,15 @@ info:
     exempt for the same reason: a hostile page knows a valid name and password of its own.
 
     ### Environment-dependent behavior
-    - `INVITE_ONLY=1`: registration requires a valid invite code (minted by an admin).
-    - `ALLOW_GUEST=0`: hides the client-side "continue without account" mode; the
-      server merely reports the flag via `GET /api/config` (guest mode never talks to
-      this API at all).
-    - `ADMIN_UIDS=<uid>,<uid>`: user ids treated as admins (a `"admin": true` flag on
-      the user record in `db.json` works too). Admins get the `/api/admin/*` routes.
-      One admin is the owner: the record with `"owner": true`, else the first
-      `ADMIN_UIDS` entry with a profile, else the oldest admin. Only the owner appoints
-      and removes admins, deletes an admin, hands the role on and clears the audit log.
-    - `FIRST_USER_ADMIN` (default off; `1` turns it on): the first profile registered
-      on an instance with no profiles gets that `"admin": true` flag and is the owner. Decided at
-      registration only, never applied to an instance that already has profiles.
+    - One profile per server: registration is open only while the server has no profile
+      (`signup_open` in `GET /api/config`); the first profile is the owner, and every later
+      sign-up answers `403 closed`.
+    - `ADMIN_UIDS=<uid>,<uid>`: marks a profile from an older instance as its admin.
     - `AUDIT_LOG` (default on), `AUDIT_MAX` (default 5000 events), `AUDIT_DAYS`
       (default 90), `AUDIT_IP` (`off` | `net` | `full`, default off) shape the audit
-      log served by `GET /api/admin/audit`.
+      log in `<DATA_DIR>/audit.log`.
     - `PASSWORD_LOGIN=1`: adds the `password` routes and `password_login: true` in
       `GET /api/config`. Off by default.
-    - `OIDC_ISSUER` + `OIDC_CLIENT_ID` (and usually `OIDC_CLIENT_SECRET`): adds the `oidc`
-      routes and `oidc` in `GET /api/config`. `OIDC_ONLY=1` refuses passkey and password
-      sign-ups, and passkey and password sign-ins for everyone but admins (`403 oidc-only`).
     - `DEFAULT_LANG` (e.g. `pt-BR`; unset by default): `default_lang` in `GET /api/config`,
       the language of the sign-in screen and of every profile that never picked one.
     - `TRUST_PROXY=1`: the throttle reads the client address from proxy headers (set by
@@ -151,11 +139,6 @@ tags:
     description: Passkey (WebAuthn) registration and login, sessions
   - name: pairing
     description: Mobile-app pairing (code from a signed-in browser tab)
-  - name: oidc
-    description: >-
-      Sign in with an identity provider (OpenID Connect), next to passkeys. Every route here
-      is a 404 unless the server runs with `OIDC_ISSUER` and `OIDC_CLIENT_ID`
-      (docs/SELF_HOSTING.md, "Sign in with your identity provider").
   - name: password
     description: >-
       Optional name-and-password sign-in (`PASSWORD_LOGIN=1`). Every route here is a 404
@@ -170,8 +153,6 @@ tags:
     description: Web Push (VAPID) subscriptions, rest-timer and test pushes
   - name: activity
     description: Live-workout presence heartbeat
-  - name: admin
-    description: Admin dashboard. Requires an admin session (`ADMIN_UIDS` or `admin:true`)
   - name: media
     description: >-
       The photo, GIF or video of a user's own custom exercise, and the photos and videos
@@ -183,20 +164,6 @@ tags:
       The MCP connector's OAuth sign-in (docs/MCP_REMOTE.md), for Claude, ChatGPT and other
       assistants that add openGym by URL. Only with `MCP=on`, otherwise 404. What it issues is an
       ordinary scoped API token, made when the person approves it on the consent screen.
-  - name: trainers
-    description: >-
-      Trainers, gym leads and studios (docs/TRAINERS.md). Off unless the server runs with
-      `TRAINERS=on`; then every route here answers, otherwise 404 `trainers-off`. A member
-      connects to a trainer with the trainer's code and a consent, decides per category what is
-      shared, and can change or end it any time, effective on the next request. Every route
-      spends a per-account budget (429 `rate-limited`, Retry-After).
-  - name: shared
-    description: >-
-      The community library (`LIBRARY=on`, off by default): things people chose to share
-      with everyone on this server, each after its own consent, always shown with who shared
-      it and when. Importing copies the item into your own profile. Reports, admin review
-      (`SHARE_REVIEW=on`), removal and bans are all logged. The built-in exercise media can
-      never be shared (blocked by SHA-256). Every route spends a per-account budget.
   - name: tokens
     description: >-
       Scoped tokens (docs/API_TOKENS.md): a key a profile makes in Settings for one program, an
@@ -266,10 +233,9 @@ paths:
       operationId: getConfig
       summary: Instance configuration
       description: |
-        The flags the login screen needs before anyone is signed in. Both reflect
-        environment variables on the server (`INVITE_ONLY`, `ALLOW_GUEST`), and so does
-        `password_login`, which is there only when `PASSWORD_LOGIN=1`, and `default_lang`,
-        which is there only when `DEFAULT_LANG` is set.
+        The flags the login screen needs before anyone is signed in: `signup_open` (true
+        only while the server has no profile), `password_login`, which is there only when
+        `PASSWORD_LOGIN=1`, and `default_lang`, which is there only when `DEFAULT_LANG` is set.
 
         `media` is there unless the instance runs with `MEDIA_UPLOADS=0`, for everybody: the
         caps are not a secret, and its absence is how the app knows this server does not
@@ -284,14 +250,11 @@ paths:
               schema:
                 type: object
                 properties:
-                  invite_only:
-                    type: boolean
-                    description: When true, registration requires a valid invite code.
-                  allow_guest:
+                  signup_open:
                     type: boolean
                     description: >-
-                      When false, the client hides "continue without account".
-                      Guest mode is purely client-side and never calls this API.
+                      True only while the server has no profile yet: one profile per server,
+                      so once it exists the sign-up routes answer `403 closed`.
                   signed_in:
                     type: boolean
                     description: >-
@@ -312,15 +275,6 @@ paths:
                       Present (and true) only when the instance runs with
                       PASSWORD_LOGIN=1; the client then offers name-and-password
                       sign-in next to passkeys.
-                  oidc:
-                    type: object
-                    description: >-
-                      Present only when sign-in with an identity provider is configured.
-                      `label` names the provider on the button; `only` is there (true) with
-                      OIDC_ONLY=1.
-                    properties:
-                      label: { type: string, example: Authentik }
-                      only: { type: boolean, const: true }
                   default_lang:
                     type: string
                     example: pt-BR
@@ -340,9 +294,9 @@ paths:
                       providers: { type: array, items: { type: string }, example: [webhook] }
                       lan: { type: boolean, const: true }
               examples:
-                anonymous: { value: { invite_only: true, allow_guest: false } }
-                passwordLogin: { value: { invite_only: true, allow_guest: false, password_login: true } }
-                media: { value: { invite_only: false, allow_guest: true, media: { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 60, audioMB: 2, quotaMB: 200, workouts: true, sounds: true, avatar: true } } }
+                anonymous: { value: { signup_open: false, signed_in: false } }
+                passwordLogin: { value: { signup_open: false, signed_in: false, password_login: true } }
+                media: { value: { signup_open: false, signed_in: false, media: { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 60, audioMB: 2, quotaMB: 200, workouts: true, sounds: true, avatar: true } } }
 
   /api/me:
     get:
@@ -357,7 +311,7 @@ paths:
 
         Without a session the answer is `401`, on every version. The web app reads
         `signed_in` in `GET /api/config` first and does not ask here when that is `false`,
-        so a guest's start logs no failed request.
+        so a signed-out start logs no failed request.
       responses:
         '200':
           description: A valid session.
@@ -397,12 +351,7 @@ paths:
                   type: string
                   maxLength: 40
                   description: Display name for the new profile (trimmed, max 40 chars).
-                code:
-                  type: string
-                  description: >-
-                    Invite code, required (and validated) only when the instance
-                    runs with INVITE_ONLY. Compared case-insensitively.
-            example: { name: "Ada", code: "3F9C21A07B54D688" }
+            example: { name: "Ada" }
       responses:
         '200':
           description: Ceremony options.
@@ -423,11 +372,11 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "name required" }
         '403':
-          description: Instance is invite-only and the code is missing, used, or revoked.
+          description: '`closed`: the server already has its profile (one profile per server).'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "a valid invite code is required", code: "invite" }
+              example: { error: "this server already has its profile", code: "closed" }
 
   /api/register/verify:
     post:
@@ -437,8 +386,9 @@ paths:
       description: |
         Verifies the authenticator's attestation response against the stored
         challenge (`verifyRegistrationResponse`), creates the user + credential, and
-        signs the caller in (sets the session cookie). On an invite-only instance the
-        invite is re-checked and burned here.
+        signs the caller in (sets the session cookie). Sign-up is checked again here: if
+        another profile was made since step 1, the answer is `403 closed`. The first profile
+        is the owner.
       security: []
       requestBody:
         required: true
@@ -477,11 +427,11 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "challenge expired, try again", code: "challenge-expired" }
         '403':
-          description: Invite-only and the code became invalid since step 1.
+          description: '`closed`: the server already has its profile (one profile per server).'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "invite code is no longer valid, ask for a new one", code: "invite" }
+              example: { error: "this server already has its profile", code: "closed" }
         '409':
           description: This credential id is already registered.
           content:
@@ -596,165 +546,6 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean }
-                  provider_logout:
-                    type: string
-                    format: uri
-                    description: >-
-                      With OIDC_LOGOUT=1, for a profile linked to the identity provider whose
-                      discovery document has an end_session_endpoint: where the browser goes
-                      next to end the provider's session too (RP-initiated logout).
-
-  /api/oidc/start:
-    get:
-      tags: [oidc]
-      operationId: oidcStart
-      summary: Leave for the identity provider
-      description: |
-        A browser navigation, not a fetch. Answers 302 to the provider's authorization
-        endpoint with the authorization code flow, PKCE (S256), a fresh `state` and `nonce`,
-        and sets a 10-minute `gymoidc` cookie (`__Host-gymoidc` over https) that ties the
-        callback to this browser. `mode`: `web` (default), `app` (the phone app, see below),
-        `link` (Settings, with the `ticket` from POST /api/oidc/link, in the browser signed in
-        as that profile), or `reauth` (sign in at the provider again, `prompt=login`, so the
-        next change to a way in may use `provider: true` as its proof).
-
-        For `mode=app`, `return` must be exactly `opengym://oidc`, `challenge` the base64url
-        SHA-256 of a verifier only the app holds (43 characters), and `astate` the app's own
-        state, which comes back unchanged. Anything else is a 400, never a redirect.
-      security: []
-      parameters:
-        - { name: mode, in: query, schema: { type: string, enum: [web, app, link, reauth] } }
-        - { name: ticket, in: query, schema: { type: string } }
-        - { name: return, in: query, schema: { type: string, enum: ['opengym://oidc'] } }
-        - { name: challenge, in: query, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' } }
-        - { name: astate, in: query, schema: { type: string, pattern: '^[A-Za-z0-9_-]{16,128}$' } }
-      responses:
-        '302':
-          description: >-
-            To the provider; or, when the start itself fails, back to the app with
-            `?oidc-error=<code>` (`throttled`, `provider`, `link-expired`).
-        '400':
-          description: An unknown mode, or app parameters that are not allowed.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/oidc/callback:
-    get:
-      tags: [oidc]
-      operationId: oidcCallback
-      summary: Come back from the identity provider
-      description: |
-        The redirect URI to register at the provider: `<ORIGIN>/api/oidc/callback` (or
-        OIDC_REDIRECT_URI). Checks the `state` and the flow cookie, trades the code at the
-        token endpoint with the PKCE verifier, and verifies the ID token: the signature against
-        the provider's JWKS (RS*, PS*, ES*, EdDSA; never `none` or HS*), `iss`, `aud`/`azp`,
-        `exp`, `iat`, `nbf` and the `nonce`. Groups and the e-mail are read from userinfo when
-        the ID token has none.
-
-        Then: a profile linked to this identity signs in; otherwise, with OIDC_EMAIL_LINKING=1,
-        a profile whose sign-in e-mail matches a `email_verified: true` address is linked;
-        otherwise a new profile is made, if the groups let this person in (OIDC_ALLOWED_GROUPS,
-        or an `access=` rule in OIDC_ROLE_MAP) and FIRST_USER_ADMIN applies as for any sign-up.
-        Answers 302 to the app with `?oidc=signed-in|linked|confirmed` and a session cookie, or
-        `?oidc-error=<code>`: `state`, `token`, `provider`, `cancelled`, `group`, `link-needed`,
-        `invite`, `disabled`, `taken`, `already-linked`, `wrong-account`, `link-expired`,
-        `throttled`. In app mode, 302 to `opengym://oidc?code=…&astate=…` (or `error=`) and no
-        cookie. Rate-limited per address; wrong states and tokens count toward the address pause.
-      security: []
-      parameters:
-        - { name: state, in: query, schema: { type: string } }
-        - { name: code, in: query, schema: { type: string } }
-        - { name: error, in: query, schema: { type: string } }
-      responses:
-        '302':
-          description: Back to the app (see above).
-
-  /api/oidc/app/redeem:
-    post:
-      tags: [oidc]
-      operationId: oidcAppRedeem
-      summary: Trade the phone app's one-time code for a Bearer token
-      description: >-
-        The code from `opengym://oidc?code=…` and the verifier whose SHA-256 the app sent as
-        `challenge`. One try per code, 2 minutes. Returns the same token POST /api/pair/redeem
-        does. CSRF-exempt, like pair/redeem: the credential is in the body, and nothing comes
-        back as a cookie.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code, verifier]
-              properties:
-                code: { type: string }
-                verifier: { type: string, minLength: 43, maxLength: 128 }
-      responses:
-        '200':
-          description: Signed in.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  token: { type: string }
-                  user: { $ref: '#/components/schemas/SessionUser' }
-        '400':
-          description: Unknown, used or expired code, or the wrong verifier (`oidc-invalid`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429': { description: Too many tries from this address. }
-
-  /api/oidc/link:
-    post:
-      tags: [oidc]
-      operationId: oidcLink
-      summary: Start linking the provider to this profile
-      description: >-
-        Asks the same proof as adding a passkey (a passkey assertion with `cid` and
-        `credential`, or the current password where that counts). Returns a one-time URL,
-        good for two minutes and only in this signed-in browser, to navigate to.
-      requestBody:
-        content:
-          application/json:
-            schema: { type: object }
-      responses:
-        '200':
-          description: The address to go to.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  url: { type: string, example: /api/oidc/start?mode=link&ticket=… }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { description: The proof was missing or wrong. }
-        '409': { description: The profile is linked already (`already-linked`). }
-
-  /api/oidc/unlink:
-    post:
-      tags: [oidc]
-      operationId: oidcUnlink
-      summary: Unlink the provider from this profile
-      description: >-
-        Never the last way in (`409 last-way-in`). The same proof as removing a passkey;
-        `provider: true` counts within five minutes of a provider sign-in.
-      requestBody:
-        content:
-          application/json:
-            schema: { type: object }
-      responses:
-        '200':
-          description: Unlinked (or was not linked).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Ok' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { description: The proof was missing or wrong (`reauth-required` for a stale provider proof). }
-        '409': { description: The provider is the only way in (`last-way-in`). }
 
   /api/logout/all:
     post:
@@ -786,8 +577,7 @@ paths:
       operationId: accountDelete
       summary: Delete your own account and everything of yours
       description: |
-        The signed-in account removes itself for good, with the same clean-up as
-        `/api/admin/user/delete`: the user record, their passkeys, their push
+        The signed-in account removes itself for good, the user record, their passkeys, their push
         subscriptions, their live presence, their training history file, their
         uploaded photos and videos (`DATA_DIR/uploads/<uid>/`) and any Coach credential
         stored for them. Not reversible. The body carries the account's name, typed back
@@ -1241,16 +1031,12 @@ paths:
       summary: Create a profile with a name and password
       description: |
         For browsers that cannot make a passkey (plain http on a LAN address, some Firefox
-        setups). Creates the profile and signs it in. The same invite rules as passkey
-        registration apply: on an invite-only instance the code is checked first, checked
-        again after hashing, and burned. The password must be 10–256 characters and not one
-        of the passwords guessing scripts try first; no two profiles with a password may
-        share a name. An optional `email` is stored as the profile's sign-in e-mail (see
-        `POST /api/account/email`); one that is not an address is refused with `400
-        email-invalid`, one that is in use with `409 email-taken`. Both are asked only after the
-        hash and the second invite check, so without a valid code it is never answered,
-        which counts against the caller's address like a wrong invite code. **Not**
-        CSRF-exempt.
+        setups). Creates the profile and signs it in. Like passkey registration it is open
+        only while the server has no profile (`403 closed` otherwise, checked before and
+        again after hashing). The password must be 10–256 characters and not one of the
+        passwords guessing scripts try first. An optional `email` is stored as the profile's
+        sign-in e-mail (see `POST /api/account/email`); one that is not an address is refused
+        with `400 email-invalid`. **Not** CSRF-exempt.
       security: []
       requestBody:
         required: true
@@ -1262,9 +1048,8 @@ paths:
               properties:
                 name: { type: string, maxLength: 40 }
                 password: { type: string, minLength: 10, maxLength: 256 }
-                code: { type: string, description: Invite code (INVITE_ONLY only). }
                 email: { type: string, maxLength: 254, description: Optional sign-in e-mail. }
-            example: { name: "Ada", password: "correct horse battery staple", code: "3F9C21A07B54D688" }
+            example: { name: "Ada", password: "correct horse battery staple" }
       responses:
         '200':
           description: Registered and signed in. The session cookie is set.
@@ -1290,11 +1075,11 @@ paths:
                 policy: { value: { error: "this password is too easy to guess", code: "too-common" } }
                 email: { value: { error: "that is not an e-mail address", code: "email-invalid" } }
         '403':
-          description: Invite-only and the code is missing, used or revoked.
+          description: '`closed`: the server already has its profile (one profile per server).'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "a valid invite code is required", code: "invite" }
+              example: { error: "this server already has its profile", code: "closed" }
         '409':
           description: >-
             `name-taken` (see NameTaken) or `email-taken`: the e-mail is in use by another
@@ -1303,64 +1088,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "another profile already uses this e-mail address", code: "email-taken" }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-
-  /api/login/password-reset:
-    post:
-      tags: [password]
-      operationId: redeemPasswordReset
-      summary: Set a new password with an admin's one-time reset code
-      description: |
-        Redeems the code from `POST /api/admin/user/password-reset` (valid 24 h, single
-        use, stored only as a hash; dashes, spaces and case do not matter) and signs in.
-        A new password that breaks the policy is refused without using up the code. Every
-        other session of the account ends. Wrong codes count against the caller's address
-        only (see *Throttling*), never against the name, so they cannot keep a real code
-        from working. The profile is named by its name or its sign-in e-mail, in
-        `identifier`, `name` or `email` as at sign-in. **Not** CSRF-exempt.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code, next]
-              properties:
-                identifier: { type: string, description: The profile name or its sign-in e-mail. }
-                name: { type: string, description: The original field; an e-mail works here too. }
-                email: { type: string }
-                code: { type: string, example: "K7WQ-2MZP-4HXA" }
-                next: { type: string, minLength: 10, maxLength: 256 }
-      responses:
-        '200':
-          description: Password set and signed in. The session cookie is set.
-          headers:
-            Set-Cookie:
-              description: Session cookie (see /api/register/verify).
-              schema: { type: string }
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  user: { $ref: '#/components/schemas/SessionUser' }
-        '400':
-          description: >-
-            `reset-invalid` (wrong, used or expired code; one answer for all),
-            `missing`, or a password-policy code.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "that reset code is wrong or has expired", code: "reset-invalid" }
-        '403':
-          description: The account has been disabled.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "this account has been disabled", code: "disabled" }
-        '409': { $ref: '#/components/responses/NameTaken' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
 
@@ -1485,8 +1212,7 @@ paths:
       summary: Set, change or remove the e-mail this profile may sign in with
       description: |
         An e-mail address to type at `POST /api/login/password` instead of the profile
-        name. No mail is ever sent to it (there is no verification and no reset mail;
-        resets stay the admin's one-time code), so it is only an identifier. Stored
+        name. No mail is ever sent to it (there is no verification and no reset mail), so it is only an identifier. Stored
         trimmed, NFKC-normalised and lower-cased; at most 254 characters; unique across
         every profile, and never another password-holding profile's name. An empty or null
         `email` removes it (as `DELETE` does).
@@ -1565,118 +1291,6 @@ paths:
         '403': { $ref: '#/components/responses/ProofRefused' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
-
-  /api/admin/user/recovery:
-    post:
-      tags: [admin, passkeys]
-      operationId: adminRecoveryCode
-      summary: 'Admin: make a one-time recovery code (#584)'
-      description: |
-        For someone who lost every way in, on any instance (with or without
-        `PASSWORD_LOGIN`). Returns a code (12 characters from the pairing alphabet, 60 bits),
-        shown once, stored only as a SHA-256, valid for 24 h. The person redeems it like a
-        device link (`POST /api/device-link/options` and `/verify`): the device they use gets a
-        new passkey for the profile and is signed in. Making it bumps the profile's session
-        version (every session, pending pairing code and device link ends); passkeys and the
-        password stay. A newer code replaces an older one.
-
-        Any admin may make one for a profile that is not an admin; only the owner for an
-        admin; nobody for the owner (403 `owner`: the owner uses the server command
-        `node recover.js <name>`), for oneself (400 `self`) or for a disabled profile (400
-        `disabled`). Audited as `admin.recovery.create`; a refusal for an admin as
-        `admin.denied`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: string, description: The user id. }
-      responses:
-        '200':
-          description: The code, once.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  name: { type: string }
-                  code: { type: string }
-                  expires: { type: number, description: Expiry (ms). }
-              example: { ok: true, name: "Ada", code: "K7WQ-2MZP-4HXA", expires: 1790000000000 }
-        '400':
-          description: Oneself, or a disabled profile.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "enable the account first", code: disabled }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not an admin; an admin who is not the owner asking for an admin; or the target is the owner.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "the owner recovers with the server command (recover.js)", code: owner }
-        '404':
-          description: No user with that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "no such user" }
-
-  /api/admin/user/password-reset:
-    post:
-      tags: [admin, password]
-      operationId: adminPasswordReset
-      summary: 'Admin: issue a one-time password reset code'
-      description: |
-        Returns a code (12 characters from the pairing alphabet, 60 bits) that is shown
-        once, stored only as a SHA-256, valid for 24 h and good for one
-        `POST /api/login/password-reset`. Issuing it removes the profile's current password
-        and bumps its session version (every session and pending pairing code ends);
-        passkeys keep working. A newer code replaces an older one. Admin accounts are
-        refused; an admin sets their own password in Settings. Audited as
-        `admin.password.reset`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: string, description: The user id. }
-      responses:
-        '200':
-          description: The code, once.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  name: { type: string, description: The name to redeem it with. }
-                  code: { type: string }
-                  expires: { type: number, description: Expiry (ms). }
-              example: { ok: true, name: "Ada", code: "K7WQ-2MZP-4HXA", expires: 1790000000000 }
-        '400':
-          description: The target is an admin.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "an admin sets their own password in Settings" }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: No user with that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "no such user" }
-        '409': { $ref: '#/components/responses/NameTaken' }
 
   /api/account/passkeys:
     get:
@@ -1886,7 +1500,7 @@ paths:
         `<app>?link=<code>`. The other device redeems it with `/api/device-link/*` by
         creating a passkey of its own. The code is shown once, stored only as a SHA-256,
         good for 10 minutes and for one passkey; a newer one replaces it, and signing out
-        everywhere, a new password, an admin reset or a disable drop it. Same proof as
+        everywhere, a new password or a disable drop it. Same proof as
         adding a passkey. Audited as `auth.link.create`.
       requestBody:
         required: true
@@ -1944,7 +1558,7 @@ paths:
                   options: { $ref: '#/components/schemas/WebAuthnRegistrationOptions' }
                   id: { type: string, description: "The profile's id (also the options' user handle). Names are not unique; this is what tells two profiles apart." }
                   name: { type: string, description: The profile this device is being added to. }
-                  recovery: { type: boolean, description: 'Present (true) when the code is a recovery code (POST /api/admin/user/recovery, recover.js).' }
+                  recovery: { type: boolean, description: 'Present (true) when the code is a recovery code (recover.js).' }
         '400': { $ref: '#/components/responses/LinkInvalid' }
         '409': { $ref: '#/components/responses/PasskeyLimit' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -2409,7 +2023,7 @@ paths:
       summary: Which of these files the server does not have
       description: |
         The app sends every hash its state references and uploads only what comes back, so the
-        same call moves a guest's files into a new account, a phone's into its pairing, a
+        same call moves a phone's files into its pairing, a
         backup's into the server, and re-sends a file the sweep removed while a device still
         had it. Answered from the caller's own folder only.
 
@@ -2500,287 +2114,6 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "too many uploads, try again later", code: "locked", retryAfter: 1200 }
 
-  /api/shared:
-    get:
-      tags: [shared]
-      operationId: listShared
-      summary: Browse the community library of this server
-      description: |
-        Items people shared with everyone on this server (`LIBRARY=on`), newest or most
-        imported first, 50 a page. Live items the caller may see, plus the caller's own in any
-        status. Every item carries `by` (the uploader's current name and, when they shared one,
-        their profile picture's hash) and `at` (when it was shared). A plan comes with a
-        `summary` instead of its payload; `GET /api/shared/{id}` has the whole thing.
-        Budget `library.list` (600 an hour).
-      parameters:
-        - { name: type, in: query, schema: { type: string, enum: [sound, exercise, plan, equipment, tip, look, measures, avatar, photo, formvideo, progress] } }
-        - { name: q, in: query, description: 'Words that must all appear (title, description, names).', schema: { type: string } }
-        - { name: lang, in: query, description: 'Comma-separated languages, e.g. `de,en`.', schema: { type: string } }
-        - { name: sort, in: query, schema: { type: string, enum: [new, popular] } }
-        - { name: ex, in: query, description: 'Tips about this exercise id only.', schema: { type: string } }
-        - { name: mine, in: query, description: '`1`: only the caller''s own items, in every status.', schema: { type: string } }
-        - { name: gym, in: query, description: 'A gym id, or `server` for items open to the whole server.', schema: { type: string } }
-        - { name: cursor, in: query, schema: { type: string } }
-      responses:
-        '200':
-          description: One page.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  items: { type: array, items: { $ref: '#/components/schemas/SharedItem' } }
-                  next: { type: string, nullable: true }
-                  total: { type: integer }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/SharingOff' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-    post:
-      tags: [shared]
-      operationId: publishShared
-      summary: Share one of your own items with everyone on this server
-      description: |
-        Needs the current library consent with `own: true` ("It's mine to share"): without the
-        tick `400 consent-own`, with an older text `409 consent-outdated` and the current one.
-        Files named in the payload must be in the caller's own uploads (`PUT /api/media/{hash}`)
-        first, else `409 media-missing` with the list. Each file is checked again before it is
-        copied into the shared folder: its type, the sharing caps (`SHARE_VIDEO_MAX_MB` 25,
-        sounds 30 s, a profile picture 32 KB), no Exif, XMP, text chunks or MP4 metadata boxes
-        (`422 media-metadata`), no WebM (`422 media-webm`), and never a file of the built-in
-        exercise library or one an admin removed (`422 media-blocked`, by SHA-256). Starts
-        `pending` with `SHARE_REVIEW=on`, and always for personal photos and videos.
-        Budget `library.publish` (20 an hour). Logged as `shared.publish`.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [type, payload, consent]
-              properties:
-                type: { type: string }
-                src: { type: string, description: 'Which of your own things this is (`sound:<id>`); only ever sent back to you.' }
-                title: { type: string, maxLength: 60 }
-                desc: { type: string, maxLength: 500 }
-                lang: { type: string }
-                gymId: { type: string, nullable: true }
-                payload: { type: object, description: 'Per type: sound `{name, m}`, exercise `{ex, media?}`, plan `{bundle}`, equipment `{name, profile}`, tip `{exId, exName, text}`, look `{flame?, freeze?, accent?}`, measures `{fields}`, avatar `{m}`, photo/progress/formvideo `{media, caption, exId?}`. Files are MediaRefs.' }
-                consent:
-                  type: object
-                  properties: { v: { type: integer }, hash: { type: string }, own: { type: boolean } }
-      responses:
-        '201':
-          description: Shared (or waiting for an admin).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  id: { type: string }
-                  status: { type: string, enum: [live, pending] }
-                  item: { $ref: '#/components/schemas/SharedItem' }
-        '400': { description: '`consent-own`, `type-off`, `bad-payload`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { description: '`banned` or `not-in-gym`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '409': { description: '`consent-outdated` (with `consent`), `media-missing` (with `missing`), `too-many`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '413': { description: '`quota` or `media-too-large`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '422': { description: '`media-metadata`, `media-webm`, `media-blocked`, `media-type`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '429': { $ref: '#/components/responses/RateLimited' }
-  /api/shared/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, pattern: '^s_[a-z2-7]{16}$' } }
-    get:
-      tags: [shared]
-      operationId: getShared
-      summary: One shared item with its whole payload
-      description: An item the caller may not see answers exactly like one that does not exist (404 `not-found`).
-      responses:
-        '200': { description: The item., content: { application/json: { schema: { type: object, properties: { item: { $ref: '#/components/schemas/SharedItem' } } } } } }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/SharingOff' }
-    patch:
-      tags: [shared]
-      operationId: editShared
-      summary: A new title, description or version of your item
-      description: |
-        `If-Match: <rev>` (or `rev` in the body) is the revision the editor saw; another one is
-        `412 rev-mismatch`. A new `payload` is a new version (`version` + 1) and goes through
-        every check a first share does; on a reviewed server it waits for an admin again.
-        People who imported an older version keep it and are told a new one exists.
-        Budget `library.edit` (60 an hour).
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                rev: { type: integer }
-                title: { type: string }
-                desc: { type: string }
-                lang: { type: string }
-                payload: { type: object }
-      responses:
-        '200': { description: The new rev and version., content: { application/json: { schema: { type: object, properties: { rev: { type: integer }, version: { type: integer }, status: { type: string }, item: { $ref: '#/components/schemas/SharedItem' } } } } } }
-        '403': { description: '`not-owner` or `banned`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '404': { $ref: '#/components/responses/SharingOff' }
-        '412': { description: '`rev-mismatch`, with the current `rev`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-    delete:
-      tags: [shared]
-      operationId: withdrawShared
-      summary: Stop sharing your item
-      description: The item leaves the library for new imports (`withdrawn`); copies people already took stay theirs. Logged as `shared.withdraw`.
-      responses:
-        '200': { description: Withdrawn., content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [withdrawn] } } } } } }
-        '403': { description: '`not-owner`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '404': { $ref: '#/components/responses/SharingOff' }
-  /api/shared/{id}/import:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, pattern: '^s_[a-z2-7]{16}$' } }
-    post:
-      tags: [shared]
-      operationId: importShared
-      summary: Copy a shared item into your own profile
-      description: |
-        Only a live item. Its files are copied into the caller's own upload folder, against the
-        caller's media quota (`413 media-quota`), so the copy keeps working when the original is
-        withdrawn. Answers the payload and an `origin` (`kind: library`, the item id, its
-        version, `by` and `at` frozen now, this server's ORIGIN) for the app to merge into its
-        state. Counted once per person. Budget `library.import` (120 an hour).
-      requestBody: { content: { application/json: { schema: { type: object } } } }
-      responses:
-        '200':
-          description: What to merge.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  type: { type: string }
-                  title: { type: string }
-                  payload: { type: object }
-                  media: { type: array, items: { type: string } }
-                  origin: { type: object }
-                  item: { $ref: '#/components/schemas/SharedItem' }
-        '404': { $ref: '#/components/responses/SharingOff' }
-        '413': { description: '`media-quota`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-  /api/shared/{id}/report:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, pattern: '^s_[a-z2-7]{16}$' } }
-    post:
-      tags: [shared]
-      operationId: reportShared
-      summary: Report a shared item to the admins
-      description: |
-        Once per person and item, never your own (`403 own-item`, `409 already-reported`).
-        Reasons: `spam`, `offensive`, `not-theirs`, `licensed`, `personal`, `other`, plus an
-        optional note of 300 characters. Reports from `SHARE_AUTOHIDE_REPORTS` (3) different
-        people take the item out of sight until an admin decides, and a single `licensed` report
-        does it at once. Budget `library.report` (10 an hour). Logged as `shared.report`.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [reason]
-              properties:
-                reason: { type: string, enum: [spam, offensive, not-theirs, licensed, personal, other] }
-                note: { type: string, maxLength: 300 }
-      responses:
-        '200': { description: Reported; `status` says whether it is out of sight now., content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, status: { type: string } } } } } }
-        '400': { description: '`bad-reason`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '403': { description: '`own-item`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '409': { description: '`already-reported`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '429': { $ref: '#/components/responses/RateLimited' }
-  /api/shared/media/{hash}:
-    parameters:
-      - { name: hash, in: path, required: true, schema: { type: string, pattern: '^[0-9a-f]{64}$' } }
-    get:
-      tags: [shared]
-      operationId: getSharedMedia
-      summary: A file of a shared item, for the preview
-      description: |
-        Only a file a live item names that the caller may see (or one of the caller's own, or
-        any for an admin), never a blocked hash. The same headers as `GET /api/media/{hash}`
-        (`nosniff`, a sandbox CSP, `private, no-store`).
-      responses:
-        '200': { description: The file., content: { image/webp: { schema: { type: string, format: binary } }, audio/wav: { schema: { type: string, format: binary } }, video/mp4: { schema: { type: string, format: binary } } } }
-        '404': { description: '`media-missing` or `sharing-off`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-  /api/admin/shared:
-    get:
-      tags: [shared]
-      operationId: adminListShared
-      summary: 'Admin: the moderation list'
-      description: |
-        Every item the caller may moderate (admins; a gym's leads for that gym's items), most
-        reported first, with the owner, the reports (who, why, when), the number of importers,
-        the last moderation and the consent version. `counts` feeds the badge.
-      parameters:
-        - { name: status, in: query, schema: { type: string, enum: [live, pending, hidden, withdrawn, removed] } }
-        - { name: reported, in: query, schema: { type: string, enum: ['1'] } }
-        - { name: type, in: query, schema: { type: string } }
-        - { name: owner, in: query, schema: { type: string } }
-      responses:
-        '200':
-          description: The list.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  items: { type: array, items: { $ref: '#/components/schemas/SharedItem' } }
-                  counts: { type: object, properties: { reported: { type: integer }, pending: { type: integer }, all: { type: integer } } }
-                  review: { type: boolean }
-        '403': { $ref: '#/components/responses/Forbidden' }
-  /api/admin/shared/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string, pattern: '^s_[a-z2-7]{16}$' } }
-    post:
-      tags: [shared]
-      operationId: adminModerateShared
-      summary: 'Admin: approve, hide, restore or remove an item'
-      description: |
-        Every action needs a short `reason` and is logged (`shared.approve`, `shared.hide`,
-        `shared.restore`, `shared.remove`). Remove is final: the files leave the shared folder
-        and the folder of every person who imported them, and their hashes are blocked from then
-        on. Text copies (a routine, a tip) stay with the people who took them.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [action, reason]
-              properties:
-                action: { type: string, enum: [approve, hide, restore, remove] }
-                reason: { type: string, maxLength: 200 }
-      responses:
-        '200': { description: Done., content: { application/json: { schema: { type: object, properties: { status: { type: string }, copiesRemoved: { type: integer } } } } } }
-        '400': { description: '`bad-action` or `reason-needed`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { description: '`removed` or `withdrawn`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-  /api/admin/users/{uid}/sharing:
-    parameters:
-      - { name: uid, in: path, required: true, schema: { type: string } }
-    post:
-      tags: [shared]
-      operationId: adminBanSharing
-      summary: 'Admin: pause or resume sharing for one person'
-      description: |
-        `banned: true` (with a reason) stops the person sharing or editing, and takes their live
-        items out of sight; items waiting for review keep their status. `false` brings back
-        exactly the ones the ban hid.
-        Logged as `shared.ban` / `shared.unban`.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [banned]
-              properties:
-                banned: { type: boolean }
-                reason: { type: string, maxLength: 200 }
-      responses:
-        '200': { description: Done., content: { application/json: { schema: { type: object, properties: { banned: { type: boolean }, items: { type: integer } } } } } }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { description: '`not-found`.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/push/public-key:
     get:
       tags: [push]
@@ -3296,8 +2629,8 @@ paths:
       operationId: postActivity
       summary: Live-workout presence heartbeat
       description: |
-        The client pings this every ~20 s while a workout is on screen; the admin
-        dashboard reads who is training right now. Purely ephemeral, in-memory, never
+        The client pings this every ~20 s while a workout is on screen; the reminders
+        read it, so nobody is nudged to train mid-workout. Purely ephemeral, in-memory, never
         persisted; entries expire 70 s after the last ping. `{"active": false}` is the
         "left" signal: with `reason` `navigated` or `closed`, or with no reason, it
         drops the caller's entry immediately. With `reason: hidden` (the page went to
@@ -3349,446 +2682,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Ok' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /api/admin/users:
-    get:
-      tags: [admin]
-      operationId: adminUsers
-      summary: 'Admin: list all users'
-      description: >-
-        One row per user with workout counts, last sync, push status and live
-        presence. `workouts` counts only the entries the drill-down can show.
-        Admin only. Without `ADMIN_DATA_VIEW` there is no `lastWorkout` and `live` carries only
-        `startedAt` (no routine, no progress); `data_view` says which.
-      responses:
-        '200':
-          description: All users.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  users:
-                    type: array
-                    items: { $ref: '#/components/schemas/AdminUserRow' }
-                  invite_only: { type: boolean }
-                  password_login: { type: boolean, description: Present (true) with PASSWORD_LOGIN=1. }
-                  now:
-                    type: number
-                    description: Server time (ms), for rendering relative times.
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-  /api/admin/user:
-    get:
-      tags: [admin]
-      operationId: adminUser
-      summary: 'Admin: one user in detail'
-      description: >-
-        Drill-down for one user. Admin only. Since 1.4.5 it answers operational numbers only
-        (`counts`, `bytes`, `lastSync`, `hasPush`, roles with TRAINERS on) and `data_view: false`.
-        Only with `ADMIN_DATA_VIEW=on` does it add the full workout history (newest first), the
-        body-weight log and the routines, with `data_view: true`; every such look is written to
-        the activity log (`admin.data-view`) and to the member's own sharing log. Anything in `routines`, `bodyweight` or `workouts` that is not
-        an object is left out, and a list that is not an array reads as empty: PUT
-        /api/data drops those entries now, but a state file written before it did still
-        has them and this route has to answer for it. A workout's `media` (its photos and
-        videos) is left out: they are the owner's own.
-      parameters:
-        - name: id
-          in: query
-          required: true
-          schema: { type: string }
-          description: The user id.
-      responses:
-        '200':
-          description: The user's detail.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AdminUserDetail' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: No user with that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "no such user" }
-
-  /api/admin/user/disable:
-    post:
-      tags: [admin]
-      operationId: adminUserDisable
-      summary: 'Admin: disable or re-enable a user'
-      description: |
-        Sets the `disabled` flag. A disabled account is locked out everywhere at once
-        (every existing session stops resolving) and dropped from live presence.
-        Admins cannot be disabled. Audited.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id, disabled]
-              properties:
-                id: { type: string, description: The user id. }
-                disabled: { type: boolean }
-      responses:
-        '200':
-          description: Flag updated.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  id: { type: string }
-                  disabled: { type: boolean }
-        '400':
-          description: Target is an admin.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "cannot disable an admin" }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: No user with that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "no such user" }
-
-  /api/admin/user/delete:
-    post:
-      tags: [admin]
-      operationId: adminUserDelete
-      summary: 'Admin: delete a user and everything of theirs'
-      description: |
-        Removes the account for good: the user record, their passkeys, their push
-        subscriptions, their live presence, their training history file, their uploaded
-        photos and videos (`DATA_DIR/uploads/<uid>/`) and any Coach credential stored for
-        them. Not reversible; `/api/admin/user/disable` is the
-        reversible one. An admin cannot delete their own account, the last admin and
-        the owner cannot be deleted, and only the owner deletes another admin. Audited
-        by name, since the id stops meaning anything.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: string, description: The user id. }
-      responses:
-        '200':
-          description: The account and everything of theirs is gone.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  id: { type: string }
-        '400':
-          description: Your own account, the last admin, or the owner.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "you cannot delete your own account" }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: No user with that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "no such user" }
-
-  /api/admin/user/role:
-    post:
-      tags: [admin]
-      operationId: adminUserRole
-      summary: 'Owner: make someone an admin, or remove the role'
-      description: >-
-        Owner only (403 for any other admin). Not on the owner themselves, not on an
-        admin named in `ADMIN_UIDS` (the server would restore them on restart), and a
-        disabled account is enabled before it can be promoted. Removing the role keeps
-        the account and its data.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id, admin]
-              properties:
-                id: { type: string, description: The user id. }
-                admin: { type: boolean }
-      responses:
-        '200':
-          description: Changed.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  id: { type: string }
-                  admin: { type: boolean }
-        '400':
-          description: The owner, an `ADMIN_UIDS` admin, a disabled account, or no boolean.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: No user with that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/admin/owner:
-    post:
-      tags: [admin]
-      operationId: adminOwnerTransfer
-      summary: 'Owner: hand the owner role to another admin'
-      description: >-
-        Owner only. The target must already be an enabled admin; the previous owner
-        stays an admin.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: string, description: The user id. }
-      responses:
-        '200':
-          description: Handed over.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  id: { type: string }
-        '400':
-          description: Yourself, or not an enabled admin.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: No user with that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/admin/invites:
-    get:
-      tags: [admin]
-      operationId: adminInvites
-      summary: 'Admin: list invite codes'
-      description: All invite codes, with the redeeming user's name resolved for display.
-      responses:
-        '200':
-          description: All invites.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  invites:
-                    type: array
-                    items: { $ref: '#/components/schemas/Invite' }
-                  invite_only: { type: boolean }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-  /api/admin/invites/new:
-    post:
-      tags: [admin]
-      operationId: adminInviteNew
-      summary: 'Admin: mint an invite code'
-      description: >-
-        Creates a fresh single-use invite code (16 hex chars = 64 bits; the code
-        itself is the thing that isn't worth guessing; rate limiting is the reverse
-        proxy's job). Audited.
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                note:
-                  type: string
-                  maxLength: 60
-                  description: Free-form label ("for Alex").
-      responses:
-        '200':
-          description: The new invite.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  invite: { $ref: '#/components/schemas/Invite' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-  /api/admin/invites/revoke:
-    post:
-      tags: [admin]
-      operationId: adminInviteRevoke
-      summary: 'Admin: revoke an unused invite code'
-      description: Deletes an unused code. A code that was already redeemed cannot be revoked.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code: { type: string }
-      responses:
-        '200':
-          description: Revoked.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Ok' }
-        '400':
-          description: The code was already used.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "already used, cannot revoke" }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: No such code.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "no such code" }
-
-  /api/admin/audit:
-    get:
-      tags: [admin]
-      operationId: adminAudit
-      summary: 'Admin: read the activity log'
-      description: |
-        The audit log (sign-ins, failed attempts, admin actions), newest first, paged
-        by event id (`before` cursor; offset paging would repeat rows as new events
-        land). Retention (`AUDIT_MAX` events / `AUDIT_DAYS` days) is applied on read
-        as well as on the hourly compaction. When `AUDIT_LOG` is off the route still
-        answers, with `enabled: false` and whatever was logged before.
-      parameters:
-        - name: limit
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
-          description: Page size.
-        - name: before
-          in: query
-          schema: { type: integer }
-          description: Only events with id < before (cursor from `nextBefore`).
-        - name: cat
-          in: query
-          schema:
-            type: string
-            enum: [auth, admin, fail]
-          description: >-
-            Filter: `fail` keeps only failed events; any other value keeps events
-            whose name starts with `<cat>.` (in practice `auth` or `admin`).
-      responses:
-        '200':
-          description: One page of the log.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  events:
-                    type: array
-                    items: { $ref: '#/components/schemas/AuditEvent' }
-                  total:
-                    type: integer
-                    description: Rows matching the filter (after retention).
-                  nextBefore:
-                    oneOf: [{ type: integer }, { type: 'null' }]
-                    description: Cursor for the next page; null on the last page.
-                  enabled:
-                    type: boolean
-                    description: Whether audit logging is currently on (AUDIT_LOG).
-                  ip_mode:
-                    type: string
-                    enum: [off, net, full]
-                    description: How much of the caller IP is recorded (AUDIT_IP).
-                  retention:
-                    type: object
-                    properties:
-                      max: { type: integer, description: 'Event cap (0 = none).' }
-                      days: { type: integer, description: 'Age cap in days (0 = none).' }
-                  now: { type: number, description: Server time (ms). }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-  /api/admin/audit/clear:
-    post:
-      tags: [admin]
-      operationId: adminAuditClear
-      summary: 'Owner: clear the activity log'
-      description: >-
-        Owner only, so no other admin can erase a trace of what they did. Deletes the log file. The clear is itself the first event of the fresh log,
-        and event ids are never reset, so a wipe always leaves a visible id gap.
-      responses:
-        '200':
-          description: Cleared.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Ok' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-  /api/admin/oidc:
-    get:
-      tags: [admin]
-      operationId: adminOidc
-      summary: OIDC status
-      description: >-
-        What the server was told (issuer, client id, scopes, groups claim, allowed groups, the
-        number of role-map rules, OIDC_ONLY, e-mail linking, logout) and what it found (the
-        discovery document reached, keys in the set, the signing algorithms accepted, the last
-        error). The client secret is never in it.
-      responses:
-        '200':
-          description: The status.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/OidcStatus' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-  /api/admin/oidc/check:
-    post:
-      tags: [admin]
-      operationId: adminOidcCheck
-      summary: Fetch the provider's discovery document and keys again
-      responses:
-        '200':
-          description: The status after the check.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/OidcStatus' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
 
   /.well-known/oauth-authorization-server:
     get:
@@ -3897,1184 +2790,6 @@ paths:
       responses:
         '200': { description: 'Done, or nothing to do.' }
 
-  /api/sharing:
-    get:
-      tags: [trainers]
-      operationId: sharingOverview
-      summary: 'The member: my connections and gyms'
-      description: >-
-        Every trainer connection (pending or active) with its scopes, whether it is paused
-        (`left-gym`, `gym-off`, `not-trainer`) and its gym lead row; the gyms joined; the
-        current consent text with version and hash; the lead mode (`row`, `mirror`, `none`).
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/code:
-    post:
-      tags: [trainers]
-      operationId: sharingCode
-      summary: 'The member: read a trainer code'
-      description: >-
-        Who the code belongs to, which gym (name, data protection contact, leads), the default
-        scopes for the consent screen and the lead row, and the consent text. Creates nothing.
-        Wrong codes count per address and account (10 free, then a pause that doubles).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code: { type: string, description: 'TR-XXXXX-XXXXX, any case, spaces and dashes optional' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/connect:
-    post:
-      tags: [trainers]
-      operationId: sharingConnect
-      summary: 'The member: say yes to a trainer'
-      description: >-
-        Creates a pending grant (the trainer confirms it), a consent record per row, and with a
-        studio trainer the studio membership and the gym lead row (never more than view). Levels
-        per category are off, view, suggest, apply; each category has its own ceiling.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code: { type: string, description: 'The trainer code' }
-                scopes: { type: object, description: '{ category: level }' }
-                leadScopes: { type: object, description: 'The lead row; only narrows the pre-fill' }
-                consent: { type: object, description: '{ v, hash } of the consent text shown (GET /api/sharing). A stale one is 409 consent-outdated with the current text.' }
-                lang: { type: string, description: 'Language the consent was read in' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/decline:
-    post:
-      tags: [trainers]
-      operationId: sharingDecline
-      summary: 'The member: not now'
-      description: >-
-        Nothing is created and the code stays usable; the member's own log notes it.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code: { type: string, description: 'The trainer code' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/update:
-    post:
-      tags: [trainers]
-      operationId: sharingUpdate
-      summary: 'The member: change what one connection shares'
-      description: >-
-        New scopes for a trainer row (its lead row follows down, never up) or for a lead row
-        (only narrower than the trainer's). A new consent record replaces the old one.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string, description: 'Grant id' }
-                scopes: { type: object, description: '{ category: level }' }
-                consent: { type: object, description: '{ v, hash } of the consent text shown (GET /api/sharing). A stale one is 409 consent-outdated with the current text.' }
-                lang: { type: string, description: 'Language' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/disconnect:
-    post:
-      tags: [trainers]
-      operationId: sharingDisconnect
-      summary: 'The member: end a connection'
-      description: >-
-        Ends the grant (and a trainer grant's lead row) at once. The trainer loses access on
-        their next request.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string, description: 'Grant id' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/leave:
-    post:
-      tags: [trainers]
-      operationId: sharingLeave
-      summary: 'The member: leave a gym'
-      description: >-
-        Ends the membership, the lead row and every studio trainer grant of that gym. Private
-        trainers stay.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                gymId: { type: string, description: 'Gym id' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/log:
-    get:
-      tags: [trainers]
-      operationId: sharingLog
-      summary: 'The member: my sharing log'
-      description: >-
-        Newest first: connections, changes, ends, gym joins, admin looks (ADMIN_DATA_VIEW) and
-        trainer looks folded per day and category. Only the member reads it.
-      parameters:
-        - name: before
-          in: query
-          required: false
-          schema: { type: number }
-          description: 'Page: entries older than this `at`'
-        - name: limit
-          in: query
-          required: false
-          schema: { type: integer }
-          description: 1 to 200, default 100
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/export:
-    get:
-      tags: [trainers]
-      operationId: sharingExport
-      summary: 'The member: everything about my sharing'
-      description: >-
-        Memberships, grants, consent records (version, hash, language, scopes) and the full
-        log, as an attachment. Account deletion removes all of it.
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer:
-    get:
-      tags: [trainers]
-      operationId: trainerOverview
-      summary: 'The trainer: roles, codes, requests, members'
-      description: >-
-        The gyms the caller trains in, whether they may invite as a free trainer, their live
-        codes, pending requests (member name and the scopes offered) and connected members with
-        the level each category grants right now. Never any member data.
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/codes:
-    post:
-      tags: [trainers]
-      operationId: trainerCode
-      summary: 'The trainer: new invite code'
-      description: >-
-        A code (shown once, only its hash is stored) and a link for the QR. Studio codes need a
-        trainer role in that gym, others free-trainer status. 20 a day.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                gymId: { type: string, description: 'Optional gym id' }
-                maxUses: { type: integer, description: '1 to 200, default 1' }
-                days: { type: integer, description: '1 to 30, default 7' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/codes/revoke:
-    post:
-      tags: [trainers]
-      operationId: trainerCodeRevoke
-      summary: 'The trainer: revoke a code'
-      description: >-
-        The code stops working; connections made with it stay.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string, description: 'Code id' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/requests/answer:
-    post:
-      tags: [trainers]
-      operationId: trainerAnswer
-      summary: 'The trainer: confirm or decline a request'
-      description: >-
-        Confirming activates the grant and its lead row; declining ends both.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string, description: 'Grant id' }
-                accept: { type: boolean, description: 'true to confirm' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/disconnect:
-    post:
-      tags: [trainers]
-      operationId: trainerDisconnect
-      summary: 'The trainer: end a connection'
-      description: >-
-        Same as the member ending it.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string, description: 'Grant id' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/members:
-    get:
-      tags: [trainers]
-      operationId: trainerMembers
-      summary: 'The trainer: the member list'
-      description: >-
-        Every member connected to this trainer, with what each shares and, where key numbers are shared, the last workout, the streak (weeks), this week's sessions against the plan and flags: `missed` (planned days without a workout in the last 7), `pr` (records in the last 7 days), `inactive` (no workout for `inactive` days, default 7), `weight` (a change of 1 or more over two weeks, needs body weight), `pending` (suggestions not answered yet). A flag only appears when its category is shared. Each listed member's sharing log notes the look.
-      parameters:
-        - { name: today, in: query, required: false, schema: { type: string }, description: 'Client date (YYYY-MM-DD), used when within a day of the server' }
-        - { name: inactive, in: query, required: false, schema: { type: string }, description: 'Days without a workout before the inactive flag (2 to 60)' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/member:
-    get:
-      tags: [trainers]
-      operationId: trainerMember
-      summary: 'The trainer or gym lead: one member'
-      description: >-
-        The projection of one member: only the categories they share with this person (`shared`), never the document. Workouts come without media and, unless notes are shared, without notes; paged newest first by `before`. Plus this person's own comments, suggestions and changes. 404 for a member this person was never connected to, 403 `not-shared` once a connection ended.
-      parameters:
-        - { name: id, in: query, required: false, schema: { type: string }, description: 'Member id' }
-        - { name: before, in: query, required: false, schema: { type: string }, description: 'Workouts before this date (YYYY-MM-DD)' }
-        - { name: limit, in: query, required: false, schema: { type: string }, description: 'Workouts per page (1 to 100, default 20)' }
-        - { name: today, in: query, required: false, schema: { type: string }, description: 'Client date (YYYY-MM-DD)' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/member/photo:
-    get:
-      tags: [trainers]
-      operationId: trainerMemberPhoto
-      summary: 'The trainer or gym lead: one progress photo of a member'
-      description: >-
-        The bytes of one progress photo (a still filed under a day or on a workout, `photos.items` of the member projection), only while the member shares `photos` with this person; the grant is checked for every file. Sent with the same headers as `GET /api/media/{hash}`. Form videos, custom exercise pictures, sounds and the profile picture are never served here. 403 `level` with photos not shared, 404 for a stranger or a file outside the category. Budget `trainer.photo`.
-      parameters:
-        - { name: id, in: query, required: false, schema: { type: string }, description: 'Member id' }
-        - { name: hash, in: query, required: false, schema: { type: string }, description: 'The photo (lowercase sha256)' }
-      responses:
-        '200':
-          description: The file.
-          content:
-            image/jpeg: { schema: { type: string, format: binary } }
-            image/png: { schema: { type: string, format: binary } }
-            image/webp: { schema: { type: string, format: binary } }
-        '400':
-          description: Not a sha256 (`bad-request`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Photos not shared with this person (`level`), or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/ops:
-    post:
-      tags: [trainers]
-      operationId: trainerOps
-      summary: 'The trainer: change a member''s data'
-      description: >-
-        Whitelisted ops (`routine.put`, `routine.remove`, `week.set`, `bodyweight.put`, `measurement.put`, `workout.add`, `workout.edit`), each checked against its category: applied at once where the member allows changes (written through the same sync stamps as PUT /api/data, every entry labelled `_by`, undoable by the member for 30 days), sent as one suggestion to the member's inbox where they allow suggestions, refused otherwise.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                memberId: { type: string }
-                ops: { type: array, items: { type: object } }
-                message: { type: string, maxLength: 300 }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/assign:
-    post:
-      tags: [trainers]
-      operationId: trainerAssign
-      summary: 'The trainer: assign one of their routines'
-      description: >-
-        Copies one of the trainer's own routines (with the custom exercises it needs, without media) to up to 50 members, optionally onto a weekday (`day`, 0 is Sunday). Per member the outcome is `applied`, `suggested` or `skipped` with a reason. The copy carries `origin` (kind trainer, sourceId); assigning it again replaces that copy.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                memberIds: { type: array, items: { type: string }, maxItems: 50 }
-                routineId: { type: string }
-                day: { type: integer, minimum: 0, maximum: 6 }
-                message: { type: string, maxLength: 300 }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/comment:
-    post:
-      tags: [trainers]
-      operationId: trainerComment
-      summary: 'The trainer: comment on a workout'
-      description: >-
-        Needs workouts at See. The comment goes to the member's inbox (and a push), never into their training data.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                memberId: { type: string }
-                workoutId: { type: string }
-                text: { type: string, maxLength: 1000 }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/trainer/leave-gym:
-    post:
-      tags: [trainers]
-      operationId: trainerLeaveGym
-      summary: 'The trainer: stop working at a gym'
-      description: >-
-        Ends the trainer role at that gym. The trainer's members there are paused and get the offer to stay connected privately for 30 days.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                gymId: { type: string }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/gym:
-    get:
-      tags: [trainers]
-      operationId: gymOverview
-      summary: 'The gym lead: the gym'
-      description: >-
-        The gym's trainers (with member counts) and its members, each with their trainers and, where the member's own lead row shares key numbers, the summary. Never more than view.
-      parameters:
-        - { name: id, in: query, required: false, schema: { type: string }, description: 'Gym id' }
-        - { name: today, in: query, required: false, schema: { type: string }, description: 'Client date (YYYY-MM-DD)' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/gym/code:
-    post:
-      tags: [trainers]
-      operationId: gymCode
-      summary: 'The gym lead: a join code'
-      description: >-
-        A `GY-…` code (default 50 uses, 30 days) and the link that opens it. Members who use it join the gym and set their lead row; there is no trainer in it.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                gymId: { type: string }
-                maxUses: { type: integer, minimum: 1, maximum: 200 }
-                days: { type: integer, minimum: 1, maximum: 30 }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/gym/staff:
-    post:
-      tags: [trainers]
-      operationId: gymStaff
-      summary: 'The gym lead: add or remove a trainer'
-      description: >-
-        By account id. Removing one pauses their gym members and sends each the private offer.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                gymId: { type: string }
-                user: { type: string, description: 'Account id' }
-                on: { type: boolean }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/inbox:
-    get:
-      tags: [trainers]
-      operationId: sharingInbox
-      summary: 'The member: inbox and trainer changes'
-      description: >-
-        Suggestions, comments, notices (a new connection, changed sharing, a gym joined, a trainer's change) and offers to stay with a trainer privately, newest first; plus every change a trainer made, with `canUndo`.
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/inbox/answer:
-    post:
-      tags: [trainers]
-      operationId: sharingInboxAnswer
-      summary: 'The member: answer an inbox item'
-      description: >-
-        A suggestion: `accept` applies it (labelled with the trainer, undoable), otherwise it is declined; 410 when the connection ended. An offer: `accept` with the current consent makes a private connection, otherwise the paused one ends. A notice or comment: dismissed.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string }
-                accept: { type: boolean }
-                consent: { type: object }
-                lang: { type: string }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/inbox/seen:
-    post:
-      tags: [trainers]
-      operationId: sharingInboxSeen
-      summary: 'The member: mark inbox items seen'
-      description: >-
-        Without `ids`, all of them.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                ids: { type: array, items: { type: string } }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/undo:
-    post:
-      tags: [trainers]
-      operationId: sharingUndo
-      summary: 'The member: undo a trainer''s change'
-      description: >-
-        Puts the entries back as they were, as the member's own newest change, so it wins on every device. 409 `changed-since` when the member changed them after the trainer did (send again with `force`), 409 `already-undone`, 410 after 30 days.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string }
-                force: { type: boolean }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/sharing/preview:
-    get:
-      tags: [trainers]
-      operationId: sharingPreview
-      summary: 'The member: see what a connection sees'
-      description: >-
-        The same projection the trainer or gym lead of that grant gets, so the preview cannot drift from the truth.
-      parameters:
-        - { name: grant, in: query, required: false, schema: { type: string }, description: 'Grant id' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/admin/gyms:
-    get:
-      tags: [admin]
-      operationId: adminGyms
-      summary: 'Admin: gyms and roles'
-      description: >-
-        Every gym with its staff (names and roles) and counts, the free trainers, the number of
-        active grants. Never member data. TRAINERS on only.
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/admin/gyms/new:
-    post:
-      tags: [admin]
-      operationId: adminGymNew
-      summary: 'Admin: create a gym'
-      description: >-
-        A gym with a name (up to 60) and a data protection contact (up to 200) shown on the
-        consent screen.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name: { type: string, description: 'Gym name' }
-                contact: { type: string, description: 'Who is responsible, how to reach them' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/admin/gyms/update:
-    post:
-      tags: [admin]
-      operationId: adminGymUpdate
-      summary: 'Admin: change or disable a gym'
-      description: >-
-        A disabled gym pauses every grant through it, lead and trainers alike.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string, description: 'Gym id' }
-                name: { type: string, description: 'New name' }
-                contact: { type: string, description: 'New contact' }
-                disabled: { type: boolean, description: 'Off or on' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/admin/gyms/staff:
-    post:
-      tags: [admin]
-      operationId: adminGymStaff
-      summary: 'Admin: give or take a gym role'
-      description: >-
-        Lead or trainer. Taking the trainer role away pauses that trainer's studio grants at
-        once; giving it back resumes them.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                gymId: { type: string, description: 'Gym id' }
-                userId: { type: string, description: 'Profile id' }
-                role: { type: string, description: 'lead or trainer' }
-                on: { type: boolean, description: 'false to take it away' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
-  /api/admin/user/trainer:
-    post:
-      tags: [admin]
-      operationId: adminUserTrainer
-      summary: 'Admin: allow a free trainer'
-      description: >-
-        A trainer without a gym (a personal trainer). Taking it away pauses their private
-        members at once.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string, description: 'Profile id' }
-                free: { type: boolean, description: 'true to allow' }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { type: object }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Not found, or `trainers-off`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Over the account budget (`rate-limited`) or too many wrong codes (`code-paused`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-
 components:
   securitySchemes:
     cookieAuth:
@@ -5117,28 +2832,6 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: "not signed in" }
-    Forbidden:
-      description: Signed in, but not an admin. The attempt is recorded in the audit log.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: "forbidden" }
-    SharingOff:
-      description: >-
-        The community library is off on this server (`sharing-off`, `LIBRARY` unset), or the
-        item does not exist or is not one the caller may see (`not-found`).
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: "the community library is off on this server", code: "sharing-off" }
-    RateLimited:
-      description: Over a per-account budget (`rate-limited`); `Retry-After` says when to try again.
-      headers:
-        Retry-After: { schema: { type: integer } }
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: "slow down a little", code: "rate-limited", retryAfter: 120 }
     IntegrationsOff:
       description: >-
         `code` `off`: the server runs without `INTEGRATIONS` (the default). `code` `missing`:
@@ -5256,32 +2949,6 @@ components:
         queued: { type: integer }
         failed: { type: integer, description: Deliveries given up on; Retry sends them again. }
 
-    SharedItem:
-      type: object
-      description: One item of the community library, as a client sees it (docs/dev/SHARED-LIBRARY-API.md).
-      properties:
-        id: { type: string, example: s_abcdefghijklmnop }
-        type: { type: string }
-        gymId: { type: string, nullable: true }
-        title: { type: string }
-        desc: { type: string }
-        lang: { type: string }
-        payload: { type: object }
-        summary: { type: object, description: A plan's routines and exercise ids, in lists only. }
-        media: { type: array, items: { type: string } }
-        version: { type: integer }
-        rev: { type: integer }
-        status: { type: string, enum: [live, pending, hidden, withdrawn, removed] }
-        createdAt: { type: integer }
-        updatedAt: { type: integer }
-        stats: { type: object, properties: { imports: { type: integer } } }
-        by:
-          type: object
-          description: The uploader, read fresh on every answer. Always there.
-          properties: { id: { type: string }, name: { type: string }, avatar: { type: string, nullable: true } }
-        at: { type: integer, description: When it was shared (ms). }
-        mine: { type: boolean }
-        src: { type: string, description: Only on your own items. }
     TokenScopes:
       type: object
       description: Per category `off`, `view` or `apply` (notes at most `view`). Missing is `off`.
@@ -5379,31 +3046,6 @@ components:
         credential: { $ref: '#/components/schemas/WebAuthnAuthenticationCredential' }
         current: { type: string }
 
-    OidcStatus:
-      type: object
-      properties:
-        enabled: { type: boolean }
-        issuer: { type: string }
-        clientId: { type: string }
-        confidential: { type: boolean, description: Whether a client secret is set (never the secret). }
-        scopes: { type: array, items: { type: string } }
-        label: { type: string }
-        only: { type: boolean }
-        redirectUri: { type: string }
-        groupsClaim: { type: string }
-        allowedGroups: { type: array, items: { type: string } }
-        roleRules: { type: integer }
-        linkByEmail: { type: boolean }
-        logout: { type: boolean, description: OIDC_LOGOUT is on and the provider has an end_session_endpoint. }
-        logoutAsked: { type: boolean }
-        reachable: { type: boolean }
-        keys: { type: integer }
-        algs: { type: array, items: { type: string } }
-        lastOk: { type: [integer, 'null'] }
-        lastError: { type: [string, 'null'] }
-        lastErrorAt: { type: [integer, 'null'] }
-        linked: { type: integer, description: Profiles linked to the provider. }
-        plainHttp: { type: boolean }
     SessionUser:
       type: object
       description: The caller's identity, as returned by /api/me and the sign-in routes.
@@ -5830,157 +3472,3 @@ components:
             auth: { type: string }
 
     # ------------------------------------------------------------------ admin
-    AdminUserRow:
-      type: object
-      properties:
-        id: { type: string }
-        name: { type: string }
-        created: { oneOf: [{ type: string }, { type: 'null' }], description: ISO timestamp. }
-        disabled: { type: boolean }
-        owner: { type: boolean, description: The one admin who manages the others. }
-        admin: { type: boolean }
-        invitedBy:
-          oneOf: [{ type: string }, { type: 'null' }]
-          description: The invite code this account was created with.
-        workouts: { type: integer, description: Total logged workouts. }
-        lastWorkout:
-          oneOf: [{ type: string }, { type: 'null' }]
-          description: ISO day of the newest workout.
-        lastSync:
-          oneOf: [{ type: number }, { type: 'null' }]
-          description: The state's `_ts` (ms).
-        hasPush: { type: boolean, description: Has at least one push subscription. }
-        live:
-          oneOf: [{ $ref: '#/components/schemas/Presence' }, { type: 'null' }]
-          description: Currently training, or null.
-        password:
-          type: boolean
-          description: PASSWORD_LOGIN instances only. The profile has a password.
-        email:
-          oneOf: [{ type: string }, { type: 'null' }]
-          description: PASSWORD_LOGIN instances only. The e-mail the profile signs in with, if any.
-
-    Presence:
-      type: object
-      description: Live-workout snapshot (from /api/activity heartbeats).
-      properties:
-        name: { type: string }
-        exIdx: { type: integer }
-        exTotal: { type: integer }
-        setsDone: { type: integer }
-        setsTotal: { type: integer }
-        startedAt: { type: number }
-        updatedAt: { type: number }
-
-    AdminUserDetail:
-      type: object
-      properties:
-        user:
-          type: object
-          properties:
-            id: { type: string }
-            name: { type: string }
-            created: { oneOf: [{ type: string }, { type: 'null' }] }
-            disabled: { type: boolean }
-            owner: { type: boolean, description: The one admin who manages the others. }
-            admin: { type: boolean }
-            invitedBy: { oneOf: [{ type: string }, { type: 'null' }] }
-            password: { type: boolean, description: PASSWORD_LOGIN instances only. }
-            email:
-              oneOf: [{ type: string }, { type: 'null' }]
-              description: PASSWORD_LOGIN instances only. The sign-in e-mail, if any.
-            resetUntil:
-              oneOf: [{ type: number }, { type: 'null' }]
-              description: PASSWORD_LOGIN instances only. Expiry (ms) of an unused reset code.
-            recoveryUntil:
-              oneOf: [{ type: number }, { type: 'null' }]
-              description: Expiry (ms) of an unused recovery code (POST /api/admin/user/recovery, recover.js).
-        unit: { type: string, enum: [kg, lb] }
-        lastSync: { oneOf: [{ type: number }, { type: 'null' }] }
-        data_view: { type: boolean, description: 'true only with ADMIN_DATA_VIEW on: then routines, bodyweight and workouts are present.' }
-        hasPush: { type: boolean }
-        bytes: { type: integer, description: Size of the state file on disk. }
-        counts:
-          type: object
-          properties:
-            workouts: { type: integer }
-            bodyweight: { type: integer }
-            measurements: { type: integer }
-            routines: { type: integer }
-        roles:
-          type: object
-          description: TRAINERS on only. Studio roles, free-trainer status, gyms joined.
-        grants: { type: integer, description: TRAINERS on only. Active sharing grants of this member. }
-        routines:
-          type: array
-          items:
-            type: object
-            properties:
-              id: { type: string }
-              name: { type: string }
-              emoji: { type: string }
-              count: { type: integer, description: Number of exercises. }
-        bodyweight:
-          type: array
-          items: { $ref: '#/components/schemas/BodyweightEntry' }
-        workouts:
-          type: array
-          description: Full history, newest first.
-          items: { $ref: '#/components/schemas/Workout' }
-
-    Invite:
-      type: object
-      properties:
-        code: { type: string, description: 16 hex chars. }
-        note: { type: string }
-        createdBy: { type: string, description: Admin user id. }
-        created: { type: string, description: ISO timestamp. }
-        usedBy:
-          oneOf: [{ type: string }, { type: 'null' }]
-          description: User id that redeemed the code (absent/null while unused).
-        usedAt: { type: string }
-        usedByName:
-          oneOf: [{ type: string }, { type: 'null' }]
-          description: Resolved display name (only in GET /api/admin/invites).
-      additionalProperties: true
-
-    AuditEvent:
-      type: object
-      description: One line of the audit log.
-      required: [id, ts, ev, ok]
-      properties:
-        id:
-          type: integer
-          description: Monotonic, never reset; a cleared log leaves a visible id gap.
-        ts: { type: number, description: ms since epoch. }
-        ev:
-          type: string
-          description: |
-            Event name. Currently one of:
-            `auth.register.ok|fail|denied`, `auth.login.ok|fail`, `auth.logout`,
-            `auth.logout.all`, `auth.account.delete`, `auth.pair.create|ok|fail`,
-            `admin.denied`, `admin.user.disable|enable`,
-            `admin.invite.create|revoke`, `admin.audit.clear`.
-        ok: { type: boolean, description: false for failed/denied attempts. }
-        uid: { type: string, description: Acting (or affected) user id. }
-        name: { type: string, description: Acting user's name (max 40 chars). }
-        tgt: { type: string, description: Target user id (admin actions). }
-        tname: { type: string, description: Target user's name. }
-        msg:
-          type: string
-          description: >-
-            Short detail: a failure reason code, or the invite code involved.
-            Rejected invite guesses and unknown credential ids are deliberately
-            never recorded.
-        ip:
-          type: string
-          description: >-
-            Only when AUDIT_IP is on: the full address (`full`) or just the
-            network, /24 or /48 (`net`).
-      example:
-        id: 421
-        ts: 1756500000000
-        ev: auth.login.ok
-        ok: true
-        uid: Zk3q9XyPbA2LmN0v
-        name: Ada

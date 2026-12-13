@@ -29,7 +29,7 @@ async function startServer(t, subs) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pushdev-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
-    users: [{ id: 'u_test_1', name: 'One', created: new Date().toISOString() }], creds: [], invites: [], subs
+    users: [{ id: 'u_test_1', name: 'One', created: new Date().toISOString() }], creds: [], subs
   }));
   fs.writeFileSync(path.join(dataDir, 'state-u_test_1.json'), JSON.stringify({ _rev: 1, lang: 'en', workouts: [], routines: [] }));
   const child = spawn(process.execPath, ['server.js'], {

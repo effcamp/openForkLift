@@ -32,7 +32,7 @@ async function startServer(t) {
     users: [
       { id: 'u_victim', name: 'Victim', created: new Date().toISOString() },
       { id: 'u_phone', name: 'Phone', created: new Date().toISOString() }
-    ], creds: [], subs: [], invites: []
+    ], creds: [], subs: []
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],

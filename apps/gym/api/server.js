@@ -17,7 +17,7 @@ import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as 
 import { verifyError, isMisconfigured, originHint } from './verify-error.js';
 import {
   hashPassword, verifyPassword, needsRehash, passwordProblem, passwordLength, nameKey, BusyError,
-  MIN_LENGTH, MAX_LENGTH, makeResetCode, hashResetCode, resetCodeMatches, RESET_TTL_MS, warmUp,
+  MIN_LENGTH, MAX_LENGTH, warmUp,
   normalizeEmail, maskEmail
 } from './password.js';
 import { createBackoff, createWindow } from './rate-limit.js';
@@ -25,7 +25,7 @@ import {
   listPasskeys, addPasskeyRecord, renamePasskeyRecord, removePasskeyRecord, passkeyRemovalRefused, MAX_PASSKEYS,
   transportsOf,
 } from './passkeys-store.js';
-import { createDeviceLink, findDeviceLink, burnDeviceLink, dropDeviceLinks, recoveryLinkOf, RECOVERY_TTL_MS } from './device-link.js';
+import { createDeviceLink, findDeviceLink, burnDeviceLink, dropDeviceLinks, RECOVERY_TTL_MS } from './device-link.js';
 import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
@@ -53,9 +53,10 @@ const ADMIN_UIDS = (process.env.ADMIN_UIDS || '').split(',').map(s => s.trim()).
 // Sign-up is open only while the server has no profile: the first profile is the owner, and once
 // it exists every sign-up route answers 403 'closed'. Checked synchronously right before
 // db.users.push, with no await in between, so two sign-ups racing each other cannot both win.
-function signupClosed(req, res, name) {
+// The name tried is not logged: it is the caller's text, and may be an e-mail address.
+function signupClosed(req, res) {
   if (db.users.length === 0) return false;
-  audit(req, 'auth.register.denied', { ok: false, name, msg: 'closed' });
+  audit(req, 'auth.register.denied', { ok: false, msg: 'closed' });
   json(res, 403, { error: 'this server already has its profile', code: 'closed' });
   return true;
 }
@@ -116,10 +117,10 @@ const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
 const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1' });
 
 const dbFile = path.join(DATA, 'db.json');
-// Every account, passkey and invite. Only a missing file starts empty: an unreadable one (a write
+// Every account and passkey. Only a missing file starts empty: an unreadable one (a write
 // cut short by a power loss, a damaged restore) used to boot with no users at all, and the first
-// save then replaced it — every profile locked out, every training history orphaned, and with
-// FIRST_USER_ADMIN the first visitor made admin. Now the damaged file is kept aside and the copy
+// save then replaced it — every profile locked out, every training history orphaned, and the first
+// visitor could have signed up as the owner. Now the damaged file is kept aside and the copy
 // saveDb keeps of each version it writes (db.json.bak) is used; with neither readable the server
 // refuses to start, saying why, rather than start as a new instance.
 function loadDb() {
@@ -147,14 +148,9 @@ db.creds = db.creds || [];
 db.subs = db.subs || [];
 db.deviceLinks = db.deviceLinks || [];   // unused one-time device links, hashed (device-link.js)
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
-// One owner per instance, any number of admins. Admins run the place day to day (users, invites,
-// the Coach); the owner is the one admin the others cannot act on: only the owner appoints or
-// removes admins, deletes an admin's account, hands the role on, or clears the activity log.
-// Without this any admin could delete every other admin and then wipe the log of having done it.
-// The owner is whoever carries `owner: true` (the first profile under FIRST_USER_ADMIN, or a
-// handover); an instance from before the role has none, so it falls to the first ADMIN_UIDS entry
-// that has a profile, then to the oldest admin record. Decided on every call, never cached, so a
-// deleted or demoted owner cannot leave the instance without one.
+// The owner is the profile the server belongs to: the one that carries `owner: true` (the first and
+// only profile since openForkLift). An instance from before the role has none, so it falls to the
+// first ADMIN_UIDS entry that has a profile, then to the oldest admin record.
 function ownerId() {
   const flagged = db.users.find(u => u.owner === true && isAdmin(u));
   if (flagged) return flagged.id;
@@ -188,7 +184,7 @@ const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/
 const watchFile = uid => path.join(DATA, 'watch-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
 // When a profile last fetched its document (GET /api/data). The document's own `_ts` moves only
 // on a push, so a device that only ever read — a second phone, a profile that trains elsewhere
-// and just looks — showed "last sync never" in the admin dashboard (QA 1.3.9). Kept on the user
+// and just looks — showed "last sync never" (QA 1.3.9). Kept on the user
 // record and written at most every ten minutes per profile, since every foreground return pulls.
 const PULL_NOTE_MS = 10 * 60 * 1000;
 function notePull(user, now = Date.now()) {
@@ -221,10 +217,9 @@ function forClient(S) {
 // list. PUT /api/data drops the rest on the way in — a null workout, a routine that is a
 // number — and refuses a list that is not an array at all, but a file written before it did
 // answers to nobody, and the readers below walk those lists (`r.id`, `w.d`, `.slice()`). One
-// throw inside an admin route is a 500 for that whole profile: the drill-down never leaves
-// "Loading…", the Disable button lives inside it, and the account an operator opened the
-// dashboard to stop is exactly the one they then cannot. Answering with the entries that are
-// there is the honest reading of such a file — what was dropped carried nothing to show.
+// throw inside a route that reads them is a 500 for that whole profile. Answering with the
+// entries that are there is the honest reading of such a file — what was dropped carried
+// nothing to show.
 const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const records = v => (Array.isArray(v) ? v.filter(record) : []);
 
@@ -705,20 +700,6 @@ function sessionUser(tok) {
 function readSession(req) {
   return sessionOf(req)?.user || null;
 }
-// Guard for /api/admin/* — resolves the caller and 401/403s if they aren't an admin.
-function requireAdmin(req, res) {
-  const user = readSession(req);
-  if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
-  // Only the 403 is recorded: a 401 is any unauthenticated bot poking /api/admin/*, and
-  // logging those would bury the events an operator actually wants to see.
-  if (!isAdmin(user)) { audit(req, 'admin.denied', { ok: false, user }); json(res, 403, { error: 'forbidden' }); return null; }
-  return user;
-}
-function requireOwner(req, res) {
-  const user = requireAdmin(req, res); if (!user) return null;
-  if (!isOwner(user)) { audit(req, 'admin.denied', { ok: false, user }); json(res, 403, { error: 'only the owner can do this' }); return null; }
-  return user;
-}
 // SESSION_SAMESITE=strict keeps the session cookie off every request another site starts, top
 // level navigations included. Lax (the default) is what older installs had; the app itself works
 // with either, since it only ever calls its own API from its own pages.
@@ -771,10 +752,10 @@ const PASSKEY_ROUTES = new Set([
   'POST /api/register/options', 'POST /api/register/verify',
   'POST /api/login/options', 'POST /api/login/verify'
 ]);
-// The other ways in are the same kind of route: the name and password, the reset code or the
+// The other ways in are the same kind of route: the name and password or the
 // device code in the body is the credential, never a Bearer.
 const SIGN_IN_ROUTES = new Set([
-  'POST /api/login/password', 'POST /api/register/password', 'POST /api/login/password-reset',
+  'POST /api/login/password', 'POST /api/register/password',
   'POST /api/device-link/options', 'POST /api/device-link/verify'
 ]);
 // A verify error as the answer's body: a passkey made at an address that is not ORIGIN/RP_ID gets
@@ -949,19 +930,19 @@ const text = v => (typeof v === 'string' ? v : typeof v === 'number' ? String(v)
 const b64uToBuf = s => Buffer.from(s, 'base64url');
 
 /* ---------- live presence (in-memory) ---------- */
-// Clients heartbeat /api/activity while a workout is on screen; the admin dashboard reads who's
-// live. Purely ephemeral — never persisted. Expires shortly after the last ping.
+// Clients heartbeat /api/activity while a workout is on screen; the reminders read it, so nobody
+// is nudged to train mid-workout. Purely ephemeral — never persisted. Expires shortly after the last ping.
 const presence = new Map();               // uid -> { name, exIdx, exTotal, setsDone, setsTotal, startedAt, updatedAt, hiddenAt? }
 const PRESENCE_TTL = 70000;               // ~3.5× the 20s client heartbeat
 // A "left" signal with reason `hidden` (the workout page went to the background) marks the row
 // away at that moment instead of dropping it. A phone locked between sets keeps the page running
 // and heartbeating, and the next heartbeat clears the mark, so the athlete never blinks off the
-// dashboard; an iOS home-screen app swiped away sends `hidden` and nothing after it, so it is gone
+// list; an iOS home-screen app swiped away sends `hidden` and nothing after it, so it is gone
 // this long after instead of the full TTL. Two heartbeat intervals and 5 s: browsers throttle a
 // hidden page's timers, so its first heartbeat after the hide can run late, and one late
 // heartbeat must not take a locked phone off the list.
 const PRESENCE_HIDDEN_GRACE = 45000;
-// Whether a row counts as "training now". The one place that decides it: the admin list and the
+// Whether a row counts as "training now". The one place that decides it: the reminders and the
 // sweep below both ask here.
 const presenceListed = (p, now) =>
   now - p.updatedAt < PRESENCE_TTL && (p.hiddenAt === undefined || now - p.hiddenAt < PRESENCE_HIDDEN_GRACE);
@@ -969,7 +950,7 @@ function livePresence(uid) {
   const p = presence.get(uid);
   if (!p) return null;
   if (!presenceListed(p, Date.now())) { presence.delete(uid); return null; }
-  const { hiddenAt: _away, ...live } = p;   // the mark is bookkeeping; the dashboard gets the row it always did
+  const { hiddenAt: _away, ...live } = p;   // the mark is bookkeeping; callers get the row it always was
   return live;
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of presence) if (!presenceListed(v, now)) presence.delete(k); }, 30000).unref();
@@ -1074,21 +1055,20 @@ if (AUDIT_ON) {
 // The password routes are counted (rate-limit.js) — only on an instance with PASSWORD_LOGIN on,
 // since none of them exists otherwise — and so are the two that redeem a device link (#95).
 // Passkey sign-in, passkey registration and phone pairing stay out of it, as they always were:
-// nothing there is worth guessing (an assertion is a signature, an invite code 64 random bits, a
+// nothing there is worth guessing (an assertion is a signature, a
 // pairing code 40 bits that live five minutes, one per profile), and behind a proxy that hands the
 // API one address for every visitor a per-address count on them would let one stranger pause
 // everybody's way in. Their failures are still written to the audit log, but only a few per
 // address a minute (auditFail below), so a flood of junk cannot push everything else out of it. A
 // device-link code is 60 bits that live ten minutes, no more worth guessing than a pairing code,
-// but it is counted the way a reset code is: every wrong one is a guess at a way into somebody's
+// but it is counted like a wrong password: every wrong one is a guess at a way into somebody's
 // profile, and the pause it can start only ever stops link redemption, never a sign-in.
 // Three counts:
 //
 //   AUTH_BURST   every request to a counted route, 60 a minute per address. Enough for a
 //                household behind one proxy; not enough to run scrypt as fast as one client
 //                can ask.
-//   ADDR_FAILS   wrong answers per address and per kind (a password or reset code, an invite
-//                code on password signup, a device-link code): 20 free, then a pause of 30 s
+//   ADDR_FAILS   wrong answers per address and per kind (a password, a device-link code): 20 free, then a pause of 30 s
 //                that doubles up to 15 min.
 //   ACCOUNT_FAILS  wrong passwords per *account*, whoever sends them: 5 free, then 1 min
 //                doubling up to 1 h, forgotten after a day without one or on the next success.
@@ -1120,7 +1100,7 @@ setInterval(() => { AUTH_BURST.sweep(); ADDR_FAILS.sweep(); ACCOUNT_FAILS.sweep(
 // Route -> the kind of failure it can count. Every route listed here also spends the burst
 // budget; `null` spends only that.
 const THROTTLED = {
-  'POST /api/login/password': 'password', 'POST /api/login/password-reset': 'password',
+  'POST /api/login/password': 'password',
   'POST /api/register/password': 'signup',
   'POST /api/account/password': 'password', 'DELETE /api/account/password': null,
   // Setting an e-mail only spends the budget and asks the address's e-mail pause; an address
@@ -1259,26 +1239,22 @@ function calView(user) {
 /* ---------- password sign-in (#118) ---------- */
 // Optional, per instance (PASSWORD_LOGIN) and per profile: nobody has a password until they set
 // one. Passkeys stay the default and the recommended way in. What a password needs that a
-// passkey does not — hashing, a policy, the throttle above, a reset an admin can hand out — lives
-// in password.js and rate-limit.js; the routes are here because they share the session, invite
-// and audit machinery of the passkey routes.
+// passkey does not — hashing, a policy, the throttle above — lives
+// in password.js and rate-limit.js; the routes are here because they share the session and audit
+// machinery of the passkey routes.
 //
 // The name someone signs in with is their profile name, compared the way nameKey() folds it.
 // Profile names were never unique, so the rule is narrower than that: no two profiles *with a
 // password* may share a name. Setting one is refused while the name is taken that way, which is
 // also re-checked after every await, where another request could have taken it meanwhile.
-//
-// An unused reset code holds its profile's name too. The reset has already removed the old
-// password, and a name another profile took in the meantime would make the code impossible to
-// redeem — there is no rename — and leave that profile locked out. Sign-in itself only ever
-// looks at profiles that have a password (passwordHolder).
+// Sign-in itself only ever looks at profiles that have a password (passwordHolder).
 const hasPassword = u => !!(u && u.pw && typeof u.pw.h === 'string');
 // A password that counts for anything: one the instance still lets people sign in with. With
 // PASSWORD_LOGIN off, a password kept from when it was on neither signs in nor proves anything
 // (proveOwner), and does not keep a profile's last passkey in place.
 const passwordWayIn = u => PASSWORD_LOGIN && hasPassword(u);
 const passwordHolder = k => db.users.find(u => hasPassword(u) && nameKey(u.name) === k) || null;
-const holdsName = u => hasPassword(u) || !!(u.pwReset && u.pwReset.exp > Date.now());
+const holdsName = u => hasPassword(u);
 // An e-mail is a second name to sign in with (see "e-mail as a sign-in name" below), so a name
 // is also taken by another profile's e-mail — only ever relevant for a name with an "@" in it.
 const nameTaken = (name, exceptId) => {
@@ -1303,9 +1279,8 @@ const nameTaken = (name, exceptId) => {
    proveOwner, a passkey prompt or a checked password per try), an address already in use counts
    against the caller's address and account (20 free, then 30 s doubling to 15 min), and profile
    creation with a password and an address counts the same way against the caller's address.
-   Signup needs no session, so it is the cheaper place to ask: it answers only after hashing the
-   new password and, on an invite-only instance, only to someone holding a valid invite code
-   (a refusal does not use it up); an open instance answers anyone. What that leaves is what the name-taken answer already gives
+   Signup needs no session, but it is open only while the server has no profile, so there is
+   nobody's address to learn there. What that leaves is what the name-taken answer already gives
    away for names — "some profile here uses this", never which one — at a few tries an hour.
 
    Sign-in takes it in the same field as the name (loginTarget): an identifier with an "@" is
@@ -1335,7 +1310,7 @@ function loginTarget(body) {
 }
 const acctKey = u => 'acct:' + u.id;
 const passkeyCount = u => db.creds.filter(c => c.userId === u.id).length;
-const publicUser = u => ({ id: u.id, name: u.name, admin: isAdmin(u), ...(isOwner(u) ? { owner: true } : {})});
+const publicUser = u => ({ id: u.id, name: u.name, admin: isAdmin(u), ...(isOwner(u) ? { owner: true } : {}) });
 // The ways in besides passkeys, for "never remove the last one".
 const otherWaysIn = u => (passwordWayIn(u) ? 1 : 0);
 const POLICY_ERRORS = {
@@ -1544,12 +1519,13 @@ const passwordRoutes = {
   },
 
   // For browsers that cannot make a passkey at all: plain http on a LAN address, some Firefox
-  // setups. Same invite rules as /api/register/*, checked again and burned after the hash.
+  // setups. Open only while the server has no profile, like /api/register/*, checked again
+  // after the hash.
   'POST /api/register/password': async (req, res) => {
     const body = await readBody(req);
     const name = text(body.name).trim().slice(0, 40);
     if (!name) return json(res, 400, { error: 'name required', code: 'missing' });
-    if (signupClosed(req, res, name)) return;
+    if (signupClosed(req, res)) return;
     const problem = passwordProblem(body.password, name);
     if (problem) return policyError(res, problem);
     const taken = () => json(res, 409, { error: 'another profile already signs in with this name', code: 'name-taken' });
@@ -1562,8 +1538,7 @@ const passwordRoutes = {
     if (!nameIsAddress && nameTaken(name)) return taken();
     // An e-mail is optional here. One already in use counts against the address, the way it
     // does in Settings: this route needs no session, so it is the cheaper place to ask. Whether
-    // it is in use is only answered after the hash and the invite check that follows it, so on
-    // an invite-only instance nobody without a valid code learns anything about addresses.
+    // it is in use is only answered after the hash.
     const hasEmail = typeof body.email === 'string' && body.email.trim() !== '';
     const email = hasEmail ? normalizeEmail(body.email) : null;
     if (hasEmail && !email) return json(res, 400, EMAIL_ERRORS.invalid);
@@ -1575,7 +1550,7 @@ const passwordRoutes = {
     if (email && addressPaused(req, res, 'email')) return;
     const h = await hashPassword(body.password);
     // Checked again after the hash: another sign-up may have finished in the meantime.
-    if (signupClosed(req, res, name)) return;
+    if (signupClosed(req, res)) return;
     if (nameTaken(name)) {
       // No name in the row: it is an address, and the log keeps none (maskEmail is for owners).
       if (nameIsAddress) { strikeAddress(req, 'email'); audit(req, 'auth.register.fail', { ok: false, msg: 'email-taken' }); }
@@ -1702,44 +1677,6 @@ const passwordRoutes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     removeEmail(req, res, user, await readBody(req));
-  },
-
-  'POST /api/login/password-reset': async (req, res) => {
-    const body = await readBody(req);
-    // The name or the e-mail, in the same fields sign-in takes them (loginTarget).
-    const k = nameKey(text(body.identifier ?? body.name ?? body.email).slice(0, 300));
-    const code = text(body.code).slice(0, 64);
-    if (!k || !code) return json(res, 400, { error: 'name and code required', code: 'missing' });
-    // Wrong codes count against the address only. A per-name pause would add nothing against a
-    // 60-bit code that lives a day, and would let anyone who knows the name keep the real code
-    // refused for that whole day — after the reset has already removed the old password.
-    if (addressPaused(req, res, 'password')) return;
-    const find = () => db.users.find(u => u.pwReset && (nameKey(u.name) === k || u.email === k) && resetCodeMatches(code, u.pwReset)) || null;
-    const user = find();
-    const invalid = () => json(res, 400, { error: 'that reset code is wrong or has expired', code: 'reset-invalid' });
-    const taken = () => json(res, 409, { error: 'another profile already signs in with this name', code: 'name-taken' });
-    if (!user) {
-      strikeAddress(req, 'password');
-      audit(req, 'auth.password.reset', { ok: false, msg: 'reset-invalid' });
-      return invalid();
-    }
-    if (user.disabled) {
-      audit(req, 'auth.password.reset', { ok: false, user, msg: 'account-disabled' });
-      return json(res, 403, { error: 'this account has been disabled', code: 'disabled' });
-    }
-    // The code is good and stays good until a password is actually set with it.
-    const problem = passwordProblem(body.next, user.name);
-    if (problem) return policyError(res, problem);
-    if (nameTaken(user.name, user.id)) return taken();
-    const h = await hashPassword(body.next);
-    // Single use: a second request that raced this one through the hash finds the code gone.
-    if (find() !== user) return invalid();
-    if (nameTaken(user.name, user.id)) return taken();
-    setPassword(user, h);
-    ACCOUNT_FAILS.clear(acctKey(user));
-    saveDb();
-    audit(req, 'auth.password.reset', { user });
-    json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(user) });
   }
 };
 
@@ -1768,20 +1705,20 @@ const passwordRoutes = {
 // The last admin may not delete their own profile while anyone else is on the instance: nobody
 // could run it from the app afterwards. Alone on it, they may go.
 const lastAdminLeaving = u => isAdmin(u) && db.users.length > 1 && db.users.filter(isAdmin).length <= 1;
-// Makes a recovery code for `target` (#584): a device link that lives a day and says who made it
-// (`by`: the admin, or null for the server's own command). Making it signs the profile out
+// Makes a recovery code for `target` (#584): a device link that lives a day, made by the server's
+// own command (recover.js through admin-socket.js). Making it signs the profile out
 // everywhere, as a password reset does: it is asked for when the devices are lost, and a lost phone
 // should not stay signed in for the day the code is good. Pairing codes and device links go too.
 // Passkeys and the password are left alone; the person removes the lost device's passkey in
 // Settings once they are back. Saved and audited here, whoever asked.
-function issueRecovery(req, target, by) {
+function issueRecovery(req, target) {
   target.sv = sessionVersion(target) + 1;
   for (const [k, v] of pairings) if (v.uid === target.id) pairings.delete(k);
   dropDeviceLinks(db, target.id);
   presence.delete(target.id);
-  const made = createDeviceLink(db, target.id, Date.now(), RECOVERY_TTL_MS, { kind: 'recovery', by: by ? by.id : 'server' });
+  const made = createDeviceLink(db, target.id, Date.now(), RECOVERY_TTL_MS, { kind: 'recovery', by: 'server' });
   saveDb();
-  audit(req, by ? 'admin.recovery.create' : 'server.recovery.create', { ...(by ? { user: by } : {}), target, msg: by ? null : 'recover.js' });
+  audit(req, 'server.recovery.create', { target, msg: 'recover.js' });
   return made;
 }
 
@@ -2349,7 +2286,7 @@ const routes = {
       // One profile per server: sign-up is open only until it exists.
       signup_open: db.users.length === 0,
       // Whether this request came with a session GET /api/me would accept (the same check). The
-      // cookie is HttpOnly, so the app cannot look for itself: a guest's every start asked
+      // cookie is HttpOnly, so the app cannot look for itself: a signed-out start asked
       // /api/me only to be told 401, which browsers print in the console as an error. With a
       // `false` here the app does not ask. /api/me itself answers 401 as it always did: paired
       // phones, older apps and scripts read that status.
@@ -2392,7 +2329,7 @@ const routes = {
     const body = await readBody(req);
     const name = text(body.name).trim().slice(0, 40);
     if (!name) return json(res, 400, { error: 'name required' });
-    if (signupClosed(req, res, name)) return;
+    if (signupClosed(req, res)) return;
     const uid = crypto.randomBytes(12).toString('base64url');
     const options = await generateRegistrationOptions({
       rpName: RP_NAME, rpID: RP_ID,
@@ -2436,7 +2373,7 @@ const routes = {
       return json(res, 409, { error: 'credential already registered' });
     }
     // Checked again at the last moment: another sign-up may have finished since the options.
-    if (signupClosed(req, res, c.name)) return;
+    if (signupClosed(req, res)) return;
     const user = { id: c.uid, name: c.name, created: new Date().toISOString() };
     claimOwner(req, user);
     db.users.push(user);
@@ -3081,13 +3018,12 @@ const server = http.createServer(async (req, res) => {
     const pna = String(req.headers['access-control-request-private-network'] || '').toLowerCase() === 'true'
       && APP_ORIGINS.has(origin);
     res.writeHead(204, {
-      'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
       // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.js),
       // for an Access application that passes OPTIONS through to the origin.
       // X-OpenGym-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
-      // PATCH and If-Match: a new version of a shared item (library/routes.js).
       // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match, Content-Encoding',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, Content-Encoding',
       'Access-Control-Max-Age': '86400',
       ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
     });
@@ -3184,8 +3120,8 @@ startAdminSocket({
     if (!found.length) return { error: id ? 'no profile with that id' : 'no profile with that name' };
     if (found.length > 1) return { error: 'several profiles have that name: pick one with --id', matches: found.map(row) };
     const u = found[0];
-    if (u.disabled) return { error: 'that profile is disabled: enable it in the admin dashboard first' };
-    const { code, link } = issueRecovery(CLI_REQ, u, null);
+    if (u.disabled) return { error: 'that profile is disabled: remove "disabled" from it in db.json first' };
+    const { code, link } = issueRecovery(CLI_REQ, u);
     return { ...row(u), code, expires: link.exp };
   }
 });

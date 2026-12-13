@@ -22,7 +22,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
     users: [{ id: 'u1', name: 'Ana', created: new Date().toISOString() }],
-    creds: [key.row('u1')], subs: [], invites: []
+    creds: [key.row('u1')], subs: []
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],

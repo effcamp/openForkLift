@@ -11,10 +11,9 @@
  *   - one per profile — a new one replaces the one before — good for DEVICE_LINK_TTL_MS, and gone
  *     with the first passkey made with it. An expired one is dropped the next time links are read.
  *
- * A recovery code (#584) is the same kind of link, made by someone else for a person who has lost
- * every way in: an admin from the dashboard, or the server's own command (recover.js, through the
- * local admin socket). It carries `kind: 'recovery'` and who made it, and lives a day like an
- * admin's password reset code, because it has to reach the person first.
+ * A recovery code (#584) is the same kind of link, made for the owner who has lost every way in by
+ * the server's own command (recover.js, through the local admin socket). It carries
+ * `kind: 'recovery'` and who made it, and lives a day.
  *
  * Pure bookkeeping on `db.deviceLinks`; the routes, the throttle and the audit are server.js's. */
 import crypto from 'node:crypto';
@@ -22,7 +21,7 @@ import crypto from 'node:crypto';
 // Long enough to walk to the other device, find the camera and sign in; short enough that a code
 // photographed off a screen is dead by the time anyone could use it.
 export const DEVICE_LINK_TTL_MS = 10 * 60 * 1000;
-// A recovery code is handed over by an admin, by message or in person: a day, like a reset code.
+// A recovery code is made on the server and carried to the device by hand: a day.
 export const RECOVERY_TTL_MS = 24 * 3600 * 1000;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LENGTH = 12;
@@ -73,9 +72,4 @@ export function dropDeviceLinks(db, userId) {
   const before = (db.deviceLinks || []).length;
   db.deviceLinks = (db.deviceLinks || []).filter(l => l.userId !== userId);
   return db.deviceLinks.length !== before;
-}
-
-// The live recovery code of a profile, if any (for the admin dashboard: "recovery code until").
-export function recoveryLinkOf(db, userId, now = Date.now()) {
-  return (db.deviceLinks || []).find(l => l && l.userId === userId && l.kind === 'recovery' && l.exp > now) || null;
 }
