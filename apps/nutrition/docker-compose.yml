@@ -30,12 +30,13 @@ services:
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
-    env_file: .env
+    # FORKLIFT_ENV_FILE: set by scripts/compose.mjs for local dev; a deployment uses the .env here.
+    env_file: ${FORKLIFT_ENV_FILE:-.env}
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-opennutrition}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-opennutrition}
       UPLOAD_DIR: /data/uploads
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${PUBLISH_HOST:+${PUBLISH_HOST}:}${APP_PORT:-3000}:3000"
     volumes:
       - uploads:/data
 
@@ -46,7 +47,7 @@ services:
     image: ghcr.io/effcamp/forklift-nutrition-tools:${FORKLIFT_VERSION:-stable}
     depends_on:
       db: { condition: service_healthy }
-    env_file: .env
+    env_file: ${FORKLIFT_ENV_FILE:-.env}
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-opennutrition}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-opennutrition}
     volumes:
