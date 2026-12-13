@@ -1,0 +1,98 @@
+apply plugin: 'com.android.application'
+
+// One version for both phones: mobile/package.json (the iPhone's MARKETING_VERSION is the same).
+def mobilePackage = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
+
+android {
+    namespace = "ch.duartesantos.opennutrition"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ch.duartesantos.opennutrition"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Raise by one for every build that leaves this machine: Android only installs an update
+        // whose versionCode is higher than the one on the phone.
+        versionCode((project.findProperty('versionCodeOverride') ?: '10') as int)
+        versionName mobilePackage.version
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Where the app comes from. sideload: the APK handed out as a file and on the project site, which
+    // updates itself (src/sideload). play: Google Play, which updates it (src/play: no updater, no
+    // REQUEST_INSTALL_PACKAGES, no USE_EXACT_ALARM). Same package and the same signing key, so a
+    // phone can move from the APK to the Play build without losing its data.
+    buildFeatures {
+        buildConfig = true
+    }
+    flavorDimensions = ["channel"]
+    productFlavors {
+        sideload {
+            dimension = "channel"
+            isDefault = true
+        }
+        play {
+            dimension = "channel"
+        }
+    }
+    buildTypes {
+        // Not signed here: scripts/build-android-release.sh signs the APK with the release key,
+        // which lives outside the repository (docs/APP_STORES.md, "Android").
+        release {
+            // where the sideloaded APK looks for a newer build of itself (Updates.java)
+            buildConfigField "String", "UPDATE_BASE", '"https://opennutrition.ch/app/"'
+            // RemoteBridge reaches private members of Capacitor by name: keep this off, or
+            // keep those names, before turning code shrinking on.
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            ndk {
+                // phones (64 and 32 bit ARM), and x86_64 so the same APK runs on an emulator
+                abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+            }
+        }
+        debug {
+            // beside the release app on the same phone, never instead of it
+            applicationIdSuffix ".debug"
+            // the updater of a test build asks a local test server (the emulator's view of this
+            // machine), never the real site; -PupdateBase=… for another one
+            buildConfigField "String", "UPDATE_BASE", "\"${project.findProperty('updateBase') ?: 'http://10.0.2.2:47950/app/'}\""
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    // The background check for a newer build (Updates, UpdateWorker)
+    sideloadImplementation "androidx.work:work-runtime:$androidxWorkVersion"
+    // The barcode scanner (ScanActivity, OnScanPlugin)
+    implementation "androidx.camera:camera-camera2:$androidxCameraVersion"
+    implementation "androidx.camera:camera-core:$androidxCameraVersion"
+    implementation "androidx.camera:camera-lifecycle:$androidxCameraVersion"
+    implementation "androidx.camera:camera-view:$androidxCameraVersion"
+    // ListenableFuture for CameraX. Health Connect pulls in Guava, which turns the small
+    // listenablefuture artifact into an empty placeholder, so the class comes from Guava itself.
+    implementation "com.google.guava:guava:$guavaVersion"
+    implementation "io.github.zxing-cpp:android:$zxingCppVersion"
+    // Health Connect, write only, off until switched on in Settings (OnHealthPlugin)
+    implementation "androidx.health.connect:connect-client:$healthConnectVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

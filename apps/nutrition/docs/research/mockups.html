@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openNutrition mockups</title>
+<style>
+/* Clickable mockups for the research round 2026-10-15. Same vocabulary as src/app/globals.css
+   (card, sect, lrow, btn, chip, seg, sheet, #tabbar) so the real screens can copy the markup. */
+:root {
+  --bg: #000; --bg-el: #0e0e10; --surface: #1c1c1e; --surface-2: #2c2c2e; --surface-3: #3a3a3c;
+  --label: #fff; --label-2: rgba(235,235,245,.6); --label-3: rgba(235,235,245,.3);
+  --sep: rgba(84,84,88,.6);
+  --green: #30d158; --blue: #0a84ff; --red: #ff453a; --orange: #ff9f0a; --teal: #40c8e0; --indigo: #5e5ce6; --purple: #bf5af2;
+  --acc: var(--green); --on-acc: #000; --acc-soft: color-mix(in srgb, var(--acc) 16%, transparent);
+  --protein: #ff375f; --carbs: #3b82f6; --fat: #1f9e8d; --pearl: #f3ede4;
+  --r-card: 14px; --ease: cubic-bezier(.32,.72,0,1);
+}
+[data-theme="light"] {
+  --bg: #f2f2f7; --bg-el: #f7f7fa; --surface: #fff; --surface-2: #ececef; --surface-3: #e3e3e8;
+  --label: #000; --label-2: rgba(60,60,67,.6); --label-3: rgba(60,60,67,.3); --sep: rgba(60,60,67,.29);
+  --acc: #1a7832; --on-acc: #fff; --protein: #e11d48; --carbs: #2563eb; --fat: #0d9488; --pearl: #4a4440;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: #111; color: #eee; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; padding: 24px 16px 60px; }
+[data-theme="light"] body { background: #d9d9de; color: #111; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.top { max-width: 1700px; margin: 0 auto 22px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.top h1 { font-size: 22px; letter-spacing: -.02em; }
+.top p { opacity: .7; font-size: 14px; max-width: 70ch; }
+.toggle { padding: 8px 14px; border-radius: 999px; background: #333; color: #fff; font-weight: 600; }
+.screens { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+.frame { width: 390px; max-width: 100%; }
+.frame > h2 { font-size: 13px; font-weight: 600; opacity: .75; margin: 0 4px 8px; }
+.phone { width: 100%; height: 844px; border-radius: 44px; overflow: hidden; position: relative; background: var(--bg); color: var(--label); border: 1px solid #444; display: flex; flex-direction: column; }
+.scroll { flex: 1; overflow-y: auto; padding: 54px 16px 110px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.lt { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.sub { color: var(--label-2); font-size: 15px; margin: 2px 0 16px; }
+.back { color: var(--acc); font-size: 17px; margin-bottom: 4px; display: inline-block; }
+.card { background: var(--surface); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; }
+.card h2 { font-size: 13px; font-weight: 400; color: var(--label-2); margin: 0 0 12px; }
+.sect { margin-bottom: 22px; }
+.sect-t { font-size: 13px; color: var(--label-2); padding: 0 4px 7px; display: block; }
+.sect-b { background: var(--surface); border-radius: var(--r-card); overflow: hidden; }
+.sect-f { font-size: 13px; color: var(--label-2); padding: 7px 4px 0; line-height: 1.38; }
+.lrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 11px 14px; min-height: 46px; position: relative; }
+.lrow + .lrow::before { content: ''; position: absolute; inset-inline-start: 14px; inset-inline-end: 0; top: 0; height: .5px; background: var(--sep); }
+.lrow .grow { flex: 1; min-width: 0; }
+.lrow .t2 { font-size: 13px; color: var(--label-2); }
+.lrow .v { color: var(--label-2); font-variant-numeric: tabular-nums; text-align: end; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border-radius: 14px; background: var(--acc); color: var(--on-acc); font-weight: 600; font-size: 17px; transition: transform .1s; }
+.btn:active { transform: scale(.98); }
+.btn.sec { background: var(--surface-2); color: var(--label); }
+.btn.tint { background: var(--acc-soft); color: var(--acc); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); font-size: 14px; font-weight: 500; }
+.chip.on { background: var(--acc); color: var(--on-acc); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg { display: flex; background: var(--surface-2); border-radius: 9px; padding: 2px; }
+.seg button { flex: 1; padding: 6px 0; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--label-2); }
+.seg button.on { background: var(--surface-3); color: var(--label); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; font-size: 15px; font-weight: 700; }
+.pill { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--orange) 14%, var(--surface)); margin-bottom: 12px; font-size: 14px; }
+.pill b { font-weight: 600; }
+.big { font-size: 40px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+.big small { font-size: 15px; font-weight: 500; color: var(--label-2); letter-spacing: 0; }
+.bar { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mini .l { font-size: 12px; color: var(--label-2); }
+.mini .n { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini .n small { font-size: 12px; color: var(--label-2); font-weight: 500; }
+.chart { width: 100%; height: 120px; display: block; }
+.why .lrow .v b { color: var(--label); }
+.done { text-align: center; padding: 26px 10px; display: none; }
+.done.show { display: block; }
+.done .big { color: var(--acc); }
+.box { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--label-3); flex: none; display: grid; place-items: center; }
+.on .box { background: var(--acc); border-color: var(--acc); }
+.on .box::after { content: ''; width: 5px; height: 9px; border: solid var(--on-acc); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.search { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 10px; padding: 9px 12px; color: var(--label); margin-bottom: 12px; font-size: 17px; }
+.search span { color: var(--label-2); }
+.sticky { position: absolute; left: 16px; right: 16px; bottom: 96px; z-index: 3; transition: transform .25s var(--ease), opacity .25s; }
+.sticky.hide { transform: translateY(20px); opacity: 0; pointer-events: none; }
+#tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding-bottom: 20px; display: flex; align-items: center; justify-content: space-around; background: color-mix(in srgb, var(--bg-el) 82%, transparent); backdrop-filter: blur(20px); border-top: .5px solid var(--sep); font-size: 10px; color: var(--label-2); }
+#tabbar span { display: grid; justify-items: center; gap: 3px; }
+#tabbar span i { width: 22px; height: 22px; border-radius: 6px; background: currentColor; opacity: .5; }
+#tabbar .on { color: var(--acc); }
+#tabbar .on i { opacity: 1; }
+#tabbar .plus { width: 46px; height: 46px; border-radius: 50%; background: var(--acc); color: var(--on-acc); font-size: 28px; display: grid; place-items: center; transform: translateY(-8px); }
+.sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 5; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg-el); border-radius: 14px 14px 0 0; padding: 8px 16px 34px; transform: translateY(100%); transition: transform .35s var(--ease); z-index: 6; }
+.open .sheet-bg { opacity: 1; pointer-events: auto; }
+.open .sheet { transform: none; }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: var(--label-3); margin: 0 auto 14px; }
+.og { --acc: #32d74b; }
+.toast { position: absolute; left: 16px; right: 16px; top: 54px; background: var(--surface-3); border-radius: 12px; padding: 12px 14px; font-size: 14px; z-index: 8; transform: translateY(calc(-100% - 80px)); transition: transform .35s var(--ease); }
+.toast.show { transform: none; }
+.note { max-width: 390px; font-size: 13px; opacity: .7; margin: 10px 4px 0; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>openNutrition mockups (research 2026-10-15)</h1>
+    <p>Four screens from ROADMAP.md and INTEGRATION.md. Everything is clickable: tick foods, accept the check-in,
+      log the shake from openGym. Copy in EN; DE versions are in ROADMAP.md.</p>
+  </div>
+  <button class="toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'">Light / dark</button>
+</div>
+
+<div class="screens">
+
+  <!-- 1. Weekly check-in -->
+  <div class="frame">
+    <h2>1 · Weekly check-in (adaptive expenditure)</h2>
+    <div class="phone">
+      <div class="scroll" id="ci">
+        <span class="back">‹ Today</span>
+        <div class="lt">Your weekly check-in</div>
+        <div class="sub">Week of 5 October · cutting at 0.5% a week</div>
+        <div class="card">
+          <h2>Estimated expenditure</h2>
+          <div class="big">2,810 <small>kcal a day</small></div>
+          <svg class="chart" viewBox="0 0 340 120" aria-label="Expenditure over 8 weeks">
+            <polyline fill="none" stroke="var(--label-3)" stroke-width="2" stroke-dasharray="4 4" points="0,70 340,70"/>
+            <polyline fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="0,80 48,76 96,74 144,66 192,60 240,58 288,52 340,48"/>
+            <circle cx="340" cy="48" r="5" fill="var(--acc)"/>
+            <text x="0" y="114" font-size="11" fill="var(--label-2)">Aug</text><text x="300" y="114" font-size="11" fill="var(--label-2)">now</text>
+          </svg>
+          <div class="sect-f">Up 90 kcal since last week. Your body is burning a bit more than we thought. Nice.</div>
+        </div>
+        <div class="sect why">
+          <span class="sect-t">Why it moved</span>
+          <div class="sect-b">
+            <div class="lrow"><div class="grow">Average intake</div><div class="v"><b>2,480</b> kcal</div></div>
+            <div class="lrow"><div class="grow">Trend weight change<div class="t2">82.9 → 82.6 kg, not the noisy daily number</div></div><div class="v"><b>−0.3</b> kg</div></div>
+            <div class="lrow"><div class="grow">That deficit means</div><div class="v"><b>≈ 330</b> kcal/day</div></div>
+            <div class="lrow"><div class="grow">Days that counted<div class="t2">Sunday was half logged, so it sat out</div></div><div class="v"><b>6</b> / 7</div></div>
+          </div>
+        </div>
+        <div class="sect">
+          <span class="sect-t">New targets from Monday</span>
+          <div class="sect-b">
+            <div class="lrow"><div class="ico" style="background:var(--pearl);color:var(--bg)">E</div><div class="grow">Energy</div><div class="v">2,400 → <b style="color:var(--label)">2,470</b> kcal</div></div>
+            <div class="lrow"><div class="ico" style="background:var(--protein)">P</div><div class="grow">Protein</div><div class="v">170 g</div></div>
+            <div class="lrow"><div class="ico" style="background:var(--carbs)">C</div><div class="grow">Carbs</div><div class="v">270 → <b style="color:var(--label)">288</b> g</div></div>
+            <div class="lrow"><div class="ico" style="background:var(--fat)">F</div><div class="grow">Fat</div><div class="v">70 g</div></div>
+          </div>
+          <div class="sect-f">Your call, always. Missing a target last week changes nothing here: we only look at what you ate and weighed.</div>
+        </div>
+        <div id="ci-actions">
+          <button class="btn" onclick="ciDone('accepted')">Use the new targets</button>
+          <div class="btns"><button class="btn sec" onclick="ciDone('edited')">Edit</button><button class="btn sec" onclick="ciDone('skipped')">Keep the old ones</button></div>
+        </div>
+        <div class="done" id="ci-done"><div class="big">✓</div><p id="ci-msg" style="margin-top:8px"></p></div>
+      </div>
+      <nav id="tabbar"><span class="on"><i></i>Today</span><span><i></i>Supplements</span><span class="plus">+</span><span><i></i>Stats</span><span><i></i>Foods</span></nav>
+    </div>
+    <p class="note">Data: <code>expenditure_estimates</code>, <code>check_ins</code> (DB-CHANGES §3). Algorithm: COMPETITORS §5.</p>
+  </div>
+
+  <!-- 2. Today with training-day targets -->
+  <div class="frame">
+    <h2>2 · Today on a training day (openGym plan)</h2>
+    <div class="phone" id="today">
+      <div class="toast" id="nudge">💪 Good session. 8 g protein since then, a shake would fix that. <b style="color:var(--acc)">Log</b></div>
+      <div class="scroll">
+        <div class="lt">Today</div>
+        <div class="sub">Thursday 15 October</div>
+        <div class="pill"><div class="ico" style="background:var(--orange)">🏋</div><div><b>Leg day.</b> 250 kcal more, mostly carbs.<div style="font-size:12px;color:var(--label-2)">From your openGym plan · Legs A at 17:00</div></div></div>
+        <div class="card">
+          <h2>Overview</h2>
+          <div style="display:flex;gap:18px;align-items:center">
+            <svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true">
+              <circle cx="56" cy="56" r="50" fill="none" stroke="var(--surface-2)" stroke-width="10"/><circle cx="56" cy="56" r="50" fill="none" stroke="var(--pearl)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="120" transform="rotate(-90 56 56)"/>
+              <circle cx="56" cy="56" r="37" fill="none" stroke="var(--surface-2)" stroke-width="10"/><circle cx="56" cy="56" r="37" fill="none" stroke="var(--protein)" stroke-width="10" stroke-linecap="round" stroke-dasharray="232" stroke-dashoffset="70" transform="rotate(-90 56 56)"/>
+              <circle cx="56" cy="56" r="24" fill="none" stroke="var(--surface-2)" stroke-width="10"/><circle cx="56" cy="56" r="24" fill="none" stroke="var(--carbs)" stroke-width="10" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="70" transform="rotate(-90 56 56)"/>
+            </svg>
+            <div><div class="big">1,090</div><div style="color:var(--label-2)">kcal left today</div></div>
+          </div>
+          <div class="grid3" style="margin-top:14px">
+            <div class="mini"><div class="l">Energy</div><div class="n">1,760<small> /2,850</small></div></div>
+            <div class="mini"><div class="l">Protein</div><div class="n">118<small> /170 g</small></div></div>
+            <div class="mini"><div class="l">Carbs</div><div class="n">190<small> /360 g</small></div></div>
+          </div>
+          <div class="sect-f" style="padding-left:0">Rest days get 2,330 kcal so the week still adds up to 17,500.</div>
+        </div>
+        <div class="sect">
+          <span class="sect-t">Training</span>
+          <div class="sect-b">
+            <div class="lrow"><div class="ico" style="background:var(--green)">✓</div><div class="grow">Legs A<div class="t2">62 min · 21 sets · 1 PR · 410 kcal (Watch)</div></div><div class="v">17:05</div></div>
+          </div>
+          <div class="sect-f">From openGym. Shown for context, not added to your target: the weekly check-in already counts training.</div>
+        </div>
+        <button class="btn tint" onclick="document.getElementById('nudge').classList.toggle('show')">Preview the post-workout nudge</button>
+      </div>
+      <nav id="tabbar"><span class="on"><i></i>Today</span><span><i></i>Supplements</span><span class="plus">+</span><span><i></i>Stats</span><span><i></i>Foods</span></nav>
+    </div>
+    <p class="note">Data: <code>nutrition_targets.day_kind</code> + <code>training_days</code> (DB-CHANGES §2, §7).</p>
+  </div>
+
+  <!-- 3. openGym side -->
+  <div class="frame og">
+    <h2>3 · In openGym: fuel line + finished workout</h2>
+    <div class="phone" id="og">
+      <div class="scroll">
+        <div class="lt">Today</div>
+        <div class="sub">Legs A is up next</div>
+        <div class="card" style="padding:12px 14px">
+          <div style="display:flex;align-items:center;gap:10px;font-size:14px">
+            <div class="ico" style="background:#1a7832;width:26px;height:26px">🍏</div>
+            <div class="grow" style="flex:1">Fuel <b>1,760</b> / 2,850 kcal · Protein <b>118</b> / 170 g
+              <div class="bar"><i style="width:62%;background:var(--protein)"></i></div></div>
+            <span style="color:var(--label-3)">›</span>
+          </div>
+        </div>
+        <div class="card"><h2>Legs A</h2>
+          <div class="sect-b" style="background:transparent">
+            <div class="lrow" style="padding-left:0"><div class="grow">Back squat</div><div class="v">4 × 5 · 120 kg</div></div>
+            <div class="lrow" style="padding-left:0"><div class="grow">Romanian deadlift</div><div class="v">3 × 8 · 100 kg</div></div>
+            <div class="lrow" style="padding-left:0"><div class="grow">Leg press</div><div class="v">3 × 12 · 220 kg</div></div>
+          </div>
+        </div>
+        <button class="btn" onclick="document.getElementById('og').classList.add('open')">Finish workout</button>
+        <p class="sect-f" style="margin-top:12px">The fuel line only shows when openNutrition is linked (Settings, Connected apps). Tap it to open openNutrition.</p>
+      </div>
+      <div class="sheet-bg" onclick="document.getElementById('og').classList.remove('open')"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="lt" style="font-size:24px">Nice work 🎉</div>
+        <div class="sub">62 min · 21 sets · new squat PR</div>
+        <div class="card" style="background:var(--surface)">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><span>Protein since training</span><b style="font-size:22px">8 g</b></div>
+          <div class="sect-f" style="padding-left:0">A shake would do it. Or dinner, if it's soon.</div>
+        </div>
+        <button class="btn" id="shake" onclick="this.textContent='Opening openNutrition…';setTimeout(()=>{document.getElementById('og').classList.remove('open');this.textContent='Log a shake in openNutrition'},900)">Log a shake in openNutrition</button>
+        <div class="btns"><button class="btn sec" onclick="document.getElementById('og').classList.remove('open')">Later</button><button class="btn sec" onclick="document.getElementById('og').classList.remove('open')">Done</button></div>
+      </div>
+      <nav id="tabbar"><span class="on"><i></i>Today</span><span><i></i>Routines</span><span class="plus">+</span><span><i></i>Progress</span><span><i></i>Settings</span></nav>
+    </div>
+    <p class="note">openGym change (owner decision): <code>opennutrition.today.v1</code> + deep link <code>opennutrition://track?meal=post_workout&amp;focus=protein</code>.</p>
+  </div>
+
+  <!-- 4. Multi-add -->
+  <div class="frame">
+    <h2>4 · Multi-add with better search</h2>
+    <div class="phone" id="multi">
+      <div class="scroll">
+        <span class="back">‹ Back</span>
+        <div class="lt">Add food</div>
+        <div class="chips" style="margin:8px 0 12px"><span class="chip">🌙 Dinner ⌄</span><span class="chip">Today</span></div>
+        <div class="search">🔍 <span style="color:var(--label)">chicken</span></div>
+        <div class="seg" style="margin-bottom:12px"><button class="on">Best match</button><button>Recent</button><button>Mine</button></div>
+        <div class="sect"><div class="sect-b" id="list">
+          <button class="lrow" data-k="248"><span class="box"></span><div class="grow">Chicken breast, cooked<div class="t2">Your usual · 150 g</div></div><div class="v">248</div></button>
+          <button class="lrow" data-k="165"><span class="box"></span><div class="grow">Chicken breast, raw<div class="t2">USDA · 150 g</div></div><div class="v">165</div></button>
+          <button class="lrow" data-k="390"><span class="box"></span><div class="grow">Rice, white, cooked<div class="t2">Swiss DB · 300 g</div></div><div class="v">390</div></button>
+          <button class="lrow" data-k="45"><span class="box"></span><div class="grow">Broccoli, steamed<div class="t2">Swiss DB · 130 g</div></div><div class="v">45</div></button>
+          <button class="lrow" data-k="119"><span class="box"></span><div class="grow">Olive oil<div class="t2">1 tbsp · 13.5 g</div></div><div class="v">119</div></button>
+          <button class="lrow" data-k="193"><span class="box"></span><div class="grow">Chicken thigh, raw<div class="t2">USDA · 100 g</div></div><div class="v">193</div></button>
+        </div>
+        <div class="sect-f">Plain forms first, then what you log most. "Overripe banana" has to earn its place now.</div></div>
+      </div>
+      <div class="sticky hide" id="multi-btn"><button class="btn" onclick="multiLog()">Log <span id="n">0</span> foods · <span id="k">0</span> kcal</button></div>
+      <nav id="tabbar"><span><i></i>Today</span><span><i></i>Supplements</span><span class="plus">+</span><span><i></i>Stats</span><span class="on"><i></i>Foods</span></nav>
+    </div>
+    <p class="note">Search ranking + <code>common_name</code>/<code>popularity</code> (DB-CHANGES §6). One batch request, one idempotency key.</p>
+  </div>
+</div>
+
+<script>
+function ciDone(kind) {
+  document.getElementById('ci-actions').style.display = 'none'
+  const msg = { accepted: 'Done. 2,470 kcal from Monday. See you next week.', edited: 'Opening the targets with the new numbers filled in.', skipped: 'Kept your targets. We will ask again next week.' }[kind]
+  document.getElementById('ci-msg').textContent = msg
+  document.getElementById('ci-done').classList.add('show')
+}
+const list = document.getElementById('list')
+list.addEventListener('click', (e) => {
+  const row = e.target.closest('.lrow'); if (!row) return
+  row.classList.toggle('on')
+  const on = [...list.querySelectorAll('.lrow.on')]
+  document.getElementById('n').textContent = on.length
+  document.getElementById('k').textContent = on.reduce((a, r) => a + +r.dataset.k, 0)
+  document.getElementById('multi-btn').classList.toggle('hide', on.length === 0)
+})
+function multiLog() {
+  const btn = document.querySelector('#multi-btn .btn')
+  btn.textContent = 'Logged to Dinner ✓'
+  setTimeout(() => { list.querySelectorAll('.lrow.on').forEach((r) => r.classList.remove('on')); document.getElementById('multi-btn').classList.add('hide'); btn.innerHTML = 'Log <span id="n">0</span> foods · <span id="k">0</span> kcal' }, 1200)
+}
+</script>
+</body>
+</html>

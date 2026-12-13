@@ -1,0 +1,28 @@
+{
+  "name": "opennutrition-mobile",
+  "version": "0.3.2",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "description": "The iPhone and Android app shell of openNutrition (Capacitor): a server picker that then loads your own server.",
+  "scripts": {
+    "build:shell": "node scripts/build-shell.mjs",
+    "build:mobile": "node scripts/build-shell.mjs --local && cap sync ios",
+    "build:android": "node scripts/build-shell.mjs --local && cap sync android",
+    "release:android": "scripts/build-android-release.sh",
+    "icons": "node scripts/build-app-icons.mjs",
+    "icons:android": "node scripts/build-android-icons.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.5.3",
+    "@capacitor/local-notifications": "8.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3",
+    "esbuild": "0.28.2"
+  }
+}

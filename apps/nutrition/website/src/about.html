@@ -1,0 +1,51 @@
+<!-- title: About: openNutrition -->
+<!-- description: What openNutrition is, who makes it, how it is built and where it stands today: an open-source nutrition tracker in public beta, the sister app of openGym. -->
+<!-- layout: ref -->
+<h1>About</h1>
+<p class="lead">A nutrition tracker for people who already write down their sets. Made by the person behind openGym, for the same reason: the data should be yours.</p>
+<h2 id="why">Why it exists</h2>
+    <p>openGym tracks training. But what you lift depends a lot on what you eat, and the apps that track food tend to show ads, lock the barcode scanner behind a subscription and keep your diary on their servers.</p>
+    <p>openNutrition is the kitchen side of openGym. Same look, separate app, your data on your server. No ads, no tracking, and no paid API key needed for anything.</p>
+
+    <h2 id="status">Where it stands</h2>
+    <ul>
+      <li><b>Public beta since 5 December 2026.</b> In daily use by its author, and now by you.</li>
+      <li><b>Open source.</b> The code is on <a href="https://github.com/DuarteSantos8/openNutrition">GitHub</a> under AGPL-3.0-or-later.</li>
+      <li><b>Apps for Android and iPhone</b> in beta: the APK, the Google Play beta and TestFlight. <a href="/#download">Get it</a></li>
+      <li><b>Built in the open.</b> Bugs and ideas go on GitHub, news lands in the openGym Discord.</li>
+      <li><b>A similar name.</b> An unrelated open dataset project is also called OpenNutrition. The two share no people, code or data.</li>
+    </ul>
+
+    <h2 id="who">Who makes it</h2>
+    <p>Duarte Santos, who also makes <a href="https://opengym.ch">openGym</a>. openGym comes first when time is short, so openNutrition moves when there is room for it.</p>
+
+    <h2 id="built">How it is built</h2>
+    <ul>
+      <li><b>One web app.</b> Next.js with a versioned JSON API under <code>/api/v1</code>, PostgreSQL underneath.</li>
+      <li><b>One Docker Compose file</b> to run it. The image runs as a non-root user and migrates the database on start.</li>
+      <li><b>More than 700 automated tests</b> for the parts that must not be wrong: the energy maths on simulated people, totals with missing values, the supplement chemistry, sign-in with passkeys, and the wall between one user's data and the next.</li>
+      <li><b>End-to-end tests in a real browser</b> too, including a real barcode scanned through a fake camera.</li>
+      <li><b>Six languages</b>: English, German, French, Italian, Spanish and Portuguese.</li>
+    </ul>
+
+    <h2 id="rules">A few rules it keeps</h2>
+    <ul>
+      <li><b>Unknown is not zero.</b> A missing value stays missing, and a total with a gap is shown as "at least".</li>
+      <li><b>History does not change.</b> Every entry keeps a snapshot of the food data it was logged with.</li>
+      <li><b>The model suggests, the database counts.</b> AI may guess what is on a plate. It never supplies the nutrients.</li>
+      <li><b>No dosing advice, no medical advice.</b> It shows labels and does maths.</li>
+      <li><b>Nobody is shamed for a missed day.</b> Streaks survive an empty morning.</li>
+    </ul>
+
+    <h2 id="licence">Licence and credits</h2>
+    <p>The code is AGPL-3.0-or-later. The data keeps its own licences, and every record in the app says where it came from:</p>
+    <ul>
+      <li>Open Food Facts: data under ODbL, images under CC BY-SA.</li>
+      <li>USDA FoodData Central: public domain (CC0).</li>
+      <li>Swiss Food Composition Database (FSVO): free to use with acknowledgement of the source.</li>
+      <li>NIH Dietary Supplement Label Database: public domain.</li>
+    </ul>
+    <p>Thank you to the people who maintain these. A tracker is only as good as its food data.</p>
+
+    <h2 id="contact">Contact</h2>
+    <p>Questions, corrections, or a cell in the comparison table that went out of date: <a href="mailto:contact@duarte-santos.ch">contact@duarte-santos.ch</a>.</p>

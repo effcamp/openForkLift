@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in openNutrition is broken or not working as expected
+labels: ["bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps to reproduce, as precisely as you can.
+      placeholder: |
+        1. Open Track and tap Scan
+        2. Scan a product
+        3. See the error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+      description: Error messages and screenshots help a lot.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Android app, on the phone only
+        - Android app, with a server
+        - iPhone app, on the phone only
+        - iPhone app, with a server
+        - In a browser
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings, About shows it. For a server, the commit or the date you pulled.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Phone model, browser, reverse proxy, whatever might matter.

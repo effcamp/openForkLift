@@ -1,0 +1,65 @@
+# Dependency updates, deliberately quiet (same approach as openGym): monthly, one grouped PR per
+# ecosystem for minor/patch, majors on their own so they read as a decision. Security advisories
+# come regardless of this schedule.
+#
+# Not covered on purpose: gradle (mobile/android) and the iOS project. Capacitor generates those and
+# pins the native versions to the @capacitor/* npm packages; they follow the npm update.
+version: 2
+
+updates:
+  # App (Next.js) and tools: package.json
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    labels: ["dependencies"]
+    groups:
+      app:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+      app-major:
+        patterns: ['*']
+        update-types: ['major']
+
+  # Phone apps (Capacitor): mobile/package.json
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "android", "ios"]
+    groups:
+      mobile:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+      mobile-major:
+        patterns: ['*']
+        update-types: ['major']
+
+  # Base image: Dockerfile (node:22-bookworm-slim)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "server"]
+    ignore:
+      # Odd Node majors are never LTS; a self-hosted server should only move between even ones.
+      - dependency-name: node
+        versions: ['23.x', '25.x', '27.x', '29.x', '31.x']
+
+  # Workflow actions: .github/workflows/
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    labels: ["dependencies"]
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+      actions-major:
+        patterns: ['*']
+        update-types: ['major']

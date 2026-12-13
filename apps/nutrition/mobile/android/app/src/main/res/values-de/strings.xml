@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="update_channel">App-Updates</string>
+    <string name="update_title">openNutrition %1$s ist da</string>
+    <string name="update_text">Tippen zum Aktualisieren. Deine Daten bleiben.</string>
+    <string name="update_ready_text">Bereit. Tippen zum Installieren, deine Daten bleiben.</string>
+    <string name="update_install">Installieren</string>
+</resources>

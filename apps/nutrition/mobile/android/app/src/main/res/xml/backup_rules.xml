@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: the saved server address may be backed up; cookies and the web view's
+     storage (the session) stay on the phone. -->
+<full-backup-content>
+    <include domain="sharedpref" path="openNutrition.xml" />
+</full-backup-content>

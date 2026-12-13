@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="update_channel">Actualizaciones</string>
+    <string name="update_title">Ya está openNutrition %1$s</string>
+    <string name="update_text">Toca para actualizar. Tus datos se quedan.</string>
+    <string name="update_ready_text">Lista. Toca para instalar, tus datos se quedan.</string>
+    <string name="update_install">Instalar</string>
+</resources>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src *">
+  <title>openNutrition</title>
+  <link rel="stylesheet" href="boot.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="picker">
+  <!-- boot -->
+  <main>
+    <img class="logo" src="logo.png" width="88" height="88" alt="">
+
+    <section id="offline" hidden>
+      <h1 data-t="offlineTitle"></h1>
+      <p class="muted" id="offline-lead"></p>
+      <button class="btn primary" id="retry" type="button" data-t="retry"></button>
+      <button class="btn plain" id="change" type="button" data-t="change"></button>
+    </section>
+
+    <section id="picker" hidden>
+      <h1 data-t="title"></h1>
+      <p class="muted" data-t="lead"></p>
+      <div id="current" class="card" hidden>
+        <p class="small muted" data-t="current"></p>
+        <p class="host" id="current-host"></p>
+        <p class="status" id="current-status" role="status"></p>
+        <button class="btn tinted" id="continue" type="button"></button>
+      </div>
+      <form id="form" novalidate>
+        <label for="address" id="address-label" data-t="label"></label>
+        <input id="address" class="field" type="url" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <p id="live" class="status" role="status" hidden></p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button class="btn primary" id="connect" type="submit" data-t="connect"></button>
+      </form>
+      <div id="local" hidden>
+        <p class="or" data-t="or"></p>
+        <button class="btn tinted" id="use-local" type="button" data-t="local"></button>
+        <p class="small muted" data-t="localHint"></p>
+      </div>
+      <p class="small muted foot"><span data-t="selfHost"></span> <a id="self-host" data-t="selfHostLink"></a></p>
+    </section>
+  </main>
+  <script src="main.js"></script>
+</body>
+</html>

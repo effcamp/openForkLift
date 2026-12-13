@@ -1,0 +1,27 @@
+{
+  "appId": "ch.duartesantos.opennutrition",
+  "appName": "openNutrition",
+  "webDir": "www",
+  "backgroundColor": "#0c0e12",
+  "appendUserAgent": "openNutritionApp/1",
+  "server": {
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "includePlugins": [
+      "@capacitor/app",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications"
+    ]
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#a3e635",
+      "smallIcon": "ic_stat_on"
+    }
+  }
+}

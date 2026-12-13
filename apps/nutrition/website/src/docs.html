@@ -1,0 +1,228 @@
+<!-- title: Docs: openNutrition -->
+<!-- description: How to run openNutrition on your own server: Docker Compose, settings, food databases, backups, updates, the openGym link, AI photos, installing on a phone and the integration API. -->
+<!-- layout: ref -->
+<h1>Docs</h1>
+<p class="lead">Everything you need to use openNutrition: the phone apps, your own server, the food data, backups and the API. The same guides, with diagrams, are <a href="https://github.com/DuarteSantos8/openNutrition/tree/main/docs#readme" rel="noopener">in the repository</a>.</p>
+<h2 id="phone">Phone apps</h2>
+    <p>There is an app for Android and one for iPhone, both in beta. Get them on <a href="/#download">Get it</a>. On first start the Android app asks where your diary should live (the iPhone beta asks for your server; the on-phone option comes with its next build):</p>
+    <ul>
+      <li><b>On this phone only.</b> No server and no account. The foods are built in, and the diary stays on the phone. Make a backup from Settings now and then, it is one file.</li>
+      <li><b>Your own server.</b> Type its address and sign in. Every device that signs in sees the same diary, and openGym can link to it.</li>
+    </ul>
+    <p>You can switch later in Settings.</p>
+    <h3 id="phone-android">Android</h3>
+    <p>The APK from this site updates itself from inside the app (Settings, Updates). The Google Play beta updates through Play. If you switch it on, each day's energy, macros and water go to Health Connect. Nothing is read back.</p>
+    <h3 id="phone-ios">iPhone</h3>
+    <p>Install Apple's TestFlight app, then open the invite link from <a href="/#download">Get it</a>. If you switch it on, each day's energy, macros and water go to Apple Health. Nothing is read back.</p>
+    <h3 id="phone-web">Any other device</h3>
+    <p>Your server is also a web app that installs to the home screen and opens without the browser bar. It needs HTTPS.</p>
+    <ol>
+      <li>iPhone: open your server's address in Safari, tap Share, then "Add to Home Screen".</li>
+      <li>Android: open it in Chrome, open the menu and tap "Install app".</li>
+    </ol>
+    <p>Offline, the installed web app shows the screens it loaded last and queues what you log: food, drinks, supplement intakes and weigh-ins. They are sent when the connection is back.</p>
+    <h2 id="start">Self-host with Docker</h2>
+    <p>Only needed if you want your own server, for example to sync several phones. The apps also work without one (see <a href="#phone">Phone apps</a>). You need a machine with Docker and Docker Compose. Compose starts two containers: PostgreSQL and the app.</p>
+    <pre><code>git clone https://github.com/DuarteSantos8/openNutrition.git &amp;&amp; cd openNutrition
+cp .env.example .env          <span class="c"># set POSTGRES_PASSWORD, APP_URL and OFF_USER_AGENT (your contact)</span>
+docker compose up -d          <span class="c"># PostgreSQL + app on http://localhost:3000</span>
+docker compose --profile tools run --rm tools npm run db:seed   <span class="c"># bundled USDA foods + supplement labels</span></code></pre>
+    <p>Three settings matter on day one:</p>
+    <ul>
+      <li><b><code>POSTGRES_PASSWORD</code></b>: the database password. Compose refuses to start without it.</li>
+      <li><b><code>APP_URL</code></b>: the address people will open. Passkeys are bound to it, so decide before you create accounts.</li>
+      <li><b><code>OFF_USER_AGENT</code></b>: Open Food Facts asks every app to identify itself. Put a real contact address in it.</li>
+    </ul>
+    <h3 id="https">Put it behind HTTPS</h3>
+    <p>The camera (barcode scanning) and push reminders only work over HTTPS, except on localhost. Put the app behind a TLS reverse proxy, then set <code>APP_URL=https://…</code> and <code>TRUST_PROXY=true</code>.</p>
+    <p>The image runs as a non-root user, applies database migrations on start and has a health check at <code>/api/v1/health</code>.</p>
+
+    <h2 id="config">Settings</h2>
+    <p>Everything lives in <code>.env</code>. The file <code>.env.example</code> has a comment for every line. These are the ones you will touch.</p>
+    <table>
+        <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>DATABASE_URL</code></td><td><code>pglite:./data/pglite</code></td><td><code>postgres://…</code> in production. Compose sets it for you. <code>pglite:</code> runs Postgres in-process for development and tests.</td></tr>
+          <tr><td><code>POSTGRES_PASSWORD</code></td><td>required with Compose</td><td>Database password Compose uses.</td></tr>
+          <tr><td><code>APP_URL</code></td><td><code>http://localhost:3000</code></td><td>Public URL. <code>https://</code> makes cookies Secure. Passkeys are bound to it.</td></tr>
+          <tr><td><code>RP_ID</code></td><td>host of <code>APP_URL</code></td><td>Passkey domain. Set the shared parent domain on openNutrition and openGym to use the same passkeys on both.</td></tr>
+          <tr><td><code>REGISTRATION_OPEN</code></td><td><code>true</code></td><td>New accounts allowed. The first one always is.</td></tr>
+          <tr><td><code>REGISTER_LIMIT_PER_HOUR</code></td><td><code>5</code></td><td>Sign-ups per IP address and hour.</td></tr>
+          <tr><td><code>TRUST_PROXY</code></td><td><code>false</code></td><td>Behind a proxy or Cloudflare: read the real client IP for rate limits.</td></tr>
+          <tr><td><code>AUTO_MIGRATE</code></td><td><code>false</code>, <code>true</code> in the image</td><td>Apply database migrations on start.</td></tr>
+          <tr><td><code>PRIVACY_OPERATOR</code>, <code>PRIVACY_CONTACT</code>, <code>PRIVACY_BACKUP_RETENTION</code></td><td>empty</td><td>Your name, contact and backup retention, shown on the app's privacy page.</td></tr>
+          <tr><td><code>OFF_ENABLED</code>, <code>OFF_USER_AGENT</code></td><td><code>true</code>, placeholder</td><td>Open Food Facts lookups. Put a real contact in the user agent.</td></tr>
+          <tr><td><code>USDA_ENABLED</code>, <code>USDA_API_KEY</code></td><td><code>false</code></td><td>Live USDA search. The bulk import needs no key.</td></tr>
+          <tr><td><code>DSLD_ENABLED</code></td><td><code>true</code></td><td>NIH supplement label search.</td></tr>
+          <tr><td><code>AI_PROVIDER</code></td><td><code>none</code></td><td><code>ollama</code>, <code>openai-compatible</code> or <code>mock</code>. The admin can also set it in the app.</td></tr>
+          <tr><td><code>OLLAMA_BASE_URL</code>, <code>OLLAMA_MODEL</code></td><td><code>localhost:11434</code>, <code>gemma3:4b</code></td><td>The local vision model.</td></tr>
+          <tr><td><code>OPENGYM_URL</code></td><td>guessed</td><td>The openGym server offered when linking. Otherwise <code>gym.&lt;your domain&gt;</code>.</td></tr>
+          <tr><td><code>INTEGRATION_ORIGINS</code></td><td>origin of <code>OPENGYM_URL</code></td><td>Browser origins, comma separated, that may read the summary and redeem a pairing code. Never <code>*</code>.</td></tr>
+          <tr><td><code>UPLOAD_DIR</code>, <code>MAX_UPLOAD_MB</code></td><td><code>./uploads</code>, <code>10</code></td><td>Where kept meal photos go. By default photos are deleted right after analysis.</td></tr>
+        </tbody>
+      </table>
+    <p>Push reminders need HTTPS. Their keys are created on first start and stored in the database, so there is nothing to configure.</p>
+
+    <h2 id="account">Your first account</h2>
+    <ol>
+      <li>Open the app and sign up. <b>The first account becomes the admin.</b> The admin moderates contributed products and sets up AI photos.</li>
+      <li>Add a passkey, so you sign in with your face or fingerprint. A password works as a fallback.</li>
+      <li>Answer the setup questions. They give you starting targets, and you can run them again any time.</li>
+      <li>Follow the getting started card: first meal, first weigh-in, passkey, reminders.</li>
+    </ol>
+    <p>If the server is just for you, set <code>REGISTRATION_OPEN=false</code> afterwards and restart.</p>
+    <p>Before you let other people in, set <code>PRIVACY_OPERATOR</code> and <code>PRIVACY_CONTACT</code>, so the privacy notice says who runs the server.</p>
+
+    <h2 id="foods">Food databases</h2>
+    <p>The bundled seed is small on purpose: 363 USDA Foundation foods and 14 supplement labels. For everyday use, import the open datasets. With USDA and the Swiss database in, the catalogue holds roughly 14,800 foods.</p>
+    <h3 id="foods-import">USDA and Swiss foods</h3>
+    <p>Download <a href="https://fdc.nal.usda.gov/download-datasets">USDA SR Legacy and FNDDS</a> as JSON and the <a href="https://naehrwertdaten.ch">Swiss Food Composition Database</a> workbook into a folder called <code>imports/</code>, then run:</p>
+    <pre><code>docker compose --profile tools run --rm -v "$PWD/imports:/imports" tools sh -c '
+  npm run import:usda -- /imports/FoodData_Central_sr_legacy_food_json_2018-04.json &amp;&amp;
+  npm run import:usda -- /imports/surveyDownload.json &amp;&amp;
+  npm run import:swiss -- /imports/Schweizer_Nahrwertdatenbank.xlsx &amp;&amp;
+  npm run import:swiss-names -- /imports/fr.xlsx /imports/it.xlsx /imports/en.xlsx'</code></pre>
+    <p>The last line adds French, Italian and English names to the Swiss foods. The Swiss workbook is not bundled. You download it from the source.</p>
+    <h3 id="foods-off">Packaged products</h3>
+    <p>Barcodes come from Open Food Facts, live, the first time you scan a product. The product is then stored in your catalogue with its attribution. If you would rather have a country's products in advance, import a filtered dump:</p>
+    <pre><code>npm run import:off -- ./imports/openfoodfacts-products.jsonl.gz --country=switzerland</code></pre>
+    <h3 id="foods-dsld">Supplement labels</h3>
+    <p>In the app: "Search the NIH label database" and import a label. Or from the command line:</p>
+    <pre><code>npm run import:dsld -- --query="magnesium glycinate" --limit=25</code></pre>
+    <h3 id="foods-refresh">Refreshing a dataset</h3>
+    <p>Download the new file and run the importer again. Records are updated in place, nothing is duplicated, and your diary history is not touched, because every entry keeps its own snapshot.</p>
+    <table>
+        <thead><tr><th scope="col">Source</th><th scope="col">Used for</th><th scope="col">Licence</th></tr></thead>
+        <tbody>
+          <tr><td>Open Food Facts</td><td>packaged foods, barcodes</td><td>data ODbL 1.0, images CC BY-SA 3.0</td></tr>
+          <tr><td>USDA FoodData Central</td><td>generic foods, detailed nutrients</td><td>public domain, CC0</td></tr>
+          <tr><td>Swiss Food Composition Database (FSVO)</td><td>Swiss generic foods</td><td>free use with source acknowledgement</td></tr>
+          <tr><td>NIH Dietary Supplement Label Database</td><td>supplement labels</td><td>US government work, public domain</td></tr>
+          <tr><td>Community contributions</td><td>missing products</td><td>stored on your server</td></tr>
+        </tbody>
+      </table>
+
+    <h2 id="backup">Backup and restore</h2>
+    <p>Two things hold your data: <b>PostgreSQL</b>, which is everything except photos, and the <b><code>/data</code> volume</b>, which only matters if people keep their meal photos.</p>
+    <h3 id="backup-db">The database</h3>
+    <pre><code><span class="c"># backup (consistent, while running)</span>
+docker compose exec -T db pg_dump -U opennutrition -d opennutrition -Fc &gt; opennutrition-$(date +%F).dump
+
+<span class="c"># restore into an empty database</span>
+docker compose stop app
+docker compose exec -T db dropdb -U opennutrition opennutrition
+docker compose exec -T db createdb -U opennutrition opennutrition
+docker compose exec -T db pg_restore -U opennutrition -d opennutrition &lt; opennutrition-2026-10-10.dump
+docker compose start app</code></pre>
+    <h3 id="backup-photos">Photos</h3>
+    <pre><code>docker run --rm -v opennutrition_uploads:/data -v "$PWD":/backup alpine tar czf /backup/uploads-$(date +%F).tgz -C /data .</code></pre>
+    <p>Automate it with cron or a systemd timer, keep several generations and copy them off the machine. Then test a restore now and then. A backup you never restored is a hope, not a backup.</p>
+    <p>Every user can also download all their own data as JSON in Settings. That is for moving house, not for restoring a whole server.</p>
+
+    <h2 id="update">Updating</h2>
+    <ol>
+      <li>Make a backup. See above.</li>
+      <li>Get the new code and rebuild: <code>git pull</code>, then <code>docker compose up -d --build</code>.</li>
+      <li>Migrations run by themselves on start, because the image sets <code>AUTO_MIGRATE=true</code>.</li>
+    </ol>
+    <p>To run migrations by hand instead:</p>
+    <pre><code>docker compose --profile tools run --rm tools npm run db:migrate</code></pre>
+
+    <h2 id="opengym">Linking openGym</h2>
+    <p>The two apps stay separate: separate databases, separate deployments, and neither reads the other's database. They talk over HTTP, with a pairing code you type once. There are two directions, and you can use one without the other.</p>
+    <h3 id="opengym-in">openNutrition reads your training</h3>
+    <ol>
+      <li>In openNutrition: Settings, Your data, openGym. "Find" looks for your openGym server at <code>OPENGYM_URL</code>, then at <code>gym.&lt;domain&gt;</code> and <code>opengym.&lt;domain&gt;</code>.</li>
+      <li>In openGym: Settings, Account, "Pair the mobile app". It shows a code.</li>
+      <li>Type the code into openNutrition.</li>
+    </ol>
+    <p>Weigh-ins, the goal weight, workouts and the weekly plan come over. Sync runs when you ask, and by itself when Stats loads and the last sync is older than three hours.</p>
+    <ul>
+      <li>A weight you entered in openNutrition is never overwritten.</li>
+      <li>While linked, the goal weight follows openGym.</li>
+      <li>openGym is never written to.</li>
+      <li>Disconnecting can remove the imported rows. "Sign out everywhere" in openGym ends the link.</li>
+    </ul>
+    <div class="note">For this direction openNutrition keeps the session token it gets from the pairing code on your openNutrition server. One more reason to run both on machines you trust.</div>
+    <h3 id="opengym-out">openGym reads your nutrition</h3>
+    <ol>
+      <li>In openNutrition: Settings, Your data, Connected apps, <b>Link openGym</b>. It shows a code of 8 characters, valid for 10 minutes, usable once.</li>
+      <li>In openGym 1.4.5 or later: Settings, Integrations, Sister apps, openNutrition. Enter your openNutrition address and the code.</li>
+    </ol>
+    <p>openGym then reads your daily totals, protein meals and fasting window. Totals only, never a food name. The link shows up under Connected apps, and you can revoke it there at any time.</p>
+    <p>The openGym <b>web</b> app runs in a browser on its own address, so that address has to be in <code>INTEGRATION_ORIGINS</code> (or be the origin of <code>OPENGYM_URL</code>). The openGym phone apps do not need this.</p>
+
+    <h2 id="ai">AI meal photos</h2>
+    <p>Optional, and off by default. Without it the photo screen says it is not set up and offers manual entry. With it, the model only suggests foods and grams. You confirm, and the nutrients come from the food database. Entries from a photo are flagged as estimated.</p>
+    <h3 id="ai-ollama">A local model with Ollama</h3>
+    <pre><code>docker compose --profile ai up -d
+docker compose exec ollama ollama pull gemma3:4b</code></pre>
+    <p>Then in <code>.env</code>:</p>
+    <pre><code>AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://ollama:11434
+OLLAMA_MODEL=gemma3:4b</code></pre>
+    <p>The admin can also pick the model in the app's settings, from the ones your Ollama server has pulled.</p>
+    <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>gemma3:4b</code></td><td>The default and the best fit for a plain CPU: about 1 to 3 minutes per photo on 4 cores.</td></tr>
+          <tr><td><code>qwen2.5vl:7b</code></td><td>Good food recognition with a GPU (about 6 GB VRAM). Several minutes per photo on a CPU.</td></tr>
+          <tr><td><code>gemma3:12b</code></td><td>More accurate, needs a GPU.</td></tr>
+          <tr><td><code>llama3.2-vision:11b</code></td><td>Larger, slower on a CPU.</td></tr>
+        </tbody>
+      </table>
+    <p>Yes, minutes. An analysis runs as a job: you can leave the page, and a push notification tells you when a late result is in.</p>
+    <h3 id="ai-api">An API key instead</h3>
+    <p>Set <code>AI_PROVIDER=openai-compatible</code> with <code>OPENAI_COMPAT_BASE_URL</code>, <code>OPENAI_COMPAT_API_KEY</code> and <code>OPENAI_COMPAT_MODEL</code>. It talks to any <code>/chat/completions</code> endpoint that accepts images: vLLM, LM Studio, a llama.cpp server or a hosted API.</p>
+    <p>Such an endpoint counts as a third party. Every user has to switch on "Send meal photos to the AI provider" in Settings before a photo is sent, and the photo screen names the provider. If your Ollama runs on a machine you do not control, set <code>AI_IS_THIRD_PARTY=true</code> for the same behaviour.</p>
+    <h3 id="ai-photos">What happens to a photo</h3>
+    <p>The server strips the metadata, resizes the photo to 1280 px and sends that to the model. The answer is checked strictly: if the model adds things nobody asked for, such as calories, the answer is rejected, not repaired. Photos are deleted right after analysis unless the user chooses to keep them for 1, 7 or 30 days.</p>
+
+    <h2 id="api">Integration API</h2>
+    <p>Everything the app does goes through a versioned JSON API under <code>/api/v1</code>. One part of it is made for other apps: a read-only daily summary. It is what openGym reads.</p>
+    <h3 id="api-token">Getting a token</h3>
+    <p>Either create one by hand in Settings, Connected apps, with the <code>summary:read</code> scope. It is shown once, stored as a SHA-256 hash, and you can revoke it. Or let the other app trade a pairing code for one:</p>
+    <pre><code>POST /api/v1/integration/pair/redeem
+Content-Type: application/json
+
+{ "code": "GYM12345", "app": "opengym", "scopes": ["summary:read"] }</code></pre>
+    <p>A valid code answers <code>200</code> with <code>{ "token": "on_…", "scopes": ["summary:read"] }</code>. A wrong, used or expired code answers <code>401</code>. Spaces, dashes and case in the code are ignored. The route is rate limited to 10 tries per 15 minutes per address.</p>
+    <h3 id="api-summary">The summary</h3>
+    <pre><code>GET /api/v1/integration/summary?from=2026-10-01&amp;to=2026-10-07
+Authorization: Bearer on_…</code></pre>
+    <pre><code>{
+  "schema": "opennutrition.summary.v1",
+  "subject": { "id": "uuid" },
+  "range": { "from": "2026-10-01", "to": "2026-10-07" },
+  "units": { "energy": "kcal", "mass": "g", "weight": "kg" },
+  "days": [
+    { "date": "2026-10-05", "energy": 2512, "protein": 171, "carbohydrate": 280, "fat": 74,
+      "complete": true, "estimatedShare": 0.1, "targets": { "energy": 2600, "protein": 170 } }
+  ],
+  "bodyWeights": [{ "date": "2026-10-05", "weightKg": 82.1 }]
+}</code></pre>
+    <ul>
+      <li>Only logged days appear.</li>
+      <li><code>complete: false</code> means at least one entry had no energy value, so the number is a lower bound.</li>
+      <li><code>days[].proteinMeals</code> counts the meals that reached the protein threshold. It is left out, never <code>null</code>, when the app cannot know.</li>
+      <li><code>fasting</code> appears at the top level only while the fasting timer is on.</li>
+      <li>No food names, no photos, no supplement details.</li>
+    </ul>
+    <p>New fields are added to v1. A breaking change would get a v2.</p>
+
+    <h2 id="limits">Limitations</h2>
+    <p>Things it does not do, or does not do well yet. Better you read them here than find them at dinner.</p>
+    <ul>
+      <li><b>Offline</b> covers logging, not everything. Creating recipes, products or supplements, editing settings and searching beyond cached results still need a connection.</li>
+      <li><b>One process.</b> Rate limits and the barcode miss cache live in memory, per process.</li>
+      <li><b>Search</b> is a heuristic. It prefers plain everyday foods and what you log often, but a rare query can still put an odd match first.</li>
+      <li><b>Barcode scanning on iPhone</b> depends on the browser. Where the camera is not available, you can type the barcode.</li>
+      <li><b>Supplement chemistry</b> covers 19 exactly defined compounds. Other forms keep their compound weight until you enter the label's elemental value.</li>
+      <li><b>IU conversions</b> exist for vitamin D only. Vitamin A and E values in IU are kept but not added to totals.</li>
+      <li><b>Recipes</b> snapshot their ingredients when saved. Editing a food later does not change a recipe until you save the recipe again.</li>
+      <li><b>Moderation</b> is simple: approve or reject a contribution. No edit history, no voting.</li>
+      <li><b>Charts</b> have tooltips and table views, but no zooming and no export.</li>
+      <li><b>Languages</b>: six. English, German, French, Italian, Spanish and Portuguese.</li>
+      <li><b>Store apps</b>: none yet. The web app installs on Android and iPhone.</li>
+      <li><b>The name</b> is also used by an unrelated open dataset project. The two share no people, code or data.</li>
+    </ul>

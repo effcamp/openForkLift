@@ -1,0 +1,46 @@
+name: Wrong or missing food data
+description: Wrong calories or nutrients, a missing product or supplement, a bad name or translation
+labels: ["food data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping with the food data! Products you scan are looked up in Open Food Facts; if a
+        scanned product is wrong there, fixing it on [openfoodfacts.org](https://world.openfoodfacts.org)
+        helps everyone. For the foods and supplement labels built into openNutrition, tell me here.
+        Please type the values yourself and don't paste text from other apps or websites.
+  - type: input
+    id: item
+    attributes:
+      label: Food, product or supplement
+      description: The name as it shows in the app, and the barcode if it has one.
+      placeholder: "Greek yogurt 2%, 7613035000000"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What's wrong or missing?
+      options:
+        - Calories or macros
+        - Vitamins, minerals or other nutrients
+        - Serving size or units
+        - Name or brand
+        - Translation
+        - Missing product or supplement
+        - Duplicate
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What should it be?
+      description: The correct values, ideally from the package label (a photo of the label helps a lot).
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where did you see it?
+      description: Android, iPhone or browser, on the phone only or with a server, and the version (Settings, About).

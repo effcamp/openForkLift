@@ -1,0 +1,6 @@
+node_modules/
+www/
+# the Android release key lives outside the repository (docs/APP_STORES.md); never here
+*.keystore
+*.jks
+keystore.pass
