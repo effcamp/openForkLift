@@ -293,7 +293,10 @@ The repo is meant to be public, and done properly:
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
 - **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
   SECURITY (how to report), CHANGELOG.
-- **Secrets**: never in the repo; `.env.example` only; GitHub secrets for signing; secret scanning on.
+- **Secrets**: never in the repo; GitHub secrets for signing; secret scanning on.
+- **Environment** ([docs/ENV.md](docs/ENV.md)): root `.env` is committed with every non-secret dev default;
+  gitignored `.env.local` holds overrides and secrets and wins. `npm run dev*` loads both. `.env.runner`
+  is reserved for CI.
 - **Public repo hygiene**: keep deployment-specific values (LAN IPs, hostnames) in `.env`/deploy config, not in code.
 
 ## Decisions
@@ -308,3 +311,4 @@ The repo is meant to be public, and done properly:
 | 6 | Rewrite or adapt? | Rewrite, upstream as reference |
 | 7 | Repo visibility | Public (pending) |
 | 8 | Where agents develop | A dedicated dev machine with full Docker (see Development practices) |
+| 9 | Env files | Committed `.env` (defaults, no secrets) + gitignored `.env.local` (overrides, secrets) at the root, loaded by the root `package.json` scripts; worktrees also read the main checkout's `.env.local` |

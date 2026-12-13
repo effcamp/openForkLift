@@ -1,0 +1,80 @@
+# Environment variables
+
+Local development reads its settings from two files at the repo root:
+
+| File | Committed | Holds |
+|---|---|---|
+| `.env` | yes | Every basic, non-secret default the services need to run locally. Never a secret. |
+| `.env.local` | no (gitignored) | Your overrides and secrets. Wins over `.env`. Start from `.env.local.example`. |
+| `.env.runner` | — | Reserved for CI defaults; not loaded yet. |
+
+## Running
+
+```sh
+npm run setup            # npm ci in each service (once per checkout)
+npm run dev              # gym-api, gym-web and nutrition together, output prefixed
+npm run dev:gym          # gym-api + gym-web
+npm run dev:gym-api      # one service; also dev:gym-web, dev:nutrition
+npm run env -- gym-api   # print what a service gets, secrets shown as <set>
+npm run with-env -- nutrition -- npm run db:migrate   # any command, with a service's env, in its folder
+npm run with-env -- - -- node some-script.mjs         # `-`: repo root, no service scope
+```
+
+With the defaults: the gym app is on <http://localhost:8080> (Vite, proxying `/api` to gym-api on
+3000) and nutrition on <http://localhost:3001>. Local data goes to `.data/` (gitignored).
+
+## Precedence
+
+Lowest first; a later layer overrides an earlier one:
+
+1. `.env`
+2. the main checkout's `.env.local`, when running from a git worktree
+3. `.env.local` of this checkout
+4. the shell environment (`DATA_DIR=/tmp/x npm run dev:gym-api`)
+
+Layer 2 is there for worktrees: put secrets in the main checkout's `.env.local` once, and every
+worktree picks them up. A worktree's own `.env.local` then only needs what must differ, typically
+ports, so parallel checkouts don't collide:
+
+```sh
+# .claude/worktrees/<name>/.env.local
+GYM_API__PORT=3010
+GYM_WEB__PORT=8090
+NUTRITION__PORT=3011
+```
+
+Everything built from a port (`ORIGIN`, `APP_URL`, the Vite proxy target, …) follows, because values
+are expanded after the layers are merged.
+
+## Writing values
+
+- `${NAME}` and `${NAME:-fallback}` refer to another variable. A bare `$name` is left alone.
+- **Scoped names.** All services share one file, but some read the same name with different meanings
+  (`PORT`, `SESSION_DAYS`, `TRUST_PROXY`, `DATABASE_URL`). `SCOPE__NAME` (double underscore) is given to
+  one service as `NAME` and wins over a plain `NAME`. Scopes: `GYM_API`, `GYM_WEB`, `NUTRITION`. To
+  override a scoped value, use the same scoped name; a plain `PORT` in your shell will not beat
+  `GYM_API__PORT`.
+- Paths (`DATA_DIR`, `UPLOAD_DIR`, a `pglite:` `DATABASE_URL`) are relative to the repo root and made
+  absolute before the service starts in its own folder.
+- No secrets in `.env`: `npm run test:scripts` fails if a `*_SECRET`, `*_PASSWORD`, `*_TOKEN` or
+  `*_API_KEY` there has a value, or a URL carries credentials.
+- No real hostnames, domains or addresses anywhere in the repo. Use `localhost` and `example.com`.
+
+## What uses it, and what doesn't
+
+- The root `package.json` scripts above, through `scripts/dev.mjs` and `scripts/env.mjs` (no
+  dependencies; Node's own `util.parseEnv`).
+- **Not the services' own test suites.** gym-api's tests start servers with `...process.env` and
+  expect a clean environment; run them from the service folder as before (`npm test`).
+- **Not Docker Compose deployments.** `apps/gym/docker-compose.yml` and `apps/nutrition/docker-compose.yml`
+  read a `.env` next to themselves (copied from the `.env.example` beside them, which also lists every
+  option each upstream service has). A deployment's `.env` holds real hostnames and secrets and lives
+  only on the server. The future `deploy/` stack gets its own `.env.example`.
+- Next.js and Vite still read `.env` files in their own folders. There are none; keep it that way and
+  put settings in the root files.
+
+## CI (later)
+
+`.env.runner` is reserved for CI-only defaults. When CI needs it, it will slot in between `.env` and
+`.env.local` in `scripts/env.mjs`, with secrets coming from GitHub secrets as environment variables
+(the shell layer).
