@@ -1,0 +1,275 @@
+# Release: ships what's on `main` (PLAN.md, "Releases").
+#
+# Run it from the Actions tab (or `gh workflow run release.yml`, or the GitHub app) on `main`:
+#   1. plan    works out the version from the Conventional Commits since the last vX.Y.Z tag and
+#              checks that `main` merges into `release` cleanly. Stops if there's nothing to release.
+#   2. checks  typecheck, lint and unit tests; the gym frontend suite runs in shards.
+#   3. images  builds every service image and pushes it to GHCR as :X.Y.Z.
+#   4. publish merges `main` into `release` with a merge commit, tags it vX.Y.Z, pushes both, creates
+#              the GitHub Release, then moves every image's :stable tag to X.Y.Z.
+# A red step stops the run: `release`, the tag, the GitHub Release and :stable only change once
+# everything before them passed. Images already pushed as :X.Y.Z are harmless; the next run reuses
+# the same number and overwrites them.
+#
+# test_release: a dry run that publishes for real but out of the way: version X.Y.Z-rc.<run>,
+# images tagged with that, a GitHub *pre-release*, no change to `release` and no :stable.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_release:
+        description: "Test run: rc version, pre-release, no `release` branch change, no :stable"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/forklift-
+  # Booleans from workflow_dispatch arrive as strings; anything but "false" is a test run.
+  TEST_RELEASE: ${{ github.event_name != 'workflow_dispatch' || inputs.test_release }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      previous: ${{ steps.version.outputs.previous }}
+      test: ${{ steps.mode.outputs.test }}
+    steps:
+      - name: Mode
+        id: mode
+        run: echo "test=$TEST_RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Only `main` ships (test runs may come from any branch)
+        if: env.TEST_RELEASE == 'false' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run the release from main, not ${GITHUB_REF}."
+          exit 1
+
+      - name: The deploy key that may push `release` and v* tags is set
+        if: env.TEST_RELEASE == 'false'
+        env:
+          KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Add the RELEASE_DEPLOY_KEY secret (docs/RELEASES.md): the rulesets let only that deploy key push release and v* tags."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags and full history, for the version and the merge check
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Version from commits
+        id: version
+        run: |
+          args=(--notes release-notes.md)
+          if [ "$TEST_RELEASE" != false ]; then args+=(--prerelease "rc.${GITHUB_RUN_NUMBER}"); fi
+          node scripts/release-version.mjs "${args[@]}"
+
+      - name: Check that main merges into release without changing anything
+        if: steps.version.outputs.release == 'true'
+        run: scripts/release-merge.sh check "$GITHUB_SHA"
+
+      - name: Summary
+        run: |
+          if [ "${{ steps.version.outputs.release }}" != true ]; then
+            echo "Nothing to release: no feat, fix or breaking commit since ${{ steps.version.outputs.previous || 'the start' }}." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          label=""; if [ "$TEST_RELEASE" != false ]; then label=" (test release)"; fi
+          {
+            echo "## ${{ steps.version.outputs.tag }}${label}"
+            echo "From \`${GITHUB_SHA::7}\`, previous: ${{ steps.version.outputs.previous || 'none' }}, Android versionCode ${{ steps.version.outputs.version_code }}."
+            echo
+            cat release-notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.version.outputs.release == 'true'
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  checks:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: scripts
+            run: pnpm test:scripts
+          - name: gym-api
+            run: pnpm -C apps/gym/api test
+          - name: gym-mcp
+            run: pnpm -C apps/gym/mcp test
+          - name: gym-frontend typecheck
+            run: pnpm -C apps/gym/frontend typecheck && pnpm -C apps/gym/frontend check:native-localizations
+          - { name: gym-frontend 1/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=1/4 }
+          - { name: gym-frontend 2/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=2/4 }
+          - { name: gym-frontend 3/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=3/4 }
+          - { name: gym-frontend 4/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=4/4 }
+          - name: nutrition
+            run: pnpm -C apps/nutrition lint && pnpm -C apps/nutrition typecheck && pnpm -C apps/nutrition test
+    name: checks (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version from package.json's packageManager
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
+
+  images:
+    needs: [plan, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { image: gym-api, context: apps/gym/api, file: apps/gym/api/Dockerfile, target: default, description: "ForkLift gym API" }
+          - { image: gym-web, context: apps/gym, file: apps/gym/web/Dockerfile, target: "", description: "ForkLift gym web app (nginx)" }
+          - { image: gym-mcp, context: apps/gym, file: apps/gym/mcp/Dockerfile, target: "", description: "ForkLift MCP server" }
+          - { image: nutrition, context: apps/nutrition, file: apps/nutrition/Dockerfile, target: app, description: "ForkLift nutrition app" }
+          - { image: nutrition-tools, context: apps/nutrition, file: apps/nutrition/Dockerfile, target: tools, description: "ForkLift nutrition migrations, seed and imports (one-off jobs)" }
+    name: image (${{ matrix.image }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build date
+        id: date
+        run: echo "now=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          build-contexts: workspace=.
+          platforms: linux/amd64
+          pull: true
+          push: true
+          provenance: false
+          tags: ${{ env.IMAGE_PREFIX }}${{ matrix.image }}:${{ needs.plan.outputs.version }}
+          build-args: |
+            VERSION=${{ needs.plan.outputs.version }}
+            VCS_REF=${{ github.sha }}
+            BUILD_DATE=${{ steps.date.outputs.now }}
+            APP_BUILD=${{ needs.plan.outputs.version }}
+          # Ours, not upstream's: these override the LABELs the upstream Dockerfiles still carry, and
+          # `source` links the GHCR package to this repo.
+          labels: |
+            maintainer=${{ github.repository_owner }}
+            org.opencontainers.image.title=forklift-${{ matrix.image }}
+            org.opencontainers.image.description=${{ matrix.description }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}#readme
+            org.opencontainers.image.vendor=${{ github.repository_owner }}
+            org.opencontainers.image.authors=${{ github.repository_owner }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.date.outputs.now }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  publish:
+    needs: [plan, checks, images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push `release` and the tag, create the GitHub Release
+      packages: write # move :stable
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+
+      # `release` and v* tags are locked by rulesets that only the deploy key bypasses, so pushes go
+      # over SSH with it. Without the key (allowed for test runs only) the job token pushes.
+      - name: Push with the release deploy key
+        env:
+          KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "No RELEASE_DEPLOY_KEY: pushing with the job token."; exit 0; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/release_key && chmod 600 ~/.ssh/release_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git config core.sshCommand "ssh -i ~/.ssh/release_key -o IdentitiesOnly=yes"
+          git remote set-url --push origin "git@github.com:${GITHUB_REPOSITORY}.git"
+
+      - name: Merge main into release, tag, push
+        if: needs.plan.outputs.test == 'false'
+        run: scripts/release-merge.sh push "$GITHUB_SHA" "$TAG"
+
+      - name: Tag the tested commit (test release; `release` is left alone)
+        if: needs.plan.outputs.test != 'false'
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+
+      - name: GitHub Release
+        run: |
+          flags=(--title "$TAG" --notes-file release-notes.md --verify-tag)
+          if [ "${{ needs.plan.outputs.test }}" != false ]; then flags+=(--prerelease); else flags+=(--latest); fi
+          gh release create "$TAG" "${flags[@]}"
+
+      - uses: docker/login-action@v4
+        if: needs.plan.outputs.test == 'false'
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v4
+        if: needs.plan.outputs.test == 'false'
+
+      - name: Move :stable to ${{ needs.plan.outputs.version }}
+        if: needs.plan.outputs.test == 'false'
+        run: |
+          for image in gym-api gym-web gym-mcp nutrition nutrition-tools; do
+            docker buildx imagetools create --tag "${IMAGE_PREFIX}${image}:stable" "${IMAGE_PREFIX}${image}:${VERSION}"
+          done
+
+      - name: Summary
+        run: |
+          {
+            echo "Published [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG)."
+            for image in gym-api gym-web gym-mcp nutrition nutrition-tools; do
+              echo "- \`${IMAGE_PREFIX}${image}:${VERSION}\`"
+            done
+            if [ "${{ needs.plan.outputs.test }}" = false ]; then echo; echo ":stable now points at $VERSION."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
