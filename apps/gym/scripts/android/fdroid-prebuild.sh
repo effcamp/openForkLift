@@ -16,8 +16,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../frontend"
 
-npm ci --ignore-scripts --no-audit --no-fund
-npm run build:mobile
+pnpm install --frozen-lockfile --ignore-scripts --filter ./
+pnpm run build:mobile
 
 sed -i '/capacitor-mlkit-barcode-scanning/d' android/capacitor.settings.gradle android/app/capacitor.build.gradle
 rm -rf node_modules/@capacitor-mlkit/barcode-scanning/android

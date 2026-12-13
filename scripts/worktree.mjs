@@ -157,14 +157,30 @@ const run = (cmd, args, opts = {}) => {
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed`)
 }
 
-// Folders with their own lockfile. `npm ci` uses the shared ~/.npm cache, so after the first
-// worktree an install is mostly copying from disk.
-const INSTALLABLE = {
+// Workspace projects `--install` can pick (pnpm-workspace.yaml). Every worktree links its packages
+// from pnpm's one content-addressed store, so after the first install a worktree's node_modules is
+// mostly hard links: seconds, and next to no extra disk.
+export const INSTALLABLE = {
   gym: 'apps/gym',
   'gym-api': 'apps/gym/api',
   'gym-frontend': 'apps/gym/frontend',
   'gym-mcp': 'apps/gym/mcp',
   nutrition: 'apps/nutrition',
+  e2e: 'e2e',
+  'test-postgres': 'packages/test-postgres',
+}
+
+/** `pnpm install` arguments for `--install all` or `--install gym-frontend,nutrition`. */
+export function installArgs(list) {
+  const base = ['install', '--frozen-lockfile', '--prefer-offline']
+  if (list === 'all') return base
+  const keys = list.split(',').filter(Boolean)
+  if (!keys.length) throw new Error(`--install: one or more of ${Object.keys(INSTALLABLE).join(', ')}, or all`)
+  for (const key of keys) {
+    if (!INSTALLABLE[key]) throw new Error(`--install: unknown ${key}; one of ${Object.keys(INSTALLABLE).join(', ')}, all`)
+  }
+  // `./dir` selects a workspace project by folder; pnpm installs it and the projects it depends on.
+  return [...base, ...keys.flatMap((key) => ['--filter', `./${INSTALLABLE[key]}`])]
 }
 
 // ---- commands -----------------------------------------------------------------------------------
@@ -190,11 +206,10 @@ function cmdNew(args) {
   const slot = writeEnv(dir, name)
   console.log(`\n${name}: slot ${slot}, ports ${PORT_BASE + slot * SLOT_SIZE}-${PORT_BASE + slot * SLOT_SIZE + SLOT_SIZE - 1}, compose project forklift-${name}`)
 
-  const wanted = args.install === 'all' ? Object.keys(INSTALLABLE) : (args.install ?? '').split(',').filter(Boolean)
-  for (const key of wanted) {
-    if (!INSTALLABLE[key]) throw new Error(`--install: unknown ${key}; one of ${Object.keys(INSTALLABLE).join(', ')}, all`)
-    console.log(`\nnpm ci in ${INSTALLABLE[key]}`)
-    run('npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund'], { cwd: join(dir, INSTALLABLE[key]) })
+  if (args.install) {
+    const install = installArgs(args.install)
+    console.log(`\npnpm ${install.join(' ')}`)
+    run('pnpm', install, { cwd: dir })
   }
   console.log(`\ncd ${dir}`)
 }

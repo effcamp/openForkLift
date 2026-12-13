@@ -51,7 +51,7 @@ cd frontend && npx vitest run -t "some test name"           # one test by name
 cd api && npm test                               # node --test
 cd mcp && npm test
 
-# Checks CI runs besides the suites (run `npm ci` in the repo root once, for js-yaml)
+# Checks CI runs besides the suites (run `pnpm install` in the ForkLift repo root once, for js-yaml)
 cd frontend && node scripts/check-locales.mjs && node scripts/check-source-strings.mjs --strict
 node scripts/catalogue/build.mjs --check
 node scripts/build-coach-assets.mjs --check

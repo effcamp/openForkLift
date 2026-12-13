@@ -5,8 +5,8 @@
 //   2. .env.runner               reserved for CI; not loaded yet (see docs/ENV.md)
 //   3. <main checkout>/.env.local  shared by every worktree of this clone (secrets set once)
 //   4. .env.local                this checkout's own overrides and secrets (gitignored)
-//   5. the shell's own environment, so `DATA_DIR=/tmp/x npm run dev:gym-api` still wins
-//      (for a scoped name, override the scoped one: `GYM_API__PORT=4000 npm run dev:gym-api`)
+//   5. the shell's own environment, so `DATA_DIR=/tmp/x pnpm dev:gym-api` still wins
+//      (for a scoped name, override the scoped one: `GYM_API__PORT=4000 pnpm dev:gym-api`)
 //
 // Then two steps make one file work for several services:
 //   - `${NAME}` and `${NAME:-fallback}` in a value are expanded against the merged result, so an
