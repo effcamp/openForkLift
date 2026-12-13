@@ -3,20 +3,35 @@
 #   target "app"   (default) - the Next.js standalone server, small runtime image
 #   target "tools"           - full dependencies for seeding, imports and migrations
 
+#
+# Dependencies come from the repo's pnpm workspace (one pnpm-lock.yaml at the root), passed in as
+# the `workspace` build context; compose sets it. By hand, from apps/nutrition:
+#   docker build --build-context workspace=../.. .
+# `pnpm deploy` writes this app's own node_modules (dev dependencies included) into /app from the
+# lockfile, so /app builds as a project of its own.
+
 FROM node:22-bookworm-slim AS deps
+# The pnpm version is the root package.json's packageManager field, so there is one place to bump it.
+RUN --mount=type=bind,from=workspace,source=package.json,target=/tmp/root-package.json \
+    npm install -g --no-audit --no-fund "$(node -p "require('/tmp/root-package.json').packageManager.split('+')[0]")" \
+ && npm cache clean --force
+WORKDIR /ws
+COPY --from=workspace package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY --from=workspace scripts/only-pnpm.mjs ./scripts/
+COPY package.json ./apps/nutrition/
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm --filter opennutrition deploy --frozen-lockfile /app
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
 
 FROM deps AS build
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN pnpm run build
 
 FROM deps AS tools
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-CMD ["npm", "run", "db:migrate"]
+CMD ["pnpm", "run", "db:migrate"]
 
 FROM node:22-bookworm-slim AS app
 WORKDIR /app

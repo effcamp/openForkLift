@@ -16,6 +16,8 @@ services:
     # default rather than build the coach one.
     build:
       context: ./api
+      # The repo root: the pnpm workspace files the image installs its dependencies from.
+      additional_contexts: { workspace: ../.. }
       target: ${API_TARGET:-default}
     restart: unless-stopped
     # FORKLIFT_ENV_FILE: set by scripts/compose.mjs for local dev; a deployment uses the .env here.
@@ -44,6 +46,7 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
+      additional_contexts: { workspace: ../.. }
     restart: unless-stopped
     depends_on:
       api:
@@ -86,6 +89,7 @@ services:
     build:
       context: .
       dockerfile: mcp/Dockerfile
+      additional_contexts: { workspace: ../.. }
     restart: unless-stopped
     depends_on:
       api:
