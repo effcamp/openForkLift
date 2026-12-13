@@ -5,3 +5,6 @@ data
 .env
 .git
 *.log
+# openForkLift: local env overrides and secrets never go into an image (e.g. frontend/.env.local).
+**/.env.*
+!**/.env.example
