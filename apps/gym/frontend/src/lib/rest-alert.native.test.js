@@ -1,5 +1,5 @@
-// The Capacitor side of the rest alert (#296). Both phone apps have a RestAlert plugin
-// (RestAlertPlugin.java, RestAlertPlugin.swift); anywhere else nothing may be registered, and the
+// The Capacitor side of the rest alert (#296). The Android app has a RestAlert plugin
+// (RestAlertPlugin.java); anywhere else nothing may be registered, and the
 // listener this file adds at startup must not reject with nothing to catch it. On Android
 // the plugin is a Capacitor proxy that answers `then` with a native call that never settles, so
 // it must never become the value of a promise (the Coach hang, #42): here that would hang every
@@ -374,62 +374,7 @@ describe('the notification permission never holds the rest alarm back', () => {
   })
 })
 
-// Discord (baodor): the iPhone app paused the music when the rest sound played. The app's session
-// must always be a mixing one: .ambient at rest, and .playback (for "Play even on silent") only
-// with .mixWithOthers and .duckOthers, back to .ambient after the tone.
-describe('iPhone: the rest tone never stops the music', () => {
-  const swift = readFileSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url), 'utf8')
 
-  it('sets the mixing .ambient session at load and whenever it lets go', () => {
-    expect(swift).toMatch(/static func mixWithMusic\(\)\s*\{\s*try\? AVAudioSession\.sharedInstance\(\)\.setCategory\(\.ambient/)
-    // at load, in letGo after the last sound of ours ended (Reddit, v1.4.5), when a sounding shape
-    // is refused, and before any sound while the session is .soloAmbient (which stops the music)
-    expect(swift.match(/RestAlertPlugin\.mixWithMusic\(\)/g)).toHaveLength(4)
-    expect(swift).toMatch(/category == \.soloAmbient \{\s*if let shape = ledger\.activeShape, shape\.category == \.playback \{ apply\(\.activate\(shape\)\) \} else \{ RestAlertPlugin\.mixWithMusic\(\) \}/)
-    // a refused activation: the category that took stays (onSilent keeps .playback) and is not
-    // recorded as active, so the next cue tries again; a refused category gets the mixing kind
-    expect(swift).toMatch(/\} catch \{[^}]*?if session\.category != shape\.avCategory \{ RestAlertPlugin\.mixWithMusic\(\) \}\s*ledger\.didFailActivation\(\)/)
-    expect(swift).toMatch(/private func letGo\(attempt: Int\) \{\s*guard ledger\.isIdle, ledger\.holdsSession else/)
-    // The catch of apply's activation, cut out whole: it records the failure, never an activation.
-    const activate = swift.slice(swift.indexOf('case .activate(let shape):'), swift.indexOf('case .deactivate('))
-    const refused = activate.slice(activate.indexOf('} catch {'))
-    expect(refused).toMatch(/ledger\.didFailActivation\(\)/)
-    expect(refused).not.toMatch(/didActivate\(/)
-    expect(swift).toMatch(/private func letGo\(attempt: Int\)[\s\S]*?setActive\(false, options: \[\.notifyOthersOnDeactivation\]\)[\s\S]*?mixWithMusic/)
-  })
-
-  it('every session change goes through the ledger, whose shapes all mix', () => {
-    // One setCategory with a shape (apply) and the resting one; no hand-written .playback left.
-    expect(swift.match(/setCategory\(/g)).toHaveLength(2)
-    expect(swift).toMatch(/setCategory\(shape\.avCategory, mode: shape\.avMode, options: shape\.avOptions\)/)
-    expect(swift).not.toMatch(/setCategory\(\.soloAmbient|setCategory\(\.playback/)
-    expect(swift).toMatch(/call\.getBool\("onSilent"\) \?\? false/)
-    expect(swift).toMatch(/usesApplicationAudioSession = true/)
-    // Nothing deactivates outside letGo, so nothing lets go while another sound of ours plays.
-    expect(swift.match(/setActive\(false/g)).toHaveLength(1)
-    const core = readFileSync(new URL('../../ios/App/CueAudioCore/Sources/CueAudioCore/CueAudioLedger.swift', import.meta.url), 'utf8')
-    expect(core).toMatch(/category: \.playback, mode: speechOnly \? \.voicePrompt : \.standard, mixWithOthers: true, duckOthers: true/)
-    expect(core).not.toMatch(/import (UIKit|AVFoundation)/)
-  })
-
-  it('the app project compiles the ledger in', () => {
-    const pbx = readFileSync(new URL('../../ios/App/App.xcodeproj/project.pbxproj', import.meta.url), 'utf8')
-    expect(pbx).toMatch(/CueAudioLedger\.swift in Sources/)
-  })
-})
-
-// A set logged on the Lock Screen during a timed hold books the next rest's alarm under "opengym.rest"
-// (tick), then RestAlertPlugin's queued autoStopped block runs. It may only take the chain's own alerts
-// back: removing the rest's id wiped that fresh alarm, and post() then rang the old hold's end or nothing.
-describe('iPhone: Stop auto and a set logged in a hold keep the rest alarm the Lock Screen booked', () => {
-  const swift = readFileSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url), 'utf8')
-  const body = swift.slice(swift.indexOf('@objc private func autoStopped()'), swift.indexOf('@objc private func watchRest'))
-
-  it('takes back the chain\'s alert ids only, and does not post again', () => {
-    expect(body).toMatch(/self\.withdraw\(RestAlertPlugin\.cueIds\)/)
-    expect(body).not.toMatch(/self\.withdraw\(\)|self\.post\(\)/)
-  })
-})
 
 // Spoken cues (v1.4.5, lib/spoken-cues.js): the phone's own voice, ducking the music like the tone.
 describe('spoken cues through the phone', () => {
@@ -455,10 +400,4 @@ describe('spoken cues through the phone', () => {
     expect(manifest).toMatch(/android\.intent\.action\.TTS_SERVICE/)
   })
 
-  it('the iPhone speaks in the mixing, ducking session and offers speak and hush', () => {
-    const swift = readFileSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url), 'utf8')
-    expect(swift).toMatch(/CAPPluginMethod\(name: "speak"/)
-    expect(swift).toMatch(/CAPPluginMethod\(name: "hush"/)
-    expect(swift).toMatch(/AVSpeechSynthesizer/)
-  })
 })

@@ -155,17 +155,16 @@ the exercise clips into the app) and `--install gym-frontend`:
 ```sh
 cd apps/gym/frontend
 pnpm run build:mobile                  # web bundle + media + cap sync into android/
-cd android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours plus the watch app
+cd android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours
 ```
 
-The APKs land in `app/build/outputs/apk/<flavour>/debug/` (`sideload`, `play`, `fdroid`, `offline`)
-and `wear/build/outputs/apk/debug/`. Build one flavour with `./gradlew assembleSideloadDebug`. Debug
+The APKs land in `app/build/outputs/apk/<flavour>/debug/` (`sideload`, `play`, `fdroid`, `offline`).
+Build one flavour with `./gradlew assembleSideloadDebug`. Debug
 builds are signed with the SDK's debug key and install next to a release build (`.test` suffix).
 Install on a phone over USB or wireless debugging with `adb install -r <apk>`.
 
-Under pnpm, `cap sync` rewrites the generated `android/capacitor.settings.gradle` (and the iOS
-`Podfile`) with paths into `node_modules/.pnpm/<pkg>@<version>/`. The build works with them, but they
-change with every dependency bump: don't commit them (`git checkout` both after a build).
+Under pnpm, `cap sync` rewrites the generated `android/capacitor.settings.gradle` with paths into `node_modules/.pnpm/<pkg>@<version>/`. The build works with them, but they
+change with every dependency bump: don't commit it (`git checkout` it after a build).
 
 **Target.** The app builds with `compileSdk`/`targetSdk` 36 (Android 16) and runs on Android 17.
 Targeting API 37 needs Android Gradle plugin 9.1.1 or later (and Gradle 9.3.1+); that's its own change.

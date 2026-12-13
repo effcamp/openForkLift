@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Written by frontend/ios/ci/voice-strings.mjs: change it there. -->
+<!-- The launcher shortcuts' labels (res/xml/shortcuts.xml). -->
 <resources>
     <string name="shortcut_start">वर्कआउट शुरू करें</string>
     <string name="shortcut_weigh">वज़न दर्ज करें</string>

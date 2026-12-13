@@ -318,6 +318,8 @@ Each phase ends with something working. Tick items off here as they're done.
       docker compose, configured through `.env`.
 - [ ] Remove the rest Phase 1 marked as unneeded (iOS, watches, trainers, multi-user/invites,
       AI coach, AI meal photos, exercise media, unused food importers)
+- [x] iOS app (gym) and every watch: Apple Watch, Wear OS, Garmin, Zepp OS and the server's
+      watch relay (2026-12-13, chore/remove-ios-and-watches)
 - [ ] Each removal its own commit, so it is easy to revert
 
 ### Phase 4: monorepo restructure

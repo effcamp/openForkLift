@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { DENSITIES, IOS_SIZE, PREVIEW, ROOT, draw, files, pngInfo, scene } from './app-icons.mjs'
+import { DENSITIES, PREVIEW, ROOT, draw, files, pngInfo, scene } from './app-icons.mjs'
 import { APP_ICON_VARIANTS } from '../src/lib/app-icon-variants.js'
 
 const read = rel => readFileSync(join(ROOT, rel), 'utf8')
@@ -25,11 +25,6 @@ describe('generated icon files', () => {
       expect(statSync(preview).size, v.id).toBeLessThanOrEqual(30 * 1024)
     }
     for (const v of ALT) {
-      // Apple turns down an app icon with an alpha channel.
-      const ios = readFileSync(join(ROOT, `ios/App/App/Assets.xcassets/${v.ios}.appiconset/icon-1024.png`))
-      expect(pngInfo(ios)).toEqual({ width: IOS_SIZE, height: IOS_SIZE, alpha: false })
-      const set = JSON.parse(read(`ios/App/App/Assets.xcassets/${v.ios}.appiconset/Contents.json`))
-      expect(set.images).toEqual([{ filename: 'icon-1024.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }])
       for (const [dpi, f] of Object.entries(DENSITIES)) {
         const png = name => pngInfo(readFileSync(join(ROOT, `${RES}/mipmap-${dpi}/${name}.png`)))
         expect(png(`ic_launcher_${v.id}`)).toMatchObject({ width: Math.round(48 * f), alpha: false })
@@ -155,26 +150,5 @@ describe('Android launcher aliases', () => {
     expect(list('ALIASES')).toEqual(APP_ICON_VARIANTS.map(v => v.android))
     // In main, not in FlavorPlugins: the sideload and the Play build both have it.
     expect(read('android/app/src/main/java/ch/duartesantos/opengym/MainActivity.java')).toContain('registerPlugin(AppIconPlugin.class);')
-  })
-})
-
-describe('iOS alternate icons', () => {
-  const pbx = read('ios/App/App.xcodeproj/project.pbxproj')
-
-  it('every App build configuration names all alternate icon sets', () => {
-    const names = [...pbx.matchAll(/ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "([^"]*)";/g)].map(m => m[1].split(' '))
-    expect(names.length).toBe((pbx.match(/ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/g) || []).length)
-    for (const n of names) expect(n).toEqual(ALT.map(v => v.ios))
-    expect(names[0]).toContain('AppIcon-Halloween')
-    expect(names[0]).toContain('AppIcon-Christmas')
-  })
-
-  it('the plugin is compiled, registered and knows the same sets', () => {
-    expect(pbx).toMatch(/\/\* AppIconPlugin\.swift in Sources \*\/,/)
-    expect(pbx).toMatch(/\/\* AppIconPlugin\.swift \*\/ = \{isa = PBXFileReference;[^}]*path = AppIconPlugin\.swift;/)
-    expect(read('ios/App/App/MainViewController.swift')).toContain('bridge?.registerPluginInstance(AppIconPlugin())')
-    const swift = read('ios/App/App/AppIconPlugin.swift')
-    const pairs = [...swift.matchAll(/"(\w+)": "(AppIcon-\w+)"/g)].map(m => [m[1], m[2]])
-    expect(pairs).toEqual(ALT.map(v => [v.id, v.ios]))
   })
 })

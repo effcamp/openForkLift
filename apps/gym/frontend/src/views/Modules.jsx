@@ -3,7 +3,7 @@
 // A preset row on top (Just training, Training and body, Everything, or Custom once the switches
 // below make a mix of their own), then one row per module in three groups, each with its switch.
 // Off hides; it never deletes. A module that is connected to something (the phone's health app,
-// a watch, webhooks) says what pauses and asks once before it goes off.
+// webhooks) says what pauses and asks once before it goes off.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
@@ -13,7 +13,6 @@ import { platformNow } from '../lib/platform-now.js'
 import { api } from '../lib/api.js'
 import { libraryOn } from '../lib/shared-api.js'
 import { MODULES, GROUPS, PRESETS, isOn, presetOf, presetModules, applyPreset, setModule, turnedOff, moduleBuilt } from '../lib/modules.js'
-import { readWatchStatus, readGarminLink } from '../lib/watch-settings.js'
 import { moduleCopy, groupCopy, presetCopy } from '../lib/modules-copy.js'
 import { confirmSheet } from '../sheets.jsx'
 import { Section, Row, SelectRow, Switch } from '../components/ui.jsx'
@@ -31,11 +30,8 @@ function useConnections() {
       import('../lib/health-sync.js').then(m => m.loadHealth()).then(h => {
         if (h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals)) put({ health: platformNow() === 'android' ? 'Health Connect' : 'Apple Health' })
       }).catch(() => {})
-      // An Apple Watch that has reported in, or a Garmin the watch link found (docs/GARMIN.md).
-      if (readWatchStatus() || readGarminLink()) put({ watch: true })
     }
     if (user && !DEMO) {
-      import('../lib/watch-relay.js').then(m => m.relayLinks()).then(links => { if (links.length) put({ watch: true }) }).catch(() => {})
       if ((config?.integrations?.providers || []).includes('webhook')) {
         api('/api/integrations').then(d => {
           const n = (d?.connections || []).filter(c => c.provider === 'webhook' && !c.paused).length
@@ -53,7 +49,6 @@ export function connectionNotes(ids, conn) {
   const out = []
   for (const id of ids) {
     if (id === 'health' && conn.health) out.push(t('{0} stops syncing while Health is off. Nothing is disconnected, and it catches up once Health is back.', conn.health))
-    if (id === 'watch' && conn.watch) out.push(t('Your watch stops getting workouts while Watch is off. It stays paired.'))
     if (id === 'integrations' && conn.webhooks) out.push(t('Your webhooks stop sending while Integrations is off. They stay set up.'))
   }
   return out
