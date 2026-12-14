@@ -93,6 +93,7 @@ describe.each(ZONES)('in %s', zone => {
     expect(clockOf(evening, 'UTC')).toBe('01:30')
     expect(clockOf(evening, 'Australia/Lord_Howe')).toBe('12:30')
     expect(dayOf(evening)).toBe(dayOf(evening, zone))
+    expect(clockOf(evening + 0.5, 'UTC')).toBe('01:30')
   })
 
   it('places a wall-clock time on a day in a zone, through DST gaps and repeats', () => {

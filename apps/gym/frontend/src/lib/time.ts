@@ -39,9 +39,12 @@ export const isClock = (value: unknown): value is ClockTime => typeof value === 
 
 const plain = (day: ISODate): Temporal.PlainDate => Temporal.PlainDate.from(day, { overflow: 'reject' })
 
+// Temporal takes whole milliseconds only; Date took any number (an average of two instants, say).
+const instant = (ms: Millis): Temporal.Instant => Temporal.Instant.fromEpochMilliseconds(Math.floor(ms))
+
 /** The calendar day an instant falls on in a zone. */
 export const dayOf = (ms: Millis, tz: string = zoneHere()): ISODate =>
-  Temporal.Instant.fromEpochMilliseconds(ms).toZonedDateTimeISO(tz).toPlainDate().toString()
+  instant(ms).toZonedDateTimeISO(tz).toPlainDate().toString()
 
 /**
  * Today's calendar day in a zone (the device's by default). "Now" is Date.now(), not Temporal.Now,
@@ -51,7 +54,7 @@ export const today = (tz: string = zoneHere()): ISODate => dayOf(Date.now(), tz)
 
 /** The wall-clock time ('HH:MM') of an instant in a zone. */
 export function clockOf(ms: Millis, tz: string = zoneHere()): ClockTime {
-  const t = Temporal.Instant.fromEpochMilliseconds(ms).toZonedDateTimeISO(tz)
+  const t = instant(ms).toZonedDateTimeISO(tz)
   return String(t.hour).padStart(2, '0') + ':' + String(t.minute).padStart(2, '0')
 }
 

@@ -64,6 +64,38 @@ const umami = {
 // build into a private outDir left `__BUILD__` unstamped in its sw.js.
 // The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.mjs),
 // so it is there offline before the page has ever needed it.
+// main.jsx loads the app (start.jsx) with a dynamic import, after Temporal is there. Its chunks are
+// then only asked for once main.jsx has run: one round trip more than when the app was the entry
+// itself. index.html preloads them instead, so they download beside main.jsx as they used to.
+const appPreload = {
+  name: 'forklift-app-preload',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle }) {
+      if (!bundle) return []
+      const chunks = Object.values(bundle).filter(c => c.type === 'chunk')
+      const start = chunks.find(c => c.facadeModuleId?.endsWith('/src/start.jsx'))
+      if (!start) return []
+      const byName = new Map(chunks.map(c => [c.fileName, c]))
+      const files = new Set()
+      const walk = c => {
+        if (files.has(c.fileName)) return
+        files.add(c.fileName)
+        for (const f of c.imports) if (byName.has(f)) walk(byName.get(f))
+      }
+      walk(start)
+      // Their stylesheets too, as links, the way the entry's own were: the page has its styles
+      // before the app draws (the boot screen's are inline in index.html).
+      const css = [...files].flatMap(f => [...(byName.get(f).viteMetadata?.importedCss ?? [])])
+      return [
+        ...css.filter(f => !html.includes(f)).map(f => ({ tag: 'link', attrs: { rel: 'stylesheet', crossorigin: true, href: './' + f }, injectTo: 'head' })),
+        ...[...files].filter(f => !html.includes(f)).map(f => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './' + f }, injectTo: 'head' }))
+      ]
+    }
+  }
+}
+
 let outDir = fileURLToPath(new URL('./dist/', import.meta.url))
 let lazy = []
 const swStamp = {
@@ -102,7 +134,7 @@ const appVersion = process.env.APP_BUILD || pkgVersion
 
 export default defineConfig({
 define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [react(), umami, flavor, swStamp, catalogueMedia],
+  plugins: [react(), umami, flavor, swStamp, catalogueMedia, appPreload],
   base: './',
   server: {
     // The shared domain code (exercise library, streaks, routine validation) lives in

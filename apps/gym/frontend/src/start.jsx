@@ -7,16 +7,18 @@ import { useStore } from './store/useStore.js'
 import { startMediaSync } from './lib/media-sync.js'
 import { startNativeKeyboard } from './lib/native-keyboard.js'
 import { registerDailyFormSource } from './lib/daily-form.js'
-import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
+// The Coach's styles stay in the main stylesheet, in the place they always had (before
+// index.css), although their screens are now loaded on demand (App.jsx).
+import './coach.css'
+import './index.css'
+import { handOverFromLaunchScreen } from './lib/boot.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { startNetLog } from './lib/net-log.js'
 import { applyDisplay } from './lib/display-prefs.js'
 
-// App.jsx restores per-route scroll itself; the browser's own attempt races it.
-// A script that dies before the app draws would otherwise leave the boot logo lifting forever.
-window.addEventListener('error', hideBoot, { once: true })
 handOverFromLaunchScreen()
 
+// App.jsx restores per-route scroll itself; the browser's own attempt races it.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
 // The web build lets people pinch to zoom; on iOS a focused small field must not zoom the page.
