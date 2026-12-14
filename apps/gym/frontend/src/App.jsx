@@ -52,7 +52,7 @@ import Login from './views/Login.tsx'
 import MobileOnboarding from './views/MobileOnboarding.tsx'
 import PermissionSteps from './views/PermissionSteps.tsx'
 import Home from './views/Home.tsx'
-import Plan from './views/Plan.jsx'
+import Plan from './views/Plan.tsx'
 import Workout from './views/Workout.jsx'
 
 // Screens most sessions never open (photos, measurements, the

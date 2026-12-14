@@ -15,7 +15,7 @@ export interface SwipeRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   onCopy?: () => void
   onBlocked?: () => void
   onStart?: () => void
-  canSwipe?: boolean
+  canSwipe?: () => boolean
   closeKey?: unknown
   flash?: unknown
   peek?: unknown

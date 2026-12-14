@@ -1086,7 +1086,7 @@
    "typescript(no-floating-promises)": 1
   },
   "apps/gym/frontend/src/design-review.test.js": {
-   "unicorn(prefer-string-starts-ends-with)": 2,
+   "unicorn(prefer-string-starts-ends-with)": 1,
    "vitest(no-conditional-expect)": 3
   },
   "apps/gym/frontend/src/exercise-view.test.jsx": {
@@ -2842,13 +2842,6 @@
   "apps/gym/frontend/src/views/Plan.folders.test.jsx": {
    "typescript(no-floating-promises)": 6
   },
-  "apps/gym/frontend/src/views/Plan.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "react(purity)": 1,
-   "typescript(no-misused-promises)": 2,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
   "apps/gym/frontend/src/views/Plan.rotation.test.jsx": {
    "typescript(no-floating-promises)": 45
   },
@@ -2861,6 +2854,19 @@
   "apps/gym/frontend/src/views/Plan.swipe.test.jsx": {
    "typescript(no-floating-promises)": 21,
    "typescript(unbound-method)": 1
+  },
+  "apps/gym/frontend/src/views/Plan.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "react(purity)": 1,
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 4,
+   "typescript(no-unsafe-argument)": 5,
+   "typescript(no-unsafe-assignment)": 57,
+   "typescript(no-unsafe-call)": 8,
+   "typescript(no-unsafe-member-access)": 16,
+   "typescript(no-unsafe-return)": 8,
+   "typescript(prefer-nullish-coalescing)": 2,
+   "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/views/Programmes.test.jsx": {
    "typescript(no-floating-promises)": 22

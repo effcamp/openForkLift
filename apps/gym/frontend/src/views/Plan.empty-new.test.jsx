@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Plan from './Plan.jsx'
+import Plan from './Plan.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

@@ -9,7 +9,7 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { closeOpenRow } from '../lib/use-swipe-row.js'
 import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.js'
-import Plan, { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.jsx'
+import Plan, { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
 import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.js'
 
 const nav = vi.fn()

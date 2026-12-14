@@ -88,9 +88,9 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.jsx`, `lib/routines.js`, `lib/routine-write.js` | keep | Core |
-| Weekly plan | A routine per weekday, week starts Mon or Sun | `views/Plan.jsx` | keep | Core |
+| Weekly plan | A routine per weekday, week starts Mon or Sun | `views/Plan.tsx` | keep | Core |
 | Rotation | A, B, C, A… regardless of weekday | `lib/rotation.js` | keep | Common way to run a split |
-| Move a session to another day | Without changing the plan | `views/Plan.jsx` | keep | Small |
+| Move a session to another day | Without changing the plan | `views/Plan.tsx` | keep | Small |
 | Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.tsx`, `lib/programmes.js` | keep | Real periodisation |
 | Planned deloads | Deload cycle | `lib/deload-cycle.js`, `components/DeloadCard.tsx` | keep | Part of progression |
 | Starter plans | PPL, Upper/Lower, Full Body, 5×5 | `lib/starter.js`, `gym/routines/` | cut | Decided 2026-12-13: cut; owner writes their own routines and splits |
