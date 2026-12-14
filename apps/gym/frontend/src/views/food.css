@@ -162,3 +162,4 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .food-home-water svg{width:16px;height:16px;color:var(--blue)}
 .food-home-water .muted{margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .food-home .card-head{margin-bottom:10px}
+.food-home>.pbar i{background:var(--acc)}
