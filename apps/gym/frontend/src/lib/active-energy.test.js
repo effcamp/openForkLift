@@ -148,7 +148,7 @@ describe('in the health records', () => {
 })
 
 describe('the native sides', () => {
-  const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/HealthWrite.java', import.meta.url), 'utf8')
+  const java = readFileSync(new URL('../../android/app/src/main/java/io/github/effcamp/forklift/HealthWrite.java', import.meta.url), 'utf8')
   const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
   it('Health Connect writes an ActiveCaloriesBurnedRecord beside the session', () => {
     expect(java).toMatch(/new ActiveCaloriesBurnedRecord\(/)

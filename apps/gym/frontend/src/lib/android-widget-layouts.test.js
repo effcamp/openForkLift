@@ -27,7 +27,7 @@ describe('the Android widget (#981)', () => {
     expect(tags.filter(t => !ALLOWED.has(t))).toEqual([])
   })
   it('the provider gives Android 12+ every shape, sized like its layouts', () => {
-    const java = readFileSync(new URL('../java/ch/duartesantos/opengym/OpenGymWidgetProvider.java', res), 'utf8')
+    const java = readFileSync(new URL('../java/io/github/effcamp/forklift/OpenGymWidgetProvider.java', res), 'utf8')
     expect(java).toMatch(/new RemoteViews\(shapes\)/)
     expect(java.match(/shapes\.put\(new SizeF/g)).toHaveLength(3)
     const info = readFileSync(new URL('xml/opengym_widget_info.xml', res), 'utf8')
@@ -35,7 +35,7 @@ describe('the Android widget (#981)', () => {
     expect(Number(/minResizeHeight="(\d+)dp"/.exec(info)[1])).toBeGreaterThanOrEqual(Number(/ROW_MIN_H = (\d+)/.exec(java)[1]))
   })
   it('the configure screen is not a narrow column', () => {
-    const java = readFileSync(new URL('../java/ch/duartesantos/opengym/OpenGymWidgetConfigure.java', res), 'utf8')
+    const java = readFileSync(new URL('../java/io/github/effcamp/forklift/OpenGymWidgetConfigure.java', res), 'utf8')
     expect(java).toMatch(/getWindow\(\)\.setLayout\(/)
   })
 })
