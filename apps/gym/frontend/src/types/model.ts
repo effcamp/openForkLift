@@ -181,6 +181,10 @@ export interface EquipProfile {
   equipment?: string[]
   /** Machine kinds it has (lib/machine-kinds.ts); missing: no refinement. */
   machines?: string[]
+  /** Which accessory checklist it was saved with (lib/equipment.ts ACC_V). */
+  accV?: number
+  /** Your own kit it has, by name (lib/equipment.ts). */
+  kit?: string[]
   [key: string]: unknown
 }
 
