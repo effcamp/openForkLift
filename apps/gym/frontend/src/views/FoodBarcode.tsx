@@ -101,7 +101,7 @@ export default function FoodBarcode() {
     </EmptyState>}
 
     {state.kind !== 'looking' && <>
-      {raw && <h2 className="sect-t">{t('Another barcode')}</h2>}
+      {raw && <h2 className="sect-t food-bc-next">{t('Another barcode')}</h2>}
       {canScan() && <Button variant={raw ? 'tinted' : 'primary'} icon="barcode" disabled={scanning} onClick={scan} style={{ marginBottom: 12 }}>{t('Scan a barcode')}</Button>}
       <form className="food-bc-form" onSubmit={submit}>
         <input className="input" inputMode="numeric" autoComplete="off" enterKeyHint="search" value={typed} autoFocus={!raw && !canScan()}

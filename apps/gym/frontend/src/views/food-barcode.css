@@ -1,5 +1,6 @@
 /* Barcodes and products (views/FoodBarcode.tsx, FoodProduct.tsx, components/FoodProductCard.tsx). */
-.food-product-n{margin:0 0 2px;font-size:var(--fs-title3)}
+.food-product .food-product-n{margin:0 0 2px;font-size:var(--fs-title3);font-weight:600;color:inherit;text-transform:none;letter-spacing:normal}
+.food-bc-next{margin-top:20px}
 .food-scores{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 /* Open Food Facts' own colours for the scores, so they read as they do on the pack. */
 .food-score{font-size:var(--fs-caption, 12px);font-weight:700;padding:2px 8px;border-radius:6px;color:#fff}
