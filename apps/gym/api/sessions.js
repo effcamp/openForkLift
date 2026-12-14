@@ -7,12 +7,13 @@
  * the token's SHA-256, so a copy of the database cannot be replayed as a session. A row is revoked by
  * deleting it; "sign out everywhere" and a new password delete them all.
  *
- *   { id, h, userId, kind, label, created, lastUsed, exp, rot?, nh? }
+ *   { id, h, userId, kind, label, created, lastUsed, exp, rot?, nh?, nat?, ph?, pexp? }
  *
  * `id` is a short public handle for Settings (never the token, never its hash). `exp` is null for
  * a device. `lastUsed` is written at most once an hour, so a request does not cost a save. `rot`
  * is when a device's current token was made (its `created` until the first rotation), and `nh`
- * the hash of the token it was offered in its place and has not used yet.
+ * the hash of the token it was offered in its place and has not used yet (offered at `nat`). `ph`
+ * is the token a rotation replaced, still good until `pexp` (GRACE_MS after the switch).
  *
  * Pure functions over the db object; server.js saves it to the database after a call that returns
  * true or changes rows. */
@@ -24,6 +25,7 @@ export const MAX_LABEL = 60;
 export const MAX_SESSIONS = 50;
 const TOUCH_MS = 3600000;
 const DAY = 86400000;
+export const GRACE_MS = 10 * 60000;
 
 const sha = t => crypto.createHash('sha256').update(t).digest('hex');
 const rows = db => (Array.isArray(db.sessions) ? db.sessions : (db.sessions = []));
@@ -53,21 +55,23 @@ export function createSession(db, user, { kind = 'browser', label = '', days = 9
 
 const idleGone = (r, now, idleDays) => r.kind === 'device' && idleDays > 0 && now - (r.lastUsed || r.created || 0) > idleDays * DAY;
 
-/** The row a token stands for, as { row, next }, or null: unknown, malformed, expired or (a
- *  device) idle too long, which are dropped. `next` is true when the token was the one a rotation
- *  offered: it is the device's token from now on, the old one stops working, and the row changed
- *  (worth a save). */
+/** The row a token stands for, as { row, next }; { gone } for a row the token matched that ended
+ *  (expired or, a device, idle too long), which is dropped; null for none (unknown or malformed).
+ *  `next` is true when the token was the one a rotation offered: it is the device's token from
+ *  now on and the row changed (worth a save). The token it replaced keeps working for GRACE_MS
+ *  more, so requests the app started before it switched do not fail. */
 export function matchSession(db, token, { now = Date.now(), idleDays = 0 } = {}) {
   if (typeof token !== 'string' || !token.startsWith(TOKEN_PREFIX) || token.length > 200) return null;
   const h = sha(token);
-  const row = rows(db).find(r => r.h === h || (r.nh && r.nh === h));
+  const row = rows(db).find(r => r.h === h || (r.nh && r.nh === h) || (r.ph && r.ph === h && r.pexp > now));
   if (!row) return null;
   if ((row.exp != null && row.exp <= now) || idleGone(row, now, idleDays)) {
     db.sessions = rows(db).filter(r => r !== row);
-    return null;
+    return { gone: row };
   }
-  if (row.h === h) return { row, next: false };
-  row.h = h; row.rot = now; delete row.nh;
+  if (row.h === h || row.ph === h) return { row, next: false };
+  row.ph = row.h; row.pexp = now + GRACE_MS;
+  row.h = h; row.rot = now; delete row.nh; delete row.nat;
   return { row, next: true };
 }
 
@@ -77,14 +81,16 @@ export function findSession(db, token, opts) {
 }
 
 /** A device whose token is `rotateDays` old (from `rot`, else `created`) gets a new one: returns
- *  it, to hand to the app, and remembers only its hash (`nh`). The old token keeps working until
- *  the new one is first used, so an answer the app never got costs nothing: the next request
- *  with the old token is offered another. null when no rotation is due. */
+ *  it, to hand to the app, and remembers only its hash (`nh`) and when it was offered (`nat`).
+ *  The old token keeps working until the new one is first used, so an answer the app never got
+ *  costs nothing. An offer is not made again for a day, so an app that never takes one (an older
+ *  build) does not cost a save at every start. null when no rotation is due. */
 export function rotateDevice(row, { rotateDays = 30, now = Date.now() } = {}) {
   if (row.kind !== 'device' || !(rotateDays > 0)) return null;
   if (now - (row.rot || row.created || 0) < rotateDays * DAY) return null;
+  if (row.nh && now - (row.nat || 0) < DAY) return null;
   const token = TOKEN_PREFIX + crypto.randomBytes(32).toString('base64url');
-  row.nh = sha(token);
+  row.nh = sha(token); row.nat = now;
   return token;
 }
 

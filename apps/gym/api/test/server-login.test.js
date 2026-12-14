@@ -276,19 +276,23 @@ const agedDevice = (token, days, { id = 's_aged' + days, lastUsedDays = days } =
   created: Date.now() - days * 86400000, lastUsed: Date.now() - lastUsedDays * 86400000, exp: null
 });
 
-test('a month-old device token is replaced at /api/me, and the old one ends once the new one is used', async t => {
+test('a month-old device token is replaced at /api/me, saved before it is handed over', async t => {
   const old = 'fls_' + crypto.randomBytes(32).toString('base64url');
   const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(old, 31, { lastUsedDays: 1 })] } });
   const me = await h.req('GET', '/api/me', { bearer: old });
   assert.equal(me.status, 200);
-  assert.match(me.body.deviceToken, /^fls_/);
-  assert.equal((await h.req('GET', '/api/me', { bearer: old })).status, 200, 'the old one still works until the new one is used');
-  const latest = (await h.req('GET', '/api/me', { bearer: old })).body.deviceToken;
-  const used = await h.req('GET', '/api/me', { bearer: latest });
-  assert.equal(used.status, 200);
-  assert.equal(used.body.deviceToken, undefined, 'a fresh token is not rotated again');
-  assert.equal((await h.req('GET', '/api/me', { bearer: old })).status, 401);
-  assert.ok(h.audit().some(r => r.ev === 'auth.device.rotated'));
+  const latest = me.body.deviceToken;
+  assert.match(latest, /^fls_/);
+  const sha = v => crypto.createHash('sha256').update(v).digest('hex');
+  assert.equal((await readServerDb(h.dataDir)).sessions[0].nh, sha(latest), 'the database has it before the phone does');
+  const again = await h.req('GET', '/api/me', { bearer: old });
+  assert.equal(again.status, 200, 'the old one still works until the new one is used');
+  assert.equal(again.body.deviceToken, undefined, 'and is not offered another within the day');
+  const used = await h.req('POST', '/api/gym/sync', { bearer: latest, body: { records: [] } });
+  assert.notEqual(used.status, 401);
+  assert.equal((await h.req('GET', '/api/me', { bearer: latest })).body.deviceToken, undefined, 'a fresh token is not rotated again');
+  assert.equal((await h.req('GET', '/api/me', { bearer: old })).status, 200, 'the old one lasts a few minutes more');
+  assert.ok(h.audit().some(r => r.ev === 'auth.device.rotated'), 'a first use in a POST is logged too');
   // A browser is never handed a device token.
   const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
   assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).body.deviceToken, undefined);

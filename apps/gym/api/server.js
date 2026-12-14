@@ -181,8 +181,9 @@ function saveDb() {
     do {
       saveAgain = false;
       try { savedCore = await DATABASE.mod.saveServerDb(DATABASE.db, savedCore, db); }
-      catch (e) { console.error('gym-api: saving to the database failed:', e.message); return; }
+      catch (e) { console.error('gym-api: saving to the database failed:', e.message); return false; }
     } while (saveAgain);
+    return true;
   })().finally(() => { saving = null; });
   return saving;
 }
@@ -518,10 +519,11 @@ function sessionOf(req) {
 // signed out here; the first use of a token a rotation offered makes it the device's own.
 function sessionUser(tok, req = null) {
   if (!tok) return null;
-  const before = db.sessions.length;
   const m = matchSession(db, tok, { idleDays: DEVICE_IDLE_DAYS });
-  if (!m) {
-    if (db.sessions.length !== before) { saveDb(); if (req) audit(req, 'auth.device.idle', { ok: false, msg: 'signed out after ' + DEVICE_IDLE_DAYS + ' days unused' }); }
+  if (!m) return null;
+  if (m.gone) {
+    saveDb();
+    if (req && m.gone.kind === 'device') audit(req, 'auth.device.idle', { ok: false, uid: m.gone.userId, msg: (m.gone.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days' });
     return null;
   }
   const { row } = m;
@@ -586,7 +588,7 @@ const originsMatch = (a, b) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
 function bearerAuthenticates(req) {
   const auth = req.headers.authorization || '';
   if (!auth.startsWith('Bearer ') || cookieToken(req)) return false;
-  return !!sessionUser(auth.slice(7).trim());
+  return !!sessionUser(auth.slice(7).trim(), req);
 }
 function csrfOk(req, key) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true;
@@ -1582,8 +1584,10 @@ const routes = {
   'GET /api/me': async (req, res) => {
     const s = sessionOf(req);
     if (!s) return json(res, 401, { error: 'not signed in' });
-    const next = s.bearer ? rotateDevice(s.row, { rotateDays: DEVICE_ROTATE_DAYS }) : null;
-    if (next) saveDb();
+    let next = s.bearer ? rotateDevice(s.row, { rotateDays: DEVICE_ROTATE_DAYS }) : null;
+    // Handed over only once the database has the new token's hash: a phone told of a token the
+    // server then forgets (a failed save, a restart) would be signed out.
+    if (next && !(await saveDb())) { delete s.row.nh; delete s.row.nat; next = null; }
     json(res, 200, { user: publicUser(s.user), ...(next ? { deviceToken: next } : {}) });
   },
 

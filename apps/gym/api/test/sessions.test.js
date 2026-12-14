@@ -1,7 +1,7 @@
 /* sessions.js on its own: device idle expiry and token rotation (#100 item 3). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSession, findSession, matchSession, rotateDevice, sweepSessions, touchSession } from '../sessions.js';
+import { GRACE_MS, createSession, findSession, matchSession, rotateDevice, sweepSessions, touchSession } from '../sessions.js';
 
 const DAY = 86400000;
 const owner = { id: 'o1' };
@@ -33,7 +33,7 @@ test('the sweep drops idle devices and expired browsers, and says which', () => 
   assert.deepEqual(db.sessions.map(r => r.label), ['new phone']);
 });
 
-test('a device token is replaced once it is rotateDays old; the old one works until the new one is used', () => {
+test('a device token is replaced once it is rotateDays old; the old one works until the new one is used, and briefly after', () => {
   const db = { sessions: [] };
   const t0 = 1e12;
   const { token: old } = createSession(db, owner, { kind: 'device', now: t0 });
@@ -41,20 +41,35 @@ test('a device token is replaced once it is rotateDays old; the old one works un
   assert.equal(rotateDevice(row, { rotateDays: 30, now: t0 + 29 * DAY }), null, 'not yet');
   const lost = rotateDevice(row, { rotateDays: 30, now: t0 + 31 * DAY });
   assert.match(lost, /^fls_/);
-  // The app never got that answer: the old token still works and is offered another.
+  // The app never got that answer: the old token still works, and is offered another a day later.
   assert.deepEqual(matchSession(db, old, { now: t0 + 31 * DAY }), { row, next: false });
-  const next = rotateDevice(row, { rotateDays: 30, now: t0 + 31 * DAY });
+  assert.equal(rotateDevice(row, { rotateDays: 30, now: t0 + 31 * DAY + 3600000 }), null, 'not again within the day');
+  const next = rotateDevice(row, { rotateDays: 30, now: t0 + 32 * DAY + 1 });
   assert.notEqual(next, lost);
   assert.equal(findSession(db, lost), null, 'only the latest offer counts');
-  const used = matchSession(db, next, { now: t0 + 32 * DAY });
+  const t1 = t0 + 33 * DAY;
+  const used = matchSession(db, next, { now: t1 });
   assert.equal(used.next, true);
-  assert.equal(row.rot, t0 + 32 * DAY);
+  assert.equal(row.rot, t1);
   assert.equal(row.nh, undefined);
-  assert.equal(findSession(db, old), null, 'the old token is done once the new one is used');
-  assert.equal(matchSession(db, next).next, false);
-  assert.equal(rotateDevice(row, { rotateDays: 30, now: t0 + 40 * DAY }), null, 'the clock starts again');
+  // Requests the app started with the old token still land for a few minutes, then it is done.
+  assert.deepEqual(matchSession(db, old, { now: t1 + GRACE_MS - 1 }), { row, next: false });
+  assert.equal(matchSession(db, old, { now: t1 + GRACE_MS }), null);
+  assert.equal(matchSession(db, next, { now: t1 + 1 }).next, false);
+  assert.equal(rotateDevice(row, { rotateDays: 30, now: t1 + 10 * DAY }), null, 'the clock starts again');
   // A browser is never rotated, and rotateDays 0 turns it off.
   createSession(db, owner, { kind: 'browser', now: t0 });
   assert.equal(rotateDevice(db.sessions[1], { rotateDays: 30, now: t0 + 99 * DAY }), null);
   assert.equal(rotateDevice(row, { rotateDays: 0, now: t0 + 999 * DAY }), null);
+});
+
+test('matchSession says which row ended, so only a device is logged as idle', () => {
+  const db = { sessions: [] };
+  const t0 = 1e12;
+  const web = createSession(db, owner, { kind: 'browser', days: 90, now: t0 }).token;
+  const phone = createSession(db, owner, { kind: 'device', label: 'Pixel', now: t0 }).token;
+  assert.equal(matchSession(db, web, { now: t0 + 91 * DAY, idleDays: 180 }).gone.kind, 'browser');
+  assert.equal(matchSession(db, phone, { now: t0 + 181 * DAY, idleDays: 180 }).gone.label, 'Pixel');
+  assert.equal(db.sessions.length, 0);
+  assert.equal(matchSession(db, phone), null);
 });
