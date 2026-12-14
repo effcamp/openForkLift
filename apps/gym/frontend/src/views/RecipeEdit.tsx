@@ -48,6 +48,7 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
   const [from, setFrom] = useState<string | null>(null)
   const [unplaced, setUnplaced] = useState<{ line: string; query: string }[]>([])
   const [busy, setBusy] = useState(false)
+  const [importError, setImportError] = useState<string | null>(null)
 
   const calc = servings ? computeRecipe(ings, servings, cooked) : null
   const patch = (key: string, p: Partial<Ingredient>) => setIngs(s => s.map(x => (x.key === key ? { ...x, ...p } : x)))
@@ -60,6 +61,7 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
     const text = source.trim()
     if (text.length < 2) return
     setBusy(true)
+    setImportError(null)
     try {
       const d = await importRecipe(isLink(text) ? { url: text } : { text })
       const { placed, unplaced: left } = placeDraft(d, uid)
@@ -70,7 +72,7 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
       setUnplaced(left)
       setSource('')
       toast(t('Found a food for {0} of {1} lines', placed.length, d.ingredients.length))
-    } catch (e) { toast(importErrorText(e as { status?: number; code?: string; message?: string })) }
+    } catch (e) { setImportError(importErrorText(e as { status?: number; code?: string; message?: string })) }
     finally { setBusy(false) }
   }
 
@@ -119,7 +121,8 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
     {!recipe && <Section title={t('From a link or a list')} footer={t('Paste a recipe page’s link, or the list of ingredients, one per line. Each line is matched to a food; check the amounts before you save.')}>
       <div className="food-import">
         <TextArea value={source} rows={source.includes('\n') ? 5 : 2} aria-label={t('A link or a list of ingredients')} placeholder={t('A link or a list of ingredients')}
-          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setSource(e.target.value)} />
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => { setSource(e.target.value); setImportError(null) }} />
+        {importError && <div className="small food-miss" role="alert">{importError}</div>}
         <Button variant="tinted" size="sm" onClick={read} disabled={busy || source.trim().length < 2}>{isLink(source) || !source.trim() ? t('Read the page') : t('Match the list')}</Button>
       </div>
     </Section>}
@@ -144,7 +147,7 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
     {n && <div className="card food-recipe-sum" aria-live="polite">
       <div className="food-meal-h">
         <h2 className="sect-t">{t('Per portion')}</h2>
-        <span className="muted small">{t('Whole recipe')}: {typeof n.total.energy === 'number' ? fmtNum(Math.round(n.total.energy)) : '–'} {t('kcal')}{n.weightG ? ` · ${fmtNum(Math.round(n.weightG))} g` : ''}</span>
+        <span className="muted small">{t('Whole recipe')}: {n.flags.energy === 'partial' ? '≥ ' : ''}{typeof n.total.energy === 'number' ? fmtNum(Math.round(n.total.energy)) : '–'} {t('kcal')}{n.weightG ? ` · ${fmtNum(Math.round(n.weightG))} g` : ''}</span>
       </div>
       <div className="food-amount-macros">
         {MACROS.map(code => {

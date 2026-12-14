@@ -66,3 +66,6 @@
 .food-import{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
 .food-recipe-sum{margin-top:14px}
 .food-picker-list{max-height:55vh;overflow:auto}
+.food-ing-amt{flex-wrap:wrap;min-width:0}
+.food-ing-amt .menu-btn{max-width:100%;min-width:0}
+.food-ing-amt .menu-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
