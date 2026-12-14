@@ -31,6 +31,8 @@ export const services = {
       // The volume is named for the Postgres major: a new major starts on an empty one.
       const volume = `${project}-dev-pg19`
       // Labelled as the checkout's compose project, so `worktree.mjs rm` removes the data with it.
+      // A run that was killed (not stopped) leaves its container behind, which would block this one.
+      spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' })
       spawnSync('docker', ['volume', 'create', '--label', `com.docker.compose.project=${project}`, volume], { stdio: 'ignore' })
       return ['docker', ['run', '--rm', '--name', name, '--label', `com.docker.compose.project=${project}`, '-p', `127.0.0.1:${env.POSTGRES_PORT}:5432`,
         '-e', 'POSTGRES_USER=forklift', '-e', 'POSTGRES_DB=forklift', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust',

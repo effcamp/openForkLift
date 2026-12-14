@@ -19,7 +19,7 @@ pnpm run setup    # Chromium for Playwright, plus its system libraries (uses sud
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | Run the specs in `tests/`, headless on a Pixel 7-sized Chromium. Video and trace kept for failures. |
+| `pnpm test` | Run the specs in `tests/`, headless on a Pixel 7-sized Chromium, against the whole dev stack (below). Video and trace kept for failures. |
 | `pnpm test:record` | The same, keeping video and trace for every test. |
 | `pnpm test:ui` | Playwright's UI mode, to watch and debug tests. |
 | `pnpm report` | Open the last HTML report (videos and traces are linked from it). |
@@ -38,6 +38,20 @@ A session folder, `.artifacts/sessions/<timestamp>-<label>/`, holds:
 
 Everything under `.artifacts/` is gitignored.
 
+## What the specs run against
+
+`pnpm test` starts `pnpm dev:gym` from the repo root (Postgres in Docker, the API, the app on
+`GYM_WEB__PORT`), or reuses it when it already runs on this worktree's ports, and stops it after.
+So Docker must be running. The API seeds the food catalogue on its first start
+(`NUTRITION_SEED_ON_START=1`), and the specs sign in as the one owner, making it on a fresh database.
+
+- `tests/smoke.spec.ts`: the app loads on a phone with no errors.
+- `tests/food-speed.spec.ts`: how many taps the everyday food logs take from the Food tab (search
+  and log ≤ 6, a quick entry ≤ 4, repeat yesterday ≤ 2), ported from nutrition's own speed test.
+  Typing is free, every tap counts. A change that adds a tap to one of these fails here.
+
+`pnpm browse` and `pnpm app` still run the frontend alone on `E2E_PORT`, for quick checks.
+
 ## Environment
 
 `env.mjs` loads the repo's env files with the same loader as the root dev scripts
@@ -47,8 +61,9 @@ makes one first (`scripts/worktree.mjs`). It reads:
 
 | Variable | Default | |
 |---|---|---|
-| `E2E_PORT` | `8090` from `.env`; in a worktree, slot base + 20 from its `.env.local` | Port the app runs on |
-| `E2E_BASE_URL` | `http://127.0.0.1:$E2E_PORT` | Test against an app that runs elsewhere |
+| `GYM_WEB__PORT` | `8080` from `.env`; in a worktree, from its `.env.local` | Port of the dev stack's app, which `pnpm test` runs against |
+| `E2E_PORT` | `8090` from `.env`; in a worktree, slot base + 20 from its `.env.local` | Port of the app `pnpm browse` and `pnpm app` run |
+| `E2E_BASE_URL` | `http://127.0.0.1:$E2E_PORT` | Browse an app that runs elsewhere |
 | `E2E_DEVICE` | `Pixel 7` | Device the browse session emulates |
 | `E2E_RECORD` | unset | Keep video and trace for every test |
 | `PLAYWRIGHT_CLI_SESSION` | `forklift-$E2E_PORT` | Browser session name for the CLI |
@@ -56,7 +71,7 @@ makes one first (`scripts/worktree.mjs`). It reads:
 ## In the Release workflow
 
 The *Release* workflow runs `pnpm -C e2e test` as one of its checks (docs/RELEASES.md), on a fresh
-clone with the ports from `.env`. A red run stops the release; the HTML report, videos and traces are
+clone with the ports from `.env`, and with Docker for the dev Postgres. A red run stops the release; the HTML report, videos and traces are
 uploaded as the `e2e-artifacts` workflow artifact.
 
 ## Running several at once

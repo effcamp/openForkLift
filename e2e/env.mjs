@@ -22,6 +22,12 @@ if (!process.env.E2E_PORT) throw new Error('E2E_PORT is not set; it belongs in t
 export const port = Number(process.env.E2E_PORT)
 export const baseURL = process.env.E2E_BASE_URL || `http://127.0.0.1:${port}`
 
+// The whole stack (Postgres, the API, the app on GYM_WEB__PORT) for specs that need a server,
+// such as the food tap counts: `pnpm dev:gym` from the root, with the food catalogue seeded.
+export const stackPort = Number(process.env.GYM_WEB__PORT)
+export const stackURL = `http://localhost:${stackPort}`
+export const stackCommand = 'pnpm dev:gym'
+
 // One browser session name per worktree for the Playwright CLI, so parallel agents never
 // drive each other's browser.
 export const session = process.env.PLAYWRIGHT_CLI_SESSION || `forklift-${port}`
