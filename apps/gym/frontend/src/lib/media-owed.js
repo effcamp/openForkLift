@@ -61,7 +61,7 @@ export function pendingRefCount(S) {
 
 /**
  * How many of the photos and videos pendingRefCount counts are set videos kept on the phone that
- * filmed them (`local: true`, lib/set-videos.js): they are never uploaded, so Settings does not
+ * filmed them (`local: true`, older data only): they are never uploaded, so Settings does not
  * call them waiting. They still count as owed for a sign-out, which keeps them aside (the stash)
  * rather than wiping the only copy.
  */
