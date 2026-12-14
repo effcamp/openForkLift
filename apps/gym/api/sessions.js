@@ -1,15 +1,18 @@
 /* Sessions: every way a device stays signed in, one row each in db.sessions, stored in core.sessions (docs/WAVE2_DESIGN.md).
  *
  * A browser gets its token in an HttpOnly cookie (`kind: 'browser'`, a sliding expiry); the phone
- * app gets one to send as a Bearer (`kind: 'device'`, no expiry while it is used, a label the
- * owner reads in Settings). Either is 32 random bytes the server never stores: a row keeps only
+ * app gets one to send as a Bearer (`kind: 'device'`, a label the owner reads in Settings). A
+ * device's row ends after `idleDays` without a use (DEVICE_IDLE_DAYS, 180), and its token is
+ * replaced once it is `rotateDays` old (DEVICE_ROTATE_DAYS, 30; see rotateDevice). Either is 32 random bytes the server never stores: a row keeps only
  * the token's SHA-256, so a copy of the database cannot be replayed as a session. A row is revoked by
  * deleting it; "sign out everywhere" and a new password delete them all.
  *
- *   { id, h, userId, kind, label, created, lastUsed, exp }
+ *   { id, h, userId, kind, label, created, lastUsed, exp, rot?, nh? }
  *
  * `id` is a short public handle for Settings (never the token, never its hash). `exp` is null for
- * a device. `lastUsed` is written at most once an hour, so a request does not cost a save.
+ * a device. `lastUsed` is written at most once an hour, so a request does not cost a save. `rot`
+ * is when a device's current token was made (its `created` until the first rotation), and `nh`
+ * the hash of the token it was offered in its place and has not used yet.
  *
  * Pure functions over the db object; server.js saves it to the database after a call that returns
  * true or changes rows. */
@@ -48,17 +51,41 @@ export function createSession(db, user, { kind = 'browser', label = '', days = 9
   return { token, row };
 }
 
-/** The row a token stands for, or null: unknown, malformed or expired. Expired rows are dropped. */
-export function findSession(db, token, now = Date.now()) {
+const idleGone = (r, now, idleDays) => r.kind === 'device' && idleDays > 0 && now - (r.lastUsed || r.created || 0) > idleDays * DAY;
+
+/** The row a token stands for, as { row, next }, or null: unknown, malformed, expired or (a
+ *  device) idle too long, which are dropped. `next` is true when the token was the one a rotation
+ *  offered: it is the device's token from now on, the old one stops working, and the row changed
+ *  (worth a save). */
+export function matchSession(db, token, { now = Date.now(), idleDays = 0 } = {}) {
   if (typeof token !== 'string' || !token.startsWith(TOKEN_PREFIX) || token.length > 200) return null;
   const h = sha(token);
-  const row = rows(db).find(r => r.h === h);
+  const row = rows(db).find(r => r.h === h || (r.nh && r.nh === h));
   if (!row) return null;
-  if (row.exp != null && row.exp <= now) {
+  if ((row.exp != null && row.exp <= now) || idleGone(row, now, idleDays)) {
     db.sessions = rows(db).filter(r => r !== row);
     return null;
   }
-  return row;
+  if (row.h === h) return { row, next: false };
+  row.h = h; row.rot = now; delete row.nh;
+  return { row, next: true };
+}
+
+/** The row a token stands for, or null (matchSession without the detail). */
+export function findSession(db, token, opts) {
+  return matchSession(db, token, opts)?.row || null;
+}
+
+/** A device whose token is `rotateDays` old (from `rot`, else `created`) gets a new one: returns
+ *  it, to hand to the app, and remembers only its hash (`nh`). The old token keeps working until
+ *  the new one is first used, so an answer the app never got costs nothing: the next request
+ *  with the old token is offered another. null when no rotation is due. */
+export function rotateDevice(row, { rotateDays = 30, now = Date.now() } = {}) {
+  if (row.kind !== 'device' || !(rotateDays > 0)) return null;
+  if (now - (row.rot || row.created || 0) < rotateDays * DAY) return null;
+  const token = TOKEN_PREFIX + crypto.randomBytes(32).toString('base64url');
+  row.nh = sha(token);
+  return token;
 }
 
 /** Notes a use. Slides a browser's expiry. True when the row changed enough to be worth a save. */
@@ -91,9 +118,10 @@ export function revokeAllSessions(db, userId, keepId = null) {
   return before - db.sessions.length;
 }
 
-/** Drops every expired browser session. True when any went. */
-export function sweepSessions(db, now = Date.now()) {
-  const before = rows(db).length;
-  db.sessions = rows(db).filter(r => r.exp == null || r.exp > now);
-  return db.sessions.length !== before;
+/** Drops every expired browser session, and every device idle past `idleDays` (0: never). The
+ *  rows that went, so the caller can log them. */
+export function sweepSessions(db, { now = Date.now(), idleDays = 0 } = {}) {
+  const gone = rows(db).filter(r => (r.exp != null && r.exp <= now) || idleGone(r, now, idleDays));
+  if (gone.length) db.sessions = rows(db).filter(r => !gone.includes(r));
+  return gone;
 }

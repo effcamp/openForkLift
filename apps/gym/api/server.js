@@ -16,7 +16,7 @@ import {
   MIN_LENGTH, MAX_LENGTH, warmUp
 } from './password.js';
 import { createBackoff, createWindow } from './rate-limit.js';
-import { createSession, findSession, touchSession, listSessions, revokeSession, revokeAllSessions, sweepSessions } from './sessions.js';
+import { createSession, findSession, matchSession, rotateDevice, touchSession, listSessions, revokeSession, revokeAllSessions, sweepSessions } from './sessions.js';
 import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
@@ -71,6 +71,11 @@ const TRUST_PROXY = /^(1|true|yes|on)$/i.test(process.env.TRUST_PROXY || '');
 // internet don't want the same number. Only affects cookies minted from now on — the expiry is
 // baked into each cookie when it's issued, so lowering this never cuts an existing session short.
 const SESSION_DAYS = Math.max(1, +(process.env.SESSION_DAYS || 90) || 90);
+// The phone's device token (sessions.js): signed out after this many days without a use, and
+// replaced with a new one once it is this old. 0 turns either off.
+const dayCount = (v, d) => { const n = v === undefined || v === '' ? d : Math.floor(+v); return Number.isFinite(n) && n >= 0 ? n : d; };
+const DEVICE_IDLE_DAYS = dayCount(process.env.DEVICE_IDLE_DAYS, 180);
+const DEVICE_ROTATE_DAYS = dayCount(process.env.DEVICE_ROTATE_DAYS, 30);
 const MAX_BODY = 5 * 1024 * 1024;
 // Secure cookies require HTTPS; over plain http://localhost the flag would drop the cookie
 const SECURE = /^https:/i.test(ORIGIN) ? ' Secure;' : '';
@@ -506,17 +511,24 @@ function cookieToken(req) {
 function sessionOf(req) {
   const auth = req.headers.authorization || '';
   const cookie = cookieToken(req);
-  const s = sessionUser(cookie || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : null));
+  const s = sessionUser(cookie || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : null), req);
   return s && { ...s, bearer: !cookie };
 }
-// The session a token stands for, { user, row }, or null.
-function sessionUser(tok) {
+// The session a token stands for, { user, row }, or null. A device idle past DEVICE_IDLE_DAYS is
+// signed out here; the first use of a token a rotation offered makes it the device's own.
+function sessionUser(tok, req = null) {
   if (!tok) return null;
-  const row = findSession(db, tok);
-  if (!row) return null;
+  const before = db.sessions.length;
+  const m = matchSession(db, tok, { idleDays: DEVICE_IDLE_DAYS });
+  if (!m) {
+    if (db.sessions.length !== before) { saveDb(); if (req) audit(req, 'auth.device.idle', { ok: false, msg: 'signed out after ' + DEVICE_IDLE_DAYS + ' days unused' }); }
+    return null;
+  }
+  const { row } = m;
   const user = db.users.find(u => u.id === row.userId) || null;
   if (!user || user.disabled) return null;
-  if (touchSession(row, { days: SESSION_DAYS })) {
+  if (m.next && req) audit(req, 'auth.device.rotated', { user, msg: row.label || 'device' });
+  if (touchSession(row, { days: SESSION_DAYS }) || m.next) {
     try { saveDb(); } catch (e) { console.error('db save failed', e.message); }
   }
   return { user, row };
@@ -524,7 +536,13 @@ function sessionUser(tok) {
 function readSession(req) {
   return sessionOf(req)?.user || null;
 }
-setInterval(() => { if (sweepSessions(db)) { try { saveDb(); } catch (e) { console.error('db save failed', e.message); } } }, 3600000).unref();
+const SWEEP_REQ = { headers: {}, socket: {} };   // what the hourly sweep is audited as: no address
+setInterval(() => {
+  const gone = sweepSessions(db, { idleDays: DEVICE_IDLE_DAYS });
+  if (!gone.length) return;
+  for (const r of gone) if (r.kind === 'device') audit(SWEEP_REQ, 'auth.device.idle', { ok: false, uid: r.userId, msg: (r.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days' });
+  try { saveDb(); } catch (e) { console.error('db save failed', e.message); }
+}, 3600000).unref();
 // SESSION_SAMESITE=strict keeps the session cookie off every request another site starts.
 const SAME_SITE = /^strict$/i.test(process.env.SESSION_SAMESITE || '') ? 'Strict' : 'Lax';
 const expireCookie = name => `${name}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=${SAME_SITE}`;
@@ -1559,10 +1577,14 @@ const routes = {
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
     });
   },
+  // The phone app asks this at every start: a device token DEVICE_ROTATE_DAYS old gets its
+  // replacement in `deviceToken`, which the app keeps from then on (sessions.js rotateDevice).
   'GET /api/me': async (req, res) => {
     const s = sessionOf(req);
     if (!s) return json(res, 401, { error: 'not signed in' });
-    json(res, 200, { user: publicUser(s.user) });
+    const next = s.bearer ? rotateDevice(s.row, { rotateDays: DEVICE_ROTATE_DAYS }) : null;
+    if (next) saveDb();
+    json(res, 200, { user: publicUser(s.user), ...(next ? { deviceToken: next } : {}) });
   },
 
   // Ends this session: its row goes, so the token stops working wherever a copy of it is.

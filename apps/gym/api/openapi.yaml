@@ -263,6 +263,12 @@ paths:
                 type: object
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
+                  deviceToken:
+                    type: string
+                    description: |
+                      Only for a device token at least `DEVICE_ROTATE_DAYS` (30) old: its
+                      replacement. The app stores it and sends it from then on; the old token
+                      keeps working until the new one is first used, then stops.
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/logout:

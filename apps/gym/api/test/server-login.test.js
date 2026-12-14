@@ -269,3 +269,39 @@ test('a scrypt hash from before #100 signs in and is stored again as argon2id', 
   // The new hash is the same password.
   assert.ok((await h.req('POST', '/api/login/password', { body: { password: GOOD }, ip: '198.51.100.2' })).cookie);
 });
+
+// A device row as an older server would have saved it, `days` ago, with a token the test knows.
+const agedDevice = (token, days, { id = 's_aged' + days, lastUsedDays = days } = {}) => ({
+  id, h: crypto.createHash('sha256').update(token).digest('hex'), userId: 'o1', kind: 'device', label: 'Pixel 9',
+  created: Date.now() - days * 86400000, lastUsed: Date.now() - lastUsedDays * 86400000, exp: null
+});
+
+test('a month-old device token is replaced at /api/me, and the old one ends once the new one is used', async t => {
+  const old = 'fls_' + crypto.randomBytes(32).toString('base64url');
+  const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(old, 31, { lastUsedDays: 1 })] } });
+  const me = await h.req('GET', '/api/me', { bearer: old });
+  assert.equal(me.status, 200);
+  assert.match(me.body.deviceToken, /^fls_/);
+  assert.equal((await h.req('GET', '/api/me', { bearer: old })).status, 200, 'the old one still works until the new one is used');
+  const latest = (await h.req('GET', '/api/me', { bearer: old })).body.deviceToken;
+  const used = await h.req('GET', '/api/me', { bearer: latest });
+  assert.equal(used.status, 200);
+  assert.equal(used.body.deviceToken, undefined, 'a fresh token is not rotated again');
+  assert.equal((await h.req('GET', '/api/me', { bearer: old })).status, 401);
+  assert.ok(h.audit().some(r => r.ev === 'auth.device.rotated'));
+  // A browser is never handed a device token.
+  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).body.deviceToken, undefined);
+});
+
+test('a device unused for 180 days is signed out', async t => {
+  const idle = 'fls_' + crypto.randomBytes(32).toString('base64url');
+  const fresh = 'fls_' + crypto.randomBytes(32).toString('base64url');
+  const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200), agedDevice(fresh, 200, { lastUsedDays: 10 })] } });
+  assert.equal((await h.req('GET', '/api/me', { bearer: idle })).status, 401);
+  assert.equal((await h.req('GET', '/api/me', { bearer: fresh })).status, 200);
+  assert.ok(h.audit().some(r => r.ev === 'auth.device.idle'));
+  // DEVICE_IDLE_DAYS=0 keeps it.
+  const keep = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200)] }, env: { DEVICE_IDLE_DAYS: '0' } });
+  assert.equal((await keep.req('GET', '/api/me', { bearer: idle })).status, 200);
+});
