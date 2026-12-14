@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addEntry, companions, copyEntries, deleteSavedMeal, logSavedMeal, saveMeal, savedMeals, addMyServing, againOf, decideCheckIn, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getCheckIn, getDay, getTargets, getTargetsInfo, liveProviders, patchSettings, putTargets, recentSearches, removeMyServing, searchFoods, setFavourite, _setTransport, updateEntry } from './food-api.ts'
+import { addEntry, lookupBarcode, companions, copyEntries, deleteSavedMeal, logSavedMeal, saveMeal, savedMeals, addMyServing, againOf, decideCheckIn, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getCheckIn, getDay, getTargets, getTargetsInfo, liveProviders, patchSettings, putTargets, recentSearches, removeMyServing, searchFoods, setFavourite, _setTransport, updateEntry } from './food-api.ts'
 import type { DiaryEntry } from '../types/food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
@@ -161,5 +161,27 @@ describe('logging again', () => {
       ['DELETE', '/api/nutrition/v1/saved-meals/m1', undefined],
     ])
     expect(calls[0]!.opts!.headers).toEqual({ 'Idempotency-Key': 'k' })
+  })
+})
+
+describe('barcodes', () => {
+  it('looks a code up with the scanner format as a hint', async () => {
+    const calls = record({ status: 'found', origin: 'local', provider: null, food: { id: 'f1', name: 'Spread' } })
+    const r = await lookupBarcode('3017620422003', 'ean_13')
+    expect(r).toMatchObject({ status: 'found', food: { id: 'f1' } })
+    await lookupBarcode('3017620422003', 'unknown')
+    expect(calls.map(c => c.path)).toEqual(['/api/nutrition/v1/barcode/3017620422003?format=ean_13', '/api/nutrition/v1/barcode/3017620422003'])
+  })
+  it('answers a miss and a bad code instead of failing', async () => {
+    _setTransport(async () => { throw httpError(404, { status: 'not_found', barcode: '3017620422003', providerErrors: ['off: timeout'] }) })
+    expect(await lookupBarcode('3017620422003')).toEqual({ status: 'not_found', barcode: '3017620422003', providerErrors: ['off: timeout'] })
+    _setTransport(async () => { throw httpError(400, { status: 'invalid' }) })
+    expect(await lookupBarcode('123')).toEqual({ status: 'invalid' })
+    _setTransport(async () => { throw httpError(500, {}) })
+    await expect(lookupBarcode('3017620422003')).rejects.toThrow('Something went wrong. Try again.')
+  })
+  it('gives a food a provider may not store an empty id', async () => {
+    record({ status: 'found_transient', provider: 'x', food: { id: null, name: 'Bar' } })
+    expect(await lookupBarcode('3017620422003')).toMatchObject({ status: 'found_transient', food: { id: '', name: 'Bar' } })
   })
 })
