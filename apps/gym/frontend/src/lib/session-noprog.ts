@@ -12,9 +12,17 @@
 // joins, so the session stays out as a whole. It lives on the running session only; the saved
 // workout is built from the entries (buildCompletedWorkout lists its fields) and never carries it.
 
-const list = v => (Array.isArray(v) ? v : [])
+interface NoProg {
+  noProg?: boolean
+}
+/** The running session, as far as this module reads it. */
+export interface NoProgSession extends NoProg {
+  entries?: (NoProg | null)[]
+}
 
-export const sessionNoProg = active => active?.noProg === true
+const list = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : [])
+
+export const sessionNoProg = (active: NoProgSession | null | undefined): boolean => active?.noProg === true
 
 /**
  * Keeps the whole session out of progression, or puts it back. Off counts every entry again
@@ -22,7 +30,11 @@ export const sessionNoProg = active => active?.noProg === true
  * routine's setting, which its entries show with no switch of their own, the same rule as the
  * exercise menu. Mutates `active`, for use inside a store update.
  */
-export function setSessionNoProg(active, on, routineOwns = () => false) {
+export function setSessionNoProg(
+  active: NoProgSession | null | undefined,
+  on: boolean,
+  routineOwns: (entry: NoProg) => boolean = () => false
+): void {
   if (!active) return
   if (on) {
     active.noProg = true
@@ -38,9 +50,9 @@ export function setSessionNoProg(active, on, routineOwns = () => false) {
  * again means the session is no longer out as a whole, so the header stops saying it is and an
  * exercise added later counts too.
  */
-export function setEntryNoProg(active, index, on) {
+export function setEntryNoProg(active: NoProgSession | null | undefined, index: number, on: boolean): void {
   const entry = list(active?.entries)[index]
-  if (!entry) return
+  if (!active || !entry) return
   if (on) {
     entry.noProg = true
     return
@@ -50,4 +62,7 @@ export function setEntryNoProg(active, index, on) {
 }
 
 /** An entry joining the session (added, or brought in with a routine): out too while the whole session is. */
-export const joinSessionNoProg = (active, entry) => (sessionNoProg(active) ? { ...entry, noProg: true } : entry)
+export const joinSessionNoProg = <T extends object>(
+  active: NoProgSession | null | undefined,
+  entry: T
+): T | (T & { noProg: true }) => (sessionNoProg(active) ? { ...entry, noProg: true } : entry)

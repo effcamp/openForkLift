@@ -10,7 +10,7 @@ vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 const LA = await import('./live-activity.js')
 const T = await import('./live-tiles.js')
 const J = await import('./live-adjust.js')
-const LL = await import('./live-layout.js')
+const LL = await import('./live-layout.ts')
 const G = await import('./live-glance.js')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead } from '../lib/health-sync.js'
-import { workoutControls } from '../lib/workout-controls.js'
+import { workoutControls } from '../lib/workout-controls.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.js'
 import { copyText } from '../lib/clipboard.js'
@@ -40,10 +40,10 @@ import { wakeLockSupported } from '../lib/wakelock.js'
 import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
-import { DEMO, REPO } from '../lib/demo.js'
+import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
-import { referencedFiles } from '../lib/media-refs.js'
+import { referencedFiles } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.js'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
@@ -70,13 +70,13 @@ import ForgottenRows from '../components/ForgottenRows.jsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.js'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.js'
 import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.js'
-import { platformNow } from '../lib/platform-now.js'
+import { platformNow } from '../lib/platform-now.ts'
 import { pathBefore } from '../lib/nav.js'
 import IntegrationsPage from './Integrations.jsx'
 import ApiTokensPage from './ApiTokens.jsx'
-import { isOn } from '../lib/modules.js'
+import { isOn } from '../lib/modules.ts'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
-import { dailyModeOf, settleAll } from '../lib/weigh-ins.js'
+import { dailyModeOf, settleAll } from '../lib/weigh-ins.ts'
 import { readOrientation, setOrientation } from '../lib/orientation.js'
 import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
@@ -94,7 +94,7 @@ export function SettingsRoute() {
   // `ios` now, not after an async platform check: the Apple Watch page is iPhone only, and a route
   // that did not know yet sent every visit to it straight back to the root.
   // (Unknown counts as yes inside the phone app: the page itself then says there is no watch.)
-  // A page of an area this build lacks (lib/modules.js) goes back to the root too.
+  // A page of an area this build lacks (lib/modules.ts) goes back to the root too.
   const apiTokens = useStore(s => !!s.config?.api_tokens)
   const ctx = { user: useStore(s => s.user), mobile: MOBILE, demo: DEMO, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod: id => isOn(null, id) }
   if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
@@ -317,7 +317,7 @@ export default function Settings({ page = null }) {
     autoBackup: !!S.autoBackup, synced: !!sync, installTip: !MOBILE && !standalone(), androidWeb: IS_ANDROID, desktopWeb: !IS_ANDROID && !APPLE_UA,
     apiTokens: !!config?.api_tokens,
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
-    // Which feature areas this build has (pageVisible asks it, lib/modules.js).
+    // Which feature areas this build has (pageVisible asks it, lib/modules.ts).
     mod: id => isOn(S, id),
   }
   const on = id => isOn(S, id)
@@ -838,7 +838,7 @@ export default function Settings({ page = null }) {
         {/* Sex and year of birth, read only by the strength levels (lib/strength-level.js). */}
         {on('strength') && <Row icon="person" iconTint="var(--teal)" title={t('About you')} subtitle={t('For your strength levels')} accessory="chevron" onClick={aboutYouSheet} />}
         {/* #859: a day can hold several weigh-ins. Which one is the day's number for the chart, the
-            trend, the goal line, widgets, Wrapped and the Coach (lib/weigh-ins.js). Morning is the
+            trend, the goal line, widgets, Wrapped and the Coach (lib/weigh-ins.ts). Morning is the
             default: it is the weight worth comparing from one day to the next. */}
         {on('body') && <SelectRow icon="scale" iconTint="var(--teal)" title={t('Daily weigh-in value')}
           value={dailyModeOf(S)} onChange={v => update(s => { s.bwDaily = v; settleAll(s, v) })}

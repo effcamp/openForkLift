@@ -33,7 +33,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('../lib/api.js', () => ({
   api: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(),
 }))
-vi.mock('../lib/demo.js', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
+vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
 
 const mounted = []

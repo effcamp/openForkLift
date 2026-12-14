@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { supersetMeta, setSupersetMeta, syncSupersetMeta } from './superset-meta.js'
+import { supersetMeta, setSupersetMeta, syncSupersetMeta } from './superset-meta.ts'
 import { restSecFor } from './supersetFlow.js'
 
 describe('a superset\'s name and rest between rounds (#292)', () => {

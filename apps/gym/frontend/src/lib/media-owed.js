@@ -12,7 +12,7 @@
  * publishes what it last learned (usage on the server, what is waiting) for Settings and the
  * sign-out sheet.
  */
-import { HASH_RE, stateMediaRefs } from './media-refs.js'
+import { HASH_RE, stateMediaRefs } from './media-refs.ts'
 import { getMediaStore } from './media-store.js'
 
 let pending = new Set()

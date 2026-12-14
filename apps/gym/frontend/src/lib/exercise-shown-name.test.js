@@ -1,7 +1,7 @@
 // #903: an exercise shown by one of its other names ("Pec deck" for "lever seated fly"),
 // everywhere it is named, while ids, exports and the catalogue title stay what they were.
 import { afterEach, expect, it } from 'vitest'
-import { registerExerciseAliases, shownNameOf } from './exercise-aliases.js'
+import { registerExerciseAliases, shownNameOf } from './exercise-aliases.ts'
 import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from './i18n-core.js'
 import { exerciseNameText } from './format.js'
 import { CATALOGUE } from './exercises.js'

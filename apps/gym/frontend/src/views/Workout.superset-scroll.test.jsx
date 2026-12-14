@@ -4,7 +4,7 @@ import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { effortPickerSheet } from '../sheets.jsx'
-import { menuItemsOf } from '../lib/menu-items.js'
+import { menuItemsOf } from '../lib/menu-items.ts'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
 

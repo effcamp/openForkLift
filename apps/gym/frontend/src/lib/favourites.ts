@@ -5,12 +5,18 @@
 // personal to this profile. Profiles written before the field existed simply have no list, hence
 // every reader tolerates undefined.
 
-export const favIds = S => (Array.isArray(S?.favEx) ? S.favEx : [])
+import type { State } from '../types/model.ts'
 
-export const isFav = (S, id) => favIds(S).includes(id)
+/** What these helpers read of the profile. */
+type FavState = Pick<State, 'favEx' | 'routines' | 'workouts'> | Partial<State> | null | undefined
+type WithId = { id: string }
+
+export const favIds = (S: FavState): string[] => (Array.isArray(S?.favEx) ? S.favEx : [])
+
+export const isFav = (S: FavState, id: string): boolean => favIds(S).includes(id)
 
 /** Flip one exercise in a state draft. Returns true when it is a favourite afterwards. */
-export function toggleFav(s, id) {
+export function toggleFav(s: { favEx?: string[] }, id: string): boolean {
   const list = favIds(s)
   const on = !list.includes(id)
   s.favEx = on ? [...list, id] : list.filter(x => x !== id)
@@ -21,7 +27,7 @@ export function toggleFav(s, id) {
  * Favourites first, everything else after — both halves keep the order they came in, so a
  * list that is already sorted by name (or by usage) stays that way within each half.
  */
-export function sortFavouritesFirst(list, S) {
+export function sortFavouritesFirst<T extends WithId>(list: T[], S: FavState): T[] {
   const fav = favIds(S)
   if (!fav.length) return list
   const set = new Set(fav)
@@ -34,17 +40,17 @@ export function sortFavouritesFirst(list, S) {
  * group keeps the search's own order. Someone who imported years of history types "press" and
  * wants their press on top, not the best name match among 5,000.
  */
-export function sortYoursFirst(list, S, usage) {
+export function sortYoursFirst<T extends WithId>(list: T[], S: FavState, usage?: Record<string, number> | null): T[] {
   const fav = new Set(favIds(S))
-  const group = e => (fav.has(e.id) ? 0 : usage?.[e.id] ? 1 : 2)
+  const group = (e: T) => (fav.has(e.id) ? 0 : usage?.[e.id] ? 1 : 2)
   if (!fav.size && !list.some(e => usage?.[e.id])) return list
   return [0, 1, 2].flatMap(g => list.filter(e => group(e) === g))
 }
 
 /** How often each exercise sits in a routine or a logged workout: id -> count. */
-export function usageOf(S) {
-  const u = {}
-  for (const r of S?.routines || []) for (const e of r.ex || []) u[e.id] = (u[e.id] || 0) + 1
-  for (const w of S?.workouts || []) for (const e of w.entries || []) u[e.id] = (u[e.id] || 0) + 1
+export function usageOf(S: FavState): Record<string, number> {
+  const u: Record<string, number> = {}
+  for (const r of S?.routines ?? []) for (const e of r.ex ?? []) u[e.id] = (u[e.id] || 0) + 1
+  for (const w of S?.workouts ?? []) for (const e of w.entries ?? []) u[e.id] = (u[e.id] || 0) + 1
   return u
 }

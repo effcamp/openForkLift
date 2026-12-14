@@ -7,7 +7,7 @@ import Measurements, { manageMeasurementsSheet, measurementLogSheet } from './Me
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { bindUI } from '../components/ui.tsx'
-import { normalizeMeasurementsState } from '../lib/measurements.js'
+import { normalizeMeasurementsState } from '../lib/measurements.ts'
 
 const mounted = []
 function render(node) {

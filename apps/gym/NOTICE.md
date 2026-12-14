@@ -14,7 +14,7 @@ not otherwise limit the license.
 
 ## Body diagram geometry
 
-The muscle outlines the body maps are drawn from (`frontend/src/lib/body-paths.js`) are derived
+The muscle outlines the body maps are drawn from (`frontend/src/lib/body-paths.ts`) are derived
 from [**MuscleMap**](https://github.com/melihcolpan/MuscleMap) by Melih Colpan, used under the
 **MIT License** and reproduced below. MuscleMap ships its path data as Swift source rather than
 `.svg` files; the paths were converted to a JSON module, its sub-group shapes were dropped, and

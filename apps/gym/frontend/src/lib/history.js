@@ -1,15 +1,15 @@
 // Pure helpers over the state object S (ported 1:1 from the vanilla app).
-import { syncSupersetMeta } from './superset-meta.js'
-import { isOn } from './modules.js'
+import { syncSupersetMeta } from './superset-meta.ts'
+import { isOn } from './modules.ts'
 import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.js'
 import { fmtSpeed, speedUnitOf } from './speed.js'
-import { cardioStartSpeed } from './cardio-kind.js'
+import { cardioStartSpeed } from './cardio-kind.ts'
 import { fmtDist, fmtPace } from './distance.js'
 import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
 import { barWeightFor } from './bar.js'
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
+import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
 import { isRungRow, rungWeight } from './warmup-snap.js'
@@ -29,7 +29,7 @@ const workRowsForMode = (entry = {}, mode = 'reps') => {
 // gets dragged along behind it.
 import { t } from './i18n-core.js'
 import { isoRun, ltrRun } from './bidi.js'
-import { gymSplitView } from './gym-split.js'
+import { gymSplitView } from './gym-split.ts'
 import { queueNext, pinState, queueLiveOn } from './queue.js'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.js'
 
@@ -139,7 +139,7 @@ export const capEffort = (kind, v) =>
 // Which scale a profile logs. `showRir` is the boolean this replaced and is only consulted
 // when the profile has no answer of its own — an explicit 'none' has to win over it, or a
 // backup or another device that still carries the old flag would switch the column back on.
-// Without the Effort area (lib/modules.js) there is no column to rate in; logged ratings stay.
+// Without the Effort area (lib/modules.ts) there is no column to rate in; logged ratings stay.
 export const effortOf = S => {
   if (S && !isOn(S, 'effort')) return 'none'
   const e = S && S.effort
@@ -254,7 +254,7 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
 }
 // Default config for a freshly added exercise. A catalogue hold starts timed; `modeOf` itself is
 // left alone, so an entry saved without a mode (a plank logged as reps) still reads as it did.
-// Cardio starts at a pace that fits what it is (lib/cardio-kind.js): a walk at 5 km/h, a run at 8.
+// Cardio starts at a pace that fits what it is (lib/cardio-kind.ts): a walk at 5 km/h, a run at 8.
 // With the profile's state `S` it is a round number in the unit that profile reads (3 mph).
 export function defaultConfig(id, mode, S) {
   const m = mode || (isHold(id) ? 'time' : isDistanceEx(id) ? 'distance' : modeOf({ id }))
@@ -473,7 +473,7 @@ export const lastAcrossRoutines = S => S?.lastFrom === 'any'
  * means → Any workout" (lastAcrossRoutines) the routine is ignored and the newest session wins.
  */
 export function lastEntryFor(S, exId, rid) {
-  // An exercise kept per gym (#988, lib/gym-split.js) reads only this gym's (or brand's) sessions.
+  // An exercise kept per gym (#988, lib/gym-split.ts) reads only this gym's (or brand's) sessions.
   S = gymSplitView(S, exId)
   if (rid && !lastAcrossRoutines(S)) {
     const own = lastEntryIn(S, exId, rid)
@@ -879,7 +879,7 @@ function shapeRows(sets, cfg, grid) {
   if (kind !== 'dropset' && kind !== 'restpause' && kind !== 'cluster') return sets
   if (kind === 'cluster') {
     // Every work set becomes a cluster set: its own reps cut into mini-sets of `size` at the same
-    // weight, `restSec` between them (lib/workout-model.js isClusterSet). The sets, the warm-ups
+    // weight, `restSec` between them (lib/workout-model.ts isClusterSet). The sets, the warm-ups
     // and the progression stay what they were; only how each set is done changes.
     const size = Math.max(1, Math.round(cfg.intensifier.size) || 3)
     const restSec = Math.max(5, Math.round(cfg.intensifier.restSec) || 20)

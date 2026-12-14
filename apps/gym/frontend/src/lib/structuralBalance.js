@@ -2,8 +2,8 @@ import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from './onerm.js'
 import { LB_TO_KG } from './recovery.js'
 import { isBw } from './history.js'
 import { EXIDX, isAssisted } from './exercises.js'
-import { isSideSet, isWarmupRow } from './workout-model.js'
-import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './structuralBalanceTemplates.js'
+import { isSideSet, isWarmupRow } from './workout-model.ts'
+import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './structuralBalanceTemplates.ts'
 
 const kgOf = (n, unit) => (unit === 'lb' ? Number(n) * LB_TO_KG : Number(n))
 

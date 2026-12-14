@@ -16,8 +16,8 @@
 // push switch (Settings → Notifications). The server reads the same rule from api/checkin-reminder.js,
 // a hand copy of dueKinds below (the api image has no frontend): change both together, the tests
 // mirror each other (lib/checkin-reminder.test.js, api/test/checkin-reminder.test.js).
-import { measurementValue, MEASUREMENT_FIELDS, BP_KEY } from './measurements.js'
-import { workoutMediaOf, normalizeMediaRef } from './media-refs.js'
+import { measurementValue, MEASUREMENT_FIELDS, BP_KEY } from './measurements.ts'
+import { workoutMediaOf, normalizeMediaRef } from './media-refs.ts'
 
 export const DEFAULT_TIME = '07:30'
 export const EVERY_CHOICES = [7, 14, 28]

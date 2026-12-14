@@ -1,12 +1,12 @@
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
-import { normalizeTempo, repSec } from './lib/tempo.js'
+import { normalizeTempo, repSec } from './lib/tempo.ts'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight } from './lib/ex-unit.js'
 import { useUI } from './store/useUI.js'
-import { weighInOff } from './lib/weigh-in-check.js'
+import { weighInOff } from './lib/weigh-in-check.ts'
 import { searchWithBrands } from './lib/brand-search.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, byCategories, byEquipment, togglePick, smOf, warmSearch, similarExercises, exOr, isAssisted, betterWeight, beatsWeight, isCustomEx } from './lib/exercises.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
@@ -28,7 +28,7 @@ import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
-import { cleanUrl, workoutMediaOf } from './lib/media-refs.js'
+import { cleanUrl, workoutMediaOf } from './lib/media-refs.ts'
 import LineChart from './components/LineChart.jsx'
 import Stepper from './components/Stepper.jsx'
 import DateField from './components/DateField.jsx'
@@ -37,9 +37,9 @@ import { durationSheet } from './components/DurationWheel.jsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.js'
 import { replaceSlotExercise } from './lib/routines.js'
 import KitChips from './components/KitChips.jsx'
-import { normalizeAliases } from './lib/exercise-aliases.js'
+import { normalizeAliases } from './lib/exercise-aliases.ts'
 import ExerciseAliasesEditor, { ExerciseAliasesField, ExerciseAliasesLink } from './components/ExerciseAliases.jsx'
-import { SG_NAME_MAX } from './lib/superset-meta.js'
+import { SG_NAME_MAX } from './lib/superset-meta.ts'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
@@ -52,18 +52,18 @@ import BodyMap from './components/BodyMap.jsx'
 import MuscleExplorer from './components/MuscleExplorer.jsx'
 import GymHiddenLine from './components/GymHiddenLine.jsx'
 import ExerciseViewToggle from './components/ExerciseViewToggle.jsx'
-import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.js'
-import { suggestedSubstitutes, relatedSubstitutes } from './lib/exercise-substitutes.js'
+import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.ts'
+import { suggestedSubstitutes, relatedSubstitutes } from './lib/exercise-substitutes.ts'
 import { backupSuggestions } from './lib/backup-suggestions.js'
 import { refusalsFor, markUsed } from './lib/session-targets.js'
-import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.js'
+import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.ts'
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.js'
-import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, DEFAULT_TIME } from './lib/weigh-ins.js'
+import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, DEFAULT_TIME } from './lib/weigh-ins.ts'
 import { printWorkout } from './lib/report-print.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.js'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.js'
-import { setNoteOf, withSetNote, SET_NOTE_MAX } from './lib/set-notes.js'
+import { setNoteOf, withSetNote, SET_NOTE_MAX } from './lib/set-notes.ts'
 import { setTagOf, setTagName } from './lib/set-tags.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
@@ -71,7 +71,7 @@ import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList } from './lib/dumbbells.js'
 import { nextStep } from './lib/weight-step.js'
 import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.js'
-import { normalizeRepRange } from './lib/rep-range.js'
+import { normalizeRepRange } from './lib/rep-range.ts'
 import { isBackoff, backoffWeights } from './lib/backoff.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
 import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.js'
@@ -83,7 +83,7 @@ import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter, restartOnRedo } from './lib/rotation.js'
-import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.js'
+import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
 import { ownExerciseRest } from './lib/supersetFlow.js'
 import { entryTimes } from './lib/exercise-time.js'
 import { saveSessionAsRoutine, routineAdditions, addToRoutine } from './lib/session-routines.js'
@@ -94,10 +94,10 @@ import WarmupConfig from './components/WarmupConfig.jsx'
 import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.js'
 import { useAutoMore } from './lib/use-auto-more.js'
-import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.js'
+import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.ts'
 import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfigOf } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
-import { joinSessionNoProg } from './lib/session-noprog.js'
+import { joinSessionNoProg } from './lib/session-noprog.ts'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { leadEntries } from './lib/leftovers.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
@@ -113,7 +113,7 @@ import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, canTagDay, withDayNote } from './lib/day-notes.js'
-import { isOn } from './lib/modules.js'
+import { isOn } from './lib/modules.ts'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.js'
 import DailyCheckin from './components/DailyCheckin.jsx'
@@ -284,13 +284,13 @@ function WeightInput({ value, setValue, unit }) {
 
 /* ============================ body weight ============================ */
 // A weigh-in has a time (#859): a day can hold several, and the profile's daily value
-// (Settings → Units, lib/weigh-ins.js) picks the one the charts and the trend use. `edit` opens
+// (Settings → Units, lib/weigh-ins.ts) picks the one the charts and the trend use. `edit` opens
 // one weigh-in ({ d, id }) to change; `initial` is a weight an assistant heard (lib/voice.js).
 function BwSheet({ onDone, close, initial, edit }) {
   const st = useStore(s => s.S)
   const unit = st.unit
   const bw = lastBW(st)
-  const editing = useMemo(() => (edit ? readingsOf(st.bodyweight.find(b => b.d === edit.d)).find(r => r.id === String(edit.id)) || null : null), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const editing = useMemo(() => (edit ? readingsOf(st.bodyweight.find(b => b.d === edit.d)).find(r => r.id === String(edit.id)) ?? null : null), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [v, setV] = useState(editing ? editing.w : Number(initial) > 0 ? Math.round(Number(initial) * 10) / 10 : bw ? bw.w : 70)
   const [date, setDate] = useState(editing ? edit.d : todayISO())
   // Now for today; another day starts on the time of its first weigh-in, or 08:00. Once picked
@@ -312,7 +312,7 @@ function BwSheet({ onDone, close, initial, edit }) {
       close()
       if (onDone) onDone(n); else toast(editing ? t('Weigh-in updated') : t('Weight saved'))
     }
-    // Far off the last weigh-in (lib/weigh-in-check.js) asks first, the way a mistyped set does.
+    // Far off the last weigh-in (lib/weigh-in-check.ts) asks first, the way a mistyped set does.
     // An edit is a correction already, and a first weigh-in has nothing to be off from.
     if (!editing && bw && weighInOff(n, bw.w)) {
       const kg = x => fmtNum(x) + ' ' + unit
@@ -481,7 +481,7 @@ function GoalSheet({ close }) {
 export const goalSheet = () => ui().openSheet(close => <GoalSheet close={close} />)
 
 /* ============================ per gym (#988) ============================ */
-// Numbers kept per gym for one exercise (lib/gym-split.js): the same cable row is 15 kg at one gym
+// Numbers kept per gym for one exercise (lib/gym-split.ts): the same cable row is 15 kg at one gym
 // and 10 at the other. Per exercise, not per plan, so it writes straight to S.exGym like the
 // weight unit below. Only with gyms set up (Settings → Equipment): without one there is nothing
 // to split by. The brand is for the gym the numbers are read for now (the running session's).
@@ -3146,7 +3146,7 @@ function WorkoutDetail({ w, close, again }) {
         {e.note && <span className="small dim" style={{ marginTop: 3 }}>
           {e.notePin && <Icon name="pin" style={{ fontSize: 'var(--fs-caption)', marginInlineEnd: 4, verticalAlign: '-1px', color: 'var(--gold-ink)' }} />}{e.note}
         </span>}
-        {/* Each set's own note (lib/set-notes.js), under the sets: "Set 2: grip slipped". */}
+        {/* Each set's own note (lib/set-notes.ts), under the sets: "Set 2: grip slipped". */}
         {setNotesOf(e).map(n => <span key={n.i} className="small dim setnote-hist"><Icon name="note" />{n.label}: {n.note}</span>)}</button>
       <Icon name="chevronRight" className="chev" style={{ alignSelf: 'center' }} />
     </div>
@@ -3746,7 +3746,7 @@ function ExerciseNote({ entryIdx, close }) {
 }
 export const exerciseNoteSheet = entryIdx => ui().openSheet(close => <ExerciseNote entryIdx={entryIdx} close={close} />)
 
-// A note on one set (lib/set-notes.js): the set menu's Note, or a tap on the note under the row.
+// A note on one set (lib/set-notes.ts): the set menu's Note, or a tap on the note under the row.
 // Saved on the row, so it goes with the workout when it is finished, and with the set when the
 // set is removed.
 function SetNote({ entryIdx, setIdx, title, close }) {

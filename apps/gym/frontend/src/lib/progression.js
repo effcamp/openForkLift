@@ -18,10 +18,10 @@
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.js'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.js'
-import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.js'
-import { normalizeRepRange } from './rep-range.js'
+import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
+import { normalizeRepRange } from './rep-range.ts'
 import { nextRung } from './ladders.js'
-import { gymSplitView } from './gym-split.js'
+import { gymSplitView } from './gym-split.ts'
 import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
@@ -553,7 +553,7 @@ export function densityRestOf(S, cfg) {
  * startsFromLast in session-start.js).
  */
 export function nextPrescription(S, cfg, routine) {
-  // An exercise kept per gym (#988, lib/gym-split.js) progresses from this gym's (or brand's)
+  // An exercise kept per gym (#988, lib/gym-split.ts) progresses from this gym's (or brand's)
   // sessions only: 15 kg on one cable stack says nothing about the next weight on another.
   S = gymSplitView(S, cfg?.id)
   const mode = modeOf(cfg)

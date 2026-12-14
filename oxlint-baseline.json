@@ -1072,10 +1072,6 @@
   "apps/gym/frontend/src/lib/default-lang.js": {
    "typescript(prefer-optional-chain)": 3
   },
-  "apps/gym/frontend/src/lib/delete-workouts.js": {
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 2
-  },
   "apps/gym/frontend/src/lib/deload-cycle.js": {
    "typescript(prefer-optional-chain)": 1,
    "typescript(require-array-sort-compare)": 1
@@ -1146,9 +1142,6 @@
   },
   "apps/gym/frontend/src/lib/exercise-alias-ids.test.js": {
    "eslint(no-unused-vars)": 2
-  },
-  "apps/gym/frontend/src/lib/exercise-aliases.js": {
-   "eslint(no-control-regex)": 1
   },
   "apps/gym/frontend/src/lib/exercise-match.js": {
    "typescript(prefer-nullish-coalescing)": 1,
@@ -1332,9 +1325,6 @@
    "typescript(prefer-optional-chain)": 2,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
-  "apps/gym/frontend/src/lib/gym-split.js": {
-   "typescript(no-dynamic-delete)": 1
-  },
   "apps/gym/frontend/src/lib/hchips.js": {
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -1425,9 +1415,6 @@
    "vitest(no-conditional-expect)": 10,
    "vitest(valid-title)": 1
   },
-  "apps/gym/frontend/src/lib/live-layout.js": {
-   "typescript(prefer-optional-chain)": 2
-  },
   "apps/gym/frontend/src/lib/live-samples.js": {
    "eslint(no-unused-vars)": 1,
    "typescript(prefer-nullish-coalescing)": 3,
@@ -1465,10 +1452,6 @@
   "apps/gym/frontend/src/lib/measurements.bp.test.js": {
    "eslint(no-unused-vars)": 3
   },
-  "apps/gym/frontend/src/lib/measurements.js": {
-   "eslint(no-control-regex)": 1,
-   "typescript(prefer-optional-chain)": 2
-  },
   "apps/gym/frontend/src/lib/media-ingest.js": {
    "eslint(no-unused-expressions)": 1,
    "promise(no-multiple-resolved)": 1,
@@ -1490,11 +1473,8 @@
   "apps/gym/frontend/src/lib/media-prefetch.test.js": {
    "typescript(require-array-sort-compare)": 5
   },
-  "apps/gym/frontend/src/lib/media-refs.js": {
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/lib/media-refs.test.js": {
-   "typescript(require-array-sort-compare)": 2
+   "typescript(require-array-sort-compare)": 1
   },
   "apps/gym/frontend/src/lib/media-samples.test-util.js": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -1537,7 +1517,6 @@
    "typescript(no-implied-eval)": 1,
    "typescript(no-misused-promises)": 1,
    "typescript(prefer-optional-chain)": 2,
-   "typescript(require-array-sort-compare)": 1,
    "unicorn(no-useless-spread)": 1
   },
   "apps/gym/frontend/src/lib/media-sync.test.js": {
@@ -1796,9 +1775,6 @@
   "apps/gym/frontend/src/lib/session-start.test.js": {
    "typescript(restrict-template-expressions)": 2
   },
-  "apps/gym/frontend/src/lib/set-notes.js": {
-   "eslint(no-control-regex)": 1
-  },
   "apps/gym/frontend/src/lib/set-trend.js": {
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -1818,9 +1794,6 @@
   "apps/gym/frontend/src/lib/stage-media.test.js": {
    "typescript(no-dynamic-delete)": 1
   },
-  "apps/gym/frontend/src/lib/state-json.js": {
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/lib/strength-exercises.test.js": {
    "typescript(require-array-sort-compare)": 2
   },
@@ -1833,9 +1806,6 @@
   },
   "apps/gym/frontend/src/lib/structuralBalance.test.js": {
    "eslint(no-unused-vars)": 3
-  },
-  "apps/gym/frontend/src/lib/superset-meta.js": {
-   "typescript(no-unnecessary-type-conversion)": 3
   },
   "apps/gym/frontend/src/lib/supersetFlow.js": {
    "typescript(prefer-optional-chain)": 1
@@ -1868,9 +1838,6 @@
    "typescript(no-dynamic-delete)": 1,
    "typescript(require-array-sort-compare)": 1,
    "vitest(require-to-throw-message)": 3
-  },
-  "apps/gym/frontend/src/lib/sync-changes.js": {
-   "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/lib/sync-merge.js": {
    "typescript(no-dynamic-delete)": 6,
@@ -1970,11 +1937,6 @@
   "apps/gym/frontend/src/lib/week-start.test.js": {
    "eslint(no-unused-vars)": 2
   },
-  "apps/gym/frontend/src/lib/weigh-ins.js": {
-   "typescript(no-dynamic-delete)": 3,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 2
-  },
   "apps/gym/frontend/src/lib/weight-step.js": {
    "eslint(no-unused-vars)": 1
   },
@@ -1995,10 +1957,6 @@
   "apps/gym/frontend/src/lib/workout-at.test.js": {
    "vitest(no-conditional-expect)": 3
   },
-  "apps/gym/frontend/src/lib/workout-controls.js": {
-   "typescript(prefer-optional-chain)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
   "apps/gym/frontend/src/lib/workout-date.js": {
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -2007,11 +1965,6 @@
   },
   "apps/gym/frontend/src/lib/workout-media.test.js": {
    "eslint(no-unused-vars)": 2
-  },
-  "apps/gym/frontend/src/lib/workout-model.js": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1
   },
   "apps/gym/frontend/src/lib/workout-model.test.js": {
    "eslint(no-unused-vars)": 1

@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { mediaOf, cleanUrl, linkKind } from '../lib/media-refs.js'
+import { mediaOf, cleanUrl, linkKind } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.js'
 import { fetchToStore, mayFetch } from '../lib/media-sync.js'
 import { prefetchAllowed } from '../lib/media-prefetch.js'
@@ -96,7 +96,7 @@ const reducedMotion = () => {
 export function CustomThumb({ ex }) {
   const m = mediaOf(ex)
   const link = m ? null : cleanUrl(ex?.url)
-  const poster = useMediaUrl(m?.poster || null)
+  const poster = useMediaUrl(m?.poster ?? null)
   const [broken, setBroken] = useState(null)
   if (poster.url && broken !== poster.url) {
     return <img className="thumb" loading="lazy" decoding="async" draggable={false} src={poster.url} alt="" onError={() => setBroken(poster.url)} />

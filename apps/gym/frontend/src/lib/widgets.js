@@ -28,7 +28,7 @@ import { workoutsLeft } from './week-left.js'
 import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from './format.js'
 import { accentPair, accentValue } from './accent.js'
 import { speedUnitOf } from './speed.js'
-import { isOn } from './modules.js'
+import { isOn } from './modules.ts'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
 
@@ -195,7 +195,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     // Null with no workout running; a widget from before ignores it.
     logger: (() => { try { return buildLogger(st) } catch { return null } })(),
     // v 2: the configurable widget's blocks.
-    // A build without the Body area (lib/modules.js) leaves the weight block empty (the widget skips a null).
+    // A build without the Body area (lib/modules.ts) leaves the weight block empty (the widget skips a null).
     weight: isOn(st, 'body') ? weightOf(st) : null,
     next: nextOf(days, today),
     records: recordsOf(st, today),

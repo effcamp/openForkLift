@@ -9,15 +9,15 @@
 // Body weight and measurements are a second file. They are one row per day, not per set, and a
 // mixed file would leave every workout row with twenty empty measurement columns.
 
-import { readingsOf } from './weigh-ins.js'
-import { tempoOf } from './tempo.js'
+import { readingsOf } from './weigh-ins.ts'
+import { tempoOf } from './tempo.ts'
 import { EXIDX } from './exercises.js'
 import { capWords } from './format.js'
-import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.js'
-import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.js'
+import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.ts'
+import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'
 import { bandsCell, bandsOf } from './bands.js'
 import { workoutDay } from './history.js'
-import { setNoteOf } from './set-notes.js'
+import { setNoteOf } from './set-notes.ts'
 import { setTagCell } from './set-tags.js'
 import { hasLevel } from './incline.js'
 
@@ -101,7 +101,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       const exCells = [name, e.id, ex?.bp || '', e.sg ? groups.get(e.sg) : '']
       let no = 0, noteLeft = e.note || ''
       // The entry's note rides on its first row only: the importer keeps one note per exercise.
-      // A set's own note (lib/set-notes.js) on that set's row, its first one for a per-side set.
+      // A set's own note (lib/set-notes.ts) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
@@ -149,7 +149,7 @@ export const workoutsCSV = (S, range) => csvText(WORKOUT_COLUMNS, workoutRows(S,
  * the profile's unit (the header says which, so the importer needs no unit column), measurements
  * in centimetres the way they are stored, body fat in percent. Custom measurement fields get a
  * column each, under their own name with their unit in brackets and their values in it (#718;
- * lib/measurements.js customCsvColumn).
+ * lib/measurements.ts customCsvColumn).
  */
 export function bodyCSV(S, { from = null, to = null } = {}) {
   const unit = S.unit === 'lb' ? 'lb' : 'kg'

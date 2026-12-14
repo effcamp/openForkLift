@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.js'
+import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.ts'
 import { lastEntryFor } from './history.js'
 import { nextPrescription } from './progression.js'
 import { buildCompletedWorkout } from './finish-workout.js'

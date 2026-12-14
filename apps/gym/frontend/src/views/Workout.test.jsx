@@ -7,9 +7,9 @@ import { api, beacon } from '../lib/api.js'
 import { nextPrescription } from '../lib/progression.js'
 import { buildCombinedEntries } from '../lib/session-merge.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
-import { menuItemsOf } from '../lib/menu-items.js'
+import { menuItemsOf } from '../lib/menu-items.ts'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
 

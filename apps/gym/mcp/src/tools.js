@@ -3,7 +3,7 @@
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
 import { z } from 'zod'
 import { getState, getUser, getRevision } from './state.js'
-import { setNoteOf } from '../../frontend/src/lib/set-notes.js'
+import { setNoteOf } from '../../frontend/src/lib/set-notes.ts'
 import { setTagCell } from '../../frontend/src/lib/set-tags.js'
 import { speedUnitOf } from '../../frontend/src/lib/speed.js'
 import {
@@ -14,7 +14,7 @@ import {
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
-import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.js'
+import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
   bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
 } from '../../frontend/src/lib/onerm.js'
@@ -22,8 +22,8 @@ import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
-import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
-import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
+import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.ts'
+import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.ts'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -434,7 +434,7 @@ export const getBodyweight = {
 }
 
 /** get_measurements — the body measurements (#1205), with each field's change over the window. */
-// What a custom field's stored value is in: storage is canonical (lib/measurements.js), so a field
+// What a custom field's stored value is in: storage is canonical (lib/measurements.ts), so a field
 // shown in inches or pounds is still cm or kg here, and a field without a unit has none.
 const customUnitOf = u => (u === '%' ? '%' : u === 'kg' || u === 'lb' ? 'kg' : u === 'none' ? null : 'cm')
 const FIELD_LABEL = new Map(MEASUREMENT_FIELDS.map(f => [f.key, f.label]))

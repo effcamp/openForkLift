@@ -3,7 +3,7 @@
 // substitutes.js: the same movement first, then the same muscle and type), from what the active
 // gym has, and on other kit first: a backup is for when this machine or rack is taken, so another
 // one of the same is the least useful thing to offer.
-import { suggestedSubstitutes, relatedSubstitutes } from './exercise-substitutes.js'
+import { suggestedSubstitutes, relatedSubstitutes } from './exercise-substitutes.ts'
 
 export const SUGGEST_BACKUPS = 3
 

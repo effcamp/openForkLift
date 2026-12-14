@@ -9,14 +9,14 @@
 export const EVALUATION_MODES = Object.freeze({
   LOAD_RATIO: 'load-ratio',
   BODYWEIGHT_RATIO: 'bodyweight-ratio',
-  REP_COUNT: 'rep-count',
+  REP_COUNT: 'rep-count'
 })
 
 export const BALANCE_STATUSES = Object.freeze({
   BALANCED: 'balanced',
   BORDERLINE: 'borderline',
   WEAK: 'weak',
-  NO_DATA: 'no-data',
+  NO_DATA: 'no-data'
 })
 
 // Percentage points below target that still count as 'borderline' rather than 'weak'.
@@ -50,7 +50,7 @@ export const TEMPLATES = {
         label: 'Close-grip bench press (anchor)',
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         exerciseIds: ['0030', '1719'], // barbell close-grip bench press, incline close-grip variant
-        targetPct: 100,
+        targetPct: 100
       },
       {
         id: 'inclineBench',
@@ -58,7 +58,7 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'narrowBench',
         exerciseIds: ['0047'], // barbell incline bench press
-        targetPct: 91,
+        targetPct: 91
       },
       {
         id: 'dips',
@@ -66,7 +66,7 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'narrowBench',
         exerciseIds: ['0251'], // chest dip
-        targetPct: 117,
+        targetPct: 117
       },
       {
         id: 'supinePullups',
@@ -74,7 +74,7 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'narrowBench',
         exerciseIds: ['0652', '0841'], // pull-up, weighted pull-up
-        targetPct: 87,
+        targetPct: 87
       },
       {
         id: 'barbellCurl',
@@ -82,14 +82,14 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'narrowBench',
         exerciseIds: ['0031'], // barbell curl
-        targetPct: 40,
+        targetPct: 40
       },
       {
         id: 'highBarSquat',
         label: 'High-bar back squat (anchor)',
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         exerciseIds: ['1436', '0043'], // barbell high bar squat, fallback to full squat
-        targetPct: 100,
+        targetPct: 100
       },
       {
         id: 'frontSquat',
@@ -97,7 +97,7 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'highBarSquat',
         exerciseIds: ['0042'],
-        targetPct: 85,
+        targetPct: 85
       },
       {
         id: 'deadlift',
@@ -105,7 +105,7 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'highBarSquat',
         exerciseIds: ['0032'],
-        targetPct: 125,
+        targetPct: 125
       },
       {
         id: 'powerClean',
@@ -113,9 +113,9 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'highBarSquat',
         exerciseIds: ['0648'],
-        targetPct: 61,
-      },
-    ],
+        targetPct: 61
+      }
+    ]
   },
 
   thibaudeauPowerlifting: {
@@ -127,7 +127,7 @@ export const TEMPLATES = {
         label: 'Squat (anchor)',
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         exerciseIds: ['0043', '1436'],
-        targetPct: 100,
+        targetPct: 100
       },
       {
         id: 'bench',
@@ -135,7 +135,7 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'squat',
         exerciseIds: ['0025'],
-        targetPct: 75,
+        targetPct: 75
       },
       {
         id: 'deadlift',
@@ -143,7 +143,7 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'squat',
         exerciseIds: ['0032'],
-        targetPct: 120,
+        targetPct: 120
       },
       {
         id: 'militaryPress',
@@ -151,9 +151,9 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.LOAD_RATIO,
         anchorRoleId: 'squat',
         exerciseIds: ['0091', '1456', '1457', '0086'],
-        targetPct: 45,
-      },
-    ],
+        targetPct: 45
+      }
+    ]
   },
 
   atg: {
@@ -167,7 +167,7 @@ export const TEMPLATES = {
         exerciseIds: ['0085'],
         targetPct: 100,
         targetPctFemale: 80,
-        reps: 12,
+        reps: 12
       },
       {
         id: 'goodMorning',
@@ -176,7 +176,7 @@ export const TEMPLATES = {
         exerciseIds: ['0090'],
         targetPct: 66,
         targetPctFemale: 40,
-        reps: 10,
+        reps: 10
       },
       {
         id: 'stepUp',
@@ -185,7 +185,7 @@ export const TEMPLATES = {
         exerciseIds: ['0114', '0431'],
         targetPct: 50,
         targetPctFemale: 40,
-        reps: 15,
+        reps: 15
       },
       {
         id: 'nordicCurl',
@@ -197,7 +197,7 @@ export const TEMPLATES = {
         // not recalibrated for the substitute. Users can override this via the exercise
         // picker (see structuralBalance.js's exerciseIdsFor) if they'd rather map it elsewhere.
         exerciseIds: ['3193'], // glute-ham raise
-        repsTarget: 1,
+        repsTarget: 1
       },
       {
         id: 'pullups',
@@ -205,14 +205,14 @@ export const TEMPLATES = {
         evaluationMode: EVALUATION_MODES.REP_COUNT,
         exerciseIds: ['0652'],
         repsTarget: 10,
-        repsTargetFemale: 1,
+        repsTargetFemale: 1
       },
       {
         id: 'atgDips',
         label: 'Dips (10 reps, bodyweight)',
         evaluationMode: EVALUATION_MODES.REP_COUNT,
         exerciseIds: ['0251'],
-        repsTarget: 10,
+        repsTarget: 10
       },
       {
         id: 'inclineDbPress',
@@ -221,7 +221,7 @@ export const TEMPLATES = {
         exerciseIds: ['0314', '3545'],
         targetPct: 40,
         targetPctFemale: 20,
-        reps: 8,
+        reps: 8
       },
       {
         id: 'dbShoulderPress',
@@ -230,10 +230,10 @@ export const TEMPLATES = {
         exerciseIds: ['0405', '0404', '0361', '0360'],
         targetPct: 33,
         targetPctFemale: 15,
-        reps: 8,
-      },
-    ],
-  },
+        reps: 8
+      }
+    ]
+  }
 }
 
 export const TEMPLATE_LIST = Object.values(TEMPLATES)

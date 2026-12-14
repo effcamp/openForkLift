@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { weighInOff } from './weigh-in-check.js'
+import { weighInOff } from './weigh-in-check.ts'
 
 describe('weighInOff', () => {
   it('asks about a slip of a digit', () => {

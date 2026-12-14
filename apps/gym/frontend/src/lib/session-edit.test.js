@@ -187,7 +187,7 @@ describe('saved workout editing', () => {
     expect(lastEntryFor(state, '0025').sets[0].w).toBe(80)
   })
 
-  // The header ⋮'s "Don't count for progression" for the whole workout (lib/session-noprog.js)
+  // The header ⋮'s "Don't count for progression" for the whole workout (lib/session-noprog.ts)
   // opens on for a workout saved out as a whole, and off for one that counts.
   it('opens a workout kept out as a whole with the whole-workout switch on, and a counting one with it off', () => {
     const state = fixture()

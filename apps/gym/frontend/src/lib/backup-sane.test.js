@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropBrokenRows } from './backup-sane.js'
+import { dropBrokenRows } from './backup-sane.ts'
 
 const good = () => ({
   workouts: [{ id: 'w1', d: '2026-11-01', entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true }] }] }],

@@ -8,19 +8,27 @@
 // That is only right as long as nothing changes a saved history in place, which nothing may (every
 // change goes through a copy). The test suite checks it on every call: a history changed in place
 // throws there instead of being saved stale.
-let histRef = null
-let histJson = null
+let histRef: unknown[] | null = null
+let histJson = ''
 
-export function stateJson(S) {
-  const w = S && S.workouts
-  if (!S || typeof S !== 'object' || Array.isArray(S) || typeof S.toJSON === 'function' || !Array.isArray(w)) return JSON.stringify(S)
-  let wj
+export function stateJson(S: unknown): string {
+  if (!S || typeof S !== 'object' || Array.isArray(S)) return JSON.stringify(S)
+  const state = S as Record<string, unknown>
+  const w = state.workouts
+  if (typeof state.toJSON === 'function' || !Array.isArray(w)) return JSON.stringify(S)
+  let wj: string
   if (w === histRef) wj = histJson
-  else { wj = JSON.stringify(w); histRef = w; histJson = wj }
-  if (import.meta.env?.MODE === 'test' && wj !== JSON.stringify(w)) throw new Error('state-json: the saved workout history was changed in place')
-  const parts = []
-  for (const k of Object.keys(S)) {
-    const v = k === 'workouts' ? wj : JSON.stringify(S[k])
+  else {
+    wj = JSON.stringify(w)
+    histRef = w
+    histJson = wj
+  }
+  if (import.meta.env?.MODE === 'test' && wj !== JSON.stringify(w))
+    throw new Error('state-json: the saved workout history was changed in place')
+  const parts: string[] = []
+  for (const k of Object.keys(state)) {
+    // JSON.stringify gives undefined for a function or undefined value, which the key then skips.
+    const v = k === 'workouts' ? wj : (JSON.stringify(state[k]) as string | undefined)
     if (v !== undefined) parts.push(JSON.stringify(k) + ':' + v)
   }
   return '{' + parts.join(',') + '}'

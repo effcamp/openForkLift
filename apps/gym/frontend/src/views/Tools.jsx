@@ -13,7 +13,7 @@ import { lastBW, modeOf } from '../lib/history.js'
 import { dropGrid } from '../lib/plates.js'
 import { currentDbLoad } from '../lib/dumbbells.js'
 import { sexOf } from '../lib/strength-level.js'
-import { lengthUnitOf } from '../lib/measurements.js'
+import { lengthUnitOf } from '../lib/measurements.ts'
 import { distUnitOf, distLabel } from '../lib/distance.js'
 import { isoRun } from '../lib/bidi.js'
 import {

@@ -6,18 +6,28 @@
 // CustomExForm), so "same muscle" means the same primary, not merely the same body part.
 
 /** The target muscle a swap away from `ex` should start on, or '' when it has none. */
-export const swapMuscleOf = ex => (ex && typeof ex.tg === 'string' ? ex.tg : '')
+interface Swappable {
+  id: string
+  tg?: unknown
+  eq?: string
+}
+
+export const swapMuscleOf = (ex: { tg?: unknown } | null | undefined): string =>
+  ex && typeof ex.tg === 'string' ? ex.tg : ''
 
 /**
  * The exercises in `list` sharing `ex`'s target muscle, `ex` itself left out, those on its
  * equipment first. Otherwise the list's own order is kept (Array#sort is stable), so favourites
  * floated to the top earlier stay on top within each half.
  */
-export function sameMuscleFirst(list, ex) {
+export function sameMuscleFirst<T extends Swappable>(
+  list: readonly (T | null | undefined)[],
+  ex: Swappable | null | undefined
+): T[] {
   const tg = swapMuscleOf(ex)
-  if (!tg) return []
+  if (!ex || !tg) return []
   const eq = ex.eq || ''
   return list
-    .filter(e => e && e.tg === tg && e.id !== ex.id)
+    .filter((e): e is T => !!e && e.tg === tg && e.id !== ex.id)
     .sort((a, b) => Number(!!eq && b.eq === eq) - Number(!!eq && a.eq === eq))
 }

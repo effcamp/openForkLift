@@ -20,12 +20,12 @@
 // Going lighter changes today's session only, through the same handlers the Coach's mid-workout
 // changes use (lib/session-changes.js): open work sets 10% lighter (rounded to the gym's plates, warm-ups
 // re-ramped) or one open work set fewer per exercise. The session is then kept out of progression
-// (lib/session-noprog.js), so an easy day neither moves the next targets up nor counts as a miss.
+// (lib/session-noprog.ts), so an easy day neither moves the next targets up nor counts as a miss.
 // The header's "Don't count for progression" shows it and can turn it back on.
 import { applyAdapt } from './session-changes.js'
-import { isWarmupRow, hasCompletedWork } from './workout-model.js'
-import { setSessionNoProg } from './session-noprog.js'
-import { isOn } from './modules.js'
+import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
+import { setSessionNoProg } from './session-noprog.ts'
+import { isOn } from './modules.ts'
 import { setDailyFormSource } from './deload-cycle.js'
 
 export const FORM_KEYS = ['sleep', 'energy', 'sore', 'stress']

@@ -26,7 +26,7 @@
 import { stampWorkout } from './sync-merge.js'
 import { betterWeight, isCustomEx, EXIDX } from './exercises.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
-import { exerciseAliases, normalizeAliases } from './exercise-aliases.js'
+import { exerciseAliases, normalizeAliases } from './exercise-aliases.ts'
 import { NOTE_MAX } from './history.js'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)

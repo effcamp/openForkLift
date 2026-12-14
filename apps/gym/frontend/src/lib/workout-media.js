@@ -1,7 +1,7 @@
 // The photos and videos of a logged workout: a progress photo, a form-check clip.
 //
 // Nothing new under the hood: a workout's `media` is a list of the same MediaRefs a custom
-// exercise carries (lib/media-refs.js), made by the same ingest, kept in the same local store,
+// exercise carries (lib/media-refs.ts), made by the same ingest, kept in the same local store,
 // uploaded by the same sync and swept by the same GC — which is why referencedHashes walks
 // workouts[].media on both the server and the client. This file only edits the list on a saved
 // workout, the one place it is written.
@@ -17,7 +17,7 @@
 // version cannot show (a kind or a field from a newer one) or one past the cap (a list merged
 // from two devices, an imported backup) stays on the record for the version or the removal that
 // can. The cap only decides what shows and whether Add still has room.
-import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.js'
+import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.ts'
 import { sameWorkout } from './workout-date.js'
 import { stampWorkout } from './sync-merge.js'
 
