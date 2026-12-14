@@ -30,12 +30,9 @@ const own: BodySource = {
       .where(and(eq(bodyWeights.userId, userId), gte(bodyWeights.date, from), lte(bodyWeights.date, to)))
       .orderBy(asc(bodyWeights.date)),
   note: async (db, userId, date) => {
-    const [n] = await db
-      .select({ text: dayNotes.text })
-      .from(dayNotes)
-      .where(and(eq(dayNotes.userId, userId), eq(dayNotes.date, date)))
+    const [n] = await db.select({ text: dayNotes.text }).from(dayNotes).where(and(eq(dayNotes.userId, userId), eq(dayNotes.date, date)))
     return n?.text ?? null
-  }
+  },
 }
 
 let current: BodySource = own

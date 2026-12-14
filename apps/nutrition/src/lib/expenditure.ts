@@ -34,14 +34,7 @@ export interface ExpResult {
   /** 0..1: how much of it comes from real data rather than the starting guess */
   confidence: number
   /** what went into the last update, for "why it changed" */
-  basis: {
-    days: number
-    completeDays: number
-    weighIns: number
-    meanIntake: number | null
-    trendChangeKg: number | null /** what this window alone says, before smoothing */
-    observed: number
-  } | null
+  basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null; /** what this window alone says, before smoothing */ observed: number } | null
 }
 
 const DAY = 86_400_000
@@ -95,14 +88,14 @@ export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
   const points: ExpPoint[] = days.map((d, i) => {
     const from = Math.max(0, i - WINDOW + 1)
     const win = days.slice(from, i + 1)
-    const complete = win.filter(x => x.intake !== undefined)
-    const week = days.slice(Math.max(0, i - 6), i + 1).filter(x => x.intake !== undefined).length
+    const complete = win.filter((x) => x.intake !== undefined)
+    const week = days.slice(Math.max(0, i - 6), i + 1).filter((x) => x.intake !== undefined).length
     // the slope comes from the weigh-ins themselves (the smoothed trend lags weeks behind a steady
     // change); each is clamped to 2.5 % around the trend so one odd morning cannot swing it
     const pts = win
       .map((x, j) => ({ x: j, w: x.weightKg, t: trend[from + j] }))
       .filter((p): p is { x: number; w: number; t: number } => p.w !== undefined && p.t !== null)
-      .map(p => ({ x: p.x, y: Math.max(p.t * 0.975, Math.min(p.t * 1.025, p.w)) }))
+      .map((p) => ({ x: p.x, y: Math.max(p.t * 0.975, Math.min(p.t * 1.025, p.w)) }))
     const weighIns = pts.length
     const span = weighIns ? pts[weighIns - 1].x - pts[0].x : 0
     let updated = false
@@ -116,31 +109,15 @@ export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
       const step = Math.max(-0.01 * tdee, Math.min(0.01 * tdee, k * (observed - tdee)))
       tdee += step
       updated = true
-      basis = {
-        days: win.length,
-        completeDays: complete.length,
-        weighIns,
-        meanIntake: Math.round(meanIntake),
-        trendChangeKg: Math.round(kgPerDay * span * 100) / 100,
-        observed: Math.round(observed)
-      }
+      basis = { days: win.length, completeDays: complete.length, weighIns, meanIntake: Math.round(meanIntake), trendChangeKg: Math.round(kgPerDay * span * 100) / 100, observed: Math.round(observed) }
     }
-    return {
-      date: d.date,
-      trendKg: trend[i] === null ? null : Math.round(trend[i]! * 100) / 100,
-      tdee: Math.round(tdee),
-      updated
-    }
+    return { date: d.date, trendKg: trend[i] === null ? null : Math.round(trend[i]! * 100) / 100, tdee: Math.round(tdee), updated }
   })
   return { points, tdee: Math.round(tdee), confidence: Math.round(evidence * 100) / 100, basis }
 }
 
 /** Fills the dates between first and last so the estimate can walk day by day. */
-export function consecutiveDays(
-  from: string,
-  to: string,
-  by: Map<string, { intake?: number; weightKg?: number }>
-): ExpDay[] {
+export function consecutiveDays(from: string, to: string, by: Map<string, { intake?: number; weightKg?: number }>): ExpDay[] {
   const out: ExpDay[] = []
   for (let d = dayIndex(from); d <= dayIndex(to); d++) {
     const date = new Date(d * DAY).toISOString().slice(0, 10)
@@ -185,12 +162,8 @@ export function proposeTargets(c: CheckInInput): Proposal {
   const next = cur ? cur + 0.5 * (raw - cur) : raw
   const steady = !!cur && Math.abs(raw - cur) < 50
   const energy = steady ? cur! : round(Math.max(c.floor, next), 10)
-  let protein = c.perKg?.protein
-    ? round(c.perKg.protein * c.trendKg, 5)
-    : (c.current.protein ?? round(1.8 * c.trendKg, 5))
-  let fat = c.perKg?.fat
-    ? round(c.perKg.fat * c.trendKg, 5)
-    : round(Math.min(c.current.fat ?? (energy * 0.25) / 9, (energy * 0.35) / 9), 5)
+  let protein = c.perKg?.protein ? round(c.perKg.protein * c.trendKg, 5) : (c.current.protein ?? round(1.8 * c.trendKg, 5))
+  let fat = c.perKg?.fat ? round(c.perKg.fat * c.trendKg, 5) : round(Math.min(c.current.fat ?? (energy * 0.25) / 9, (energy * 0.35) / 9), 5)
   // per-kg settings on a small energy target: fat gives way first, then protein, so the three still fit
   if (protein * 4 + fat * 9 > energy) fat = Math.max(0, Math.floor((energy - protein * 4) / 9 / 5) * 5)
   if (protein * 4 + fat * 9 > energy) protein = Math.floor(energy / 4 / 5) * 5

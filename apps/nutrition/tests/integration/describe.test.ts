@@ -7,31 +7,10 @@ import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
 const base = (o: Partial<NormalizedFood>): NormalizedFood => ({
-  source: 'usda',
-  sourceId: '1',
-  name: 'X',
-  brand: null,
-  category: null,
-  barcode: null,
-  barcodeAliases: [],
-  basisUnit: 'g',
-  nutrients: {},
-  nutrientFlags: {},
-  density: null,
-  servings: [],
-  defaultServingId: null,
-  packageQuantity: null,
-  packageUnit: null,
-  ingredientsText: null,
-  imageUrl: null,
-  imageLicense: null,
-  license: 'CC0-1.0',
-  attribution: 'USDA',
-  sourceUrl: null,
-  language: 'en',
-  qualityFlags: [],
-  sourceUpdatedAt: null,
-  ...o
+  source: 'usda', sourceId: '1', name: 'X', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g',
+  nutrients: {}, nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null,
+  ingredientsText: null, imageUrl: null, imageLicense: null, license: 'CC0-1.0', attribution: 'USDA', sourceUrl: null, language: 'en',
+  qualityFlags: [], sourceUpdatedAt: null, ...o,
 })
 
 let h: Awaited<ReturnType<typeof freshDb>>
@@ -40,21 +19,11 @@ beforeAll(async () => {
   h = await freshDb()
   alice = await signUp('alice')
   await upsertFoods(h.db, [
-    base({
-      sourceId: 'e',
-      name: 'Egg, whole, raw',
-      nutrients: { energy: 143 },
-      servings: [{ id: 'p1', label: '1 large', quantity: 50, unit: 'g' }]
-    }),
-    base({
-      sourceId: 'b',
-      name: 'Bananas, ripe and slightly ripe, raw',
-      nutrients: { energy: 89 },
-      servings: [{ id: 'p2', label: '1 medium', quantity: 118, unit: 'g' }]
-    }),
+    base({ sourceId: 'e', name: 'Egg, whole, raw', nutrients: { energy: 143 }, servings: [{ id: 'p1', label: '1 large', quantity: 50, unit: 'g' }] }),
+    base({ sourceId: 'b', name: 'Bananas, ripe and slightly ripe, raw', nutrients: { energy: 89 }, servings: [{ id: 'p2', label: '1 medium', quantity: 118, unit: 'g' }] }),
     base({ sourceId: 's', name: 'Yogurt, Greek, plain, nonfat', nutrients: { energy: 59 } }),
     base({ sourceId: 'r1', name: 'Rice, white, long-grain, raw', nutrients: { energy: 365 } }),
-    base({ sourceId: 'r2', name: 'Rice, white, long-grain, cooked', nutrients: { energy: 130 } })
+    base({ sourceId: 'r2', name: 'Rice, white, long-grain, cooked', nutrients: { energy: 130 } }),
   ])
 })
 afterAll(() => h.close())
@@ -95,18 +64,11 @@ describe('describe your meal', () => {
     expect(splitMeal('蛋和飯', 'zh-Hant')).toEqual(['蛋', '飯'])
   })
   it('matches each part to a food with an amount it understands', async () => {
-    const r = await call(describeMeal, 'POST', '/x', {
-      cookie: alice.cookie,
-      body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' }
-    })
+    const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' } })
     expect(r.status).toBe(200)
     const [eggs, banana, yogurt, rock] = r.json.items
     expect(eggs).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 2, unit: 'serving:p1' })
-    expect(banana).toMatchObject({
-      food: { name: 'Bananas, ripe and slightly ripe, raw' },
-      amount: 1,
-      unit: 'serving:p2'
-    })
+    expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
     expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
     expect(rock.food).toBeNull()
   })
@@ -120,18 +82,11 @@ describe('describe your meal', () => {
   it('reads a meal described in Traditional Chinese, without spaces', async () => {
     const tw = await signUp('zh-hant')
     await call(patchMe, 'PATCH', '/api/v1/me', { cookie: tw.cookie, body: { locale: 'zh-Hant' } })
-    const r = await call(describeMeal, 'POST', '/x', {
-      cookie: tw.cookie,
-      body: { text: '兩顆蛋、一根香蕉和200克希臘優格' }
-    })
+    const r = await call(describeMeal, 'POST', '/x', { cookie: tw.cookie, body: { text: '兩顆蛋、一根香蕉和200克希臘優格' } })
     expect(r.status).toBe(200)
     const [eggs, banana, yogurt] = r.json.items
     expect(eggs).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 2, unit: 'serving:p1' })
-    expect(banana).toMatchObject({
-      food: { name: 'Bananas, ripe and slightly ripe, raw' },
-      amount: 1,
-      unit: 'serving:p2'
-    })
+    expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
     expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
   })
   it('leaves a one-character food unplaced when only a longer English word contains its translation', async () => {
@@ -144,10 +99,7 @@ describe('describe your meal', () => {
     expect(r.json.items[0].food).toBeNull()
   })
   it('a described plate means cooked rice, unless it says raw', async () => {
-    const r = await call(describeMeal, 'POST', '/x', {
-      cookie: alice.cookie,
-      body: { text: '150 g rice, 80 g raw rice' }
-    })
+    const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '150 g rice, 80 g raw rice' } })
     expect(r.json.items[0].food.name).toBe('Rice, white, long-grain, cooked')
     expect(r.json.items[1].food.name).toBe('Rice, white, long-grain, raw')
   })

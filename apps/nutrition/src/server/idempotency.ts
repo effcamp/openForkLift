@@ -28,24 +28,14 @@ export async function once(req: Request, db: Db, userId: string, run: () => Prom
   const key = `${req.method} ${new URL(req.url).pathname} ${raw}`
   const where = and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, key))
   // answers stored before keys were scoped (a retry queued across the upgrade): still replayed
-  const [legacy] = await db
-    .select()
-    .from(idempotencyKeys)
-    .where(and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, raw)))
-    .limit(1)
-  if (legacy && legacy.status > 0 && legacy.response !== null && !raw.startsWith('push:'))
-    return replay(legacy.status, legacy.response)
+  const [legacy] = await db.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, raw))).limit(1)
+  if (legacy && legacy.status > 0 && legacy.response !== null && !raw.startsWith('push:')) return replay(legacy.status, legacy.response)
 
-  const [reserved] = await db
-    .insert(idempotencyKeys)
-    .values({ userId, key, status: 0, response: null })
-    .onConflictDoNothing()
-    .returning()
+  const [reserved] = await db.insert(idempotencyKeys).values({ userId, key, status: 0, response: null }).onConflictDoNothing().returning()
   if (!reserved) {
     const [hit] = await db.select().from(idempotencyKeys).where(where).limit(1)
     if (hit && hit.status > 0) return replay(hit.status, hit.response)
-    if (hit && Date.now() - hit.createdAt.getTime() < STALE_MS)
-      return json({ error: { code: 'in_progress', message: 'This change is being saved right now' } }, { status: 409 })
+    if (hit && Date.now() - hit.createdAt.getTime() < STALE_MS) return json({ error: { code: 'in_progress', message: 'This change is being saved right now' } }, { status: 409 })
     // a reservation left behind by a crash: take it over
     await db.update(idempotencyKeys).set({ createdAt: new Date() }).where(where)
   }
@@ -58,16 +48,9 @@ export async function once(req: Request, db: Db, userId: string, run: () => Prom
     throw e
   }
   if (res.ok) {
-    const data = await res
-      .clone()
-      .json()
-      .catch(() => null)
+    const data = await res.clone().json().catch(() => null)
     await db.update(idempotencyKeys).set({ status: res.status, response: data }).where(where)
-    if (Math.random() < 0.02)
-      await db
-        .delete(idempotencyKeys)
-        .where(lt(idempotencyKeys.createdAt, new Date(Date.now() - KEEP_MS)))
-        .catch(() => {})
+    if (Math.random() < 0.02) await db.delete(idempotencyKeys).where(lt(idempotencyKeys.createdAt, new Date(Date.now() - KEEP_MS))).catch(() => {})
   } else {
     // only successes are remembered: a refused attempt may be retried and succeed
     await db.delete(idempotencyKeys).where(where)
@@ -76,12 +59,5 @@ export async function once(req: Request, db: Db, userId: string, run: () => Prom
 }
 
 function replay(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-      'idempotent-replay': 'true'
-    }
-  })
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'idempotent-replay': 'true' } })
 }

@@ -7,7 +7,7 @@ import {
   resolveToBasis,
   scaleNutrients,
   sumNutrients,
-  type NutritionBasis
+  type NutritionBasis,
 } from '@/lib/nutrients/calc'
 import { ConversionError, kcalToKj, kjToKcal, convertNutrientMass, parseNutrientUnit } from '@/lib/nutrients/units'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
@@ -17,17 +17,13 @@ const oats: NutritionBasis = {
   nutrients: { energy: 379, protein: 13.2, carbohydrate: 67.7, fat: 6.5, fibre: 10.1, sugars: 1 },
   servings: [{ id: 'cup', label: '1 cup', quantity: 81, unit: 'g' }],
   defaultServingId: 'cup',
-  packageQuantity: { quantity: 500, unit: 'g' }
+  packageQuantity: { quantity: 500, unit: 'g' },
 }
-const milk: NutritionBasis = {
-  basisUnit: 'ml',
-  nutrients: { energy: 64, protein: 3.3, fat: 3.5, carbohydrate: 4.8 },
-  density: 1.03
-}
+const milk: NutritionBasis = { basisUnit: 'ml', nutrients: { energy: 64, protein: 3.3, fat: 3.5, carbohydrate: 4.8 }, density: 1.03 }
 const capsule: NutritionBasis = {
   basisUnit: 'serving',
   nutrients: { magnesium: 200 },
-  servings: [{ id: 'cap', label: '2 capsules', quantity: 1, unit: 'serving' }]
+  servings: [{ id: 'cap', label: '2 capsules', quantity: 1, unit: 'serving' }],
 }
 
 describe('quantity resolution', () => {
@@ -56,8 +52,7 @@ describe('quantity resolution', () => {
     expect(resolveToBasis(capsule, { amount: 2, unit: 'serving' })).toBe(2)
   })
   it('rejects zero, negative and non-finite amounts and unknown units', () => {
-    for (const amount of [0, -1, Number.NaN, Infinity])
-      expect(() => resolveToBasis(oats, { amount, unit: 'g' })).toThrow(ConversionError)
+    for (const amount of [0, -1, Number.NaN, Infinity]) expect(() => resolveToBasis(oats, { amount, unit: 'g' })).toThrow(ConversionError)
     expect(() => resolveToBasis(oats, { amount: 1, unit: 'bucket' })).toThrow(/Unknown unit/)
   })
   it('reports gram equivalents', () => {
@@ -91,7 +86,7 @@ describe('totals and missing values', () => {
     const t = sumNutrients([
       { nutrients: { energy: 100, protein: 10, fibre: 2 } },
       { nutrients: { energy: 50, protein: 0 } },
-      { nutrients: { energy: 25 } }
+      { nutrients: { energy: 25 } },
     ])
     expect(t.totals.energy).toBe(175)
     expect(t.flags.energy).toBeUndefined()
@@ -108,10 +103,7 @@ describe('totals and missing values', () => {
     expect(t.flags.fat).toBeUndefined()
   })
   it('carries estimates through', () => {
-    const t = sumNutrients([
-      { nutrients: { energy: 100 }, flags: { energy: 'estimated' } },
-      { nutrients: { energy: 1 } }
-    ])
+    const t = sumNutrients([{ nutrients: { energy: 100 }, flags: { energy: 'estimated' } }, { nutrients: { energy: 1 } }])
     expect(t.flags.energy).toBe('estimated')
   })
   it('an empty day has no totals', () => {
@@ -124,9 +116,9 @@ describe('recipes', () => {
     const r = computeRecipe(
       [
         { food: oats, quantity: { amount: 80, unit: 'g' } },
-        { food: milk, quantity: { amount: 200, unit: 'ml' } }
+        { food: milk, quantity: { amount: 200, unit: 'ml' } },
       ],
-      { servings: 2 }
+      { servings: 2 },
     )
     expect(r.total.energy).toBeCloseTo(379 * 0.8 + 64 * 2)
     expect(r.perServing.energy).toBeCloseTo(r.total.energy! / 2)
@@ -164,16 +156,11 @@ describe('units and registry helpers', () => {
     expect(parseNutrientUnit('IU')).toBeNull()
   })
   it('cleans input maps and keeps zeros', () => {
-    expect(cleanNutrients({ energy: '120', fat: 0, bogus: 5, protein: -1, sugars: Number.NaN })).toEqual({
-      energy: 120,
-      fat: 0
-    })
+    expect(cleanNutrients({ energy: '120', fat: 0, bogus: 5, protein: -1, sugars: Number.NaN })).toEqual({ energy: 120, fat: 0 })
   })
   it('scores completeness on core nutrients', () => {
     expect(completeness({})).toBe(0)
-    expect(
-      completeness({ energy: 1, protein: 1, carbohydrate: 1, fat: 1, fibre: 1, sugars: 1, saturated_fat: 1, sodium: 1 })
-    ).toBe(1)
+    expect(completeness({ energy: 1, protein: 1, carbohydrate: 1, fat: 1, fibre: 1, sugars: 1, saturated_fat: 1, sodium: 1 })).toBe(1)
   })
   it('flags labels whose energy disagrees with the macros', () => {
     expect(energyLooksInconsistent({ energy: 379, protein: 13.2, carbohydrate: 67.7, fat: 6.5 })).toBe(false)

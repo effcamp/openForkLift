@@ -17,8 +17,8 @@ export const SEARCH_SCRIPTS = {
       [0x3400, 0x4dbf], // CJK Unified Ideographs Extension A
       [0x4e00, 0x9fff], // CJK Unified Ideographs
       [0xf900, 0xfaff], // CJK Compatibility Ideographs
-      [0x20000, 0x323af] // Extensions B-H, I and the compatibility supplement
-    ]
+      [0x20000, 0x323af], // Extensions B-H, I and the compatibility supplement
+    ],
   },
   kana: {
     label: 'Kana',
@@ -27,8 +27,8 @@ export const SEARCH_SCRIPTS = {
       [0x30a0, 0x30ff], // Katakana
       [0x31f0, 0x31ff], // Katakana Phonetic Extensions
       [0xff66, 0xff9d], // Halfwidth Katakana
-      [0x1b000, 0x1b16f] // Kana Supplement and Extended-A
-    ]
+      [0x1b000, 0x1b16f], // Kana Supplement and Extended-A
+    ],
   },
   hangul: {
     label: 'Hangul',
@@ -38,9 +38,9 @@ export const SEARCH_SCRIPTS = {
       [0xa960, 0xa97f], // Hangul Jamo Extended-A
       [0xac00, 0xd7af], // Hangul Syllables
       [0xd7b0, 0xd7ff], // Hangul Jamo Extended-B
-      [0xffa0, 0xffdc] // Halfwidth Hangul
-    ]
-  }
+      [0xffa0, 0xffdc], // Halfwidth Hangul
+    ],
+  },
 } as const satisfies Record<string, SearchScript>
 
 export type SearchScriptName = keyof typeof SEARCH_SCRIPTS
@@ -50,9 +50,7 @@ const escapeClass = (n: number) => `\\u{${n.toString(16)}}`
 /** A JavaScript character class for the selected scripts, for use with the `u` flag. */
 export function scriptRegExp(names: readonly SearchScriptName[]): RegExp {
   const chars = names
-    .flatMap(name =>
-      SEARCH_SCRIPTS[name].ranges.map(([a, b]) => (a === b ? escapeClass(a) : `${escapeClass(a)}-${escapeClass(b)}`))
-    )
+    .flatMap((name) => SEARCH_SCRIPTS[name].ranges.map(([a, b]) => (a === b ? escapeClass(a) : `${escapeClass(a)}-${escapeClass(b)}`)))
     .join('')
   return new RegExp(`[^${chars}a-z0-9%.,+ ]+`, 'gu')
 }
@@ -63,10 +61,6 @@ export function scriptRegExp(names: readonly SearchScriptName[]): RegExp {
  */
 export function scriptSqlClass(names: readonly SearchScriptName[]): string {
   return names
-    .flatMap(name =>
-      SEARCH_SCRIPTS[name].ranges.map(([a, b]) =>
-        a === b ? String.fromCodePoint(a) : `${String.fromCodePoint(a)}-${String.fromCodePoint(b)}`
-      )
-    )
+    .flatMap((name) => SEARCH_SCRIPTS[name].ranges.map(([a, b]) => (a === b ? String.fromCodePoint(a) : `${String.fromCodePoint(a)}-${String.fromCodePoint(b)}`)))
     .join('')
 }

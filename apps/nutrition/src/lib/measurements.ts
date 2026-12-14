@@ -9,11 +9,7 @@ export const CM_PER_IN = 2.54
  * waist, women also hips; all in cm. Good to about 3 to 4 points, which is why the app calls it an
  * estimate and lets a measured value win. Null when the numbers cannot give a sensible answer.
  */
-export function navyBodyFat(
-  sex: 'male' | 'female' | 'other' | undefined,
-  heightCm: number | undefined,
-  m: { neck?: number; waist?: number; hips?: number }
-): number | null {
+export function navyBodyFat(sex: 'male' | 'female' | 'other' | undefined, heightCm: number | undefined, m: { neck?: number; waist?: number; hips?: number }): number | null {
   if (!heightCm || !m.neck || !m.waist || (sex !== 'male' && sex !== 'female')) return null
   let pct: number
   if (sex === 'male') {

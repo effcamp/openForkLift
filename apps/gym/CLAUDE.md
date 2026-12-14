@@ -33,9 +33,8 @@ node scripts/build-coach-assets.mjs --check
 ```
 
 Lint and format from the repo root (root docs/LINTING.md): `pnpm lint` (Oxlint, against its
-baseline) and `pnpm format` (Biome, TypeScript files only). JavaScript files aren't formatted yet;
-match the surrounding code's style, naming and comment
-density.
+baseline) and `pnpm format` (Biome formats the TypeScript files). JavaScript files aren't formatted
+yet: there, match the surrounding code's style. Everywhere, match its naming and comment density.
 
 ## Rules that the code won't tell you
 

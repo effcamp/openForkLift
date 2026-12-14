@@ -23,16 +23,10 @@ export function publicUser(u: User): PublicUser {
   return rest
 }
 
-export async function createSession(
-  db: Db,
-  userId: string,
-  userAgent: string | null
-): Promise<{ token: string; expiresAt: Date }> {
+export async function createSession(db: Db, userId: string, userAgent: string | null): Promise<{ token: string; expiresAt: Date }> {
   const token = newToken()
   const expiresAt = new Date(Date.now() + config().SESSION_DAYS * DAY)
-  await db
-    .insert(sessions)
-    .values({ id: sha256(token), userId, expiresAt, userAgent: userAgent?.slice(0, 300) ?? null })
+  await db.insert(sessions).values({ id: sha256(token), userId, expiresAt, userAgent: userAgent?.slice(0, 300) ?? null })
   // opportunistic cleanup of expired sessions
   await db.delete(sessions).where(lt(sessions.expiresAt, new Date()))
   return { token, expiresAt }

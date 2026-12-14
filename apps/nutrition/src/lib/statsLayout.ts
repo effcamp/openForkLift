@@ -3,19 +3,7 @@
 import { makeLayout } from './cardLayout'
 
 /** every block of Stats that can be moved, in the default order */
-export const STATS_CARDS = [
-  'tiles',
-  'links',
-  'heatmap',
-  'calories',
-  'macros',
-  'averages',
-  'drinks',
-  'micros',
-  'supplements',
-  'weight',
-  'measurements'
-] as const
+export const STATS_CARDS = ['tiles', 'links', 'heatmap', 'calories', 'macros', 'averages', 'drinks', 'micros', 'supplements', 'weight', 'measurements'] as const
 export type StatsCard = (typeof STATS_CARDS)[number]
 /** the cards that follow the period picker (7 days … a year): the picker sits right above the first of them */
 export const STATS_RANGED: readonly StatsCard[] = ['calories', 'macros', 'averages', 'drinks', 'micros', 'supplements']

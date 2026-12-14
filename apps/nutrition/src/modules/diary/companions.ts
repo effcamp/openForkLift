@@ -17,8 +17,7 @@ export interface Companion {
   with: string
 }
 
-const addDays = (iso: string, n: number) =>
-  new Date(Date.parse(iso + 'T12:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
+const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
 
 export async function companions(db: Db, userId: string, date: string): Promise<Record<string, Companion[]>> {
   const today = await db
@@ -27,24 +26,9 @@ export async function companions(db: Db, userId: string, date: string): Promise<
     .where(and(eq(diaryEntries.userId, userId), eq(diaryEntries.date, date), isNotNull(diaryEntries.foodId)))
   if (!today.length) return {}
   const past = await db
-    .select({
-      date: diaryEntries.date,
-      slot: diaryEntries.mealSlot,
-      foodId: diaryEntries.foodId,
-      name: diaryEntries.name,
-      amount: diaryEntries.amount,
-      unit: diaryEntries.unit,
-      energy: diaryEntries.nutrients
-    })
+    .select({ date: diaryEntries.date, slot: diaryEntries.mealSlot, foodId: diaryEntries.foodId, name: diaryEntries.name, amount: diaryEntries.amount, unit: diaryEntries.unit, energy: diaryEntries.nutrients })
     .from(diaryEntries)
-    .where(
-      and(
-        eq(diaryEntries.userId, userId),
-        gte(diaryEntries.date, addDays(date, -LOOK_BACK)),
-        lte(diaryEntries.date, addDays(date, -1)),
-        isNotNull(diaryEntries.foodId)
-      )
-    )
+    .where(and(eq(diaryEntries.userId, userId), gte(diaryEntries.date, addDays(date, -LOOK_BACK)), lte(diaryEntries.date, addDays(date, -1)), isNotNull(diaryEntries.foodId)))
   // past meals as sets of foods, the latest entry of each food for its usual amount
   const meals = new Map<string, Set<string>>()
   const lastOf = new Map<string, (typeof past)[number]>()
@@ -56,20 +40,19 @@ export async function companions(db: Db, userId: string, date: string): Promise<
     if (!had || had.date <= e.date) lastOf.set(e.foodId!, e)
   }
   const out: Record<string, Companion[]> = {}
-  for (const slot of new Set(today.map(e => e.slot))) {
+  for (const slot of new Set(today.map((e) => e.slot))) {
     if (slot === DRINKS_SLOT) continue
-    const here = today.filter(e => e.slot === slot)
-    const inMeal = new Set(here.map(e => e.foodId!))
+    const here = today.filter((e) => e.slot === slot)
+    const inMeal = new Set(here.map((e) => e.foodId!))
     const found = new Map<string, { score: number; with: string }>()
     for (const anchor of here) {
-      const withAnchor = [...meals.values()].filter(m => m.has(anchor.foodId!))
+      const withAnchor = [...meals.values()].filter((m) => m.has(anchor.foodId!))
       if (withAnchor.length < 3) continue
       const counts = new Map<string, number>()
       for (const m of withAnchor) for (const f of m) if (!inMeal.has(f)) counts.set(f, (counts.get(f) ?? 0) + 1)
       for (const [f, n] of counts) {
         const share = n / withAnchor.length
-        if (n >= 3 && share >= 0.5 && share > (found.get(f)?.score ?? 0))
-          found.set(f, { score: share, with: anchor.name })
+        if (n >= 3 && share >= 0.5 && share > (found.get(f)?.score ?? 0)) found.set(f, { score: share, with: anchor.name })
       }
     }
     const list = [...found.entries()]
@@ -77,14 +60,7 @@ export async function companions(db: Db, userId: string, date: string): Promise<
       .slice(0, 2)
       .map(([f, v]) => {
         const e = lastOf.get(f)!
-        return {
-          foodId: f,
-          name: e.name,
-          amount: e.amount,
-          unit: e.unit,
-          energy: e.energy.energy ?? null,
-          with: v.with
-        }
+        return { foodId: f, name: e.name, amount: e.amount, unit: e.unit, energy: e.energy.energy ?? null, with: v.with }
       })
     if (list.length) out[slot] = list
   }

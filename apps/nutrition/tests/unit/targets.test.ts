@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { suggestTargets, type Profile } from '@/lib/targets'
 
-const base: Profile = {
-  goal: 'maintain',
-  sex: 'male',
-  birthYear: 1996,
-  heightCm: 180,
-  weightKg: 80,
-  everyday: 'sitting',
-  trainingDays: 4
-}
+const base: Profile = { goal: 'maintain', sex: 'male', birthYear: 1996, heightCm: 180, weightKg: 80, everyday: 'sitting', trainingDays: 4 }
 
 describe('suggestTargets', () => {
   it('uses Mifflin-St Jeor and an activity factor', () => {
@@ -39,19 +31,7 @@ describe('suggestTargets', () => {
     expect(suggestTargets({ ...base, weightKg: 150, trainingDays: 7 }, 2026).water).toBe(4000)
   })
   it('never goes below resting energy or the minimum', () => {
-    const s = suggestTargets(
-      {
-        ...base,
-        sex: 'female',
-        weightKg: 48,
-        heightCm: 155,
-        birthYear: 1970,
-        goal: 'lose',
-        pace: 'fast',
-        trainingDays: 0
-      },
-      2026
-    )
+    const s = suggestTargets({ ...base, sex: 'female', weightKg: 48, heightCm: 155, birthYear: 1970, goal: 'lose', pace: 'fast', trainingDays: 0 }, 2026)
     expect(s.floored).toBe(true)
     expect(s.energy).toBeGreaterThanOrEqual(1200)
     expect(s.energy).toBeGreaterThanOrEqual(s.bmr - 5)
@@ -70,15 +50,7 @@ describe('suggestTargets', () => {
 })
 
 describe('a measured resting energy (#8)', () => {
-  const base = {
-    goal: 'maintain' as const,
-    sex: 'male' as const,
-    birthYear: 1996,
-    heightCm: 180,
-    weightKg: 80,
-    everyday: 'mixed' as const,
-    trainingDays: 3
-  }
+  const base = { goal: 'maintain' as const, sex: 'male' as const, birthYear: 1996, heightCm: 180, weightKg: 80, everyday: 'mixed' as const, trainingDays: 3 }
   it('replaces the formula, and everything else builds on it', () => {
     const formula = suggestTargets(base, 2026)
     const measured = suggestTargets({ ...base, restingKcal: 2000 }, 2026)

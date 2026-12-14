@@ -10,18 +10,7 @@ import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { Db } from '@/db'
 import { body } from '@/modules/body/source'
-import {
-  dayNotes,
-  diaryEntries,
-  favouriteFoods,
-  foods,
-  savedMeals,
-  supplementIntakes,
-  users,
-  type EntrySourceKind,
-  type FoodSnapshot,
-  type SavedMealItem
-} from '@/db/schema'
+import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, users, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
@@ -36,12 +25,7 @@ export type DiaryEntry = typeof diaryEntries.$inferSelect
 const isoDate = z.iso.date()
 const unit = z.string().min(1).max(64) // "serving:u-<uuid>" for a portion of your own
 
-const servingSchema = z.object({
-  id: z.string().max(40),
-  label: z.string().max(80),
-  quantity: z.number().positive(),
-  unit: z.enum(['g', 'ml', 'serving'])
-})
+const servingSchema = z.object({ id: z.string().max(40), label: z.string().max(80), quantity: z.number().positive(), unit: z.enum(['g', 'ml', 'serving']) })
 
 /** A snapshot sent by the client, for products that may not be stored (commercial lookups). */
 const clientSnapshot = z.object({
@@ -54,7 +38,7 @@ const clientSnapshot = z.object({
   servings: z.array(servingSchema).max(20).default([]),
   defaultServingId: z.string().max(40).nullish(),
   license: z.string().max(80).nullish(),
-  attribution: z.string().max(300).nullish()
+  attribution: z.string().max(300).nullish(),
 })
 
 export const addEntrySchema = z.object({
@@ -62,19 +46,15 @@ export const addEntrySchema = z.object({
   mealSlot: z.string().min(1).max(32),
   amount: z.number().positive().max(100000),
   unit,
-  sourceKind: z
-    .enum(['search', 'barcode', 'recent', 'favourite', 'custom', 'recipe', 'ai_photo', 'copy', 'saved_meal', 'drink'])
-    .default('search'),
+  sourceKind: z.enum(['search', 'barcode', 'recent', 'favourite', 'custom', 'recipe', 'ai_photo', 'copy', 'saved_meal', 'drink']).default('search'),
   foodId: z.uuid().nullish(),
   recipeId: z.uuid().nullish(),
   /** Quick entry: name + nutrients for the whole portion, logged as 1 serving. */
-  custom: z
-    .object({ name: z.string().trim().min(1).max(200), nutrients: z.record(z.string(), z.number().min(0).max(100000)) })
-    .nullish(),
+  custom: z.object({ name: z.string().trim().min(1).max(200), nutrients: z.record(z.string(), z.number().min(0).max(100000)) }).nullish(),
   snapshot: clientSnapshot.nullish(),
   estimated: z.boolean().default(false),
   note: z.string().max(500).nullish(),
-  aiAnalysisId: z.uuid().nullish()
+  aiAnalysisId: z.uuid().nullish(),
 })
 export type AddEntryInput = z.infer<typeof addEntrySchema>
 
@@ -82,12 +62,7 @@ export type AddEntryInput = z.infer<typeof addEntrySchema>
 export const DRINKS_SLOT = 'drinks'
 
 /** How much of an entry is liquid, in ml: from a volume unit, or from the ml a serving stands for. */
-export function volumeMl(e: {
-  amount: number
-  unit: string
-  equivalentQuantity: number | null
-  equivalentUnit: string | null
-}): number {
+export function volumeMl(e: { amount: number; unit: string; equivalentQuantity: number | null; equivalentUnit: string | null }): number {
   const f = (VOLUME_UNITS as Record<string, number>)[e.unit]
   if (f) return e.amount * f
   if (e.equivalentUnit === 'ml' && e.equivalentQuantity) return e.equivalentQuantity
@@ -102,8 +77,7 @@ export function hydrationMl(e: Parameters<typeof volumeMl>[0] & { nutrients: Nut
 /** Thicker than this (kcal per ml) is not a drink: oil, cream, syrup, a sauce measured in spoons. */
 const DRINK_MAX_KCAL_PER_ML = 1.5
 
-const DRINK_WORDS =
-  /\b(drinks?|beverages?|getranke?|boissons?|bevande|bebidas?|juice|saft|schorle|jus|succo|zumo|sumo|nectar|tea|tee|eistee|iced? tea|infusion|coffee|kaffee|cafe|caffe|espresso|cappuccino|latte( macchiato)?|cola|coke|soda|limonade|lemonade|limo|gazosa|water|wasser|eau|acqua|agua|milk|milch|lait|leche|leite|smoothie|shake|kombucha|energy|monster|red bull|rivella|sprite|fanta|pepsi|isotonic|sports drink)\b/
+const DRINK_WORDS = /\b(drinks?|beverages?|getranke?|boissons?|bevande|bebidas?|juice|saft|schorle|jus|succo|zumo|sumo|nectar|tea|tee|eistee|iced? tea|infusion|coffee|kaffee|cafe|caffe|espresso|cappuccino|latte( macchiato)?|cola|coke|soda|limonade|lemonade|limo|gazosa|water|wasser|eau|acqua|agua|milk|milch|lait|leche|leite|smoothie|shake|kombucha|energy|monster|red bull|rivella|sprite|fanta|pepsi|isotonic|sports drink)\b/
 const VOLUME_LABEL = /\d\s*(ml|cl|dl|l|fl\.?\s*oz)\b/i
 
 /**
@@ -112,19 +86,11 @@ const VOLUME_LABEL = /\d\s*(ml|cl|dl|l|fl\.?\s*oz)\b/i
  * portion that is stated as a volume ("500 ml", "8 fl oz").
  */
 export function looksLikeDrink(name: string, servingLabels: string): boolean {
-  const n = name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+  const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   return DRINK_WORDS.test(n) || VOLUME_LABEL.test(servingLabels)
 }
 
-type WaterEntry = Parameters<typeof hydrationMl>[0] & {
-  mealSlot: string
-  name?: string | null
-  servingLabels?: string | null
-  snapshot?: { servings?: { label: string }[] } | null
-}
+type WaterEntry = Parameters<typeof hydrationMl>[0] & { mealSlot: string; name?: string | null; servingLabels?: string | null; snapshot?: { servings?: { label: string }[] } | null }
 
 /**
  * What an entry adds to the water goal, wherever it was logged. In the Drinks section everything
@@ -137,15 +103,8 @@ export function waterMl(e: WaterEntry): number {
   if ((e.nutrients.alcohol ?? 0) > 0) return 0
   let ml = volumeMl(e)
   if (ml <= 0) {
-    const grams =
-      e.equivalentUnit === 'g' && e.equivalentQuantity
-        ? e.equivalentQuantity
-        : e.unit === 'g'
-          ? e.amount
-          : e.unit === 'kg'
-            ? e.amount * 1000
-            : 0
-    const labels = e.servingLabels ?? (e.snapshot?.servings ?? []).map(s => s.label).join(' ')
+    const grams = e.equivalentUnit === 'g' && e.equivalentQuantity ? e.equivalentQuantity : e.unit === 'g' ? e.amount : e.unit === 'kg' ? e.amount * 1000 : 0
+    const labels = e.servingLabels ?? (e.snapshot?.servings ?? []).map((s) => s.label).join(' ')
     if (grams > 0 && looksLikeDrink(e.name ?? '', labels)) ml = grams
   }
   if (ml <= 0) return 0
@@ -155,8 +114,7 @@ export function waterMl(e: WaterEntry): number {
 
 function assertSlot(user: User, slot: string) {
   if (slot === DRINKS_SLOT) return
-  if (!user.settings.mealSlots.some(s => s.id === slot))
-    throw new HttpError(400, 'unknown_meal', `Unknown meal "${slot}"`)
+  if (!user.settings.mealSlots.some((s) => s.id === slot)) throw new HttpError(400, 'unknown_meal', `Unknown meal "${slot}"`)
 }
 
 async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promise<FoodSnapshot> {
@@ -173,43 +131,18 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
   }
   if (input.custom) {
     return {
-      foodId: null,
-      recipeId: null,
-      source: 'custom',
-      sourceId: null,
-      name: input.custom.name,
-      brand: null,
-      basisUnit: 'serving',
-      nutrients: cleanNutrients(input.custom.nutrients),
-      flags: {},
-      density: null,
-      servings: [{ id: 'entry', label: 'entry', quantity: 1, unit: 'serving' }],
-      defaultServingId: 'entry',
-      packageQuantity: null,
-      license: null,
-      attribution: null,
-      capturedFrom: null
+      foodId: null, recipeId: null, source: 'custom', sourceId: null, name: input.custom.name, brand: null,
+      basisUnit: 'serving', nutrients: cleanNutrients(input.custom.nutrients), flags: {}, density: null,
+      servings: [{ id: 'entry', label: 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry',
+      packageQuantity: null, license: null, attribution: null, capturedFrom: null,
     }
   }
   if (input.snapshot) {
     const s = input.snapshot
     return {
-      foodId: null,
-      recipeId: null,
-      source: s.source,
-      sourceId: s.sourceId ?? null,
-      name: s.name,
-      brand: s.brand ?? null,
-      basisUnit: s.basisUnit,
-      nutrients: cleanNutrients(s.nutrients),
-      flags: {},
-      density: null,
-      servings: s.servings,
-      defaultServingId: s.defaultServingId ?? null,
-      packageQuantity: null,
-      license: s.license ?? null,
-      attribution: s.attribution ?? null,
-      capturedFrom: null
+      foodId: null, recipeId: null, source: s.source, sourceId: s.sourceId ?? null, name: s.name, brand: s.brand ?? null,
+      basisUnit: s.basisUnit, nutrients: cleanNutrients(s.nutrients), flags: {}, density: null, servings: s.servings,
+      defaultServingId: s.defaultServingId ?? null, packageQuantity: null, license: s.license ?? null, attribution: s.attribution ?? null, capturedFrom: null,
     }
   }
   throw new HttpError(400, 'nothing_to_log', 'Provide foodId, recipeId, custom or snapshot')
@@ -217,12 +150,7 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
 
 export function computeEntry(snapshot: FoodSnapshot, amount: number, unitStr: string) {
   const r = nutrientsFor(basisFromSnapshot(snapshot), { amount, unit: unitStr })
-  return {
-    nutrients: r.nutrients,
-    nutrientFlags: r.flags,
-    equivalentQuantity: r.equivalent?.quantity ?? null,
-    equivalentUnit: r.equivalent?.unit ?? null
-  }
+  return { nutrients: r.nutrients, nutrientFlags: r.flags, equivalentQuantity: r.equivalent?.quantity ?? null, equivalentUnit: r.equivalent?.unit ?? null }
 }
 
 export async function nextPosition(db: Db, userId: string, date: string, slot: string) {
@@ -255,7 +183,7 @@ export async function addEntry(db: Db, user: User, input: AddEntryInput): Promis
       snapshot,
       estimated: input.estimated || input.sourceKind === 'ai_photo',
       aiAnalysisId: input.aiAnalysisId ?? null,
-      note: input.note ?? null
+      note: input.note ?? null,
     })
     .returning()
   return row
@@ -263,11 +191,7 @@ export async function addEntry(db: Db, user: User, input: AddEntryInput): Promis
 
 async function ownEntry(db: Db, userId: string, id: string): Promise<DiaryEntry> {
   if (!z.uuid().safeParse(id).success) throw notFound('entry')
-  const [e] = await db
-    .select()
-    .from(diaryEntries)
-    .where(and(eq(diaryEntries.id, id), eq(diaryEntries.userId, userId)))
-    .limit(1)
+  const [e] = await db.select().from(diaryEntries).where(and(eq(diaryEntries.id, id), eq(diaryEntries.userId, userId))).limit(1)
   if (!e) throw notFound('entry')
   return e
 }
@@ -278,15 +202,10 @@ export const updateEntrySchema = z.object({
   mealSlot: z.string().min(1).max(32).optional(),
   date: isoDate.optional(),
   note: z.string().max(500).nullish(),
-  estimated: z.boolean().optional()
+  estimated: z.boolean().optional(),
 })
 
-export async function updateEntry(
-  db: Db,
-  user: User,
-  id: string,
-  input: z.infer<typeof updateEntrySchema>
-): Promise<DiaryEntry> {
+export async function updateEntry(db: Db, user: User, id: string, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry> {
   const e = await ownEntry(db, user.id, id)
   if (input.mealSlot) assertSlot(user, input.mealSlot)
   const amount = input.amount ?? e.amount
@@ -302,7 +221,7 @@ export async function updateEntry(
       date: input.date ?? e.date,
       note: input.note === undefined ? e.note : input.note,
       estimated: input.estimated ?? e.estimated,
-      updatedAt: new Date()
+      updatedAt: new Date(),
     })
     .where(and(eq(diaryEntries.id, id), eq(diaryEntries.userId, user.id)))
     .returning()
@@ -324,10 +243,7 @@ export async function duplicateEntry(db: Db, user: User, id: string, target: { d
   const date = target.date ?? e.date
   const slot = target.mealSlot ?? e.mealSlot
   assertSlot(user, slot)
-  const [row] = await db
-    .insert(diaryEntries)
-    .values(cloneValues(e, date, slot, await nextPosition(db, user.id, date, slot), 'copy'))
-    .returning()
+  const [row] = await db.insert(diaryEntries).values(cloneValues(e, date, slot, await nextPosition(db, user.id, date, slot), 'copy')).returning()
   return row
 }
 
@@ -336,27 +252,20 @@ export const copySchema = z.object({
   toDate: isoDate,
   /** omit to copy the whole day */
   fromMeal: z.string().max(32).optional(),
-  toMeal: z.string().max(32).optional()
+  toMeal: z.string().max(32).optional(),
 })
 
 /** Copy a meal or repeat a whole day. Copies keep the original snapshots. */
 export async function copyEntries(db: Db, user: User, input: z.infer<typeof copySchema>): Promise<DiaryEntry[]> {
   const where = [eq(diaryEntries.userId, user.id), eq(diaryEntries.date, input.fromDate)]
   if (input.fromMeal) where.push(eq(diaryEntries.mealSlot, input.fromMeal))
-  const src = await db
-    .select()
-    .from(diaryEntries)
-    .where(and(...where))
-    .orderBy(asc(diaryEntries.mealSlot), asc(diaryEntries.position))
+  const src = await db.select().from(diaryEntries).where(and(...where)).orderBy(asc(diaryEntries.mealSlot), asc(diaryEntries.position))
   if (input.toMeal) assertSlot(user, input.toMeal)
   const out: DiaryEntry[] = []
   for (const e of src) {
     const slot = input.toMeal ?? e.mealSlot
-    if (slot !== DRINKS_SLOT && !user.settings.mealSlots.some(s => s.id === slot)) continue
-    const [row] = await db
-      .insert(diaryEntries)
-      .values(cloneValues(e, input.toDate, slot, await nextPosition(db, user.id, input.toDate, slot), 'copy'))
-      .returning()
+    if (slot !== DRINKS_SLOT && !user.settings.mealSlots.some((s) => s.id === slot)) continue
+    const [row] = await db.insert(diaryEntries).values(cloneValues(e, input.toDate, slot, await nextPosition(db, user.id, input.toDate, slot), 'copy')).returning()
     out.push(row)
   }
   return out
@@ -374,31 +283,20 @@ export async function getDay(db: Db, user: User, date: string) {
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.date, date)))
     .orderBy(asc(diaryEntries.position), asc(diaryEntries.createdAt))
-  const intakes = await db
-    .select()
-    .from(supplementIntakes)
-    .where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.date, date)))
-    .orderBy(asc(supplementIntakes.takenAt))
+  const intakes = await db.select().from(supplementIntakes).where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.date, date))).orderBy(asc(supplementIntakes.takenAt))
   const noteText = await body().note(db, user.id, date)
 
   const slots = [...user.settings.mealSlots]
   // entries in a slot that was since removed from settings still show up
-  for (const e of entries)
-    if (e.mealSlot !== DRINKS_SLOT && !slots.some(s => s.id === e.mealSlot))
-      slots.push({ id: e.mealSlot, name: e.mealSlot })
-  const drinkList = entries.filter(e => e.mealSlot === DRINKS_SLOT)
-  const meals = slots.map(s => {
-    const list = entries.filter(e => e.mealSlot === s.id)
-    return {
-      id: s.id,
-      name: s.name,
-      entries: list.map(entryDto),
-      subtotal: sumNutrients(list.map(e => ({ nutrients: e.nutrients, flags: e.nutrientFlags })))
-    }
+  for (const e of entries) if (e.mealSlot !== DRINKS_SLOT && !slots.some((s) => s.id === e.mealSlot)) slots.push({ id: e.mealSlot, name: e.mealSlot })
+  const drinkList = entries.filter((e) => e.mealSlot === DRINKS_SLOT)
+  const meals = slots.map((s) => {
+    const list = entries.filter((e) => e.mealSlot === s.id)
+    return { id: s.id, name: s.name, entries: list.map(entryDto), subtotal: sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))) }
   })
-  const counted = intakes.filter(i => i.countsTowardTotals)
-  const food = sumNutrients(entries.map(e => ({ nutrients: e.nutrients, flags: e.nutrientFlags })))
-  const supplements = sumNutrients(counted.map(i => ({ nutrients: i.nutrients, flags: i.nutrientFlags })))
+  const counted = intakes.filter((i) => i.countsTowardTotals)
+  const food = sumNutrients(entries.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags })))
+  const supplements = sumNutrients(counted.map((i) => ({ nutrients: i.nutrients, flags: i.nutrientFlags })))
   // The combined total adds supplement nutrients on top of food; it does not mark food totals
   // as partial just because a supplement lacks, say, carbohydrate.
   const combined = { ...food, totals: { ...food.totals } }
@@ -409,28 +307,24 @@ export async function getDay(db: Db, user: User, date: string) {
 
   // the same product logged as food and as a supplement on one day is probably double-counted
   const foodBarcodes = new Set<string>()
-  const ids = entries.map(e => e.foodId).filter(Boolean) as string[]
-  if (ids.length)
-    for (const r of await db.select({ b: foods.barcode }).from(foods).where(inArray(foods.id, ids)))
-      if (r.b) foodBarcodes.add(r.b)
-  const possibleDoubleCount = intakes
-    .filter(i => i.countsTowardTotals && i.snapshot.barcode && foodBarcodes.has(i.snapshot.barcode))
-    .map(i => i.id)
+  const ids = entries.map((e) => e.foodId).filter(Boolean) as string[]
+  if (ids.length) for (const r of await db.select({ b: foods.barcode }).from(foods).where(inArray(foods.id, ids))) if (r.b) foodBarcodes.add(r.b)
+  const possibleDoubleCount = intakes.filter((i) => i.countsTowardTotals && i.snapshot.barcode && foodBarcodes.has(i.snapshot.barcode)).map((i) => i.id)
 
   return {
     date,
     meals,
     drinks: {
-      entries: drinkList.map(e => ({ ...entryDto(e), ml: Math.round(volumeMl(e)) })),
+      entries: drinkList.map((e) => ({ ...entryDto(e), ml: Math.round(volumeMl(e)) })),
       // toward the water goal: everything here, and what was drunk with a meal (`mealMl` of it)
       ml: Math.round(entries.reduce((a, e) => a + waterMl(e), 0)),
-      mealMl: Math.round(entries.filter(e => e.mealSlot !== DRINKS_SLOT).reduce((a, e) => a + waterMl(e), 0)),
-      subtotal: sumNutrients(drinkList.map(e => ({ nutrients: e.nutrients, flags: e.nutrientFlags })))
+      mealMl: Math.round(entries.filter((e) => e.mealSlot !== DRINKS_SLOT).reduce((a, e) => a + waterMl(e), 0)),
+      subtotal: sumNutrients(drinkList.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))),
     },
     supplementIntakes: intakes.map(({ userId: _u, ...i }) => i),
     totals: { food, supplements, combined },
     possibleDoubleCount,
-    note: noteText
+    note: noteText,
   }
 }
 
@@ -445,11 +339,11 @@ export async function recentFoods(db: Db, userId: string, limit = 20) {
       order by food_id, created_at desc
     ) t order by created_at desc limit ${limit}`)) as unknown as { rows?: LastRow[] } | LastRow[]
   const recent = Array.isArray(last) ? last : (last.rows ?? [])
-  const ids = recent.map(r => r.food_id)
+  const ids = recent.map((r) => r.food_id)
   if (!ids.length) return []
   const rows = await db.select().from(foods).where(inArray(foods.id, ids))
-  const byId = new Map(rows.map(f => [f.id, f]))
-  return recent.flatMap(r => {
+  const byId = new Map(rows.map((f) => [f.id, f]))
+  return recent.flatMap((r) => {
     const f = byId.get(r.food_id)
     return f ? [{ ...foodDto(f), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot } }] : []
   })
@@ -483,27 +377,11 @@ export async function frequentFoods(db: Db, userId: string, opts: { today: strin
     order by c.times desc, c.latest desc`)) as unknown as { rows?: FrequentRow[] } | FrequentRow[]
   const top = Array.isArray(res) ? res : (res.rows ?? [])
   if (!top.length) return []
-  const rows = await db
-    .select()
-    .from(foods)
-    .where(
-      inArray(
-        foods.id,
-        top.map(r => r.food_id)
-      )
-    )
-  const byId = new Map(rows.map(f => [f.id, f]))
-  return top.flatMap(r => {
+  const rows = await db.select().from(foods).where(inArray(foods.id, top.map((r) => r.food_id)))
+  const byId = new Map(rows.map((f) => [f.id, f]))
+  return top.flatMap((r) => {
     const f = byId.get(r.food_id)
-    return f
-      ? [
-          {
-            ...foodDto(f),
-            times: Number(r.times),
-            last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }
-          }
-        ]
-      : []
+    return f ? [{ ...foodDto(f), times: Number(r.times), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot } }] : []
   })
 }
 interface FrequentRow extends LastRow {
@@ -529,7 +407,7 @@ export async function listFavourites(db: Db, userId: string) {
     .innerJoin(foods, eq(foods.id, favouriteFoods.foodId))
     .where(eq(favouriteFoods.userId, userId))
     .orderBy(desc(favouriteFoods.createdAt))
-  return rows.map(r => foodDto(r.food))
+  return rows.map((r) => foodDto(r.food))
 }
 
 // ---------------------------------------------------------------- saved meals --
@@ -537,73 +415,42 @@ export async function listFavourites(db: Db, userId: string) {
 export const savedMealSchema = z.object({
   name: z.string().trim().min(1).max(80),
   /** Build from existing diary entries (e.g. "save this breakfast"). */
-  entryIds: z.array(z.uuid()).min(1).max(40)
+  entryIds: z.array(z.uuid()).min(1).max(40),
 })
 
 export async function createSavedMeal(db: Db, userId: string, input: z.infer<typeof savedMealSchema>) {
-  const entries = await db
-    .select()
-    .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.id, input.entryIds)))
+  const entries = await db.select().from(diaryEntries).where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.id, input.entryIds)))
   if (entries.length !== new Set(input.entryIds).size) throw notFound('entry')
-  const items: SavedMealItem[] = entries.map(e => ({
-    foodId: e.foodId,
-    recipeId: e.recipeId,
-    name: e.name,
-    amount: e.amount,
-    unit: e.unit,
-    snapshot: e.snapshot
-  }))
+  const items: SavedMealItem[] = entries.map((e) => ({ foodId: e.foodId, recipeId: e.recipeId, name: e.name, amount: e.amount, unit: e.unit, snapshot: e.snapshot }))
   const [row] = await db.insert(savedMeals).values({ userId, name: input.name, items }).returning()
   // the entries it was made from are that meal: planned on their own day, it shows as eaten
-  await db
-    .update(diaryEntries)
-    .set({ savedMealId: row.id })
-    .where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.id, input.entryIds)))
+  await db.update(diaryEntries).set({ savedMealId: row.id }).where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.id, input.entryIds)))
   return row
 }
 
 export async function listSavedMeals(db: Db, userId: string) {
-  const rows = await db
-    .select()
-    .from(savedMeals)
-    .where(eq(savedMeals.userId, userId))
-    .orderBy(desc(savedMeals.createdAt))
-  return rows.map(m => ({
+  const rows = await db.select().from(savedMeals).where(eq(savedMeals.userId, userId)).orderBy(desc(savedMeals.createdAt))
+  return rows.map((m) => ({
     ...m,
-    totals: sumNutrients(
-      m.items.map(i => ({
-        nutrients: nutrientsFor(basisFromSnapshot(i.snapshot), { amount: i.amount, unit: i.unit }).nutrients
-      }))
-    )
+    totals: sumNutrients(m.items.map((i) => ({ nutrients: nutrientsFor(basisFromSnapshot(i.snapshot), { amount: i.amount, unit: i.unit }).nutrients }))),
   }))
 }
 
 export async function deleteSavedMeal(db: Db, userId: string, id: string) {
   if (!z.uuid().safeParse(id).success) throw notFound('saved meal')
-  const r = await db
-    .delete(savedMeals)
-    .where(and(eq(savedMeals.id, id), eq(savedMeals.userId, userId)))
-    .returning({ id: savedMeals.id })
+  const r = await db.delete(savedMeals).where(and(eq(savedMeals.id, id), eq(savedMeals.userId, userId))).returning({ id: savedMeals.id })
   if (!r.length) throw notFound('saved meal')
   // a deleted meal leaves the meal plan too
   const [u] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1)
   const plan = u?.settings.mealPlan
-  if (plan?.some(p => p.mealId === id))
-    await db
-      .update(users)
-      .set({ settings: { ...u.settings, mealPlan: plan.filter(p => p.mealId !== id) } })
-      .where(eq(users.id, userId))
+  if (plan?.some((p) => p.mealId === id))
+    await db.update(users).set({ settings: { ...u.settings, mealPlan: plan.filter((p) => p.mealId !== id) } }).where(eq(users.id, userId))
 }
 
 export async function logSavedMeal(db: Db, user: User, id: string, date: string, slot: string) {
   assertSlot(user, slot)
   if (!z.uuid().safeParse(id).success) throw notFound('saved meal')
-  const [m] = await db
-    .select()
-    .from(savedMeals)
-    .where(and(eq(savedMeals.id, id), eq(savedMeals.userId, user.id)))
-    .limit(1)
+  const [m] = await db.select().from(savedMeals).where(and(eq(savedMeals.id, id), eq(savedMeals.userId, user.id))).limit(1)
   if (!m) throw notFound('saved meal')
   const out: DiaryEntry[] = []
   for (const i of m.items) {
@@ -611,20 +458,9 @@ export async function logSavedMeal(db: Db, user: User, id: string, date: string,
     const [row] = await db
       .insert(diaryEntries)
       .values({
-        userId: user.id,
-        date,
-        mealSlot: slot,
-        position: await nextPosition(db, user.id, date, slot),
-        foodId: i.foodId,
-        recipeId: i.recipeId,
-        savedMealId: m.id,
-        sourceKind: 'saved_meal',
-        name: i.name,
-        brand: i.snapshot.brand,
-        amount: i.amount,
-        unit: i.unit,
-        ...computed,
-        snapshot: i.snapshot
+        userId: user.id, date, mealSlot: slot, position: await nextPosition(db, user.id, date, slot),
+        foodId: i.foodId, recipeId: i.recipeId, savedMealId: m.id, sourceKind: 'saved_meal', name: i.name, brand: i.snapshot.brand,
+        amount: i.amount, unit: i.unit, ...computed, snapshot: i.snapshot,
       })
       .returning()
     out.push(row)

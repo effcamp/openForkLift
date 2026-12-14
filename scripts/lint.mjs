@@ -23,20 +23,48 @@ const args = process.argv.slice(2)
 const prune = args.includes('--prune')
 const update = args.includes('--update-baseline')
 const pass = args.filter(a => a !== '--prune' && a !== '--update-baseline')
-const paths = pass.filter(a => !a.startsWith('-'))
+if (pass.some(a => a === '-f' || a.startsWith('--format') || a.startsWith('-f='))) {
+  console.error('This script reads oxlint\'s JSON output, so it sets the format itself: run `pnpm exec oxlint -f <format>` for another.')
+  process.exit(2)
+}
+// Paths are the arguments that name a file or folder; the rest (flags and their values) go to oxlint.
+const paths = pass.filter(a => !a.startsWith('-') && existsSync(resolve(root, a)))
 if ((prune || update) && paths.length) {
   console.error('--prune and --update-baseline take the whole repo: leave out the paths.')
   process.exit(2)
 }
 
+// The type-aware rules run on tsgolint, which is built on one TypeScript release (7.0.2009 is
+// TypeScript 7.0.2, tsgolint patch 9). With another TypeScript, lint and tsc would disagree.
+const version = pkg => JSON.parse(readFileSync(join(root, 'node_modules', pkg, 'package.json'), 'utf8')).version
+try {
+  const tsgolint = version('oxlint-tsgolint').replace(/^(\d+\.\d+)\.(\d+?)\d{3}$/, '$1.$2')
+  const ts = version('typescript')
+  if (tsgolint !== ts) {
+    console.error(`oxlint-tsgolint is built on TypeScript ${tsgolint}, but the workspace has ${ts}: bump them together (docs/LINTING.md).`)
+    process.exit(2)
+  }
+} catch (e) {
+  console.error(`Can't read the installed oxlint-tsgolint or typescript (${e.message.split('\n')[0]}): run pnpm install.`)
+  process.exit(2)
+}
+
 const bin = join(root, 'node_modules/.bin/oxlint')
 const r = spawnSync(bin, ['-f', 'json', ...pass], { cwd: root, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 })
+if (r.error) {
+  console.error(`Can't run oxlint: ${r.error.message}. Run pnpm install.`)
+  process.exit(2)
+}
+// Exit 0 or 1 (problems found) with nothing on stderr is a finished run. Anything else (a tsgolint
+// crash, a type-check that couldn't load a project) may have dropped diagnostics, and comparing or
+// writing the baseline from it would count them as fixed.
 let report
 try {
+  if ((r.status !== 0 && r.status !== 1) || r.stderr.trim()) throw new Error('unfinished')
   report = JSON.parse(r.stdout)
 } catch {
-  process.stderr.write(r.stdout + r.stderr)
-  console.error(`oxlint did not finish (exit ${r.status}).`)
+  process.stderr.write(r.stderr + (r.stdout.trimStart().startsWith('{') ? '' : r.stdout))
+  console.error(`oxlint did not finish cleanly (exit ${r.status}): the baseline was not compared or written.`)
   process.exit(2)
 }
 
