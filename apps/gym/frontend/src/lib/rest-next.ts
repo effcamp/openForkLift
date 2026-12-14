@@ -6,36 +6,54 @@ import { fmtNum, exerciseNameText } from './format.ts'
 import { t, tn } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
+import type { SetRow, State, Workout } from '../types/model.ts'
 
-const notDone = s => !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
+const notDone = (s: SetRow | null | undefined): boolean =>
+  !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
 
 /**
  * The set that comes after a rest started by entry `forIdx`: in a superset the next exercise of
  * the group that still has a set to do (round and round), else the same exercise, else the next
  * exercise down the list with one. `{ idx, i }` or null when the workout is done.
  */
-export function nextSetAfter(active, forIdx) {
+export function nextSetAfter(
+  active: (Workout & { cur?: number }) | null | undefined,
+  forIdx: number | null | undefined
+): { idx: number; i: number } | null {
   const entries = active?.entries || []
   if (!entries.length) return null
-  const firstOpen = idx => { const i = (entries[idx]?.sets || []).findIndex(notDone); return i >= 0 ? { idx, i } : null }
-  const at = Number.isInteger(forIdx) && forIdx >= 0 && forIdx < entries.length ? forIdx : (active.cur || 0)
+  const firstOpen = (idx: number): { idx: number; i: number } | null => {
+    const i = (entries[idx]?.sets || []).findIndex(notDone)
+    return i >= 0 ? { idx, i } : null
+  }
+  const at =
+    typeof forIdx === 'number' && Number.isInteger(forIdx) && forIdx >= 0 && forIdx < entries.length
+      ? forIdx
+      : active?.cur || 0
   const unit = supersetUnits(entries).find(u => u.includes(at)) || [at]
   if (unit.length > 1) {
     const k = unit.indexOf(at)
-    for (let j = 1; j <= unit.length; j++) { const hit = firstOpen(unit[(k + j) % unit.length]); if (hit) return hit }
+    for (let j = 1; j <= unit.length; j++) {
+      const hit = firstOpen(unit[(k + j) % unit.length] ?? at)
+      if (hit) return hit
+    }
   } else {
     const hit = firstOpen(at)
     if (hit) return hit
   }
-  for (let j = 1; j < entries.length; j++) { const hit = firstOpen((at + j) % entries.length); if (hit) return hit }
+  for (let j = 1; j < entries.length; j++) {
+    const hit = firstOpen((at + j) % entries.length)
+    if (hit) return hit
+  }
   return null
 }
 
 /** The next set after a rest started by entry `forIdx`, as a line, or '' when nothing is left. */
-export function restNextLine(S, forIdx) {
+export function restNextLine(S: Partial<State> | null | undefined, forIdx: number | null | undefined): string {
   const next = nextSetAfter(S?.active, forIdx)
-  if (!next) return ''
+  if (!next || !S?.active) return ''
   const entry = S.active.entries[next.idx]
+  if (!entry) return ''
   const view = viewEntry(S, entry) || entry
   const s = view?.sets?.[next.i]
   if (!s) return ''
@@ -62,4 +80,5 @@ export function restNextLine(S, forIdx) {
 }
 
 /** The notification's title at the end of a rest: the next set when there is one. */
-export const restOverTitle = line => (line ? t('Rest’s over: {0}', line) : t('Rest’s over. Next set!'))
+export const restOverTitle = (line: string): string =>
+  line ? t('Rest’s over: {0}', line) : t('Rest’s over. Next set!')

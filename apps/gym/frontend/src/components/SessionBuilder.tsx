@@ -5,7 +5,7 @@ import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i1
 import { uid } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
-import { groupOfTerm } from '../lib/muscle-filter.js'
+import { groupOfTerm } from '../lib/muscle-filter.ts'
 import {
   buildSession as buildSessionJs,
   swapPick as swapPickJs,

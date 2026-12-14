@@ -6,14 +6,14 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
-import { reportRange } from '../lib/report.js'
+import { reportRange } from '../lib/report.ts'
 import { workoutsCSV, bodyCSV, csvCounts } from '../lib/export-csv.ts'
-import { MOBILE, shareExport } from '../lib/mobile.js'
+import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { Button, Segmented, Row } from './ui.tsx'
 import DateField from './DateField.tsx'
 import type { State } from '../types/model.ts'
 
-// lib/report.js and lib/export-csv.ts as they are called here, until they are TypeScript.
+// lib/report.ts and lib/export-csv.ts as they are called here, until they are TypeScript.
 interface DateRange {
   from: string | null
   to: string | null

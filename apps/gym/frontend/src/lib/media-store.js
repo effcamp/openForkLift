@@ -24,7 +24,7 @@
  * blob: URL typed text/html would run as this origin if anyone navigated to it.
  */
 import { MEDIA_MIMES } from './media-refs.ts'
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { idbBackend } from './media-store-idb.ts'
 import { fsBackend } from './media-store-fs.ts'
 

@@ -34,7 +34,7 @@
 //
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
 import { stripBidi } from './bidi.ts'
-import { MOBILE, nativePlatform } from './mobile.js'
+import { MOBILE, nativePlatform } from './mobile.ts'
 import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum } from './format.ts'
@@ -51,7 +51,7 @@ import { ACTIONS, REST_ADD_SEC } from './live-layout.ts'
 import { setBandsOf, bandText, bandsOf } from './bands.ts'
 import { glanceOf, kindOf, plainLift, detailsFor, workButtons, restButtons, sessionDetails, detailRoom, bodyweightOf, KINDS } from './live-glance.ts'
 import { setValues, sessionValues, heartSource, clip, effortText } from './live-tiles.js'
-import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'
+import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.ts'
 import { isPaused } from './workout-pause.ts'
 import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.ts'
 

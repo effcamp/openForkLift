@@ -1,6 +1,6 @@
 // Paper versions of training that happened: one finished workout (its detail sheet's "Save as
 // PDF"), and the performance report over a stretch of days (Stats, History and Settings > Data).
-// The numbers come from lib/report.js; the page shell, the page-break rules and the printing from
+// The numbers come from lib/report.ts; the page shell, the page-break rules and the printing from
 // lib/print-doc.js. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
 import { EXIDX } from './exercises.ts'
@@ -10,7 +10,7 @@ import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffs
 import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { speedUnitOf } from './speed.ts'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
-import { reportData, workSetsOf } from './report.js'
+import { reportData, workSetsOf } from './report.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 import { SPORT_LABEL } from './activities.ts'
 import { isoRun } from './bidi.ts'

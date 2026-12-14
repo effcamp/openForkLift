@@ -67,12 +67,12 @@ describe('Android backup rules', () => {
 })
 
 // The backup-folder plugin deletes and writes only the app's own dated copies (#161): the native
-// rule has to be the same one lib/mobile.js names them by, or a prune would miss its own files.
+// rule has to be the same one lib/mobile.ts names them by, or a prune would miss its own files.
 describe('BackupFolderPlugin', () => {
   const src = readFileSync(new URL('../../android/app/src/main/java/io/github/effcamp/forklift/BackupFolderPlugin.java', import.meta.url), 'utf8')
-  it('names the same backup files as lib/mobile.js, and checks the folder grant before writing or pruning', () => {
+  it('names the same backup files as lib/mobile.ts, and checks the folder grant before writing or pruning', () => {
     const java = /BACKUP_NAME = Pattern\.compile\("(.+)"\);/.exec(src)[1].replace(/\\\\/g, '\\')
-    const js = /const AUTO_BACKUP_NAME = \/(.+)\//.exec(readFileSync(new URL('./mobile.js', import.meta.url), 'utf8'))[1]
+    const js = /const AUTO_BACKUP_NAME = \/(.+)\//.exec(readFileSync(new URL('./mobile.ts', import.meta.url), 'utf8'))[1]
     expect('^' + java + '$').toBe(js)
     for (const m of ['write', 'prune']) {
       const body = src.slice(src.indexOf(`public void ${m}(`), src.indexOf('io.execute', src.indexOf(`public void ${m}(`)))

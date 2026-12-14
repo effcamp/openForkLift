@@ -3,7 +3,7 @@ import {
   readActivity, activitiesOf, withActivity, activityTotals, activityStimuli, activityFromHealth, mergeHealthActivities,
   isOwnRecord, activityLine,
 } from './activities.ts'
-import { fatigueOf } from './recovery.js'
+import { fatigueOf } from './recovery.ts'
 
 const at = (iso, h = 18) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00`).getTime()
 

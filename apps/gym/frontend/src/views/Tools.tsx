@@ -33,7 +33,7 @@ import {
   RACES,
   fmtClock,
   parseClock
-} from '../lib/calculators.js'
+} from '../lib/calculators.ts'
 import type { Exercise, State } from '../types/model.ts'
 
 /** An exercise's best estimated 1RM, and the set it came from (lib/onerm.ts best1RM). */
@@ -53,7 +53,7 @@ type Unit = 'kg' | 'lb'
 type Sex = 'male' | 'female'
 
 // Tools (gm-tools, 1.4.5): the calculators people open another app for, filled in from what is
-// already logged (lib/calculators.js holds the formulas and their sources). Nothing typed here is
+// already logged (lib/calculators.ts holds the formulas and their sources). Nothing typed here is
 // saved except your height, which nothing else in the app knows and every body formula needs.
 // Stats → More → Tools.
 

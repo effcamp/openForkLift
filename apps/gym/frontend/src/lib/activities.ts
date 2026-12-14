@@ -10,7 +10,7 @@
 //   - later openRunning, over the pairing contract in docs/dev/SISTER_APPS.md ('or').
 //
 // They show in History and the month calendar, they load the muscles they use in the recovery
-// model (lib/recovery.js `activities`).
+// model (lib/recovery.ts `activities`).
 //
 // Stored one entry per session, keyed by its id, like recovery sessions:
 //
@@ -87,7 +87,7 @@ const TITLE_MAX = 80
 // What a sport asks of the muscles, for the recovery model: per 30 minutes, in hard-set
 // equivalents, spread over the muscles by weight (the way musclesOf weights an exercise). Rough on
 // purpose and on the gentle side: 90 minutes of football leaves the legs "recovering", a 45-minute
-// easy run tired calves, a yoga class next to nothing. lib/recovery.js caps one session at 12 sets
+// easy run tired calves, a yoga class next to nothing. lib/recovery.ts caps one session at 12 sets
 // per muscle, like a workout.
 export const SPORT_LOAD: Record<Sport, { sets: number; muscles: Record<string, number> }> = {
   run: { sets: 3, muscles: { calves: 0.8, quadriceps: 0.6, hamstring: 0.5, gluteal: 0.5, 'hip-flexors': 0.3 } },
@@ -243,7 +243,7 @@ export function activityTotals(
 const localNoon = (iso: string): number => new Date(iso + 'T12:00:00').getTime()
 
 /**
- * What lib/recovery.js fatigueOf takes as `activities`: one item per activity of the last
+ * What lib/recovery.ts fatigueOf takes as `activities`: one item per activity of the last
  * `windowMs`, { timestamp, sets: { slug: hard-set equivalents } }. The session's end, if it has
  * a start, else the day's noon. Off with S.activityRecovery === false.
  */

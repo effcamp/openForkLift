@@ -3,9 +3,9 @@
 // can go back and forth without touching history. Records and progression never read warm-ups.
 import { describe, expect, it } from 'vitest'
 import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from './history.ts'
-import { totalsOf, reportData } from './report.js'
+import { totalsOf, reportData } from './report.ts'
 import { exerciseHistory } from './exercise-history.ts'
-import { workoutText } from './workout-text.js'
+import { workoutText } from './workout-text.ts'
 
 const BENCH = '0025'
 const warm = (w, r, done = true) => ({ w, r, done, phase: 'warmup', warmup: true })

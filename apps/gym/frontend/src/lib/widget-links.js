@@ -18,7 +18,7 @@
 // Any app could open such a link too. None of them does more than a tap in the app would: a
 // start only starts routines the profile has, and still goes through the weigh-in step, a
 // weigh-in link only fills the sheet in, saved by a tap on Save, and Finish only opens its sheet.
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { parseSpokenWeight, convertWeight, weightInRange } from './voice.ts'
 
 export const WIDGET_SCHEME = 'forklift'

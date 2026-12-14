@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// The live widget's payloads and buttons (lib/live-tiles.js, lib/live-adjust.js, the v1.4.5 part
+// The live widget's payloads and buttons (lib/live-tiles.js, lib/live-adjust.ts, the v1.4.5 part
 // of lib/live-activity.js): every text finite and short, the Live Activity inside 4 KB whatever
 // the layout, and every button an event that is applied once, by its id, from any surface.
-vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const LA = await import('./live-activity.js')
 const T = await import('./live-tiles.js')
-const J = await import('./live-adjust.js')
+const J = await import('./live-adjust.ts')
 const LL = await import('./live-layout.ts')
 const G = await import('./live-glance.ts')
 

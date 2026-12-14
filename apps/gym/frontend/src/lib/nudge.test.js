@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NUDGE_COPY, NUDGE_TONES, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.ts'
-import { buildNudgeNotifications } from './mobile.js'
+import { buildNudgeNotifications } from './mobile.ts'
 
 // The same rules as api/nudge.js (api/test/nudge.test.js holds the mirror of these cases):
 // a planned day with nothing logged is a miss; 3 misses in a row since the last workout and it

@@ -6,13 +6,13 @@ import { toneFor, REST_KINDS } from '../lib/user-sounds.ts'
 import { api } from '../lib/api.ts'
 import { t } from '../lib/i18n.ts'
 import { deviceId } from '../lib/push.ts'
-import { MOBILE } from '../lib/mobile.js'
+import { MOBILE } from '../lib/mobile.ts'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.ts'
 import { accentValue } from '../lib/accent.ts'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.ts'
-import { restNextLine, restOverTitle } from '../lib/rest-next.js'
+import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
 
 // Timed holds that run themselves (lib/auto-holds.ts): the workout screen hands in what comes
 // next and how to start it (bindAuto, views/Workout.tsx), this store runs the clocks. Without the
@@ -45,7 +45,7 @@ const autoMustWait = () => {
 // alert the phone in the gym was waiting for, because the server held one timer per account.
 // `next` names the set waiting ("Bench press, 80 kg × 8"), which the push carries as its body.
 const pushRestTimer = (sec, next = '') => { if (useStore.getState().user) api('/api/push/rest-timer', { method: 'POST', body: JSON.stringify({ seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) }) }).catch(() => {}) }
-// The set this rest is for, in a line (lib/rest-next.js): read when the end is booked or shown,
+// The set this rest is for, in a line (lib/rest-next.ts): read when the end is booked or shown,
 // so a set edited during the rest is named as it now stands.
 const nextLine = () => { try { return restNextLine(useStore.getState().S, useUI.getState().timer?.forIdx) } catch { return '' } }
 const cancelPushRestTimer = () => { if (useStore.getState().user && !useStore.getState().tourSandbox) api('/api/push/rest-timer/cancel', { method: 'POST', body: JSON.stringify({ deviceId: deviceId() }) }).catch(() => {}) }

@@ -42,7 +42,7 @@ vi.mock('../lib/api.ts', () => ({
 vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
 // MOBILE is read at render time through a getter so one module mock serves both builds.
-vi.mock('../lib/mobile.js', () => ({
+vi.mock('../lib/mobile.ts', () => ({
   get MOBILE() { return mocks.MOBILE },
   isAndroid: () => Promise.resolve(mocks.android),
   shareExport: vi.fn(), syncReminder: vi.fn(),

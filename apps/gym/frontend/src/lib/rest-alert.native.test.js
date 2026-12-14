@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { readFileSync } from 'node:fs'
 
 const h = vi.hoisted(() => {
-  vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.js: MOBILE = import.meta.env.VITE_MOBILE === '1'
+  vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.ts: MOBILE = import.meta.env.VITE_MOBILE === '1'
   const store = new Map()
   vi.stubGlobal('localStorage', { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), clear: () => store.clear() })
   return { platform: 'android', calls: [], registerPlugin: null, perm: 'granted', request: null }
@@ -39,11 +39,11 @@ vi.mock('@capacitor/local-notifications', () => ({
   },
 }))
 
-// Transforming what rest-alert.js pulls in (mobile.js → history.ts → exercises.js and its 1 MB
+// Transforming what rest-alert.js pulls in (mobile.ts → history.ts → exercises.js and its 1 MB
 // table) takes seconds on a cold worker, and a busy machine pushed that past the first test's
 // timeout. Done here, while the file is collected, no test is billed for it; vi.resetModules()
 // below runs the modules again but keeps their transform, so every import stays a fresh start.
-await Promise.all([import('./mobile.js'), import('./accent.ts'), import('./rest-sounds.ts')])
+await Promise.all([import('./mobile.ts'), import('./accent.ts'), import('./rest-sounds.ts')])
 
 const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 0)) }
 

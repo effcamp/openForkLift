@@ -1,6 +1,6 @@
-// The performance report's numbers (lib/report.js): every figure the PDF prints is counted here.
+// The performance report's numbers (lib/report.ts): every figure the PDF prints is counted here.
 import { describe, it, expect } from 'vitest'
-import { reportRange, reportData, totalsOf, bucketsOf, calendarOf, topLiftsOf, prsOf, inRange, workSetsOf } from './report.js'
+import { reportRange, reportData, totalsOf, bucketsOf, calendarOf, topLiftsOf, prsOf, inRange, workSetsOf } from './report.ts'
 import { reportPrintHTML, workoutPrintHTML, barChartSVG, lineChartSVG } from './report-print.js'
 
 const at = (iso, h = 18) => new Date(iso + `T${String(h).padStart(2, '0')}:00:00`).getTime()

@@ -444,7 +444,7 @@ export function ownedAround(
 
 /**
  * A freshly built exercise's open work rows put on what the gym holds: each weight the heaviest
- * owned load at or under it, the rule a gym switch mid-workout uses (gym-inventory.js
+ * owned load at or under it, the rule a gym switch mid-workout uses (gym-inventory.ts
  * reRoundOpenSets). Without it a start seeded from the confirmed working weight or last time
  * could open at 30 kg total on a rack of 14s and 16s, and only a gym switch fixed it (Discord).
  * `owned` is ownedWeightsFor's list; null leaves the rows as they are. Warm-ups, done rows and

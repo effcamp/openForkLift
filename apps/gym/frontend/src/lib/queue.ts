@@ -50,7 +50,7 @@
 // calendar runs ahead (lib/rotation.ts steps the new pass's `since` past it). queueDone,
 // queueRemaining and pinState take `today`, the clock by default, and the readers that are
 // handed a `today` pass it down, so a caller asking about another day gets that day's answer:
-// the reminder builder asks each coming date as if it were today (lib/mobile.js).
+// the reminder builder asks each coming date as if it were today (lib/mobile.ts).
 
 import { todayISO, weekKey, weekStartOf } from './format.ts'
 import { dayOf, isInstant } from './time.ts'

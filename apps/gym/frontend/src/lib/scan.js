@@ -17,7 +17,7 @@
 // read many barcode kinds but only redraw QR and a few 1D ones, so any other code is reported and
 // refused there, not silently stored.
 import { registerPlugin } from '@capacitor/core'
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { normalizeFmt } from './qr.ts'
 
 const CodeScanner = registerPlugin('CodeScanner')

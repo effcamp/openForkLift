@@ -8,7 +8,7 @@ import { exOr } from '../lib/exercises.ts'
 import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import * as journalJs from '../lib/journal.js'
-import { gymsOf as gymsOfJs, gymLabel, activeGym } from '../lib/gym-inventory.js'
+import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.ts'
 import { DAY_NOTE_ICON as DAY_NOTE_ICON_JS } from '../lib/day-notes.ts'
 import { copyText } from '../lib/clipboard.ts'
 import Icon from '../components/Icon.tsx'
@@ -59,7 +59,7 @@ interface MenuItem {
   on?: true
 }
 
-// Typed views, until lib/journal.js, lib/gym-inventory.js and lib/day-notes.ts are TypeScript.
+// Typed views, until lib/journal.js is TypeScript.
 const { withFolder, withGymNote, gymNoteText, EXERCISE_KINDS, ANY_EX, FOLDERS_MAX } = journalJs
 const NOTE_KINDS = journalJs.NOTE_KINDS
 const NOTE_KIND_LABEL: Record<string, string | undefined> = journalJs.NOTE_KIND_LABEL
@@ -76,7 +76,6 @@ const filterIsEmpty = journalJs.filterIsEmpty as (f: NoteFilter) => boolean
 const kindCounts = journalJs.kindCounts as (notes: Note[]) => Record<string, number | undefined>
 const notedExercises = journalJs.notedExercises as (notes: Note[]) => { id: string; count: number }[]
 const foldersOf = journalJs.foldersOf as (S: State) => Folder[]
-const gymsOf = gymsOfJs as (S: State) => EquipProfile[]
 
 // The journal (Stats → More → Journal; lib/journal.js reads the notes): one feed of everything you
 // ever wrote down, newest first, with the always-on notes, the routine tips and the gym pins after

@@ -1,7 +1,7 @@
 // Scanning a food barcode with the app's own scanner (lib/scan.js: CodeScannerPlugin, zxing-cpp,
 // nothing leaves the phone). On the web there is no plugin: the barcode screen takes a typed code.
 import { scanCode } from './scan.js'
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { t } from './i18n-core.ts'
 import { FOOD_SCAN_FORMATS, formatOf, type BarcodeFormat } from './food-barcode.ts'
 

@@ -5,15 +5,15 @@ import CardHead from './CardHead.tsx'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.ts'
 import { todayISO } from '../lib/format.ts'
-import { fatigueOf, LB_TO_KG } from '../lib/recovery.js'
-import { recoveryHint, hintText } from '../lib/recovery-hint.js'
+import { fatigueOf, LB_TO_KG } from '../lib/recovery.ts'
+import { recoveryHint, hintText, type RecoveryHint as RecoveryHintData } from '../lib/recovery-hint.ts'
 import { useUI } from '../store/useUI.js'
 import { lastBW } from '../lib/history.ts'
 import { dayOverrideSheet } from '../sheets.jsx'
 import { activityStimuli } from '../lib/activities.ts'
 import type { State } from '../types/model.ts'
 
-// The recovery hint on Home (lib/recovery-hint.js): one short, kind line about what has rested
+// The recovery hint on Home (lib/recovery-hint.ts): one short, kind line about what has rested
 // and what is still recovering. Put away for the day with the ×, off in Settings → Look & Home.
 
 export default function RecoveryHint({ S }: { S: State }) {
@@ -22,7 +22,7 @@ export default function RecoveryHint({ S }: { S: State }) {
   const hour = new Date().getHours()
   // The parts of S the hint reads, and the hour so it moves on as the day does.
   /* oxlint-disable react/memo-dependencies, react-hooks/exhaustive-deps */
-  const hint = useMemo((): { kind: string } | null => {
+  const hint = useMemo((): RecoveryHintData | null => {
     if (S.recoveryHint === false || S.recoveryHintDay === today) return null
     // oxlint-disable-next-line react/purity -- recomputed with the deps below
     const now = Date.now()

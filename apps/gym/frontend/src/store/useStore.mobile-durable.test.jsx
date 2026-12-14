@@ -3,7 +3,7 @@
 /* Data safety on the phone (owner, 2026-10-14: "make sure data is never ever lost"). A phone in
    local mode has no server: the file mirror in the app's data directory is the copy that survives
    a WebView whose storage iOS evicted, or localStorage the WebView had not written to disk yet when
-   the app was killed. Real modules: store/useStore.js, lib/mobile.js. Mocked: the Capacitor
+   the app was killed. Real modules: store/useStore.js, lib/mobile.ts. Mocked: the Capacitor
    plugins, with an in-memory Directory.Data. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

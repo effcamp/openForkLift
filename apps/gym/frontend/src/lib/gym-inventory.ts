@@ -33,67 +33,88 @@ import { t } from './i18n-core.ts'
 import { dropGrid } from './plates.ts'
 import { exConverted } from './ex-unit.ts'
 import { modeOf } from './history.ts'
+import type { EquipProfile, ExCfg, SetRow, State, Workout } from '../types/model.ts'
 
-export const INV_KEYS = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
+type Obj = Record<string, unknown>
+/** The profile as this file reads it: the active gym's copy at the top, the gyms' own in equipProfiles. */
+type GymState = Partial<State> & { invGym?: unknown; edited?: Obj | null }
+/** The gym a session or a saved workout was done at. */
+export interface SessionGym {
+  id: unknown
+  name: string
+}
+
+export const INV_KEYS: readonly string[] = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).
 const STAMPED = new Set(['plates', 'dumbbells', 'stackWeights'])
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const list = v => (Array.isArray(v) ? v : [])
-const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const norm = v => (isMap(v) ? v : {})
-const stampOf = v => (isMap(v) ? Number(v._ts) || 0 : 0)
+const isMap = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+const clone = <V>(v: V): V => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as V))
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+const norm = (v: unknown): Obj => (isMap(v) ? v : {})
+const stampOf = (v: unknown): number => (isMap(v) ? Number(v._ts) || 0 : 0)
+const isGym = (p: unknown): p is EquipProfile => !!p && (p as EquipProfile).id != null
 
 /** The equipment profiles, each one a gym. */
-export const gymsOf = S => list(S?.equipProfiles).filter(p => p && p.id != null)
+export const gymsOf = (S: GymState | null | undefined): EquipProfile[] => list(S?.equipProfiles).filter(isGym)
 /** The gym whose inventory is in use: the active equipment profile, filter on or off. */
-export const activeGym = S => gymsOf(S).find(p => p.id === S?.activeEquipId) || null
-export const gymLabel = p => (p && String(p.name || '').trim()) || t('My gym')
+export const activeGym = (S: GymState | null | undefined): EquipProfile | null =>
+  gymsOf(S).find(p => p.id === S?.activeEquipId) || null
+export const gymLabel = (p: { id?: unknown; name?: unknown } | null | undefined): string =>
+  (p && String(p.name || '').trim()) || t('My gym')
 
 // What the top-level field holds, ready to compare (absent bars = the built-in ones = {}).
-const topOf = (S, k) => norm(S[k])
-function setTop(S, k, v) {
+const topOf = (S: GymState, k: string): Obj => norm(S[k])
+function setTop(S: GymState, k: string, v: Obj): void {
   // "Your bars" absent means the built-in bars (lib/bar.ts); an empty map is written as absent.
-  if (k === 'barDefaults' && !Object.keys(v).length) { delete S.barDefaults; return }
+  if (k === 'barDefaults' && !Object.keys(v).length) {
+    delete S.barDefaults
+    return
+  }
   S[k] = v
 }
 
 // The same inventory as edited `now`: every entry that carries a stamp gets this one. Loading a
 // gym is a choice made now, and a stale stamp would let the other gym's copy win a sync with it.
-function restamp(k, v, now) {
+function restamp(k: string, v: Obj, now: number): Obj {
   if (!STAMPED.has(k)) return clone(v)
-  const out = {}
+  const out: Obj = {}
   for (const [key, e] of Object.entries(v)) out[key] = isMap(e) && '_ts' in e ? { ...clone(e), _ts: now } : clone(e)
   return out
 }
 
 // Key by key, the entry edited last; a tie keeps the top-level one.
-function newerByKey(top, prof) {
+function newerByKey(top: Obj, prof: Obj): Obj {
   const out = { ...clone(prof), ...clone(top) }
   for (const k of Object.keys(prof)) if (k in top && stampOf(prof[k]) > stampOf(top[k])) out[k] = clone(prof[k])
   return out
 }
 
 // Settles the top-level copy with profile `p` (mutates both). `prev` is the state before this change.
-function settle(S, p, prev) {
+function settle(S: GymState, p: EquipProfile, prev: GymState | null): void {
   for (const k of INV_KEYS) {
-    const top = topOf(S, k), own = norm(p[k])
+    const top = topOf(S, k),
+      own = norm(p[k])
     if (same(top, own)) continue
-    if (prev && !same(norm(prev[k]), top)) { p[k] = clone(top); continue }
+    if (prev && !same(norm(prev[k]), top)) {
+      p[k] = clone(top)
+      continue
+    }
     if (STAMPED.has(k)) {
       const m = newerByKey(top, own)
       if (!same(m, own)) p[k] = m
       if (!same(m, top)) setTop(S, k, clone(m))
       continue
     }
-    const ts = Number(S.edited?.[k]) || 0, ps = Number(p._f?.[k]) || 0
+    const ts = Number(S.edited?.[k]) || 0,
+      ps = Number(norm(p._f)[k]) || 0
     if (ps > ts) setTop(S, k, clone(own))
     else p[k] = clone(top)
   }
 }
 
-function load(S, p, now) {
+function load(S: GymState, p: EquipProfile, now: number): void {
   for (const k of INV_KEYS) {
     const v = restamp(k, norm(p[k]), now)
     p[k] = v
@@ -102,21 +123,30 @@ function load(S, p, now) {
 }
 
 // States already settled, so the next change can skip the work when it touched none of this.
-const settled = new WeakSet()
+const settled = new WeakSet<object>()
 
 /**
  * Keeps the top-level inventories and the gyms' copies in step (see the top of this file), and
  * records on a running session which gym it is done at. Mutates `S`, a draft whose untouched fields
  * may still be `prev`'s own objects: it never writes into those, it replaces them. Returns S.
  */
-export function syncGymInventory(S, prev = null, now = Date.now()) {
+export function syncGymInventory<T extends GymState | null | undefined>(
+  S: T,
+  prev: GymState | null = null,
+  now: number = Date.now()
+): T {
   if (!S || typeof S !== 'object') return S
-  const quiet = prev && settled.has(prev) && S.equipProfiles === prev.equipProfiles && S.activeEquipId === prev.activeEquipId &&
-    S.invGym === prev.invGym && INV_KEYS.every(k => S[k] === prev[k])
+  const quiet =
+    prev &&
+    settled.has(prev) &&
+    S.equipProfiles === prev.equipProfiles &&
+    S.activeEquipId === prev.activeEquipId &&
+    S.invGym === prev.invGym &&
+    INV_KEYS.every(k => S[k] === prev[k])
   if (!quiet && gymsOf(S).length) {
     const before = S.equipProfiles
     const gyms = clone(list(before))
-    const real = gyms.filter(p => p && p.id != null)
+    const real = gyms.filter(isGym)
     // The migration copies the lists as they were before this change: one made in it (the first
     // edit after the update) is the active gym's alone, and settle hands it over below.
     const base = prev && typeof prev === 'object' ? prev : S
@@ -133,7 +163,7 @@ export function syncGymInventory(S, prev = null, now = Date.now()) {
     } else if (owner) {
       settle(S, owner, prev)
     }
-    if (!same(gyms, before)) S.equipProfiles = gyms
+    if (!same(gyms, before)) S.equipProfiles = gyms as EquipProfile[]
   }
   tagSession(S)
   settled.add(S)
@@ -143,7 +173,7 @@ export function syncGymInventory(S, prev = null, now = Date.now()) {
 // A live session remembers the gym it is done at (`active.gym`), and so does the workout it is
 // saved as (lib/finish-workout.ts): its plate lines read that gym's plates when it is edited later.
 // A past workout logged after the fact, or one being edited, keeps what it had.
-function tagSession(S) {
+function tagSession(S: GymState): void {
   const a = S.active
   if (!isMap(a) || a.editingWorkoutId || a.backfill || 'gym' in a) return
   const g = activeGym(S)
@@ -155,20 +185,25 @@ function tagSession(S) {
  * Makes gym `id` the active one: the current copy goes back to the gym it came from, the new gym's
  * comes in. Mutates S (inside an update). False when there is no such gym or it is active already.
  */
-export function switchGym(S, id, now = Date.now()) {
-  const gyms = clone(list(S.equipProfiles))
+export function switchGym(S: GymState, id: string, now: number = Date.now()): boolean {
+  const gyms = clone(list(S.equipProfiles)) as (EquipProfile | null)[]
   const to = gyms.find(p => p && p.id === id)
   if (!to) return false
   const fromId = S.invGym != null ? S.invGym : S.activeEquipId
   if (fromId === id && S.activeEquipId === id) return false
   const from = gyms.find(p => p && p.id === fromId)
-  if (from) for (const k of INV_KEYS) { const top = topOf(S, k); if (!same(top, norm(from[k]))) from[k] = clone(top) }
+  if (from)
+    for (const k of INV_KEYS) {
+      const top = topOf(S, k)
+      if (!same(top, norm(from[k]))) from[k] = clone(top)
+    }
   for (const k of INV_KEYS) if (!(k in to)) to[k] = clone(topOf(S, k))
   load(S, to, now)
-  S.equipProfiles = gyms
+  S.equipProfiles = gyms as EquipProfile[]
   S.activeEquipId = id
   S.invGym = id
-  if (isMap(S.active) && !S.active.editingWorkoutId && !S.active.backfill) S.active = { ...S.active, gym: { id: to.id, name: gymLabel(to) } }
+  if (isMap(S.active) && !S.active.editingWorkoutId && !S.active.backfill)
+    S.active = { ...S.active, gym: { id: to.id, name: gymLabel(to) } }
   return true
 }
 
@@ -177,14 +212,19 @@ export function switchGym(S, id, now = Date.now()) {
  * from Home gym". With `exId`, only that exercise's machine stack. Mutates S; false when there is
  * nothing to copy.
  */
-export function copyInventory(S, fromId, kind, { exId = null, now = Date.now() } = {}) {
+export function copyInventory(
+  S: GymState,
+  fromId: unknown,
+  kind: string,
+  { exId = null, now = Date.now() }: { exId?: string | null; now?: number } = {}
+): boolean {
   const from = gymsOf(S).find(p => p.id === fromId)
   if (!from || !INV_KEYS.includes(kind)) return false
   if (exId != null) {
     const e = norm(from.stackWeights)[exId]
     const next = { ...topOf(S, 'stackWeights') }
     next[exId] = isMap(e) ? { ...clone(e), _ts: now } : { _ts: now }
-    S.stackWeights = next
+    S.stackWeights = next as State['stackWeights']
     return true
   }
   setTop(S, kind, restamp(kind, norm(from[kind]), now))
@@ -196,22 +236,22 @@ export function copyInventory(S, fromId, kind, { exId = null, now = Date.now() }
  * editor of a saved workout loads plates from the gym it was done at). S itself when that is the
  * active gym, or the gym is gone.
  */
-export function gymView(S, gymId) {
+export function gymView<T extends GymState | null | undefined>(S: T, gymId: unknown): T {
   if (gymId == null || gymId === S?.activeEquipId) return S
   const g = gymsOf(S).find(p => p.id === gymId)
   if (!g) return S
-  const out = { ...S }
+  const out: Obj = { ...S }
   for (const k of INV_KEYS) if (k in g) out[k] = g[k]
-  return out
+  return out as T
 }
 
 /** Whether gym `id` holds a machine stack for exercise `exId` (for the stack editor's "Copy from"). */
-export const gymHasStack = (S, id, exId) => {
+export const gymHasStack = (S: GymState | null | undefined, id: unknown, exId: string): boolean => {
   const e = norm(gymsOf(S).find(p => p.id === id)?.stackWeights)[exId]
   return isMap(e) && Array.isArray(e.weights) && e.weights.length > 0
 }
 
-const tidy = w => Math.round(w * 1000) / 1000
+const tidy = (w: number): number => Math.round(w * 1000) / 1000
 /**
  * After a switch mid-workout: every set not done yet moved onto what the new gym has, the heaviest
  * load at or under the planned one that its plates, dumbbells or the machine's stack make (the
@@ -219,56 +259,66 @@ const tidy = w => Math.round(w * 1000) / 1000
  * done and exercises kept in a unit of their own stay as they are. Mutates S.active (a draft's);
  * returns how many sets moved.
  */
-export function reRoundOpenSets(S) {
+export function reRoundOpenSets(S: GymState | null | undefined): number {
   const a = S?.active
-  if (!isMap(a) || !Array.isArray(a.entries)) return 0
+  if (!S || !isMap(a) || !Array.isArray(a.entries)) return 0
   let moved = 0
-  const entries = a.entries.map(e => {
+  const entries = (a.entries as (Workout['entries'][number] | null)[]).map(e => {
     if (!e || !Array.isArray(e.sets)) return e
-    const cfg = { ...(e.target || {}), id: e.id }
+    const cfg: ExCfg = { ...(e.target || {}), id: e.id }
     if (modeOf(cfg) !== 'reps' || exConverted(S, e.id)) return e
     const grid = dropGrid(S, cfg)
     if (typeof grid !== 'function') return e
-    const snap = w => {
+    const snap = (w: unknown): unknown => {
       const v = Number(w)
       if (!(v > 0)) return w
       const n = tidy(Number(grid(v)))
       return Number.isFinite(n) && n > 0 ? n : w
     }
     let touched = false
-    const sets = e.sets.map(s => {
+    const sets = e.sets.map((s: SetRow) => {
       if (!isMap(s)) return s
       if (s.sides && isMap(s.sides.L) && isMap(s.sides.R)) {
         if (s.sides.L.done || s.sides.R.done || s.done) return s
-        const L = snap(s.sides.L.w), R = snap(s.sides.R.w), w = snap(s.w)
+        const L = snap(s.sides.L.w),
+          R = snap(s.sides.R.w),
+          w = snap(s.w)
         if (L === s.sides.L.w && R === s.sides.R.w && w === s.w) return s
-        touched = true; moved++
+        touched = true
+        moved++
         return { ...s, w, sides: { ...s.sides, L: { ...s.sides.L, w: L }, R: { ...s.sides.R, w: R } } }
       }
       if (s.done === true) return s
       const w = snap(s.w)
       if (w === s.w) return s
-      touched = true; moved++
+      touched = true
+      moved++
       return { ...s, w }
     })
     return touched ? { ...e, sets } : e
   })
-  if (moved) S.active = { ...a, entries }
+  if (moved) S.active = { ...a, entries: entries as Workout['entries'] }
   return moved
 }
 
 /** The gym a saved workout was done at, by name, or null (one from before 1.4.4, or no gyms). */
-export const workoutGymName = w => (isMap(w?.gym) && String(w.gym.name || '').trim()) || null
+export const workoutGymName = (w: { gym?: unknown } | null | undefined): string | null =>
+  (isMap(w?.gym) && String(w.gym.name || '').trim()) || null
 
 /**
  * Where History says a saved workout was done (thanks @lodepav, whose #1097 had the idea):
  * only with two gyms or more, since with one the line would say nothing. A gym renamed since goes
  * by its name now; one deleted since by the name the workout kept. Null otherwise.
  */
-export function workoutGymLabel(S, w) {
+export function workoutGymLabel(
+  S: GymState | null | undefined,
+  w: { gym?: unknown } | null | undefined
+): string | null {
   const gyms = gymsOf(S)
-  if (gyms.length < 2 || !isMap(w?.gym) || w.gym.id == null) return null
-  const now = gyms.find(g => g.id === w.gym.id)
+  const gym = w?.gym
+  if (gyms.length < 2 || !isMap(gym) || gym.id == null) return null
+  const now = gyms.find(g => g.id === gym.id)
+
   return now ? gymLabel(now) : workoutGymName(w)
 }
 
@@ -276,4 +326,5 @@ export function workoutGymLabel(S, w) {
  * The state the workout screen loads plates from: a saved workout being edited reads the gym it was
  * done at, so its plate lines say what was on the bar there; a live session reads the active gym.
  */
-export const sessionGymView = S => (S?.active?.editingWorkoutId && isMap(S.active.gym) ? gymView(S, S.active.gym.id) : S)
+export const sessionGymView = <T extends GymState | null | undefined>(S: T): T =>
+  S?.active?.editingWorkoutId && isMap(S.active.gym) ? gymView(S, S.active.gym.id) : S

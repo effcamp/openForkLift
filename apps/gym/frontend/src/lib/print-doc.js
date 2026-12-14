@@ -24,7 +24,7 @@
 // Nothing here bundles a PDF library: the browser's print dialog or the phone's print sheet
 // renders the PDF.
 import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.ts'
-import { MOBILE, printHtml } from './mobile.js'
+import { MOBILE, printHtml } from './mobile.ts'
 import { todayISO } from './format.ts'
 
 export const esc = str => String(str == null ? '' : str)
@@ -172,7 +172,7 @@ export function paperFor(locale) {
 }
 
 /** What the phone's print sheet needs besides the page: the paper it starts on and the footer
- * the iOS plugin draws (lib/mobile.js printHtml). */
+ * the iOS plugin draws (lib/mobile.ts printHtml). */
 export function printOptions() {
   let locale = ''
   try { locale = navigator.language || '' } catch (e) { /* */ }

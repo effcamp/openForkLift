@@ -70,7 +70,7 @@ flowchart TB
   V --> L["lib/ (pure logic)"]
   S --> L
   S -- "debounced push, pull, merge" --> API["lib/api.ts<br/>the only fetch wrapper"]
-  S -- "file mirror" --> M["lib/mobile.js<br/>Capacitor Filesystem"]
+  S -- "file mirror" --> M["lib/mobile.ts<br/>Capacitor Filesystem"]
   L -. "native bridges" .-> P["Capacitor plugins<br/>android/ and ios/"]
 ```
 
@@ -80,7 +80,7 @@ flowchart TB
   survive a reload.
 - **Logic in `lib/`.** Anything that decides what you lift next, or reads a logged session back, is
   a pure function with a test beside it. Views stay thin.
-- **Platform switches.** `lib/mobile.js` (`MOBILE`), `lib/channel.js` (APK or store build) and the
+- **Platform switches.** `lib/mobile.ts` (`MOBILE`), `lib/channel.js` (APK or store build) and the
   `VITE_DEMO` flag for the demo. Native code is only reached through Capacitor plugins.
 
 ## Sync
@@ -108,7 +108,7 @@ Equipment per gym (#808) needed no new rule on either side, on purpose. Each equ
 carries its gym's `plates`, `dumbbells`, `barDefaults` and `stackWeights` as ordinary entry fields
 (merged field by field like any other, and put back by the server when an older app leaves them
 out), and the top-level fields of the same names stay the active gym's copy, which every reader and
-every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each
+every older app keeps using. `frontend/src/lib/gym-inventory.ts` keeps the two in step on each
 change; its header says how and why.
 
 ## Server

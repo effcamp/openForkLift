@@ -12,7 +12,7 @@
 // The phone plays a reminder while the app sleeps, so the sound has to be the notification's.
 // Android 8 and up ties the sound to a notification channel, which cannot change once made: each
 // choice is a channel of its own (ReminderSoundPlugin.java, ReminderSounds.java), asked for here
-// and named on every notification of the kind (lib/mobile.js syncReminder, lib/gym-reminder.js).
+// and named on every notification of the kind (lib/mobile.ts syncReminder, lib/gym-reminder.js).
 // It syncs as one settings field; a phone sound picked on one phone means nothing on another, so
 // the other phone falls back to its default (the address does not resolve there).
 // The iPhone keeps its default sound for now: iOS only plays sounds shipped inside the app.

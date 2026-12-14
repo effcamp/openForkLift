@@ -171,7 +171,7 @@ export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefine
  *
  * Picking the exercise that is already in the slot replaces nothing, and changes nothing.
  */
-// The slot's planned substitutes stay with the slot (lib/routine-backups.js), less the exercise
+// The slot's planned substitutes stay with the slot (lib/routine-backups.ts), less the exercise
 // that now fills it: a backup of itself means nothing.
 function dropSelfBackup<T extends ExCfg>(out: T): T {
   if (!Array.isArray(out.subs)) {

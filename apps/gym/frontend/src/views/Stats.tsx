@@ -29,13 +29,13 @@ import {
   weekStartOf,
   exerciseNameText
 } from '../lib/format.ts'
-import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
+import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.ts'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.ts'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import { groupHidden, linkShown } from '../lib/page-layout.ts'
 import { nameIn } from '../lib/a11y-name.ts'
-import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
+import { lifetimeTotals, likenessOf } from '../lib/lifetime.ts'
 import { LB_KG } from '../lib/units.ts'
 import CardioWeekCard from '../components/CardioWeek.tsx'
 import {
@@ -59,12 +59,12 @@ import {
   TARGET_MUSCLES as TARGET_MUSCLES_JS,
   targetOf as targetOfJs,
   statusOf as statusOfJs
-} from '../lib/muscle-targets.js'
+} from '../lib/muscle-targets.ts'
 import { BarRow, StackBar, ChartLegend, type LegendItem, type StackPart } from '../components/StatBars.tsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.tsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.tsx'
 import * as musclesJs from '../lib/muscles.ts'
-import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.js'
+import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import {
   fatigueStateOf,
@@ -95,7 +95,7 @@ import {
   rirOf,
   readsRatingsOnly
 } from '../lib/effort.ts'
-import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
+import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.ts'
 import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
@@ -354,7 +354,7 @@ const SET_STATUS: Record<string, () => string> = {
 
 /* Muscles (stats redesign): one card where there were three lists of sets per muscle ("Muscle
    balance", "Sets per muscle this week", "Weekly muscle volume"). The map on top, then one bar per
-   main muscle against its target range (lib/muscle-targets.js): Completed counts the sets you did
+   main muscle against its target range (lib/muscle-targets.ts): Completed counts the sets you did
    (a week, or the weekly average of a longer window), Planned the sets your plan programs in a
    week. This week's plan rides along on the Completed bars as a tick, so the old "11/11 · 100%"
    is still there to read. Fatigue and Strength stay one tap away in the same card. */
@@ -846,7 +846,7 @@ function EffortCard({ S }: { S: State }) {
   // logged effort first, Epley-inverse estimate against the 90-day anchor second), so the
   // average always speaks for the whole training, not just the rated subset. Estimates never
   // override a real rating, so a fully rated window still reads exactly its logged numbers.
-  // The bodyweight is null when none is known, as lib/recovery.js reads it.
+  // The bodyweight is null when none is known, as lib/recovery.ts reads it.
   const opts = useMemo(
     () => ({ unit: S.unit, bodyweightKg: profileBodyweightKg(S) }) as { unit?: string; bodyweightKg?: number },
     [S.unit, S.bodyweight]
@@ -856,7 +856,7 @@ function EffortCard({ S }: { S: State }) {
   // depends only on the anchors and options, so it is worked out once per set, not three times.
   const resolve = useMemo(() => {
     const seen = new WeakMap()
-    return (s: SetRow, w: Workout, e: unknown) => {
+    return (s: SetRow, w: Workout, e: Entry) => {
       if (seen.has(s)) return seen.get(s)
       const r = resolveSetRir(s, s, e, w, anchors.get(w), opts)
       seen.set(s, r)
@@ -984,7 +984,7 @@ function EffortCard({ S }: { S: State }) {
 }
 
 // How long each exercise takes, on average a session, from when its sets were ticked
-// (lib/exercise-time.js): the rest before a set and the setup count, so it is what an exercise
+// (lib/exercise-time.ts): the rest before a set and the setup count, so it is what an exercise
 // costs in a workout. Only workouts with tick times count; imported history has none.
 const TIME_ROWS = 6
 export function ExerciseTimeCard({ S }: { S: State }) {
@@ -992,7 +992,8 @@ export function ExerciseTimeCard({ S }: { S: State }) {
   const [all, setAll] = useState(false)
   const rows = useMemo(() => exerciseTimeRows(S.workouts, rangeStart(win)), [S.workouts, win])
   const shown = all ? rows : rows.slice(0, TIME_ROWS)
-  const max = rows.length ? rows[0].avg : 0
+  const max = rows[0]?.avg ?? 0
+
   const nameOf = (id: string) => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id)
   return (
     <div className="card" data-exercise-time>

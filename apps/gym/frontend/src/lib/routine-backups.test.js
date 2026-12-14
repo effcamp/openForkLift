@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './routine-backups.js'
+import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './routine-backups.ts'
 import { replaceSlotExercise } from './routines.ts'
 
 /* Planned substitutes for an exercise in a routine (Discord): an optional list on the entry. */

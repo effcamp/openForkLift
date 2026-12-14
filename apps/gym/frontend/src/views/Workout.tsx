@@ -212,7 +212,7 @@ import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { startOrPreview } from '../components/StartSheets.tsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.ts'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
-import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.js'
+import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.ts'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.ts'
@@ -1368,7 +1368,7 @@ function ExerciseBlock({
               },
             // Cardio's effort lives here, not in a column (the third one is the incline): RPE only,
             // whatever the profile logs, since reps in reserve mean nothing on a treadmill. Stored as
-            // `rpe` on the set, which the fatigue model already reads (recovery.js via rirOf).
+            // `rpe` on the set, which the fatigue model already reads (recovery.ts via rirOf).
             !warm &&
               cardio && {
                 icon: 'gauge',

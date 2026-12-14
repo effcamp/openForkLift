@@ -75,7 +75,7 @@ const inWindow = (w: Workout, days: Maybe<number>): boolean => !days || workoutA
 
 // A set's RIR plus where it came from. The default resolver is logged effort only
 // (historical behaviour, unchanged); pass a resolver built on
-// recovery.js:resolveSetRir for the estimated fallback, which keeps stats and the
+// recovery.ts:resolveSetRir for the estimated fallback, which keeps stats and the
 // fatigue map in agreement about every set.
 const normRir = (r: RirRead): { rir: number | null | undefined; estimated: boolean } | null => {
   if (r == null) return null

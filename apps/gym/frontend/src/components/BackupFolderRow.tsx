@@ -1,22 +1,23 @@
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.ts'
-import { backupFolder, chooseBackupFolder, resetBackupFolder, onBackupFolderChange } from '../lib/mobile.js'
+import {
+  backupFolder,
+  chooseBackupFolder,
+  resetBackupFolder,
+  onBackupFolderChange,
+  type BackupFolderState
+} from '../lib/mobile.ts'
 import { useUI } from '../store/useUI.js'
 import { Row } from './ui.tsx'
 
 const DEFAULT_FOLDER = 'Documents/ForkLift'
 
-/** The chosen backup folder (lib/mobile.js); {} for the default. */
-export interface BackupFolder {
-  uri?: string
-  label?: string
-  lost?: boolean
-  lostLabel?: string
-}
+/** The chosen backup folder (lib/mobile.ts); {} for the default. */
+export type BackupFolder = BackupFolderState
 
 /* Where auto-backup puts its copies on this Android phone (#161): Documents/openGym, or a folder
    chosen with the system picker — a sync app's, an SD card's. The choice is this phone's alone
-   (lib/mobile.js), so it is read here and not from the synced state. When the chosen folder
+   (lib/mobile.ts), so it is read here and not from the synced state. When the chosen folder
    stops taking copies they go to Documents/ForkLift again, and this says so until the folder is
    chosen again or the default is confirmed. */
 export function useBackupFolder(enabled = true) {
@@ -75,14 +76,14 @@ export default function BackupFolderRow() {
 
   const choose = async () => {
     try {
-      const next = (await chooseBackupFolder()) as BackupFolder | null
+      const next = await chooseBackupFolder()
       if (next) setFolder(next)
     } catch {
       useUI.getState().toast(t('This folder can’t be used for backups.'))
     }
   }
   const useDefault = async () => {
-    setFolder((await resetBackupFolder()) as BackupFolder)
+    setFolder(await resetBackupFolder())
   }
 
   return (

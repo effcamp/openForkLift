@@ -3,7 +3,7 @@
 // phone's own setting says. Nothing ends: the next tap, or opening the app, takes the lock again.
 // (The forgotten-workout rule asks at 45 min, but never runs on the web or with "Never".)
 import { useEffect, useState } from 'react'
-import { idleSince } from './forgotten-workout.js'
+import { idleSince } from './forgotten-workout.ts'
 
 export const QUIET_MS = 15 * 60 * 1000
 

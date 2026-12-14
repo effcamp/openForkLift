@@ -4,7 +4,7 @@
 // calls this with every theme it resolves to. Android: BarIconsPlugin.java flips the icons dark on
 // light and back (from Android 15, where the page is under the bars). iOS: Capacitor's own
 // SystemBars plugin does the same for the status bar.
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 
 // Registered once, and kept inside an object: a Capacitor plugin proxy answers `then` with a native
 // call that never settles, so a promise resolved with the bare proxy would hang (the Coach hang, #42).

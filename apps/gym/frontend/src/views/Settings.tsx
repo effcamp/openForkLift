@@ -1,5 +1,5 @@
 import { recordHintsOn } from '../lib/set-records.ts'
-import { setRecoveryHint } from '../lib/recovery-hint.js'
+import { setRecoveryHint } from '../lib/recovery-hint.ts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
@@ -18,7 +18,7 @@ import { speedUnitOf } from '../lib/speed.ts'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.js'
-import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.js'
+import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
 import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
 import { inventoryFor, ownsPlates } from '../lib/plates.ts'
 import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
@@ -50,7 +50,7 @@ import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { effectiveLang } from '../lib/default-lang.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
-import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
+import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.ts'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
 import { referencedFiles } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.js'
@@ -1069,7 +1069,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           </Row>
         </Section>
-        {/* A workout left running (lib/forgotten-workout.js): the phone apps ask and end it, and tell the watches. */}
+        {/* A workout left running (lib/forgotten-workout.ts): the phone apps ask and end it, and tell the watches. */}
         {MOBILE && <ForgottenRows mobile />}
         <Section>
           {/* The running workout away from the app: Lock Screen, Dynamic Island, notification (components/LiveWidgetSettings.tsx). */}
@@ -1509,7 +1509,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           </Row>
         </Section>
         <Section>
-          {/* The target range of weekly sets for each main muscle (lib/muscle-targets.js). */}
+          {/* The target range of weekly sets for each main muscle (lib/muscle-targets.ts). */}
           <Row
             icon="slider"
             iconTint="var(--teal)"
@@ -1915,7 +1915,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             </Row>
           )}
           {/* A small card when a muscle is still recovering or has been left out a while
-            (lib/recovery-hint.js). One at a time, and it can be put away for the day. */}
+            (lib/recovery-hint.ts). One at a time, and it can be put away for the day. */}
           {on('health') && (
             <Row
               icon="figureStrength"
@@ -2007,7 +2007,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             onClick={csvExportSheet}
             tour="data-csv"
           />
-          {/* 14 is AUTO_BACKUP_KEEP in lib/mobile.js, written out because the Settings tests mock
+          {/* 14 is AUTO_BACKUP_KEEP in lib/mobile.ts, written out because the Settings tests mock
             that module wholesale; mobile.autobackup.test.js pins the two together. */}
           {MOBILE && (
             <Row
@@ -2867,7 +2867,7 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
       // Kept as a value even when it is the default, so the change wins a sync like any setting.
       else s.bench = kind
     })
-  // Each profile is a gym with its own plates, dumbbells, bars and stacks (#808, lib/gym-inventory.js);
+  // Each profile is a gym with its own plates, dumbbells, bars and stacks (#808, lib/gym-inventory.ts);
   // the rows below edit the active one's, and switching here switches all of it.
   const gym = activeGym(S)
   const pickGym = (id: string) => {
