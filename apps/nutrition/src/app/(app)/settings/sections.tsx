@@ -6,7 +6,6 @@ import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'rea
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SwipeRow } from '@/components/SwipeRow'
-import { ImportPage } from './ImportPage'
 import { Invites } from './Invites'
 import { UpdatesPage } from './Updates'
 import { IS_LOCAL } from '@/lib/client/local'
@@ -41,7 +40,6 @@ export const PAGES = {
   // a page under Look & Today: its back button goes there, and the settings root does not list it
   stats: { title: 'stats.custom.title', icon: 'chartLine', tint: 'var(--teal)', parent: 'look' },
   data: { title: 'settings.data', icon: 'lock', tint: 'var(--blue)' },
-  import: { title: 'import.title', icon: 'download', tint: 'var(--indigo)' },
   account: { title: 'settings.account', icon: 'person', tint: 'var(--grey)' },
   // only reachable from the app section of the settings root (the Android app)
   updates: { title: 'update.title', icon: 'download', tint: 'var(--blue)' },
@@ -72,8 +70,6 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <NotificationsPage />
     case 'data':
       return <DataPage />
-    case 'import':
-      return <ImportPage />
     case 'account':
       return <AccountPage />
     case 'updates':

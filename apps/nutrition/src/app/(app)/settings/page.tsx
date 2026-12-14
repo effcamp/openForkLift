@@ -98,7 +98,6 @@ function SettingsRoot({ cur, og, login, signOut }: { cur: Targets | null | undef
       <IphoneSection />
       <Section>
         <SettingsLink id="data" value={og?.linked ? 'openGym' : undefined} />
-        <SettingsLink id="import" subtitle="MyFitnessPal · Cronometer · Lose It!" />
         <Row icon="sparkles" tint="var(--pink, #ff375f)" title={t('settings.rerunSetup')} chevron href="/welcome?from=settings" />
         <Row icon="info" tint="var(--grey)" title={t('settings.about')} chevron href="/about" />
         {user.role === 'admin' && !IS_LOCAL && <Row icon="checkCircle" tint="var(--orange)" title={t('settings.moderation')} chevron href="/admin" />}

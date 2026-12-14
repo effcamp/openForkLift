@@ -16,7 +16,6 @@ interface Progress {
   weighedIn: boolean
   passkey: boolean
   reminder: boolean
-  imported: boolean
   opengym?: 'linked' | 'available' | null
 }
 
@@ -33,7 +32,6 @@ export function GettingStarted() {
     { key: 'weight', done: p.weighedIn, href: '/stats', icon: 'scale' },
     { key: 'passkey', done: p.passkey, href: '/settings/account', icon: 'key' },
     { key: 'reminder', done: p.reminder, href: '/settings/notifications', icon: 'bell' },
-    { key: 'import', done: p.imported || p.loggedDays >= 7, href: '/settings/import', icon: 'download' },
   ]
   const left = steps.filter((s) => !s.done).length
   async function close() {

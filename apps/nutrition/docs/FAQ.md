@@ -58,11 +58,6 @@ OpenNutriTracker is a phone app that keeps everything on the phone, with no serv
 
 Its ideas are welcome, and it stays a good choice if you want a simple app that lives on one phone.
 
-### Can I bring my history from another app?
-
-Yes. Food and weight exports from MyFitnessPal, Cronometer, Lose It! and FatSecret (its Detailed report, in any app language) are supported, and so is a plain CSV. When a row says how much you ate in grams or millilitres ("Pane Bianco, 80 g"), the import also makes a food of your own from it, per 100 g or 100 ml, links the rows to it and offers it in your search. You get a preview first, and one tap undoes the whole import if it was not what you wanted.
-
-
 ## Food data and AI
 
 ### Where does the food data come from?
