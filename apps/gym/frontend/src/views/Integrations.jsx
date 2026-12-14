@@ -20,9 +20,7 @@ import { Section, Row, Switch, Button, TextField } from '../components/ui.jsx'
 import { isOn } from '../lib/modules.js'
 import { tokensOn } from '../lib/api-tokens.js'
 import { useWebdavConfig, webdavSheet } from '../components/WebDavBackup.jsx'
-import { calendarSheet } from '../components/CalendarFeed.jsx'
 import { useNutritionLink, nutritionSheet } from '../components/SisterApps.jsx'
-import { getCalendar } from '../lib/api-tokens.js'
 
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
@@ -126,11 +124,8 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const webdav = useWebdavConfig()
   const nutrition = useNutritionLink()
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
-  // The calendar feed's state, asked once per visit where the server has tokens.
-  const [calendar, setCalendarState] = useState(null)
-  useEffect(() => { if (tokens) getCalendar().then(setCalendarState).catch(() => {}) }, [tokens])
   const ctx = {
-    offline: offlineBuild(), webdav, tokens, calendar, nutrition,
+    offline: offlineBuild(), webdav, tokens, nutrition,
     mobile: MOBILE, platform, user, demo: DEMO, admin: !!user?.admin, health, server: server.data, offered,
     mod: id => isOn(S, id),
   }
@@ -166,9 +161,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
         if (action === 'connect') return startStrava(card)
         return stravaSheet((server.data?.connections || []).find(c => c.provider === 'strava'), webhookCtx)
       case 'webdav': return webdavSheet()
-      case 'calendar':
-        if (status === 'server') return infoSheet(card, t('The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.'))
-        return calendarSheet(setCalendarState)
       case 'opennutrition': return nutritionSheet()
       case 'mcp':
         if (status === 'server') return infoSheet(card, t('The MCP server runs next to your own openGym server and reads your data there.'), MCP_DOCS)
@@ -184,7 +176,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
     if (card.id === 'webhook') return card.state.action === 'connect' ? detailSheet(card, { act: () => act(card) }) : webhookListSheet(webhookCtx)
     if (card.id === 'strava' && card.state.action === 'manage') return act(card)
     if (card.id === 'webdav' && card.state.action === 'manage') return webdavSheet()
-    if (card.id === 'calendar' && card.state.action === 'manage') return calendarSheet(setCalendarState)
     if (card.id === 'opennutrition' && card.state.action === 'manage') return nutritionSheet()
     if (card.id === 'apple-health' || card.id === 'health-connect') {
       return detailSheet(card, { act: () => act(card), health, onDisconnect: healthOn(health) ? () => disconnectHealth(card, toast) : null, retry: () => nav('/settings/' + card.id) })

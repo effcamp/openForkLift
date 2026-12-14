@@ -102,16 +102,6 @@ describe('the WebDAV card (#582)', () => {
   })
 })
 
-describe('the calendar card', () => {
-  it('needs the server and its tokens, and says when it is on', async () => {
-    const { cardState } = await import('./integrations.js')
-    expect(cardState('calendar', { user: null })).toEqual({ status: 'server', action: null })
-    expect(cardState('calendar', { user: { id: 'u' }, tokens: false })).toBeNull()
-    expect(cardState('calendar', { user: { id: 'u' }, tokens: true, calendar: { on: false } })).toEqual({ status: 'off', action: 'connect' })
-    expect(cardState('calendar', { user: { id: 'u' }, tokens: true, calendar: { on: true } })).toEqual({ status: 'connected', action: 'manage' })
-  })
-})
-
 describe('the Strava card (#478)', () => {
   it('only where the server offers it, an admin is told how; then connect, connected or attention', async () => {
     const { cardState } = await import('./integrations.js')

@@ -4,7 +4,7 @@
 // even with the theme set to On (lib/seasonal.js `hidden`). This walks every way in on a day out
 // of December (the last minute of November 2026, 1 January 2027, November 2027): the theme helpers,
 // Settings → Look & Home, Seasonal themes and Modules, the settings search, the app icon picker,
-// the streak icon picker, openSeasonal (the advent row's way in) and the Christmas chunk's own
+// openSeasonal (the advent row's way in) and the Christmas chunk's own
 // open() and Home card. Then the same on 1 December, where it all turns up and switches off.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -13,7 +13,6 @@ import { searchSettings } from './settings-pages.js'
 import { activeSeason, seasonAccent, seasonInWorkout, shownThemes, themeOn } from '../lib/seasonal.js'
 import { inAdvent, adventOpenable, openDoor } from '../lib/advent.js'
 import { offeredIcons } from '../lib/app-icon-variants.js'
-import { pickerChoices } from '../lib/streak-icons.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -106,9 +105,8 @@ describe.each([['the last minute of November 2026', NOV], ['New Year\'s Day 2027
     expect(searchSettings('halloween', guestWeb, s => s).length).toBeGreaterThan(0)
   })
 
-  it('no Christmas app icon to pick, no festive streak flame', () => {
+  it('no Christmas app icon to pick', () => {
     expect(offeredIcons(new Date(), 'default').map(v => v.id)).not.toContain('christmas')
-    expect(pickerChoices({ advent: { year: 2025, opened: [] } }, 'flame').map(c => c.v)).not.toContain('flameHat')
     expect(offeredIcons(new Date(), 'christmas').map(v => v.id)).toContain('christmas')   // one in use stays
     expect(offeredIcons(new Date(), 'default', ['xmas-icon-2026']).map(v => v.id)).toContain('christmas')   // a present stays yours
   })

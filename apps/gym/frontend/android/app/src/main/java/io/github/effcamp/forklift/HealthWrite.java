@@ -4,10 +4,8 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord;
 import androidx.health.connect.client.records.ExerciseSegment;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.Record;
-import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.metadata.Metadata;
 import androidx.health.connect.client.units.Energy;
-import androidx.health.connect.client.units.Mass;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -43,7 +41,6 @@ final class HealthWrite {
     static final long MAX_SESSION_MS = 7 * DAY_MS;
     static final long ENERGY_SPAN_MS = DAY_MS;
     static final double MAX_KCAL = 20_000;
-    static final double MAX_KG = 1000;
     static final long FUTURE_SLACK_MS = DAY_MS;
     /** Health Connect's limit for a title or notes (lib/health-connect.js TEXT_MAX). */
     static final int TEXT_MAX = 1000;
@@ -89,8 +86,9 @@ final class HealthWrite {
         return d > 0 && d <= MAX_KCAL ? d : null;
     }
 
-    /** Every record of these sessions and weigh-ins that Health Connect takes. */
-    static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, long version, long now) {
+    /** Every record of these sessions that Health Connect takes. Weigh-ins are not written: the
+     *  scale's own app (openScale) owns body weight in Health Connect. */
+    static Batch build(JSONArray sessions, boolean withKcal, long version, long now) {
         Batch b = new Batch();
         for (int i = 0; sessions != null && i < sessions.length(); i++) {
             JSONObject s = sessions.optJSONObject(i);
@@ -105,17 +103,6 @@ final class HealthWrite {
                 }
             } catch (RuntimeException e) {
                 // Health Connect's own checks (IllegalArgumentException) or a value of the wrong type.
-                b.skipped.add(id == null ? "" : id);
-            }
-        }
-        for (int i = 0; weights != null && i < weights.length(); i++) {
-            JSONObject w = weights.optJSONObject(i);
-            String id = id(w);
-            try {
-                WeightRecord rec = weight(w, version, now);
-                if (rec == null) b.skipped.add(id == null ? "" : id);
-                else b.add(rec, id);
-            } catch (RuntimeException e) {
                 b.skipped.add(id == null ? "" : id);
             }
         }
@@ -239,15 +226,5 @@ final class HealthWrite {
         Instant end = Instant.ofEpochMilli(endMs);
         return new ActiveCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
                 Energy.kilocalories(kcal), Metadata.manualEntry(id + "-kcal", version));
-    }
-
-    /** The weigh-in, or null when it is not one Health Connect takes. */
-    static WeightRecord weight(JSONObject w, long version, long now) {
-        String id = id(w);
-        Long t = time(w, "time", now);
-        double kg = w == null ? Double.NaN : w.optDouble("kg", Double.NaN);
-        if (id == null || t == null || !(kg > 0 && kg < MAX_KG)) return null;
-        Instant time = Instant.ofEpochMilli(t);
-        return new WeightRecord(time, offsetAt(time), Mass.kilograms(kg), Metadata.manualEntry(id, version));
     }
 }

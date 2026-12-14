@@ -102,9 +102,6 @@ export const activitiesOn = (S, iso) => activitiesOf(S).filter(a => a.d === iso)
 /** The days that hold one, as a Set of ISO dates. */
 export const activityDays = S => new Set(activitiesOf(S).map(a => a.d))
 
-/** Whether the week streak counts these days too (off unless asked for). */
-export const activityCountsStreak = S => S?.activityStreak === true
-
 /**
  * S.activities with `id` set to `activity`, stamped `now`. Null (or an unusable one) clears it with
  * a stamped empty entry, so the removal syncs.

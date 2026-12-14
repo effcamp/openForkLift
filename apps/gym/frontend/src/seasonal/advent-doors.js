@@ -10,7 +10,7 @@
 //   count      a number to reach over the day (50 squats), counted in the door in steps
 //              (S.advent.reps); reaching it does the door.
 //   exercise   the exercise of the day, a tap away from today's workout.
-//   stat       a number from the user's own year (`stat`: best, volume, muscle, streak, year).
+//   stat       a number from the user's own year (`stat`: best, volume, muscle, year).
 //   stretch    the gentle routine of holds that can be added to the user's routines.
 // Each door also carries a line to smile at (`text`), mostly the old calendar's jokes and facts.
 // Door 24 is always SPECIAL: a thank-you to everyone who helped openGym along, and every
@@ -34,7 +34,7 @@ export const DOOR_LIST = [
   { kind: 'count', id: '0612', goal: 40, step: 10, text: 'Travelling for the holidays? Push-ups, squats and lunges fit in any suitcase.' },
   { kind: 'exercise', id: '2290', sets: 3, reps: 8, text: 'Why did the gingerbread person skip the gym? They were feeling a bit crumbly.' },
   { kind: 'finisher', name: 'Chimney climb', moves: [['1160', 4, 20], ['0514', 4, 20]], rest: 20, text: 'What is a snowman’s favourite exercise? Snow angels. Three sets, lots of giggling.' },
-  { kind: 'stat', stat: 'streak' },
+  { kind: 'stat', stat: 'year' },
   { kind: 'count', id: '1160', goal: 20, step: 5, text: 'The elves asked for a deload week. It is called January.' },
   { kind: 'exercise', id: '1060', sets: 3, reps: 10, text: 'Muscles get stronger while you rest, not while you lift. A nap is basically part of the plan.' },
   { kind: 'finisher', name: 'Elf on the floor', moves: [['0612', 3, 40], ['3109', 3, 30]], rest: 15, text: 'Reindeer can see ultraviolet light. Handy for spotting lichen in the snow, and probably your chalk marks.' },
@@ -46,20 +46,16 @@ export const DOOR_LIST = [
 
 export const SPECIAL = { kind: 'special' }
 
-/* The presents (v1.4.6): every Saturday before Christmas a door holds one instead of its usual
-   thing. In 2026 those are the 5th, 12th and 19th:
+/* The presents (v1.4.6): a door holds one instead of its usual thing. In 2026 those are the 5th
+   and 12th:
      nutrition  openGym's sister app, openNutrition, to have a look at
      icon       the Christmas app icon, only for whoever opened this door in December 2026, kept
                 for good (S.prizes, lib/prizes.js)
-     flame      the festive flame for the streak
-   Door 24 is the thank-you (SPECIAL). Later years keep the flame on the 19th; the icon was 2026's
-   and openNutrition only needs introducing once. */
-export const PRESENTS = { 2026: { 5: 'nutrition', 12: 'icon', 19: 'flame' } }
-const LATER = { 19: 'flame' }
-const PRESENT_DOORS = Object.fromEntries(['nutrition', 'icon', 'flame'].map(p => [p, Object.freeze({ kind: 'present', present: p })]))
-export const presentFor = (day, year) => (PRESENTS[Number(year)] || (Number(year) > 2026 ? LATER : {}))[day] || null
-/** The day the festive flame is given in `year`. */
-export const flameDay = year => Number(Object.entries(PRESENTS[Number(year)] || LATER).find(([, v]) => v === 'flame')?.[0]) || 19
+   Door 24 is the thank-you (SPECIAL). The icon was 2026's and openNutrition only needs
+   introducing once. (The festive streak flame of the 19th went with the streak.) */
+export const PRESENTS = { 2026: { 5: 'nutrition', 12: 'icon' } }
+const PRESENT_DOORS = Object.fromEntries(['nutrition', 'icon'].map(p => [p, Object.freeze({ kind: 'present', present: p })]))
+export const presentFor = (day, year) => (PRESENTS[Number(year)] || {})[day] || null
 
 /** What door `day` (1 to 24) of `year` opens to. Always the same for the same day and year. */
 export function doorFor(day, year) {

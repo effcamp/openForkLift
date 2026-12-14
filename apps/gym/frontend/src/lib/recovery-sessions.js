@@ -49,9 +49,6 @@ export const recoveryOn = (S, iso) => recoverySessionsOf(S).filter(r => r.d === 
 /** The days that hold one, as a Set of ISO dates. */
 export const recoveryDays = S => new Set(recoverySessionsOf(S).map(r => r.d))
 
-/** Whether the week streak counts these days too (off unless asked for). */
-export const recoveryCountsStreak = S => S?.recoveryStreak === true
-
 /**
  * S.recoverySessions with `id` set to `session`, stamped `now`. Null (or an unusable session) clears
  * it with a stamped empty entry, so the removal syncs.

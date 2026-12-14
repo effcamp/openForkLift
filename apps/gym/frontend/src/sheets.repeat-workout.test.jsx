@@ -61,16 +61,6 @@ describe('WorkoutDetail — repeat today', () => {
     expect(useUI.getState().toastMsg).toMatch(/1 exercise no longer exists/)
   })
 
-  it('asks for the weigh-in first when that is on', () => {
-    const saved = workout()
-    useStore.setState(s => ({ S: { ...s.S, workouts: [saved], weighIn: true } }))
-    const host = (workoutDetailSheet(saved), renderTop())
-    act(() => { button(host, 'Repeat today').click() })
-    expect(useStore.getState().S.active).toBeNull()
-    expect(useUI.getState().sheets.length).toBe(1)
-    expect(navigated).toBeNull()
-  })
-
   it('is disabled while a workout is running', () => {
     const saved = workout()
     useStore.setState(s => ({ S: { ...s.S, workouts: [saved], active: { id: 'x', d: todayISO(), start: 1, entries: [] } } }))

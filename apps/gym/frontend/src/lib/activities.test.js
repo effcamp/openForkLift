@@ -4,7 +4,6 @@ import {
   sportOfName, activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities, isOwnRecord, hkSportName, activityLine,
   activitiesFromStravaExport, isStravaExport, stravaStart,
 } from './activities.js'
-import { streakInfo } from './streak.js'
 import { fatigueOf } from './recovery.js'
 import { parseImport, mergeImport, parseCSV } from './import-csv.js'
 
@@ -34,17 +33,6 @@ describe('activities: the stored entry', () => {
     expect(tot).toMatchObject({ n: 3, min: 150, km: 18.5, days: 2 })
     expect(tot.sports[0]).toMatchObject({ sport: 'run', n: 2, min: 90 })
     expect(activityLine({ sport: 'run', min: 42, km: 8.1 })).toBe('Run · {0} min · 8.1 km')
-  })
-})
-
-describe('activities: the week streak', () => {
-  const S = { workouts: [{ id: 'w', d: '2026-10-19', entries: [] }], activities: { a: { d: '2026-10-28', sport: 'football', min: 90 } } }
-  it('counts only when the profile opted in', () => {
-    expect(streakInfo(S, '2026-10-30').current).toBe(1)
-    expect(streakInfo({ ...S, activityStreak: true }, '2026-10-30').current).toBe(2)
-  })
-  it('a removed activity counts for nothing', () => {
-    expect(streakInfo({ ...S, activityStreak: true, activities: { a: { _ts: 3 } } }, '2026-10-30').current).toBe(1)
   })
 })
 

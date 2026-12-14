@@ -57,11 +57,6 @@ export const CARDS = [
     syncs: ['The full backup, once a day while the app is open, and whenever you tap Back up now.', 'Restore it on a new phone in two taps.'],
   },
   {
-    id: 'calendar', cat: 'backup', name: 'Calendar feed', translate: true, icon: 'calendar', tint: 'var(--red)',
-    desc: 'Your planned sessions in Apple, Google or Outlook calendar.',
-    syncs: ['Planned sessions from a week back to eight weeks ahead, as all-day events.', 'Finished workouts too, if you like.'],
-  },
-  {
     id: 'webhook', cat: 'automation', name: 'Webhooks', translate: true, icon: 'webhook', tint: 'var(--indigo)',
     desc: 'Tell Home Assistant, n8n or ntfy when you finish a workout.',
     syncs: ['A signed JSON message when a workout is finished, a record falls or you weigh in.', 'Sent by your server, from whichever device you logged on.'],
@@ -112,7 +107,7 @@ const healthTrouble = h => !!(h && ((h.on && h.error === 'permission') || (healt
  *        server: { providers: [id], connections: [..] } | null  (GET /api/integrations)
  *        offered: [provider ids] (config.integrations.providers),
  *        webdav: this device's WebDAV backup settings (lib/webdav.js loadConfig) | null,
- *        tokens: whether the server has scoped tokens (the calendar feed is one), calendar: GET /api/calendar | null,
+ *        tokens: whether the server has scoped tokens,
  *        nutrition: this device's openNutrition link (lib/sister-nutrition.js loadLink) | null }
  * Answers { status: key of PILL | null, action: 'connect' | 'manage' | 'import' | 'export' | 'open' | null }.
  */
@@ -164,11 +159,6 @@ export function cardState(id, ctx) {
       if (w.last && w.last.ok === false) return { status: 'attention', action: 'manage' }
       return { status: 'connected', action: 'manage' }
     }
-    case 'calendar':
-      // A private address your server serves (api/integrations/calendar.js), on its token system.
-      if (ctx.demo || !ctx.user) return { status: 'server', action: null }
-      if (!ctx.tokens) return null
-      return ctx.calendar?.on ? { status: 'connected', action: 'manage' } : { status: 'off', action: 'connect' }
     case 'mcp':
       if (ctx.demo || !ctx.user) return { status: 'server', action: null }
       return { status: null, action: 'open' }
@@ -185,7 +175,7 @@ export function cardState(id, ctx) {
 }
 
 // The module (lib/modules.js) a card belongs to: with it off, the card is not in the directory.
-export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', webhook: 'integrations', mcp: 'integrations', calendar: 'integrations', strava: 'integrations', opennutrition: 'integrations' }
+export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', webhook: 'integrations', mcp: 'integrations', strava: 'integrations', opennutrition: 'integrations' }
 
 /** The directory for this device: categories with their visible cards, empty ones left out.
  *  `ctx.mod(id)` says whether a module is on (absent: all on). */

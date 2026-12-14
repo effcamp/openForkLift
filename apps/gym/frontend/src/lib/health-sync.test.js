@@ -74,9 +74,9 @@ describe('turning it on', () => {
     expect(h.calls[0]).toEqual(['request'])
     expect(writes()).toHaveLength(1)
     expect(writes()[0].sessions.map(s => s.id)).toEqual(['opengym-w-w1'])
-    expect(writes()[0].weights.map(s => s.id)).toEqual(['opengym-bw-2026-09-17'])
+    expect(writes()[0].weights).toEqual([])
     expect(file().on).toBe(true)
-    expect(Object.keys(file().written)).toEqual(['opengym-w-w1', 'opengym-bw-2026-09-17'])
+    expect(Object.keys(file().written)).toEqual(['opengym-w-w1'])
   })
   it('stays off when the permissions are not granted', async () => {
     h.grant = false
@@ -140,14 +140,14 @@ describe('keeping in step', () => {
 // wherever the deletion was made, and nothing else ever does.
 describe('deleting in openGym', () => {
   const bw = (d, w) => ({ d: `2026-09-${d}`, w, t: at(d, 7) })
-  it('takes a deleted workout and a removed weigh-in out, and rewrites an edited one', async () => {
+  it('takes a deleted workout out (weigh-ins are not written), and rewrites an edited one', async () => {
     await hs.enableHealth(state([workout('w1', 17), workout('w2', 18)], [bw(17, 80), bw(18, 79)]))
     h.calls = []
     const edited = { ...workout('w2', 18), name: 'Push, heavier' }
     await hs.syncHealth({ ...state([edited], [bw(18, 79)]), deleted: { workouts: { w1: at(20, 9) }, bodyweight: { '2026-09-17': at(20, 9) } } })
     expect(writes().map(w => w.sessions.map(s => s.title))).toEqual([['Push, heavier']])
-    expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: ['opengym-bw-2026-09-17'] }])
-    expect(Object.keys(file().written).sort()).toEqual(['opengym-bw-2026-09-18', 'opengym-w-w2'])
+    expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [] }])
+    expect(Object.keys(file().written).sort()).toEqual(['opengym-w-w2'])
   })
 
   it('a copy that merely lacks them (signed out, not loaded yet) removes nothing', async () => {
@@ -155,7 +155,7 @@ describe('deleting in openGym', () => {
     h.calls = []
     await hs.syncHealth(state([], []))
     expect(removes()).toEqual([])
-    expect(Object.keys(file().written).sort()).toEqual(['opengym-bw-2026-09-17', 'opengym-w-w1'])
+    expect(Object.keys(file().written).sort()).toEqual(['opengym-w-w1'])
     // …and back with them, nothing is written twice.
     await hs.syncHealth(state([workout('w1', 17)], [bw(17, 80)]))
     expect(h.calls).toEqual([])
@@ -192,7 +192,7 @@ describe('deleting in openGym', () => {
     await hs.enableHealth(state([workout('w1', 17)], [bw(17, 80)]))
     h.calls = []
     await hs.syncHealth({ ...state([]), resetAt: at(22, 9), resetIds: { workouts: ['w1'], bodyweight: ['2026-09-17|' + at(17, 7)] } })
-    expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: ['opengym-bw-2026-09-17'] }])
+    expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [] }])
   })
 
   it('a refused removal is tried again on the next sync, and one Apple Health kept is not forgotten', async () => {
@@ -230,7 +230,7 @@ describe('turning it off', () => {
   it('or remove exactly what it wrote', async () => {
     await hs.enableHealth(state([workout('w1', 17)], [{ d: '2026-09-17', w: 80, t: at(17, 7) }]))
     await hs.disableHealth({ removeWritten: true })
-    expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: ['opengym-bw-2026-09-17'] }])
+    expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [] }])
     expect(file()).toMatchObject({ on: false, written: {} })
   })
 })
@@ -317,12 +317,12 @@ describe('records the stores refuse', () => {
   it('one the native side skipped or the store refused is kept as written, and not sent again', async () => {
     on()
     await hs.loadHealth()
-    h.writeAnswer = { skipped: ['opengym-w-w1'], failed: ['opengym-bw-2026-09-17'] }
+    h.writeAnswer = { skipped: ['opengym-w-w1'], failed: ['opengym-w-w2'] }
     const S = state([workout('w1', 17), workout('w2', 18)], [{ d: '2026-09-17', w: 80, t: at(17, 7) }])
     const out = await hs.syncHealth(S)
     expect(out.error).toBe(null)
-    expect(Object.keys(file().written).sort()).toEqual(['opengym-bw-2026-09-17', 'opengym-w-w1', 'opengym-w-w2'])
-    expect(file().refused).toEqual(['opengym-w-w1', 'opengym-bw-2026-09-17'])
+    expect(Object.keys(file().written).sort()).toEqual(['opengym-w-w1', 'opengym-w-w2'])
+    expect(file().refused).toEqual(['opengym-w-w1', 'opengym-w-w2'])
     h.calls = []; h.writeAnswer = null
     await hs.syncHealth(S)
     expect(writes()).toEqual([])
@@ -351,6 +351,6 @@ describe('records the stores refuse', () => {
     ]
     await hs.syncHealth(state([...bad, workout('ok', 18)], [{ d: '2026-09-17', w: 8000, t: at(17, 7) }, { d: '2026-09-18', w: 80, t: at(18, 7) }]))
     expect(writes()[0].sessions.map(s => s.id)).toEqual(['opengym-w-ok'])
-    expect(writes()[0].weights.map(s => s.id)).toEqual(['opengym-bw-2026-09-18'])
+    expect(writes()[0].weights).toEqual([])
   })
 })

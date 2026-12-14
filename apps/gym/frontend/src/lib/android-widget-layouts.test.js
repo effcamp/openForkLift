@@ -19,7 +19,7 @@ describe('the Android widget (#981)', () => {
   it('the widget picker shows the preview with numbers, not an empty widget (Android 12+)', () => {
     const info = readFileSync(new URL('xml/opengym_widget_info.xml', res), 'utf8')
     expect(info).toMatch(/android:previewLayout="@layout\/widget_preview"/)
-    expect(readFileSync(new URL('layout/widget_preview.xml', res), 'utf8')).toMatch(/android:text="12"/)
+    expect(readFileSync(new URL('layout/widget_preview.xml', res), 'utf8')).toMatch(/android:text="3 \/ 4"/)
   })
   it.each(layouts)('%s holds only what RemoteViews can inflate', f => {
     const xml = readFileSync(new URL('layout/' + f, res), 'utf8').replace(/<!--[\s\S]*?-->/g, '')

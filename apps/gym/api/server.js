@@ -34,10 +34,7 @@ import { atomicWrite as durableWrite } from './durable.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
 import { integrationRoutes } from './integrations/routes.js';
-import { buildIcs } from './integrations/calendar.js';
-import { deriveKey, seal as sealText, open as openSealed } from './integrations/crypto.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
-import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
 import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
@@ -527,7 +524,6 @@ function stateSummary(uid) {
     mtimeMs: st.mtimeMs, size: st.size,
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
     settled: '',   // a local date the reminder was found to owe nothing on, for this file
-    wrapped: wrappedSummary(S),   // the December push (wrapped.js): a flag, a year, a few years
     chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || r?.tz, time: c.time }; })(),
     chkSettled: '',   // a local date the check-in reminder was found to owe nothing on
   };
@@ -551,19 +547,7 @@ function checkinTick(user, sum) {
   saveDb();
   sendPush(user.id, checkinPush(S?.lang, kind));
 }
-// "Your year in openGym" (wrapped.js): once per user and year, on Dec 1 from 18:00 server time.
-// The year it went out for is written to db.json before the send, so a crash after it, a restart
-// or the next tick cannot send it twice. Read from the summary only: no state is parsed for it.
-function wrappedTick(user, sum, year) {
-  if (!wrappedPushOwed(user, sum.wrapped, year)) return;
-  console.log('wrapped push firing', user.id, year);
-  user.wrappedPush = year;
-  saveDb();
-  sendPush(user.id, wrappedPush(sum.wrapped.lang, year));
-}
 setInterval(() => {
-  // Server time, read through Date.now() so the tests' clock moves it too.
-  const wrappedYear = wrappedPushYear(new Date(Date.now()));
   for (const user of db.users) {
     if (user.disabled) continue;            // locked out everywhere, reminders included
     if (!db.subs.some(s => s.userId === user.id)) continue;
@@ -572,7 +556,6 @@ setInterval(() => {
     // PUT /api/data refuses the obvious shapes, but a file already on disk answers to nobody.
     try {
       const sum = stateSummary(user.id);
-      if (wrappedYear && sum && user.wrappedPush !== wrappedYear) wrappedTick(user, sum, wrappedYear);
       if (sum?.chk?.on) checkinTick(user, sum);
       if (!sum?.rem.on) continue;
       const now = userNow(sum.rem.tz || 'UTC');
@@ -1207,7 +1190,7 @@ function tokenAuth(req, res) {
   const auth = req.headers.authorization || '';
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const found = tok.startsWith(TOKEN_PREFIX) ? findToken(db, tok, uid => db.users.find(u => u.id === uid) || null) : null;
-  // A calendar feed's token reads its feed and nothing else (integrations/calendar.js).
+  // A token of a kind (tokens.js TOKEN_KINDS, the old calendar feed's) is taken by no route.
   const row = found && !found.kind ? found : null;
   if (!row) {
     auditFail(req, 'auth.token.fail', { ok: false, msg: tok ? 'token-invalid' : 'no-token' });
@@ -1221,19 +1204,6 @@ function tokenAuth(req, res) {
   if (wait) { tooMany(res, wait); return null; }
   if (touchToken(row)) saveDb();
   return { row, user };
-}
-
-/* ---------- the calendar feed (integrations/calendar.js, docs/CALENDAR.md) ---------- */
-// One feed address per profile: a `calendar` token in its path, sealed in its row so Settings can
-// show the address again. A new address ends the old one; "Turn off" ends it.
-const CAL_KEY = (() => { try { return deriveKey(SECRET); } catch { return null; } })();
-const calRow = uid => (db.apiTokens || []).find(r => r && r.userId === uid && r.kind === 'calendar' && !(r.exp && r.exp <= Date.now())) || null;
-const calUrl = token => ORIGIN.replace(/\/$/, '') + '/api/calendar/' + token + '.ics';
-function calView(user) {
-  const r = calRow(user.id);
-  if (!r || r.sv !== (user.sv || 0)) return { on: false };
-  const token = CAL_KEY ? openSealed(CAL_KEY, r.seal, 'calendar:' + r.id) : null;
-  return { on: true, id: r.id, done: r.scopes?.workouts === 'view', created: r.created, used: r.used || null, ...(token ? { url: calUrl(token) } : {}) };
 }
 
 /* ---------- password sign-in (#118) ---------- */
@@ -2606,68 +2576,6 @@ const routes = {
     // container on. What it hands out is an ordinary scoped token, made on the consent screen.
     ...(MCP_ON ? oauthRoutes() : {}),
 
-    // The calendar feed (Settings → Integrations → Calendar feed). Session routes, like the token list.
-    'GET /api/calendar': async (req, res) => {
-      const user = readSession(req);
-      if (!user) return json(res, 401, { error: 'not signed in' });
-      json(res, 200, calView(user));
-    },
-    // { done: bool } with the feed on changes what it shows and keeps the address; `renew: true`
-    // (or no feed yet) makes a new address and ends the old.
-    'POST /api/calendar': async (req, res) => {
-      const user = readSession(req);
-      if (!user) return json(res, 401, { error: 'not signed in' });
-      const body = await readBody(req);
-      const done = body.done === true;
-      const scopes = { plans: 'view', workouts: done ? 'view' : 'off' };
-      const cur = calRow(user.id);
-      if (cur && cur.sv === (user.sv || 0) && body.renew !== true) {
-        cur.scopes = { ...cur.scopes, ...scopes };
-        saveDb();
-        return json(res, 200, calView(user));
-      }
-      if (!CAL_KEY) return json(res, 503, { error: 'the server secret is missing' });
-      const gone = (db.apiTokens || []).filter(r => r && r.userId === user.id && r.kind === 'calendar').flatMap(r => revokeTokens(db, user.id, r.id));
-      let made;
-      try { made = createToken(db, user, { name: 'Calendar feed', scopes, days: 0, kind: 'calendar' }); }
-      catch (e) { if (e instanceof ScopeError) return json(res, e.status, { error: e.message, code: e.code }); throw e; }
-      made.row.seal = sealText(CAL_KEY, made.token, 'calendar:' + made.row.id);
-      saveDb();
-      audit(req, 'auth.token.create', { user, msg: made.row.name });
-      for (const r of gone) logToken(user.id, 'token.end', r);
-      logToken(user.id, 'token.create', made.row);
-      json(res, 200, calView(user));
-    },
-    'POST /api/calendar/revoke': async (req, res) => {
-      const user = readSession(req);
-      if (!user) return json(res, 401, { error: 'not signed in' });
-      const r = calRow(user.id);
-      const gone = r ? revokeTokens(db, user.id, r.id) : [];
-      if (gone.length) {
-        saveDb();
-        audit(req, 'auth.token.revoke', { user, msg: gone[0].name });
-        logToken(user.id, 'token.end', gone[0]);
-      }
-      json(res, 200, { on: false });
-    },
-    // The feed itself, for a calendar app: no cookie, no header, the token in the path.
-    'GET /api/calendar/{token}.ics': async (req, res) => {
-      const row = findToken(db, req.calToken, uid => db.users.find(u => u.id === uid) || null);
-      if (!row || row.kind !== 'calendar') {
-        auditFail(req, 'auth.token.fail', { ok: false, msg: 'token-invalid' });
-        return json(res, 404, { error: 'not found' });
-      }
-      const wait = TOKEN_READS.take(row.id);
-      if (wait) return tooMany(res, wait);
-      if (touchToken(row)) saveDb();
-      const user = db.users.find(u => u.id === row.userId);
-      const state = readStateStrict(user.id);
-      if (state === UNREADABLE) return json(res, 503, { error: 'state unreadable' });
-      const ics = buildIcs(state ? scopedState(state, row.scopes) : {}, { uid: user.id, done: row.scopes?.workouts === 'view', tz: state?.reminder?.tz, name: user.name || '' });
-      res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'private, max-age=900', 'Content-Disposition': 'inline; filename="opengym.ics"', 'X-Content-Type-Options': 'nosniff' });
-      res.end(ics);
-    },
-
     // The token's side. Whose profile, and what it may do.
     'GET /api/token/me': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
@@ -3045,8 +2953,6 @@ const server = http.createServer(async (req, res) => {
   // above stays a plain lookup, and so csrfOk and the catch-all see one name for every file.
   const mm = /^\/api\/media\/([0-9a-f]{64})$/.exec(url.pathname);
   if (mm) { key = req.method + ' /api/media/{hash}'; req.mediaHash = mm[1]; }
-  const lc = /^\/api\/calendar\/(ogt_[A-Za-z0-9_-]{43})\.ics$/.exec(url.pathname);
-  if (lc) { key = req.method + ' /api/calendar/{token}.ics'; req.calToken = lc[1]; }
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
   if (!csrfOk(req, key)) {

@@ -41,6 +41,7 @@
  *     copy's on a tie. For plates and dumbbells the key is the unit, so the inventory of one unit
  *     is kept whole, as last edited; for dayNotes the key is the date, so each day's note is its own
  *   - advent: of the same year, the union of the doors opened and the challenges done (mergeAdvent)
+ *   - prizes: the advent calendar's presents, the union of the ones given (mergePrizes)
  *   - `_ts`: the later of the two; `_rev` dropped (the server sets it); `active` left to the caller
  *
  * Two rules come before all of these:
@@ -80,6 +81,7 @@ import { convertStateUnit, convertBodyWeight } from './units.js'
 import { sanitizeAccent } from './accent.js'
 import { readDayNote as readNote } from './day-notes.js'
 import { mergeAdvent } from './advent.js'
+import { mergePrizes } from './prizes.js'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
 
@@ -986,6 +988,9 @@ export function mergeStates(a0, b0, { prefer } = {}) {
   // ticked challenge, whichever copy changed the field last. A calendar of a later year wins.
   const advent = mergeAdvent(n.advent, o.advent)
   if (advent) out.advent = advent
+  // The advent calendar's presents (lib/prizes.js): one given on either device stays given.
+  const prizes = mergePrizes(n.prizes, o.prizes)
+  if (prizes) out.prizes = prizes
   if (deleted) out.deleted = deleted; else delete out.deleted
   out._ts = Math.max(a._ts || 0, b._ts || 0)
   if (resetAt) out.resetAt = resetAt
