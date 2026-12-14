@@ -1,5 +1,5 @@
 # ForkLift HTTP API: hand-written OpenAPI 3.1 spec.
-# Source of truth: api/server.js (a single framework-free Node file). Every route the
+# Source of truth: api/server.ts (a single framework-free Node file). Every route the
 # server registers is documented here; if you add a route there, add it here too.
 openapi: 3.1.0
 

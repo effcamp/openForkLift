@@ -115,6 +115,8 @@ export interface Routine {
   ex: RoutineSlot[]
   /** Plan's folder for it (a block, a goal, or Archive). */
   folder?: string | null
+  /** Starred: listed first (lib/routine-favs.ts). */
+  fav?: boolean
   [key: string]: unknown
 }
 
@@ -144,10 +146,31 @@ export interface State {
   wc?: Partial<Record<string, boolean>>
   /** Your own exercises. */
   customEx?: Exercise[]
+  /** The confirmed working weight per exercise id. */
+  exWeights?: Record<string, { w?: number; [key: string]: unknown } | undefined>
+  /** Gyms and the kit each one has. */
+  equipProfiles?: EquipProfile[]
+  /** The gym in use. */
+  activeEquipId?: string | null
   /** Other names a built-in exercise is found by, by exercise id. */
   exAliases?: Record<string, string[]>
   /** Which of its names an exercise is shown by (null: its own), by exercise id. */
   exShownName?: Record<string, string | null>
+  /** Home and Stats card order and visibility, by page (lib/page-layout.ts). */
+  layout?: unknown
+  /** The Stats links switched off, by id (lib/page-layout.ts). */
+  statsLinksOff?: unknown
+  [key: string]: unknown
+}
+
+/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.js). */
+export interface EquipProfile {
+  id: string
+  name?: string
+  /** Equipment values it has. */
+  equipment?: string[]
+  /** Machine kinds it has (lib/machine-kinds.js); missing: no refinement. */
+  machines?: string[]
   [key: string]: unknown
 }
 

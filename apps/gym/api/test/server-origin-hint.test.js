@@ -2,7 +2,7 @@
    the browser. Over plain http to a LAN address there is no Sec-Fetch-Site, the Origin is compared
    with ORIGIN, and every write is refused. The log has to say which setting fixes it, and the 403
    carries a `code` the app turns into a sentence instead of a bare "cross-origin request refused".
-   Real server.js in a child. */
+   Real server.ts in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -23,7 +23,7 @@ async function startServer(t) {
     users: [{ id: 'u1', name: 'Ana', created: new Date().toISOString() }],
     subs: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN }
   });

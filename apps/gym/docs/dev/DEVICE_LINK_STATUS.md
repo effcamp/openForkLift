@@ -15,7 +15,7 @@ Status: design agreed with the user on 2026-11-12. Visual design still to come (
 
 Mid-workout, a lifter who ticks a set on the watch has no way to know whether the phone got it, or
 whether the heart rate is coming from anywhere. Today the answers are scattered: a warning bar for
-the server only when it breaks (`components/SyncBanner.jsx`), "Last heard from the watch" deep in
+the server only when it breaks (`components/SyncBanner.tsx`), "Last heard from the watch" deep in
 Watch settings (`views/WatchSettings.jsx`), a small crossed-out phone on the Apple Watch only when
 sets are waiting (`OfflineSign`), one line of text on the Wear OS and Garmin home screens. The goal
 is one simple, honest answer in the place the lifter is looking.

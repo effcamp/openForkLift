@@ -30,10 +30,10 @@ import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../lib/rotation.js'
 import { queueOf } from '../lib/queue.js'
 import { weekTargetOf } from '../lib/week-left.js'
-import { bandsSheet } from '../components/Bands.jsx'
+import { bandsSheet } from '../components/Bands.tsx'
 import { bandsOf } from '../lib/bands.js'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
-import { aboutYouSheet } from '../components/StrengthLevel.jsx'
+import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { api, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.ts'
@@ -48,13 +48,13 @@ import { mediaStore } from '../lib/media-store.js'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
-import { layoutSheet } from '../components/PageLayout.jsx'
+import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
 import { confirmSheet, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
-import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
+import { showsConnection, showsLocalLine } from '../components/SyncBanner.tsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.tsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer } from '../components/ServerSync.jsx'
 import { PasswordRow, SessionsRow, SignInsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
@@ -78,7 +78,7 @@ import { isOn } from '../lib/modules.ts'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.ts'
 import { readOrientation, setOrientation } from '../lib/orientation.ts'
-import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
+import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
@@ -900,7 +900,7 @@ export default function Settings({ page = null }) {
         </Row>
       </Section>
       <Section title={t('On Home')}>
-        {/* Which cards Home and Stats show, folded or in which order (components/PageLayout.jsx, #1119). */}
+        {/* Which cards Home and Stats show, folded or in which order (components/PageLayout.tsx, #1119). */}
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Home')} accessory="chevron" onClick={() => layoutSheet('home')} />
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Stats')} accessory="chevron" onClick={() => layoutSheet('stats')} />
         {/* The Home summary is optional; hiding it leaves weight logging, history and Stats intact. */}
@@ -1063,7 +1063,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home }) {
     }
     : MOBILE ? { title: t('This phone'), sub: t('Not connected to a server') }
     : { title: t('Guest'), sub: t('Your data lives on this device. Sign in to sync.') }
-  // The face: one's own picture (components/Avatar.jsx), else the name's first letter, else the icon.
+  // The face: one's own picture (components/Avatar.tsx), else the name's first letter, else the icon.
   const faceName = user && !DEMO ? (String(user.name || '').trim() || '?') : null
   const nav = useNavigate()
   return <div className="narrow">

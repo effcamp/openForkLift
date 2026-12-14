@@ -49,7 +49,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.jsx`, `lib/session-start.js`, `lib/workout-model.ts` | keep | The heart of the app |
 | Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.js` | keep | Core training logic, well tested |
 | Card / list / focus views | Three layouts of the workout screen | `views/Workout.jsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
-| Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.jsx`, `lib/rest-alert.js`, `lib/rest-next.js` | keep | Used every set |
+| Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.js`, `lib/rest-next.js` | keep | Used every set |
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
 | Supersets, drop sets, rest-pause, pyramids | Grouped exercises and set intensifiers | `lib/supersetFlow.ts`, `lib/superset-meta.ts`, `lib/pyramid.js` | keep | Common training structures |
 | Circuits, AMRAP, EMOM, intervals | A group that runs on the clock | `lib/circuit.ts`, `components/CircuitPlayer.jsx` | keep | Decided 2026-12-13: keep; revisit after real use |
@@ -109,7 +109,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `gym/catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.js` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
 | Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut (done, #40) | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence |
 | Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.jsx`, `views/Muscles.jsx`, `components/BodyMap.jsx`, `lib/typo-check.ts` | keep | Core |
-| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.jsx`, `lib/media-ingest.js`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
+| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.tsx`, `lib/media-ingest.js`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.ts`, `lib/exercise-merge.js`, `lib/similar-exercises.ts` | keep | Small, useful after imports |
 | kg or lb per exercise | Unit per exercise | `lib/ex-unit.js` | keep | Some machines are in lb |
 | Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.js` | keep | Decided 2026-12-13: keep; revisit after real use |
@@ -131,7 +131,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Stats page | Workouts, volume, exercise charts, effort, time | `views/Stats.jsx`, `components/LineChart.jsx`, `components/StatBars.jsx` | rewrite | Want in-app charts; Phase 7 plans Claude-made charts first, in-app later |
+| Stats page | Workouts, volume, exercise charts, effort, time | `views/Stats.jsx`, `components/LineChart.tsx`, `components/StatBars.jsx` | rewrite | Want in-app charts; Phase 7 plans Claude-made charts first, in-app later |
 | Activity heatmap | Year of training days | `components/Heatmap.jsx` | keep | Cheap |
 | Muscle map: volume, recovery, untrained | Three-mode body map | `lib/recovery.js`, `lib/recovery-view.js`, `lib/muscle-targets.js` | keep | Good model, pure |
 | Weekly sets per muscle | Sets per muscle this week vs target | `components/WeeklySets.jsx` | keep | Also an MCP summary |

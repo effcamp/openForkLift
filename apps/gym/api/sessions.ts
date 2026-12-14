@@ -15,7 +15,7 @@
  * the hash of the token it was offered in its place and has not used yet (offered at `nat`). `ph`
  * is the token a rotation replaced, still good until `pexp` (GRACE_MS after the switch).
  *
- * Pure functions over the db object; server.js saves it to the database after a call that returns
+ * Pure functions over the db object; server.ts saves it to the database after a call that returns
  * true or changes rows. */
 import crypto from 'node:crypto'
 

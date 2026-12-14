@@ -15,7 +15,7 @@ vi.mock('../lib/form-insights.js', async orig => {
   const real = await orig()
   return { ...real, workoutPerformance: S => { perfSpy(S); return real.workoutPerformance(S) } }
 })
-const { default: DailyFormCard, cachedPerformance } = await import('./DailyFormCard.jsx')
+const { default: DailyFormCard, cachedPerformance } = await import('./DailyFormCard.tsx')
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const W = (d, w = 60) => {

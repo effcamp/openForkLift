@@ -94,7 +94,7 @@ export function beep(enabled, freq, dur, when) {
 }
 
 // A run of beeps queued at once ([freq, dur, when] each, `when` in seconds from now), all through
-// one gain node, so the whole run can be called off: the tempo guide (components/Tempo.jsx)
+// one gain node, so the whole run can be called off: the tempo guide (components/Tempo.tsx)
 // queues a set's every phase inside the Start tap, where it plays on the audio clock even with
 // the screen locked, and Stop takes it back. Answers the function that calls it off.
 export function queueTones(enabled, notes) {

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { StrengthLevelBlock, StrengthLevelsCard, aboutYouSheet } from './StrengthLevel.jsx'
+import { StrengthLevelBlock, StrengthLevelsCard, aboutYouSheet } from './StrengthLevel.tsx'
 
 const BENCH = '0025'
 const mounted = []

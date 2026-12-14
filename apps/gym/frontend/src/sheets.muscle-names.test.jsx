@@ -12,7 +12,7 @@ import { useUI } from './store/useUI.js'
 import { _setLangState } from './lib/i18n-core.js'
 import de from './locales/de.js'
 import { exercisePicker, exConfigSheet } from './sheets.jsx'
-import MuscleExplorer from './components/MuscleExplorer.jsx'
+import MuscleExplorer from './components/MuscleExplorer.tsx'
 
 const mounted = []
 const S = () => useStore.getState().S

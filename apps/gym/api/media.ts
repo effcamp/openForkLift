@@ -480,7 +480,7 @@ function contentLength(req: MediaRequest): number | null {
 // Reads and discards what is left of a refused upload, so the answer reaches the client instead
 // of a connection reset (closing a socket with unread bytes makes the kernel send RST, and a
 // client that sees it before parsing the answer reports a dropped connection — see readBody in
-// server.js). A client that keeps sending past `limit` is not a mistaken one and is cut off.
+// server.ts). A client that keeps sending past `limit` is not a mistaken one and is cut off.
 function drain(req: MediaRequest, limit: number): void {
   if (req.readableEnded || req.destroyed) return
   let seen = 0
@@ -621,7 +621,7 @@ export function createMediaStore({
   const users = new Map<string, UserEntry>() // safe uid -> { dir, bytes, count, reserved, inflight, hashes }
   const orphansLogged = new Set<string>()
 
-  // The same sanitising as server.js stateFile(). An id that sanitises to nothing would name
+  // The same sanitising as server.ts stateFile(). An id that sanitises to nothing would name
   // uploads/ itself, and removeUser() would then delete everybody's files.
   function safe(uid: string): string {
     const s = (uid ?? '').replace(/[^a-zA-Z0-9_-]/g, '')

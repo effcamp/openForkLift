@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AvatarFace, AvatarSection } from './Avatar.jsx'
+import { AvatarFace, AvatarSection } from './Avatar.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

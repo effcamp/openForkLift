@@ -26,7 +26,7 @@ vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(),
   queueTones: (on, notes) => { if (on) mocks.tones.push(...notes); return () => { mocks.silenced++ } },
 }))
 
-const { TempoEditor, TempoGuide } = await import('./Tempo.jsx')
+const { TempoEditor, TempoGuide } = await import('./Tempo.tsx')
 
 let root, host
 const mount = el => act(() => root.render(el))

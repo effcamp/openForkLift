@@ -6,16 +6,9 @@ import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { rampOf, cleanOwnRow, MAX_OWN_WARMUPS } from '../lib/warmup-ramp.js'
 import { isoRun } from '../lib/bidi.js'
-import { OwnWarmupRows } from './WarmupConfig.jsx'
+import { OwnWarmupRows, type WarmupRow as RampRow } from './WarmupConfig.tsx'
 import { Button } from './ui.tsx'
 import type { State } from '../types/model.ts'
-
-/** One row of a warm-up ramp: the bar (wb) or a share of the work weight (wp), for r reps. */
-interface RampRow {
-  wb?: boolean
-  wp?: number
-  r: number
-}
 
 // Where a first ramp starts: the built-in one for a heavy barbell lift, to edit from.
 const STARTER: RampRow[] = [

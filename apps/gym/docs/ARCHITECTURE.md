@@ -22,7 +22,7 @@ flowchart LR
 
   subgraph Server["Your server (docker compose)"]
     N["web: nginx<br/>app files, 180 px media"]
-    API["api: node:http<br/>server.js"]
+    API["api: node:http<br/>server.ts"]
     D[("./data<br/>uploads/, audit.log")]
     PG[("Postgres<br/>the owner, sessions,<br/>the profile's records")]
   end
@@ -55,7 +55,7 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 | `frontend/src/locales/` | One pack per language. The key is the English text, English itself has no pack |
 | `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
 | `frontend/android/`, `frontend/ios/` | The Capacitor shells and the native plugins (rest alarm, Health Connect, Apple Health, watch, widgets, animation packs) |
-| `api/` | `server.js` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.ts`, `records.ts`, `queue.ts`, `nudge.ts`, `rate-limit.ts`, `durable.ts`, `password.ts`, `sessions.ts`, `tokens.ts` |
+| `api/` | `server.ts` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.ts`, `records.ts`, `queue.ts`, `nudge.ts`, `rate-limit.ts`, `durable.ts`, `password.ts`, `sessions.ts`, `tokens.ts` |
 | `api/coach/` | The optional AI Coach. `core/` has no server state and is shared with the phone apps |
 | `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
 | `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
@@ -119,7 +119,7 @@ copies `api/coach/core/` into its build stage.
 
 ## Server
 
-`api/server.js` is a single `node:http` server. Routes are keys of one object
+`api/server.ts` is a single `node:http` server. Routes are keys of one object
 (`routes['GET /api/health']`), matched on method and path. The server's own state (the owner,
 sessions, push subscriptions, tokens) and the profile's records are in Postgres (`DATABASE_URL`);
 `DATA_DIR` keeps the uploads and logs.

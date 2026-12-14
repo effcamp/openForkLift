@@ -43,7 +43,7 @@ vi.mock('../sheets.jsx', () => ({
   exerciseHistorySheet: mocks.exerciseHistorySheet,
   WorkoutRow: () => React.createElement('div'), bwDeltaColor: () => 'inherit', weighInsSheet: () => {},
 }))
-vi.mock('../components/LineChart.jsx', () => ({ default: props => {
+vi.mock('../components/LineChart.tsx', () => ({ default: props => {
   mocks.charts.push(props)
   return React.createElement('div')
 } }))

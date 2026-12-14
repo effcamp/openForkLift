@@ -6,7 +6,7 @@
 //   Plank 3x60s
 //   Treadmill 20 min 3 km
 //
-// Three steps, each pure so the sheet (components/TypedWorkoutSheet.jsx) can show every line as it
+// Three steps, each pure so the sheet (components/TypedWorkoutSheet.tsx) can show every line as it
 // was read before anything is saved:
 //   readTypedWorkout(text)        the lines: a name, the sets, the words left over, what was unread
 //   matchTypedName(S, name)       the exercise a typed name stands for

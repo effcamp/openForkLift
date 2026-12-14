@@ -108,7 +108,7 @@
   --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
   --sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
   /* height of the connection indicator under the status bar, 0 while there is none — set by
-     components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
+     components/SyncBanner.tsx. Whatever starts at the top of the screen starts below it. */
   --conn:0px;
 }
 
@@ -362,7 +362,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
   visibility:hidden;pointer-events:none;will-change:transform;
 }
 
-/* Connection indicator (components/SyncBanner.jsx): pinned under the status bar for as long as
+/* Connection indicator (components/SyncBanner.tsx): pinned under the status bar for as long as
    the app is not connected to a server. It carries the page's own ground and blur, like the
    pinned workout header, so rows scrolling under it read as under it; --conn is the height of
    its row, which #app and the pinned headers leave free. Above those headers (20, 40), below the
@@ -516,7 +516,7 @@ h4.sec{
   padding:16px;margin-bottom:12px;
 }
 .card .big{font-size:1.875rem;font-weight:600;letter-spacing:-.026em;line-height:1.1}
-/* Arrange your own Home and Stats (components/PageLayout.jsx, #1119). A folded card is one line
+/* Arrange your own Home and Stats (components/PageLayout.tsx, #1119). A folded card is one line
    with its name; open, the line stays as the card's header so the same tap closes it. */
 .fold{margin-bottom:12px}
 .fold-h{
@@ -1092,7 +1092,7 @@ body.chips-dragging *{cursor:inherit}
 .hc-body-cell b i{font-style:normal;font-weight:400;font-size:var(--fs-footnote);color:var(--label-3)}
 .hc-body-s{font-size:var(--fs-caption);color:var(--label-3)}
 /* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.tsx)
-   and the card in Stats (components/DailyFormCard.jsx). The scale is five equal pips in a tone-step
+   and the card in Stats (components/DailyFormCard.tsx). The scale is five equal pips in a tone-step
    track; the chosen one takes the accent. No borders, the surfaces step in tone. */
 .dfc-sub{margin:-2px 0 14px;line-height:1.45}
 .dfc-row{margin-bottom:12px}
@@ -2456,7 +2456,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sip-e.on{box-shadow:inset 0 0 0 2px var(--acc)}
 .sip-bad{margin-top:6px;color:var(--red-ink)}
 
-/* --- machine cards (#923, components/MachinePicker.jsx) ---
+/* --- machine cards (#923, components/MachinePicker.tsx) ---
    One card per kind of machine: an equipment icon, the name and how many exercises it opens.
    Picked is said twice, by the fill and by the check, never by colour alone. */
 .mk-gh{display:flex;align-items:center;gap:4px;margin:18px 0 8px}
@@ -3695,7 +3695,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .stp .val .stp-word{font-weight:600;min-width:2.5em;text-align:center;display:inline-block}
 
 /* ------------------------------------------------- 1.4.5 insight cards -- */
-/* Weekly sets per muscle (components/WeeklySets.jsx), strength levels (StrengthLevel.jsx) and the
+/* Weekly sets per muscle (components/WeeklySets.jsx), strength levels (StrengthLevel.tsx) and the
    week/month recap (Recap.jsx). Folded in from insights.css in the 1.4.5 features pass, on the
    shared tokens: text roles, the status inks, rows that divide with the list's hairline rule
    (between rows only, never above the first), 44px rows for what is tapped. */
@@ -3924,7 +3924,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 [dir="rtl"] .plan-folder[aria-expanded="false"] .chev{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.plan-folder .chev{transition:none}}
 
-/* Tempo (#572, components/Tempo.jsx): the tag on an exercise, the picker's big readout and the
+/* Tempo (#572, components/Tempo.tsx): the tag on an exercise, the picker's big readout and the
    guide's stage. The phase tints the stage so a glance from the bench says lower or lift. */
 .tag.tempo-tag{border:0;font:inherit;font-size:var(--fs-caption);font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
 .tag.tempo-tag .icn{font-size:var(--fs-caption)}
@@ -4126,7 +4126,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sb-total{margin:10px 2px 0}
 .sb-actions{display:grid;gap:8px;margin-top:16px}
 .sb-actions-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
-/* Skill ladders (components/Ladders.jsx): each chain a card, its rungs a vertical track with a dot
+/* Skill ladders (components/Ladders.tsx): each chain a card, its rungs a vertical track with a dot
    per rung, filled once reached, the next one ringed in the accent. Shapes as well as colour. */
 .ladder-card h3{font-size:var(--fs-title3)}
 .ladder-steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px;position:relative}
@@ -4171,7 +4171,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .fgt-b{display:flex;flex-direction:column;gap:8px}
 .fgt-b .btn{width:100%}
 
-/* Resistance bands (components/Bands.jsx): each chip wears its band's own colour, a dot at rest
+/* Resistance bands (components/Bands.tsx): each chip wears its band's own colour, a dot at rest
    and a tinted fill with a ring of that colour once picked, so the colour is the meaning. */
 .bandchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 32px}
 .bandchips.plan{margin-left:0}

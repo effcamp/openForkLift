@@ -228,7 +228,7 @@ export const DEF = {
   // entries, Stats and imports keep working.
   // Defaults on; an older profile without the key reads as on (`!== false`).
   showWeightCard: true,
-  // The connection banner at the top (components/SyncBanner.jsx, #369/#330). Off hides it; a
+  // The connection banner at the top (components/SyncBanner.tsx, #369/#330). Off hides it; a
   // stuck sync then shows as a dot on Home instead. Defaults on; an older profile without the
   // key reads as on (`!== false`).
   connStatus: true,
@@ -488,7 +488,7 @@ export const useStore = create((set, get) => {
   const owesOwn = () => metaOf().owed || pushPending || pushTm !== null || !!pushing || localChanged()
   const owes = () => owesOwn() || (adoptHold && hasData(get().S))
 
-  /* The connection as the screens show it (components/SyncBanner.jsx, Settings). The flags are set
+  /* The connection as the screens show it (components/SyncBanner.tsx, Settings). The flags are set
      where each outcome is known; `status` is derived from them here, once, so no screen has to
      rank them:
        'local'   no server: an unpaired phone, a guest, nobody signed in

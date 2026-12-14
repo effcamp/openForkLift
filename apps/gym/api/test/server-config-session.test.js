@@ -26,7 +26,7 @@ async function startServer(t, env = {}) {
     users: [{ id: UID, name: 'C', created: new Date().toISOString() }], creds: [], subs: []
   })));
   // MEDIA_UPLOADS=0: the answers below are compared whole, and they are about the login flags. The public media block has its own tests in server-media.test.js.
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MEDIA_UPLOADS: '0', ...env }
   });
