@@ -15,7 +15,7 @@
 // meals), is docs/dev/SISTER_APPS.md. Everything here works with the summary
 // openNutrition serves today; the extras show once it sends them.
 //
-// Device-local on purpose, like the WebDAV backup (lib/webdav.js): the token is a secret, so it is
+// Device-local on purpose, the token is a secret, so it is
 // kept in the phone's secure storage (lib/coach-secrets.js) and never in S, a backup or the sync. A second device
 // links on its own. Off until linked; unlinking forgets the token and the numbers.
 //

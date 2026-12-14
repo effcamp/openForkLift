@@ -16,7 +16,6 @@ import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
 import { isOn } from '../lib/modules.js'
 import { tokensOn } from '../lib/api-tokens.js'
-import { useWebdavConfig, webdavSheet } from '../components/WebDavBackup.jsx'
 import { useNutritionLink, nutritionSheet } from '../components/SisterApps.jsx'
 
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
@@ -94,11 +93,10 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const health = useHealth()
   const platform = MOBILE ? (ios ? 'ios' : android ? 'android' : health?.platform || platformNow()) : null
   const S = useStore(s => s.S)
-  const webdav = useWebdavConfig()
   const nutrition = useNutritionLink()
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
   const ctx = {
-    offline: offlineBuild(), webdav, tokens, nutrition,
+    offline: offlineBuild(), tokens, nutrition,
     mobile: MOBILE, platform, user, demo: DEMO, admin: !!user?.admin, health,
     mod: id => isOn(S, id),
   }
@@ -112,7 +110,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
         return nav('/settings/' + card.id)
       case 'files': return fileRef.current?.click()
       case 'csv': return csvExportSheet()
-      case 'webdav': return webdavSheet()
       case 'opennutrition': return nutritionSheet()
       case 'mcp':
         if (status === 'server') return infoSheet(card, t('The MCP server runs next to your own ForkLift server and reads your data there.'), MCP_DOCS)
@@ -125,7 +122,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const open = card => {
     // The health stores have more to say than a card holds.
     if (card.state.status === 'device' || card.state.status === 'server') return act(card)
-    if (card.id === 'webdav' && card.state.action === 'manage') return webdavSheet()
     if (card.id === 'opennutrition' && card.state.action === 'manage') return nutritionSheet()
     if (card.id === 'apple-health' || card.id === 'health-connect') {
       return detailSheet(card, { act: () => act(card), health, onDisconnect: healthOn(health) ? () => disconnectHealth(card, toast) : null, retry: () => nav('/settings/' + card.id) })

@@ -10,7 +10,7 @@ describe('the directory', () => {
     expect(cardState('apple-health', web)).toEqual({ status: 'device', action: null })
     expect(cardState('health-connect', web)).toEqual({ status: 'device', action: null })
     expect(cardState('mcp', web)).toEqual({ status: 'server', action: null })
-    expect(directory(web).map(c => c.id)).toEqual(['health', 'training', 'backup', 'ai', 'sister'])
+    expect(directory(web).map(c => c.id)).toEqual(['health', 'training', 'ai', 'sister'])
   })
 
   it('ForkLift Nutrition (gm-hooks): this device links itself, no server needed; off until linked, never in the demo', () => {
@@ -54,20 +54,9 @@ describe('the directory', () => {
   })
 })
 
-describe('the WebDAV card (#582)', () => {
-  it('needs no server, says when the last backup failed, and stays out of the demo', async () => {
-    const { cardState } = await import('./integrations.js')
-    expect(cardState('webdav', { user: null })).toEqual({ status: 'off', action: 'connect' })
-    expect(cardState('webdav', { webdav: { url: 'https://x/', lastOk: 1 } })).toEqual({ status: 'connected', action: 'manage' })
-    expect(cardState('webdav', { webdav: { url: 'https://x/', last: { ok: false } } })).toEqual({ status: 'attention', action: 'manage' })
-    expect(cardState('webdav', { webdav: { url: 'https://x/', lastOk: 1, foreign: true } })).toEqual({ status: 'attention', action: 'manage' })
-    expect(cardState('webdav', { demo: true })).toBeNull()
-  })
-})
-
 describe('removed (security cleanup)', () => {
   it('webhooks, Strava, the calendar feed and the Hevy API import have no card and never show', () => {
-    for (const id of ['webhook', 'strava', 'calendar', 'hevy']) {
+    for (const id of ['webhook', 'strava', 'calendar', 'hevy', 'webdav']) {
       expect(CARD[id]).toBeUndefined()
       expect(cardState(id, { ...web, user: { id: 'u' }, admin: true, tokens: true })).toBeNull()
     }
