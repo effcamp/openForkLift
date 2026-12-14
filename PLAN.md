@@ -88,7 +88,7 @@ the old copy.
 - **One public origin** (`fit.example.com`) through the gateway: one TLS cert, one CORS story, and the app
   only needs one server address.
 - **One user** (you). Multi-user, invites, trainers and admin screens can go. Auth: one long-lived,
-  revocable **device token** per phone (openGym's pairing flow already does this) plus scoped tokens for
+  revocable **device token** per phone (the phone signs in once with the owner's password; docs/WAVE2_DESIGN.md) plus scoped tokens for
   MCP. Nutrition and health APIs accept the same token (validated by gym-api or a shared secret).
 - **Database (decided): one Postgres container for everything**, one schema per service (`gym`,
   `nutrition`, `health`), each owned by its own service and DB user. openGym's JSON files are **not** kept:
