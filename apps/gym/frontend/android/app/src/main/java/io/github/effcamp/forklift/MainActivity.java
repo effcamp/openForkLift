@@ -1,6 +1,7 @@
 package io.github.effcamp.forklift;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -56,6 +57,21 @@ public class MainActivity extends BridgeActivity {
         stopOverscrollStretch();
         hideScrollbars();
         httpsOnlyInRelease();
+        askForLocalNetwork();
+    }
+
+    /**
+     * Android 17 (API 37) blocks every connection to the local network for an app that targets
+     * it, the WebView's too, until the user allows it (ACCESS_LOCAL_NETWORK, the "Nearby
+     * devices" group). The self-hosted server is often reached on the home network, so the app
+     * asks at start while it does not have it. After the user says no twice the system stops
+     * showing the prompt; it can still be allowed in the app's settings.
+     */
+    static final String LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK";
+    private void askForLocalNetwork() {
+        if (Build.VERSION.SDK_INT < 37) return;
+        if (checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return;
+        requestPermissions(new String[] { LOCAL_NETWORK }, 0x0CA1);
     }
 
     /**

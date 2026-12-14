@@ -538,7 +538,7 @@ with them; until then the long-press shortcuts are what Android users get.
 ## Prerequisites
 
 - Node 22 (the Capacitor 8 CLI needs it)
-- **Android:** Android Studio (bundles the SDK, API 36). Java 21 for Gradle.
+- **Android:** Android Studio (bundles the SDK, API 37). Java 21 for Gradle.
 - **iOS:** a Mac with Xcode 26 and CocoaPods (`brew install cocoapods`). A free Apple ID
   is enough to run the app on your own iPhone (see below); paid membership is only needed
   for App Store and TestFlight distribution ([APP_STORES.md](APP_STORES.md)).
