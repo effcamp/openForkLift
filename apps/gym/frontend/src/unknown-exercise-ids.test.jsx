@@ -21,7 +21,7 @@ import Plan from './views/Plan.tsx'
 import RoutineEdit from './views/RoutineEdit.tsx'
 import Workout from './views/Workout.jsx'
 import History from './views/History.tsx'
-import Stats from './views/Stats.jsx'
+import Stats from './views/Stats.tsx'
 import Library from './views/Library.tsx'
 import StructuralBalance from './views/StructuralBalance.tsx'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
