@@ -127,7 +127,7 @@ describe('install channel', () => {
     expect(existsSync(new URL('src/gms/', app))).toBe(false)
     expect(existsSync(new URL('src/ciq/', app))).toBe(false)
     const fd = new URL('src/fdroid/java/io/github/effcamp/forklift/', app)
-    for (const f of ['FlavorPlugins.java', 'AnimationPacksPlugin.java']) {
+    for (const f of ['FlavorPlugins.java']) {
       const src = readFileSync(new URL(f, fd), 'utf8')
       expect(src).not.toMatch(/import com\.google|InstallPlugin/)
     }

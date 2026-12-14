@@ -49,8 +49,6 @@ import { syncMedia, fetchToStore } from '../lib/media-sync.js'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { layoutSheet } from '../components/PageLayout.jsx'
-import { APK_VARIANT, VARIANT_NAMES } from '../lib/apk-variant.js'
-import { BUILTIN_PX } from '../lib/anim-quality.js'
 import { getChannel } from '../lib/channel.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
 import { confirmSheet, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
@@ -58,7 +56,6 @@ import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.jsx'
-import { AnimationQualityRow } from '../components/Animations.jsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer, connectServer, passkeySignIn } from '../components/ServerSync.jsx'
 import { passwordOn, PasswordRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
 import { usePasskeys, PasskeysRow, DeviceLinkRow, openDeviceLinkRedeem, PairSheet } from '../components/Passkeys.jsx'
@@ -195,7 +192,6 @@ export default function Settings({ page = null }) {
 
   const [android, setAndroid] = useState(() => MOBILE && platformNow() === 'android')
   const [ios, setIos] = useState(() => MOBILE && platformNow() === 'ios')   // the iPhone app: Settings → Apple Watch
-  const [selfUpdate, setSelfUpdate] = useState(false)   // the sideloaded APK
   const [play, setPlay] = useState(false)   // the Google Play build: no donation links (Play payments policy)
   const [fdroid, setFdroid] = useState(false)   // the F-Droid build: F-Droid updates it, no Wear OS link
   // openGym Offline (lib/build-caps.js): no INTERNET, so nothing that needs a network is offered.
@@ -210,8 +206,6 @@ export default function Settings({ page = null }) {
       setAndroid(ok)
       setIos(!ok)
       const channel = ok ? await getChannel() : null
-      const own = channel === 'sideload'
-      setSelfUpdate(own)
       setPlay(channel === 'play')
       setFdroid(channel === 'fdroid' || channel === 'offline')
     })
@@ -557,9 +551,6 @@ export default function Settings({ page = null }) {
             value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
             onChange={v => update(s => { s.gifSize = v })} />
         </Row>
-        {/* Store apps: how sharp the animations are, from packs this device downloads. Per device,
-            never synced: the profile is not touched (components/Animations.jsx). */}
-        <AnimationQualityRow />
       </Section>
       {/* A workout left running (lib/forgotten-workout.js): the phone apps ask and end it, and tell the watches. */}
       {MOBILE && <ForgottenRows mobile />}
@@ -974,10 +965,8 @@ export default function Settings({ page = null }) {
       {/* Updates: the server image and the APK are updated by whoever runs them; the app does not
           check for or install updates itself. */}
       <Section footer={MOBILE ? (offline ? t('ForkLift Offline never checks for updates, it can’t. New versions come from wherever you got this one.') : fdroid ? t('F-Droid installs the updates for this build.') : null) : t('The web app updates together with your server.')}>
-        {/* The sideloaded APK comes in three kinds that differ only in the animations built in
-            (lib/apk-variant.js): which one this is, so nobody has to guess from the file size. */}
         <Row icon="info" iconTint="var(--grey)" title={t('Version')} value={'v' + __APP_VERSION__}
-          subtitle={MOBILE && selfUpdate ? t('{0} APK, animations at {1} px', VARIANT_NAMES[APK_VARIANT], BUILTIN_PX) : offline ? t('ForkLift Offline, no internet permission') : undefined} />
+          subtitle={offline ? t('ForkLift Offline, no internet permission') : undefined} />
       </Section>
       {/* What this copy of the app sent where since it started (lib/net-log.js), phone app only. */}
       {MOBILE && <Section>

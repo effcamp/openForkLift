@@ -7,7 +7,6 @@ import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb } from './CustomMedia.jsx'
-import { useAnimSources } from './Animations.jsx'
 import { reducedMotion } from '../lib/use-swipe-row.js'
 
 // An exercise's picture, wherever one shows. A custom exercise goes to CustomMedia.jsx — its
@@ -40,20 +39,13 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   const gifSize = useStore(s => s.S.gifSize)
   const body = useStore(s => figureOf(s.S))
   const update = useStore(s => s.update)
-  // In the store apps the animation may come from a downloaded pack at the chosen quality
-  // (Settings → Animation quality, components/Animations.jsx): the sources are the best file
-  // first and the built-in one last, and one that will not load hands over to the next before the
-  // still is shown. 'Still only' asks for no animation at all. Elsewhere: the built-in file.
-  const anim = useAnimSources(ex, body)
-  const sourcesKey = anim.sources.join('|')
-  const [tried, setTried] = useState({ key: sourcesKey, i: 0 })
-  const at = tried.key === sourcesKey ? tried.i : 0
-  const gif = anim.sources[Math.min(at, Math.max(0, anim.sources.length - 1))] || gifSrc(ex, body)
+  // The built-in file only (ForkLift cut the downloadable animation packs).
+  const gif = gifSrc(ex, body)
   const clip = ex.gif && isVideoSrc(gif) ? gif : null
   const clipSrc = useClipInMemory(clip)
   const mini = minimizable && gifSize === 'mini'
   const hidden = !ex.gif || (minimizable && gifSize === 'off')
-  const hasClip = !hidden && failed == null && !anim.still && Boolean(clip && clipSrc)
+  const hasClip = !hidden && failed == null && Boolean(clip && clipSrc)
   const videoRef = useRef(null)
   useEffect(() => {
     const el = videoRef.current
@@ -75,15 +67,13 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   }, [hasClip, clipSrc])
   if (hidden) return null
   const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
-  const showGif = playing && failed == null && !anim.still
-  const showingAnim = failed == null && !anim.still && (hasClip || playing)
+  const showGif = playing && failed == null
+  const showingAnim = failed == null && (hasClip || playing)
   const onError = () => {
-    if (showingAnim && at < anim.sources.length - 1) { setTried({ key: sourcesKey, i: at + 1 }); return }
     setFailed(showingAnim ? 'gif' : 'all')
   }
   const onTap = () => {
-    if (failed) { setFailed(null); setPlaying(true); setTried({ key: sourcesKey, i: 0 }); return }
-    if (anim.still) return
+    if (failed) { setFailed(null); setPlaying(true); return }
     setPlaying(p => !p)
   }
   return (
@@ -106,7 +96,7 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
         </button>
       )}
-      {!mini && !failed && !anim.still && (
+      {!mini && !failed && (
         // A button for a screen reader and the keyboard too: the whole media area is the tap target.
         <span className="gifhint" role="button" tabIndex={0} aria-label={playing ? t('Pause animation') : t('Play animation')}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap() } }}>

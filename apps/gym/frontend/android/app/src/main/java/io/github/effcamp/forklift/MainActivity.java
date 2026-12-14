@@ -39,7 +39,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BarIconsPlugin.class);
         registerPlugin(DeviceAuthPlugin.class);
         registerPlugin(OidcBrowserPlugin.class);
-        registerPlugin(AnimationPacksPlugin.class);
         registerPlugin(NudgeCheckPlugin.class);
         registerPlugin(AppSettingsPlugin.class);
         registerPlugin(WidgetBridgePlugin.class);

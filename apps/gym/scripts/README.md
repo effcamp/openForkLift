@@ -32,7 +32,6 @@ run on the maintainer's machine against the private media archive.
 
 | Script | What it does |
 |---|---|
-| `media/make-pack-manifests.mjs` | Plans the Apple-hosted animation packs from file names alone |
 | `media/build-media.py` | Turns the Gym visual pack into the files openGym ships (ffmpeg only) |
 | `media/build-app-webp.py` | The phone apps' animated WebP animations |
 
