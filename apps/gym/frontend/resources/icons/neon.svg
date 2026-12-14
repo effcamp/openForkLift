@@ -1,11 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
-  <!-- openGym app icon "neon", written by scripts/app-icons.mjs (the glyph of resources/icon.svg). -->
+  <!-- ForkLift app icon "neon", written by scripts/app-icons.mjs: resources/icon.svg in its colours. -->
   <rect width="512" height="512" fill="#a3e635"/>
-  <g fill="#0c0e12">
-    <rect x="80" y="242" width="352" height="28"/>
-    <rect x="80" y="199" width="36" height="114"/>
-    <rect x="131" y="169" width="47" height="174"/>
-    <rect x="334" y="169" width="47" height="174"/>
-    <rect x="396" y="199" width="36" height="114"/>
-  </g>
+  <!-- the forklift, facing right: body, cab frame, wheels in their arches -->
+  <polygon points="102,390 102,318 125,299 161,299 168,327 287,327 287,390" fill="#0c0e12"/>
+  <polyline points="175,327 183,237 274,237 274,327" fill="none" stroke="#0c0e12" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="147" cy="390" r="38" fill="#a3e635"/>
+  <circle cx="247" cy="390" r="38" fill="#a3e635"/>
+  <circle cx="147" cy="390" r="29" fill="#0c0e12"/>
+  <circle cx="147" cy="390" r="10" fill="#a3e635"/>
+  <circle cx="247" cy="390" r="29" fill="#0c0e12"/>
+  <circle cx="247" cy="390" r="10" fill="#a3e635"/>
+  <!-- the mast, the carriage and its fork -->
+  <rect x="287" y="172" width="25" height="226" fill="#0c0e12"/>
+  <rect x="312" y="185" width="14" height="63" fill="#0c0e12"/>
+  <rect x="312" y="236" width="101" height="13" fill="#0c0e12"/>
+  <!-- the barbell, held high: the bar, then a big and a small plate each side -->
+  <rect x="94" y="156" width="324" height="16" fill="#0c0e12"/>
+  <rect x="116" y="111" width="32" height="106" fill="#0c0e12"/>
+  <rect x="152" y="128" width="20" height="74" fill="#0c0e12"/>
+  <rect x="341" y="128" width="20" height="74" fill="#0c0e12"/>
+  <rect x="364" y="111" width="32" height="106" fill="#0c0e12"/>
 </svg>
