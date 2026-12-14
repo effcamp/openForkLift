@@ -26,18 +26,18 @@ public class WidgetContentTest {
         WidgetContent c = WidgetContent.of("next", snap(), TODAY, "empty");
         assertEquals("Legs", c.value);
         assertEquals("Friday", c.caption);
-        assertEquals("opengym://start?r=r2", c.link);
+        assertEquals("forklift://start?r=r2", c.link);
         // A day later the snapshot's "done" no longer counts, and a past day is never next.
         assertEquals("Legs", WidgetContent.of("next", snap(), "2026-10-16", "").value);
         assertEquals("Heute", WidgetContent.of("next", snap(), "2026-10-16", "").caption);
-        assertEquals("opengym://home", WidgetContent.of("next", snap(), "2026-10-20", "").link);
+        assertEquals("forklift://home", WidgetContent.of("next", snap(), "2026-10-20", "").link);
     }
 
     @Test
     public void weightWeekRecordsVolume() throws Exception {
         WidgetContent w = WidgetContent.of("weight", snap(), TODAY, "");
         assertEquals("86 kg", w.value);
-        assertEquals("opengym://weigh-in", w.link);
+        assertEquals("forklift://weigh-in", w.link);
         assertArrayEquals(new double[] {88, 87, 86}, w.trend, 0.001);
         assertEquals("1 / 2", WidgetContent.of("week", snap(), TODAY, "").value);
         // last week's snapshot: nothing done this week yet
@@ -52,7 +52,7 @@ public class WidgetContentTest {
     public void noSnapshotAndUnknownKinds() throws Exception {
         WidgetContent c = WidgetContent.of("weight", null, TODAY, "Open openGym once");
         assertEquals("Open openGym once", c.caption);
-        assertEquals("opengym://home", c.link);
+        assertEquals("forklift://home", c.link);
         assertEquals("week", WidgetContent.of("nonsense", snap(), TODAY, "").kind);
         assertEquals("week", WidgetContent.of("streak", snap(), TODAY, "").kind);
         assertEquals("week", WidgetContent.defaultSecond("next"));

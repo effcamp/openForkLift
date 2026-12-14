@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Touch and hold the app icon (v1.4.4, lib/voice.js): Start workout, Log weight, Stats. Each is
-     an opengym:// link the app already follows (lib/widget-links.js), so none does more than a tap
+     an forklift:// link the app already follows (lib/widget-links.js), so none does more than a tap
      in the app would. Declared on every launcher alias in AndroidManifest.xml (AppIconPlugin's
      icons), since the launcher reads them from the one that is enabled.
 
@@ -13,7 +13,7 @@
 
     <capability android:name="actions.intent.START_EXERCISE">
         <intent android:action="android.intent.action.VIEW">
-            <url-template android:value="opengym://start?today=1" />
+            <url-template android:value="forklift://start?today=1" />
         </intent>
     </capability>
 
@@ -21,7 +21,7 @@
         android:name="custom.actions.intent.LOG_WEIGHT"
         app:queryPatterns="@array/voice_log_weight_queries">
         <intent android:action="android.intent.action.VIEW">
-            <url-template android:value="opengym://weigh-in{?w}" />
+            <url-template android:value="forklift://weigh-in{?w}" />
             <parameter
                 android:name="weight"
                 android:key="w"
@@ -37,7 +37,7 @@
         android:shortcutLongLabel="@string/shortcut_start">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="opengym://start?today=1" />
+            android:data="forklift://start?today=1" />
         <capability-binding android:key="actions.intent.START_EXERCISE" />
     </shortcut>
 
@@ -49,7 +49,7 @@
         android:shortcutLongLabel="@string/shortcut_weigh">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="opengym://weigh-in" />
+            android:data="forklift://weigh-in" />
     </shortcut>
 
     <shortcut
@@ -60,6 +60,6 @@
         android:shortcutLongLabel="@string/shortcut_stats">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="opengym://stats" />
+            android:data="forklift://stats" />
     </shortcut>
 </shortcuts>

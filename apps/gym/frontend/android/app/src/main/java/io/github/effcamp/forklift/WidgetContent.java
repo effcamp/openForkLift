@@ -9,7 +9,7 @@ import org.json.JSONObject;
  * the widget was set to show, as plain text and a link. No Android in here, so the JVM tests can
  * run it (WidgetContentTest).
  *
- * The links are the app's own (lib/widget-links.js): opengym://home, stats, weigh-in and
+ * The links are the app's own (lib/widget-links.js): forklift://home, stats, weigh-in and
  * start?r=<routine ids>. Keep the three in step.
  */
 final class WidgetContent {
@@ -66,22 +66,22 @@ final class WidgetContent {
      */
     static WidgetContent of(String kindIn, JSONObject snap, String today, String emptyText) {
         String kind = validKind(kindIn);
-        if (snap == null) return new WidgetContent(kind, Icon.DUMBBELL, "openGym", "", emptyText, "opengym://home", null);
+        if (snap == null) return new WidgetContent(kind, Icon.DUMBBELL, "ForkLift", "", emptyText, "forklift://home", null);
         JSONObject labels = snap.optJSONObject("labels");
         switch (kind) {
             case "weight": {
                 JSONObject w = snap.optJSONObject("weight");
                 String title = label(labels, "weightGoal", "Weight goal");
-                if (w == null) return new WidgetContent(kind, Icon.SCALE, title, "–", label(labels, "noWeighIn", "No weigh-ins yet"), "opengym://weigh-in", null);
+                if (w == null) return new WidgetContent(kind, Icon.SCALE, title, "–", label(labels, "noWeighIn", "No weigh-ins yet"), "forklift://weigh-in", null);
                 JSONArray tr = w.optJSONArray("trend");
                 double[] trend = new double[tr == null ? 0 : tr.length()];
                 for (int i = 0; i < trend.length; i++) trend[i] = tr.optDouble(i, Double.NaN);
-                return new WidgetContent(kind, Icon.SCALE, title, str(w, "currentText"), str(w, "line"), "opengym://weigh-in", trend);
+                return new WidgetContent(kind, Icon.SCALE, title, str(w, "currentText"), str(w, "line"), "forklift://weigh-in", trend);
             }
             case "next": {
                 String title = label(labels, "nextWorkout", "Next workout");
                 JSONObject day = nextDay(snap, today);
-                if (day == null) return new WidgetContent(kind, Icon.DUMBBELL, title, label(labels, "nothingPlanned", "Nothing planned"), label(labels, "restDay", null), "opengym://home", null);
+                if (day == null) return new WidgetContent(kind, Icon.DUMBBELL, title, label(labels, "nothingPlanned", "Nothing planned"), label(labels, "restDay", null), "forklift://home", null);
                 boolean isToday = today.equals(day.optString("iso"));
                 String when = isToday ? label(labels, "today", "Today") : str(day, "weekday");
                 return new WidgetContent(kind, Icon.DUMBBELL, title, str(day, "name"), when, startLink(day.optJSONArray("ids")), null);
@@ -96,11 +96,11 @@ final class WidgetContent {
                     if (line != null) caption = line;
                 }
                 String value = r == null ? "0" : String.valueOf(r.optInt("month", 0));
-                return new WidgetContent(kind, Icon.TROPHY, label(labels, "records", "Records"), value, caption, "opengym://stats", null);
+                return new WidgetContent(kind, Icon.TROPHY, label(labels, "records", "Records"), value, caption, "forklift://stats", null);
             }
             case "volume": {
                 JSONObject v = snap.optJSONObject("volume");
-                return new WidgetContent(kind, Icon.CHART, label(labels, "volume", "Volume"), v == null ? "0" : str(v, "nowText"), v == null ? null : str(v, "line"), "opengym://stats", null);
+                return new WidgetContent(kind, Icon.CHART, label(labels, "volume", "Volume"), v == null ? "0" : str(v, "nowText"), v == null ? null : str(v, "line"), "forklift://stats", null);
             }
             default: {
                 JSONObject wk = snap.optJSONObject("week");
@@ -110,7 +110,7 @@ final class WidgetContent {
                 String until = str(snap, "weekUntil");
                 if (until != null && today.compareTo(until) >= 0) done = 0;
                 String value = planned > 0 ? done + " / " + planned : String.valueOf(done);
-                return new WidgetContent("week", Icon.CALENDAR, label(labels, "thisWeek", "This week"), value, null, "opengym://home", null);
+                return new WidgetContent("week", Icon.CALENDAR, label(labels, "thisWeek", "This week"), value, null, "forklift://home", null);
             }
         }
     }
@@ -132,8 +132,8 @@ final class WidgetContent {
     }
 
     static String startLink(JSONArray ids) {
-        if (ids == null || ids.length() == 0) return "opengym://home";
-        StringBuilder b = new StringBuilder("opengym://start?r=");
+        if (ids == null || ids.length() == 0) return "forklift://home";
+        StringBuilder b = new StringBuilder("forklift://start?r=");
         for (int i = 0; i < ids.length() && i < 8; i++) {
             String id = ids.optString(i, "");
             // Routine ids are the app's own (letters and digits, from imports also . : - _); anything else is left out.
@@ -141,6 +141,6 @@ final class WidgetContent {
             if (b.charAt(b.length() - 1) != '=') b.append(',');
             b.append(id);
         }
-        return b.charAt(b.length() - 1) == '=' ? "opengym://home" : b.toString();
+        return b.charAt(b.length() - 1) == '=' ? "forklift://home" : b.toString();
     }
 }

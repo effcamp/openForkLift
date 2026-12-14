@@ -31,7 +31,7 @@ const MAX_CHALLENGES = 2000
 export function relyingParty(): { rpID: string; origin: string; rpName: string } {
   const c = config()
   const url = new URL(c.APP_URL)
-  return { rpID: c.RP_ID || url.hostname, origin: url.origin, rpName: 'openNutrition' }
+  return { rpID: c.RP_ID || url.hostname, origin: url.origin, rpName: 'ForkLift Nutrition' }
 }
 
 // ------------------------------------------------------------- challenges --

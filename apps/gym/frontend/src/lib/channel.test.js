@@ -42,7 +42,7 @@ describe('install channel', () => {
     expect(await getChannel()).toBe('fdroid')
   })
 
-  it('openGym Offline is updated by nobody and sets the offline flag', async () => {
+  it('ForkLift Offline is updated by nobody and sets the offline flag', async () => {
     h.answer = { channel: 'offline' }
     const { getChannel, initBuildCaps } = await import('./channel.js')
     const caps = await import('./build-caps.js')

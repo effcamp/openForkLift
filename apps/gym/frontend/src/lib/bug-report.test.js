@@ -15,12 +15,12 @@ describe('Report a problem (#1482)', () => {
     expect([osOf(''), browserOf(undefined)]).toEqual(['', ''])
   })
   it('says app or browser in the environment line', () => {
-    expect(environmentOf(PIXEL, { app: true })).toBe('openGym app on Android 16')
+    expect(environmentOf(PIXEL, { app: true })).toBe('ForkLift app on Android 16')
     expect(environmentOf(WIN_FF)).toBe('Firefox 133 on Windows')
   })
   it('opens the bug form with the two fields filled in and nothing else', () => {
-    const u = new URL(bugReportUrl({ version: '1.4.6 (Google Play)', environment: 'openGym app on Android 16', repo: 'effcamp/openForkLift' }))
+    const u = new URL(bugReportUrl({ version: '1.4.6 (Google Play)', environment: 'ForkLift app on Android 16', repo: 'effcamp/openForkLift' }))
     expect(u.origin + u.pathname).toBe('https://github.com/effcamp/openForkLift/issues/new')
-    expect(Object.fromEntries(u.searchParams)).toEqual({ template: 'bug_report.yml', version: '1.4.6 (Google Play)', environment: 'openGym app on Android 16' })
+    expect(Object.fromEntries(u.searchParams)).toEqual({ template: 'bug_report.yml', version: '1.4.6 (Google Play)', environment: 'ForkLift app on Android 16' })
   })
 })

@@ -376,7 +376,7 @@ function RemovePasswordSheet({ status, close, done }) {
 /* Settings → Account → Sign-in e-mail, right under the password (and shown on the same terms:
    only while the instance takes passwords, and only where something here can confirm it is the
    owner). An address typed at "Sign in with password" instead of the profile name. Nothing is
-   ever sent to it — there is no mail server behind openGym — so it is not verified either. Setting, changing and removing it ask
+   ever sent to it — there is no mail server behind ForkLift — so it is not verified either. Setting, changing and removing it ask
    the proof a password does (ProveOwner): a copied session must not choose how the owner signs
    in. `status` is GET /api/account/password, whose `email` only the owner ever gets. */
 export function EmailRow({ status, done }) {

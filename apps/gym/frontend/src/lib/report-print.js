@@ -416,7 +416,7 @@ function nutritionHTML(R) {
     card(t('Days logged'), esc(N.of ? `${fmtNum(N.days)} / ${fmtNum(N.of)}` : fmtNum(N.days)),
       sub(N.proteinHit != null ? t('Protein target hit on {0}', `${fmtNum(N.proteinHit)}/${fmtNum(N.proteinDays)}`) : '')),
   ]
-  const notes = [t('From openNutrition. Averages count only the days you logged.'), N.partial ? t('Some days had foods without numbers, so their totals are a little low.') : ''].filter(Boolean)
+  const notes = [t('From ForkLift Nutrition. Averages count only the days you logged.'), N.partial ? t('Some days had foods without numbers, so their totals are a little low.') : ''].filter(Boolean)
   return `<div class="cards">${cards.join('')}</div><div class="note-line">${esc(notes.join(' '))}</div>`
 }
 

@@ -121,7 +121,7 @@ export function drawBrand(ctx, { x, y, colors, family, size = 40, badge: forceBa
   ctx.textAlign = 'left'
   ctx.font = `700 ${size}px ${family}`
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${(-size * 0.036).toFixed(2)}px`
-  const textW = ctx.measureText('openGym').width
+  const textW = ctx.measureText('ForkLift').width
   const lockW = markH * MARK_ASPECT + gap + textW
   let lx = x
   if (badge) {
@@ -134,10 +134,10 @@ export function drawBrand(ctx, { x, y, colors, family, size = 40, badge: forceBa
   drawMark(ctx, lx, y - size * 0.36, markH, BRAND.green)
   let tx = lx + markH * MARK_ASPECT + gap
   ctx.fillStyle = onDark ? BRAND.light : BRAND.dark
-  ctx.fillText('open', tx, y)
-  tx += ctx.measureText('open').width
+  ctx.fillText('Fork', tx, y)
+  tx += ctx.measureText('Fork').width
   ctx.fillStyle = BRAND.green
-  ctx.fillText('Gym', tx, y)
+  ctx.fillText('Lift', tx, y)
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
 }
 

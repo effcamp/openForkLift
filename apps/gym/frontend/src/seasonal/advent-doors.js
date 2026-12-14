@@ -48,10 +48,10 @@ export const SPECIAL = { kind: 'special' }
 
 /* The presents (v1.4.6): a door holds one instead of its usual thing. In 2026 those are the 5th
    and 12th:
-     nutrition  openGym's sister app, openNutrition, to have a look at
+     nutrition  ForkLift's sister app, ForkLift Nutrition, to have a look at
      icon       the Christmas app icon, only for whoever opened this door in December 2026, kept
                 for good (S.prizes, lib/prizes.js)
-   Door 24 is the thank-you (SPECIAL). The icon was 2026's and openNutrition only needs
+   Door 24 is the thank-you (SPECIAL). The icon was 2026's and ForkLift Nutrition only needs
    introducing once. (The festive streak flame of the 19th went with the streak.) */
 export const PRESENTS = { 2026: { 5: 'nutrition', 12: 'icon' } }
 const PRESENT_DOORS = Object.fromEntries(['nutrition', 'icon'].map(p => [p, Object.freeze({ kind: 'present', present: p })]))

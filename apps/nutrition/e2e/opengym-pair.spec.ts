@@ -9,7 +9,7 @@ test('Link openGym: a code, redeemed from openGym\'s origin, then the summary th
   expect(r.status()).toBe(201)
   await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true } } })
   await page.goto('/settings/data')
-  await page.getByRole('button', { name: /Link openGym/ }).click()
+  await page.getByRole('button', { name: /Link ForkLift/ }).click()
   const codeEl = page.locator('.pair-code')
   await expect(codeEl).toHaveText(/^[A-Z2-9]{4}\s?[A-Z2-9]{4}$/)
   const code = (await codeEl.innerText()).replace(/\s/g, '')

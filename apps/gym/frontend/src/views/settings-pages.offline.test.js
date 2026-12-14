@@ -7,7 +7,7 @@ const tr = s => s
 const phone = { mobile: true, android: true, mod: () => true, user: null }
 const offline = { ...phone, offline: true }
 
-describe('Settings in openGym Offline', () => {
+describe('Settings in ForkLift Offline', () => {
   it('has no Zepp or token pages, and keeps the network log', () => {
     expect(pageVisible('zepp', offline)).toBe(false)
     expect(pageVisible('api-tokens', { ...offline, user: { id: 'u' }, apiTokens: true })).toBe(false)

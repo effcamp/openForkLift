@@ -6,7 +6,7 @@ describe('routing a scanned code', () => {
   it('sends a friend’s routine link to its preview', () => {
     expect(routeScannedText('https://gym.example.com/#/r/1.j.e30')).toEqual({ kind: 'routine-link', payload: '1.j.e30' })
     expect(routeScannedText('  https://example.com/sub/#/r/1.d.abc  ')).toEqual({ kind: 'routine-link', payload: '1.d.abc' })
-    expect(routeScannedText('opengym://r#1.j.e30')).toEqual({ kind: 'routine-link', payload: '1.j.e30' })
+    expect(routeScannedText('forklift://r#1.j.e30')).toEqual({ kind: 'routine-link', payload: '1.j.e30' })
   })
 
   it('upstream website links (share page, routines library) are just text now', () => {
@@ -17,7 +17,7 @@ describe('routing a scanned code', () => {
 
   it('an old NFC sticker link is unknown: the stickers are gone', () => {
     expect(routeScannedText('https://opengym.ch/nfc?do=checkin&card=c1')).toEqual({ kind: 'unknown', text: 'https://opengym.ch/nfc?do=checkin&card=c1' })
-    expect(routeScannedText('opengym://start')).toEqual({ kind: 'unknown', text: 'opengym://start' })
+    expect(routeScannedText('forklift://start')).toEqual({ kind: 'unknown', text: 'forklift://start' })
   })
 
   it('shows anything else back as it was read', () => {

@@ -140,7 +140,7 @@ describe('routine links: reading a link', () => {
   const P = '1.d.q1YqzkxRslIqS8wpTVWqBQA'
   it('finds the payload in every form the link travels in', () => {
     for (const url of [
-      'opengym://r#' + P, 'opengym://r/#' + P, 'OPENGYM://r#' + P,
+      'forklift://r#' + P, 'forklift://r/#' + P, 'FORKLIFT://r#' + P,
       'https://gym.example.org/#/r/' + P, 'http://192.168.1.10:8080/#/r/' + P, 'https://example.com/sub/#/r/' + P,
       linkFor(P, 'https://gym.example.com/'),
     ]) expect(routinePayloadFromUrl(url), url).toBe(P)
@@ -151,7 +151,7 @@ describe('routine links: reading a link', () => {
       // upstream's public share page is not followed any more
       'https://opengym.ch/r#' + P, 'https://www.opengym.ch/r/#' + P,
       'https://example.com/r', 'https://example.com/r#', 'https://evil.test/r#' + P,
-      'https://example.com/rest#' + P, 'opengym://nfc?do=start', 'opengym://r/extra#' + P, 'opengym://x#' + P,
+      'https://example.com/rest#' + P, 'forklift://nfc?do=start', 'forklift://r/extra#' + P, 'forklift://x#' + P,
       'https://example.com/#/r/hello', 'https://example.com/#/r/1.d.<script>', 'javascript:alert(1)', '', null, 42,
       'https://example.com/#/r/1.d.' + 'A'.repeat(17000),
     ]) expect(routinePayloadFromUrl(url), String(url).slice(0, 60)).toBeNull()
@@ -173,7 +173,7 @@ describe('routine links: a self-hosted server links to itself (#1337)', () => {
   it('no server, no link: the demo, a phone in local mode, an app page', () => {
     expect(ownServer(at('https://gym.example.com/'), { mobile: true })).toBe('')
     expect(ownServer(at('https://gym.example.com/'), { mobile: true, paired: 'nope' })).toBe('')
-    expect(ownServer(at('https://someone.github.io/openGym/'), { demo: true })).toBe('')
+    expect(ownServer(at('https://someone.github.io/ForkLift/'), { demo: true })).toBe('')
     expect(ownServer(at('capacitor://localhost/'))).toBe('')
     expect(ownServer(null)).toBe('')
   })

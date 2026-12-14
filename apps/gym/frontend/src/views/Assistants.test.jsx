@@ -101,7 +101,7 @@ describe('Use your subscription', () => {
     await render(<Assistants />)
     expect(host.querySelector('.as-addr')).toBe(null)
     expect(host.textContent).toContain('What works right now')
-    expect(host.textContent).toContain('Run your own openGym server')
+    expect(host.textContent).toContain('Run your own ForkLift server')
     expect(mocks.calls).toEqual([])
   })
 

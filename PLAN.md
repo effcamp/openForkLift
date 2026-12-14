@@ -305,7 +305,10 @@ Each phase ends with something working. Tick items off here as they're done.
 
 ### Phase 2: own app identity and the APK pipeline
 - [x] New app ID `io.github.effcamp.forklift` and launcher name "ForkLift" (#31); iOS and watch targets removed (#32)
-- [ ] Own icon, and the rest of upstream's branding in the app (in-app "openGym" text, opengym.ch links and App Links)
+- [x] The app says ForkLift (in-app text, titles, manifest, widget, all locales; nutrition as "ForkLift Nutrition")
+      and links use `forklift://`; upstream domains and links removed (#55). Internal identifiers, storage keys
+      and backup file names keep their upstream names on purpose
+- [ ] Own icon and logo mark (the wordmark already reads ForkLift)
 - [x] Release keystore created, backed up, stored as GitHub secrets (#47; docs/RELEASES.md#android-signing-key;
       the Gradle build signs release builds when given it, #46)
 - [x] `release` branch, rulesets on `release` and `v*` tags, Release workflow: checks → images on GHCR →

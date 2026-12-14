@@ -16,7 +16,7 @@ const ui = () => useUI.getState()
 export async function handleScannedText(text) {
   const route = routeScannedText(text)
   if (route.kind === 'routine-link') await openRoutinePayload(route.payload)
-  else ui().toast(t('That’s not an openGym code: {0}', shownText(route.text) || '?'))
+  else ui().toast(t('That’s not a ForkLift code: {0}', shownText(route.text) || '?'))
   return route
 }
 
