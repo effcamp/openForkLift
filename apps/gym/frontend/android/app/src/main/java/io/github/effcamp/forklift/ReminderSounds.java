@@ -13,7 +13,7 @@ package io.github.effcamp.forklift;
 final class ReminderSounds {
     static final String PREFIX = "reminder-";
     /** lib/reminder-sounds.js REMINDER_KINDS. */
-    static final String[] KINDS = {"workout", "checkin", "gym"};
+    static final String[] KINDS = {"workout", "checkin"};
 
     private ReminderSounds() {}
 

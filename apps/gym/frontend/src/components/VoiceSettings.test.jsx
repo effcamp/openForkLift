@@ -23,7 +23,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false, nativePlatform: () => Promise.resolve(null) }))
 
-const { default: VoiceSettings, momentSummary, micErrorText, recordType } = await import('./VoiceSettings.jsx')
+const { default: VoiceSettings, momentSummary } = await import('./VoiceSettings.jsx')
 
 let host, root, spoken
 beforeEach(() => {
@@ -92,10 +92,9 @@ describe('Settings → Timer alerts → Voice', () => {
     expect(mocks.S.cueLines.record).toEqual(['New record. I am almost impressed.', 'Personal best! Don’t let it go to your head.'])
     expect(mocks.S.cueLines.restOver).toEqual(['Break’s over. Move it!', 'Back on the bar. That was not a request.'])
   })
-  it('the microphone and the recorder', () => {
-    expect(micErrorText({ name: 'NotAllowedError' })).toMatch(/microphone is off/)
-    expect(micErrorText(new Error('x'))).toMatch(/No microphone/)
-    expect(recordType({ isTypeSupported: x => x === 'audio/webm' })).toBe('audio/webm')
-    expect(recordType(undefined)).toBe('')
+  it('never asks for the microphone: no record button, only a file to pick', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('src/components/VoiceSettings.jsx', 'utf8')   // vitest runs from frontend/
+    expect(src).not.toMatch(/getUserMedia|MediaRecorder/)
   })
 })

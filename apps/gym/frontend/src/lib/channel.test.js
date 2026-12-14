@@ -38,10 +38,9 @@ describe('install channel', () => {
 
   it('the F-Droid build is updated by F-Droid and has no native scanner', async () => {
     h.answer = { channel: 'fdroid' }
-    const { getChannel, nativeScanner, gymReminderBuilt } = await import('./channel.js')
+    const { getChannel, nativeScanner } = await import('./channel.js')
     expect(await getChannel()).toBe('fdroid')
     expect(await nativeScanner()).toBe(false)
-    expect(await gymReminderBuilt()).toBe(true)
   })
 
   it('openGym Offline is updated by nobody, scans like F-Droid and sets the offline flag', async () => {
@@ -74,20 +73,6 @@ describe('install channel', () => {
     h.platform = 'ios'
     const { getChannel } = await import('./channel.js')
     expect(await getChannel()).toBe('appstore')
-  })
-
-  it('the gym reminder is there unless the build left background location out', async () => {
-    let m = await import('./channel.js')
-    expect(await m.gymReminderBuilt()).toBe(true)
-    vi.resetModules()
-    h.answer = { channel: 'play', backgroundLocation: false }
-    m = await import('./channel.js')
-    expect(await m.getChannel()).toBe('play')
-    expect(await m.gymReminderBuilt()).toBe(false)
-    vi.resetModules()
-    h.fail = true
-    m = await import('./channel.js')
-    expect(await m.gymReminderBuilt()).toBe(true)
   })
 
   it('only a release APK is held to https (BuildConfig.DEBUG false); debug, old and unknown builds are not', async () => {

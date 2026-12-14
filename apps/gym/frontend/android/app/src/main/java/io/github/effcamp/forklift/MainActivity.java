@@ -39,9 +39,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OidcBrowserPlugin.class);
         registerPlugin(AnimationPacksPlugin.class);
         registerPlugin(NudgeCheckPlugin.class);
-        registerPlugin(GymReminderPlugin.class);
+        registerPlugin(AppSettingsPlugin.class);
         registerPlugin(AppIconPlugin.class);
-        registerPlugin(NfcTagsPlugin.class);
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(OrientationPlugin.class);
         registerPlugin(ReminderSoundPlugin.class);

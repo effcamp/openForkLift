@@ -41,9 +41,6 @@ describe('Android backup rules', () => {
     expect(legacy).toMatch(GYMS)
     expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(GYMS)
     expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(GYMS)
-    // the file name the native side writes
-    const java = readFileSync(new URL('../../android/app/src/main/java/io/github/effcamp/forklift/GymReminder.java', import.meta.url), 'utf8')
-    expect(java).toMatch(/PREFS = "opengym_gym_reminder"/)
   })
 
   it('the pairing token is left out of every backup and transfer', () => {
