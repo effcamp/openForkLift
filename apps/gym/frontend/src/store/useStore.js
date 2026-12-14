@@ -762,9 +762,26 @@ export const useStore = create((set, get) => {
   // small GET) and fetches the document only when the number moved; a change still owed to the
   // server is pushed on the same occasion. A phone that sat in a pocket all afternoon and a
   // desktop tab left open all week used to show, and then push, whatever they last had.
+  // The phone's timezone, on the profile (S.tz) and on the reminders that keep their own: the
+  // server and the MCP work out "today" and a reminder's time in it (#92), so it must follow the
+  // phone. Stamped on every load and on every return to the app, so a trip needs no visit to
+  // Settings. Nothing changes, and nothing syncs, while the zone stays the same.
+  const restampTz = () => {
+    const tz = localTZ()
+    const S = get().S
+    const stale = r => !!r?.on && r.tz !== tz
+    if (S.tz === tz && !stale(S.reminder) && !stale(S.checkinReminder)) return
+    get().update(s => {
+      s.tz = tz
+      if (stale(s.reminder)) s.reminder = { ...s.reminder, tz }
+      if (stale(s.checkinReminder)) s.checkinReminder = { ...s.checkinReminder, tz }
+    })
+  }
+
   const checkRev = async (force = false) => {
     if (sandbox) return
     if (!get().user || !get().ready || document.visibilityState === 'hidden') return
+    if (!adoptHold) restampTz()
     if (!force && Date.now() - lastCheck < CHECK_MIN_MS) return
     lastCheck = Date.now()
     // A sign-in still deciding what becomes of this copy: no check of its own. One whose adoption
@@ -2253,14 +2270,6 @@ export const useStore = create((set, get) => {
         const me = await api('/api/me')
         if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
         get().setUser(me.user)
-        // Re-stamp the reminder's timezone on every load — keeps it correct if you're travelling,
-        // without needing to revisit Settings.
-        const restampTz = () => {
-          const tz = localTZ()
-          if (get().S.reminder?.on && get().S.reminder.tz !== tz) {
-            get().update(s => { s.reminder = { ...s.reminder, tz } })
-          }
-        }
         // Closed with the sign-in's question still open: asked again once the app is up (see the
         // phone's boot above); the adoption applies the stash, the timezone follows its copy.
         if (adoptOwed()) {

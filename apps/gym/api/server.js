@@ -20,6 +20,7 @@ import { createSession, findSession, touchSession, listSessions, revokeSession, 
 import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
+import { instantAt, wallClock, zoneOf } from './zone.js';
 import { atomicWrite as durableWrite } from './durable.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
@@ -352,17 +353,11 @@ const deviceIdOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
 function userNow(tz) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz, hour12: false,
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-    }).formatToParts(new Date());
-    const g = t => parts.find(p => p.type === t)?.value;
-    const date = `${g('year')}-${g('month')}-${g('day')}`;
-    // Weekday is derived from the zone's own date, not the server's — a Sunday-evening review
-    // has to be Sunday where the user is, which is what the reminder already assumes for time.
-    return { date, hhmm: `${g('hour')}:${g('minute')}`, weekday: new Date(date + 'T12:00:00Z').getUTCDay() };
-  } catch { return null; } // unknown/invalid tz string — skip this user rather than guess
+  // Weekday is derived from the zone's own date, not the server's — a Sunday-evening review
+  // has to be Sunday where the user is, which is what the reminder already assumes for time.
+  const ms = Date.now();
+  try { return { ...wallClock(ms, tz), ms, tz }; }
+  catch { return null; } // unknown/invalid tz string — skip this user rather than guess
 }
 // The tick used to want the exact minute: `reminder.time === now.hhmm`, checked every 10 s. Any
 // restart, redeploy or stalled event loop across that one minute lost the whole day's reminder —
@@ -372,13 +367,15 @@ function userNow(tz) {
 const REMINDER_WINDOW_MIN = 15;
 // How often the tick looks. 10 s keeps a reminder within ~9 s of its minute; the tests shorten it.
 const REMINDER_TICK_MS = Math.max(50, +(process.env.REMINDER_TICK_MS || 10000));
-const hhmmToMin = v => {
-  const m = /^(\d{2}):(\d{2})$/.exec(v || '');
-  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
-};
 // Minutes since the reminder's time on the user's clock; negative before it, NaN when either
 // side does not parse. Same-day only — a 23:55 reminder is not owed at 00:05 the next day.
-const minutesLate = (time, now) => hhmmToMin(now.hhmm) - hhmmToMin(time);
+// Counted between instants (zone.js instantAt), not clock faces: on the night the clock springs
+// forward a 02:30 reminder is due at 03:30, as on the phone, where comparing faces found it
+// already 30 minutes late at 03:00 and lost that day's reminder (#92).
+const minutesLate = (time, now) => {
+  const due = instantAt(now.date, time, now.tz);
+  return Number.isFinite(due) ? Math.floor((now.ms - due) / 60000) : NaN;
+};
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
 // reminder does (a push subscription, the reminder on, a zone). Owed from 20:00 — or 2 h after the
 // reminder — until 21:30 on the user's clock, the same catch-up idea as the reminder's window: a
@@ -408,9 +405,10 @@ function stateSummary(uid) {
   const r = S?.reminder;
   const sum = {
     S,
-    rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
+    // The profile's zone (zone.js zoneOf): the phone stamps it on every load, reminder on or off.
+    rem: r && typeof r === 'object' ? { on: !!r.on, tz: zoneOf(S), time: r.time, nudge: !!r.nudge } : { on: false },
     settled: '',   // a local date the reminder was found to owe nothing on, for this profile
-    chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || r?.tz, time: c.time }; })(),
+    chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: zoneOf(S), time: c.time }; })(),
     chkSettled: '',   // a local date the check-in reminder was found to owe nothing on
   };
   stateSummaries.set(uid, sum);
