@@ -43,15 +43,15 @@ test('GET /api/config: the login flags are public, the session-only keys need a 
   const config = headers => fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
 
   // Nobody signed in — what the login screen and boot() actually read, and nothing else.
-  assert.deepEqual(await config(), { signup_open: false, signed_in: false });
+  assert.deepEqual(await config(), { signup_open: false, signed_in: false, records: true });
 
   // A session cookie, and the paired mobile app's header, get the session-only keys.
-  assert.deepEqual(await config({ Cookie: `gymsid=${mint(UID)}` }), { signup_open: false, signed_in: true, gzip_body: true, api_tokens: true });
+  assert.deepEqual(await config({ Cookie: `gymsid=${mint(UID)}` }), { signup_open: false, signed_in: true, api_tokens: true, records: true });
   assert.equal((await config({ Authorization: `Bearer ${mint(UID)}` })).signed_in, true);
 
   // A signature that does not verify is a stranger, not a session.
   const forged = await config({ Cookie: 'gymsid=u_cfg_1:99999999999999:0.notarealmac' });
-  assert.deepEqual(forged, { signup_open: false, signed_in: false });
+  assert.deepEqual(forged, { signup_open: false, signed_in: false, records: true });
 });
 
 /* The console of every guest start showed "GET /api/me 401": the session cookie is HttpOnly, so
@@ -89,7 +89,7 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
 test('GET /api/config: DEFAULT_LANG is public when set, absent when unset or malformed (#303)', async t => {
   const set = await startServer(t, { DEFAULT_LANG: 'pt-BR' });
   const anon = await fetch(`${set.api}/api/config`).then(r => r.json());
-  assert.deepEqual(anon, { signup_open: false, signed_in: false, default_lang: 'pt-BR' }, 'the sign-in screen can read it');
+  assert.deepEqual(anon, { signup_open: false, signed_in: false, records: true, default_lang: 'pt-BR' }, 'the sign-in screen can read it');
 
   const bad = await startServer(t, { DEFAULT_LANG: '<script>' });
   assert.equal('default_lang' in await fetch(`${bad.api}/api/config`).then(r => r.json()), false);

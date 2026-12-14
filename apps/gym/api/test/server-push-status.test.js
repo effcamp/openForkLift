@@ -215,10 +215,10 @@ test('a path that only normalizes into a route is refused', async t => {
     const s = net.connect(h.port, '127.0.0.1', () => s.write(`GET ${p} HTTP/1.1\r\nHost: x\r\nCookie: ${cookie.Cookie}\r\nConnection: close\r\n\r\n`));
     let out = ''; s.on('data', d => out += d); s.on('end', () => resolve(out.split(' ')[1])); s.on('error', reject);
   });
-  assert.equal(await raw('/api/media/..\\data'), '400');
-  assert.equal(await raw('/api/media/../data'), '400');
-  assert.equal(await raw('/api/x/./../data'), '400');
-  assert.equal(await raw('/api/data'), '200');
+  assert.equal(await raw('/api/media/..\\me'), '400');
+  assert.equal(await raw('/api/media/../me'), '400');
+  assert.equal(await raw('/api/x/./../me'), '400');
+  assert.equal(await raw('/api/me'), '200');
   assert.equal(await raw('/api/push/status?endpoint=a/../b'), '200');
 });
 

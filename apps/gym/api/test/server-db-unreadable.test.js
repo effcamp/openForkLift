@@ -1,7 +1,7 @@
 /* An unreadable db.json (a write cut short by a power loss, a damaged restore) booted with zero
    users and the first save replaced it: every profile locked out, every history orphaned, the
-   first visitor admin under FIRST_USER_ADMIN. And an unreadable state file read as "no state yet",
-   which a device adopted and a write replaced. (QA 2026-10-06.) Real server.js in a child. */
+   first visitor admin under FIRST_USER_ADMIN. And an unreadable profile document from before
+   records must not be imported as an empty profile, which every device would then adopt. (QA 2026-10-06.) Real server.js in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -77,14 +77,16 @@ test('after the move, a restart reads the database: the new profile and its sess
   assert.equal(me.user?.id, carla);
 });
 
-test('an unreadable state file is a 503 on GET and PUT, and is not replaced', async t => {
-  const d = dataDir(t);
+test('an unreadable owner\'s document is not imported and is not moved: the next start tries again', async t => {
+  const d = dataDir(t, [{ ...USERS[0], admin: true, owner: true }, USERS[1]]);
   fs.writeFileSync(path.join(d, 'state-u_a.json'), '{"_rev":7,"workouts":[{"id":"w1"');
   const h = start(t, d);
   const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
-  const headers = { Cookie: cookie('u_a'), 'Content-Type': 'application/json' };
-  assert.equal((await fetch(`${base}/api/data`, { headers })).status, 503);
-  const put = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify({ state: { workouts: [], routines: [] } }) });
-  assert.equal(put.status, 503);
+  const headers = { Cookie: cookie('u_a') };
+  await recordsReady(base, headers);
+  const r = await (await fetch(`${base}/api/gym/sync`, { headers })).json();
+  assert.deepEqual(r.records, [], 'nothing of it was taken for the profile');
+  assert.match(h.log, /was not imported/);
   assert.equal(fs.readFileSync(path.join(d, 'state-u_a.json'), 'utf8'), '{"_rev":7,"workouts":[{"id":"w1"');
+  assert.equal(fs.existsSync(path.join(d, 'state-u_a.json.imported')), false);
 });

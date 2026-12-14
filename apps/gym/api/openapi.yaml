@@ -222,17 +222,12 @@ paths:
                       or Bearer). The cookie is HttpOnly, so this is how the app learns that
                       nobody is signed in without asking `GET /api/me` and logging its 401.
                       Since v1.4.5; absent on an older server, where the app asks as before.
-                  gzip_body:
-                    type: boolean
-                    description: >-
-                      True when `PUT /api/data` takes a gzipped body (`Content-Encoding: gzip`).
-                      Sent to a signed-in caller only. Since v1.4.6; absent on an older server,
-                      where the app sends the body plain.
                   records:
                     type: boolean
                     description: >-
-                      True when per-record sync (`/api/gym/sync`) is on and the caller is the
-                      owner: the app then syncs records instead of the document. Absent otherwise.
+                      Always true: the app syncs records (`/api/gym/sync`), the only sync there
+                      is. Kept for an app from before the document sync went, which asks before
+                      it syncs.
                   default_lang:
                     type: string
                     example: pt-BR
@@ -467,14 +462,16 @@ paths:
       operationId: tokenData
       summary: The part of the profile the token may read
       description: >-
-        The document's keys of every category the token holds at `view` or more, plus the
-        profile's settings (units, week start, progression defaults). Never photos, the Coach's
+        The profile (put back together from the records) with the keys of every category the
+        token holds at `view` or more, plus the profile's settings (units, week start, progression defaults). Never photos, the Coach's
         conversation, the live workout or linked services. Each category read is noted once a
         day in the profile's sharing log.
       security: [{ tokenAuth: [] }]
       responses:
         '200':
-          description: The scoped document (null before the profile first synced) and its revision.
+          description: >-
+            The scoped profile (null before it has any records) and its revision: the records'
+            cursor (as in `/api/gym/sync`), which moves with every write of a record.
           content:
             application/json:
               schema:
@@ -482,9 +479,9 @@ paths:
                 properties:
                   state: { type: object, nullable: true }
                   rev: { type: integer }
-                  wid: { type: string }
         '401': { $ref: '#/components/responses/TokenRefused' }
         '429': { description: Too many reads with this token this minute. }
+        '503': { description: 'The records are not ready yet (`records-not-ready`).' }
     put:
       tags: [tokens]
       operationId: tokenDataPut
@@ -492,9 +489,9 @@ paths:
       description: >-
         Over the exact revision read (`baseRev`, required: no blind writes). Every key sent that
         the token holds at `apply` is written; a key it may only see has to come back unchanged
-        and is ignored; any other key is a 403 `scope`. The rest of the profile stays as stored,
-        and the change is stamped like any API client's (sync-stamps.js), so every device merges
-        it. A changed revision is a 409 with the current scoped document. Writes are counted per
+        and is ignored; any other key is a 403 `scope`. The change is written as records, only
+        what differs from the profile read, so the rest stays as stored and every device pulls
+        it like any other change of a record. A changed revision is a 409 with the current scoped document. Writes are counted per
         token (`TOKEN_WRITES_PER_HOUR`, 60).
       security: [{ tokenAuth: [] }]
       requestBody:
@@ -507,7 +504,6 @@ paths:
               properties:
                 state: { type: object }
                 baseRev: { type: integer }
-                baseWid: { type: string }
       responses:
         '200':
           description: Saved (or `unchanged`), with the new revision.
@@ -519,29 +515,29 @@ paths:
                   ok: { type: boolean }
                   unchanged: { type: boolean }
                   rev: { type: integer }
-                  wid: { type: string }
         '400': { description: 'No state, no `baseRev` (`base-rev`), or an invalid document.' }
         '401': { $ref: '#/components/responses/TokenRefused' }
         '403': { description: 'A key outside what the token may change (`scope`).' }
         '409': { description: 'The revision moved (body has `state` and `rev`), or the profile never synced (`not-synced`).' }
         '429': { description: Too many writes with this token this hour. }
+        '503': { description: 'The records are not ready yet (`records-not-ready`).' }
   /api/token/data/rev:
     get:
       tags: [tokens]
       operationId: tokenDataRev
-      summary: Just the revision, to read the document only when it moved
+      summary: Just the revision, to read the profile only when it moved
       security: [{ tokenAuth: [] }]
       responses:
         '200':
-          description: The revision and write id.
+          description: The revision (the records' cursor).
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   rev: { type: integer }
-                  wid: { type: string }
         '401': { $ref: '#/components/responses/TokenRefused' }
+        '503': { description: 'The records are not ready yet (`records-not-ready`).' }
   /api/login/password:
     post:
       tags: [auth]
@@ -802,200 +798,6 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
 
-  /api/data:
-    get:
-      tags: [data]
-      operationId: getData
-      summary: Pull the account's app state
-      description: >-
-        Returns the caller's entire app state as one JSON blob, or `{"state": null}`
-        if nothing has been synced yet, together with `rev`, the server's revision of
-        that document (0 when there is none). A client keeps the `rev` it last read or
-        wrote and sends it back as `baseRev` on the next push, which lets the server
-        refuse a write over a document the client never saw (see the 409 on PUT).
-      responses:
-        '200':
-          description: The stored state, or null, and its revision.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  state:
-                    oneOf:
-                      - $ref: '#/components/schemas/State'
-                      - type: 'null'
-                  rev:
-                    type: integer
-                    description: Server revision of the stored document; 0 when there is none.
-        '401': { $ref: '#/components/responses/Unauthorized' }
-    put:
-      tags: [data]
-      operationId: putData
-      summary: Push the account's app state
-      description: |
-        Replaces the stored state wholesale (atomic write; there is no merge on the
-        server). The `active` field (an in-progress workout) is stripped before
-        saving: a running session belongs to the device running it. Body limit 5 MiB.
-
-        With `baseRev` the write is conditional: it goes through only when `baseRev`
-        equals the document's current revision, and answers 409 with the current
-        document otherwise; the client merges the two and pushes again with the
-        revision it was given. Without `baseRev` the write is unconditional (clients
-        from before revisions, and deliberate replaces such as a backup import). The
-        server stamps the new revision into the document as `_rev`; a `_rev` sent by
-        the client is ignored.
-
-        The records of removals (`deleted`) and of edits (`edited`) never shrink: the
-        stored ones are joined into the write (a reset keeps its own). A writer that does
-        not stamp its own changes (no `stamped: true`; an API script, an older app) and
-        sends the current `baseRev` gets them stamped by the server, at the server's time:
-        every entry it removed (a workout, routine, custom exercise, weigh-in, card,
-        profile or favourite), every setting and plan day it changed (`queue`,
-        `week.<day>`, …), and every entry it edited (`_ts`, per field `_f`). That keeps a
-        planner's new week, or a routine it removed, from being undone by a phone that
-        reconnects later with an older change. A setting, plan day or entry field whose
-        stored stamp (`edited`, `_f`) is later than the one the writer sends back keeps the
-        stored value: the writer never saw that change, so send back the `edited` and `_f`
-        you read. A writer that sends no `edited` at all is not held to it. An entry the document holds while a
-        removal on record says it was deleted after its last edit is kept and marked as
-        added back.
-
-        Such a writer also cannot delete what it does not know: a field of the stored
-        document, of a stored routine, workout, custom exercise, card or profile, of a
-        routine's exercise, or of a logged exercise or set that its copy leaves out comes
-        back from the stored copy (an older app rebuilds an exercise from the fields it
-        knows, which dropped pyramid sets made on an updated device). Only the fields
-        v1.3.9 itself removes (a superset link, a note, a cleared set value, …) can be
-        removed this way. Send `stamped: true` to remove anything else.
-
-        Every accepted write also starts the grace period of each stored file (tag `media`)
-        the new state no longer references, and stops it for each one it references again.
-        That bookkeeping never changes the answer.
-
-        The body may be gzipped, sent with `Content-Encoding: gzip` (`GET /api/config`
-        says so with `gzip_body`; since v1.4.6). The 5 MiB limit then applies to the
-        unzipped body as well. A plain body works as it always did. Only this route
-        unzips: anywhere else a gzipped body is `invalid json`.
-      parameters:
-        - name: Content-Encoding
-          in: header
-          required: false
-          description: '`gzip` when the body is gzipped. Leave it out (or send `identity`) for a plain body.'
-          schema: { type: string, enum: [gzip, identity] }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [state]
-              properties:
-                state: { $ref: '#/components/schemas/State' }
-                baseRev:
-                  oneOf: [{ type: integer }, { type: 'null' }]
-                  description: >-
-                    The revision this client last read or wrote. Omit or null for an
-                    unconditional overwrite.
-                baseWid:
-                  type: string
-                  description: >-
-                    The write id (`_wid`) of the document this client last read or wrote. With
-                    `baseRev`, a write over a different document at the same revision (the data
-                    directory went back in time and the number was reached again) answers 409.
-                stamped:
-                  type: boolean
-                  description: >-
-                    True when the client stamps its own changes in `deleted`, `edited` and
-                    each entry's `_ts`/`_f`, as the app does. Omit it to have the server
-                    stamp what changed against the stored document.
-      responses:
-        '200':
-          description: Saved.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  ts:
-                    oneOf: [{ type: number }, { type: 'null' }]
-                    description: Echo of the pushed state's `_ts`, if present.
-                  rev:
-                    type: integer
-                    description: >-
-                      The revision the write produced. For a writer that does not stamp, when the
-                      server put back something it left out or set back, the document is stored one
-                      revision further, so the writer's next check of the revision reads it again.
-                      `wid` is the stored document's either way.
-                  wid:
-                    type: string
-                    description: The write id (`_wid`) of the stored document.
-        '409':
-          description: >-
-            `baseRev` is not the current revision: another client wrote since this one
-            last read. Carries the current document so the client can merge and retry.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error: { type: string, const: conflict }
-                  rev: { type: integer }
-                  state:
-                    oneOf:
-                      - $ref: '#/components/schemas/State'
-                      - type: 'null'
-        '400':
-          description: >-
-            `state` missing or not an object, `state` an array or an object with nothing of
-            the profile in it (`_rev`/`_ts` do not count; both would empty the profile), or
-            `workouts`/`routines` set to anything other than an array or null. Entries inside
-            those two arrays that are not objects (`null`, numbers, nested arrays) are dropped
-            before the write rather than refused, so a client with a damaged copy still syncs.
-            Also a body sent with `Content-Encoding: gzip` that is not gzip (`invalid gzip`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              examples:
-                missing: { value: { error: "state required" } }
-                invalid: { value: { error: "invalid state" } }
-                gzip: { value: { error: "invalid gzip" } }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '413':
-          description: The body, unzipped when it came gzipped, is over 5 MiB.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "body too large" }
-        '415':
-          description: >-
-            Not sent as `application/json`, or with a `Content-Encoding` other than `gzip`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "content-encoding must be gzip or none" }
-
-  /api/data/rev:
-    get:
-      tags: [data]
-      summary: Current revision of the caller's profile state
-      description: |
-        The `rev` that `GET /api/data` would return, without the document. Signed-in clients poll
-        this while open and on every return to the foreground and fetch the document only when
-        the number changed.
-      responses:
-        '200':
-          description: The current revision (0 when the profile has no state yet).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  rev: { type: integer }
-                  wid: { type: string, description: 'The write id (`_wid`) of the stored document; absent before its first write.' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
   /api/nutrition/v1/{path}:
     parameters:
       - name: path
@@ -1147,7 +949,7 @@ paths:
         nudged. A few bytes instead of the whole document: `done` is true when a workout is
         dated that day or the day carries a note; `nudge` is whether the server's copy of the
         nudge rule would still nudge that day (false once it is done, or when the plan has no
-        session for it); `rev` is the profile's revision. Nothing of the workouts themselves.
+        session for it); `rev` is the records' cursor the profile was read at. Nothing of the workouts themselves.
       parameters:
         - name: date
           in: query
@@ -1990,43 +1792,10 @@ components:
     State:
       type: object
       description: |
-        The whole app state as one blob. The server treats it as opaque (it only
-        strips `active` on save and reads a few fields for reminders and the admin
-        dashboard). The schema below is **representative, not enforced** (except
-        `workouts` and `routines`, which must be arrays (or null) when present), and grows
-        with the app. Concurrent writes are caught by the server's revision (`_rev`,
-        see PUT /api/data); the client merges the two documents and decides by `_ts`
-        which side's settings win.
+        The profile as the app knows it, put back together from its records (`/api/gym/sync`
+        holds them one at a time). The schema below is **representative, not enforced**, and
+        grows with the app.
       properties:
-        _ts:
-          type: number
-          description: Client-set last-write timestamp (ms since epoch); drives sync.
-        _rev:
-          type: integer
-          readOnly: true
-          description: Server-set revision, incremented on every accepted PUT. Ignored when sent by a client.
-        _wid:
-          type: string
-          readOnly: true
-          description: Server-set id of this write (16 hex characters), new on every accepted PUT.
-        _wids:
-          type: array
-          readOnly: true
-          items: { type: string }
-          description: The write ids of the documents this one descends from, oldest first (up to 50).
-        deleted:
-          type: object
-          description: >-
-            When entries were removed, per list and entry key ({ workouts: { <id>: ms } }, weigh-ins
-            by day, favourites by exercise id). A negative stamp is an add-back after a removal.
-            Never shrinks on the server; stamped for writers that do not stamp (see PUT /api/data).
-          additionalProperties: { type: object, additionalProperties: { type: number } }
-        edited:
-          type: object
-          description: >-
-            When each setting and plan day was last changed, ms ({ queue: ms, 'week.3': ms, … }).
-            Never shrinks on the server; stamped for writers that do not stamp (see PUT /api/data).
-          additionalProperties: { type: number }
         unit: { type: string, enum: [kg, lb] }
         lang:
           type: string

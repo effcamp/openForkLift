@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, putProfile, recordsReady } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,7 +34,7 @@ async function start(t, env = {}) {
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [
-      { id: ANA, name: 'Ana', created: new Date().toISOString() },
+      { id: ANA, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true },
       { id: BO, name: 'Bo', created: new Date().toISOString() },
       { id: ADMIN, name: 'Admin', created: new Date().toISOString(), admin: true }
     ],
@@ -50,10 +50,12 @@ async function start(t, env = {}) {
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
+  await recordsReady(h.api, cookie(ANA));
   h.put = (bytes, { uid = ANA, declare = 'image/webp', hash = M.sha(bytes) } = {}) =>
     fetch(`${h.api}/api/media/${hash}`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': declare }, body: bytes });
   h.get = (hash, headers) => fetch(`${h.api}/api/media/${hash}`, { headers });
-  h.pushState = (state, uid = ANA) => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
+  // The profile as a device writes it (records), which the media store's bookkeeping follows.
+  h.pushState = (state, uid = ANA) => putProfile(h.api, cookie(uid), state);
   return h;
 }
 
@@ -62,7 +64,7 @@ test('a profile picture is the account\'s alone: not another user\'s, not an adm
   const pic = M.webp(12000);
   const hash = M.sha(pic);
   assert.equal((await h.put(pic)).status, 201);
-  assert.equal((await h.pushState(avatarState(hash, pic.length))).status, 200);
+  await h.pushState(avatarState(hash, pic.length));
 
   // The account itself, by cookie and by a paired phone's bearer token.
   const own = await h.get(hash, cookie(ANA));
@@ -101,7 +103,7 @@ test('the image caps apply to a profile picture, and the sweep keeps it while th
   const pic = M.webp(9000);
   const hash = M.sha(pic);
   assert.equal((await h.put(pic)).status, 201);
-  assert.equal((await h.pushState(avatarState(hash, pic.length))).status, 200);
+  await h.pushState(avatarState(hash, pic.length));
   const sweep = await fetch(`${h.api}/api/media/sweep`, { method: 'POST', headers: { ...cookie(ANA), 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(sweep.status, 200);
   assert.equal((await h.get(hash, cookie(ANA))).status, 200);
@@ -116,8 +118,8 @@ test('with MEDIA_UPLOADS=0 the server neither offers nor takes a picture, and th
   const pic = M.webp(9000);
   assert.equal((await h.put(pic)).status, 404);
   const hash = M.sha(pic);
-  assert.equal((await h.pushState(avatarState(hash, pic.length))).status, 200);
-  const data = await (await fetch(`${h.api}/api/data`, { headers: cookie(ANA) })).json();
-  assert.equal(data.state.avatar.m.hash, hash);
+  await h.pushState(avatarState(hash, pic.length));
+  const { records } = await (await fetch(`${h.api}/api/gym/sync`, { headers: cookie(ANA) })).json();
+  assert.equal(records.find(r => r.kind === 'setting' && r.id === 'avatar').data.m.hash, hash);
   assert.equal(fs.existsSync(path.join(h.uploads, ANA)), false);
 });
