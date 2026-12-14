@@ -88,3 +88,11 @@
 .food-ci th,.food-ci td{padding:6px 4px;text-align:end}
 .food-ci th[scope=row]{text-align:start;font-weight:500}
 .food-ci-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+/* Logging again (area 2): repeat the day before, an empty meal's offer, "usually with", the meal menu. */
+.food-repeat{margin-top:14px}
+.food-offer .lrow-t{color:var(--acc-ink)}
+.food-offer-i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc-soft);color:var(--acc-ink)}
+.food-offer-i svg,.food-offer-i .ic{width:14px;height:14px}
+.food-mealmenu{display:flex;flex-direction:column;gap:8px}
+.food-mealmenu .chips{flex-wrap:wrap;margin:0}
+.food-saved{gap:8px}

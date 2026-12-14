@@ -7,6 +7,7 @@ import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { describeMeal } from '../lib/food-api.ts'
+import { foodsCount } from '../lib/food-labels.ts'
 import { basisOf, unitOptions } from '../lib/food-amount.ts'
 import { describedItems, describedNutrients, describedTotal, type DescribedItem } from '../lib/food-shortcuts.ts'
 import { Button, Check, NumberField, TextArea } from './typed.ts'
@@ -71,7 +72,7 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
       <MealChips meals={meals} value={meal} onChange={setMeal} />
       <div style={{ height: 16 }} />
       <Button variant="primary" onClick={logAll} disabled={busy || !chosen.length}>
-        {t('Log {0} foods · {1} kcal', fmtNum(chosen.length), (atLeast ? '≥ ' : '') + fmtNum(kcal))}
+        {t('Log {0} · {1} kcal', foodsCount(chosen.length), (atLeast ? '≥ ' : '') + fmtNum(kcal))}
       </Button>
     </>}
   </div>
