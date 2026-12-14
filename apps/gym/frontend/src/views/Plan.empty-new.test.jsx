@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Home's "Build my own plan" lands on the Schedule. With no routines it said "Make one, or grab the
-// starter plan" and only offered the starter plan: the way to make one was a tab away (QA 1.4.5).
+// Home's "Build my own plan" lands on the Schedule. With no routines, the way to make one has to
+// be right there, not a tab away (QA 1.4.5).
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,7 +24,7 @@ vi.mock('../store/useStore.js', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.nav(...a) }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('../sheets.jsx', () => ({ starterPlanSheet: vi.fn(), dayAssignSheet: vi.fn() }))
+vi.mock('../sheets.jsx', () => ({ dayAssignSheet: vi.fn() }))
 
 let host, root
 beforeEach(() => {
@@ -41,8 +41,8 @@ describe('Plan with no routines', () => {
     act(() => root.render(<Plan />))
     const empty = host.querySelector('.plan-empty')
     const labels = [...empty.querySelectorAll('button')].map(b => b.textContent.trim())
-    expect(labels).toEqual(['Load starter plan', 'New routine'])
-    act(() => [...empty.querySelectorAll('button')][1].click())
+    expect(labels).toEqual(['New routine'])
+    act(() => [...empty.querySelectorAll('button')][0].click())
     expect(mocks.S.routines.length).toBe(1)
     expect(mocks.S.routines[0].ex).toEqual([])
     expect(mocks.nav).toHaveBeenCalledWith('/plan/r/' + mocks.S.routines[0].id)

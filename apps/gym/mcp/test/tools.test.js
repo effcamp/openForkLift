@@ -60,7 +60,7 @@ beforeEach(() => {
 /* ---------- list_routines ---------- */
 
 describe('list_routines', () => {
-  test('returns the three starter routines with names + counts', () => {
+  test('returns the three demo routines with names + counts', () => {
     const r = call('list_routines')
     expect(r.unit).toBe('kg')
     expect(r.routines.length).toBe(3)
@@ -219,7 +219,7 @@ describe('get_routine', () => {
   })
 
   test('reports superset links when an adjacent pair shares an sg id', () => {
-    // Inject a superset pair into a clone, since the starter plan has none.
+    // Inject a superset pair into a clone, since the demo routines have none.
     S.routines[0].ex[0].sg = 'A'
     S.routines[0].ex[1].sg = 'A'
     const r = call('get_routine', { routine_id: S.routines[0].id })
@@ -229,7 +229,7 @@ describe('get_routine', () => {
   })
 
   test('preserves mode + per-mode fields for a timed entry and a cardio entry', () => {
-    // Append synthetic entries the starter plan doesn't ship: a timed plank (sec, no w) and a
+    // Append synthetic entries the demo routines don't have: a timed plank (sec, no w) and a
     // cardio treadmill block (min + speed). These exercise ids don't exist in EXDB, so exOr
     // returns a placeholder named "Unknown exercise" — that's fine, we test the cfg fields.
     const push = S.routines.find(r => r.name === 'Push Day')
@@ -571,7 +571,7 @@ describe('get_workout', () => {
   })
 
   test('renders reps/time/cardio set labels in the lib format on a synthetic workout', () => {
-    // The starter routine has only reps-mode exercises — synthesise a workout that includes a
+    // The demo routines have only reps-mode exercises — synthesise a workout that includes a
     // timed plank and a cardio row so the label rendering is actually exercised.
     S.workouts = [{
       id: 'synth-1', d: '2026-07-25', start: 0, end: 1800000, routineId: 'x', name: 'Synth',
