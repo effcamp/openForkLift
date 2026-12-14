@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setTransport, addEntry, addProduct, lookupBarcode, againOf, decideCheckIn, deleteEntry, foodError, getCheckIn, getDay, getTargets, getTargetsInfo, patchSettings, putTargets, searchFoods, updateEntry } from './food-api.ts'
+import { addEntry, addMyServing, lookupBarcode, againOf, decideCheckIn, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getCheckIn, getDay, getTargets, getTargetsInfo, liveProviders, patchSettings, putTargets, recentSearches, removeMyServing, searchFoods, setFavourite, _setTransport, updateEntry } from './food-api.ts'
 import type { DiaryEntry } from '../types/food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
@@ -100,7 +100,50 @@ describe('againOf', () => {
   })
 })
 
-describe('barcodes and new products', () => {
+describe('the shortcuts', () => {
+  it('asks for frequent foods in a meal, favourites and the searches made lately', async () => {
+    const calls = record({ items: ['x'] })
+    await frequentFoods('2026-12-14', 'lunch')
+    await frequentFoods('2026-12-14')
+    expect(await recentSearches()).toEqual(['x'])
+    await setFavourite('f1', true)
+    await setFavourite('f1', false)
+    expect(calls.map(c => [c.opts?.method, c.path])).toEqual([
+      [undefined, '/api/nutrition/v1/foods/frequent?today=2026-12-14&meal=lunch'],
+      [undefined, '/api/nutrition/v1/foods/frequent?today=2026-12-14'],
+      [undefined, '/api/nutrition/v1/foods/recent-searches'],
+      ['PUT', '/api/nutrition/v1/favourites/f1'],
+      ['DELETE', '/api/nutrition/v1/favourites/f1'],
+    ])
+  })
+  it('sorts by protein per kcal only when asked', async () => {
+    const calls = record({ items: [] })
+    await searchFoods('skyr', 2, true)
+    expect(calls[0]!.path).toBe('/api/nutrition/v1/foods?q=skyr&page=2&pageSize=20&remember=1&sort=protein')
+  })
+  it('offers only the online sources the server has turned on', async () => {
+    record({ sources: [{ id: 'off', live: true }, { id: 'usda', live: false }, { id: 'dsld', live: true }] })
+    expect(await liveProviders()).toEqual(['off'])
+  })
+  it('posts searches online, descriptions, portions and duplicates', async () => {
+    const calls = record({ items: [], serving: { id: 'u-1' }, entry: { id: 'e2' } })
+    await externalSearch('usda', 'quark')
+    await describeMeal('2 eggs')
+    expect((await addMyServing({ foodId: 'f', label: 'my scoop', quantity: 32, unit: 'g' })).id).toBe('u-1')
+    await removeMyServing('u-1')
+    expect((await duplicateEntry('e1', 'k')).id).toBe('e2')
+    expect(calls.map(c => [c.opts?.method, c.path, c.opts?.body && JSON.parse(c.opts.body)])).toEqual([
+      ['POST', '/api/nutrition/v1/foods/external-search', { provider: 'usda', q: 'quark' }],
+      ['POST', '/api/nutrition/v1/foods/describe', { text: '2 eggs' }],
+      ['POST', '/api/nutrition/v1/me/servings', { foodId: 'f', label: 'my scoop', quantity: 32, unit: 'g' }],
+      ['DELETE', '/api/nutrition/v1/me/servings/u-1', undefined],
+      ['POST', '/api/nutrition/v1/diary/entries/e1/duplicate', {}],
+    ])
+    expect(calls[4]!.opts!.headers).toEqual({ 'Idempotency-Key': 'k' })
+  })
+})
+
+describe('barcodes', () => {
   it('looks a code up with the scanner format as a hint', async () => {
     const calls = record({ status: 'found', origin: 'local', provider: null, food: { id: 'f1', name: 'Spread' } })
     const r = await lookupBarcode('3017620422003', 'ean_13')
@@ -119,13 +162,5 @@ describe('barcodes and new products', () => {
   it('gives a food a provider may not store an empty id', async () => {
     record({ status: 'found_transient', provider: 'x', food: { id: null, name: 'Bar' } })
     expect(await lookupBarcode('3017620422003')).toMatchObject({ status: 'found_transient', food: { id: '', name: 'Bar' } })
-  })
-  it('adds a product with POST /foods and says when the barcode is taken', async () => {
-    const calls = record({ food: { id: 'f2', name: 'Oat drink' } })
-    const p = { name: 'Oat drink', brand: null, barcode: null, basisUnit: 'ml' as const, nutrients: { energy: 48 }, servings: [], packageQuantity: null }
-    expect(await addProduct(p)).toMatchObject({ id: 'f2' })
-    expect(calls[0]).toMatchObject({ path: '/api/nutrition/v1/foods', opts: { method: 'POST', body: JSON.stringify(p) } })
-    _setTransport(async () => { throw httpError(409, { error: { code: 'barcode_exists', message: 'x' } }) })
-    await expect(addProduct(p)).rejects.toMatchObject({ status: 409, code: 'barcode_exists' })
   })
 })

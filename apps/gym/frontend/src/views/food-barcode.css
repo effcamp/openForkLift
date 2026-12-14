@@ -1,4 +1,4 @@
-/* Barcodes and products (views/FoodBarcode.tsx, FoodProduct.tsx, components/FoodProductCard.tsx). */
+/* Barcodes and products (views/FoodBarcode.tsx, components/FoodProductCard.tsx). */
 .food-product .food-product-n{margin:0 0 2px;font-size:var(--fs-title3);font-weight:600;color:inherit;text-transform:none;letter-spacing:normal}
 .food-bc-next{margin-top:20px}
 .food-scores{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -9,5 +9,4 @@
 .food-bc-form{display:flex;gap:8px;align-items:center;margin:0 0 14px}
 .food-bc-form .input{flex:1;min-width:0}
 .food-bc-acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.food-p-in{flex:1;min-width:0;max-width:60%;text-align:end}
 .food-looking{padding:24px 2px}

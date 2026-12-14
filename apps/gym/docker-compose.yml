@@ -8,14 +8,16 @@ services:
   # The one Postgres (docs/WAVE3.md): the profile as records, which the app syncs one at a time.
   # On first start the api migrates it and imports the owner's JSON file from ./data.
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-forklift}
       POSTGRES_USER: ${POSTGRES_USER:-forklift}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
-      - db:/var/lib/postgresql/data   # every record of the profile: BACK THIS UP too
+      # Postgres 18 and later keep their data under /var/lib/postgresql/<major>/ (a major upgrade
+      # is then pg_upgrade --link in the same volume), so the volume holds the whole folder.
+      - pgdata:/var/lib/postgresql   # every record of the profile: BACK THIS UP too
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -117,4 +119,4 @@ services:
       - BASE_PATH=${BASE_PATH:-}
 
 volumes:
-  db:
+  pgdata:

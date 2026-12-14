@@ -3,8 +3,7 @@
 // (lib/api.js): the browser's session cookie, or the phone's device token.
 import { api } from './api.js'
 import { t } from './i18n-core.js'
-import type { NewProduct } from './food-barcode.ts'
-import type { BarcodeLookup, CheckInRow, CheckInState, DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, Macros, NewEntry, TargetsInfo } from '../types/food.ts'
+import type { BarcodeLookup, CheckInRow, CheckInState, DayTargets, DescribedLine, DiaryDay, DiaryEntry, EntryPatch, ExternalProvider, Food, FoodSettings, FoodUser, Macros, MyServing, NewEntry, TargetsInfo } from '../types/food.ts'
 
 export const FOOD_API = '/api/nutrition/v1'
 
@@ -32,7 +31,8 @@ export function foodError(e: unknown): Error & { status?: number; code?: string 
   return Object.assign(new Error(message), { status: err.status, code })
 }
 
-async function req<T>(path: string, opts?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<T> {
+/** A call to nutrition's handlers, its errors in words a person can read (foodError). */
+export async function req<T>(path: string, opts?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<T> {
   const init = opts ? { method: opts.method, headers: opts.headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) } : undefined
   try { return await call(FOOD_API + path, init) as T }
   catch (e) { throw foodError(e) }
@@ -75,13 +75,62 @@ export async function decideCheckIn(date: string, action: 'accept' | 'edit' | 's
   return (await req<{ checkIn: CheckInRow }>('/checkin', { method: 'POST', body: { action, date, ...(targets ? { targets } : {}) } })).checkIn
 }
 
-export async function searchFoods(q: string, page = 1): Promise<{ items: Food[]; hasMore: boolean }> {
-  const r = await req<{ items: Food[]; hasMore: boolean }>(`/foods?q=${enc(q)}&page=${page}&pageSize=20&remember=1`)
+/** The catalogue's search. `byProtein` puts the most protein per kcal first, among the foods that match. */
+export async function searchFoods(q: string, page = 1, byProtein = false): Promise<{ items: Food[]; hasMore: boolean }> {
+  const r = await req<{ items: Food[]; hasMore: boolean }>(`/foods?q=${enc(q)}&page=${page}&pageSize=20&remember=1${byProtein ? '&sort=protein' : ''}`)
   return { items: r.items ?? [], hasMore: !!r.hasMore }
 }
 
 export async function recentFoods(): Promise<Food[]> {
   return (await req<{ items: Food[] }>('/foods/recent')).items ?? []
+}
+
+/** What is logged most often, counted up to `today`; with a meal, in that meal. */
+export async function frequentFoods(today: string, meal?: string | null): Promise<Food[]> {
+  return (await req<{ items: Food[] }>(`/foods/frequent?today=${enc(today)}${meal ? `&meal=${enc(meal)}` : ''}`)).items ?? []
+}
+
+/** The words searched lately, newest first. */
+export async function recentSearches(): Promise<string[]> {
+  return (await req<{ items: string[] }>('/foods/recent-searches')).items ?? []
+}
+
+export async function favourites(): Promise<Food[]> {
+  return (await req<{ items: Food[] }>('/favourites')).items ?? []
+}
+
+export async function setFavourite(foodId: string, on: boolean): Promise<void> {
+  await req(`/favourites/${enc(foodId)}`, { method: on ? 'PUT' : 'DELETE' })
+}
+
+/** Searches Open Food Facts or USDA on request (a button, never per keystroke). */
+export async function externalSearch(provider: ExternalProvider, q: string): Promise<Food[]> {
+  return (await req<{ items: Food[] }>('/foods/external-search', { method: 'POST', body: { provider, q } })).items ?? []
+}
+
+/** The online sources this server has turned on. */
+export async function liveProviders(): Promise<ExternalProvider[]> {
+  const r = await req<{ sources?: { id: string; live: boolean }[] }>('/sources')
+  return (r.sources ?? []).filter(s => s.live && (s.id === 'off' || s.id === 'usda')).map(s => s.id as ExternalProvider)
+}
+
+/** "2 eggs, a banana and 200 g skyr": each part matched to a food, nothing logged yet. */
+export async function describeMeal(text: string): Promise<DescribedLine[]> {
+  return (await req<{ items: DescribedLine[] }>('/foods/describe', { method: 'POST', body: { text } })).items ?? []
+}
+
+/** This person's own portions, for every food. */
+export async function myServings(): Promise<MyServing[]> {
+  return (await req<{ items: MyServing[] }>('/me/servings')).items ?? []
+}
+
+/** Names an amount of a food as a portion ("my scoop", 32 g); the same name again replaces its size. */
+export async function addMyServing(s: { foodId: string; label: string; quantity: number; unit: 'g' | 'ml' }): Promise<MyServing> {
+  return (await req<{ serving: MyServing }>('/me/servings', { method: 'POST', body: s })).serving
+}
+
+export async function removeMyServing(id: string): Promise<void> {
+  await req(`/me/servings/${enc(id)}`, { method: 'DELETE' })
 }
 
 const newKey = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`)
@@ -114,6 +163,11 @@ export async function deleteEntry(id: string): Promise<void> {
   await req(`/diary/entries/${enc(id)}`, { method: 'DELETE' })
 }
 
+/** The same entry again, next to it (same food, amount, meal and day). */
+export async function duplicateEntry(id: string, key: string = newKey()): Promise<DiaryEntry> {
+  return (await req<{ entry: DiaryEntry }>(`/diary/entries/${enc(id)}/duplicate`, { method: 'POST', body: {}, headers: { 'Idempotency-Key': key } })).entry
+}
+
 /**
  * Looks a barcode up: nutrition's own catalogue, then Open Food Facts (the server's lookup chain,
  * nutrition's lookupBarcode). A miss and a code that is not one are answers, not errors.
@@ -133,12 +187,4 @@ export async function lookupBarcode(code: string, format?: string): Promise<Barc
     if (err.status === 400 && err.data?.status === 'invalid') return { status: 'invalid' }
     throw foodError(e)
   }
-}
-
-/**
- * Adds a product from its label (nutrition's POST /foods). The one local user is nutrition's
- * admin, so it is in the catalogue at once: there is no review queue.
- */
-export async function addProduct(p: NewProduct): Promise<Food> {
-  return (await req<{ food: Food }>('/foods', { method: 'POST', body: p })).food
 }

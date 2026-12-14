@@ -42,7 +42,15 @@ export interface Food {
   packageUnit: 'g' | 'ml' | null
   /** recent foods: the portion logged last time */
   last?: { amount: number; unit: string; mealSlot?: string } | null
+  /** frequent foods: how often it was logged lately */
+  times?: number
+  /** a catalogue group ("Dairy and Egg Products"), or one a person gave their own food */
+  category?: string | null
   barcode?: string | null
+  /** the food this one is a copy of: it then stays out of search and lists */
+  duplicateOf?: string | null
+  /** who added it: your own foods carry your id, the catalogue's none */
+  createdBy?: string | null
   /** Open Food Facts' Nutri-Score (a to e) and NOVA group (1 to 4), when it has them */
   scores?: { nutriscore?: string; nova?: number }
   license?: string | null
@@ -57,6 +65,38 @@ export type BarcodeLookup =
   | { status: 'not_found'; barcode: string; providerErrors: string[] }
   | { status: 'invalid' }
 
+/** A catalogue group and how many foods are in it (GET /foods/categories). */
+export interface FoodCategory { name: string; count: number }
+
+/** A food of your own as the server takes it (POST and PUT /foods): values per 100 g or 100 ml. */
+export interface OwnFoodBody {
+  name: string
+  brand: string | null
+  category: string | null
+  barcode: string | null
+  basisUnit: 'g' | 'ml'
+  nutrients: Record<string, number>
+  servings: { label: string; quantity: number; unit: 'g' | 'ml' }[]
+  packageQuantity: number | null
+}
+
+/** A portion of a food this person named themselves ("my scoop": 32 g). Its id starts with "u-". */
+export interface MyServing extends Serving {
+  foodId: string
+}
+
+/** A line of "describe your meal" and the food the catalogue matched it to (POST /foods/describe). */
+export interface DescribedLine {
+  line: string
+  query: string
+  food: Food | null
+  /** the amount read from the line, in `unit`; null when the line gave none */
+  amount: number | null
+  unit: string
+}
+
+/** An online source the server can search on request: Open Food Facts or USDA. */
+export type ExternalProvider = 'off' | 'usda'
 /** The food data an entry was logged with: it keeps it, whatever happens to the food later. */
 export interface EntrySnapshot {
   source: string
@@ -245,9 +285,13 @@ export interface NewEntry {
   mealSlot: string
   amount: number
   unit: string
-  sourceKind: 'search' | 'recent' | 'copy' | 'barcode'
+  sourceKind: 'search' | 'recent' | 'favourite' | 'custom' | 'copy' | 'barcode'
   foodId?: string
   recipeId?: string
+  /** a quick entry: a name and the numbers for the whole portion (amount 1, unit 'serving') */
+  custom?: { name: string; nutrients: NutrientMap }
+  /** numbers someone guessed or read off a menu, not weighed */
+  estimated?: boolean
   /** a food that is not in the catalogue (an entry logged again from its own snapshot) */
   snapshot?: { name: string; brand: string | null; source: string; basisUnit: 'g' | 'ml' | 'serving'; nutrients: NutrientMap; servings: Serving[]; defaultServingId: string | null; license: string | null; attribution: string | null }
 }

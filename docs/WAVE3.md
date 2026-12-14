@@ -91,11 +91,20 @@ numbers are FEATURES.md's.
 2. **Faster logging.** Frequent foods, favourites, recent searches, eat again, repeat yesterday,
    copy a meal, duplicate an entry, "usually with", quick entry from macros, own portions, saved
    meals, describe your meal, most protein per kcal, external search. §8.
+   _Ported in #89 (the add screen): recent by date or how often, eat again, favourites, recent
+   searches, most protein per kcal, external search, quick entry, describe your meal, own portions,
+   duplicate an entry (`views/FoodAdd.tsx`, `components/QuickEntrySheet.tsx`,
+   `components/DescribeSheet.tsx`, `lib/food-shortcuts.ts`)._
 3. **Barcode and missing products.** The app's own scanner (CodeScannerPlugin, `CameraScan.jsx`)
    to `/barcode/:code`, Nutri-Score and NOVA, adding a product from its label (no moderation
    queue). §9.
 4. **Foods and recipes.** Your foods, categories and duplicates; recipes with servings and import
    from a URL or a pasted list. §9.
+   _Your foods, categories and duplicates ported in #88: `views/FoodLibrary.tsx` (your foods and
+   the catalogue's groups, reached from the add screen; tap logs, the pencil edits),
+   `views/OwnFood.tsx` (a food from its label, per 100 or per serving; delete; "looks like the same
+   food", which hides yours as a copy), `lib/own-food.ts`, `lib/food-categories.ts`,
+   `lib/food-library-api.ts`, `components/FoodLog.ts`. Recipes follow in a second PR._
 5. **Drinks, water and supplements.** The water goal and quick drinks, the supplement stack,
    "Taken", label lookups (DSLD). §8, §12.
 6. **Targets and the weekly check-in.** Targets and presets, protein and fat per kg, the check-in
@@ -225,10 +234,10 @@ packages/db is TypeScript that Node runs as it is, which Node does only outside 
 the API loads it from its folder in the repo and from `/opt/forklift-db` in the image
 (`FORKLIFT_DB_MODULE`).
 
-The gym's compose stack (`apps/gym/docker-compose.yml`) runs its own `postgres:17-alpine` (`db`,
-volume `db`, not published) and points the api at it, so a deployment syncs records. It needs
+The gym's compose stack (`apps/gym/docker-compose.yml`) runs its own `postgres:19-alpine` (`db`,
+volume `pgdata`, not published) and points the api at it, so a deployment syncs records. It needs
 `POSTGRES_PASSWORD` in its `.env` (`pnpm compose:gym` sets a dev one). On the first start the api
-imports the owner's JSON file from `./data` (kept aside as `.imported`); back up the `db` volume as
+imports the owner's JSON file from `./data` (kept aside as `.imported`); back up the `pgdata` volume as
 well as `./data` from then on.
 
 ### The app's side (`apps/gym/frontend/src/lib/record-sync.ts`)

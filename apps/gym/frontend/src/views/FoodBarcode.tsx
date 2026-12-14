@@ -1,7 +1,7 @@
 // A food barcode (nutrition's scan page, root docs/WAVE3.md step 3 area 3): /food/barcode/:code
 // looks the code up (nutrition's catalogue, then Open Food Facts, on the server) and shows the
 // product with its Nutri-Score and NOVA, ready to log. A code nobody knows can be added from its
-// label (FoodProduct.tsx). In the app the code comes from the scanner (lib/food-scan.ts); on the
+// label (OwnFood.tsx, which comes back here to log it). In the app the code comes from the scanner (lib/food-scan.ts); on the
 // web, and whenever a scan will not read, it is typed. /food/barcode alone is the typed field.
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -94,7 +94,7 @@ export default function FoodBarcode() {
     {r?.status === 'not_found' && <EmptyState icon="barcode" title={t('No product has the barcode {0} yet.', r.barcode)}
       text={r.providerErrors.length ? t('Open Food Facts could not be reached, so it may still know it. Try again, or add it from its label.') : t('Add it from its label, and the next scan finds it.')}>
       <div className="food-bc-acts">
-        <Button variant="primary" icon="plus" onClick={() => nav('/food/product/new?' + new URLSearchParams({ barcode: r.barcode, date, ...(mealParam ? { meal: mealParam } : {}) }).toString())}>{t('Add this product')}</Button>
+        <Button variant="primary" icon="plus" onClick={() => nav('/food/foods/new?' + new URLSearchParams({ barcode: r.barcode, date, ...(mealParam ? { meal: mealParam } : {}) }).toString())}>{t('Add this product')}</Button>
         {r.providerErrors.length > 0 && <Button variant="tinted" onClick={() => setTries(n => n + 1)}>{t('Try again')}</Button>}
         <Button variant="tinted" icon="magnifier" onClick={() => nav(addPath)}>{t('Search by name')}</Button>
       </div>

@@ -1,7 +1,6 @@
-// Barcodes on food, and a product typed in from its label: the rules the barcode and product
-// screens (views/FoodBarcode.tsx, FoodProduct.tsx) follow. The GTIN rules are nutrition's
-// lib/barcode.ts, which the server runs again for every lookup; here they only spare a request
-// for a code that cannot be one. The label maths is nutrition's contribute page.
+// Barcodes on food: the rules the barcode screen (views/FoodBarcode.tsx) and a food's own barcode
+// (views/OwnFood.tsx) follow. The GTIN rules are nutrition's lib/barcode.ts, which the server runs
+// again for every lookup; here they only spare a request for a code that cannot be one.
 
 /** The code kinds nutrition's barcode route takes as a hint (`?format=`). */
 export type BarcodeFormat = 'ean_13' | 'ean_8' | 'upc_a' | 'upc_e' | 'unknown'
@@ -83,79 +82,4 @@ export function nutriScoreOf(scores: { nutriscore?: unknown } | null | undefined
 export function novaOf(scores: { nova?: unknown } | null | undefined): 1 | 2 | 3 | 4 | null {
   const n = Number(scores?.nova)
   return n === 1 || n === 2 || n === 3 || n === 4 ? n : null
-}
-
-// ------------------------------------------------------------ a product from its label --
-
-/** The values a label states, in the order labels print them. Salt is typed, sodium is kept. */
-export const LABEL_FIELDS = ['energy', 'fat', 'saturated_fat', 'carbohydrate', 'sugars', 'fibre', 'protein', 'salt'] as const
-export type LabelField = (typeof LABEL_FIELDS)[number]
-
-export interface LabelForm {
-  name: string
-  brand: string
-  barcode: string
-  basisUnit: 'g' | 'ml'
-  /** the label's values are per 100 g or ml, or per one serving */
-  per: '100' | 'serving'
-  /** as printed; null when the label does not say */
-  values: Partial<Record<LabelField, number | null>>
-  servingLabel: string
-  servingSize: number | null
-  packageSize: number | null
-}
-
-/** The body of POST /foods (nutrition's contributionSchema). */
-export interface NewProduct {
-  name: string
-  brand: string | null
-  barcode: string | null
-  basisUnit: 'g' | 'ml'
-  /** per 100 g or ml; a nutrient the label does not state is left out */
-  nutrients: Record<string, number>
-  servings: { label: string; quantity: number; unit: 'g' | 'ml' }[]
-  packageQuantity: number | null
-}
-
-/** Why the form cannot be saved yet, or null when it can. */
-export type LabelProblem = 'name' | 'energy' | 'serving' | 'barcode'
-
-export function labelProblem(f: LabelForm): LabelProblem | null {
-  if (!f.name.trim()) return 'name'
-  const e = f.values.energy
-  if (e == null || !(e >= 0)) return 'energy'
-  if (f.per === 'serving' && !(f.servingSize && f.servingSize > 0)) return 'serving'
-  if (digitsOnly(f.barcode) && !canonicalBarcode(digitsOnly(f.barcode))) return 'barcode'
-  return null
-}
-
-const round = (v: number, places = 3) => Math.round(v * 10 ** places) / 10 ** places
-
-/**
- * The product to save: values per serving become values per 100, salt (g) becomes sodium (mg,
- * salt / 2.5). An empty value stays out: unknown, not zero. `servingName` names a serving the
- * form left unnamed.
- */
-export function productFromLabel(f: LabelForm, servingName: string): NewProduct {
-  const k = f.per === 'serving' && f.servingSize ? 100 / f.servingSize : 1
-  const nutrients: Record<string, number> = {}
-  for (const key of LABEL_FIELDS) {
-    const raw = f.values[key]
-    if (raw == null || !Number.isFinite(raw) || raw < 0) continue
-    const v = raw * k
-    if (key === 'salt') nutrients.sodium = round((v / 2.5) * 1000, 1)
-    else nutrients[key] = round(v)
-  }
-  const size = f.servingSize && f.servingSize > 0 ? f.servingSize : null
-  const pkg = f.packageSize && f.packageSize > 0 ? f.packageSize : null
-  const code = digitsOnly(f.barcode)
-  return {
-    name: f.name.trim(),
-    brand: f.brand.trim() || null,
-    barcode: code || null,
-    basisUnit: f.basisUnit,
-    nutrients,
-    servings: size ? [{ label: f.servingLabel.trim() || servingName, quantity: size, unit: f.basisUnit }] : [],
-    packageQuantity: pkg,
-  }
 }
