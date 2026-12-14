@@ -46,6 +46,13 @@ overrides:
   '@aparajita/capacitor-secure-storage>@capacitor/core': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/ios': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/keyboard': ^9.0.0
+# @trpc/server names TypeScript as a peer for its types only; marked optional so `pnpm deploy --prod`
+# leaves TypeScript (about 30 MB) out of the API image. Every package that type-checks has its own.
+packageExtensions:
+  '@trpc/server':
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 # Supply chain (#99, docs/DEPENDENCIES.md): a version must be a week old before pnpm installs it,
 # transitive ones too; the same week as Dependabot's cooldown. For a security fix that can't wait,
 # list the exact version under minimumReleaseAgeExclude, then take the entry out once its week has

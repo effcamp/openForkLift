@@ -879,6 +879,15 @@ function bearerAuthenticates(req: ReqInfo): boolean {
 function csrfOk(req: Req, key: string): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true
   if (CSRF_EXEMPT.has(key)) return true
+  // The scoped token's tRPC calls, like PUT /api/token/data: the token in the Authorization header is
+  // the only credential they read, and no browser attaches one. Only a request that calls nothing else.
+  if (
+    key === 'POST /api/trpc/{path}' &&
+    trpcPath(req.url)
+      .split(',')
+      .every(p => p.startsWith('tokenData.'))
+  )
+    return true
   // The paired mobile app authenticates with a Bearer token. A browser never attaches one on its
   // own, so there is no ambient authority for a hostile page to borrow and no origin to check.
   // That holds only when the Bearer is the credential that acts, so it has to authenticate by
@@ -2630,7 +2639,7 @@ const ops = {
     return { ok: true as const }
   }
 }
-/** What the tRPC procedures call (trpc/context.ts): the operations above. */
+/** What the tRPC procedures call (trpc/init.ts Context, trpc/router.ts): the operations above. */
 export type Ops = typeof ops
 
 const query = (req: Req) => new URL(req.url ?? '', 'http://x').searchParams
@@ -2761,19 +2770,24 @@ const routes: Record<string, Route> = {
 
 // The tRPC endpoint (trpc/handler.ts). The body is read here, with every rule readBody keeps
 // (the size cap, JSON only, a gzipped body only from the owner's session), and handed to tRPC
-// already parsed.
+// already parsed; a body readBody refuses is answered by tRPC, in its shape. The session is
+// looked up afresh for each procedure of a batch, so a call after a logout in the same batch is
+// signed out.
 async function trpcRoute(req: Req, res: Res): Promise<void> {
-  let s: Session | null | undefined
-  const session = () => (s === undefined ? (s = sessionOf(req)) : s)
-  if (req.method === 'POST')
-    (req as Req & { body?: unknown }).body = await readBody(req, { gzip: ops.gzipFor(session()) })
-  await handleTrpc({
-    req,
-    res,
-    ops,
-    session,
-    path: new URL(req.url ?? '', 'http://x').pathname.slice('/api/trpc/'.length)
-  })
+  let bodyError: HttpError | null = null
+  if (req.method === 'POST') {
+    try {
+      ;(req as Req & { body?: unknown }).body = await readBody(req, { gzip: ops.gzipFor(sessionOf(req)) })
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e
+      bodyError = e
+    }
+  }
+  await handleTrpc({ req, res, ops, session: () => sessionOf(req), path: trpcPath(req.url), bodyError })
+}
+// The procedures a /api/trpc request calls: `a.b` or, batched, `a.b,c.d`.
+function trpcPath(url: string | undefined): string {
+  return new URL(url ?? '', 'http://x').pathname.slice('/api/trpc/'.length)
 }
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the

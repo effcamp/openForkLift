@@ -3,8 +3,9 @@
 
    These check the shape; the operations behind them (server.ts `ops`) still check the meaning
    (a real calendar date, a push key of the right length, a scope the token may have), with the
-   same messages and codes the REST routes answer. Unknown fields are dropped, not refused, so an
-   older server takes a newer app's calls. */
+   same messages and codes the REST routes answer, and clamp what they always clamped (a name's
+   length, a rest's hour). Unknown fields are dropped, not refused, so an older server takes a
+   newer app's calls. */
 import { z } from 'zod'
 import { TOKEN_LEVELS } from '../tokens.ts'
 
@@ -23,7 +24,7 @@ export const revokeSessionInput = z.object({
 
 const level = z.enum(TOKEN_LEVELS).describe("'off', 'view' (read) or 'apply' (read and change).")
 export const createTokenInput = z.object({
-  name: z.string().max(80).default('').describe('A name to tell the token apart by, such as the program using it.'),
+  name: z.string().default('').describe('A name to tell the token apart by, such as the program using it.'),
   scopes: z
     .object({
       workouts: level.optional(),
@@ -84,8 +85,11 @@ const change = z.object({
   deleted: z.boolean().optional().describe('True to delete the record.')
 })
 export const syncPushInput = z.object({
+  // A change that does not match is passed on as it came (.catch), not refused with the rest:
+  // the server marks that one change `invalid` and applies the others, as the REST route does, so
+  // one bad record on a phone cannot hold up its whole queue.
   changes: z
-    .array(change)
+    .array(change.catch(ctx => ctx.value as z.infer<typeof change>))
     .max(500)
     .describe('The changes to write, at most 500. A change that lost to a later edit comes back `kept`.')
 })
@@ -108,17 +112,19 @@ export const pushEndpointInput = z.object({
 export const restTimerInput = z.object({
   seconds: z.number().min(1).describe('How long the rest is, in seconds; at most an hour is kept.'),
   deviceId,
-  next: z.string().max(200).optional().describe('What comes after the rest, shown in the push, such as the next set.')
+  next: z.string().optional().describe('What comes after the rest, shown in the push, such as the next set.')
 })
 export const cancelRestTimerInput = z.object({ deviceId })
 
 export const activityInput = z.object({
   active: z.boolean().describe('True while a workout is on screen; false when it left the screen.'),
   reason: z
-    .enum(['hidden', 'navigated', 'closed'])
+    .string()
     .optional()
-    .describe('Why it left: hidden (the app went to the background) keeps it listed a little longer.'),
-  name: z.string().max(200).optional().describe('The workout’s name.'),
+    .describe(
+      'Why it left: hidden (the app went to the background) keeps it listed a little longer; navigated, closed or anything else drops it.'
+    ),
+  name: z.string().optional().describe('The workout’s name.'),
   exIdx: z.number().optional().describe('Which exercise is on, counting from 0.'),
   exTotal: z.number().optional().describe('How many exercises the workout has.'),
   setsDone: z.number().optional().describe('Sets done so far.'),

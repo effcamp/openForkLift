@@ -198,3 +198,58 @@ void test('logout ends the session and clears the cookie', async t => {
   assert.match(r.headers.get('set-cookie') || '', /gymsid=;/);
   assert.equal((await h.query('auth.me', undefined, me)).status, 401);
 });
+
+void test('a batch looks the session up per call: a call after a logout in it is signed out', async t => {
+  const h = await startServer(t);
+  const r = await fetch(`${h.api}/api/trpc/auth.logoutAll,account.revokeSession?batch=1`, {
+    method: 'POST', headers: { ...page('u_r_1'), 'Content-Type': 'application/json' }, body: JSON.stringify({ 1: { id: 'anything' } })
+  });
+  const [out, after] = await r.json();
+  assert.equal(out.result.data.ok, true);
+  assert.equal(after.error.data.httpStatus, 401);
+});
+
+void test('a streamed batch is answered whole, so a logout still clears the cookie', async t => {
+  const h = await startServer(t);
+  const r = await h.mutate('auth.logout', undefined, { ...page('u_r_1'), 'trpc-accept': 'application/jsonl' });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('set-cookie') || '', /gymsid=;/);
+});
+
+void test('a body the API refuses is a tRPC error with the REST status', async t => {
+  const h = await startServer(t);
+  const r = await fetch(`${h.api}/api/trpc/sync.push`, {
+    method: 'POST', headers: { ...page('u_r_1'), 'Content-Type': 'application/json' }, body: JSON.stringify({ changes: [], pad: 'x'.repeat(6 * 1024 * 1024) })
+  });
+  assert.equal(r.status, 413);
+  const body = await r.json();
+  assert.equal(body.error.message, 'body too large');
+  assert.equal(body.error.data.code, 'PAYLOAD_TOO_LARGE');
+});
+
+void test('sync.push: one malformed change is marked invalid, the others still land', async t => {
+  const h = await startServer(t);
+  const r = await h.mutate('sync.push', {
+    changes: [
+      { opId: 'op-bad', kind: 'workout', id: 'w9', baseVersion: -1, at: Date.now() },
+      { opId: 'op-good', kind: 'workout', id: 'w8', baseVersion: 0, at: Date.now(), data: { id: 'w8', d: '2026-12-02', entries: [] } }
+    ]
+  }, page('u_r_1'));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(data(r).results.map(x => x.status), ['invalid', 'ok']);
+});
+
+void test('a scoped token writes over tRPC whatever origin headers come with it, as over PUT /api/token/data', async t => {
+  const h = await startServer(t);
+  const me = page('u_r_1');
+  const made = data(await h.mutate('tokens.create', { scopes: { plans: 'apply' } }, me));
+  await h.mutate('sync.push', { changes: [{ opId: 'op-r', kind: 'routine', id: 'r1', baseVersion: 0, at: Date.now(), data: { id: 'r1', name: 'Push', ex: [] } }] }, me);
+  const read = data(await h.query('tokenData.get', undefined, bearer(made.token)));
+  const w = await h.mutate('tokenData.put', { state: { routines: [] }, baseRev: read.rev }, { ...bearer(made.token), Origin: 'https://elsewhere.example.com' });
+  assert.equal(w.status, 200, JSON.stringify(w.body));
+  // Anything else in the same request keeps the origin check.
+  const mixed = await fetch(`${h.api}/api/trpc/tokenData.put,auth.logoutAll?batch=1`, {
+    method: 'POST', headers: { ...me, ...bearer(made.token), 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' }, body: '{}'
+  });
+  assert.equal(mixed.status, 403);
+});

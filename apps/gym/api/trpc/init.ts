@@ -82,14 +82,14 @@ export const createCallerFactory = t.createCallerFactory
 // (Retry-After, WWW-Authenticate) go on the answer. Every answer also waits for the save in flight,
 // as every REST answer does (json() in server.ts): a change is in the database before the client
 // hears of it.
+export function toTrpcError(e: HttpError, res: ServerResponse): TRPCError {
+  if (!res.headersSent) for (const [k, v] of Object.entries(e.headers ?? {})) res.setHeader(k, v)
+  return new TRPCError({ code: STATUS_CODE[e.status] ?? 'INTERNAL_SERVER_ERROR', message: e.message, cause: e })
+}
 const answer = t.middleware(async ({ ctx, next }) => {
   const result = await next()
   await ctx.ops.settled()
-  if (!result.ok && result.error.cause instanceof HttpError) {
-    const e = result.error.cause
-    if (!ctx.res.headersSent) for (const [k, v] of Object.entries(e.headers ?? {})) ctx.res.setHeader(k, v)
-    throw new TRPCError({ code: STATUS_CODE[e.status] ?? 'INTERNAL_SERVER_ERROR', message: e.message, cause: e })
-  }
+  if (!result.ok && result.error.cause instanceof HttpError) throw toTrpcError(result.error.cause, ctx.res)
   return result
 })
 

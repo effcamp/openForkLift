@@ -8,6 +8,7 @@
    are another program's handlers.
 
    The app imports `AppRouter` (a type only) for its client. */
+import { HttpError } from '../http-error.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
   activityInput,
@@ -29,7 +30,12 @@ export const appRouter = router({
     // GET /api/health
     health: publicProcedure
       .meta({ description: 'Whether the server is up and can write its data folder.' })
-      .query(({ ctx }) => ctx.ops.health()),
+      .query(({ ctx }) => {
+        const h = ctx.ops.health()
+        // A 503, as GET /api/health answers: what a health check reads is the status.
+        if (!h.ok) throw new HttpError(503, 'the data folder is not writable', { code: 'not-writable', extra: h })
+        return h
+      }),
     // GET /api/config
     config: publicProcedure
       .meta({
