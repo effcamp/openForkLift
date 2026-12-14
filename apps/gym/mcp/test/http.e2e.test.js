@@ -74,7 +74,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     })
     apiBase = `http://127.0.0.1:${port}`
     await recordsReady(apiBase, owner())
-    const { createMcpHandler } = await import('../src/http.js')
+    const { createMcpHandler } = await import('../src/http.ts')
     const handle = createMcpHandler({ apiUrl: apiBase, allowedOrigins: ['https://gym.example.com'] })
     mcp = http.createServer((req, res) => handle(req, res))
     await new Promise(r => mcp.listen(0, '127.0.0.1', r))
@@ -95,7 +95,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
   })
 
   test('with the public origin known, the 401 points Claude and ChatGPT at the OAuth discovery (coach-146)', async () => {
-    const { createMcpHandler } = await import('../src/http.js')
+    const { createMcpHandler } = await import('../src/http.ts')
     const handle = createMcpHandler({ apiUrl: apiBase, allowedOrigins: [], publicOrigin: 'https://gym.example.com' })
     const srv = http.createServer((req, res) => handle(req, res))
     await new Promise(r => srv.listen(0, '127.0.0.1', r))

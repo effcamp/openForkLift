@@ -83,7 +83,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     })
     // The owner's document goes in as records on start.
     await recordsReady(`http://127.0.0.1:${apiPort}`, { Cookie: 'gymsid=' + tokenFor(`${UID}:${Date.now() + 86400000}:0`) })
-    const { createMcpHandler } = await import('../src/http.js')
+    const { createMcpHandler } = await import('../src/http.ts')
     handle = createMcpHandler({ apiUrl: `http://127.0.0.1:${apiPort}`, allowedOrigins: [origin], publicOrigin: origin })
   }, 30000)
   afterAll(() => { child?.kill('SIGKILL'); front?.close(); fs.rmSync(dataDir, { recursive: true, force: true }) })

@@ -1,0 +1,26 @@
+{
+  // The MCP server, TypeScript run straight by Node (type stripping): erasable syntax only, imports
+  // name the real file. It imports helpers from frontend/src/lib, still partly JavaScript (allowJs,
+  // unchecked), and type-checks the .ts ones it reaches with these options, so they match the
+  // frontend's (no exactOptionalPropertyTypes).
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2024", "esnext.temporal"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}

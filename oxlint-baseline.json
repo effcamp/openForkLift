@@ -3215,31 +3215,20 @@
   "apps/gym/frontend/vite.config.js": {
    "typescript(consistent-return)": 3
   },
-  "apps/gym/mcp/src/http.js": {
-   "typescript(no-unnecessary-type-conversion)": 2
+  "apps/gym/mcp/src/labels.ts": {
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-return)": 3
   },
-  "apps/gym/mcp/src/i18n.js": {
-   "typescript(no-unnecessary-type-conversion)": 1
+  "apps/gym/mcp/src/tools.ts": {
+   "typescript(no-unsafe-argument)": 13,
+   "typescript(no-unsafe-assignment)": 33,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 14,
+   "typescript(no-unsafe-return)": 1
   },
-  "apps/gym/mcp/src/routine-tools.js": {
-   "typescript(restrict-template-expressions)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "apps/gym/mcp/src/server.js": {
-   "typescript(no-deprecated)": 1
-  },
-  "apps/gym/mcp/src/state.js": {
-   "eslint(no-new)": 1
-  },
-  "apps/gym/mcp/src/tools.js": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(prefer-nullish-coalescing)": 8,
-   "typescript(prefer-optional-chain)": 5,
-   "unicorn(no-useless-fallback-in-spread)": 1,
-   "unicorn(prefer-set-size)": 1
-  },
-  "apps/gym/mcp/src/write-tools.js": {
-   "typescript(prefer-nullish-coalescing)": 1
+  "apps/gym/mcp/src/write-tools.ts": {
+   "typescript(no-unsafe-argument)": 2,
+   "typescript(no-unsafe-assignment)": 4
   },
   "apps/gym/mcp/test/http.e2e.test.js": {
    "typescript(no-misused-promises)": 2
