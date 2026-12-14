@@ -137,8 +137,8 @@ export default function OwnFood() {
 
       <h2 className="sect-t">{t('Nutrition')}</h2>
       <div className="food-form-seg">
-        <Segmented value={form.basisUnit} onChange={v => set({ basisUnit: v })} options={[{ value: 'g', label: t('Solid (g)') }, { value: 'ml', label: t('Liquid (ml)') }]} />
-        <Segmented value={form.per} onChange={v => set({ per: v })} options={[{ value: '100', label: t('Per 100 {0}', unit) }, { value: 'serving', label: t('Per serving') }]} />
+        <Segmented<'g' | 'ml'> value={form.basisUnit} onChange={v => set({ basisUnit: v })} options={[{ value: 'g', label: t('Solid (g)') }, { value: 'ml', label: t('Liquid (ml)') }]} />
+        <Segmented<'100' | 'serving'> value={form.per} onChange={v => set({ per: v })} options={[{ value: '100', label: t('Per 100 {0}', unit) }, { value: 'serving', label: t('Per serving') }]} />
       </div>
       <Section footer={form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined}>
         {form.per === 'serving' && <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit}>

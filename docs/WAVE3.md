@@ -107,6 +107,11 @@ numbers are FEATURES.md's.
    with adaptive expenditure, pace and the soft landing, training-day targets and "strength on
    this diet" read straight from the gym's records, your own week. Nutrition's setup survey
    becomes a first targets screen. §10, §11.
+   _Ported in #87: `views/FoodTargets.tsx`, `views/FoodSetup.tsx`, `views/FoodCheckIn.tsx`,
+   `lib/food-targets.ts` (survey maths, presets, per-kg macros, your own week, pace steps),
+   `lib/food-body.ts`. Training and the goal weight, sex, birth year and height come from the
+   gym's records through nutrition's `useTrainingSource` and the body source's `profile`
+   (`packages/db/src/training.ts`); training-day source `'gym'`._
 7. **What the numbers say.** What fits now, vitamins and minerals, good sources, own references,
    how your numbers are calculated, this week so far, plan ahead and the shopping list. §8, §10.
    History charts wait for in-app charts (Phase 7).

@@ -129,7 +129,123 @@ export interface DayTargets {
   carbohydrate?: number
   fat?: number
   fibre?: number
+  sugars?: number
+  sodium?: number
   water?: number
+}
+
+/** GET /me/targets: the day's targets (a training or rest day included), the ones set, and each change. */
+export interface TargetsInfo {
+  current: DayTargets | null
+  base: DayTargets | null
+  /** whether the day counts as a training day (null: training-day targets are off) and what that adds */
+  day: { training: boolean | null; delta: number }
+  history: { effectiveFrom: ISODate; targets: DayTargets }[]
+}
+
+export type Goal = 'lose' | 'maintain' | 'gain' | 'recomp'
+export type Pace = 'easy' | 'normal' | 'fast'
+export type Sex = 'male' | 'female' | 'other'
+export type Everyday = 'sitting' | 'mixed' | 'active'
+
+/** The answers of the first targets screen (nutrition's setup survey), kept for the check-in's first guess. */
+export interface FoodProfile {
+  goal: Goal
+  pace?: Pace
+  sex: Sex
+  /** with sex 'other': calculate like this body; absent = the average of both */
+  calcAs?: 'male' | 'female'
+  birthYear: number
+  heightCm: number
+  everyday: Everyday
+  trainingDays: number
+  /** resting energy someone had measured, kcal; used instead of the formula */
+  restingKcal?: number
+}
+
+/** Training days and rest days (nutrition's lib/dayTargets.ts). */
+export interface DayTargetsConf {
+  enabled: boolean
+  /** which days count as training: the gym's workouts and plan, fixed weekdays, or your own week */
+  source: 'gym' | 'opengym' | 'weekdays' | 'custom'
+  /** 0 = Sunday .. 6 = Saturday */
+  weekdays: number[]
+  /** kcal more on a training day */
+  extraKcal: number
+  /** your own week: kcal more or less than the base target per weekday, index 0 = Sunday */
+  perDay?: number[]
+}
+
+export interface CheckInSettings {
+  kgPerWeek?: number
+  /** pace in % of body weight a week (negative = lose); wins over kgPerWeek */
+  pctPerWeek?: number
+  paused?: boolean
+  /** false = no soft landing before the goal weight */
+  taper?: boolean
+}
+
+/** The settings of nutrition's user that the targets and the check-in read and write (PATCH /me). */
+export interface FoodSettings {
+  profile?: FoodProfile
+  checkIn?: CheckInSettings
+  macroPerKg?: { protein?: number; fat?: number } | null
+  dayTargets?: DayTargetsConf
+}
+
+export interface FoodUser {
+  id: string
+  settings: FoodSettings
+}
+
+export interface Macros {
+  energy?: number
+  protein?: number
+  carbohydrate?: number
+  fat?: number
+}
+
+export interface CheckInRow {
+  id: string
+  date: ISODate
+  tdee: number
+  status: 'accepted' | 'edited' | 'skipped'
+  applied: Macros | null
+  previous: Macros
+}
+
+export interface LiftTrend {
+  id: string
+  /** a short name nutrition knows ('bench'), or null for an own exercise */
+  key: string | null
+  name: string | null
+  before: number
+  now: number
+  pct: number
+}
+
+/** GET /checkin: the expenditure estimate, this week's proposal and the check-ins before. */
+export interface CheckInState {
+  today: ISODate
+  ready: boolean
+  due: boolean
+  paused: boolean
+  goalKg: number | null
+  training: { sessions: number; kcal: number; trends: LiftTrend[]; verdict: 'slipping' | 'holding' | 'climbing' | null } | null
+  estimate: {
+    tdee: number
+    prior: number
+    confidence: number
+    basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null; observed?: number } | null
+    points: { date: ISODate; tdee: number; trendKg: number | null }[]
+  }
+  trendKg: number | null
+  pace: { kgPerWeek: number; reached: boolean; pctPerWeek?: number; taper?: number; fullKgPerWeek?: number }
+  current: Macros
+  proposal: { energy: number; protein: number; carbohydrate: number; fat: number; raw: number; steady: boolean } | null
+  missing: { completeDays: number; weighIns: number } | null
+  last: CheckInRow | null
+  history: CheckInRow[]
 }
 
 /** A new entry (POST /diary/entries). */

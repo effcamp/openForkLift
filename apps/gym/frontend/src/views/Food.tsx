@@ -2,7 +2,7 @@
 // numbers against its targets, then each meal with what was logged in it. Tap an entry to change
 // its amount or meal or delete it; + on a meal searches for a food to add there. The day comes
 // from nutrition's handlers in the one API (lib/food-api.ts), kept in store/useFood.ts.
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -15,6 +15,7 @@ import { macroLabel, mealLabel } from '../lib/food-labels.ts'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { DayNoteRow } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
+import { getCheckIn } from '../lib/food-api.ts'
 import { Button, Icon } from '../components/typed.ts'
 import type { DayTargets, DiaryDay, DiaryEntry, NutrientTotals } from '../types/food.ts'
 import './food.css'
@@ -29,7 +30,8 @@ function dayTitle(date: string, today: string): string {
   return fmtDate(date, true)
 }
 
-function Totals({ totals, targets }: { totals: NutrientTotals; targets: DayTargets | null }) {
+function Totals({ totals, targets, training }: { totals: NutrientTotals; targets: DayTargets | null; training: { training: boolean | null; delta: number } | null }) {
+  const nav = useNavigate()
   const lines = macroLines(totals, targets)
   return <div className="card food-totals">
     {lines.map(l => {
@@ -43,7 +45,13 @@ function Totals({ totals, targets }: { totals: NutrientTotals; targets: DayTarge
         </span>}
       </div>
     })}
-    {!targets && <div className="muted small food-note">{t('No targets set yet.')}</div>}
+    {!targets && <div className="food-note food-notargets">
+      <span className="muted small">{t('No targets set yet.')}</span>
+      <Button size="sm" variant="tinted" onClick={() => nav('/food/targets/setup')}>{t('Set your targets')}</Button>
+    </div>}
+    {targets && training?.training != null && training.delta !== 0 && <div className="muted small food-note">
+      {training.training ? t('Training day: {0} kcal more', fmtNum(training.delta)) : t('Rest day: {0} kcal less', fmtNum(Math.abs(training.delta)))}
+    </div>}
     {lines.some(l => l.atLeast) && <div className="muted small food-note">{t('≥ means some foods do not say how much they hold.')}</div>}
   </div>
 }
@@ -93,12 +101,29 @@ function Meals({ day, date }: { day: DiaryDay; date: string }) {
   </>
 }
 
+/** A line on today's diary when the weekly check-in has new targets to look at. */
+function CheckInDue() {
+  const nav = useNavigate()
+  const [due, setDue] = useState(false)
+  useEffect(() => {
+    let live = true
+    getCheckIn(todayISO()).then(s => { if (live) setDue(s.due && !!s.proposal) }, () => {})
+    return () => { live = false }
+  }, [])
+  if (!due) return null
+  return <button type="button" className="card food-checkin" onClick={() => nav('/food/checkin')}>
+    <Icon name="scale" />
+    <span className="lrow-m"><b>{t('Weekly check-in')}</b><span className="muted small">{t('New targets from what you really burn')}</span></span>
+    <Icon name="chevronRight" />
+  </button>
+}
+
 export default function Food() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const today = todayISO()
   const date = dayFrom(params.get('date'), today)
-  const { day, targets, loading, error } = useFood(dayState(date))
+  const { day, targets, training, loading, error } = useFood(dayState(date))
   const load = useFood(s => s.load)
   const S = useStore(s => s.S)
   const note = dayNoteOf(S, date)
@@ -112,6 +137,7 @@ export default function Food() {
         <button type="button" className="iconbtn" aria-label={t('Previous day')} onClick={() => go(shiftDay(date, -1))}><Icon name="chevronLeft" /></button>
         {date !== today && <Button size="sm" onClick={() => go(today)}>{t('Today')}</Button>}
         <button type="button" className="iconbtn" aria-label={t('Next day')} onClick={() => go(shiftDay(date, 1))}><Icon name="chevronRight" /></button>
+        <button type="button" className="iconbtn" aria-label={t('Targets')} onClick={() => nav('/food/targets')}><Icon name="target" /></button>
       </div>
     </div>
 
@@ -123,7 +149,8 @@ export default function Food() {
     {!day && loading && <div className="muted food-loading">{t('Loading…')}</div>}
 
     {day && <>
-      <Totals totals={day.totals.combined} targets={targets} />
+      <Totals totals={day.totals.combined} targets={targets} training={training} />
+      {date === today && <CheckInDue />}
       {error && <div className="muted small food-note">{error}</div>}
       <Meals day={day} date={date} />
       <div style={{ height: 8 }} />
