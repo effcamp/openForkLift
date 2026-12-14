@@ -42,12 +42,10 @@ COPY mcp/package.json ./
 COPY --from=deps /out/node_modules ./node_modules
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
-# The helpers the tools import, and the one api module they reach (the streak rules), each
-# beside its package.json so node reads them as the ES modules they are.
+# The helpers the tools import, beside their package.json so node reads them as the ES modules
+# they are.
 COPY frontend/package.json /app/frontend/package.json
 COPY frontend/src/lib/ /app/frontend/src/lib/
-COPY api/package.json /app/api/package.json
-COPY api/coach/core/ /app/api/coach/core/
 COPY mcp/src/ ./src/
 
 ENV NODE_ENV=production
