@@ -912,7 +912,8 @@ export const previewSession = defineTool({
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const routine = r
-    const built: BuiltEntry[] = withCustomsIndexed(S, () => buildSessionEntries(S, routine))
+    // session-start.js is still JavaScript: its entries carry `plan`, which its inferred type misses.
+    const built = withCustomsIndexed(S, () => buildSessionEntries(S, routine)) as unknown as BuiltEntry[]
     const exercises = (r.ex || []).map((cfg, i) => {
       const ex = exerciseOf(cfg.id, S)
       const mode = modeOf({ ...cfg, id: cfg.id })

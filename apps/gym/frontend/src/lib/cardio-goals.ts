@@ -42,8 +42,12 @@ export interface CardioWeek {
   by: Record<string, CardioSum | undefined>
 }
 
-const workRows = (e: Pick<Entry, 'sets'> | null | undefined): SetRow[] => (Array.isArray(e?.sets) ? e.sets : []).filter(s => s && !isWarmupRow(s))
-const isRope = (id: string | undefined): boolean => { const ex = id == null ? undefined : EXIDX[id]; return !!ex && kindOfName(ex.n, ex.eq) === 'rope' }
+const workRows = (e: Pick<Entry, 'sets'> | null | undefined): SetRow[] =>
+  (Array.isArray(e?.sets) ? e.sets : []).filter(s => s && !isWarmupRow(s))
+const isRope = (id: string | undefined): boolean => {
+  const ex = id == null ? undefined : EXIDX[id]
+  return !!ex && kindOfName(ex.n, ex.eq) === 'rope'
+}
 
 /** The minutes of cardio a logged exercise holds: timed work rows, or a cardio move's seconds. */
 export function cardioMinOf(e: Pick<Entry, 'id' | 'sets'> | null | undefined): number {
@@ -57,14 +61,44 @@ export function cardioMinOf(e: Pick<Entry, 'id' | 'sets'> | null | undefined): n
   return m
 }
 
-export const CARDIO_KINDS: readonly string[] = ['any', 'run', 'ride', 'swim', 'walk', 'hike', 'row', 'elliptical', 'stairs', 'rope', 'ski']
+export const CARDIO_KINDS: readonly string[] = [
+  'any',
+  'run',
+  'ride',
+  'swim',
+  'walk',
+  'hike',
+  'row',
+  'elliptical',
+  'stairs',
+  'rope',
+  'ski'
+]
 export const KIND_LABEL: Record<string, string> = {
-  any: 'Any cardio', run: 'Run', ride: 'Ride', swim: 'Swim', walk: 'Walk', hike: 'Hike', row: 'Rowing',
-  elliptical: 'Elliptical', stairs: 'Stair climber', rope: 'Jump rope', ski: 'Skiing',
+  any: 'Any cardio',
+  run: 'Run',
+  ride: 'Ride',
+  swim: 'Swim',
+  walk: 'Walk',
+  hike: 'Hike',
+  row: 'Rowing',
+  elliptical: 'Elliptical',
+  stairs: 'Stair climber',
+  rope: 'Jump rope',
+  ski: 'Skiing'
 }
 export const KIND_ICON: Record<string, string> = {
-  any: 'heart', run: 'figureRun', ride: 'bike', swim: 'swim', walk: 'person', hike: 'tree', row: 'arm',
-  elliptical: 'machine', stairs: 'stairs', rope: 'timer', ski: 'snowflake',
+  any: 'heart',
+  run: 'figureRun',
+  ride: 'bike',
+  swim: 'swim',
+  walk: 'person',
+  hike: 'tree',
+  row: 'arm',
+  elliptical: 'machine',
+  stairs: 'stairs',
+  rope: 'timer',
+  ski: 'snowflake'
 }
 export const GOAL_UNITS: readonly string[] = ['min', 'km', 'n']
 // A distance means nothing summed over a swim and a ride, or for stairs and a rope.
@@ -78,7 +112,8 @@ export const SUGGESTED_MIN = 150
 /* ---------------------------------------------------------------- activity ---- */
 
 // A name to a kind lives in lib/cardio-kind.ts (a leaf, so lib/history.ts can ask it too).
-const exOf = (S: Profile, id: string | undefined): Exercise | null => (Array.isArray(S?.customEx) ? S.customEx.find(c => c && c.id === id) : null) || exerciseOf(id) || null
+const exOf = (S: Profile, id: string | undefined): Exercise | null =>
+  (Array.isArray(S?.customEx) ? S.customEx.find(c => c && c.id === id) : null) || exerciseOf(id) || null
 
 /** The kind a logged entry is, from its exercise: null when it is not one of the kinds. */
 export function kindOfEntry(e: Pick<Entry, 'id'> | null | undefined, S: Profile): string | null {
@@ -88,7 +123,19 @@ export function kindOfEntry(e: Pick<Entry, 'id'> | null | undefined, S: Profile)
 
 // Sport from lib/activities.ts. Any sport that keeps you moving is cardio; yoga, climbing and
 // "other" are not counted at all.
-const SPORT_KIND: Record<string, string> = { run: 'run', ride: 'ride', swim: 'swim', hike: 'hike', row: 'row', ski: 'ski', football: 'any', racket: 'any', ball: 'any', dance: 'any', fight: 'any' }
+const SPORT_KIND: Record<string, string> = {
+  run: 'run',
+  ride: 'ride',
+  swim: 'swim',
+  hike: 'hike',
+  row: 'row',
+  ski: 'ski',
+  football: 'any',
+  racket: 'any',
+  ball: 'any',
+  dance: 'any',
+  fight: 'any'
+}
 export const kindOfSport = (sport: string): string | null => SPORT_KIND[sport] || null
 
 /** One entry's cardio: { min, km }, both 0 for an entry that is no cardio. */
@@ -112,14 +159,26 @@ const blank = (): CardioSum => ({ min: 0, km: 0, n: 0 })
  * the week): [{ week, by: { any: { min, km, n }, run: {…}, … } }]. `n` counts sessions: a workout
  * with one of the kind in it, or an activity.
  */
-export function cardioWeekTotals(S: Profile, { weeks = 8, today = todayISO() }: { weeks?: number; today?: string } = {}): CardioWeek[] {
+export function cardioWeekTotals(
+  S: Profile,
+  { weeks = 8, today = todayISO() }: { weeks?: number; today?: string } = {}
+): CardioWeek[] {
   const ws = weekStartOf(S)
   const now = weekKey(today, ws)
   const d = new Date(now + 'T12:00:00')
   const keys: string[] = []
-  for (let i = weeks - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i * 7); keys.push(isoOf(x)) }
+  for (let i = weeks - 1; i >= 0; i--) {
+    const x = new Date(d)
+    x.setDate(d.getDate() - i * 7)
+    keys.push(isoOf(x))
+  }
   const per = new Map<string, CardioWeek['by']>(keys.map(k => [k, {}]))
-  const add = (by: CardioWeek['by'], kind: string, min: number, km: number, n: number) => { const o = by[kind] || (by[kind] = blank()); o.min += min; o.km += km; o.n += n }
+  const add = (by: CardioWeek['by'], kind: string, min: number, km: number, n: number) => {
+    const o = by[kind] || (by[kind] = blank())
+    o.min += min
+    o.km += km
+    o.n += n
+  }
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const day = workoutDay(w)
     const by = day && per.get(weekKey(day, ws))
@@ -162,7 +221,13 @@ const roundV = (unit: string, v: number): number => (unit === 'km' ? Math.round(
 export function readGoal(x: unknown): CardioGoal | null {
   if (!x || typeof x !== 'object') return null
   const g = x as { kind?: unknown; unit?: unknown; v?: unknown }
-  if (typeof g.kind !== 'string' || typeof g.unit !== 'string' || !CARDIO_KINDS.includes(g.kind) || !unitsOf(g.kind).includes(g.unit)) return null
+  if (
+    typeof g.kind !== 'string' ||
+    typeof g.unit !== 'string' ||
+    !CARDIO_KINDS.includes(g.kind) ||
+    !unitsOf(g.kind).includes(g.unit)
+  )
+    return null
   const v = roundV(g.unit, Number(g.v))
   if (!Number.isFinite(v) || v <= 0 || v > (GOAL_MAX[g.unit] ?? 0)) return null
   return { kind: g.kind, unit: g.unit, v }
@@ -212,16 +277,16 @@ const M_PER_YD = 0.9144
 export function shownUnit(goal: Pick<CardioGoal, 'kind' | 'unit'>, S: Profile): string {
   if (goal.unit !== 'km') return goal.unit
   const mi = distUnitOf(S) === 'mi'
-  return goal.kind === 'swim' ? (mi ? 'yd' : 'm') : (mi ? 'mi' : 'km')
+  return goal.kind === 'swim' ? (mi ? 'yd' : 'm') : mi ? 'mi' : 'km'
 }
 
 /** Stored to shown: km to km, mi, m or yd; minutes and sessions as they are. */
 export function toShown(v: unknown, unit: string): number {
   const n = Number(v) || 0
-  if (unit === 'mi') return Math.round(n / 1.609344 * 10) / 10
+  if (unit === 'mi') return Math.round((n / 1.609344) * 10) / 10
   if (unit === 'km') return Math.round(n * 10) / 10
   if (unit === 'm') return Math.round(n * 1000)
-  if (unit === 'yd') return Math.round(n * 1000 / M_PER_YD)
+  if (unit === 'yd') return Math.round((n * 1000) / M_PER_YD)
   return Math.round(n)
 }
 /** Shown back to stored. */
@@ -237,7 +302,7 @@ export function fromShown(v: unknown, unit: string): number {
 export const STEP: Record<string, number> = { min: 15, n: 1, km: 1, mi: 1, m: 250, yd: 250 }
 const START_DIST: Record<string, Record<string, number>> = {
   km: { run: 10, ride: 50, walk: 15, hike: 10, row: 10, elliptical: 10, ski: 20 },
-  mi: { run: 6, ride: 30, walk: 10, hike: 6, row: 6, elliptical: 6, ski: 12 },
+  mi: { run: 6, ride: 30, walk: 10, hike: 6, row: 6, elliptical: 6, ski: 12 }
 }
 /** The number a new goal of this kind starts at, in `unit` (shownUnit). */
 export function suggestedShown(kind: string, unit: string): number {

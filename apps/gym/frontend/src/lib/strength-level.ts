@@ -67,8 +67,11 @@ export const BW_REACH_DAYS = 30
 export const LEVELS: readonly Level[] = ['beginner', 'novice', 'intermediate', 'advanced', 'elite']
 // English keys for t(); "lifter" keeps "Advanced" apart from the settings word of the same name.
 export const LEVEL_NAME: Record<Level, string> = {
-  beginner: 'Beginner lifter', novice: 'Novice lifter', intermediate: 'Intermediate lifter',
-  advanced: 'Advanced lifter', elite: 'Elite lifter',
+  beginner: 'Beginner lifter',
+  novice: 'Novice lifter',
+  intermediate: 'Intermediate lifter',
+  advanced: 'Advanced lifter',
+  elite: 'Elite lifter'
 }
 
 // Per lift: the catalogue ids it covers, whether it is per dumbbell, and [Beginner, Novice,
@@ -86,15 +89,27 @@ export const STANDARDS: Record<string, Standard> = {
   curl: { ids: ['0031'], m: [0.2, 0.4, 0.6, 0.85, 1.15], f: [0.1, 0.2, 0.4, 0.6, 0.85] },
   dbBench: { ids: ['0289'], perBell: true, m: [0.2, 0.35, 0.5, 0.75, 1], f: [0.1, 0.2, 0.35, 0.5, 0.7] },
   dbPress: { ids: ['0405'], perBell: true, m: [0.15, 0.25, 0.4, 0.6, 0.8], f: [0.1, 0.15, 0.25, 0.4, 0.55] },
-  dbCurl: { ids: ['0294'], perBell: true, m: [0.1, 0.2, 0.3, 0.45, 0.6], f: [0.05, 0.1, 0.2, 0.3, 0.4] },
+  dbCurl: { ids: ['0294'], perBell: true, m: [0.1, 0.2, 0.3, 0.45, 0.6], f: [0.05, 0.1, 0.2, 0.3, 0.4] }
 }
-const BY_ID: Record<string, string> = Object.fromEntries(Object.entries(STANDARDS).flatMap(([k, v]) => v.ids.map(id => [id, k])))
+const BY_ID: Record<string, string> = Object.fromEntries(
+  Object.entries(STANDARDS).flatMap(([k, v]) => v.ids.map(id => [id, k]))
+)
 
 /** The lift an exercise is graded as, or null for one with no standard. */
 export const liftOf = (exId: string): string | null => BY_ID[exId] || null
 
 // McCulloch's masters coefficients at the ages they are tabled, interpolated in between.
-const AGE_COEF: [number, number][] = [[40, 1], [45, 1.06], [50, 1.13], [55, 1.21], [60, 1.3], [65, 1.43], [70, 1.59], [75, 1.79], [80, 2.03]]
+const AGE_COEF: [number, number][] = [
+  [40, 1],
+  [45, 1.06],
+  [50, 1.13],
+  [55, 1.21],
+  [60, 1.3],
+  [65, 1.43],
+  [70, 1.59],
+  [75, 1.79],
+  [80, 2.03]
+]
 export function ageCoefficient(age: unknown): number {
   const a = Number(age)
   if (!Number.isFinite(a) || a <= 40) return 1
@@ -103,7 +118,7 @@ export function ageCoefficient(age: unknown): number {
     const [a1, c1] = AGE_COEF[i] ?? [80, 2.03]
     if (a <= a1) {
       const [a0, c0] = AGE_COEF[i - 1] ?? [40, 1]
-      return c0 + (c1 - c0) * (a - a0) / (a1 - a0)
+      return c0 + ((c1 - c0) * (a - a0)) / (a1 - a0)
     }
   }
   return 1
@@ -125,13 +140,15 @@ export function thresholdsFor(
   const st = STANDARDS[lift]
   if (!st) return null
   const k = ageCoefficient(age)
-  return (sex === 'female' ? st.f : st.m).map(r => Math.round(r / k * 1000) / 1000)
+  return (sex === 'female' ? st.f : st.m).map(r => Math.round((r / k) * 1000) / 1000)
 }
 
 /** The level index (0 Beginner … 4 Elite) a bodyweight ratio reaches. */
 export function levelAt(ratio: number, thresholds: readonly number[]): number {
   let lv = 0
-  thresholds.forEach((t, i) => { if (ratio >= t - 1e-9) lv = i })
+  thresholds.forEach((t, i) => {
+    if (ratio >= t - 1e-9) lv = i
+  })
   return lv
 }
 
@@ -150,7 +167,7 @@ export function strengthLevel(
   const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
   const st = STANDARDS[lift]
   if (!st) return null
-  const prof = S || ({ workouts: [], routines: [] } as State)
+  const prof: State = S || { workouts: [], routines: [] }
   const pts = e1rmSeries(prof, exId, formula, st.perBell ? 'each' : currentDbLoad(prof, exId)).filter(p => p.y > 0)
   if (!pts.length) return null
   let best: { p: E1rmPoint; bw: number; ratio: number } | null = null
@@ -171,15 +188,33 @@ export function strengthLevel(
   }
   // Today's body weight for the next step: the latest weigh-in, else the one the level used.
   const current = bodyweightAt(log, now, Infinity) || best.bw
-  const sex = sexOf(S), age = ageOf(S)
+  const sex = sexOf(S),
+    age = ageOf(S)
   const th = thresholdsFor(lift, { sex, age }) ?? []
   const level = levelAt(best.ratio, th)
-  const up = LEVELS[level + 1], upRatio = th[level + 1]
-  const next = up && upRatio != null ? { level: level + 1, name: up, ratio: upRatio, weight: Math.ceil(upRatio * current * 2) / 2 } : null
+  const up = LEVELS[level + 1],
+    upRatio = th[level + 1]
+  const next =
+    up && upRatio != null
+      ? { level: level + 1, name: up, ratio: upRatio, weight: Math.ceil(upRatio * current * 2) / 2 }
+      : null
   return {
-    lift, level, name: LEVELS[level] ?? 'beginner', ratio: Math.round(best.ratio * 100) / 100,
-    e1rm: best.p.y, w: best.p.w, r: best.p.r, d: best.p.d, bw: Math.round(best.bw * 10) / 10, approx, currentBw: current,
-    next, sex, age, perBell: !!st.perBell, thresholds: th,
+    lift,
+    level,
+    name: LEVELS[level] ?? 'beginner',
+    ratio: Math.round(best.ratio * 100) / 100,
+    e1rm: best.p.y,
+    w: best.p.w,
+    r: best.p.r,
+    d: best.p.d,
+    bw: Math.round(best.bw * 10) / 10,
+    approx,
+    currentBw: current,
+    next,
+    sex,
+    age,
+    perBell: !!st.perBell,
+    thresholds: th
   }
 }
 
@@ -194,5 +229,10 @@ export function strengthLevels(S: State | null | undefined): (StrengthLevel & { 
     }
     if (best) out.push(best)
   }
-  return out.sort((a, b) => b.level - a.level || b.ratio - a.ratio || Object.keys(STANDARDS).indexOf(a.lift) - Object.keys(STANDARDS).indexOf(b.lift))
+  return out.sort(
+    (a, b) =>
+      b.level - a.level ||
+      b.ratio - a.ratio ||
+      Object.keys(STANDARDS).indexOf(a.lift) - Object.keys(STANDARDS).indexOf(b.lift)
+  )
 }

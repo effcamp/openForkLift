@@ -78,7 +78,7 @@ import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.ts'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
-import { perSetSessions as perSetSessionsJs, perSetLines, dropOffSet } from '../lib/per-set.ts'
+import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.ts'
 import { relativeSeries } from '../lib/relative-strength.js'
 import {
   hasEffort,
@@ -166,27 +166,8 @@ const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
 const TARGET_MUSCLES = TARGET_MUSCLES_JS
 const targetOf = targetOfJs as (S: State, m: string) => [number, number] | null
 const statusOf = statusOfJs as (v: number, range: [number, number]) => 'below' | 'in' | 'above'
-const { rankOf } = musclesJs
-const MUSCLES = musclesJs.MUSCLES
+const { rankOf, MUSCLES, musclesOf, loadOfWorkouts, loadOfWeeklyPlan, muscleBalanceWindow } = musclesJs
 const MUSCLE_NAME: Record<string, string | undefined> = musclesJs.MUSCLE_NAME
-const musclesOf = musclesJs.musclesOf as (ex: unknown) => PerMuscle
-const loadOfWorkouts = musclesJs.loadOfWorkouts as (
-  workouts: Workout[],
-  pred: ((s: SetRow) => boolean) | null
-) => PerMuscle
-const loadOfWeeklyPlan = musclesJs.loadOfWeeklyPlan as (S: State) => PerMuscle
-const muscleBalanceWindow = musclesJs.muscleBalanceWindow as (
-  workouts: Workout[],
-  win: number,
-  now: number,
-  today: string,
-  ws: number
-) => Workout[]
-const perSetSessions = perSetSessionsJs as (
-  workouts: Workout[],
-  exId: string,
-  opts: { metric?: string; formula?: unknown }
-) => ReturnType<typeof perSetSessionsJs>
 const bodyweightOf = (S: State) => (S.bodyweight || []) as WeighIn[]
 
 // Set 1 to 5 on the per-set chart — system colours, so each line keeps its hue in dark mode.

@@ -16,6 +16,7 @@ import {
   restoreRoutine,
   routineSnapshot as routineSnapshotJs
 } from '../lib/routines.ts'
+import type { RoutineSnapshot } from '../lib/routines.ts'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
@@ -69,11 +70,7 @@ type Update = (fn: (s: PlanState) => void) => void
 // A weekday's routines; an older profile may hold one id as a string.
 const weekDay = (S: PlanState, d: number) => (S.week as Record<number, string | string[] | undefined> | undefined)?.[d]
 /** What deleting a routine took with it, for its Undo (lib/routines.ts routineSnapshot). */
-interface RoutineSnap {
-  routine: Routine
-  marks?: unknown
-  [key: string]: unknown
-}
+type RoutineSnap = RoutineSnapshot & { marks?: unknown }
 /** What taking a routine out of the loop changed, for its Undo. */
 interface TakeOut {
   id: string

@@ -1229,7 +1229,7 @@ export default function RoutineEdit() {
               danger: true,
               onConfirm: () => {
                 update((s: State) => {
-                  deleteRoutine(s, id)
+                  if (id) deleteRoutine(s, id)
                 })
                 nav('/plan')
               }

@@ -170,6 +170,14 @@ export interface ExCfg {
   /** An assistance machine: more weight is easier (lib/exercises.ts isAssisted). */
   assisted?: boolean
   warmupSets?: number
+  /** How it warms up: 'auto', 'own' (its own block, `warmupRows`) or 'none' (lib/warmup-ramp.ts). */
+  warmup?: string
+  warmupRows?: unknown[]
+  /** No rest timer after its sets (lib/supersetFlow.ts ownExerciseRest). */
+  restOff?: boolean
+  /** Backup exercises for the slot, and each one's own settings (lib/routines.ts). */
+  subs?: string[]
+  subCfg?: Record<string, ExCfg>
   /** Progression policy; 'off' for none. */
   prog?: string | null
   bands?: unknown

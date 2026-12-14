@@ -29,8 +29,10 @@ export interface PerSetLine {
 
 export const PER_SET_MAX = 5
 
-const doneSides = (set: SetRow & { sides: { L: SetRow; R: SetRow } }): SetRow[] => [set.sides.L, set.sides.R].filter(side => side?.done === true)
-const weightOf = (set: SetRow): number => (isSideSet(set) ? Math.max(0, ...doneSides(set).map(side => Number(side.w) || 0)) : Number(set.w) || 0)
+const doneSides = (set: SetRow & { sides: { L: SetRow; R: SetRow } }): SetRow[] =>
+  [set.sides.L, set.sides.R].filter(side => side?.done === true)
+const weightOf = (set: SetRow): number =>
+  isSideSet(set) ? Math.max(0, ...doneSides(set).map(side => Number(side.w) || 0)) : Number(set.w) || 0
 
 /** Each session with plottable sets: [{ t, d, sets: [{ n, y, w, r }] }], in workout order.
  *  `metric`: 'weight' (default), 'reps', or 'e1rm' — the estimated 1RM of the set itself, which
@@ -53,9 +55,11 @@ export function perSetSessions(
         if (phaseForSet(set) !== 'work' || modeForSet(set, target) !== 'reps') continue
         n++
         if (!hasCompletedWork(set)) continue
-        const wt = weightOf(set), r = completedRepsOf(set)
+        const wt = weightOf(set),
+          r = completedRepsOf(set)
         const perSide = isSideSet(set) ? r / doneSides(set).length : r
-        const y = metric === 'reps' ? r : metric === 'e1rm' ? estimate1RM(wt, perSide, formula, set.rir ?? null) || 0 : wt
+        const y =
+          metric === 'reps' ? r : metric === 'e1rm' ? estimate1RM(wt, perSide, formula, set.rir ?? null) || 0 : wt
         if (y > 0) sets.push({ n, y, w: wt, r })
       }
     }

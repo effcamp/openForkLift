@@ -89,7 +89,7 @@ export const RPE_MAX = 10
 export const REPEAT_BUMP = 2.5
 
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
-const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)))
+const clone = <T>(v: T): T => (v == null ? v : (JSON.parse(JSON.stringify(v)) as T))
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number.NaN)
 const half = (v: number): number => Math.round(v * 2) / 2
 
@@ -106,7 +106,8 @@ export const cleanRpe = (v: unknown): number | null => {
 
 function cleanTarget(x: unknown): ProgTarget | null {
   if (!isMap(x)) return null
-  const pct = cleanPct(x.pct), rpe = cleanRpe(x.rpe)
+  const pct = cleanPct(x.pct),
+    rpe = cleanRpe(x.rpe)
   if (pct == null && rpe == null) return null
   return { ...(pct != null ? { pct } : {}), ...(rpe != null ? { rpe } : {}) }
 }
@@ -150,23 +151,45 @@ export function normalizeProgramme(p: unknown): Programme | null {
   const weeks = (Array.isArray(p.weeks) ? p.weeks : []).slice(0, MAX_WEEKS).map(cleanWeek)
   if (!weeks.length) weeks.push({})
   const seq = Array.isArray(p.sequence) ? p.sequence.filter((x): x is string => typeof x === 'string' && !!x) : []
-  const out: Programme = { ...p, id: p.id, name: String(p.name ?? '').trim().slice(0, 80), weeks }
-  if (seq.some(x => x !== REST)) { out.sequence = seq; delete out.days }
-  else { delete out.sequence; out.days = cleanDays(p.days) }
+  const out: Programme = {
+    ...p,
+    id: p.id,
+    name: String(p.name ?? '')
+      .trim()
+      .slice(0, 80),
+    weeks
+  }
+  if (seq.some(x => x !== REST)) {
+    out.sequence = seq
+    delete out.days
+  } else {
+    delete out.sequence
+    out.days = cleanDays(p.days)
+  }
   return out
 }
 
 /** Every programme, newest first; the malformed ones are left out. */
-export const programmesOf = (S: Profile): Programme[] => Object.values(isMap(S?.programmes) ? S.programmes : {})
-  .map(normalizeProgramme).filter((p): p is Programme => !!p)
-  .sort((a, b) => (b.at || 0) - (a.at || 0))
+export const programmesOf = (S: Profile): Programme[] =>
+  Object.values(isMap(S?.programmes) ? S.programmes : {})
+    .map(normalizeProgramme)
+    .filter((p): p is Programme => !!p)
+    .sort((a, b) => (b.at || 0) - (a.at || 0))
 
-export const programmeById = (S: Profile, id: unknown): Programme | null => normalizeProgramme(isMap(S?.programmes) && typeof id === 'string' ? S.programmes[id] : null)
+export const programmeById = (S: Profile, id: unknown): Programme | null =>
+  normalizeProgramme(isMap(S?.programmes) && typeof id === 'string' ? S.programmes[id] : null)
 
 /** The routine ids a programme schedules that still exist, each once, in schedule order. */
-export function programmeRoutineIds(S: Profile, p: Pick<Programme, 'sequence' | 'days'> | null | undefined): string[] {
+export function programmeRoutineIds(
+  S: Profile,
+  p: { sequence?: readonly string[] | null; days?: Record<string, string[]> | null } | null | undefined
+): string[] {
   const have = new Set((S?.routines || []).map(r => r.id))
-  const ids = p?.sequence ? p.sequence : Object.keys(p?.days || {}).sort().flatMap(d => p?.days?.[d] ?? [])
+  const ids = p?.sequence
+    ? p.sequence
+    : Object.keys(p?.days || {})
+        .sort()
+        .flatMap(d => p?.days?.[d] ?? [])
   return [...new Set(ids)].filter(id => id !== REST && have.has(id))
 }
 
@@ -182,7 +205,13 @@ export function currentSchedule(S: Profile): { sequence: string[] } | { days: Re
 export function newProgramme(S: Profile, name: string, weeks: number = 4, now: number = Date.now()): Programme {
   const n = Math.max(1, Math.min(MAX_WEEKS, Math.round(weeks) || 1))
   // An id and weeks are given, so normalizeProgramme always returns a programme here.
-  return normalizeProgramme({ id: uid(), name, at: now, weeks: Array.from({ length: n }, () => ({})), ...currentSchedule(S) }) as Programme
+  return normalizeProgramme({
+    id: uid(),
+    name,
+    at: now,
+    weeks: Array.from({ length: n }, () => ({})),
+    ...currentSchedule(S)
+  }) as Programme
 }
 
 /** Writes `p` into the draft state (store.update), cleaned. */
@@ -215,9 +244,15 @@ export function stepWeek(week: unknown, step: number = REPEAT_BUMP): ProgWeek {
   const w = cleanWeek(week)
   const out: ProgWeek = { ...(w.rpe != null ? { rpe: w.rpe } : {}) }
   if (w.t) {
-    out.t = Object.fromEntries(Object.entries(w.t).map(([k, v]) => [k, {
-      ...v, ...(v.pct != null ? { pct: cleanPct(Math.min(PCT_MAX, v.pct + step)) ?? v.pct } : {}),
-    }]))
+    out.t = Object.fromEntries(
+      Object.entries(w.t).map(([k, v]) => [
+        k,
+        {
+          ...v,
+          ...(v.pct != null ? { pct: cleanPct(Math.min(PCT_MAX, v.pct + step)) ?? v.pct } : {})
+        }
+      ])
+    )
   }
   return cleanWeek(out)
 }
@@ -225,9 +260,15 @@ export function stepWeek(week: unknown, step: number = REPEAT_BUMP): ProgWeek {
 /* ------------------------------- the running programme ------------------------------- */
 
 const wsOf = weekStartOf
-const daysBetween = (a: string, b: string): number => Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 86400000)
-const weeksBetween = (a: string, b: string, ws: number): number => Math.round(daysBetween(weekKey(a, ws), weekKey(b, ws)) / 7)
-const addDays = (iso: string, n: number): string => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
+const daysBetween = (a: string, b: string): number =>
+  Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 86400000)
+const weeksBetween = (a: string, b: string, ws: number): number =>
+  Math.round(daysBetween(weekKey(a, ws), weekKey(b, ws)) / 7)
+const addDays = (iso: string, n: number): string => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
 const isISO = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 
 /**
@@ -246,9 +287,14 @@ export function programmeStatus(S: Profile, today: string = todayISO()): Program
   const weeks = p.weeks.length
   const done = week > weeks
   return {
-    programme: p, run, week: Math.min(week, weeks), weeks, done,
-    paused: isISO(run.pausedOn), cycle: Math.max(1, Math.round(Number(run.cycle) || 1)),
-    current: done || isISO(run.pausedOn) ? null : (p.weeks[week - 1] ?? null),
+    programme: p,
+    run,
+    week: Math.min(week, weeks),
+    weeks,
+    done,
+    paused: isISO(run.pausedOn),
+    cycle: Math.max(1, Math.round(Number(run.cycle) || 1)),
+    current: done || isISO(run.pausedOn) ? null : (p.weeks[week - 1] ?? null)
   }
 }
 
@@ -258,7 +304,7 @@ const snapshot = (s: State): NonNullable<ProgrammeRun['saved']> => ({
   scheduleMode: s.scheduleMode ?? null,
   rotation: clone(s.rotation ?? null),
   // A pass of this app's own loop was running: ending puts a fresh one back.
-  pass: !!s.rotation && queueOf(s)?.rotationId === s.rotation.id,
+  pass: !!s.rotation && queueOf(s)?.rotationId === s.rotation.id
 })
 
 function applySchedule(s: State, p: Programme, today: string, now: number): void {
@@ -314,14 +360,17 @@ export function resumeProgramme(s: State, today: string = todayISO()): void {
   const run = s.programme
   if (!isMap(run) || !isISO(run.pausedOn) || !isISO(run.startedOn)) return
   const gap = Math.max(0, weeksBetween(run.pausedOn, today, wsOf(s)))
-  const { pausedOn, ...rest } = run
+  const { pausedOn: _pausedOn, ...rest } = run
   s.programme = { ...rest, startedOn: addDays(run.startedOn, gap * 7) }
 }
 
 /** Ends the programme and puts back the plan you had before it (weekdays, loop, mode). */
 export function endProgramme(s: State, today: string = todayISO(), now: number = Date.now()): void {
   const run = s.programme
-  if (!isMap(run)) { s.programme = null; return }
+  if (!isMap(run)) {
+    s.programme = null
+    return
+  }
   const saved = isMap(run.saved) ? run.saved : null
   s.programme = null
   if (!saved) return
@@ -338,7 +387,12 @@ export function endProgramme(s: State, today: string = todayISO(), now: number =
  * many points on top of the last round's: the estimate already grew with the work, this is for
  * anyone who wants the next block heavier still.
  */
-export function repeatProgramme(s: State, today: string = todayISO(), bump: number = 0, _now: number = Date.now()): boolean {
+export function repeatProgramme(
+  s: State,
+  today: string = todayISO(),
+  bump: number = 0,
+  _now: number = Date.now()
+): boolean {
   const run = s.programme
   if (!isMap(run)) return false
   const next = { cycle: Math.max(1, Number(run.cycle) || 1) + 1, bump: (Number(run.bump) || 0) + (Number(bump) || 0) }
@@ -365,7 +419,12 @@ export function programmeChip(S: Profile, today: string = todayISO()): string | 
  * weeks, name, bump }`, or null when no running programme speaks to it (paused, done, a routine it
  * does not schedule, a week with nothing for it).
  */
-export function programmeSlot(S: Profile, rid: string | null | undefined, exId: string, iso: string = todayISO()): ProgrammeSlot | null {
+export function programmeSlot(
+  S: Profile,
+  rid: string | null | undefined,
+  exId: string,
+  iso: string = todayISO()
+): ProgrammeSlot | null {
   const st = programmeStatus(S, iso)
   if (!st || !st.current || !rid) return null
   if (!programmeRoutineIds(S, st.programme).includes(rid)) return null
@@ -379,7 +438,11 @@ export function programmeSlot(S: Profile, rid: string | null | undefined, exId: 
   return {
     ...(pct != null ? { pct: Math.min(PCT_MAX, pct + bump) } : {}),
     ...(rpe != null ? { rpe } : {}),
-    deload, week: st.week, weeks: st.weeks, name: st.programme.name, bump,
+    deload,
+    week: st.week,
+    weeks: st.weeks,
+    name: st.programme.name,
+    bump
   }
 }
 
@@ -394,11 +457,15 @@ export function pctWeight(
   S: State,
   exId: string,
   pct: number,
-  { step = 2.5, owned = null, floor = 0 }: { step?: number; owned?: readonly number[] | null; floor?: number | null } = {}
+  {
+    step = 2.5,
+    owned = null,
+    floor = 0
+  }: { step?: number; owned?: readonly number[] | null; floor?: number | null } = {}
 ): number | null {
   const best: Best1RM | null = best1RM(S, exId)
   if (!best || !(best.est > 0) || !(pct > 0)) return null
-  const ideal = best.est * pct / 100
+  const ideal = (best.est * pct) / 100
   let w: number
   const first = owned?.[0]
   if (owned && first != null) {
@@ -410,4 +477,5 @@ export function pctWeight(
 }
 
 /** The RPE as the profile logs effort: "RPE 8", or "RIR 2" for a profile that logs reps in reserve. */
-export const rpeAs = (rpe: number, effort: unknown): { k: 'RIR' | 'RPE'; v: number } => (effort === 'rir' ? { k: 'RIR', v: Math.max(0, 10 - rpe) } : { k: 'RPE', v: rpe })
+export const rpeAs = (rpe: number, effort: unknown): { k: 'RIR' | 'RPE'; v: number } =>
+  effort === 'rir' ? { k: 'RIR', v: Math.max(0, 10 - rpe) } : { k: 'RPE', v: rpe }

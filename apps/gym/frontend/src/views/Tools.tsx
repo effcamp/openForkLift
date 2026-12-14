@@ -315,7 +315,7 @@ function ScoresCard({
   }, [S.workouts, formula]) // eslint-disable-line react-hooks/exhaustive-deps
   const [total, setTotal] = useState<number | null>(null)
   const [bw, setBw] = useState<number | null>(null)
-  const [sex, setSex] = useState<Sex>((sexOf(S) as Sex | null) || 'male')
+  const [sex, setSex] = useState<Sex>(sexOf(S) || 'male')
   const tot = total ?? fromLog ?? 0
   const body = bw ?? bwNow ?? 0
   const kgT = toKg(tot),
@@ -381,7 +381,7 @@ function BodyCard({
   bodyFat: number | null
 }) {
   const [bw, setBw] = useState<number | null>(null)
-  const [sex, setSex] = useState<Sex>((sexOf(S) as Sex | null) || 'male')
+  const [sex, setSex] = useState<Sex>(sexOf(S) || 'male')
   const heightCm = Number(S.heightCm) > 0 ? Number(S.heightCm) : null
   const [tape, setTape] = useState<{ neck?: number; waist?: number; hips?: number }>({})
   const [bf, setBf] = useState<number | null>(null)

@@ -43,7 +43,8 @@ export interface TrendOpts {
 const EPS = 1e-6
 const num = (v: unknown): number => Number(v) || 0
 const sign = (n: number): number => (n > EPS ? 1 : n < -EPS ? -1 : 0)
-const doneOf = (s: SetRow): boolean => (isSideSet(s) ? s.sides.L.done === true && s.sides.R.done === true : s?.done === true)
+const doneOf = (s: SetRow): boolean =>
+  isSideSet(s) ? s.sides.L.done === true && s.sides.R.done === true : s?.done === true
 
 /** Whether the arrows are shown (Settings → Workout → Compare sets with last time). On unless switched off. */
 export const setTrendOn = (S: Partial<State> | null | undefined): boolean => S?.setTrend !== false
@@ -61,22 +62,28 @@ export function setTrend(
 ): Trend | null {
   if (!cur || !prev || isWarmupRow(cur) || isWarmupRow(prev)) return null
   if (mode === 'time') {
-    const a = num(cur.sec), b = num(prev.sec)
+    const a = num(cur.sec),
+      b = num(prev.sec)
     if (!(a > 0) || !(b > 0)) return null
     const d = a - b
     return { dir: sign(d), by: 'sec', delta: d }
   }
   if (mode === 'cardio') {
-    const a = num(cur.min), b = num(prev.min)
+    const a = num(cur.min),
+      b = num(prev.min)
     if (!(a > 0) || !(b > 0)) return null
     const d = a - b
     if (sign(d)) return { dir: sign(d), by: 'min', delta: d }
     const ds = num(cur.speed) - num(prev.speed)
-    return sign(ds) && num(cur.speed) > 0 && num(prev.speed) > 0 ? { dir: sign(ds), by: 'speed', delta: ds } : { dir: 0, by: 'min', delta: 0 }
+    return sign(ds) && num(cur.speed) > 0 && num(prev.speed) > 0
+      ? { dir: sign(ds), by: 'speed', delta: ds }
+      : { dir: 0, by: 'min', delta: 0 }
   }
-  const r = num(cur.r), pr = num(prev.r)
+  const r = num(cur.r),
+    pr = num(prev.r)
   if (!(r > 0) || !(pr > 0)) return null
-  const w = num(cur.w), pw = num(prev.w)
+  const w = num(cur.w),
+    pw = num(prev.w)
   const rawW = w - pw
   const dw = sign(assisted ? -rawW : rawW)
   const dr = sign(r - pr)
@@ -86,7 +93,8 @@ export function setTrend(
   // Heavier for fewer reps, or lighter for more: the estimated 1RM decides. Not on an assisted
   // machine (the load is the help, there is no max to estimate): there the help decides.
   if (assisted || !(w > 0) || !(pw > 0)) return { dir: dw, by: 'w', delta: rawW }
-  const a = estimate1RM(w, r, formula), b = estimate1RM(pw, pr, formula)
+  const a = estimate1RM(w, r, formula),
+    b = estimate1RM(pw, pr, formula)
   if (a == null || b == null) return { dir: dw, by: 'w', delta: rawW }
   const de = a - b
   return { dir: Math.abs(de) < 0.05 ? 0 : Math.sign(de), by: 'e1rm', delta: de }
@@ -131,7 +139,8 @@ export function lastTimeBefore(S: State, w: Workout, entry: Entry): LastEntry | 
 }
 
 /** The glyph for a trend. */
-export const trendGlyph = (tr: Trend | null | undefined): string => (!tr ? '' : tr.dir > 0 ? '↑' : tr.dir < 0 ? '↓' : '=')
+export const trendGlyph = (tr: Trend | null | undefined): string =>
+  !tr ? '' : tr.dir > 0 ? '↑' : tr.dir < 0 ? '↓' : '='
 
 /**
  * What a trend says out loud, for the screen reader and the tooltip: "2.5 kg more than last
@@ -151,11 +160,14 @@ export function trendLabel(tr: Trend | null | undefined, unit: string = 'kg'): s
   }
   if (tr.by === 'r') {
     const n = Math.round(d)
-    return up ? tn('{0} more rep than last time', '{0} more reps than last time', n) : tn('{0} rep fewer than last time', '{0} reps fewer than last time', n)
+    return up
+      ? tn('{0} more rep than last time', '{0} more reps than last time', n)
+      : tn('{0} rep fewer than last time', '{0} reps fewer than last time', n)
   }
   if (tr.by === 'e1rm') return t(up ? 'Better estimated 1RM than last time' : 'Lower estimated 1RM than last time')
   if (tr.by === 'sec') return t(up ? '{0} longer than last time' : '{0} shorter than last time', fmtSec(Math.round(d)))
-  if (tr.by === 'min') return t(up ? '{0} longer than last time' : '{0} shorter than last time', fmtNum(Math.round(d * 10) / 10) + ' min')
+  if (tr.by === 'min')
+    return t(up ? '{0} longer than last time' : '{0} shorter than last time', fmtNum(Math.round(d * 10) / 10) + ' min')
   if (tr.by === 'speed') return t(up ? 'Faster than last time' : 'Slower than last time')
   return ''
 }

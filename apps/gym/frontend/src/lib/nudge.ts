@@ -32,7 +32,9 @@ export type NudgeTone = 'friendly' | 'guilt' | 'drill'
 export const NUDGE_TONES: readonly NudgeTone[] = ['friendly', 'guilt', 'drill']
 export const NUDGE_MAX_MISSES = 3
 export const NUDGE_LOOKBACK_DAYS = 14
-const EVENING = 20 * 60, LATEST = 21 * 60 + 30, AFTER_REMINDER = 120
+const EVENING = 20 * 60,
+  LATEST = 21 * 60 + 30,
+  AFTER_REMINDER = 120
 
 export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> = {
   friendly: {
@@ -41,8 +43,8 @@ export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> =
       '{0} is still waiting. What’s up?',
       'No {0} today? Even a short session tomorrow counts.',
       'Rough day? {0} will keep. Tomorrow is a fresh start.',
-      'Hey, {0} didn’t happen today. All good?',
-    ],
+      'Hey, {0} didn’t happen today. All good?'
+    ]
   },
   guilt: {
     title: 'I miss you',
@@ -50,8 +52,8 @@ export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> =
       '{0} waited by the door all evening. For you.',
       'The barbell asked about you today. I didn’t know what to say.',
       'Was it something I said? {0} misses you.',
-      'I saved you a spot on the bench. It’s still empty.',
-    ],
+      'I saved you a spot on the bench. It’s still empty.'
+    ]
   },
   drill: {
     title: 'Attention, recruit!',
@@ -59,9 +61,9 @@ export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> =
       'Your gains are packing their bags. {0} tomorrow, no excuses!',
       '{0} doesn’t do itself, recruit. Move it!',
       'Excuses don’t lift weights. Report for {0} tomorrow!',
-      'Your muscles filed a missing-person report. Show up for {0}!',
-    ],
-  },
+      'Your muscles filed a missing-person report. Show up for {0}!'
+    ]
+  }
 }
 
 const isTone = (v: unknown): v is NudgeTone => (NUDGE_TONES as readonly unknown[]).includes(v)
@@ -79,13 +81,18 @@ export function nudgeMinute(reminderTime: string | null | undefined): number | n
   return at > LATEST ? null : at
 }
 
-const dayBefore = (iso: string): string => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1); return isoOf(d) }
+const dayBefore = (iso: string): string => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() - 1)
+  return isoOf(d)
+}
 const logged = (S: State, iso: string): boolean => (S.workouts || []).some(w => w?.d === iso)
 const norm = (S: Partial<State> | null | undefined): State => ({
   ...S,
   routines: Array.isArray(S?.routines) ? S.routines.filter(Boolean) : [],
   workouts: Array.isArray(S?.workouts) ? S.workouts.filter(Boolean) : [],
-  week: S?.week || {}, dayPlan: S?.dayPlan || {},
+  week: S?.week || {},
+  dayPlan: S?.dayPlan || {}
 })
 
 // The routine ids `iso` missed, or [] when it is not a missed day. Each date is asked as if it

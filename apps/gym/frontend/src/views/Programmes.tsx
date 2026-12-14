@@ -259,7 +259,7 @@ export default function Programmes() {
 
 /** The exercises a programme can give a %1RM: loaded, rep-counted lifts of its routines, once each. */
 function liftsOf(S: State, p: Programme) {
-  const ids = programmeRoutineIds(S, p) as string[]
+  const ids = programmeRoutineIds(S, p)
   const out = new Map<string, RoutineSlot>()
   for (const r of S.routines || []) {
     if (!ids.includes(r.id)) continue

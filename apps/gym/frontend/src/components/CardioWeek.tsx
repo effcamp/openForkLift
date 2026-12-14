@@ -25,7 +25,7 @@ import {
   fromShown,
   suggestedShown
 } from '../lib/cardio-goals.ts'
-import type { CardioGoal, CardioWeek } from '../lib/cardio-goals.ts'
+import type { CardioGoal } from '../lib/cardio-goals.ts'
 import Icon from './Icon.tsx'
 import { Button, Row, Section, Segmented, Stepper } from './ui.tsx'
 import type { State } from '../types/model.ts'

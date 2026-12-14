@@ -42,7 +42,7 @@ export type DropGrid = number | ((w: number) => number)
  *  2 kg discs"), and the lb list the 1 lb and 0.5 lb fractional plates. */
 export const PLATE_SIZES: Record<WeightUnit, number[]> = {
   kg: [25, 20, 15, 10, 5, 2.5, 2, 1.5, 1.25, 1, 0.5],
-  lb: [45, 35, 25, 15, 10, 5, 2.5, 1.25, 1, 0.5],
+  lb: [45, 35, 25, 15, 10, 5, 2.5, 1.25, 1, 0.5]
 }
 /** Sizes a gym without an inventory of its own is assumed NOT to have: the standard set, the
  *  one every profile had before, stays exactly what it was. */
@@ -64,9 +64,8 @@ const unitOf = (S: Profile): WeightUnit => (S?.unit === 'lb' ? 'lb' : 'kg')
 // of coming back from it (lib/sync-merge.js keeps whichever side set a key last).
 
 /** The sizes of a stored plate list with their counts, `_ts` and junk keys left out. */
-const sizesOf = (entry: unknown): [string, unknown][] => (entry && typeof entry === 'object' && !Array.isArray(entry)
-  ? Object.entries(entry).filter(([k]) => num(k) > 0)
-  : [])
+const sizesOf = (entry: unknown): [string, unknown][] =>
+  entry && typeof entry === 'object' && !Array.isArray(entry) ? Object.entries(entry).filter(([k]) => num(k) > 0) : []
 
 /** Whether this profile counts its own plates for its unit, rather than loading the standard set. */
 const platesOf = (S: Profile): Record<string, unknown> =>
@@ -85,7 +84,8 @@ export function inventoryFor(S: Profile): PlatePair[] {
   const out: PlatePair[] = []
   if (own.length) {
     for (const [k, v] of own) {
-      const w = num(k), n = Math.floor(num(v))
+      const w = num(k),
+        n = Math.floor(num(v))
       if (w > 0 && n > 0) out.push({ w, n })
     }
   } else {
@@ -144,7 +144,10 @@ export function withoutPlateSize(S: Profile, w: unknown, now: number = Date.now(
 }
 
 /** S.plates with the profile's unit back on the standard set: a stamped list with no sizes. */
-export const withStandardPlates = (S: Profile, now: number = Date.now()): Record<string, unknown> => ({ ...platesOf(S), [unitOf(S)]: { _ts: now } })
+export const withStandardPlates = (S: Profile, now: number = Date.now()): Record<string, unknown> => ({
+  ...platesOf(S),
+  [unitOf(S)]: { _ts: now }
+})
 
 /**
  * An exercise's own loading as S.loadKind stores it: 'pairs' | 'single' | 'none', or null when
@@ -157,8 +160,15 @@ export function loadKindOf(value: unknown): LoadKind | null {
 }
 
 /** S.loadKind with the exercise's loading set to `kind`, or back on its equipment's for null. */
-export const withLoadKind = (map: unknown, exId: string, kind: unknown, now: number = Date.now()): Record<string, unknown> =>
-  ({ ...((map || {}) as Record<string, unknown>), [exId]: { kind: loadKindOf(kind), _ts: now } })
+export const withLoadKind = (
+  map: unknown,
+  exId: string,
+  kind: unknown,
+  now: number = Date.now()
+): Record<string, unknown> => ({
+  ...((map || {}) as Record<string, unknown>),
+  [exId]: { kind: loadKindOf(kind), _ts: now }
+})
 
 /** The count of one size in this profile's inventory (0 when it has none). */
 export const pairsOf = (S: Profile, w: number): number => inventoryFor(S).find(p => p.w === w)?.n || 0
@@ -174,7 +184,10 @@ const q = (w: number): number => Math.round(w * Q)
  * heavier plates on ties. When nothing hits it, the closest load BELOW and what is missing.
  *   → { plates: [w, …] heaviest first, missing: number }   (missing 0 = exact)
  */
-export function plateStack(weight: unknown, inv: readonly PlatePair[] | null | undefined): { plates: number[]; missing: number } {
+export function plateStack(
+  weight: unknown,
+  inv: readonly PlatePair[] | null | undefined
+): { plates: number[]; missing: number } {
   const requested = Math.max(0, num(weight))
   const target = Math.floor(requested * Q)
   if (target === 0) return { plates: [], missing: requested }
@@ -185,7 +198,10 @@ export function plateStack(weight: unknown, inv: readonly PlatePair[] | null | u
   for (const p of items) {
     const unit = q(p.w)
     let k = Math.min(p.n, Math.floor(left / unit))
-    while (k-- > 0) { greedy.push(p.w); left -= unit }
+    while (k-- > 0) {
+      greedy.push(p.w)
+      left -= unit
+    }
   }
   // At or beyond everything you own, greedy has already put every plate on and the rest is
   // missing. The search below would only find that again, with a table as long as the target:
@@ -200,8 +216,10 @@ export function plateStack(weight: unknown, inv: readonly PlatePair[] | null | u
   const at = (i: number): Int32Array => f[i]!
   at(n)[0] = 0
   for (let i = n - 1; i >= 0; i--) {
-    const unit = q(items[i]!.w), cap = items[i]!.n
-    const next = at(i + 1), row = at(i)
+    const unit = q(items[i]!.w),
+      cap = items[i]!.n
+    const next = at(i + 1),
+      row = at(i)
     for (let s = 0; s <= target; s++) {
       let best = next[s]!
       for (let k = 1; k <= cap && k * unit <= s; k++) {
@@ -218,7 +236,8 @@ export function plateStack(weight: unknown, inv: readonly PlatePair[] | null | u
   let s = sum
   for (let i = 0; i < n; i++) {
     const item = items[i]!
-    const unit = q(item.w), cap = item.n
+    const unit = q(item.w),
+      cap = item.n
     // Largest k that still leaves an optimal remainder → heavier plates on ties.
     for (let k = Math.min(cap, Math.floor(s / unit)); k >= 0; k--) {
       if (at(i + 1)[s - k * unit]! + k === at(i)[s]) {
@@ -235,10 +254,19 @@ export function plateStack(weight: unknown, inv: readonly PlatePair[] | null | u
  * Going from one stack to the next: what comes off and what goes on (multiset difference),
  * each heaviest first. { strip: [w…], add: [w…] } — both empty when nothing changes.
  */
-export function plateDelta(prev: readonly number[] | null | undefined, next: readonly number[] | null | undefined): { strip: number[]; add: number[] } {
-  const count = (arr: readonly number[] | null | undefined) => { const m = new Map<number, number>(); for (const w of arr || []) m.set(w, (m.get(w) || 0) + 1); return m }
-  const a = count(prev), b = count(next)
-  const strip: number[] = [], add: number[] = []
+export function plateDelta(
+  prev: readonly number[] | null | undefined,
+  next: readonly number[] | null | undefined
+): { strip: number[]; add: number[] } {
+  const count = (arr: readonly number[] | null | undefined) => {
+    const m = new Map<number, number>()
+    for (const w of arr || []) m.set(w, (m.get(w) || 0) + 1)
+    return m
+  }
+  const a = count(prev),
+    b = count(next)
+  const strip: number[] = [],
+    add: number[] = []
   for (const [w, n] of a) for (let i = 0; i < n - (b.get(w) || 0); i++) strip.push(w)
   for (const [w, n] of b) for (let i = 0; i < n - (a.get(w) || 0); i++) add.push(w)
   const desc = (x: number, y: number) => y - x
@@ -255,7 +283,7 @@ export function plateDelta(prev: readonly number[] | null | undefined, next: rea
  * A band's "weight" is its tension, not plates, so bands are none even though isBw counts them.
  */
 export function loadKindFor(S: Profile, cfgOrId: ExCfg | string | null | undefined): LoadKind {
-  const cfg: ExCfg = typeof cfgOrId === 'string' ? { id: cfgOrId } : (cfgOrId || {})
+  const cfg: ExCfg = typeof cfgOrId === 'string' ? { id: cfgOrId } : cfgOrId || {}
   const ex = exOf(cfg.id)
   const kinds = S?.loadKind && typeof S.loadKind === 'object' ? (S.loadKind as Record<string, unknown>) : {}
   const own = loadKindOf(cfg.id == null ? undefined : kinds[cfg.id])
@@ -285,14 +313,20 @@ export function baseWeightFor(S: Profile, exOrId: ExRef): number {
  * per-side (pairs) or total (single) load plus what is missing from the inventory.
  *   → { kind, perSide, plates, missing, barOnly }
  */
-export function rowLoad(kind: unknown, weight: unknown, base: unknown, inv: readonly PlatePair[] | null | undefined): RowLoad | null {
+export function rowLoad(
+  kind: unknown,
+  weight: unknown,
+  base: unknown,
+  inv: readonly PlatePair[] | null | undefined
+): RowLoad | null {
   if (kind !== 'pairs' && kind !== 'single') return null
   const w = num(weight)
   if (!(w > 0)) return null
   const b = Math.max(0, num(base))
   // Under the bar is not "bar only": a weight no bar this heavy can show, which usually means the
   // log counts the plates without the bar (Discord, 2026-11-04). `bar` names it for the line.
-  if (w <= b) return { kind, barOnly: true, ...(w < b ? { underBar: true, bar: b } : {}), perSide: 0, plates: [], missing: 0 }
+  if (w <= b)
+    return { kind, barOnly: true, ...(w < b ? { underBar: true, bar: b } : {}), perSide: 0, plates: [], missing: 0 }
   const perSide = Math.round(((w - b) / (kind === 'pairs' ? 2 : 1)) * 100) / 100
   // The inventory counts pairs. A bar takes one plate of a pair per side; a single stack can
   // take both, so one pair of 20s is two 20s on a sled, not one.
@@ -303,8 +337,13 @@ export function rowLoad(kind: unknown, weight: unknown, base: unknown, inv: read
 
 /** Two rows load the same when their stacks match, both are (or are not) bar-only, and the same amount is missing. */
 export const sameLoad = (a: RowLoad | null | undefined, b: RowLoad | null | undefined): boolean =>
-  !!a && !!b && a.barOnly === b.barOnly && !!a.underBar === !!b.underBar && a.missing === b.missing
-  && a.plates.length === b.plates.length && a.plates.every((w, i) => w === b.plates[i])
+  !!a &&
+  !!b &&
+  a.barOnly === b.barOnly &&
+  !!a.underBar === !!b.underBar &&
+  a.missing === b.missing &&
+  a.plates.length === b.plates.length &&
+  a.plates.every((w, i) => w === b.plates[i])
 
 /**
  * Where a drop-set's next weight may land (lib/workout-model.ts nextDropWeight): on the dumbbells

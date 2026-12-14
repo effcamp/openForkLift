@@ -71,7 +71,8 @@ export const recordHintsOn = (S: Profile): boolean => S?.recordHints !== false
 function doneSets(entry: Partial<Entry>): RecordPoint[] {
   const out: RecordPoint[] = []
   for (const row of metricRowsForEntry(entry, 'reps')) {
-    for (const s of sidesOf(row)) if (s?.done === true && num(s.r) > 0) out.push({ w: num(s.w), r: Math.round(num(s.r)), rir: s.rir ?? null })
+    for (const s of sidesOf(row))
+      if (s?.done === true && num(s.r) > 0) out.push({ w: num(s.w), r: Math.round(num(s.r)), rir: s.rir ?? null })
   }
   return out
 }
@@ -85,11 +86,18 @@ const cache = new WeakMap<object, Map<string, RecordBaseline>>()
  * every done work set as `{ w, r }`; `weight` and `e1rm` come from the same readers as the finish
  * summary (bestWeightFor, best1RM), so a live trophy and the summary agree.
  */
-export function recordBaseline(H: State | null | undefined, exId: string | null | undefined, { as = 'as', formula = DEFAULT_FORMULA }: BaselineOpts = {}): RecordBaseline {
+export function recordBaseline(
+  H: State | null | undefined,
+  exId: string | null | undefined,
+  { as = 'as', formula = DEFAULT_FORMULA }: BaselineOpts = {}
+): RecordBaseline {
   const ws = H?.workouts
   if (!H || !Array.isArray(ws) || exId == null) return emptyBaseline(exId)
   let byKey = cache.get(ws)
-  if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }
+  if (!byKey) {
+    byKey = new Map()
+    cache.set(ws, byKey)
+  }
   const key = exId + '|' + as + '|' + formula
   const hit = byKey.get(key)
   if (hit) return hit
@@ -100,18 +108,27 @@ export function recordBaseline(H: State | null | undefined, exId: string | null 
   }
   const assisted = isAssisted(exId)
   const base: RecordBaseline = {
-    exId, assisted,
+    exId,
+    assisted,
     any: points.length > 0,
     weight: bestWeightFor(H, exId, as),
-    e1rm: assisted ? 0 : (best1RM(H, exId, formula, as)?.est || 0),
+    e1rm: assisted ? 0 : best1RM(H, exId, formula, as)?.est || 0,
     volume: assisted ? 0 : Math.max(0, ...points.map(p => p.w * p.r)),
-    points,
+    points
   }
   byKey.set(key, base)
   return base
 }
 
-const emptyBaseline = (exId: string | null | undefined): RecordBaseline => ({ exId, assisted: isAssisted(exId), any: false, weight: 0, e1rm: 0, volume: 0, points: [] })
+const emptyBaseline = (exId: string | null | undefined): RecordBaseline => ({
+  exId,
+  assisted: isAssisted(exId),
+  any: false,
+  weight: 0,
+  e1rm: 0,
+  volume: 0,
+  points: []
+})
 
 // At this load or a harder one: heavier, or on an assistance machine less help.
 const atOrHarder = (assisted: boolean, pw: number, w: number): boolean => (assisted ? pw <= w + EPS : pw >= w - EPS)
@@ -122,7 +139,7 @@ export function repsRecordAt(base: RecordBaseline | null | undefined, w: unknown
   for (const p of base?.points || []) {
     if (!atOrHarder(!!base?.assisted, p.w, num(w))) continue
     // A loaded set never stands for a bodyweight one and back: 0 kg means "body only".
-    if ((p.w > 0) !== (num(w) > 0)) continue
+    if (p.w > 0 !== num(w) > 0) continue
     if (best == null || p.r > best) best = p.r
   }
   return best
@@ -132,9 +149,14 @@ export function repsRecordAt(base: RecordBaseline | null | undefined, w: unknown
  * The kinds of record one set `{ w, r, rir }` sets against `base`, in RECORD_KINDS order.
  * `formula` is the profile's (onerm.ts formulaOf).
  */
-export function recordKindsOf(set: SetLike | null | undefined, base: RecordBaseline | null | undefined, formula: string = DEFAULT_FORMULA): RecordKind[] {
+export function recordKindsOf(
+  set: SetLike | null | undefined,
+  base: RecordBaseline | null | undefined,
+  formula: string = DEFAULT_FORMULA
+): RecordKind[] {
   if (!base?.any || !set) return []
-  const w = num(set.w), r = Math.round(num(set.r))
+  const w = num(set.w),
+    r = Math.round(num(set.r))
   if (!(r > 0)) return []
   const kinds: RecordKind[] = []
   // The load test of lib/finish-workout.ts isWeightPr, against the running best: a first load
@@ -152,7 +174,8 @@ export function recordKindsOf(set: SetLike | null | undefined, base: RecordBasel
 
 // The baseline with one more done set folded in, for the sets after it in the same session.
 function fold(base: RecordBaseline, set: SetLike, formula: string): RecordBaseline {
-  const w = num(set.w), r = Math.round(num(set.r))
+  const w = num(set.w),
+    r = Math.round(num(set.r))
   if (!(r > 0)) return base
   const est = !base.assisted && w > 0 ? estimate1RM(w, r, formula, set.rir ?? null) : null
   const better = w > 0 && (base.weight <= 0 || (base.assisted ? w < base.weight : w > base.weight))
@@ -161,7 +184,7 @@ function fold(base: RecordBaseline, set: SetLike, formula: string): RecordBaseli
     weight: better ? w : base.weight,
     e1rm: est != null && est > base.e1rm ? est : base.e1rm,
     volume: !base.assisted && w * r > base.volume ? w * r : base.volume,
-    points: [...base.points, { w, r }],
+    points: [...base.points, { w, r }]
   }
 }
 
@@ -170,7 +193,11 @@ function fold(base: RecordBaseline, set: SetLike, formula: string): RecordBaseli
  * an array of kinds (empty for none). A per-side row lists the kinds either side set. Rows are
  * taken in their order, each held against the history and the done rows above it.
  */
-export function entryRecords(entry: Pick<Entry, 'sets'> | null | undefined, base: RecordBaseline | null | undefined, formula: string = DEFAULT_FORMULA): RecordKind[][] {
+export function entryRecords(
+  entry: Pick<Entry, 'sets'> | null | undefined,
+  base: RecordBaseline | null | undefined,
+  formula: string = DEFAULT_FORMULA
+): RecordKind[][] {
   const rows = entry?.sets || []
   const out: RecordKind[][] = rows.map(() => [])
   if (!base?.any) return out
@@ -194,7 +221,12 @@ export function entryRecords(entry: Pick<Entry, 'sets'> | null | undefined, base
  * The same marks on a saved workout `w` (History, the day's workout): its entry held against the
  * workouts before it, never a later one, so an old record keeps its trophy after it was beaten.
  */
-export function savedEntryRecords(S: State, w: Workout, entry: Entry, { as = 'as', formula = DEFAULT_FORMULA }: BaselineOpts = {}): RecordKind[][] {
+export function savedEntryRecords(
+  S: State,
+  w: Workout,
+  entry: Entry,
+  { as = 'as', formula = DEFAULT_FORMULA }: BaselineOpts = {}
+): RecordKind[][] {
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
   return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula }), formula)
@@ -205,7 +237,10 @@ export function savedEntryRecords(S: State, w: Workout, entry: Entry, { as = 'as
 const beforeCache = new WeakMap<object, Map<string, { S: State; view: State }>>()
 function beforeView(S: State, before: Workout[]): State {
   let byLen = beforeCache.get(S.workouts)
-  if (!byLen) { byLen = new Map(); beforeCache.set(S.workouts, byLen) }
+  if (!byLen) {
+    byLen = new Map()
+    beforeCache.set(S.workouts, byLen)
+  }
   const key = before.length + ':' + (before.at(-1)?.id ?? '') + ':' + (before[0]?.id ?? '')
   const hit = byLen.get(key)
   if (hit && hit.S === S) return hit.view
@@ -222,13 +257,18 @@ function beforeView(S: State, before: Workout[]): State {
  * a rep record at this weight (null when there is no rep record there), `record` the kinds the
  * set would set as planned.
  */
-export function recordHint(set: SetLike | null | undefined, base: RecordBaseline | null | undefined, formula: string = DEFAULT_FORMULA): RecordHint | null {
+export function recordHint(
+  set: SetLike | null | undefined,
+  base: RecordBaseline | null | undefined,
+  formula: string = DEFAULT_FORMULA
+): RecordHint | null {
   if (!base?.any || !set) return null
-  const w = num(set.w), r = Math.round(num(set.r))
+  const w = num(set.w),
+    r = Math.round(num(set.r))
   if (!(r > 0)) return null
   const record = recordKindsOf(set, base, formula)
   const est = !base.assisted && w > 0 ? estimate1RM(w, r, formula, set.rir ?? null) : null
-  const pct = est != null && base.e1rm > 0 ? Math.round(est / base.e1rm * 100) : null
+  const pct = est != null && base.e1rm > 0 ? Math.round((est / base.e1rm) * 100) : null
   const rec = repsRecordAt(base, w)
   const moreReps = rec != null && r <= rec ? rec + 1 - r : null
   if (pct == null && moreReps == null && !record.length) return null
@@ -270,7 +310,7 @@ export function repRecordTable(
     }
   }
   if (!sets.length) return []
-  const e1rm = assisted ? 0 : (best1RM(S, exId, formula, as)?.est || 0)
+  const e1rm = assisted ? 0 : best1RM(S, exId, formula, as)?.est || 0
   const rows: ReturnType<typeof repRecordTable> = []
   for (let r = 1; r <= max; r++) {
     let best: (typeof sets)[number] | null = null
@@ -280,7 +320,7 @@ export function repRecordTable(
       if (better) best = s
     }
     const f = e1rm > 0 ? repFactor(r, formula) : null
-    const possible = f ? Math.round(e1rm / f * 2) / 2 : null
+    const possible = f ? Math.round((e1rm / f) * 2) / 2 : null
     rows.push({ r, best: best && { w: best.w, r: best.r, d: best.d }, possible })
   }
   return rows
@@ -292,7 +332,10 @@ export function recordHintText(hint: RecordHint | null | undefined): string | nu
   const parts: string[] = []
   if (hint.record.includes('weight')) parts.push(t('Heavier than ever. No pressure.'))
   else if (hint.record.includes('reps')) parts.push(t('These reps would be a record'))
-  else if (hint.moreReps != null) parts.push(tn('{0} more rep for a record at this weight', '{0} more reps for a record at this weight', hint.moreReps))
+  else if (hint.moreReps != null)
+    parts.push(
+      tn('{0} more rep for a record at this weight', '{0} more reps for a record at this weight', hint.moreReps)
+    )
   if (hint.pct != null) parts.push(hint.pct > 100 ? t('Beats your best e1RM') : t('{0}% of your best e1RM', hint.pct))
   return parts.length ? parts.join(' · ') : null
 }

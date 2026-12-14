@@ -226,7 +226,8 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
       ])
     ) as State['exWeights']
 
-  if (S.barWeights) out.barWeights = convBarWeights(S.barWeights, from, to, S.barDefaults, convOf) as State['barWeights']
+  if (S.barWeights)
+    out.barWeights = convBarWeights(S.barWeights, from, to, S.barDefaults, convOf) as State['barWeights']
   // The plate inventory (S.plates) is carried over as it is, not converted: it is kept per unit
   // (lib/plates.ts), because a 45 lb plate does not become a 20.4 kg one. After the switch the
   // rows load from the new unit's own list, or the standard set until you count yours, and

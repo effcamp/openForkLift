@@ -1,4 +1,12 @@
-import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
+import {
+  metricEntriesForExercise,
+  metricRowsForEntry,
+  bestWeightForEntry,
+  completedRepsOf,
+  modeOf,
+  workoutAt,
+  countsWarmups
+} from './history.ts'
 import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
 import { beatsWeight } from './exercises.ts'
@@ -65,9 +73,14 @@ export const HISTORY_SESSIONS = 10
 // Volume of the exercise in one session: main set plus its drops/bursts, reps mode only —
 // there is no honest tonnage for a hold or a run.
 // A dumbbell entry logged per bell counts both bells (lib/dumbbells.ts volumeFactor).
-const entryVolume = (rows: SetRow[], en: Entry): number => rows.reduce((v, s) => v + completedVolumeOf(s), 0) * volumeFactor(en)
+const entryVolume = (rows: SetRow[], en: Entry): number =>
+  rows.reduce((v, s) => v + completedVolumeOf(s), 0) * volumeFactor(en)
 
-export function exerciseHistory(S: State, exId: string, { limit = HISTORY_SESSIONS }: { limit?: number } = {}): ExerciseHistory {
+export function exerciseHistory(
+  S: State,
+  exId: string,
+  { limit = HISTORY_SESSIONS }: { limit?: number } = {}
+): ExerciseHistory {
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.ts), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
   const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
@@ -91,12 +104,22 @@ export function exerciseHistory(S: State, exId: string, { limit = HISTORY_SESSIO
   })
   logged.sort((a, b) => workoutAt(a.w) - workoutAt(b.w))
 
-  const empty: ExerciseHistory = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [] }
+  const empty: ExerciseHistory = {
+    mode: modeOf({ id: exId }),
+    metric: 'weight',
+    best: 0,
+    prId: null,
+    total: 0,
+    sessions: [],
+    points: [],
+    e1rmPoints: []
+  }
   if (!logged.length) return empty
 
   const mode = logged[logged.length - 1]!.mode
   const repsOnly = mode === 'reps' && !logged.some(l => l.mode === 'reps' && bestWeightForEntry(l.en) > 0)
-  const metric: ExerciseHistory['metric'] = mode === 'cardio' ? 'min' : mode === 'time' ? 'sec' : mode === 'distance' ? 'm' : repsOnly ? 'reps' : 'weight'
+  const metric: ExerciseHistory['metric'] =
+    mode === 'cardio' ? 'min' : mode === 'time' ? 'sec' : mode === 'distance' ? 'm' : repsOnly ? 'reps' : 'weight'
   const valueOf = ({ en, rows }: { en: Entry; rows: SetRow[] }): number => {
     if (metric === 'min') return rows.reduce((a, s) => a + (Number(s.min) || 0), 0)
     if (metric === 'sec') return Math.max(0, ...rows.map(s => Number(s.sec) || 0))
@@ -105,8 +128,11 @@ export function exerciseHistory(S: State, exId: string, { limit = HISTORY_SESSIO
     return bestWeightForEntry(en)
   }
 
-  let best = 0, prId: string | null = null
-  const sessions: HistorySession[] = [], points: HistoryPoint[] = [], e1rmPoints: HistoryPoint[] = []
+  let best = 0,
+    prId: string | null = null
+  const sessions: HistorySession[] = [],
+    points: HistoryPoint[] = [],
+    e1rmPoints: HistoryPoint[] = []
   logged.forEach(({ w, en, mode: m, rows, warm }) => {
     const same = m === mode
     const value = same ? valueOf({ en, rows }) : null
@@ -114,12 +140,22 @@ export function exerciseHistory(S: State, exId: string, { limit = HISTORY_SESSIO
     const t = workoutAt(w)
     // "PR" goes on the session that first reached the all-time best, not on every session
     // that later matched it — one marker says where the record was set.
-    if (value != null && (metric === 'weight' ? beatsWeight(exId, value, best) : value > best)) { best = value; prId = w.id }
+    if (value != null && (metric === 'weight' ? beatsWeight(exId, value, best) : value > best)) {
+      best = value
+      prId = w.id
+    }
     if (value != null && value > 0) points.push({ t, d: w.d, y: value, e1rm })
     if (e1rm != null) e1rmPoints.push({ t, d: w.d, y: e1rm })
     sessions.push({
-      id: w.id, d: w.d, t, mode: m, target: en.target || null, sets: rows, value, e1rm,
-      volume: m === 'reps' ? entryVolume(warm.length ? [...warm, ...rows] : rows, en) : null,
+      id: w.id,
+      d: w.d,
+      t,
+      mode: m,
+      target: en.target || null,
+      sets: rows,
+      value,
+      e1rm,
+      volume: m === 'reps' ? entryVolume(warm.length ? [...warm, ...rows] : rows, en) : null
     })
   })
   // The "first reached" rule only holds for records above zero: a bodyweight session with
@@ -127,9 +163,17 @@ export function exerciseHistory(S: State, exId: string, { limit = HISTORY_SESSIO
   if (best <= 0) prId = null
 
   return {
-    mode, metric, best, prId, total: sessions.length,
-    sessions: sessions.slice(-limit).reverse().map(s => ({ ...s, pr: s.id === prId })),
-    points, e1rmPoints,
+    mode,
+    metric,
+    best,
+    prId,
+    total: sessions.length,
+    sessions: sessions
+      .slice(-limit)
+      .reverse()
+      .map(s => ({ ...s, pr: s.id === prId })),
+    points,
+    e1rmPoints
   }
 }
 
@@ -154,12 +198,17 @@ export function bestSetFor(
   mode: string = modeOf({ id: exId }),
   as?: DbLoad | null
 ): { d: string; set: SetRow; target: ExCfg | null } | null {
-  const keys = (s: SetRow): [number, number] => mode === 'cardio' ? [Number(s.min) || 0, Number(s.speed) || 0]
-    : mode === 'time' ? [Number(s.sec) || 0, Number(s.w) || 0]
-      : mode === 'distance' ? [Number(s.w) || 0, Number(s.m) || 0]
-      : [Number(s.w) || 0, Number(s.r) || 0]
+  const keys = (s: SetRow): [number, number] =>
+    mode === 'cardio'
+      ? [Number(s.min) || 0, Number(s.speed) || 0]
+      : mode === 'time'
+        ? [Number(s.sec) || 0, Number(s.w) || 0]
+        : mode === 'distance'
+          ? [Number(s.w) || 0, Number(s.m) || 0]
+          : [Number(s.w) || 0, Number(s.r) || 0]
   const better = (a: SetRow, b: SetRow): boolean => {
-    const [a1, a2] = keys(a), [b1, b2] = keys(b)
+    const [a1, a2] = keys(a),
+      [b1, b2] = keys(b)
     if (a1 !== b1) return mode === 'reps' ? beatsWeight(exId, a1, b1) : a1 > b1
     return a2 > b2
   }
@@ -177,7 +226,8 @@ export function bestSetFor(
       if (en.id !== exId) continue
       for (const set of metricRowsForEntry(en, mode)) {
         t ??= workoutAt(w)
-        if (!best || better(set, best.set) || (!better(best.set, set) && t < best.t)) best = { d: w.d, set, target: en.target || null, t }
+        if (!best || better(set, best.set) || (!better(best.set, set) && t < best.t))
+          best = { d: w.d, set, target: en.target || null, t }
       }
     }
   }
