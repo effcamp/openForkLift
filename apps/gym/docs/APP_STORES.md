@@ -20,8 +20,8 @@ ever sees the repo's 180 px media.
 
 ## Requirements the builds meet
 
-- **Google Play:** targets Android 16 (API 36), required for new apps and updates since
-  31 August 2026 (Capacitor 8). Native libraries are 16 KB page aligned. The base module carries
+- **Google Play:** targets Android 17 (API 37); Play has required Android 16 (API 36) for new
+  apps and updates since 31 August 2026. Native libraries are 16 KB page aligned. The base module carries
   the 180 px animations like the App Store app (well under Play's 500 MB; build-release.sh checks
   it). The sharper qualities, 240 included, are on-demand **Play asset packs** (Play Asset
   Delivery), one per quality and figure like the iPhone's, each under Play's 1.5 GB per pack (a bigger one is split into parts),

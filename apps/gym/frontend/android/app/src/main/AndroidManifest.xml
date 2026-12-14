@@ -301,6 +301,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 blocks traffic to the local network (LAN addresses, .local names) for apps
+         that target it, WebView included, unless the user grants this. A self-hosted server
+         reached at home is on the local network, so MainActivity asks for it once at start. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Workout-day reminder: lets the local-notifications plugin fire at the exact minute
          on Android 12+. Where it isn't granted, scheduling silently falls back to inexact
          alarms — the reminder still arrives, just not to the minute. -->

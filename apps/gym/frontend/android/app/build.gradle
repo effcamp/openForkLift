@@ -59,7 +59,7 @@ android {
             vcsInfo {
                 include = false
             }
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // The barcode scanner's ML Kit library ships a native build for four CPU families.
             // Phones are ARM; the two x86 builds only serve emulators and a few Chromebooks, which
             // run ARM code through translation anyway. Leaving them out takes about 12 MB off
@@ -180,24 +180,33 @@ configurations.configureEach { c ->
         c.exclude module: 'capacitor-mlkit-barcode-scanning'
     }
 }
-def fdroidAssetsDir = layout.buildDirectory.dir('generated/fdroid-assets')
-def fdroidPluginList = tasks.register('fdroidCapacitorPlugins') {
-    def src = file('src/main/assets/capacitor.plugins.json')
-    inputs.files(src).optional()
-    inputs.property('dropped', fdroidDroppedPlugins)
-    outputs.dir(fdroidAssetsDir)
-    doLast {
-        def outDir = fdroidAssetsDir.get().asFile
+// One task per F-Droid/offline variant writes the trimmed list; the Variant API adds its output
+// to that variant's assets (AGP 9 no longer takes a Provider in android.sourceSets) and wires the
+// task dependencies of every step that reads the assets, lint included.
+abstract class FdroidCapacitorPlugins extends DefaultTask {
+    @InputFiles abstract ConfigurableFileCollection getPluginList()
+    @Input abstract ListProperty<String> getDropped()
+    @OutputDirectory abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void write() {
+        def src = pluginList.singleFile
+        if (!src.exists()) throw new GradleException('No capacitor.plugins.json: run the mobile build (pnpm run build:mobile) first')
+        def kept = new groovy.json.JsonSlurper().parse(src).findAll { !(it.pkg in dropped.get()) }
+        def outDir = outputDir.get().asFile
         outDir.mkdirs()
-        if (!src.exists()) throw new GradleException('No capacitor.plugins.json: run the mobile build (npm run build:mobile) first')
-        def kept = new groovy.json.JsonSlurper().parse(src).findAll { !(it.pkg in fdroidDroppedPlugins) }
         new File(outDir, 'capacitor.plugins.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(kept)) + '\n'
     }
 }
-android.sourceSets.fdroid.assets.srcDir(fdroidAssetsDir)
-android.sourceSets.offline.assets.srcDir(fdroidAssetsDir)
-tasks.configureEach { t ->
-    if (t.name ==~ /(merge|generate)(Fdroid|Offline)\w*Assets|lintVitalAnalyze(Fdroid|Offline)\w*|.*(Fdroid|Offline)\w*Lint\w*/) t.dependsOn fdroidPluginList
+androidComponents {
+    onVariants(selector().all()) { v ->
+        if (!(v.flavorName in ['fdroid', 'offline'])) return
+        def task = project.tasks.register("${v.name}CapacitorPlugins", FdroidCapacitorPlugins) {
+            pluginList.from(file('src/main/assets/capacitor.plugins.json'))
+            dropped.set(fdroidDroppedPlugins)
+        }
+        v.sources.assets.addGeneratedSourceDirectory(task, { it.outputDir } as kotlin.jvm.functions.Function1)
+    }
 }
 
 // The asset packs themselves, generated on the release machine only (settings.gradle).

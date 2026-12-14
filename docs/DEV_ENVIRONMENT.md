@@ -144,12 +144,12 @@ export ANDROID_HOME=/opt/android-sdk
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 # packages: the platform matching compileSdk in apps/gym/frontend/android/variables.gradle
-sdkmanager "platform-tools" "platforms/android-36" "build-tools/36.0.0"
+sdkmanager "platform-tools" "platforms/android-37.0" "build-tools/36.0.0"
 ```
 
-Recent command-line tools name packages with `/` (`platforms/android-36`), not `;`, and accept the
+Recent command-line tools name packages with `/` (`platforms/android-37.0`), not `;`, and accept the
 licences by themselves. Gradle downloads any other build-tools version the Android Gradle plugin wants
-(today 35.0.0) on the first build.
+on the first build.
 
 `~/.profile` is read by login shells only. In a non-login shell (an agent's command runner, a
 `ssh host cmd`), run `export ANDROID_HOME=/opt/android-sdk` first, or Gradle can't find the SDK.
@@ -171,8 +171,10 @@ Install on a phone over USB or wireless debugging with `adb install -r <apk>`.
 Under pnpm, `cap sync` rewrites the generated `android/capacitor.settings.gradle` with paths into `node_modules/.pnpm/<pkg>@<version>/`. The build works with them, but they
 change with every dependency bump: don't commit it (`git checkout` it after a build).
 
-**Target.** The app builds with `compileSdk`/`targetSdk` 36 (Android 16) and runs on Android 17.
-Targeting API 37 needs Android Gradle plugin 9.1.1 or later (and Gradle 9.3.1+); that's its own change.
+**Target.** The app builds with `compileSdk`/`targetSdk` 37 (Android 17) on Android Gradle plugin 9.5
+and Gradle 9.9, with Capacitor 8. Targeting 37 brings Android 17's local network protection: the app
+declares `ACCESS_LOCAL_NETWORK` and asks for it at start (MainActivity), or a server on the home network
+can't be reached.
 
 **Emulator** (optional, not installed). The VM has `/dev/kvm`, so an x86_64 emulator can run headless
 for agent testing: add yourself to the `kvm` group, then
