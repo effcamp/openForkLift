@@ -56,7 +56,7 @@ import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.jsx'
-import { ServerSyncSection, KeptChangesRows, leaveServer, connectServer } from '../components/ServerSync.jsx'
+import { ServerSyncSection, KeptChangesRows, leaveServer } from '../components/ServerSync.jsx'
 import { PasswordRow, SessionsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
 import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
@@ -187,7 +187,6 @@ export default function Settings({ page = null }) {
   const [ios, setIos] = useState(() => MOBILE && platformNow() === 'ios')   // the iPhone app: Settings → Apple Watch
   const [play, setPlay] = useState(false)   // the Google Play build: no donation links (Play payments policy)
   const [fdroid, setFdroid] = useState(false)   // the F-Droid build: F-Droid updates it, no Wear OS link
-  // openGym Offline (lib/build-caps.js): no INTERNET, so nothing that needs a network is offered.
   // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
   const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
 
@@ -1007,15 +1006,9 @@ export default function Settings({ page = null }) {
       </ServerSyncSection>}
 
       {/* account (demo and mobile builds have nothing to sign in to) */}
-      {!(MOBILE && user) && <Section title={MOBILE ? t('Your data') : DEMO ? t('Demo') : t('Account')}
-        footer={MOBILE ? t('Signing in on your computer too needs your own server. Connect this phone to it, then sign in there with the same password.') : null}>
-        {MOBILE ? <>
-          {/* The phone always works with a server: this shows only between losing the pairing
-              and connecting again. */}
-          <Row icon="cloud" iconTint="var(--indigo)" title={t('Connect to my server')} subtitle={t('Sync this device to your own self-hosted ForkLift instead.')} accessory="chevron"
-            onClick={connectServer} />
-          <KeptChangesRows />
-        </> : DEMO ? <>
+      {/* A phone without an account never gets here: it is on the connect screen (App.jsx). */}
+      {!MOBILE && <Section title={DEMO ? t('Demo') : t('Account')}>
+        {DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />
           <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
             onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />

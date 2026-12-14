@@ -2082,7 +2082,7 @@ export const useStore = create((set, get) => {
         const r = await get().adoptProfile(ask, { alwaysAsk: !!m.alwaysAsk })
         if (r?.stale) return null
         // A phone whose pairing ended here: what connectToServer does after its own adoption.
-        if (MOBILE) { await nativePersist(true); if (get().needsMobileOnboarding) set({ needsMobileOnboarding: false, permSteps: true }) }
+        if (MOBILE) { await nativePersist(true); if (get().needsMobileOnboarding) set(st => ({ needsMobileOnboarding: false, onboardingAgain: false, permSteps: st.permSteps || !st.onboardingAgain })) }
         return r
       } catch { return null }
     },
