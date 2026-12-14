@@ -18,9 +18,11 @@ allowBuilds:
   esbuild: true
   protobufjs: false
   ssh2: false
-# @playwright/cli offers agent skills; the repo keeps its own (.claude/skills/validate-in-browser).
+# @playwright/cli and @trpc/server offer agent skills; the repo keeps its own (.claude/skills/validate-in-browser).
 permissions:
   '@playwright/cli':
+    skills: false
+  '@trpc/server':
     skills: false
 # One version of each dependency several packages share, so they can't drift apart (#90). A package
 # asks for it as "catalog:"; bump it here.

@@ -7,6 +7,12 @@ hand-written OpenAPI 3.1 spec:
 - **Spec (source of truth):** [`api/openapi.yaml`](../api/openapi.yaml)
 - **Browsable (Swagger UI):** https://opengym.ch/api.html
 
+The same operations are also tRPC procedures at `/api/trpc` (ForkLift, PLAN.md decision 12):
+[`api/trpc/router.ts`](../api/trpc/router.ts) lists them, and
+[`api/trpc/schemas.ts`](../api/trpc/schemas.ts) holds their Zod input schemas, every field
+described. A refused call answers with the REST route's status and message, its code in
+`error.data.appCode` and any other fields in `error.data.extra`.
+
 Lint it after changing routes:
 
 ```sh
