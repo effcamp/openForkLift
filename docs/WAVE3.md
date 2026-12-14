@@ -105,7 +105,7 @@ numbers are FEATURES.md's.
    `views/OwnFood.tsx` (a food from its label, per 100 or per serving; delete; "looks like the same
    food", which hides yours as a copy), `lib/own-food.ts`, `lib/food-categories.ts`,
    `lib/food-library-api.ts`, `components/FoodLog.ts`._
-   _Recipes ported in #PR2: the Recipes list on the same screen (tap logs a portion, the pencil
+   _Recipes ported in #93: the Recipes list on the same screen (tap logs a portion, the pencil
    edits), `views/RecipeEdit.tsx` (ingredients with their own units, portions, cooked weight, the
    numbers per portion as you type; a new recipe can start from a recipe page's link or a pasted
    list, with the lines no food was found for left to place), `components/FoodPickerSheet.tsx`,
