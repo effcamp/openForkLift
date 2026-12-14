@@ -106,7 +106,8 @@ export async function writeJsonFile(name, data) {
   } catch (e) { /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */ }
 }
 
-// Where the pairing lives. It holds the session token, so on iOS it stays out of iCloud and
+// Where the pairing lives. The device token itself is in secure storage (lib/remote.js), but
+// the file still holds it while that store will not, so on iOS it stays out of iCloud and
 // computer backups: Library/NoCloud (Directory.LibraryNoCloud) is excluded from them, where
 // Documents (Directory.Data on iOS) is not. Android keeps it in the app's files and excludes it
 // by name in backup_rules.xml / data_extraction_rules.xml. A restored iPhone is paired again,
