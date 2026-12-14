@@ -7,9 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, pageTrail, fold } from './settings-pages.js'
-import { activeSeason } from '../lib/seasonal.js'
-import { adventOpenable } from '../lib/advent.js'
-import { hasMotion } from '../lib/shake.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -219,10 +216,9 @@ describe('the search lands on a row', () => {
     ...guestWeb, user: mocks.user, mobile: mocks.MOBILE, pushOK: !mocks.MOBILE && mocks.push,
     reminderOn: !!mocks.S.reminder?.on, nudge: !!mocks.S.reminder?.nudge, autoBackup: !!mocks.S.autoBackup,
     synced: !!mocks.sync, installTip: !mocks.MOBILE, hasMedia: false, wakeOK: true,
-    motion: hasMotion(), advent: activeSeason(mocks.S) === 'christmas' && adventOpenable(),
   })
-  // Christmas only exists in December (lib/seasonal.js `hidden`), so each scenario runs on a day in
-  // it and a day out of it: what Themes shows must not depend on the day the tests run.
+  // Each scenario runs on a day in December and one in June: what a page shows must not depend on
+  // the day the tests run.
   const DAYS = { 'in December': new Date(2026, 11, 13, 12), 'in June': new Date(2026, 5, 15, 12) }
   const onDay = (date, fn) => async () => {
     vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
@@ -254,9 +250,6 @@ describe('the search lands on a row', () => {
     'zepp: Install the watch app', // a link to the install guide
     'integrations: ForkLift Nutrition', // brand names, not translated: the Integrations page's own words find them
     'live: Effort', // reads "Effort (RIR)" once effort is on; "Effort per set" answers the word
-    // Seasonal rows: only on the page in season (December), so the test failed only then. The
-    // themes page's own entry finds them.
-    'themes: Shake for a snow globe', 'themes: Advent calendar',
   ])
   // The other way round (#1105): every row a page shows can be found, so a new row cannot slip
   // past the search. A row that opens a page (a sub-page, or Zepp inside Watches) counts through
@@ -400,7 +393,7 @@ describe('the pages', () => {
   it('each search entry is a row on its page (guest in a browser)', () => {
     const byPage = {}
     for (const e of SEARCH) if (pageVisible(PAGES[e.page].parent || e.page, guestWeb) && (!e.when || e.when(guestWeb))) (byPage[e.page] ||= []).push(e.title)
-    expect(Object.keys(byPage).sort()).toEqual(['about', 'account', 'advanced', 'alerts', 'data', 'equipment', 'integrations', 'live', 'look', 'modules', 'plan', 'themes', 'units', 'workout'])
+    expect(Object.keys(byPage).sort()).toEqual(['about', 'account', 'advanced', 'alerts', 'data', 'equipment', 'integrations', 'live', 'look', 'modules', 'plan', 'units', 'workout'])
     for (const [page, want] of Object.entries(byPage)) {
       mount(page)
       // A row, or a button with the same words (the "Works with" chips on Integrations).

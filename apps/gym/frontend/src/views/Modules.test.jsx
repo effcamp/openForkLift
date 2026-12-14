@@ -69,14 +69,14 @@ describe('the Modules page', () => {
 
   it('a switch writes that one module, and the preset turns Custom', () => {
     mount()
-    act(() => sw('Seasonal themes').click())
-    expect(mocks.S.modules).toEqual({ seasonal: false })
+    act(() => sw('Integrations').click())
+    expect(mocks.S.modules).toEqual({ integrations: false })
     mount()
-    expect(sw('Seasonal themes').getAttribute('aria-checked')).toBe('false')
+    expect(sw('Integrations').getAttribute('aria-checked')).toBe('false')
     expect(row('Start from').querySelector('.lrow-v').textContent).toBe('Custom')
-    expect(host.textContent).toContain('7 of 8 modules on.')
-    act(() => sw('Seasonal themes').click())
-    expect(isOn(mocks.S, 'seasonal')).toBe(true)
+    expect(host.textContent).toContain('6 of 7 modules on.')
+    act(() => sw('Integrations').click())
+    expect(isOn(mocks.S, 'integrations')).toBe(true)
   })
 
   it('the preset row picks a preset for every module at once', () => {
@@ -109,7 +109,7 @@ describe('Settings follows the modules', () => {
 
   it('a module that is off takes its pages away', () => {
     const phone = { ...web, user: { id: 'u' }, mobile: true, ios: true }
-    for (const [page, mod] of [['apple-health', 'health'], ['themes', 'seasonal']]) {
+    for (const [page, mod] of [['apple-health', 'health']]) {
       expect(pageVisible(page, phone), page).toBe(true)
       expect(pageVisible(page, { ...phone, mod: id => id !== mod }), page).toBe(false)
     }
@@ -120,7 +120,7 @@ describe('Settings follows the modules', () => {
     const has = (q, ctx, title) => searchSettings(q, ctx).some(h => h.title === title && h.page !== 'modules')
     for (const [q, title, mod] of [
       ['rir', 'Effort per set', 'effort'], ['weigh', 'Daily weigh-in value', 'body'],
-      ['halloween', 'Halloween', 'seasonal'], ['recovery', 'Recovery tips', 'health'],
+      ['recovery', 'Recovery tips', 'health'],
       ['mcp', 'MCP server', 'integrations'], ['about you', 'About you', 'strength'],
       ['warm-up', 'Automatic warm-ups', 'plates'],
     ]) {
@@ -131,8 +131,8 @@ describe('Settings follows the modules', () => {
 
   it('every module is a hit of its own, on the Modules page', () => {
     for (const m of MODULES) expect(SEARCH.some(e => e.page === 'modules' && e.title === m.title), m.id).toBe(true)
-    const hits = searchSettings('halloween', off('seasonal'))
-    expect(hits.some(h => h.page === 'modules' && h.title === 'Seasonal themes')).toBe(true)
+    const hits = searchSettings('mcp', off('integrations'))
+    expect(hits.some(h => h.page === 'modules' && h.title === 'Integrations')).toBe(true)
     expect(searchSettings('modules', web)[0].page).toBe('modules')
   })
 })
