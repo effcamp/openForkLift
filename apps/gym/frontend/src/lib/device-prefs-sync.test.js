@@ -22,28 +22,29 @@ describe('device prefs in the profile', () => {
   })
 
   it("a profile without prefs takes this device's", () => {
-    applyDisplay({ motion: 'less', text: 'large' }, { save: true })
+    applyDisplay({ motion: 'less', text: 'default' }, { save: true })
     const { S, update } = store({})
     expect(syncPrefs(S, update)).toBe('pushed')
-    expect(prefsOf(S)).toEqual({ display: { motion: 'less', text: 'large' } })
+    expect(prefsOf(S)).toEqual({ display: { motion: 'less', text: 'default' } })
   })
 
   it('prefs from another device are applied and cached here', () => {
     const { S, update } = store({ prefs: { display: { motion: 'less', text: 'larger' }} })
     expect(syncPrefs(S, update)).toBe('applied')
-    expect(readDisplay()).toEqual({ motion: 'less', text: 'larger' })
+    // A text size picked in an older version is not applied: the phone's size stays.
+    expect(readDisplay()).toEqual({ motion: 'less', text: 'default' })
     expect(document.documentElement.classList.contains('reduce-motion')).toBe(true)
-    expect(document.documentElement.style.fontSize).toBe('125%')
+    expect(document.documentElement.style.fontSize).toBe('')
     expect(syncPrefs(S, update)).toBe('same')
   })
 
   it('a change here goes into the profile; junk in the profile is cleaned', () => {
     const { S, update } = store({})
-    applyDisplay({ motion: 'system', text: 'small' }, { save: true })
+    applyDisplay({ motion: 'less', text: 'default' }, { save: true })
     savePrefs(update)
-    expect(S.prefs).toEqual({ display: { motion: 'system', text: 'small' } })
+    expect(S.prefs).toEqual({ display: { motion: 'less', text: 'default' } })
     S.prefs = { display: { motion: 'wild', text: 'huge' }, voice: 7 }
     syncPrefs(S, update)
-    expect(readDisplay()).toEqual({ motion: 'system', text: 'small' })
+    expect(readDisplay()).toEqual({ motion: 'system', text: 'default' })
   })
 })

@@ -194,16 +194,6 @@ export function toneNative(kind, { onSilent = false, at = 0 } = {}) {
     .catch(() => false)
 }
 
-// The running countdown repaints with this swatch. No-op when no rest is on screen.
-export function setRestAccent(key) {
-  if (!MOBILE) return
-  const { accent, ink } = accentColors(key)
-  enqueue(async () => {
-    const p = await restPlugin()
-    if (p) await p.RestAlert.setAccent({ accent, ink })
-  })
-}
-
 // The notification permission is asked once, the first time a rest starts. The answer is kept:
 // Android lets an app ask again after a "Don't allow", and asking on every rest would pop the
 // dialog between every set. Settings → Notifications in the system is where it changes later.

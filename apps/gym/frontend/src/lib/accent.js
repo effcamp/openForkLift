@@ -1,19 +1,9 @@
-// The accent colour: one of the presets (lib/format.js ACCENTS) or a colour of the user's own.
+// The accent colour. ForkLift has one look: the logo's green (accentKey). The picker and the
+// other presets are cut (FEATURES.md §19); the colour maths below stays for the theme's shades and
+// for the native views (the rest alert, the widget, the workout card), which take the same value.
 //
-// Stored as two synced settings: `accent` names the choice ('lime', 'sky', … or 'custom') and
-// `accentCustom` keeps the user's own colour as '#rrggbb', also while a preset is picked, so
-// going back to it brings the same colour back. An app from before this knows no 'custom' and
-// draws its default green (App.jsx falls back on any key it does not know), and leaves
-// `accentCustom` alone like any other key it does not read.
-//
-// Nothing here trusts the stored value: it comes from other devices, backups and the server, and
-// the colour ends up in CSS custom properties and in the Android notification. Only a plain
-// six-digit hex gets that far; anything else is the default accent.
-//
-// A preset has a dark and a light shade of its own (index.css). The user's colour is one colour,
-// so for each theme it is checked against that theme's backgrounds and, when it would vanish into
-// them (navy on black, pale yellow on white), made lighter or darker just far enough to be read.
-// A grey goes further, so it never looks like a switched-off button (THEMES below, accent.test.js).
+// Nothing here trusts a stored value: `accent` and `accentCustom` may still come from upstream
+// backups and older copies, and are cleaned (sanitizeAccent) but no longer drawn.
 import { ACCENTS, ACCENT_INK } from './format.js'
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
@@ -52,12 +42,12 @@ export function sanitizeAccent(s) {
   return s
 }
 
-/** The choice to draw: a known preset key, 'custom' with a usable colour, or the default. */
-export function accentKey(S) {
-  const k = S?.accent
-  if (typeof k === 'string' && Object.hasOwn(ACCENTS, k)) return k
-  if (k === CUSTOM && cleanHex(S?.accentCustom)) return CUSTOM
-  return DEFAULT_ACCENT
+/**
+ * The choice to draw. ForkLift has one look (FEATURES.md: accent colour cut), so it is always the
+ * logo's green, whatever an older copy or upstream backup stored in `accent`.
+ */
+export function accentKey(_S) {
+  return NEW_ACCENT
 }
 
 /**
