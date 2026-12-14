@@ -14,8 +14,8 @@ test('search in settings', async ({ page }) => {
   await page.screenshot({ path: 'e2e/.tmp/shots/settings-search.png' })
   await search.fill('zzzz')
   await expect(page.getByText('Nothing found for “zzzz”.')).toBeVisible()
-  await search.fill('accent')
-  await page.getByRole('link', { name: /Accent colour/ }).click()
+  await search.fill('motion')
+  await page.getByRole('link', { name: /Motion/ }).first().click()
   await expect(page).toHaveURL(/\/settings\/look$/)
 
 })

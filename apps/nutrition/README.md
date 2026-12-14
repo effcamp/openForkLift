@@ -44,7 +44,6 @@ app, and the two can link up so the weekly check-in knows whether this cut is co
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/checkin-light.png"><img src="docs/screenshots/checkin-dark.png" width="200" alt="Weekly check-in: what you burn, worked out from your own log and weigh-ins"></picture>
 </p>
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/calendar-light.png"><img src="docs/screenshots/calendar-dark.png" width="200" alt="Month calendar with a set of rings per day"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/supplements-light.png"><img src="docs/screenshots/supplements-dark.png" width="200" alt="Supplements: due today, the stack, reminders"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/sources-light.png"><img src="docs/screenshots/sources-dark.png" width="200" alt="Iron, good sources: your usual meals first, then foods rich in iron"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/stats-light.png"><img src="docs/screenshots/stats-dark.png" width="200" alt="Stats: logged days, streak, average, weight change and a year of goals"></picture>
@@ -141,13 +140,8 @@ read) and the two apps start talking about the same person:
   per nutrient, and "not enough data" instead of a fake "low" when your foods do not state a value.
 - **Trend weight** line over the scale weigh-ins, goal ETA, streaks that survive an empty morning, heatmap,
   1W/1M/3M/1Y charts with today drawn as a dashed "so far".
-- **Plan it for me** (undo in one tap): one tap builds a day from meals you really ate in the last two months, picked for the
-  energy left and enough protein, portions scaled at most a quarter and rounded to what you can weigh.
-  Shuffle for another, then it lands in the diary as planned.
 - **Good sources**: tap a vitamin or mineral that runs low and see what your usual portions already bring,
   then plain foods rich in it per 100 g or per 100 kcal (no spice jars, powders or fortified cereal).
-- **Patterns**: what stands out in the last eight weeks, in plain sentences: the weekend that eats the
-  deficit, a breakfast without protein, the weekday that keeps going over, the foods carrying most calories.
 - **Your own vitamin targets** (a doctor's iron number) replace the reference right on the report.
 - **This week so far**: a Today pill with the energy balance since Monday, room for Saturday included.
 - **Macro presets**: balanced, high protein, low carb or keto fill the grams from your energy target.
@@ -159,12 +153,8 @@ read) and the two apps start talking about the same person:
 
 ### Make it yours
 
-- **Accent colour**: lime by default (the family's logo green), eight more in Settings → Look & Today. Every
-  accent is measured for contrast in both themes; your macro and ring colours stay as they are.
-- **Text size and motion**: six text sizes (the default follows the phone or the browser) with a live
-  preview, and a "Less" motion switch on top of the system's Reduce Motion. Kept per device.
-- **Your Today**: hide the cards you never look at (week strip, what fits, drinks, supplements, day
-  note, the openGym chip) and put the rest in your order. Overview and meals always stay.
+- **Motion**: a "Less" switch on top of the system's Reduce Motion, kept per device. Text follows the
+  phone's or the browser's size.
 - **Notifications in one place**: every reminder with its switch and time, **quiet hours** in your own time
   zone, and a test notification. On iPhone the page says plainly that the app has to be on the Home Screen first.
 
@@ -186,7 +176,7 @@ read) and the two apps start talking about the same person:
   like iPhone settings, and the **edge swipe back** (home-screen app on iPhone, Android) shows the page you
   came from under your finger, then lands right where you had scrolled to. Back always returns to the spot
   you left, tabs do not pile up in history, Increase Contrast and Reduce Motion are respected.
-- PWA, system/dark/light theme with your own accent colour, **English, German, French, Italian, Spanish, Portuguese, Vietnamese, Simplified and Traditional Chinese**, metric/imperial,
+- PWA, system/dark/light theme, **English, German, French, Italian, Spanish, Portuguese, Vietnamese, Simplified and Traditional Chinese**, metric/imperial,
   kcal/kJ.
 
 

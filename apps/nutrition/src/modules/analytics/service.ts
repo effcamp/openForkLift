@@ -3,7 +3,6 @@
 
 import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
 import { MEASURE_KINDS } from '@/lib/measurements'
-import { findPatterns } from '@/lib/patterns'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { bodyMeasurements, bodyWeights, diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
@@ -451,20 +450,4 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
     mine,
     catalogue: catalogue.rows,
   }
-}
-
-/** Patterns over the last eight weeks (yesterday back), see `findPatterns`. */
-export async function patterns(db: Db, user: User, today: string) {
-  const to = new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10)
-  const from = new Date(Date.parse(today + 'T12:00:00Z') - 56 * 86_400_000).toISOString().slice(0, 10)
-  const h = await history(db, user, from, to)
-  const entries = await db
-    .select({ date: diaryEntries.date, slot: diaryEntries.mealSlot, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
-    .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
-  return findPatterns(
-    h.days.map((d) => ({ date: d.date, complete: d.logged && !d.incomplete && (d.food.energy ?? 0) >= 800, energy: d.food.energy, protein: d.food.protein, fibre: d.food.fibre, targetEnergy: d.targets?.energy ?? null })),
-    entries.filter((e) => e.slot !== DRINKS_SLOT).map((e) => ({ date: e.date, slot: e.slot, name: e.name, energy: e.nutrients.energy, protein: e.nutrients.protein })),
-    user.settings.mealSlots[0]?.id,
-  )
 }

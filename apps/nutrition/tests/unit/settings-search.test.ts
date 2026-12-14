@@ -17,7 +17,7 @@ describe('search in settings', () => {
   it('finds a setting by its words and opens the page it is on', () => {
     const hits = searchSettings('quiet', t(en), all)
     expect(hits[0]).toMatchObject({ href: '/settings/notifications', key: 'notif.quiet' })
-    expect(searchSettings('accent col', t(en), all)[0].href).toBe('/settings/look')
+    expect(searchSettings('motion', t(en), all)[0].href).toBe('/settings/look')
   })
   it('a page name lists the page first, then what is on it', () => {
     const hits = searchSettings('notifications', t(en), all)

@@ -1,6 +1,4 @@
 import { rm } from 'node:fs/promises'
-import { ACCENT_IDS } from '@/lib/accent'
-import { cleanToday } from '@/lib/todayLayout'
 import { cleanPlan, MAX_PLAN } from '@/lib/mealPlan'
 import { offCountryTag } from '@/lib/offCountry'
 import { cleanStats } from '@/lib/statsLayout'
@@ -195,15 +193,7 @@ export const updateMeSchema = z.object({
       /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
       nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
       seenNews: z.string().max(20).optional(),
-      /** the accent colour (lib/accent.ts) */
-      accent: z.enum(ACCENT_IDS).optional(),
-      /** Today's cards: order and what is switched off; unknown ids are dropped, null goes back to the default */
-      today: z
-        .object({ order: z.array(z.string().max(24)).max(24), hidden: z.array(z.string().max(24)).max(24) })
-        .transform((v) => cleanToday(v))
-        .nullable()
-        .optional(),
-      /** Stats cards (#47): same shape and rules as today */
+      /** Stats cards (#47): order and what is switched off; unknown ids are dropped, null goes back to the default */
       stats: z
         .object({ order: z.array(z.string().max(24)).max(24), hidden: z.array(z.string().max(24)).max(24) })
         .transform((v) => cleanStats(v))

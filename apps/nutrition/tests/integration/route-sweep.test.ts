@@ -23,7 +23,7 @@ function routes(dir = ROOT): string[] {
   return out.sort()
 }
 
-const TOKEN_READS = new Set(['integration/summary', 'analytics/nutrients', 'analytics/patterns', 'analytics/sources', 'checkin'])
+const TOKEN_READS = new Set(['integration/summary', 'analytics/nutrients', 'analytics/sources', 'checkin'])
 const BAD_BODIES: unknown[] = [null, [], 'text', 42, { date: '2026-02-30', amount: -1, id: 'x'.repeat(5000) }, { mealSlot: { $ne: 1 }, foodId: '../../etc', nutrients: { energy: 'NaN' } }]
 const PARAMS = ['not-a-uuid', '00000000-0000-0000-0000-000000000000', "'; drop table users; --", '..%2F..', '9'.repeat(400)]
 

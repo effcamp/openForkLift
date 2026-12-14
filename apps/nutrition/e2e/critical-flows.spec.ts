@@ -176,28 +176,6 @@ test('8. setup survey fills targets, meals and the supplement stack', async ({ b
   await p.close()
 })
 
-test('9. calendar shows rings per day and opens a day', async () => {
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Calendar' }).click()
-  await expect(page.getByRole('radio', { name: 'Month' })).toHaveAttribute('aria-checked', 'true')
-  const today = page.locator('.cal-day.today')
-  await expect(today.locator('svg circle').first()).toBeVisible()
-  await page.getByRole('radio', { name: 'Week' }).click()
-  await expect(page.locator('.cal-row')).toHaveCount(7)
-  await page.getByRole('radio', { name: 'Year' }).click()
-  await expect(page.locator('.cal-ym')).toHaveCount(12)
-  await page.getByRole('radio', { name: 'Month' }).click()
-  // the day you came from is selected, with its rings and values below the grid
-  await expect(page.locator('.cal-day.today.sel')).toBeVisible()
-  await expect(page.locator('.cal-detail')).toContainText('kcal')
-  await page.getByRole('link', { name: 'Open day' }).click()
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
-  // a second tap on the selected day opens it too
-  await page.getByRole('link', { name: 'Calendar' }).click()
-  await page.locator('.cal-day.today').click()
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
-})
-
 test('10. the + button tracks: a supplement is logged without setting anything up', async () => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Track' }).click()
