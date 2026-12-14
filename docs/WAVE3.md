@@ -123,7 +123,7 @@ numbers are FEATURES.md's.
    ported: it belongs with area 2's saved meals._
 5. **Drinks, water and supplements.** The water goal and quick drinks, the supplement stack,
    "Taken", label lookups (DSLD). §8, §12.
-   _Ported in #PRNUM: the water card on the diary day (progress toward the water target of the
+   _Ported in #97: the water card on the diary day (progress toward the water target of the
    targets screen, 250 and 500 ml in one tap, any other drink from a sheet of presets with their
    typical values, logged as estimates into the day's Drinks), `components/FoodWater.tsx`,
    `lib/drinks.ts`; the day's doses on the diary day with Take and "take all" for a time
