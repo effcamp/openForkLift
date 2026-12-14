@@ -218,7 +218,7 @@ export default function FoodAdd() {
       name: f.name, brand: f.brand, basis: b, amount: start.amount, unit: start.unit, meal, meals, action: t('Log'),
       foodId: f.id, favourite: f,
       onSave: async c => {
-        await food.add({ date, mealSlot: c.meal, foodId: f.id, amount: c.amount, unit: c.unit, sourceKind: kind === 'search' && f.last ? 'recent' : kind })
+        await food.add({ date, mealSlot: c.meal, foodId: f.id, amount: c.amount, unit: c.unit, sourceKind: kind === 'search' && f.last ? 'recent' : kind }, f.name)
         toast(addedTo(c.meal))
         nav(back, { replace: true })
       },

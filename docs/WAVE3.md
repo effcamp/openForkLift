@@ -189,10 +189,13 @@ numbers are FEATURES.md's.
 and update card, its admin, about, privacy and offline pages, sign-in and register, its service
 worker, the fasting timer, calendar rings, the Today layout, patterns, autoplan and AI photos.
 
-**Open:** logging without a connection. Nutrition's own client queued writes in an outbox, which
-its handlers replay once each (`Idempotency-Key`, `server/idempotency.ts`; area 1 already sends
-the key). The food screens are online only until an area brings that outbox over, or the diary
-becomes records synced like the gym's.
+**Logging without a connection** (the outbox PR): the diary keeps the last 14 days read on the
+device, and logging, changing or deleting an entry without a connection waits in an outbox
+(`lib/food-outbox.ts`, in localStorage). A waiting food shows in its meal as "Waiting to send",
+without numbers (the server works those out), and is sent in order once the server answers: on
+going online, on coming back to the app, and every half minute. Each add keeps its
+Idempotency-Key, so a send whose answer was lost logs once. What the server refuses is dropped
+and named on the Food tab. Copies, saved meals, drinks and supplements still need a connection.
 
 ## The database package (`packages/db`)
 
