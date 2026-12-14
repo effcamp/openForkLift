@@ -164,7 +164,7 @@ Health Connect (openScale) and manual entry.
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Diary by day and meal | Entries per meal, totals, day start offset (up to 06:00) | `nut/src/app/(app)/page.tsx`, `/api/v1/diary/*` | rewrite | Core; needs offline-first UI in the Android app (Phase 5) |
+| Diary by day and meal | Entries per meal, totals, day start offset (up to 06:00) | `nut/src/app/(app)/page.tsx`, `/api/v1/diary/*` | rewrite | Core; needs offline-first UI in the Android app (Phase 5). Day start setting in the gym app in #109 |
 | Entry snapshots, honest totals | Each entry keeps the food data it was logged with; unknown stays unknown, "≥ x" | `nut/src/lib/nutrients/calc.ts`, `docs/architecture.md` | keep | Correct data model |
 | Track button: one entry point | Food, scan, photo, supplements, drinks | `nut/src/components/AddSheet` | rewrite | UI rebuilt in the new app |
 | Food search | Ranking that finds everyday foods, dedupe, frequent first | `nut/api/v1/foods`, `docs/architecture.md` (Search) | keep | Hard-won ranking logic; server side |
@@ -315,7 +315,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Workout import from other apps | FitNotes, Strong, Hevy (CSV/API), Anneal, Liftosaur, StrongLifts, Fitbod, JEFIT | `lib/import-csv.js`, `lib/import-hevy.js`, `lib/import-apps.js`, `docs/DATA_IMPORTS.md` | cut | Decided 2026-12-13: cut, no importers (Hevy also cut by the security decision). The Hevy API import is removed (security cleanup, item 8); the file importers in #62 |
 | Food import from other apps | MyFitnessPal, Cronometer, Lose It!, FatSecret, preview + undo | `nut/src/lib/import/`, `/api/v1/imports` | cut | Decided 2026-12-13: cut. Removed in #72; `recipe.ts` stays for recipe import. The `user_imports` table and its `import_id` columns stay until the schema moves |
 | Body-weight import (Apple Health export) | Weight history | `gym/lib/import-*` | cut | Health Connect + openScale history covers it. Removed in #62 |
-| Export everything as JSON | Full backup per app | gym settings, `nut/api/v1/me/export` | rewrite | One export across all schemas |
+| Export everything as JSON | Full backup per app | gym settings, `nut/api/v1/me/export` | rewrite | One export across all schemas. The food export (JSON, diary and supplements CSV) is in Settings → Food since #109 |
 | CSV export | Workouts and body data as spreadsheet | `lib/export-csv.js`, `components/CsvExportSheet.jsx` | keep | Cheap, handy |
 | Import openGym's own backups | Restore from upstream JSON | `components/backup-restore.js`, `lib/state-json.js` | keep | Needed to migrate your upstream data in Phase 1–4 |
 
@@ -352,7 +352,7 @@ one app and one database, so the link itself goes; the features built on it stay
 |---|---|---|---|---|
 | Modules (switch areas on/off) | Hide whole feature areas | `lib/modules.js`, `docs/MODULES.md` | cut | Single user: don't build what you don't want. Removed in #67: every area is on; `lib/modules.js` keeps only what a build lacks (Offline: Integrations) |
 | i18n | 26 languages (gym), 9 (nutrition) | `gym/frontend/src/locales/`, `nut/src/…` | rewrite | Decided 2026-12-13: English only, strings kept in a catalogue |
-| Units | kg/lb, cm/in, kcal/kJ, metric/imperial | `lib/units.js`; nutrition settings | keep | Needed whichever you use |
+| Units | kg/lb, cm/in, kcal/kJ, metric/imperial | `lib/units.js`; nutrition settings | keep | Needed whichever you use. Food: kcal/kJ and metric/imperial in Settings → Food (#109) |
 | Tour, tutorials, What's new, getting-started card | Onboarding | `components/Tour.jsx`, `components/WhatsNew.jsx`; `nut/(onboard)/welcome` | cut | Single user. Gym tour, tutorials and What's new removed in #64; nutrition's welcome goes with Wave 3 |
 | Demo mode / demo seed | Example data | `lib/demo.js`, `lib/demoSeed.js`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only |
 | Seasonal themes, advent calendar | Halloween, Christmas | `lib/seasonal.js`, `lib/advent.js` | cut | Fluff. Removed in #59 with `lib/prizes.js`, the Christmas app icon and the snow globe; the Halloween app icon, the pumpkin, gift and Santa-hat glyphs and the last seasonal comments went in #65 |

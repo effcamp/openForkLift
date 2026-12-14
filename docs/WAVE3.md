@@ -170,6 +170,13 @@ numbers are FEATURES.md's.
 9. **Settings, then Next.js goes.** Meal names, the day's start hour, kcal or kJ, imperial units,
    the food export. Then the Next.js pages, nutrition's WebView shell (`apps/nutrition/mobile`)
    and its own login go; `apps/nutrition` keeps its modules and the handlers the one API serves.
+   _Settings ported in #109: Settings → Food (`views/FoodSettings.tsx`): the day's meals (rename,
+   add, remove, reorder), kcal or kJ, metric or imperial food amounts (height in feet and inches),
+   the hour a food day starts, and the export (JSON; the diary and supplements taken as CSV). The
+   settings stay on nutrition's user; `lib/food-prefs.ts` has the rules and `useFoodPrefs()` the
+   settings in use, and every food screen and Home's food card follow them. The formulas on "How
+   your numbers are calculated" stay in kcal. Nutrition's export no longer has the gym's weigh-ins,
+   measurements and notes._
 
 **Cut on the way** (FEATURES.md): nutrition's welcome survey, What's new, the getting-started card
 and update card, its admin, about, privacy and offline pages, sign-in and register, its service
