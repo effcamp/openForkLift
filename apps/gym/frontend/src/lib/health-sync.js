@@ -415,7 +415,9 @@ async function readOnce(getState, force, now, applyFn) {
   if (h.body && applyFn) {
     const old = bodyCompRecords(h.body)
     if (old.length) apply(probe => addBodyComp(probe, old, { src, now }).length > 0, s => { addBodyComp(s, old, { src, now }) })
-    h.body = undefined   // seen as a change below; dropped when the file is written
+    // Only once the profile holds every one of them: a profile not loaded yet keeps the file's copy.
+    const S = getState()
+    if (S && !addBodyComp(JSON.parse(JSON.stringify(S)), old, { src, now }).length) h.body = undefined   // seen as a change below; dropped when the file is written
   }
   if (h.readBody && (force ? now - lastBodyRead >= RESUME_EVERY_MS : now - lastBodyRead >= READ_EVERY_MS)) {
     try {

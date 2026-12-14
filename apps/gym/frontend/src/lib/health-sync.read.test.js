@@ -304,6 +304,15 @@ describe('body composition (v1.4.5)', () => {
     expect(file().body).toBeUndefined()
     expect(applied).toBe(1)
   })
+  it('keeps the phone file\'s copy while the profile could not take it', async () => {
+    h.granted = { heartRate: false, weight: false, body: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, readBody: true, bCursor: NOW - 3600e3,
+      body: { fat: [{ t: NOW - 3600e3, v: 18.2, id: 'a' }], lean: [], bone: [], water: [], bmr: [] } }))
+    await hs.loadHealth()
+    await hs.readHealth(getState, { force: true, now: NOW, apply: () => {} })
+    expect(S.bodyComp).toBeUndefined()
+    expect(file().body.fat).toHaveLength(1)
+  })
   it('turns down when Health Connect refused all four', async () => {
     h.granted = { heartRate: false, weight: false, body: false }
     expect((await hs.enableRead('body', getState, { apply })).reason).toBe('denied')
