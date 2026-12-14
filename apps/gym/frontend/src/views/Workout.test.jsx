@@ -2386,7 +2386,7 @@ describe('workout controls: the more menu and the set menu', () => {
   })
 
   // Q5: the same rating as a chip on the row, so nobody has to know about the set menu.
-  it('shows a cardio row\'s effort as a chip: "Rate it", then "RPE 6" in its colour, off with the Effort module', async () => {
+  it('shows a cardio row\'s effort as a chip: "Rate it", then "RPE 6" in its colour', async () => {
     const tread = () => [exercise('plain-treadmill', [false], { target: { mode: 'cardio', min: 30, speed: 5 }, sets: [{ min: 30, speed: 5, done: false }] })]
     await mount(tread(), 0)
     const chip = () => container.querySelector('.cardio-eff')
@@ -2402,9 +2402,6 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(chip().textContent).toBe('RPE 6')
     expect(chip().classList.contains('on')).toBe(true)
     expect(chip().style.getPropertyValue('--eff')).not.toBe('')
-    await unmount()
-    await mount(tread(), 0, { modules: { effort: false } })
-    expect(chip()).toBeNull()
   })
 
   it('puts no effort chip on a lift or a cardio warm-up', async () => {

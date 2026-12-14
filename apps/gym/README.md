@@ -122,12 +122,6 @@ if you want to try it before installing anything.
 - Widgets and a Live Activity on the iPhone: log a set, skip the rest or jump to the next exercise
   from the Lock Screen without opening the app.
 
-**Only what you use**
-
-- [Modules](docs/MODULES.md): switch whole parts of the app on and off in Settings → Modules, from
-  "Just training" to "Everything". Body, Health, Motivation, the Coach, seasonal themes and more
-  each disappear completely while they're off, and nothing is deleted.
-
 **Optional extras, off by default**
 
 - An [MCP server](mcp/README.md) so an assistant like Claude Desktop can answer questions about your

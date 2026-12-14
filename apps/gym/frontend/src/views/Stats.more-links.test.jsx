@@ -57,10 +57,9 @@ describe('Stats More list', () => {
     expect(host.querySelector('#stats-body')).toBeNull()
     expect([...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)).not.toContain('Body')
   })
-  it('the list moves to Lifts with the Body module off, and Customize files it there', () => {
+  it('Customize files the list under Body', () => {
     const card = PAGES.stats.find(c => c.id === 'links')
     expect(groupOf(card, {})).toBe('body')
-    expect(groupOf(card, { modules: { body: false } })).toBe('lifts')
   })
   it('Reset brings every row back', () => {
     const s = {}; setLinkShown(s, 'journal', false)

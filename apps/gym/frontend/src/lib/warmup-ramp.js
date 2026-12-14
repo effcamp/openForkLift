@@ -39,7 +39,7 @@ export const OWN_REPS_MAX = 30
 const LB_KG = 0.45359237
 
 /** Settings → Workout → Warm-ups, read safely: anything unknown is off. */
-// Settings → Modules: Plates and warm-ups off is no generated warm-ups (the planned ones stay).
+// Without the Plates area (lib/modules.js) there are no generated warm-ups (the planned ones stay).
 export const warmupAutoOf = S => (!isOn(S, 'plates') ? 'off' : S?.warmupAuto === 'compounds' || S?.warmupAuto === 'all' ? S.warmupAuto : 'off')
 
 /** The slot's own choice, or null when it follows the setting. */

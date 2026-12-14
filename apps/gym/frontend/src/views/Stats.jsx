@@ -607,7 +607,6 @@ export default function Stats() {
   const now = Date.now()
   const kind = displayScale(S)
   const hd = scaleName(kind)
-  // Settings → Modules (lib/modules.js): a module switched off takes its parts of Stats with it.
   const on = id => isOn(S, id)
   const effortOn = on('effort'), bodyOn = on('body')
 

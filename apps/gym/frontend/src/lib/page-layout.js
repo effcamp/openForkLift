@@ -10,7 +10,7 @@
 // (new in this version) keeps its built-in place, so an update never drops a card off the page.
 //
 // The labels are existing strings, translated where they are shown (t(label)). `needs` is the
-// module (Settings → Modules) a card belongs to: with it off the card is not offered at all.
+// area (lib/modules.js) a card belongs to: in a build without it the card is not offered at all.
 
 import { isOn } from './modules.js'
 

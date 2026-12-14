@@ -112,7 +112,7 @@ export function cardState(id, ctx) {
   }
 }
 
-// The module (lib/modules.js) a card belongs to: with it off, the card is not in the directory.
+// The area (lib/modules.js) a card belongs to: in a build without it, the card is not in the directory.
 export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', mcp: 'integrations', opennutrition: 'integrations' }
 
 /** The directory for this device: categories with their visible cards, empty ones left out.
