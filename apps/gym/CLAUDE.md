@@ -64,6 +64,9 @@ density.
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
   tests start one per run (`packages/test-postgres/shared.js`) with a database per server started,
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
+- **Nutrition in this API.** `/api/nutrition/v1/*` runs nutrition's own route handlers from a bundle
+  (`api/nutrition.js`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`
+  build it). Change those handlers in `apps/nutrition`, not here.
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
 - **Dependencies stay few.** The frontend is React, Router and Zustand plus Capacitor plugins; the

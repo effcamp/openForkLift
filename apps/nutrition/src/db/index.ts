@@ -19,7 +19,8 @@ interface DbHandle {
   close: () => Promise<void>
 }
 
-const MIGRATIONS = path.join(process.cwd(), 'drizzle')
+// NUTRITION_MIGRATIONS: where the one API's bundle (scripts/build-api.mjs) keeps its copy.
+const migrations = () => process.env.NUTRITION_MIGRATIONS || path.join(process.cwd(), 'drizzle')
 // The tables live in `nutrition` (migration 0024), pg_trgm in public: SQL written by hand finds
 // both without a schema name.
 const SEARCH_PATH = 'nutrition, public'
@@ -39,7 +40,7 @@ export async function createDb(url: string, opts: { migrate?: boolean } = {}): P
     const db = drizzle(client, { schema }) as unknown as Db
     if (opts.migrate ?? true) {
       const { migrate } = await import('drizzle-orm/pglite/migrator')
-      await migrate(db as never, { migrationsFolder: MIGRATIONS })
+      await migrate(db as never, { migrationsFolder: migrations() })
     }
     return { db, close: () => client.close() }
   }
@@ -53,7 +54,7 @@ export async function createDb(url: string, opts: { migrate?: boolean } = {}): P
   const db = drizzlePostgres(client, { schema })
   if (opts.migrate) {
     const { migrate } = await import('drizzle-orm/postgres-js/migrator')
-    await migrate(db, { migrationsFolder: MIGRATIONS })
+    await migrate(db, { migrationsFolder: migrations() })
   }
   return { db, close: () => client.end() }
 }

@@ -24,7 +24,8 @@
     "import:usda": "tsx scripts/import/usda.ts",
     "import:off": "tsx scripts/import/off.ts",
     "import:dsld": "tsx scripts/import/dsld.ts",
-    "import:csv": "tsx scripts/import/csv.ts"
+    "import:csv": "tsx scripts/import/csv.ts",
+    "build:api": "node scripts/build-api.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

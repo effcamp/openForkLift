@@ -37,6 +37,13 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    `db.json.imported`. Nutrition's own login goes with its handlers (4)._
 4. **One API.** Nutrition's route handlers (framework-free services in `src/modules`) are served
    by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login.
+   _`apps/nutrition/scripts/build-api.mjs` bundles the route files the merged app keeps (54 of 86:
+   not nutrition's sign-in, accounts, admin, pairing with openGym or Web Push) into one
+   `dist/api.mjs` with a copy of the migrations; the gym API loads it (`nutrition.js`,
+   `/opt/forklift-nutrition` in the image), migrates nutrition's tables on the same database and
+   serves the handlers to the signed-in owner only. A handler sees the owner as nutrition's one
+   local user (`src/server/host.ts`) and never reads a cookie or token itself; nutrition's own
+   cookies are dropped. The Next.js app keeps running the same files until step 3 retires it._
 5. **JSON gone.** The server's readers of the document read records; the document sync and
    `/api/data` go.
 
@@ -114,9 +121,9 @@ included, oldest first, in pages (`more`), and the `cursor` to ask from next tim
 
 ### The gym API on Postgres
 
-`DATABASE_URL` (a `postgres://` URL) turns it on (`apps/gym/api/records.js`); without it the API
-keeps only its JSON files, as before. On start the API migrates the database and imports the
-owner's document once, retrying every 10 s until the database answers. Devices use:
+`DATABASE_URL` (a `postgres://` URL) is required (`apps/gym/api/records.js`). On start the API
+migrates the database and imports the owner's document once, retrying every 5 s until the
+database answers. Devices use:
 
 - `GET /api/gym/sync?since=<cursor>&limit=` the records written after a cursor;
 - `POST /api/gym/sync` `{ changes }` one result per change and the newest cursor.

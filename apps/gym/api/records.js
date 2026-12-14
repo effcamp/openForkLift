@@ -22,6 +22,8 @@ export const recordsOn = () => !!state.db;
 
 /* Opens the database and migrates it, trying again every 5 s until it answers. Exits when
  * DATABASE_URL is not a postgres:// URL: the server has nowhere to keep anything. */
+export const databaseUrl = () => URL_;
+
 export async function openDatabase({ log = console } = {}) {
   if (!/^postgres(ql)?:\/\//.test(URL_)) {
     log.error('gym-api: DATABASE_URL must be a postgres:// URL (the one Postgres, docs/WAVE3.md).');

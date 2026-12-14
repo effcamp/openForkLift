@@ -5,6 +5,7 @@ import { and, eq, gt, isNull, lt } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { apiTokens, sessions, users } from '@/db/schema'
 import { config, cookieSecure } from './config'
+import { hostAuth } from './host'
 import { HttpError } from './http'
 
 export const SESSION_COOKIE = 'on_session'
@@ -73,6 +74,13 @@ export interface AuthContext {
 
 /** Resolve the caller from the session cookie (or an API token). Returns null when anonymous. */
 export async function authenticate(db: Db, req: Request): Promise<AuthContext | null> {
+  // Served by the one API: it signed the caller in, and the owner is the one local user.
+  const host = hostAuth.getStore()
+  if (host) {
+    if (!host.signedIn) return null
+    const { localUser } = await import('@/modules/account/local')
+    return { user: await localUser(db), via: 'session', scopes: null }
+  }
   const authz = req.headers.get('authorization')
   if (authz?.startsWith('Bearer ')) {
     const hash = sha256(authz.slice(7).trim())

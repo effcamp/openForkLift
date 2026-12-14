@@ -39,7 +39,12 @@ export const services = {
     dir: 'apps/gym/api',
     paths: ['DATA_DIR'],
     mkdirs: ['DATA_DIR'],
-    command: () => [process.execPath, ['--watch', 'server.js']]
+    // The nutrition handlers it serves are a bundle (apps/nutrition/scripts/build-api.mjs, well
+    // under a second), built at each start; restart it after changing them.
+    command: () => {
+      spawnSync(process.execPath, [join(repoRoot, 'apps/nutrition/scripts/build-api.mjs')], { stdio: 'inherit' })
+      return [process.execPath, ['--watch', 'server.js']]
+    }
   },
   'gym-web': {
     dir: 'apps/gym/frontend',

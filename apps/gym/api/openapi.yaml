@@ -123,6 +123,12 @@ tags:
       The MCP connector's OAuth sign-in (docs/MCP_REMOTE.md), for Claude, ChatGPT and other
       assistants that add openGym by URL. Only with `MCP=on`, otherwise 404. What it issues is an
       ordinary scoped API token, made when the person approves it on the consent screen.
+  - name: nutrition
+    description: >-
+      The food diary, foods, recipes, targets and check-ins: nutrition's own route handlers
+      (apps/nutrition/src/app/api/v1), served here for the owner on the same database
+      (docs/WAVE3.md, step 2.4). Request and answer bodies are as those handlers define them.
+      Nutrition's own sign-in, accounts, admin, pairing and Web Push are not served.
   - name: tokens
     description: >-
       Scoped tokens (docs/API_TOKENS.md): a key a profile makes in Settings for one program, an
@@ -990,6 +996,58 @@ paths:
                   wid: { type: string, description: 'The write id (`_wid`) of the stored document; absent before its first write.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/nutrition/v1/{path}:
+    parameters:
+      - name: path
+        in: path
+        required: true
+        description: The route under nutrition's `/api/v1` (`diary/2026-12-14`, `foods`, ...).
+        schema: { type: string }
+    get:
+      tags: [nutrition]
+      operationId: nutritionGet
+      summary: GET a nutrition resource
+      responses:
+        '200': { description: The handler's answer, as nutrition's API documents it. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such nutrition route. }
+        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
+    post:
+      tags: [nutrition]
+      operationId: nutritionPost
+      summary: POST a nutrition resource
+      responses:
+        '200': { description: The handler's answer, as nutrition's API documents it. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such nutrition route. }
+        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
+    put:
+      tags: [nutrition]
+      operationId: nutritionPut
+      summary: PUT a nutrition resource
+      responses:
+        '200': { description: The handler's answer, as nutrition's API documents it. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such nutrition route. }
+        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
+    patch:
+      tags: [nutrition]
+      operationId: nutritionPatch
+      summary: PATCH a nutrition resource
+      responses:
+        '200': { description: The handler's answer, as nutrition's API documents it. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such nutrition route. }
+        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
+    delete:
+      tags: [nutrition]
+      operationId: nutritionDelete
+      summary: DELETE a nutrition resource
+      responses:
+        '200': { description: The handler's answer, as nutrition's API documents it. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such nutrition route. }
+        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
   /api/gym/sync:
     get:
       tags: [data]
