@@ -46,17 +46,22 @@ density.
   next or reads a logged session back (progression, 1RM, finishing a workout) lives in
   `frontend/src/lib/` with a same-folder `*.test.js`.
 - **Code that exists twice on purpose.** The API image can't import the frontend, so some rules are
-  hand-copied; change both sides together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity
-  test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and `api/queue.js` (mirrored test
-  cases only), and the workout card's buttons in `android/.../WorkoutCard.java` and `lib/live-glance.js`. The other way round,
+  hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
+  `api/queue.js` (mirrored test cases only), and the workout card's buttons in
+  `android/.../WorkoutCard.java` and `lib/live-glance.js`. The other way round,
   `lib/` imports `api/coach/core/` (the exercise library, all that is left there) directly.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
 - **API routes.** `api/server.js` dispatches through a `routes` object keyed `'METHOD /path'`; a new
   route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them).
-- **Sync.** A device PUTs its state with the revision it last saw; on 409 the client merges field by
-  field (`lib/sync-merge.js`, every change stamped) and retries. Keep new fields stamped so the newest
-  edit wins and deletions stay deleted.
+- **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
+  a device pushes the records it changed and pulls those written since its cursor over
+  `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new
+  top-level field of the profile is a `setting` record, a new keyed map needs its kind in
+  `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
+  profile from the records (`api/records.js` `cachedProfile`); the API token routes and the MCP
+  server read and write records too. `api/sync-stamps.js` is unused by the server and goes with the
+  frontend tests that still compare `lib/sync-merge.js` against it.
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
   (`api/sessions.js`), kept in Postgres `core.sessions` like the rest of the server's state. There
