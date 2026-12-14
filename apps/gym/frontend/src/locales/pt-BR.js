@@ -5,19 +5,12 @@ import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
   "The MCP server, API tokens and the ForkLift Nutrition link.": "O servidor MCP, os tokens de API e o link com o ForkLift Nutrition.",
-  "Have a look": "Dar uma olhada",
-  "News about it lands in #announcements on the ForkLift Discord. Come say hi.": "As novidades chegam no #announcements do Discord do ForkLift. Passa lá e dá um oi.",
-  "Join the Discord": "Entrar no Discord",
-  "Meet ForkLift Nutrition": "Conheça o ForkLift Nutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Feliz Natal, descanse bastante e até o ano novo.",
-  "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Minha carreira está só começando, e o que vocês construíram em volta deste projeto significa mais para mim do que consigo dizer. Obrigado a toda a comunidade.",
   "Only for whoever opened this door in December 2026. It is yours to keep, all year and every year after.": "Só para quem abriu esta porta em dezembro de 2026. É seu para sempre, o ano todo e todos os anos depois.",
   "Put it on my home screen": "Colocar na minha tela inicial",
-  "Thank you. To everyone who left a star on GitHub, told a friend, shared ForkLift online, helped someone out on Discord, sent a fix or a translation, reported a bug, or bought me a coffee: ForkLift would not exist without you.": "Obrigado. A todo mundo que deixou uma estrela no GitHub, contou para um amigo, compartilhou o ForkLift na internet, ajudou alguém no Discord, mandou uma correção ou uma tradução, relatou um bug ou me pagou um café: o ForkLift não existiria sem vocês.",
   "Your present: the Christmas 2026 icon": "Seu presente: o ícone de Natal 2026",
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "É seu. Escolha no app do celular: Configurações, Aparência e Início, Ícone do app.",
   "Yours. Settings, Look & Home, App icon.": "É seu. Configurações, Aparência e Início, Ícone do app.",
-  "ForkLift has a little sister. Food, supplements and body weight, on your own server like ForkLift, no ads, nobody reading along. It is in private beta, and you are early.": "O ForkLift tem uma irmã mais nova. Comida, suplementos e peso, no seu próprio servidor como o ForkLift, sem anúncios e sem ninguém bisbilhotando. Está em beta privado, e você chegou cedo.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novidades da {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Chacoalhe o celular em dezembro e a neve fica louca, como num globo de neve.",

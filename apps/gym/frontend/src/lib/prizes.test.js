@@ -35,7 +35,7 @@ describe('presents kept for good', () => {
   })
 
   it('2026: a present on the 5th and the 12th, none in later years', () => {
-    expect([5, 12, 19].map(d => presentFor(d, 2026))).toEqual(['nutrition', 'icon', null])
+    expect([5, 12, 19].map(d => presentFor(d, 2026))).toEqual([null, 'icon', null])
     expect(doorFor(12, 2026)).toMatchObject({ kind: 'present', present: 'icon' })
     expect(presentFor(12, 2027)).toBeNull()
     expect(presentFor(19, 2027)).toBeNull()

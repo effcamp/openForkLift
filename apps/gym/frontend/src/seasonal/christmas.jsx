@@ -660,7 +660,7 @@ const KIND = {
   stretch: [['stretch', '🧘'], 'Cosy stretch'],
   stat: [['chart', '📊'], 'Stat of the day'],
   present: [['gift', '🎁'], 'A present'],
-  special: [['heart', '❤️'], 'Thank you'],
+  special: [['tree', '🎄'], 'Merry everything!'],
 }
 const kindGlyph = ([icon, emoji]) => <Glyph icon={icon} emoji={emoji} />
 const kindOf = door => KIND[door.kind] || KIND.stat
@@ -1089,8 +1089,6 @@ function StretchDoor({ close, did }) {
    icon is given as it opens (S.prizes, lib/prizes.js) and kept for good, wherever it is put on
    later. */
 const PRESENT_PRIZE = { icon: 'xmas-icon-2026' }
-const NUTRITION_URL = 'https://opennutrition.ch'
-const DISCORD_URL = 'https://discord.gg/e62jY6fwVb'
 const openLink = url => { try { window.open(url, '_blank', 'noopener,noreferrer') } catch { /* nothing to open with */ } }
 
 function PresentDoor({ present, did }) {
@@ -1105,20 +1103,6 @@ function PresentDoor({ present, did }) {
     appIconState().then(st => { if (live && st && st.name !== 'christmas') setCanIcon(true) })
     return () => { live = false }
   }, [present])
-  if (present === 'nutrition') return <>
-    <div className="xm-gift" data-present="nutrition">
-      <span className="xm-gift-i" aria-hidden="true"><Icon name="apple" /></span>
-      <div className="xm-gift-t">
-        <div className="ttl">{t('Meet ForkLift Nutrition')}</div>
-        <div className="muted small">{t('ForkLift has a little sister. Food, supplements and body weight, on your own server like ForkLift, no ads, nobody reading along. It is in private beta, and you are early.')}</div>
-        <div className="muted small">{t('News about it lands in #announcements on the ForkLift Discord. Come say hi.')}</div>
-      </div>
-    </div>
-    <div className="xm-actions">
-      <Button variant="primary" icon="gift" onClick={e => { did(e.currentTarget); openLink(NUTRITION_URL) }}>{t('Have a look')}</Button>
-      <Button icon="chat" onClick={e => { did(e.currentTarget); openLink(DISCORD_URL) }}>{t('Join the Discord')}</Button>
-    </div>
-  </>
   if (present === 'icon') return <>
     <div className="xm-gift" data-present="icon">
       <img src="app-icons/christmas.png" alt="" width="46" height="46" className="xm-gift-img" draggable="false" />
@@ -1135,12 +1119,10 @@ function PresentDoor({ present, did }) {
   return null
 }
 
-/* Door 24: a thank-you, from the person who makes openGym, to everyone who helped it along. */
+/* Door 24: Christmas Eve, a greeting and the tree's star. (Upstream's thank-you to its community,
+   with its Discord, stars and donations, was cut.) */
 function SpecialDoor() {
-  return <div className="xm-thanks" data-thanks>
-    <p className="xm-reveal-text">{t('Thank you. To everyone who left a star on GitHub, told a friend, shared ForkLift online, helped someone out on Discord, sent a fix or a translation, reported a bug, or bought me a coffee: ForkLift would not exist without you.')}</p>
-    <p className="xm-reveal-text">{t('My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.')}</p>
+  return <div className="xm-thanks" data-greeting>
     <p className="xm-reveal-text">{t('Merry Christmas, rest well, and see you in the new year.')}</p>
-    <p className="xm-thanks-sig">Duarte Santos</p>
   </div>
 }

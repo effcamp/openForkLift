@@ -428,12 +428,12 @@ describe('the calendar', () => {
     expect(host.querySelector('[data-lit="1"]').textContent).toContain('Bauble lit')
   })
 
-  it('door 24: a thank-you from Duarte, and the star lights up', async () => {
+  it('door 24: a Christmas Eve greeting, and the star lights up', async () => {
     vi.setSystemTime(new Date(2026, 11, 24, 9))
     await openDay(24)
-    const thanks = host.querySelector('[data-thanks]')
-    expect(thanks.textContent).toContain('ForkLift would not exist without you')
-    expect(thanks.textContent).toContain('Duarte Santos')
+    const greeting = host.querySelector('[data-greeting]')
+    expect(greeting.textContent).toBe('Merry Christmas, rest well, and see you in the new year.')
+    expect(host.textContent).not.toMatch(/Discord|GitHub|coffee|Duarte/)
     expect(host.querySelector('[data-review]')).toBeNull()
     act(() => host.querySelector('.xm-back').click())
     expect(host.querySelector('.xm-star.xm-lit')).not.toBeNull()
@@ -446,19 +446,11 @@ describe('the calendar', () => {
     expect(host.querySelector('[data-present="icon"]').textContent).toContain('Christmas 2026')
   })
 
-  it('the 5th: ForkLift Nutrition, with a way to have a look', async () => {
+  it('the 5th is an ordinary door: no sister-app present, no Discord link', async () => {
     vi.setSystemTime(new Date(2026, 11, 5, 9))
     await openDay(5)
-    expect(host.querySelector('[data-present="nutrition"]').textContent).toContain('ForkLift Nutrition')
-    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
-    act(() => button('Have a look').click())
-    expect(open).toHaveBeenCalledWith('https://opennutrition.ch', '_blank', 'noopener,noreferrer')
-    expect(store.S.advent.done).toEqual([5])
-    expect(host.querySelector('[data-present="nutrition"]').textContent).toContain('#announcements')
-    act(() => button('Join the Discord').click())
-    expect(open).toHaveBeenLastCalledWith('https://discord.gg/e62jY6fwVb', '_blank', 'noopener,noreferrer')
-    expect(store.S.advent.done).toEqual([5])
-    open.mockRestore()
+    expect(host.querySelector('[data-present]')).toBeNull()
+    expect(host.textContent).not.toMatch(/Discord|Nutrition/)
   })
 
 

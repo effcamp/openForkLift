@@ -13,8 +13,8 @@
 //   stat       a number from the user's own year (`stat`: best, volume, muscle, year).
 //   stretch    the gentle routine of holds that can be added to the user's routines.
 // Each door also carries a line to smile at (`text`), mostly the old calendar's jokes and facts.
-// Door 24 is always SPECIAL: a thank-you to everyone who helped openGym along, and every
-// Saturday before it a present (PRESENTS). The other 23 turn by five
+// Door 24 is always SPECIAL: a Christmas Eve greeting that lights the tree's star, and a door
+// can hold a present (PRESENTS). The other 23 turn by five
 // places each year, so next December does not open on the same thing; within a year, a day
 // always opens to the same thing.
 
@@ -46,15 +46,13 @@ export const DOOR_LIST = [
 
 export const SPECIAL = { kind: 'special' }
 
-/* The presents (v1.4.6): a door holds one instead of its usual thing. In 2026 those are the 5th
-   and 12th:
-     nutrition  ForkLift's sister app, ForkLift Nutrition, to have a look at
+/* The presents (v1.4.6): a door holds one instead of its usual thing. In 2026 that is the 12th:
      icon       the Christmas app icon, only for whoever opened this door in December 2026, kept
                 for good (S.prizes, lib/prizes.js)
-   Door 24 is the thank-you (SPECIAL). The icon was 2026's and ForkLift Nutrition only needs
-   introducing once. (The festive streak flame of the 19th went with the streak.) */
-export const PRESENTS = { 2026: { 5: 'nutrition', 12: 'icon' } }
-const PRESENT_DOORS = Object.fromEntries(['nutrition', 'icon'].map(p => [p, Object.freeze({ kind: 'present', present: p })]))
+   (Upstream's 5th introduced its sister app with a Discord link; ForkLift cut it. The festive
+   streak flame of the 19th went with the streak.) */
+export const PRESENTS = { 2026: { 12: 'icon' } }
+const PRESENT_DOORS = Object.fromEntries(['icon'].map(p => [p, Object.freeze({ kind: 'present', present: p })]))
 export const presentFor = (day, year) => (PRESENTS[Number(year)] || {})[day] || null
 
 /** What door `day` (1 to 24) of `year` opens to. Always the same for the same day and year. */
