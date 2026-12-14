@@ -21,6 +21,7 @@ import { daysCount, drinkText, energyNum, energyText, energyUnitLabel, foodsCoun
 import { dayNoteOf } from '../lib/day-notes.js'
 import { DayNoteRow, confirmSheet } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
+import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'
 import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
@@ -301,6 +302,7 @@ export default function Food() {
         {date !== today && <Button size="sm" onClick={() => go(today)}>{t('Today')}</Button>}
         <button type="button" className="iconbtn" aria-label={t('Next day')} disabled={date >= lastPlanDay(today)} onClick={() => go(shiftDay(date, 1))}><Icon name="chevronRight" /></button>
         <button type="button" className="iconbtn" aria-label={t('Targets')} onClick={() => nav('/food/targets')}><Icon name="target" /></button>
+        <Button size="sm" variant="primary" icon="plus" disabled={!day} onClick={() => trackSheet({ date, meals, nav: to => nav(to) })}>{t('Track')}</Button>
       </div>
     </div>
 

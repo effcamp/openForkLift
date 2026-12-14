@@ -4330,4 +4330,7 @@ export default { ...pt, ...PT_BR_OVERRIDES,
   "Waiting to send": "Waiting to send",
   "Waiting to send: {0}. The totals count them once the server has them.": "Waiting to send: {0}. The totals count them once the server has them.",
   "You are offline. This is the day as this device last saw it.": "You are offline. This is the day as this device last saw it.",
+  "Into {0}": "Into {0}",
+  "Supplement": "Supplement",
+  "Track": "Track",
 }

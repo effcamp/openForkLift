@@ -23,7 +23,7 @@ import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
 import { describeSheet } from '../components/DescribeSheet.tsx'
 import { Button, EmptyState, Icon, SearchField, Segmented } from '../components/typed.ts'
 import type { ExternalProvider, Food, NewEntry } from '../types/food.ts'
-import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
+import { startBarcode } from '../components/FoodTrack.tsx'
 import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 
@@ -238,18 +238,7 @@ export default function FoodAdd() {
   const searching = !!q.trim()
   const list = view === 'favourites' ? favs : recent
   // The barcode: scanned in the app, typed on the web (views/FoodBarcode.tsx).
-  const barcode = async () => {
-    const ctx = { date: params.get('date'), meal: params.get('meal') }
-    if (!canScan()) { nav(barcodePath(null, ctx)); return }
-    try {
-      const s = await scanFoodBarcode()
-      if (s) nav(barcodePath(s.code, { ...ctx, format: s.format }))
-    } catch (e) {
-      // a scanner that will not start still leaves typing the code
-      useUI.getState().toast((e as Error).message)
-      nav(barcodePath(null, ctx))
-    }
-  }
+  const barcode = () => startBarcode(nav, { date: params.get('date'), meal: params.get('meal') })
 
   return <div className="narrow food">
     <div className="hdr">
