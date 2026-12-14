@@ -2,7 +2,7 @@
 //
 // An equipment profile ("Home", "Big gym", Settings → Equipment) has always said which kinds of kit
 // a place has. Since 1.4.4 it also keeps that place's inventories, in the same shapes the settings
-// had before (lib/plates.js, lib/dumbbells.js, lib/bar.js), as fields of the profile entry:
+// had before (lib/plates.js, lib/dumbbells.ts, lib/bar.ts), as fields of the profile entry:
 //
 //   equipProfiles: [{ id, name, equipment, accV, plates, dumbbells, barDefaults, stackWeights, _ts, _f }]
 //
@@ -54,7 +54,7 @@ export const gymLabel = p => (p && String(p.name || '').trim()) || t('My gym')
 // What the top-level field holds, ready to compare (absent bars = the built-in ones = {}).
 const topOf = (S, k) => norm(S[k])
 function setTop(S, k, v) {
-  // "Your bars" absent means the built-in bars (lib/bar.js); an empty map is written as absent.
+  // "Your bars" absent means the built-in bars (lib/bar.ts); an empty map is written as absent.
   if (k === 'barDefaults' && !Object.keys(v).length) { delete S.barDefaults; return }
   S[k] = v
 }

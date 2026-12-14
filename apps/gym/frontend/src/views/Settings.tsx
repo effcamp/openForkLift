@@ -14,16 +14,16 @@ import {
   disableRead
 } from '../lib/health-sync.js'
 import { workoutControls } from '../lib/workout-controls.ts'
-import { speedUnitOf } from '../lib/speed.js'
+import { speedUnitOf } from '../lib/speed.ts'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.js'
 import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.js'
-import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.js'
+import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
 import { inventoryFor, ownsPlates } from '../lib/plates.js'
-import { BAR_TYPES, ownBarDefault } from '../lib/bar.js'
-import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.js'
-import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.js'
+import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
+import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.ts'
+import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.ts'
 import { effortOf, warmupEffortOn } from '../lib/history.js'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
@@ -36,18 +36,18 @@ import { confirmBackupImport } from '../components/backup-restore.js'
 import { DeloadRows } from '../components/DeloadCard.tsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
-import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../lib/rotation.js'
-import { queueOf } from '../lib/queue.js'
+import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../lib/rotation.ts'
+import { queueOf } from '../lib/queue.ts'
 import { weekTargetOf } from '../lib/week-left.js'
 import { bandsSheet } from '../components/Bands.tsx'
-import { bandsOf } from '../lib/bands.js'
+import { bandsOf } from '../lib/bands.ts'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { api, IS_ANDROID } from '../lib/api.ts'
-import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.js'
+import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
 import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.ts'
-import { nameIn, said } from '../lib/a11y-name.js'
+import { nameIn, said } from '../lib/a11y-name.ts'
 import { effectiveLang } from '../lib/default-lang.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
@@ -59,7 +59,7 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCoun
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.js'
-import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
+import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.ts'
 import {
   confirmSheet,
   equipmentProfileSheet,
@@ -259,7 +259,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     })
   }
 
-  // Fixed Week or Rotation. A live queue always wins (scheduleModeOf, lib/rotation.js) — a queue
+  // Fixed Week or Rotation. A live queue always wins (scheduleModeOf, lib/rotation.ts) — a queue
   // written by a planner switches the app to Rotation on its own — but choosing Rotation with
   // nothing built yet has no queue to derive from, so S.scheduleMode is what keeps it selected
   // (and the weekday grid hidden, on both Home and Plan) until the first routine is added.
@@ -287,7 +287,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       })
       return
     }
-    // The same switch as Plan's "How you train" (lib/rotation.js). With nothing to start (no
+    // The same switch as Plan's "How you train" (lib/rotation.ts). With nothing to start (no
     // saved sequence, or a malformed queue Plan has to sort out) the choice holds and you stay
     // here: the page then offers the way to Plan (below), so picking a value never leaves it.
     update((s: State) => {
@@ -528,7 +528,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
     units: () => (S.unit || 'kg') + ' · ' + ((LANGS as Record<string, string | undefined>)[lang] || lang),
     equipment: () =>
-      S.equipFilterOn && activeProfile ? activeProfile.name : activeEquipment(S)?.name || t('Everything'),
+      S.equipFilterOn && activeProfile ? (activeProfile.name ?? '') : activeEquipment(S)?.name || t('Everything'),
     look: () => themeLabel,
     food: () => foodPreview(foodPrefs),
     data: () => '',
@@ -1441,7 +1441,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     plan: () => (
       <>
         <Section>
-          {/* Fixed Week (S.week) or Rotation (the live queue, lib/queue.js + lib/rotation.js).
+          {/* Fixed Week (S.week) or Rotation (the live queue, lib/queue.ts + lib/rotation.ts).
             Derived from the queue, never stored. */}
           <Row icon="repeat" iconTint="var(--orange)" title={t('How you train')}>
             {externalQ ? (
@@ -1490,7 +1490,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           )}
           {/* Monday, Sunday or Saturday (#1216): the Plan list, the Home strip, the calendar grid and every "this
-            week" total follow it. Stored as a getDay() index (see lib/format.js). */}
+            week" total follow it. Stored as a getDay() index (see lib/format.ts). */}
           <Row icon="calendar" iconTint="var(--orange)" title={t('Week starts on')}>
             <Segmented
               className="seg-inline"
@@ -1588,7 +1588,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           </Row>
           {/* Display only: one decimal reads fine for plate-loadable numbers, two for anyone whose
             per-side figure lands on .25 or .75, or who loads microplates (issue #139). Nothing is
-            stored or rounded differently; lib/format.js fmtNum just prints what is already there. */}
+            stored or rounded differently; lib/format.ts fmtNum just prints what is already there. */}
           <Row
             icon="ruler"
             iconTint="var(--teal)"
@@ -1671,7 +1671,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             )
           })()}
           {/* Cardio speed (Discord "miles per hour"). Unlike the weight unit this converts nothing:
-            speeds stay stored in km/h and only what is shown and typed follows it (lib/speed.js).
+            speeds stay stored in km/h and only what is shown and typed follows it (lib/speed.ts).
             Until chosen it follows the weight unit, so a profile in pounds already reads mph. */}
           <Row icon="figureRun" iconTint="var(--teal)" title={t('Speed unit')}>
             <Segmented
@@ -1735,7 +1735,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           </Row>
           {/* #794: a pull-up session otherwise reads 0 kg. On, volume adds the nearest weigh-in times
-            the lift's share (lib/bw-load.js); records and progression keep the logged load. */}
+            the lift's share (lib/bw-load.ts); records and progression keep the logged load. */}
           <Row
             icon="scale"
             iconTint="var(--teal)"
@@ -2612,7 +2612,7 @@ function NotificationsCard({ S, update, toast }: { S: State; update: Update; toa
 // no push server involved. The schedule itself is (re)synced by the store on every persist;
 // this card only owns the OS permission prompt when the switch turns on.
 function MobileReminderCard({ S, update, toast }: { S: State; update: Update; toast: Toast }) {
-  // A paired phone checks with the server before a nudge (lib/nudge-check.js); the footer says
+  // A paired phone checks with the server before a nudge (lib/nudge-check.ts); the footer says
   // so, and that the phone decides when.
   const paired = useStore(s => !!s.user)
   const setReminder = (patch: Record<string, unknown>) =>
@@ -2847,7 +2847,7 @@ function PushCard({ S, update, toast }: { S: State; update: Update; toast: Toast
 
 // Equipment profiles ("Home", "Gym", ...) — each an id/name/eq-list; the active one filters
 // the Library, exercise picker, and flags routine entries that need something outside it
-// (see lib/equipment.js). Purely local/synced state — no server changes needed.
+// (see lib/equipment.ts). Purely local/synced state — no server changes needed.
 // "9 equipment types · 14 machines": what a profile has, in one line (the machines, #923, in their own words).
 function profileLine(p: EquipProfile) {
   const types = (p.equipment || []).filter((e: string) => !MACHINE_EQ.includes(e)).length
@@ -2900,14 +2900,14 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
         .map(p => fmtPlate(p.w) + '×' + p.n)
         .join(' · ') || t('None')
     : t('Standard set. Tap to count the pairs you own.')
-  // The dumbbells you own, per unit (lib/dumbbells.js): what dumbbell lifts step and progress over.
+  // The dumbbells you own, per unit (lib/dumbbells.ts): what dumbbell lifts step and progress over.
   const bells = dumbbellsOf(S)
   const dumbbellSummary = ownsNoDumbbells(S)
     ? t('None, so dumbbell lifts stay hidden.')
     : bells.length
       ? bells.map(fmtPlate).join(' · ')
       : t('Any weight. Tap to list the ones you own.')
-  // Your bars (lib/bar.js ownBarDefault): the types you set a weight for, in the profile unit.
+  // Your bars (lib/bar.ts ownBarDefault): the types you set a weight for, in the profile unit.
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const ownBars = BAR_TYPES.filter(eq => ownBarDefault(S, eq) !== null)
   const barSummary = ownBars.length
@@ -2968,7 +2968,7 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
           accessory="chevron"
           onClick={() => barDefaultsSheet()}
         />
-        {/* Resistance bands (lib/bands.js, Reddit): your own, lightest first, picked per set. */}
+        {/* Resistance bands (lib/bands.ts, Reddit): your own, lightest first, picked per set. */}
         <Row
           icon="kettlebell"
           iconTint="var(--pink)"
@@ -2985,7 +2985,7 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
         />
         {/* Flat or adjustable (1.4.5): incline and decline work needs a bench that tilts. With a
         profile filtering, it is that gym's bench; without one, a switch of its own like the
-        dumbbells' (lib/equipment.js benchKindOf). */}
+        dumbbells' (lib/equipment.ts benchKindOf). */}
         <SelectRow
           icon="bench"
           iconTint="var(--purple)"
@@ -3415,7 +3415,7 @@ function HealthConnectCard({
       >
         <Switch checked={!!h.readBody} disabled={busy} onChange={toggleRead('body')} />
       </Row>
-      {/* Vitals (v1.4.5, lib/vitals.js): what the Daily form card and the check-in use. Explained
+      {/* Vitals (v1.4.5, lib/vitals.ts): what the Daily form card and the check-in use. Explained
           before the system's own dialog, which asks for each of the four on its own. */}
       <Row
         icon="moon"

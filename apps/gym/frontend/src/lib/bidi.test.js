@@ -6,7 +6,7 @@ import ar from '../locales/ar.js'
 import fa from '../locales/fa.js'
 import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, stripBidi, rtlLang } from './bidi.ts'
 import { setLabel, setsRepsOf, exLine } from './history.js'
-import { fmtVol, fmtWeight } from './format.js'
+import { fmtVol, fmtWeight } from './format.ts'
 
 const lri = s => LRI + s + PDI
 const press = { id: '0025', target: { mode: 'reps', reps: 10, weight: 25 } }

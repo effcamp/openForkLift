@@ -18,11 +18,11 @@ import { cueWords } from '../lib/circuit-copy.ts'
 import { supersetMeta } from '../lib/superset-meta.ts'
 import { modeOf, supersetUnits } from '../lib/history.js'
 import { EXIDX } from '../lib/exercises.ts'
-import { exerciseNameText } from '../lib/format.js'
+import { exerciseNameText } from '../lib/format.ts'
 import { beep, chime, vibrate, unlock } from '../lib/sound.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
-import { accentValue } from '../lib/accent.js'
+import { accentValue } from '../lib/accent.ts'
 
 const KEY = 'gym_circuit_v1'
 const TICK_MS = 200

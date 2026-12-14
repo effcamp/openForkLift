@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
   dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, bellsIn, entryDbLoad, volumeFactor,
   meaningFactor, entryAs, historyAs, currentDbLoad, withMeaning,
-} from './dumbbells.js'
+} from './dumbbells.ts'
 import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.js'
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.js'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
@@ -139,6 +139,11 @@ describe('like with like', () => {
     expect(entryAs(e, 'total')).toBe(e)
   })
 
+  it('converts a weight stored as text too, as it always read it', () => {
+    const e = entry(BENCH, [set('40', 8)], { dbLoad: 'total' })
+    expect(entryAs(e, 'each').sets[0].w).toBe(20)
+  })
+
   it('leaves the state alone when nothing converts', () => {
     const S = state([workout('2026-10-01', [entry(BENCH, [set(20, 8)])])])
     expect(historyAs(S, BENCH, 'each')).toBe(S)
@@ -228,7 +233,7 @@ describe('sync and sharing', () => {
 // "I own no dumbbells" (Discord, deamondo) rides in the same stamped map, under `none`.
 describe('the no-dumbbells switch', () => {
   it('is its own key, beside the per-unit lists, and the later flip wins a sync', async () => {
-    const { ownsNoDumbbells, withNoDumbbells } = await import('./dumbbells.js')
+    const { ownsNoDumbbells, withNoDumbbells } = await import('./dumbbells.ts')
     const { mergeStates } = await import('./sync-merge.js')
     const S = { unit: 'kg', dumbbells: { kg: { weights: [10], _ts: 1 } } }
     expect(ownsNoDumbbells(S)).toBe(false)

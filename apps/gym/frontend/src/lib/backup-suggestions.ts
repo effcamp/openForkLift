@@ -9,7 +9,7 @@ export const SUGGEST_BACKUPS = 3
 
 /**
  * Up to `n` catalogue exercises to offer as backups for `ex`. `list` is the library to pick from
- * (allExercises), `available` says whether the gym has what one needs (lib/equipment.js
+ * (allExercises), `available` says whether the gym has what one needs (lib/equipment.ts
  * exAvailable), `taken` the ids already on the list.
  */
 export function backupSuggestions<T extends Substitutable & { eq?: string }>(

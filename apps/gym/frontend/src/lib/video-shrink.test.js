@@ -1,7 +1,7 @@
-// Videos made smaller on the device before upload (lib/video-shrink.js): the server's cap was too
+// Videos made smaller on the device before upload (lib/video-shrink.ts): the server's cap was too
 // tight for clips as phones film them.
 import { describe, expect, it, vi } from 'vitest'
-import { recorderType, shouldShrink, scaledSize, bitrateFor, shrinkVideo, MAX_BITRATE, MIN_BITRATE } from './video-shrink.js'
+import { recorderType, shouldShrink, scaledSize, bitrateFor, shrinkVideo, MAX_BITRATE, MIN_BITRATE } from './video-shrink.ts'
 import { MB } from './media-limits.ts'
 
 const MR = supported => Object.assign(function () {}, { isTypeSupported: t => supported.includes(t) })

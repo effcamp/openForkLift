@@ -13,14 +13,14 @@ import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { onLifter } from './structuralBalance.js'
 import { isSideSet } from './workout-model.ts'
 import { estimate1RM, formulaOf } from './onerm.js'
-import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.js'
-import { bodyweightAt as bwAt } from './bodyweight.js'
+import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.ts'
+import { bodyweightAt as bwAt } from './bodyweight.ts'
 
 const DAY = 86400000
 // A weigh-in further than this from a workout says nothing about that day.
 export const BW_MAX_GAP_DAYS = 30
 
-/** Body weight at time `t`, from the weigh-in log (lib/bodyweight.js has the rule): between two
+/** Body weight at time `t`, from the weigh-in log (lib/bodyweight.ts has the rule): between two
  *  weigh-ins, the line between them; else the nearest; null when none is within `maxGapDays`. */
 export const bodyweightAt = (log, t, maxGapDays = BW_MAX_GAP_DAYS) => bwAt(log, t, maxGapDays)
 

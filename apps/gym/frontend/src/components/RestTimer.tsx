@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { REST_MAX } from '../lib/duration.js'
+import { REST_MAX } from '../lib/duration.ts'
 import { durationSheet } from './DurationWheel.tsx'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'

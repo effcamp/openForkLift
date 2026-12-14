@@ -1,13 +1,13 @@
-import { queueView, queueRemaining } from '../lib/queue.js'
+import { queueView, queueRemaining } from '../lib/queue.ts'
 import { effectiveRoutineIds } from '../lib/history.js'
-import { fmtDate, isoOf } from '../lib/format.js'
+import { fmtDate, isoOf } from '../lib/format.ts'
 import { workoutsOn } from '../lib/backfill.js'
 import { t } from '../lib/i18n.ts'
-import { sequenceOf, isSimpleSequence } from '../lib/rotation.js'
+import { sequenceOf, isSimpleSequence } from '../lib/rotation.ts'
 import Icon from './Icon.tsx'
 import type { ISODate, Routine, State, Workout } from '../types/model.ts'
 
-/** One session of the week's queue (lib/queue.js queueView). */
+/** One session of the week's queue (lib/queue.ts queueView). */
 interface QueueItem {
   id: string
   name: string
@@ -27,10 +27,10 @@ interface QueueView {
 // The day the Calendar shows next: the first from today on with something planned it has not
 // trained yet, `{ iso, ids }` (those routines), or null. Today a session the queue still has to do
 // stays, whatever was logged: a strict pass does not count a workout from before it started. A day planned for a session the pass already did trains it
-// (pinState, queue.js), which the chips cannot show, so the status line reads the days themselves.
+// (pinState, queue.ts), which the chips cannot show, so the status line reads the days themselves.
 // shortcut: looks four weeks ahead, past that the chips' answer stands; widen if plans go further out.
 function nextPlannedDay(S: State, today: ISODate): { iso: ISODate; ids: string[] } | null {
-  const due = queueRemaining(S, today) as string[]
+  const due = queueRemaining(S, today)
   for (let i = 0; i < 28; i++) {
     const d = new Date(today + 'T12:00:00')
     d.setDate(d.getDate() + i)
@@ -80,7 +80,7 @@ export default function QueueRow({
   const shownToday = !!next && (effectiveRoutineIds(S, today, today) as string[]).includes(next.id)
   const day = !v.complete && !v.waiting ? nextPlannedDay(S, today) : null
   const dayNames = day?.ids.map(id => S.routines.find((r: Routine) => r.id === id)?.name ?? id).join(' + ')
-  // A pass this app manages refills itself (lib/rotation.js) — "ask the coach" and naming a
+  // A pass this app manages refills itself (lib/rotation.ts) — "ask the coach" and naming a
   // whole week are a planner's copy, wrong for a pass with no coach and no week shape at all.
   const status = v.complete
     ? managed

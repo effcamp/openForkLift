@@ -28,13 +28,13 @@ import {
   weekKey,
   weekStartOf,
   exerciseNameText
-} from '../lib/format.js'
+} from '../lib/format.ts'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
-import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
+import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.ts'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import { groupHidden, linkShown } from '../lib/page-layout.ts'
-import { nameIn } from '../lib/a11y-name.js'
+import { nameIn } from '../lib/a11y-name.ts'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
 import CardioWeekCard from '../components/CardioWeek.tsx'
@@ -75,9 +75,9 @@ import {
   fmtReadyAt
 } from '../lib/recovery-view.js'
 import { e1rmSeries, best1RM as best1RMJs, formulaOf } from '../lib/onerm.js'
-import { currentDbLoad, workoutAs } from '../lib/dumbbells.js'
+import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.ts'
-import { weighInAt } from '../lib/bodyweight.js'
+import { weighInAt } from '../lib/bodyweight.ts'
 import { perSetSessions as perSetSessionsJs, perSetLines, dropOffSet } from '../lib/per-set.js'
 import { relativeSeries } from '../lib/relative-strength.js'
 import {
@@ -103,7 +103,7 @@ import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.ts'
 import { activityStimuli } from '../lib/activities.js'
 import { isoRun } from '../lib/bidi.ts'
-import type { Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
+import type { DbLoad, Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
 
 /** An exercise's muscle snapshot, kept on an entry for exercises the catalogue no longer has. */
 interface Snapshot {
@@ -134,7 +134,7 @@ interface MetricData {
 interface Current {
   mx: number
   unit: string
-  shown?: unknown
+  shown?: number | null
 }
 /** One workout on the exercise chart. */
 interface ExPoint {
@@ -443,7 +443,10 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
   const weekly = win === 7
   const planned = mode === 'planned'
   const inWin = weekly
-    ? workouts.filter((workout: Workout) => workoutDay(workout) && weekKey(workoutDay(workout), ws) === selectedWeek)
+    ? workouts.filter((workout: Workout) => {
+        const day = workoutDay(workout)
+        return !!day && weekKey(day, ws) === selectedWeek
+      })
     : muscleBalanceWindow(workouts, win, now, todayISO(), ws)
   // Counting only the sets taken near failure turns the bars from "where did the volume go" into
   // "where did the stimulus go". Offered only when the window holds ratings at all, since with
@@ -1196,9 +1199,9 @@ export default function Stats() {
   const totals = useMemo(() => lifetimeTotals(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
   const likeness = likenessOf(S.unit === 'lb' ? lifetime * LB_KG : lifetime)
 
-  // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.js), so the
+  // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.ts), so the
   // chart and its best compare like with like across a switch between per bell and total.
-  const meantIn: Record<string, unknown> = {}
+  const meantIn: Record<string, DbLoad> = {}
   const metricDataOf = (workout: Workout, id: string): MetricData => {
     const entries = metricEntriesForExercise(workoutAs(workout, id, (meantIn[id] ??= currentDbLoad(S, id))), id)
     const mode = entries.at(-1)?.mode || null
@@ -1253,7 +1256,7 @@ export default function Stats() {
       // No id on purpose: an exercise gone from the catalogue has no aliases of its own to match.
     } as Exercise
   }
-  // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (lib/speed.js).
+  // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (lib/speed.ts).
   const speedUnit = speedUnitOf(S)
   const currentOf = (id: string): Current => {
     for (let i = workouts.length - 1; i >= 0; i--) {

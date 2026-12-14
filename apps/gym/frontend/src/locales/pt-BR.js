@@ -1969,7 +1969,7 @@ export const PT_BR_OVERRIDES = {
   'Later': 'Depois',
   'Coach week': 'Semana do Treinador',
   'Your loop': 'Seu ciclo',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Rotação',
   'Fixed Week': 'Semana fixa',
   'Externally managed': 'Gerenciada externamente',

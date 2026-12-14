@@ -5,6 +5,18 @@
 // without it is a flat one, exactly what every set logged before this was, so nothing stored is
 // ever rewritten and an older app that does not know the key leaves it alone.
 import { isCustomEx } from './exercises.ts'
+import { textOf } from './text.ts'
+
+/** What the incline and level columns read off an exercise. */
+interface CardioEx {
+  n?: unknown
+  eq?: unknown
+}
+/** What they read off a set or a routine slot. */
+interface Graded {
+  incline?: unknown
+  level?: unknown
+}
 
 // Treadmills top out around 15 %, incline trainers at 40 %. Half a percent is the finest step
 // any of them shows.
@@ -15,7 +27,7 @@ export const INCLINE_STEP = 0.5
  * A typed or stepped incline as it is stored: on the half percent, between 0 and 40. Nothing
  * (a cleared field) stays nothing, so the key goes rather than holding a 0 nobody typed.
  */
-export function clampIncline(v) {
+export function clampIncline(v: unknown): number | null {
   if (v == null || v === '') return null
   const n = Number(v)
   if (!Number.isFinite(n)) return null
@@ -25,8 +37,10 @@ export function clampIncline(v) {
 // Where a grade means something: on the machines that have one, and on foot, where a hill is the
 // same thing outdoors. Read off the catalogue's English name and equipment. A bike, a rower, a
 // rope or a jumping jack has no incline to set, whatever else its name says.
-const HILLY = /treadmill|\bwalk|\brun\b|running|\bjog|sprint|stepmill|stair|stepper|elliptical|cross ?trainer|\bhik(e|ing)|incline|trot|march/i
-const FLAT = /bike|bicycl|cycl|row(ing|er)?\b|rope|skat|swim|\bski\b|erg\b|jack|burpee|punch|shuffle|hop|jump|climber|crawl/i
+const HILLY =
+  /treadmill|\bwalk|\brun\b|running|\bjog|sprint|stepmill|stair|stepper|elliptical|cross ?trainer|\bhik(e|ing)|incline|trot|march/i
+const FLAT =
+  /bike|bicycl|cycl|row(ing|er)?\b|rope|skat|swim|\bski\b|erg\b|jack|burpee|punch|shuffle|hop|jump|climber|crawl/i
 const HILLY_EQ = new Set(['elliptical machine', 'stepmill machine'])
 
 /**
@@ -35,19 +49,20 @@ const HILLY_EQ = new Set(['elliptical machine', 'stepmill machine'])
  * unless its name says it is a bike, a rower and the like: its name can be in any language, and
  * an optional field you never fill costs nothing.
  */
-export function inclineFits(ex) {
+export function inclineFits(ex: CardioEx | null | undefined): boolean {
   if (!ex || typeof ex !== 'object') return false
-  const name = String(ex.n || '')
+  const name = textOf(ex.n || '')
   if (FLAT.test(name)) return false
-  if (HILLY.test(name) || HILLY_EQ.has(String(ex.eq || '').toLowerCase())) return true
+  if (HILLY.test(name) || HILLY_EQ.has(textOf(ex.eq || '').toLowerCase())) return true
   return isCustomEx(ex)
 }
 
 /** Whether a set carries a grade worth showing: anything above flat. */
-export const hasIncline = s => Number(s?.incline) > 0
+export const hasIncline = (s: Graded | null | undefined): boolean => Number(s?.incline) > 0
 
 /** What a new row takes over from the set it follows: its incline, when it had one. */
-export const inclineFrom = s => (hasIncline(s) ? { incline: Number(s.incline) } : {})
+export const inclineFrom = (s: Graded | null | undefined): { incline?: number } =>
+  hasIncline(s) ? { incline: Number(s?.incline) } : {}
 
 /* ---------------------------------------------------------------- resistance level -- */
 //
@@ -58,15 +73,22 @@ export const inclineFrom = s => (hasIncline(s) ? { incline: Number(s.incline) } 
 export const LEVEL_MAX = 30
 
 /** A typed or stepped level as it is stored: a whole number from 1 to 30; nothing (or 0) is no level. */
-export function clampLevel(v) {
+export function clampLevel(v: unknown): number | null {
   if (v == null || v === '') return null
   const n = Math.round(Number(v))
   if (!Number.isFinite(n) || n <= 0) return null
   return Math.min(LEVEL_MAX, n)
 }
 
-const LEVELED = /bike|bicycl|cycl|spin|row(ing|er)?\b|\berg\b|elliptical|cross ?trainer|stepper|stepmill|stair ?master|stair climber machine|arc trainer|ski ?erg/i
-const LEVELED_EQ = new Set(['stationary bike', 'elliptical machine', 'stepmill machine', 'skierg machine', 'upper body ergometer'])
+const LEVELED =
+  /bike|bicycl|cycl|spin|row(ing|er)?\b|\berg\b|elliptical|cross ?trainer|stepper|stepmill|stair ?master|stair climber machine|arc trainer|ski ?erg/i
+const LEVELED_EQ = new Set([
+  'stationary bike',
+  'elliptical machine',
+  'stepmill machine',
+  'skierg machine',
+  'upper body ergometer'
+])
 const NO_KNOB = /\brope\b|jump|jack|burpee|run|walk|swim|skat/i
 
 /**
@@ -74,28 +96,32 @@ const NO_KNOB = /\brope\b|jump|jack|burpee|run|walk|swim|skat/i
  * or equipment says bike, rower, elliptical, cross trainer or stepper. A run, a walk or a rope has
  * no knob to turn.
  */
-export function levelFits(ex) {
+export function levelFits(ex: CardioEx | null | undefined): boolean {
   if (!ex || typeof ex !== 'object') return false
-  const name = String(ex.n || '')
+  const name = textOf(ex.n || '')
   // A treadmill has a grade, not a knob, and a bike outdoors has gears (whatever the catalogue
   // files "run on treadmill" under).
   if (/treadmill|outdoor|aqua/i.test(name)) return false
-  if (NO_KNOB.test(name) && !LEVELED_EQ.has(String(ex.eq || '').toLowerCase())) return false
-  return LEVELED.test(name) || LEVELED_EQ.has(String(ex.eq || '').toLowerCase())
+  if (NO_KNOB.test(name) && !LEVELED_EQ.has(textOf(ex.eq || '').toLowerCase())) return false
+  return LEVELED.test(name) || LEVELED_EQ.has(textOf(ex.eq || '').toLowerCase())
 }
 
 /** Whether a set (or a routine slot) carries a level. */
-export const hasLevel = s => Number(s?.level) > 0
+export const hasLevel = (s: Graded | null | undefined): boolean => Number(s?.level) > 0
 
 /** What a new row takes over from the set it follows: its level, when it had one. */
-export const levelFrom = s => (hasLevel(s) ? { level: Number(s.level) } : {})
+export const levelFrom = (s: Graded | null | undefined): { level?: number } =>
+  hasLevel(s) ? { level: Number(s?.level) } : {}
 
 /**
  * The cardio row's third column: 'level' or 'incline' or null. What the rows already carry wins,
  * so a log never changes column under you; a machine with both (an elliptical) opens on its
  * level, the one most people turn.
  */
-export function cardioCol(ex, sets = []) {
+export function cardioCol(
+  ex: CardioEx | null | undefined,
+  sets: readonly (Graded | null | undefined)[] = []
+): 'level' | 'incline' | null {
   if (sets.some(hasLevel)) return 'level'
   if (sets.some(hasIncline)) return 'incline'
   if (levelFits(ex)) return 'level'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanBands, starterBands, setBandsOf, toggleSetBand, withSetBands, bandText, bandResistanceKg, bandRank, nextBandsUp, usesBands, withBandEx, bandsCell, bandsFromCell, newBandId, MAX_SET_BANDS, cleanBand, bandLabel } from './bands.js'
+import { cleanBands, starterBands, setBandsOf, toggleSetBand, withSetBands, bandText, bandResistanceKg, bandRank, nextBandsUp, usesBands, withBandEx, bandsCell, bandsFromCell, newBandId, MAX_SET_BANDS, cleanBand, bandLabel } from './bands.ts'
 
 // Reddit: "15 reps with red", the bands of each set by colour, light to heavy.
 const LIST = [

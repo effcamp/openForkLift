@@ -5,13 +5,13 @@
 import { setLabel, sessionSections, workoutVolume } from './history.js'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.js'
+import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
 import { t, exerciseNameClass } from './i18n-core.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 
 /**
  * `unit` is the profile's, `nameOf(entry)` the exercise's display name, `speedUnit` the one cardio
- * is shown in (lib/speed.js; km/h when absent). Blocks are separated by a blank line: the heading,
+ * is shown in (lib/speed.ts; km/h when absent). Blocks are separated by a blank line: the heading,
  * then each exercise (a superset's under one "Superset" line, its members together), then the
  * session note. Every weight is written with its unit, "60 kg × 8". `state`, when given, is the
  * profile: an exercise in a weight unit of its own (#657) is then written in that one.

@@ -1,7 +1,7 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { fmtDate, exCount } from '../lib/format.js'
+import { fmtDate, exCount } from '../lib/format.ts'
 import { routineSources, saveSessionAsRoutine } from '../lib/session-routines.js'
 import Icon from './Icon.tsx'
 import type { State, Workout } from '../types/model.ts'

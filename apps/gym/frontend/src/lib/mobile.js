@@ -9,7 +9,7 @@
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
 // web bundles; the Capacitor plugins are only ever imported behind it.
 import { t, tn } from './i18n-core.ts'
-import { isoOf, todayISO } from './format.js'
+import { isoOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.js'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
 import { excusedOn } from './day-notes.js'
@@ -252,8 +252,8 @@ export async function syncReminder(S, interactive = false) {
     const r = S.reminder
     // The check-in reminder (lib/checkin-reminder.ts) is its own switch: on without the workout one.
     const checkin = reminderOf(S).on
-    // The background check (lib/nudge-check.js) follows what is scheduled: nothing, nothing to check.
-    const check = notifications => import('./nudge-check.js').then(m => m.armNudgeCheck(S, notifications)).catch(() => {})
+    // The background check (lib/nudge-check.ts) follows what is scheduled: nothing, nothing to check.
+    const check = notifications => import('./nudge-check.ts').then(m => m.armNudgeCheck(S, notifications)).catch(() => {})
     if (!r?.on && !checkin) { await check([]); return true }
     let perm = await LocalNotifications.checkPermissions()
     if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()

@@ -9,9 +9,9 @@ import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
-import { usesBar } from '../lib/bar.js'
+import { usesBar } from '../lib/bar.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
-import { plateText } from '../lib/plate-text.js'
+import { plateText } from '../lib/plate-text.ts'
 import {
   effectiveRoutines,
   effectiveRoutineIds,
@@ -68,8 +68,8 @@ import {
   todayISO,
   exCount,
   DAYN
-} from '../lib/format.js'
-import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
+} from '../lib/format.ts'
+import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.ts'
 import {
   byDistance,
   withCardioBy,
@@ -79,12 +79,12 @@ import {
   fromDist,
   distanceKmOf,
   settleSpeed
-} from '../lib/distance.js'
-import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
+} from '../lib/distance.ts'
+import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.ts'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.ts'
-import { pinState } from '../lib/queue.js'
+import { pinState } from '../lib/queue.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
-import { nameIn, said } from '../lib/a11y-name.js'
+import { nameIn, said } from '../lib/a11y-name.ts'
 import { api, beacon } from '../lib/api.ts'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
 import {
@@ -115,7 +115,7 @@ import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.tsx'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.tsx'
 import { SessionMapButton } from '../components/SessionMuscles.tsx'
 import { durationSheet } from '../components/DurationWheel.tsx'
-import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.js'
+import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.ts'
 import { openExternal } from '../components/CustomMedia.tsx'
 import {
   startFlow,
@@ -210,7 +210,7 @@ import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { startOrPreview } from '../components/StartSheets.tsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.ts'
-import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
+import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.js'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
@@ -231,7 +231,7 @@ import { isOn } from '../lib/modules.ts'
 import CardioEffortChip from '../components/CardioEffortChip.tsx'
 import { tempoSheet, tempoGuideSheet, TempoTag } from '../components/Tempo.tsx'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
-import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
+import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.ts'
 import { BandChips } from '../components/Bands.tsx'
 import { isoDir } from '../lib/bidi.ts'
 import type { Entry, Exercise, Routine, SetRow, State, Workout } from '../types/model.ts'
@@ -240,6 +240,8 @@ import type { Side } from '../lib/workout-model.ts'
 /** An exercise's plan as the session carries it (entry.target). */
 interface Target {
   tempo?: string
+  incline?: number | null
+  level?: number | null
   backoffStep?: number
   min?: number
   speed?: number
@@ -727,7 +729,7 @@ function ExerciseBlock({
   // The number is the heaviest logged set, or the working weight you kept.
   // On an assistance machine the best is the least help, and a 0 on either side means "nothing
   // logged" rather than a record (issue #232).
-  // Read in the meaning this session logs a dumbbell weight in (lib/dumbbells.js), so a past
+  // Read in the meaning this session logs a dumbbell weight in (lib/dumbbells.ts), so a past
   // "40 total" is not a record a "22 each" set has to beat.
   const meaning = entryDbLoad(entry)
   const bestHist = bestWeightFor(H, entry.id, meaning)
@@ -890,7 +892,7 @@ function ExerciseBlock({
   // A unilateral exercise logs each side on its own (issue #60): work rows render as an L and an
   // R sub-row, each with its own weight/reps/effort and done tick. Warm-ups stay single.
   const perSide = mode === 'reps' && isPerSide(cfg)
-  // Resistance bands per set (lib/bands.js): band equipment, or switched on in the exercise's settings.
+  // Resistance bands per set (lib/bands.ts): band equipment, or switched on in the exercise's settings.
   const bandsHere = mode === 'reps' && usesBands(S, entry.id, entry.target)
   const loadStep = mode === 'reps' ? weightIncrement(cfg, S.unit) : 2.5
   // With the dumbbells you own listed (issue #376), + and − walk from bell to bell — 9, 11, 13 —
@@ -929,10 +931,10 @@ function ExerciseBlock({
       : distance
         ? { f: 'm', step: 5, dec: false, hd: t('Metres') }
         : loadCol
-  // Speed is stored in km/h and shown in the profile's unit (lib/speed.js): `view` turns the
+  // Speed is stored in km/h and shown in the profile's unit (lib/speed.ts): `view` turns the
   // stored number into the one on screen, `store` the one typed or stepped back into km/h.
   const speedUnit = speedUnitOf(S)
-  // Logged by distance instead (#887, lib/distance.js): the distance in km or mi, and the speed
+  // Logged by distance instead (#887, lib/distance.ts): the distance in km or mi, and the speed
   // worked out from it and the minutes. The column's heading switches between the two.
   const distUnit = distUnitOf(S)
   const byDist = cardio && byDistance(S, entry.id)
@@ -972,7 +974,7 @@ function ExerciseBlock({
   const eff = (EFFORT as Record<string, { f: string; hd: string } | undefined>)[kind]
   // The effort column carries the scale key (`eff`) and its field name; unlike weight/reps it
   // is not a stepper — it opens a colour-coded picker (see effortCell). `f` is s.rir or s.rpe.
-  // Cardio's third column is the treadmill's incline (lib/incline.js), on the exercises that have
+  // Cardio's third column is the treadmill's incline (lib/incline.ts), on the exercises that have
   // one and on any whose rows already carry a grade. `opt` again: a cleared field is no incline,
   // and `store` keeps whatever is typed on the half percent between 0 and 40.
   // A bike, a rower or a cross trainer gets its resistance level there instead (cardioCol).
@@ -1084,7 +1086,7 @@ function ExerciseBlock({
     const prev = p >= 0 ? loadSeq[p]!.load : null
     if (prev && sameLoad(prev, L)) return null
     // "+" between plates: "45 + 5 per side" reads as a sum, a dot did not (Boris, 2026-09-13).
-    // The first line names the bar it counts with (lib/plate-text.js).
+    // The first line names the bar it counts with (lib/plate-text.ts).
     const text = (
       plateText as (L: unknown, o: { unit?: string; base?: number; first?: boolean; bar?: boolean }) => string
     )(L, { unit: S.unit, base, first: !prev, bar: usesBar(ex) })
@@ -2044,7 +2046,7 @@ function ExerciseBlock({
           </span>
         </button>
       )}
-      {/* The skill ladder (lib/ladders.js): the next rung, and one tap to put it in the routine. */}
+      {/* The skill ladder (lib/ladders.ts): the next rung, and one tap to put it in the routine. */}
       {plan?.kind === 'ladder' && plan.next && (EXIDX as Record<string, Exercise | undefined>)[plan.next] && (
         <LadderNext entry={entry} next={plan.next} />
       )}
@@ -2183,7 +2185,7 @@ function ExerciseBlock({
                 </div>
               )}
               {loadLine(String(i))}
-              {/* The bands this set is done with (lib/bands.js, Reddit): "15 × Red + Yellow". */}
+              {/* The bands this set is done with (lib/bands.ts, Reddit): "15 × Red + Yellow". */}
               {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}
               {!pairTail && bandsHere && (
                 <BandChips
@@ -3408,7 +3410,7 @@ function ActiveWorkout() {
           onClick: () =>
             durationSheet({
               title: t('Rest for this exercise'),
-              value: restWheelValue(own, state.restSec),
+              value: restWheelValue(own ?? 0, state.restSec ?? 0),
               max: REST_MAX,
               off: t('No timer'),
               onDone: v => setRest(v > 0 ? v : 0)
@@ -3943,7 +3945,7 @@ function ActiveWorkout() {
       last: lastRowFor(last?.sets, e.sets, i, side)
     })
     if (!odd.length) return toggle(idx, i, side, opts)
-    const kg = (v: unknown) => fmtNum(v) + ' ' + st.unit
+    const kg = (v: unknown) => fmtNum(Number(v)) + ' ' + st.unit
     const say = ({ f, typed, ref, low }: { f: string; typed: number; ref: number; low?: boolean }) =>
       f === 'w'
         ? low

@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
-import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.js'
+import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.ts'
 import { shiftDay } from '../lib/food-day.ts'
 import { latestWeightKg, kgToUnit, weightUnitOf } from '../lib/food-body.ts'
 import {

@@ -2,9 +2,9 @@ import { useState, type CSSProperties, type HTMLAttributes, type ReactNode, type
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.js'
+import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { nameIn, said } from '../lib/a11y-name.js'
+import { nameIn, said } from '../lib/a11y-name.ts'
 import { dayAssignSheet, confirmSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
@@ -21,7 +21,7 @@ import { workoutControls } from '../lib/workout-controls.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { useListReorder as useListReorderJs, moved as movedJs } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
-import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.js'
+import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.ts'
 import { deriveSessionName } from '../lib/session-merge.js'
 import { programmeChip } from '../lib/programmes.js'
 import { markUndone, undoMarks } from '../lib/sync-merge.js'
@@ -39,22 +39,14 @@ import {
   isSimpleSequence,
   segmentAt as segmentAtJs,
   REST
-} from '../lib/rotation.js'
+} from '../lib/rotation.ts'
 import { groupRoutines as groupRoutinesJs, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.js'
-import type { Routine, State } from '../types/model.ts'
+import type { Rotation, Routine, State } from '../types/model.ts'
 
-/** The loop as saved (S.rotation). */
-interface Rotation {
-  id?: string
-  sequence?: string[]
-  label?: string
-  at?: number
-  [key: string]: unknown
-}
-/** The pass that runs (lib/queue.js queueOf). */
+/** The pass that runs (lib/queue.ts queueOf). */
 interface Queue {
   ids: string[]
   label?: string
@@ -68,9 +60,7 @@ interface QueueItem {
 }
 /** The profile, with the schedule fields this screen reads and writes. */
 type PlanState = State & {
-  rotation?: Rotation | null
   queue?: Queue | null
-  scheduleMode?: string
   programmes?: Record<string, { name?: string } | undefined>
   programme?: { id: string } | null
   body?: string
@@ -223,7 +213,7 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }: TakeOut) {
       scheduleModeOf(s) === 'rotation' && (!s.queue || (!!q && !!s.rotation && q.rotationId === s.rotation.id))
     if (!ours) {
       const seq = Array.isArray(s.rotation?.sequence) ? s.rotation.sequence : null
-      if (seq && (id === REST || !isSimpleSequence(seq) || !seq.includes(id))) {
+      if (seq && s.rotation && (id === REST || !isSimpleSequence(seq) || !seq.includes(id))) {
         const next = seq.slice()
         next.splice(Math.min(at, next.length), 0, id)
         s.rotation = { ...s.rotation, sequence: next }
@@ -361,7 +351,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
   const recovery = queueRecovery(S)
   const qv = liveQ ? queueView(S, todayISO()) : null
 
-  // "How you train" is the same switch as Settings' (lib/rotation.js chooseRotation /
+  // "How you train" is the same switch as Settings' (lib/rotation.ts chooseRotation /
   // chooseFixedWeek), on the same keys. Leaving a running loop asks first: its progress goes,
   // the loop itself and the weekdays stay. With nothing running there is nothing to lose.
   const setMode = (v: string) => {
@@ -475,7 +465,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
           <div className="tt">{rs.length ? deriveSessionName(rs.map(r => r.name)) : t('Rest day')}</div>
           <div className="ss">
             {rs.length === 1
-              ? exCount(rs[0]?.ex.length)
+              ? exCount(rs[0]?.ex.length ?? 0)
               : rs.length
                 ? routineCount(rs.length)
                 : t('Tap to plan something')}
@@ -758,7 +748,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
             )}
           </div>
           {/* The weekday routines ride along beside a loop (effectiveRoutineIds, history.js) and feed
-          the same tally (weekTally, queue.js), so the days that still add one stay in sight; a
+          the same tally (weekTally, queue.ts), so the days that still add one stay in sight; a
           day whose only routines are in the loop already adds nothing and is left out. */}
           {plannedDays.length > 0 && (
             <>

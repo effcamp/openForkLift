@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { api, setRemoteAuth } from '../lib/api.ts'
-import { localTZ } from '../lib/format.js'
+import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
 import { syncGymInventory } from '../lib/gym-inventory.js'
@@ -9,7 +9,7 @@ import { rememberDefaultLang } from '../lib/default-lang.ts'
 import { stateJson } from '../lib/state-json.ts'
 import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.js'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
-import { refillIfComplete } from '../lib/rotation.js'
+import { refillIfComplete } from '../lib/rotation.ts'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
 import { convertStateUnit } from '../lib/units.js'
@@ -21,14 +21,14 @@ import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pend
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.ts'
 import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.js'
-import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
+import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
 import { RTL_LANGS } from '../lib/i18n-core.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
 import { WC_DEFAULT } from '../lib/workout-controls.ts'
-import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.js'
+import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.ts'
 import { registerExerciseAliases } from '../lib/exercise-aliases.ts'
-import { pushSupported, disablePush } from '../lib/push.js'
+import { pushSupported, disablePush } from '../lib/push.ts'
 
 const KEY = 'gym_state_v1'
 // Where the saved copy stands with the server: the revision it descends from, and its own `_ts`
@@ -93,9 +93,9 @@ export const DEF = {
   unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, soundOnSilent: false, vibrateOnSilent: false, timerFlash: false, timedSetOvertime: false, keepAwake: true, lang: 'en',
   // accent: the old iOS green on purpose. A loaded copy that never picked one (saved before accents,
   // a server document, a backup) keeps the green it always had; a new profile starts on the
-  // brand's green instead (freshState, lib/accent.js NEW_ACCENT).
+  // brand's green instead (freshState, lib/accent.ts NEW_ACCENT).
   theme: 'dark', accent: 'lime', body: 'male', targetW: null,
-  // The weekly-rate corridor on the body-weight card (#759, lib/bodyweight.js rateCorridor).
+  // The weekly-rate corridor on the body-weight card (#759, lib/bodyweight.ts rateCorridor).
   rateGoal: null,
   bodyweight: [], routines: [], week: {}, dayPlan: {},
   // A note per day off (#261): { [iso]: { tag, text, _ts } } (lib/day-notes.js). A noted day is
@@ -110,12 +110,12 @@ export const DEF = {
   measurements: [], measurementEnabled: null, customMeasurements: [],
   // Lengths in 'cm' or 'in' (#932), whatever the weight unit; null goes with it (lb → in).
   measureUnit: null,
-  queue: null,   // a planner's floating week (lib/queue.js) — via the API, or by this rotation feature (below)
-  // The in-app rotation's reusable definition — { id, sequence, label } (lib/rotation.js). Never
+  queue: null,   // a planner's floating week (lib/queue.ts) — via the API, or by this rotation feature (below)
+  // The in-app rotation's reusable definition — { id, sequence, label } (lib/rotation.ts). Never
   // a live queue: it only ever feeds `queue`, and `queue.rotationId` says the pass is managed here.
   rotation: null,
   // null | 'week' | 'rotation' — which of the two scheduling screens Home/Plan show. A live
-  // queue always wins regardless of this (scheduleModeOf, lib/rotation.js): the flag exists only
+  // queue always wins regardless of this (scheduleModeOf, lib/rotation.ts): the flag exists only
   // to keep Rotation selected, and the weekday grid hidden, from the moment it's chosen in
   // Settings/Plan through to the first routine being added — there's no queue yet to derive it from.
   scheduleMode: null,
@@ -166,19 +166,19 @@ export const DEF = {
   favEx: [],
   // First day of the week as a getDay() index — 1 Monday, 0 Sunday. Monday is the default so
   // every profile written before this setting existed keeps the week it has been looking at.
-  // See lib/format.js: nothing reads this field directly, everything goes through the helpers.
+  // See lib/format.ts: nothing reads this field directly, everything goes through the helpers.
   weekStart: 1,
   // Decimals on displayed weights: 1 by default, 2 for anyone loading quarter plates or
   // microplates (issue #139). Display only — nothing is stored or rounded differently.
   wdec: 1,
   // Cardio speed shown in 'kmh' or 'mph'. null follows the weight unit (lb reads mph). Display
-  // only as well: every speed is stored in km/h (lib/speed.js).
+  // only as well: every speed is stored in km/h (lib/speed.ts).
   speedUnit: null,
   // Per-exercise bar weight overrides, keyed by exercise id, in the profile unit (see
-  // lib/bar.js). Personal equipment, so it syncs with the account but never travels in a
+  // lib/bar.ts). Personal equipment, so it syncs with the account but never travels in a
   // shared plan. Logged weights stay the total — this only feeds the plate math.
   barWeights: {},
-  // Your bars, per unit: { kg: { 'olympic barbell': 15, … }, lb: { … } } (lib/bar.js
+  // Your bars, per unit: { kg: { 'olympic barbell': 15, … }, lb: { … } } (lib/bar.ts
   // ownBarDefault). What every exercise of that bar type without its own barWeights entry
   // starts from. Not in DEF on purpose: absent means the built-in bars, and a plain setting
   // like restSec for the sync (stamped as a whole in `edited`).
@@ -194,15 +194,15 @@ export const DEF = {
   // from the equipment. Stamped like the plate list, for the same reason.
   loadKind: {},
   // What a dumbbell or kettlebell weight means, keyed by exercise id: { mode: 'each' | 'total' |
-  // null, _ts } (lib/dumbbells.js). Absent or null = as entered, counted once, which is how every
+  // null, _ts } (lib/dumbbells.ts). Absent or null = as entered, counted once, which is how every
   // set was read before the choice existed. A routine slot can say its own (cfg.dbLoad).
   dbLoad: {},
   // The dumbbells you own, per unit: { kg: { weights: [3, 6, 8, …], _ts }, lb: { … } }
-  // (lib/dumbbells.js). Single bells, lightest first. Kept per unit and stamped like the plates;
+  // (lib/dumbbells.ts). Single bells, lightest first. Kept per unit and stamped like the plates;
   // absent or empty = no list, and dumbbell lifts step by their increment as before.
   dumbbells: {},
   // A machine's own weight stack, keyed by exercise id: { unit, weights: [5, 11.3, 18.1, …], _ts }
-  // (lib/dumbbells.js, issue #688). Absent or empty = the increment decides, as before.
+  // (lib/dumbbells.ts, issue #688). Absent or empty = the increment decides, as before.
   stackWeights: {},
   // An exercise's own weight unit, keyed by exercise id: { unit: 'kg' | 'lb' | null, _ts }
   // (lib/ex-unit.js, issue #657). Shown and typed in that unit, still stored in the profile's.
@@ -827,7 +827,7 @@ export const useStore = create((set, get) => {
     merged.active = carryActive(local, merged)
     // A pass of this app's rotation that the merge left complete (each copy finished a session of
     // it, or one copy's refill lost to the other's older queue) starts its next pass here, as the
-    // finish that completed it would have (lib/rotation.js).
+    // finish that completed it would have (lib/rotation.ts).
     if (refillIfComplete(merged)) merged.edited = { ...(merged.edited || {}), queue: Math.max(Date.now(), highestStamp(merged) + 1) }
     persist(merged, false)
     if (rev == null) dropSync()
@@ -900,7 +900,7 @@ export const useStore = create((set, get) => {
     next.active = carryActive(get().S, next)
     // A pass of this app's rotation that the records coming in left complete (each device finished
     // a session of it) starts its next pass here, as the finish that completed it would have
-    // (lib/rotation.js), and that goes to the server like any change.
+    // (lib/rotation.ts), and that goes to the server like any change.
     const refill = refillIfComplete(next)
     if (refill) next.edited = { ...(next.edited || {}), queue: Math.max(Date.now(), highestStamp(next) + 1) }
     persist(next, refill, refill)

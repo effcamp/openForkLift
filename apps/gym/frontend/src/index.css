@@ -159,7 +159,7 @@
 :root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
 :root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
-   colour of the user's own gets its --acc-ink inline from lib/accent.js (inkIn), to the same 4.5:1
+   colour of the user's own gets its --acc-ink inline from lib/accent.ts (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
 :root[data-theme="light"][data-accent="brand"] { --acc-ink:#4a7a0e }
 :root[data-theme="light"][data-accent="lime"]  { --acc-ink:#1a7f37 }
@@ -1188,7 +1188,7 @@ body.chips-dragging *{cursor:inherit}
 }
 .sw.on{background:var(--acc)}
 /* On an accent nearly as light as the knob (an own white or pale yellow, the gold preset) the
-   knob gets a hairline ring so it does not vanish into the track. lib/accent.js sets --knob-ring
+   knob gets a hairline ring so it does not vanish into the track. lib/accent.ts sets --knob-ring
    for an own colour; it is transparent everywhere else. */
 .sw.on .knob{box-shadow:0 0 0 1px var(--knob-ring,transparent),0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16)}
 .sw.on .knob{transform:translateX(20px)}
@@ -2605,7 +2605,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
    mix have a plain one in front of them for it (color-mix-fallback.test.js keeps it that way), but
    two kinds cannot: a custom property (the mixed one parses, then fails where it is used) and a
    fill or a color, whose plain twin the CSS minifier drops as a duplicate. Those get their
-   stand-ins here, after the rules they stand in for; lib/accent.js sets the accent's tints exactly. */
+   stand-ins here, after the rules they stand in for; lib/accent.ts sets the accent's tints exactly. */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root{--acc-soft:var(--label-4);--acc-line:var(--label-3)}
   .bodymap{--bm-base:var(--surface-2)}

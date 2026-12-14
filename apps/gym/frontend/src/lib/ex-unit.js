@@ -174,7 +174,7 @@ export function exView(S, exId) {
   const kept = S.exWeights?.[exId]
   if (kept != null) V.exWeights = { ...S.exWeights, [exId]: isMap(kept) ? { ...kept, w: c(kept.w) } : c(kept) }
   // A bar of the exercise's own: 0 is "no bar" in both units. Without one the bar type's default
-  // for the exercise's unit applies (lib/bar.js reads `unit`), so a pinned barbell gets 45 lb.
+  // for the exercise's unit applies (lib/bar.ts reads `unit`), so a pinned barbell gets 45 lb.
   const bar = S.barWeights?.[exId]
   if (typeof bar === 'number' && bar > 0) V.barWeights = { ...S.barWeights, [exId]: c(bar) }
   byEx.set(exId, V)

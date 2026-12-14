@@ -8,7 +8,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useSupplements } from '../store/useSupplements.ts'
 import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import {
   AMOUNT_UNITS,
   CATEGORIES,

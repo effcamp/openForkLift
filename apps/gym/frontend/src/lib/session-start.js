@@ -7,13 +7,13 @@ import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, las
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.js'
 import { dropGrid } from './plates.js'
-import { backoffStepOf, applyBackoff } from './backoff.js'
-import { dbLoadFor, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.js'
+import { backoffStepOf, applyBackoff } from './backoff.ts'
+import { dbLoadFor, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
 import { isAssisted } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.js'
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
 import { withSessionTarget } from './session-targets.js'
@@ -100,7 +100,7 @@ export function buildPlannedEntry(stored, cfg, routine, opts) {
 }
 
 function planEntry(stored, cfg, routine, { noProg = false } = {}) {
-  // What a dumbbell weight means for this exercise today (lib/dumbbells.js): the history it
+  // What a dumbbell weight means for this exercise today (lib/dumbbells.ts): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
   // 20, not at 40 a hand. Only a switch between the two explicit meanings converts anything.
   const meaning = dbLoadFor(stored, cfg)
@@ -141,7 +141,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // Warm-ups ramp over the dumbbells you own when the profile lists them (issue #376): a rung
   // lands on the heaviest bell under it, never on a weight in between that no rack holds.
   const ramp = (modeOf(cfg) === 'reps' && ownedWeightsFor(st, cfg)) || step
-  // Back-off sets step down from the top set by the exercise's own step (lib/backoff.js).
+  // Back-off sets step down from the top set by the exercise's own step (lib/backoff.ts).
   const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) ? step : 0
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
   // AFTER the prescription, back-off and intensifier steps, none of which may rewrite them.
@@ -164,7 +164,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
       : shaped
   // `preType` is the routine editor's memory of the slot before a routine type (lib/circuit.ts), not a target.
   const { preType: _preType, ...target } = cfg
-  // Stamped on the session, so the meaning it was logged with stays with it (dumbbells.js).
+  // Stamped on the session, so the meaning it was logged with stays with it (dumbbells.ts).
   if (meaning !== 'as') target.dbLoad = meaning
   // The target says what the rows open at, so it sits on the same rack (rowsOnOwned above).
   if (owned && plan.weight > 0) plan = { ...plan, weight: ownedFloor(owned, plan.weight) }
@@ -291,7 +291,7 @@ function freestyleEntry(st, id, cfg) {
   const full = { ...cfg, id }
   const past = sessionHistory(st)
   // Freestyle stamps the meaning of a dumbbell weight and reads last time in it, the way
-  // buildPlannedEntry does for a planned exercise (lib/dumbbells.js).
+  // buildPlannedEntry does for a planned exercise (lib/dumbbells.ts).
   const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
   const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null

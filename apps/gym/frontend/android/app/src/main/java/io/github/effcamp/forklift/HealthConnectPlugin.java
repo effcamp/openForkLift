@@ -82,7 +82,7 @@ import org.json.JSONException;
  *   await HC.readHeartRate({ from, to });   // { samples: [[ms, bpm]], origins: [package] }
  *   await HC.readWeights({ since });        // { records: [{ t, kg, id, origin, clientId }] }
  *   await HC.readBody({ since });           // { records: [{ kind, t, v, id, origin, clientId }] } (v1.4.5)
- *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.js)
+ *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.ts)
  *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId }] } (v1.4.5, lib/activities.js)
  * Foreground only: no READ_HEALTH_DATA_IN_BACKGROUND. Without READ_HEALTH_DATA_HISTORY Health
  * Connect gives 30 days back from the first grant, plenty for the workout just done; weigh-ins
@@ -426,7 +426,7 @@ public class HealthConnectPlugin extends Plugin {
     }
 
     /**
-     * Vitals from local midnight of `from` on (lib/vitals.js): sleep sessions (from the noon before,
+     * Vitals from local midnight of `from` on (lib/vitals.ts): sleep sessions (from the noon before,
      * so the first night is whole) with their awake stages, resting heart rate and HRV (RMSSD)
      * samples, and the steps per local day as Health Connect totals them (its aggregate leaves out
      * the double counts of two apps tracking the same walk). Only what was granted is read.

@@ -2,8 +2,8 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
-import { nameIn, said } from '../lib/a11y-name.js'
-import { uid, exerciseNameText } from '../lib/format.js'
+import { nameIn, said } from '../lib/a11y-name.ts'
+import { uid, exerciseNameText } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
 import {
   allLadders as allLaddersJs,
@@ -12,7 +12,7 @@ import {
   deleteLadder,
   STEPS_MAX,
   NAME_MAX
-} from '../lib/ladders.js'
+} from '../lib/ladders.ts'
 import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.js'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
@@ -21,7 +21,7 @@ import Icon from './Icon.tsx'
 import { Button, TextField } from './ui.tsx'
 import type { Exercise, Routine, State } from '../types/model.ts'
 
-/** A skill ladder (lib/ladders.js): a built-in one, or one of your own with its name. */
+/** A skill ladder (lib/ladders.ts): a built-in one, or one of your own with its name. */
 interface Ladder {
   id: string
   steps: string[]
@@ -29,10 +29,10 @@ interface Ladder {
   own?: boolean
 }
 
-// A typed view of the reader, until lib/ladders.js is TypeScript.
+// A typed view of the reader, until lib/ladders.ts is TypeScript.
 const allLadders = allLaddersJs as (S: State) => Ladder[]
 
-/* Skill ladders (lib/ladders.js): bodyweight chains from easier to harder. Exercises → Ladders
+/* Skill ladders (lib/ladders.ts): bodyweight chains from easier to harder. Exercises → Ladders
    lists each one with the rungs you reached, and Train it puts the next rung into a routine on
    the Skill ladder rule (lib/progression.js), which names the rung after it once every set hits
    the top. Your own chains are made and edited here too. */
@@ -225,7 +225,7 @@ export function LadderEditor({ ladder, close }: { ladder: Ladder | null; close: 
       danger: true,
       onConfirm: () => {
         update((s: State) => {
-          deleteLadder(s, ladder?.id)
+          deleteLadder(s, ladder?.id ?? '')
         })
         close()
       }

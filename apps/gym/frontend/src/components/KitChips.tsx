@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n.ts'
-import { cleanKit, cleanKitName, KIT_MAX, KIT_NAME_MAX } from '../lib/equipment.js'
+import { cleanKit, cleanKitName, KIT_MAX, KIT_NAME_MAX } from '../lib/equipment.ts'
 import Icon from './Icon.tsx'
 
-/* Your own kit (lib/equipment.js, #323): chips for every piece in use, ticked when this profile has
+/* Your own kit (lib/equipment.ts, #323): chips for every piece in use, ticked when this profile has
    it or this exercise needs it, and a field to name a new one. Used by the equipment profile sheet
    and the custom exercise form. */
 export default function KitChips({

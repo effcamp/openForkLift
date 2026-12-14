@@ -15,9 +15,9 @@
 
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { EXIDX, smOf, isBuiltinEx } from './exercises.ts'
-import { todayISO, weekKey, MONDAY } from './format.js'
-import { queueOf } from './queue.js'
-import { sequenceOf, REST } from './rotation.js'
+import { todayISO, weekKey, MONDAY } from './format.ts'
+import { queueOf } from './queue.ts'
+import { sequenceOf, REST } from './rotation.ts'
 import { weekTargetOf } from './week-left.js'
 import { workoutAt } from './history.js'
 
@@ -392,7 +392,7 @@ export function sessionLevels({ done, planned }) {
 
 /**
  * Effective sets programmed by the live recurring week; overrides and history are not plans.
- * A floating week or rotation (S.queue, lib/queue.js) is the plan too: each of its sessions once,
+ * A floating week or rotation (S.queue, lib/queue.ts) is the plan too: each of its sessions once,
  * beside your own weekday routines — the same split the Home streak card tallies (weekTally).
  *
  * Your own rotation with a weekly target (Settings, Workouts per week, lib/week-left.js) is a loop,

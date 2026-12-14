@@ -13,7 +13,7 @@
 //   effort    the mean reps in reserve of the rated work sets (lib/effort.js rirOf).
 //
 // What a day "was": the check-in's answers (lib/daily-form.js) and the hours slept from the phone's
-// health store (lib/vitals.js). A day the check-in made lighter is left out of every comparison: it
+// health store (lib/vitals.ts). A day the check-in made lighter is left out of every comparison: it
 // was easier on purpose. Pure, and nothing here is sent anywhere.
 import { workoutDay, sessionVolume } from './history.js'
 import { bestSetOf, formulaOf } from './onerm.js'
@@ -21,7 +21,7 @@ import { isCardio } from './exercises.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { rirOf } from './effort.js'
 import { formOf, formScore } from './daily-form.js'
-import { sleepHoursOn } from './vitals.js'
+import { sleepHoursOn } from './vitals.ts'
 
 export const MIN_GROUP = 5
 export const MIN_TOTAL = 14

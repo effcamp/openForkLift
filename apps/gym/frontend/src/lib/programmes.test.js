@@ -9,9 +9,9 @@ import {
 import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { isWarmupRow } from './workout-model.ts'
-import { queueOf } from './queue.js'
+import { queueOf } from './queue.ts'
 import { progressionGuidance } from './progression-copy.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 // A fixed clock for the whole file, local noon on a Wednesday: every date here is a calendar date
 // in the device's own zone, and the run must not depend on the day or hour the suite happens to run.
@@ -307,7 +307,7 @@ const daysBefore = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDat
   })
 })
 
-// The week count is calendar arithmetic on local dates: weekKey (format.js) takes noon, so a 23 or
+// The week count is calendar arithmetic on local dates: weekKey (format.ts) takes noon, so a 23 or
 // 25-hour day never moves a date, and the day difference is rounded to whole days.
 describe('week boundaries across the clock changes', () => {
   const run = (startedOn, weekStart = 1) => {

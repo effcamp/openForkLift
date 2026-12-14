@@ -1,14 +1,14 @@
 // Stats → Overview → Daily form (v1.4.5, gm-insights): the vitals the phone's health store has
-// (lib/vitals.js: last night's sleep, resting heart rate, HRV, today's steps, each next to your own
+// (lib/vitals.ts: last night's sleep, resting heart rate, HRV, today's steps, each next to your own
 // usual), and what your check-ins and sleep say about how the workouts went (lib/form-insights.js).
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
 import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.ts'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.js'
-import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.js'
+import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.ts'
 import { formDays as formDaysJs, formScore, offerCheckin } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
 import { Button } from './ui.tsx'
@@ -33,7 +33,7 @@ export interface Insight {
   confidence: string
 }
 
-/** One vital: the latest value, its day, and your usual (lib/vitals.js vitalsSummary). */
+/** One vital: the latest value, its day, and your usual (lib/vitals.ts vitalsSummary). */
 interface Vital {
   v: number
   d: string

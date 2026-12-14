@@ -12,7 +12,7 @@ import { routineFromSession } from './session-routines.js'
 import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.js'
-import { ownedWeightsFor, rowsOnOwned } from './dumbbells.js'
+import { ownedWeightsFor, rowsOnOwned } from './dumbbells.ts'
 import { weightIncrement, defaultIncrement } from './progression.js'
 
 const sourceEntries = w => (Array.isArray(w?.entries) ? w.entries : []).filter(entry => entry?.sets?.length)

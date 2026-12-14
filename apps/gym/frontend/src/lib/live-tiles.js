@@ -10,14 +10,14 @@
 import { stripBidi } from './bidi.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
-import { exerciseNameText, fmtNum, fmtVol } from './format.js'
+import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { elapsedMs } from './workout-pause.ts'
-import { speedUnitOf, fmtSpeed } from './speed.js'
-import { distUnitOf, fmtDist } from './distance.js'
-import { hasIncline, hasLevel } from './incline.js'
+import { speedUnitOf, fmtSpeed } from './speed.ts'
+import { distUnitOf, fmtDist } from './distance.ts'
+import { hasIncline, hasLevel } from './incline.ts'
 import { activeGym, gymLabel, gymsOf } from './gym-inventory.js'
 import { sanitizeHr } from './heart-rate.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
@@ -25,9 +25,9 @@ import { plannedType } from './health-connect.js'
 import { TILES } from './live-layout.ts'
 import { recordBaseline, recordHint, recordHintText, recordHintsOn } from './set-records.js'
 import { sessionHistory } from './backfill.js'
-import { entryDbLoad } from './dumbbells.js'
+import { entryDbLoad } from './dumbbells.ts'
 import { formulaOf } from './onerm.js'
-import { setBandsOf, bandText, bandsOf } from './bands.js'
+import { setBandsOf, bandText, bandsOf } from './bands.ts'
 
 export const TEXT_MAX = 40
 export const NOTE_MAX = 60
@@ -45,7 +45,7 @@ export function clip (s, max = TEXT_MAX) {
 
 const exName = e => (EXIDX[e.id] ? exerciseNameText(EXIDX[e.id]) : String(e?.target?.name || e?.name || e?.id || ''))
 
-// The set's bands by name ("Red + Yellow", lib/bands.js), or the plan's when the set has none.
+// The set's bands by name ("Red + Yellow", lib/bands.ts), or the plan's when the set has none.
 function bandsText (S, s, cfg) {
   const ids = setBandsOf(s).length ? setBandsOf(s) : setBandsOf({ bands: cfg?.bands })
   return ids.length ? bandText(ids, bandsOf(S)) : ''

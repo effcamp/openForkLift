@@ -34,9 +34,9 @@ import {
   type MeasurementField
 } from '../lib/measurements.ts'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
+import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { nameIn } from '../lib/a11y-name.js'
+import { nameIn } from '../lib/a11y-name.ts'
 import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import HealthBodyCard from '../components/HealthBodyCard.tsx'

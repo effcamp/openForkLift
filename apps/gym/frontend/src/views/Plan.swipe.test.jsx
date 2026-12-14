@@ -10,7 +10,7 @@ import { useUI } from '../store/useUI.js'
 import { closeOpenRow } from '../lib/use-swipe-row.ts'
 import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.js'
 import Plan, { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
-import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.js'
+import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.ts'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))

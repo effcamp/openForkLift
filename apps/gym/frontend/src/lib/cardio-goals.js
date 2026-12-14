@@ -19,8 +19,8 @@ import { EXIDX, isCardio, exerciseOf } from './exercises.ts'
 import { kindOfName } from './cardio-kind.ts'
 export { kindOfName }
 import { activitiesOf } from './activities.js'
-import { distanceKmOf, distUnitOf } from './distance.js'
-import { weekKey, weekStartOf, todayISO, isoOf } from './format.js'
+import { distanceKmOf, distUnitOf } from './distance.ts'
+import { weekKey, weekStartOf, todayISO, isoOf } from './format.ts'
 
 const workRows = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => s && !isWarmupRow(s))
 const isRope = id => { const ex = EXIDX[id]; return !!ex && kindOfName(ex.n, ex.eq) === 'rope' }

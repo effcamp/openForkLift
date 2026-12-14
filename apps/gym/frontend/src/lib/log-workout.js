@@ -12,17 +12,17 @@
 // pick between names the catalogue spells alike or invent an exercise: those come back as a
 // problem to put to the user instead of a workout filed under the wrong lift.
 import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio } from './exercises.ts'
-import { exerciseCandidates, importId, bpFromName } from './exercise-match.js'
+import { exerciseCandidates, importId, bpFromName } from './exercise-match.ts'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.js'
 import { buildCompletedWorkout } from './finish-workout.js'
-import { withMeaning, entryDbLoad } from './dumbbells.js'
+import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
 import { rebuildPrHistory } from './workout-date.js'
 import { stampWorkout } from './sync-merge.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
-import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.js'
-import { clampIncline, inclineFits } from './incline.js'
+import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.ts'
+import { clampIncline, inclineFits } from './incline.ts'
 
 const LB_TO_KG = 0.45359237
 // Past these a number is a typo, not a record: nobody lifts 2 t or does 1,000 reps.
@@ -99,7 +99,7 @@ function rowOf(set, mode, toProfile) {
 
 // A cardio exercise's described sets as the rows the app stores: { min, speed (km/h), km?, incline?,
 // rpe?, done }, as a cardio set finished on the phone. Minutes are whole, as the app's stepper is;
-// a distance stands in for the speed (and is kept, lib/distance.js); no weight, reps or RIR.
+// a distance stands in for the speed (and is kept, lib/distance.ts); no weight, reps or RIR.
 function cardioRows(sets, at, ex, speedUnit, problems) {
   const rows = []
   const before = problems.length

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { findIngredient } from '../lib/food-library-api.ts'
 import EmptyState from './EmptyState.tsx'

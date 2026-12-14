@@ -2017,7 +2017,7 @@ export default {
   'Something went wrong on this phone.': 'Coś poszło nie tak na tym telefonie.',
   'Coach week': 'Tydzień Trenera',
   'Your loop': 'Twoja pętla',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Rotacja',
   'Fixed Week': 'Stały tydzień',
   'Externally managed': 'Zarządzane zewnętrznie',

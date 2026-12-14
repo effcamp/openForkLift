@@ -1,7 +1,7 @@
-// Vitals from the phone's health store (lib/vitals.js): sleep merged as time, never summed; a day
+// Vitals from the phone's health store (lib/vitals.ts): sleep merged as time, never summed; a day
 // a read covered is rewritten, older ones kept; the card's summary against your own usual.
 import { describe, it, expect } from 'vitest'
-import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS } from './vitals.js'
+import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS } from './vitals.ts'
 
 const at = (iso, h, m = 0) => new Date(`${iso}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
 
@@ -41,6 +41,10 @@ describe('merging a read', () => {
     const v = mergeVitals({}, raw, { from: '2026-11-05', today: '2026-11-06' })
     expect(v.days['2026-11-06']).toEqual({ sleepMin: 480, rhr: 55, hrv: 50, steps: 8123 })
     expect(v.hrvKind).toBe('rmssd')
+  })
+  it('drops a sample whose time no calendar can read instead of failing the whole read', () => {
+    const bad = { ...raw, hrv: [...raw.hrv, { t: 1.7e18, v: 45 }], rhr: [...raw.rhr, { t: 9e15, v: 50 }] }
+    expect(mergeVitals({}, bad, { from: '2026-11-05', today: '2026-11-06' }).days['2026-11-06']).toEqual({ sleepMin: 480, rhr: 55, hrv: 50, steps: 8123 })
   })
   it('rewrites only the days the read covered, keeps a kind it did not bring, and forgets old days', () => {
     const before = { days: { '2026-11-04': { steps: 100 }, '2026-11-06': { steps: 50, rhr: 60 }, '2026-01-01': { steps: 5 } }, hrvKind: 'rmssd' }

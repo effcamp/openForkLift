@@ -8,7 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useSupplements, stackState } from '../store/useSupplements.ts'
 import { t } from '../lib/i18n.ts'
-import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.js'
+import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.ts'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import {
   HISTORY_DAYS,
@@ -43,7 +43,7 @@ function IngredientLine({ i }: { i: SupplementIngredient }) {
   else if (m === 'compound-known')
     note = t(
       'About {0} {1} of {2}, as the element',
-      fmtNum(i.elementalAmount!),
+      fmtNum(i.elementalAmount),
       unitOf(i.nutrientCode!),
       nutrientLabel(i.nutrientCode!)
     )

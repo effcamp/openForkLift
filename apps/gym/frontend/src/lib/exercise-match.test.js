@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { matchExercise, exerciseCandidates } from './exercise-match.js'
+import { matchExercise, exerciseCandidates } from './exercise-match.ts'
 import { EXIDX } from './exercises.ts'
 
 // The names other apps actually export, and the catalogue entry each has to land on.

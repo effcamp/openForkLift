@@ -1,5 +1,5 @@
 // "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
-// already pay for, by adding openGym to that app as a connector (lib/assistants.js says why it is
+// already pay for, by adding openGym to that app as a connector (lib/assistants.ts says why it is
 // this and not a sign-in to the subscription). One screen: the address to paste, three cards with
 // three steps each, a live "Connected via Claude" once the assistant has used its token, and the
 // connected assistants with a way to cut them off. Where no assistant could reach this openGym
@@ -12,9 +12,9 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.ts'
-import { fmtAgo } from '../lib/format.js'
+import { fmtAgo } from '../lib/format.ts'
 import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.ts'
-import * as assistantsJs from '../lib/assistants.js'
+import * as assistantsJs from '../lib/assistants.ts'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'
@@ -32,13 +32,13 @@ interface Assistant {
   steps: () => string[]
   tryIt: () => string
 }
-// Typed views, until lib/assistants.js is TypeScript.
+// Typed views, until lib/assistants.ts is TypeScript.
 const { SELF_HOSTING_DOCS, MCP_REMOTE_DOCS } = assistantsJs
 const ASSISTANTS = assistantsJs.ASSISTANTS as Assistant[]
 const assistantById = assistantsJs.assistantById as (id: string | null | undefined) => Assistant | null
 const connectorsOf = assistantsJs.connectorsOf as (tokens: ApiToken[] | null) => ConnectorToken[]
 const connectionOf = assistantsJs.connectionOf as (tokens: ApiToken[] | null, id: string) => ConnectorToken | null
-const reachability = assistantsJs.reachability as (address: string) => 'public' | 'http' | 'local'
+const reachability = assistantsJs.reachability
 
 const open = (url: string) => window.open(url, '_blank', 'noopener')
 const POLL_MS = 5000

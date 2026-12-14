@@ -76,7 +76,7 @@
 import { beatsWeight } from './exercises.ts'
 import { bestWeightForEntry } from './history.js'
 import { convertStateUnit, convertBodyWeight } from './units.js'
-import { sanitizeAccent } from './accent.js'
+import { sanitizeAccent } from './accent.ts'
 import { readDayNote as readNote } from './day-notes.js'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.ts'
 import { applyExerciseMerges } from './exercise-merge.js'
@@ -722,7 +722,7 @@ const OWN_MERGE = new Set([
 // (lib/programmes.js; the running one, `programme`, is a plain setting).
 // `modules` (lib/modules.ts): one switch per feature area, so Body off on the phone and Seasonal off
 // on the laptop both hold.
-// bandEx (lib/bands.js): which exercises use bands, per exercise like exNotes.
+// bandEx (lib/bands.ts): which exercises use bands, per exercise like exNotes.
 const PER_KEY = new Set(['week', 'dayPlan', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
 // The order of the routines, as the list shows them, is a choice of its own (`edited.routineOrder`):
 // a reorder on one device was lost to the other's whole copy whenever that one was newer.

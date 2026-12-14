@@ -566,7 +566,7 @@ function cancelRestTimer(userId: string, deviceId: string | undefined): void {
     }
   }
 }
-// A device id is what the browser made up for itself (lib/push.js): one short token per browser
+// A device id is what the browser made up for itself (lib/push.ts): one short token per browser
 // profile, nothing identifying. Anything else is treated as absent.
 const deviceIdOf = (v: unknown): string | undefined =>
   typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : undefined
@@ -2487,7 +2487,7 @@ const routes: Record<string, Route> = {
   ...passwordRoutes,
 
   // The phone app's background check before a missed-day nudge or a workout-day reminder it
-  // scheduled on itself (frontend lib/nudge-check.js, the native NudgeCheck plugin): whether the
+  // scheduled on itself (frontend lib/nudge-check.ts, the native NudgeCheck plugin): whether the
   // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
   // the whole document, which can be megabytes, because iOS gives a background refresh some
   // seconds and the phone pays for every byte of it: `done` (a workout dated that day, or a day
@@ -2574,7 +2574,7 @@ const routes: Record<string, Route> = {
     // otherwise put arbitrary fields into db.json, which every admin route reads back out.
     const keys = { p256dh, auth }
     const deviceId = deviceIdOf(body.deviceId)
-    // An upsert: the client re-sends its subscription on every boot (lib/push.js) so a row this
+    // An upsert: the client re-sends its subscription on every boot (lib/push.ts) so a row this
     // instance lost — pruned after a dead send, a rebuilt db.json — comes back without anyone
     // touching Settings. The same endpoint sent again keeps its original `created`.
     //
@@ -2758,7 +2758,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
       APP_ORIGINS.has(origin)
     res.writeHead(204, {
       'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-      // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.js),
+      // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.ts),
       // for an Access application that passes OPTIONS through to the origin.
       // X-ForkLift-Account (X-OpenGym-Account from the 0.1.0 app): the account a media upload is meant for (GHSA-699c-6p5r-q574).
       // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).

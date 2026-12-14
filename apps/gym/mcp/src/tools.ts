@@ -7,7 +7,7 @@ import { getState, getRevision } from './state.ts'
 import { setNoteOf } from '../../frontend/src/lib/set-notes.ts'
 import { setTagCell } from '../../frontend/src/lib/set-tags.ts'
 import { textOf } from '../../frontend/src/lib/text.ts'
-import { speedUnitOf } from '../../frontend/src/lib/speed.js'
+import { speedUnitOf } from '../../frontend/src/lib/speed.ts'
 import { fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder } from './labels.ts'
 import {
   modeOf,
@@ -19,7 +19,7 @@ import {
   lastEntryFor,
   workoutAt
 } from '../../frontend/src/lib/history.js'
-import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
+import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../frontend/src/lib/onerm.js'

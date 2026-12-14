@@ -20,11 +20,11 @@ import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRo
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.ts'
-import { nextRung } from './ladders.js'
+import { nextRung } from './ladders.ts'
 import { gymSplitView } from './gym-split.ts'
 import { isPyramid } from './pyramid.ts'
-import { backoffAt } from './backoff.js'
-import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
+import { backoffAt } from './backoff.ts'
+import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 
 export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
 
@@ -178,7 +178,7 @@ const positiveGridAround = (ideal, step, maxWeight, strictLower) => {
  * makes a grid tie predictable without hiding a product decision in arbitrary score weights.
  */
 // `owned`, when given, is the sorted list of weights the lifter can load (a dumbbell inventory,
-// lib/dumbbells.js): candidates come from it instead of from the step's grid.
+// lib/dumbbells.ts): candidates come from it instead of from the step's grid.
 export function selectDeloadCandidate({ currentWeight, targetWeight, targetReps, step, factor = DELOAD_FACTOR, reps, repsMin, perSide = false, owned = null }) {
   const current = Number(currentWeight)
   const baseWeight = Number(targetWeight)
@@ -360,7 +360,7 @@ export function readSession(entry, fallback) {
     }
   }
   const goal = rowGoals ? Math.max(...rowGoals) : (target.reps || 0)
-  // Back-off sets (lib/backoff.js): each planned set after the first is held to its own weight,
+  // Back-off sets (lib/backoff.ts): each planned set after the first is held to its own weight,
   // stepped down from the top set as logged. Taking a back-off set lighter to get its reps is
   // not the sequence done, so it reads like a set short of its reps. Only a session that was
   // built with back-off sets carries the step; every other session reads exactly as before.
@@ -567,7 +567,7 @@ export function nextPrescription(S, cfg, routine) {
   // reward for a clean session is less help, and a stall means taking more (issue #232). Only
   // the direction changes — the step, the grid and the stall counting are the same.
   const assisted = isAssisted(cfg)
-  // The dumbbells you own (issue #376, lib/dumbbells.js), when the profile has listed them and
+  // The dumbbells you own (issue #376, lib/dumbbells.ts), when the profile has listed them and
   // this is a dumbbell lift: a raise goes to the next bell up (a double jump two up), a deload
   // to the owned bell nearest the deload target, and at the heaviest bell the weight holds.
   // Without a list, null, and the increment's grid decides as it always did. A machine with its
@@ -950,7 +950,7 @@ export function nextPrescription(S, cfg, routine) {
 // The undulating day's prescription, or null to fall back to the shared rules: nothing loaded yet
 // (a bodyweight lift climbs reps, a first session sets the baseline) or an assistance machine,
 // whose "max" would be the help it gives.
-// The skill ladder (lib/ladders.js): reps climb one at a time while every set is clean, at the
+// The skill ladder (lib/ladders.ts): reps climb one at a time while every set is clean, at the
 // top of the range every set has to hit it, and then the plan names the next rung (`next`, an
 // exercise id) for the workout to offer. The reps start at the bottom on the new rung (a new
 // exercise has its own history). No deload: a missed session just repeats. A weighted rung

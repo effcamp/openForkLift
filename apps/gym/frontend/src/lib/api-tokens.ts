@@ -2,9 +2,9 @@
 // helpers the page renders with. The categories mirror api/tokens.js TOKEN_CATEGORIES.
 import { api, appBase, remoteAuth } from './api.ts'
 import { t } from './i18n.ts'
-import { fmtDate } from './format.js'
+import { fmtDate } from './format.ts'
 import { categoryLabel } from './scope-labels.ts'
-import { dayOf } from './time.ts'
+import { dayOf, isInstant } from './time.ts'
 import { textOf } from './text.ts'
 
 /** What a token may do with each kind of data: 'off', 'view' or 'apply'. */
@@ -82,7 +82,7 @@ export function tokenLine(scopes: TokenScopes | null | undefined): string {
 
 /** When a token stops working, in words. */
 export const endsLabel = (exp: number | null | undefined, now: number = Date.now()): string => {
-  if (!exp) return t('When you revoke it')
+  if (!exp || !isInstant(exp)) return t('When you revoke it')
   const iso = dayOf(exp)
   return textOf(fmtDate(iso, false, iso.slice(0, 4) !== dayOf(now).slice(0, 4)))
 }

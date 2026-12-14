@@ -7,7 +7,7 @@ import { useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { fmtNum, fmtDate } from '../lib/format.js'
+import { fmtNum, fmtDate } from '../lib/format.ts'
 import {
   CARDIO_KINDS,
   KIND_LABEL as KIND_LABEL_JS,

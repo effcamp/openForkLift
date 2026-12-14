@@ -2,7 +2,7 @@
 // it comes from, Open Food Facts' Nutri-Score and NOVA, its values per 100, and Log, which opens
 // the amount sheet (FoodAmountSheet.tsx) and logs it into the day.
 import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { novaOf, nutriScoreOf } from '../lib/food-barcode.ts'
 import { MACROS } from '../lib/food-day.ts'
