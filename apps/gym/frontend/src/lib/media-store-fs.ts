@@ -24,6 +24,23 @@
 import { MEDIA_MIMES } from './media-refs.ts'
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
+import type { MediaBackend, MediaMeta } from './media-store-idb.ts'
+
+type FsModule = Pick<typeof import('@capacitor/filesystem'), 'Filesystem' | 'Directory' | 'Encoding'>
+/** The file backend: a MediaBackend, plus writing the index now and a file's URL. */
+export interface FsBackend extends MediaBackend {
+  flush(): Promise<unknown>
+  fileUrl(hash: string): Promise<string | null>
+}
+/** What the backend reaches for; tests hand in fakes. */
+export interface FsDeps {
+  load?: () => Promise<FsModule>
+  core?: () => Promise<{ Capacitor?: { convertFileSrc?: (u: string) => string } }>
+  app?: () => Promise<{ App: { addListener(e: 'appStateChange', fn: (s: { isActive: boolean }) => void): unknown } }>
+  fetchImpl?: (url: string) => Promise<{ ok: boolean; status: number; blob(): Promise<Blob> }>
+  hash?: (blob: Blob) => Promise<string>
+  debounceMs?: number
+}
 
 const DIR = 'opengym-media'
 const INDEX = DIR + '/index.json'
@@ -31,50 +48,52 @@ const CHUNK = 3 * 1024 * 1024   // a multiple of 3, so no piece but the last has
 const FILE_RE = /^([0-9a-f]{64})\.(jpg|png|webp|gif|mp4|webm|wav)$/
 
 /** Uint8Array → base64, in slices small enough for String.fromCharCode's argument limit. */
-export function toBase64(u8) {
+export function toBase64(u8: Uint8Array): string {
   let s = ''
-  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000))
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000))
   return btoa(s)
 }
 
-const fileName = (hash, mime) => hash + '.' + (MEDIA_MIMES[mime]?.playExt || 'bin')
+const fileName = (hash: string, mime: string | undefined): string => hash + '.' + (MEDIA_MIMES[mime ?? '']?.playExt || 'bin')
 
 export function fsBackend({
   load = () => import('@capacitor/filesystem'),
   core = () => import('@capacitor/core'),
   app = () => import('@capacitor/app'),
-  fetchImpl = (...a) => globalThis.fetch(...a),
+  fetchImpl = (url: string) => globalThis.fetch(url),
   hash = sha256Hex,
   debounceMs = 1000
-} = {}) {
-  let FS = null, Directory = null, Encoding = null, convert = s => s
-  let recs = {}
-  let writeTm = null
-  let writing = Promise.resolve()
-  const uris = new Map()
+}: FsDeps = {}): FsBackend {
+  // Set by open(); nothing below runs before it has succeeded.
+  let FS = null as unknown as FsModule['Filesystem'], Directory = null as unknown as FsModule['Directory'], Encoding = null as unknown as FsModule['Encoding'], convert = (s: string): string => s
+  let recs: Record<string, MediaMeta | null | undefined> = {}
+  let writeTm: ReturnType<typeof setTimeout> | null = null
+  let writing: Promise<unknown> = Promise.resolve()
+  const uris = new Map<string, string>()
 
-  const opts = path => ({ path, directory: Directory.Library })
-  const uriOf = async name => {
-    if (uris.has(name)) return uris.get(name)
+  const opts = (path: string) => ({ path, directory: Directory.Library })
+  const uriOf = async (name: string): Promise<string> => {
+    const known = uris.get(name)
+    if (known !== undefined) return known
     const { uri } = await FS.getUri(opts(DIR + '/' + name))
     const u = convert(uri)
     uris.set(name, u)
     return u
   }
-  const readFileBlob = async name => {
+  const readFileBlob = async (name: string): Promise<Blob> => {
     const r = await fetchImpl(await uriOf(name))
     if (!r.ok) throw new Error('read ' + r.status)
     return r.blob()
   }
-  const saveIndex = () => {
+  const saveIndex = (): Promise<unknown> => {
     writing = writing.then(() => FS.writeFile({ ...opts(INDEX), data: JSON.stringify(recs), encoding: Encoding.UTF8, recursive: true })).catch(() => {})
     return writing
   }
-  const scheduleIndex = () => {
-    clearTimeout(writeTm)
-    writeTm = setTimeout(() => { writeTm = null; saveIndex() }, debounceMs)
+  const scheduleIndex = (): void => {
+    clearTimeout(writeTm ?? undefined)
+    writeTm = setTimeout(() => { writeTm = null; void saveIndex() }, debounceMs)
   }
-  const flush = () => { if (writeTm) { clearTimeout(writeTm); writeTm = null; return saveIndex() } return writing }
+  const flush = (): Promise<unknown> => { if (writeTm) { clearTimeout(writeTm); writeTm = null; return saveIndex() } return writing }
 
   return {
     name: 'fs',
@@ -84,53 +103,57 @@ export function fsBackend({
       try {
         const m = await load()
         FS = m.Filesystem; Directory = m.Directory; Encoding = m.Encoding
-        try { const c = await core(); if (c?.Capacitor?.convertFileSrc) convert = u => c.Capacitor.convertFileSrc(u) } catch { /* the raw URI then */ }
+        try { const c = await core(); const toSrc = c?.Capacitor?.convertFileSrc; if (toSrc) convert = u => toSrc(u) } catch { /* the raw URI then */ }
       } catch { return false }
       try { await FS.mkdir({ ...opts(DIR), recursive: true }) } catch { /* already there */ }
       try {
         const r = await FS.readFile({ ...opts(INDEX), encoding: Encoding.UTF8 })
-        const parsed = JSON.parse(r.data)
-        recs = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+        const parsed: unknown = JSON.parse(r.data as string)
+        recs = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as typeof recs) : {}
       } catch { recs = {} }
-      let names = []
+      let names: string[] = []
       try {
         const r = await FS.readdir(opts(DIR))
-        names = (r.files || []).map(f => (typeof f === 'string' ? f : f?.name)).filter(Boolean)
+        // Older plugin versions listed bare names.
+        names = ((r.files || []) as unknown as (string | { name?: string } | null)[]).map(f => (typeof f === 'string' ? f : f?.name)).filter((n): n is string => !!n)
       } catch { names = [] }
       const present = new Set(names)
       let changed = false
       // Entries whose file is gone: the file was never renamed into place, or was deleted.
       for (const [h, r] of Object.entries(recs)) {
-        if (!r || !MEDIA_MIMES[r.mime] || !present.has(fileName(h, r.mime))) { delete recs[h]; changed = true }
+        if (!r || !MEDIA_MIMES[r.mime ?? ''] || !present.has(fileName(h, r.mime))) { delete recs[h]; changed = true }
       }
       for (const name of names) {
         if (name.endsWith('.part')) { FS.deleteFile(opts(DIR + '/' + name)).catch(() => {}); continue }
         const m = FILE_RE.exec(name)
-        if (!m || recs[m[1]]) continue
+        const h = m?.[1]
+        if (!h || recs[h]) continue
         // A file the index never got to list (the app died within the debounce). Its name is
         // its hash; one whose bytes do not match is half a write and goes.
         try {
           const blob = await readFileBlob(name)
           const head = new Uint8Array(await blob.slice(0, 64).arrayBuffer())
           const sniffed = sniffKind(head)
-          if ((await hash(blob)) !== m[1] || !sniffed || !MEDIA_MIMES[sniffed.mime]) throw new Error('mismatch')
-          recs[m[1]] = { hash: m[1], mime: sniffed.mime, size: blob.size, putAt: Date.now(), shownAt: 0, pending: true, rejected: false }
+          if ((await hash(blob)) !== h || !sniffed || !MEDIA_MIMES[sniffed.mime]) throw new Error('mismatch')
+          recs[h] = { hash: h, mime: sniffed.mime, size: blob.size, putAt: Date.now(), shownAt: 0, pending: true, rejected: false }
           changed = true
         } catch {
           FS.deleteFile(opts(DIR + '/' + name)).catch(() => {})
         }
       }
       if (changed) await saveIndex()
-      app().then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (!isActive) flush() })).catch(() => {})
+      app().then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (!isActive) void flush() })).catch(() => {})
       return true
     },
     async all() { return Object.entries(recs).map(([h, r]) => ({ ...r, hash: h })) },
-    async getBlob(h) {
+    async getBlob(h: string) {
       const r = recs[h]
       if (!r) return null
       try { return await readFileBlob(fileName(h, r.mime)) } catch { return null }
     },
-    async put(rec, blob) {
+    async put(rec: MediaMeta, blob?: Blob | null) {
+      // Every caller hands the file in; without one this throws, as it always did.
+      if (!blob) throw new TypeError('no file to put')
       const name = fileName(rec.hash, rec.mime)
       const part = DIR + '/' + name + '.part'
       for (let o = 0; o < blob.size || o === 0; o += CHUNK) {
@@ -145,12 +168,13 @@ export function fsBackend({
       recs[rec.hash] = { ...rec }
       scheduleIndex()
     },
-    async patch(h, fields) {
-      if (!recs[h]) return
-      recs[h] = { ...recs[h], ...fields }
+    async patch(h: string, fields: Partial<MediaMeta>) {
+      const r = recs[h]
+      if (!r) return
+      recs[h] = { ...r, ...fields }
       scheduleIndex()
     },
-    async remove(h) {
+    async remove(h: string) {
       const r = recs[h]
       if (!r) return
       delete recs[h]
@@ -165,13 +189,13 @@ export function fsBackend({
     async clear() {
       recs = {}
       uris.clear()
-      clearTimeout(writeTm)
+      clearTimeout(writeTm ?? undefined)
       writeTm = null
       await writing
       try { await FS.rmdir({ ...opts(DIR), recursive: true }) } catch { /* nothing there */ }
       try { await FS.mkdir({ ...opts(DIR), recursive: true }) } catch { /* the next put makes it */ }
     },
-    async fileUrl(h) {
+    async fileUrl(h: string) {
       const r = recs[h]
       return r ? uriOf(fileName(h, r.mime)) : null
     }
