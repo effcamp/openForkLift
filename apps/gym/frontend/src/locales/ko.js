@@ -1716,7 +1716,6 @@ export default {
   'You have the latest version.': '최신 버전입니다.',
   'Couldn’t check for updates. Are you online?': '업데이트를 확인할 수 없어요. 온라인 상태인가요?',
   'Get the Android app': 'Android 앱 받기',
-  'Download the APK from opengym.ch': 'opengym.ch에서 APK 다운로드',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': '릴리스는 GitHub에서 확인합니다. 설치 프로그램이 열리기 전에 다운로드의 체크섬을 검증합니다.',
   'The web app updates together with your server.': '웹 앱은 서버와 함께 업데이트됩니다.',
   'Starting download…': '다운로드 시작 중…',
@@ -3964,7 +3963,6 @@ export default {
   "F-Droid installs the updates for this build.": "이 빌드의 업데이트는 F-Droid가 설치해요.",
   "Wear OS watch": "Wear OS 워치",
   "Not in this build": "이 빌드에는 없어요",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OS 워치는 Google Play 서비스를 통해 휴대폰과 연결되는데, F-Droid 앱에는 이게 빠져 있어요. opengym.ch의 APK와 Google Play 앱에는 워치 연결이 있어요.",
   // Stats redesign
   "Muscles": "근육",
   "Chart": "차트",
@@ -5979,7 +5977,6 @@ export default {
   "Open openGym on the watch once.": "워치에서 openGym을 한 번 여세요.",
   "Open openGym on the watch, or bring it closer.": "워치에서 openGym을 열거나 워치를 가까이 가져오세요.",
   "Update openGym on the watch.": "워치에서 openGym을 업데이트하세요.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "이 버전은 워치에 연결할 수 없습니다. Google Play나 opengym.ch에서 openGym을 받으세요.",
   "Pair your watch in its own app, like Galaxy Wearable.": "워치 전용 앱(예: Galaxy Wearable)에서 워치를 페어링하세요.",
   "On the watch, install openGym from the Play Store.": "워치의 Play 스토어에서 openGym을 설치하세요.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "이 릴리스의 Wear OS APK를 설치하세요. Play 스토어 버전은 페어링되지 않습니다.",

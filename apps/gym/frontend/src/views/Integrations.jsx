@@ -26,7 +26,7 @@ import { useNutritionLink, nutritionSheet } from '../components/SisterApps.jsx'
    shows where; this file only draws them. Webhooks, Strava and the calendar feed were removed
    (security cleanup): nothing here asks the server to call out on its own. */
 
-export const MCP_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/mcp/README.md'
+export const MCP_DOCS = 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/mcp/README.md'
 
 const sheet = render => useUI.getState().openSheet(render)
 const nameOf = card => (card.translate ? t(card.name) : card.name)

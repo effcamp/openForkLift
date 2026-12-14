@@ -275,8 +275,7 @@ that.
   `tools:overrideLibrary` keeps the app at 24 (Android 7.0) and the plugin checks the version
   before touching it.
 - **Privacy link.** Health Connect's "why does this app ask?" link opens the app through the two
-  activity-aliases in the manifest; `MainActivity` then opens https://opengym.ch/privacy, the same
-  policy the Play listing names (Play requires that).
+  activity-aliases in the manifest; `MainActivity` then opens the repository's `PRIVACY.md`.
 
 Worth checking on a real device after changes here: turning it on shows Health Connect's own
 permission screen; a finished workout appears in Health Connect within a few seconds; deleting it
@@ -435,11 +434,12 @@ Removed in ForkLift (security cleanup item 10): no location of any kind, no geoc
 
 A routine (Plan → a routine → **Share with a friend**) or a past workout (History → the workout →
 Workout options → **Share with a friend**, sent as the routine Save as routine would make) goes out
-as `https://opengym.ch/r#<payload>` through the share sheet (`components/RoutineShare.jsx`,
+as `<server>/#/r/<payload>` through the share sheet (your own server: the web app's address, or
+the server the phone app is paired with; with no server, as a plan file) (`components/RoutineShare.jsx`,
 `src/lib/routine-link.js`). The payload is `1.d.<base64url>`: link format 1, a plan file holding
 that one routine (same `opengym_plan` version, read by the same `parsePlan`/`mergePlan` as an
 imported file), deflate-raw through `CompressionStream` (`j` = plain JSON where there is none).
-It sits in the URL **fragment**, which browsers never send, so opengym.ch only serves the page. The
+It sits in the URL **fragment**, which browsers never send, so the server never sees it. The
 sender's weights ride along only with **Include my weights**, their name only with **Your name**
 (both off by default). Over 2000 characters the share falls back to a plan file of that routine.
 
@@ -449,39 +449,20 @@ created like a plan file's. A newer link format than the app reads asks for an u
 
 | Where | Link | |
 | --- | --- | --- |
-| Website | `https://opengym.ch/r#P` | `website/r/index.html` (served at /r/): the routine by name and sets, Open in openGym, Get the app, Open in the web app (your server or the demo) |
-| Android | same link | VIEW filter on `MainActivity` (https, opengym.ch, path `/r` and `/r/`, `autoVerify`), so it opens the app directly once opengym.ch serves `/.well-known/assetlinks.json` with the app's signing certificates (Play and sideload). Until then Android may show the page or ask |
-| App | `opengym://r#P` | the website's Open in openGym; the `opengym` scheme is already registered (CFBundleURLTypes, the VIEW filter for `opengym:`). Read through `@capacitor/app`'s `appUrlOpen` and `getLaunchUrl` (`useRoutineLinks`, waits until the app is set up) |
+| App | `opengym://r#P` | the `opengym` scheme is already registered (CFBundleURLTypes, the VIEW filter for `opengym:`). Read through `@capacitor/app`'s `appUrlOpen` and `getLaunchUrl` (`useRoutineLinks`, waits until the app is set up) |
 | Web app | `<server>/#/r/P` | read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
 
-iPhone: without associated domains the https link opens the page in Safari, one more tap to the
-app. Adding `applinks:opengym.ch` (see the NFC notes below) would cover `/r*` too.
+ForkLift removed upstream's public share page and its Android App Links (security cleanup item 11):
+the app never links to or opens the upstream website. Upstream's routines library (opengym.ch
+`/routines/`) and its links into the app are cut with it.
 
-### Library routines and Plan → Scan a QR code (v1.4.5)
-
-A whole routine from the library (docs/ROUTINES_LIBRARY.md) opens the app like a Spotify link:
-`https://opengym.ch/routines/<slug>/`, tapped or scanned with the phone camera, starts openGym,
-which fetches `/routines/plans/<slug>.opengym-plan.json` natively (`nativeFetch`, so no CORS in the
-apps), reads it with `parsePlan` and shows the Plan import sheet with **From <author>** (the plan
-file's `from`, or the index entry for older files). Offline, a missing routine or a broken file:
-a sheet with **Open in browser**, which opens `.../<slug>/index.html`, a path neither phone
-claims, so it cannot bounce back into the app (`src/lib/library-link.js`,
-`components/LibraryLink.jsx`). A link into the instance's own library (the Coach's
-`coach.routinesUrl`) is read the same way when something hands it to the app.
-
-| Where | Claimed | |
-| --- | --- | --- |
-| iPhone | `website/.well-known/apple-app-site-association` | `/routines/*`, after excludes for `/routines/`, `index.html`, `submit/*`, `api/*`, `media/*`, `plans/*`, `assets/*`, `covers/*`, `*.json`, `*.xml` and `*/index.html` (first match wins). Must be served as `application/json` at `https://opengym.ch/.well-known/apple-app-site-association`; Apple's CDN caches it, so a change can take a day to reach phones |
-| Android | `pathPattern="/routines/.*/"`, `autoVerify` | the glob's `.*` stops at the next `/`, so one segment plus the slash. An intent filter has no "except": `/routines/submit/` arrives in the app, which opens `/routines/submit/index.html` in the browser |
+### Plan → Scan a QR code (v1.4.5)
 
 **Plan → Scan a QR code** (`components/ScanCode.jsx`) reuses the gym check-in scanner: the app's own
 scanner (CameraX and zxing-cpp, `CodeScannerPlugin.java`) in every Android build, `CameraScan.jsx`
 with jsQR (or the browser's `BarcodeDetector`) on the web (`webScanner()`).
-What it read goes where a tap would (`src/lib/scan-route.js`): `opengym.ch/r#…` to the routine
-preview, a library page to the import sheet, a sticker link (`opengym.ch/nfc?…`, `opengym://…`)
-to the sticker's action, anything else is shown back in a toast ("That's not an openGym code").
-`src/lib/app-links.test.js` matches the manifest's filters (a port of Android's simple glob) and
-the AASA components against the paths the app handles.
+What it read goes where a tap would (`src/lib/scan-route.js`): a routine link to the routine
+preview, anything else is shown back in a toast ("That's not an openGym code").
 
 ### NFC stickers (v1.4.4)
 

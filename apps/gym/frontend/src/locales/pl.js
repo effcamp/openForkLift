@@ -1716,7 +1716,6 @@ export default {
   'You have the latest version.': 'Masz najnowszą wersję.',
   'Couldn’t check for updates. Are you online?': 'Nie udało się sprawdzić aktualizacji. Czy jesteś online?',
   'Get the Android app': 'Pobierz aplikację na Androida',
-  'Download the APK from opengym.ch': 'Pobierz APK z opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Wydania są sprawdzane na GitHub. Pobrany plik jest weryfikowany sumą kontrolną przed otwarciem instalatora.',
   'The web app updates together with your server.': 'Aplikacja webowa aktualizuje się razem z serwerem.',
   'Starting download…': 'Rozpoczynanie pobierania…',
@@ -3964,7 +3963,6 @@ export default {
   "F-Droid installs the updates for this build.": "Aktualizacje tej wersji instaluje F-Droid.",
   "Wear OS watch": "Zegarek z Wear OS",
   "Not in this build": "Nie w tej wersji",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Zegarki z Wear OS łączą się z telefonem przez usługi Google Play, których aplikacje z F-Droid nie zawierają. APK z opengym.ch i aplikacja z Google Play mają połączenie z zegarkiem.",
   // Stats redesign
   "Muscles": "Mięśnie",
   "Chart": "Wykres",
@@ -5979,7 +5977,6 @@ export default {
   "Open openGym on the watch once.": "Otwórz raz openGym na zegarku.",
   "Open openGym on the watch, or bring it closer.": "Otwórz openGym na zegarku lub przybliż go.",
   "Update openGym on the watch.": "Zaktualizuj openGym na zegarku.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Ta wersja nie łączy się z zegarkiem. Pobierz openGym z Google Play lub opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Sparuj zegarek w jego aplikacji, np. Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "Na zegarku zainstaluj openGym ze Sklepu Play.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Zainstaluj APK Wear OS z tego wydania. Wersja ze Sklepu Play się nie sparuje.",

@@ -1719,7 +1719,6 @@ export default {
   'You have the latest version.': 'A legújabb verziód van.',
   'Couldn’t check for updates. Are you online?': 'Nem sikerült frissítéseket keresni. Online vagy?',
   'Get the Android app': 'Android-alkalmazás letöltése',
-  'Download the APK from opengym.ch': 'Töltsd le az APK-t az opengym.ch oldalról',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'A kiadásokat a GitHub-on ellenőrizzük. A letöltést a telepítő megnyitása előtt az ellenőrzőösszeggel vetjük össze.',
   'The web app updates together with your server.': 'A webalkalmazás a szerverrel együtt frissül.',
   'Starting download…': 'Letöltés indítása…',
@@ -3967,7 +3966,6 @@ export default {
   "F-Droid installs the updates for this build.": "A frissítéseket ennél a változatnál az F-Droid telepíti.",
   "Wear OS watch": "Wear OS óra",
   "Not in this build": "Ebben a változatban nincs",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "A Wear OS órák a Google Play-szolgáltatásokon át beszélnek a telefonnal, ezeket pedig az F-Droid appok kihagyják. Az opengym.ch-s APK és a Google Play-es app tud órát csatlakoztatni.",
   // Stats redesign
   "Muscles": "Izmok",
   "Chart": "Diagram",
@@ -5982,7 +5980,6 @@ export default {
   "Open openGym on the watch once.": "Nyisd meg egyszer az openGym-et az órán.",
   "Open openGym on the watch, or bring it closer.": "Nyisd meg az openGym-et az órán, vagy hozd közelebb.",
   "Update openGym on the watch.": "Frissítsd az openGym-et az órán.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Ez a verzió nem éri el az órát. Töltsd le az openGym-et a Google Playről vagy az opengym.ch-ról.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Párosítsd az órát a saját appjában, például a Galaxy Wearable-ben.",
   "On the watch, install openGym from the Play Store.": "Az órán telepítsd az openGym-et a Play Áruházból.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Telepítsd ennek a kiadásnak a Wear OS APK-ját. A Play Áruházas nem párosodik.",

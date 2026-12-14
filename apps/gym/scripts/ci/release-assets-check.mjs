@@ -16,7 +16,7 @@
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-const REPO = process.env.GITHUB_REPOSITORY || 'DuarteSantos8/openGym'
+const REPO = process.env.GITHUB_REPOSITORY || 'effcamp/openForkLift'
 const HEX = /^[0-9a-f]{64}$/
 const kindOf = (name) => (/(^|[-_.])hd([-_.]|$)/i.test(name) ? 'hd' : /(^|[-_.])plus([-_.]|$)/i.test(name) ? 'plus' : 'standard')
 // The APK kinds a release carries (Standard, Plus, HD); the other APKs (Offline, FDroid, Wear) are

@@ -1775,7 +1775,6 @@ export default {
   'You have the latest version.': 'আপনার কাছে সর্বশেষ সংস্করণ আছে।',
   'Couldn’t check for updates. Are you online?': 'আপডেট দেখা যায়নি। আপনি কি অনলাইনে আছেন?',
   'Get the Android app': 'Android অ্যাপ নিন',
-  'Download the APK from opengym.ch': 'opengym.ch থেকে APK ডাউনলোড করুন',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'রিলিজগুলো GitHub-এ দেখা হয়। ইনস্টলার খোলার আগে ডাউনলোডটি তার চেকসামের সাথে মিলিয়ে দেখা হয়।',
   'The web app updates together with your server.': 'ওয়েব অ্যাপ আপনার সার্ভারের সাথে একসাথে আপডেট হয়।',
   'Starting download…': 'ডাউনলোড শুরু হচ্ছে…',
@@ -4043,7 +4042,6 @@ export default {
   "F-Droid installs the updates for this build.": "এই বিল্ডের আপডেট F-Droid ইনস্টল করে।",
   "Wear OS watch": "Wear OS ঘড়ি",
   "Not in this build": "এই বিল্ডে নেই",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OS ঘড়ি Google Play সার্ভিসের মাধ্যমে ফোনের সাথে যোগাযোগ করে, যা F-Droid অ্যাপে থাকে না। opengym.ch-এর APK আর Google Play অ্যাপে ঘড়ির সংযোগ আছে।",
   // Stats redesign
   "Muscles": "পেশি",
   "Chart": "চার্ট",
@@ -6058,7 +6056,6 @@ export default {
   "Open openGym on the watch once.": "ঘড়িতে একবার openGym খুলুন।",
   "Open openGym on the watch, or bring it closer.": "ঘড়িতে openGym খুলুন, বা ঘড়িটি কাছে আনুন।",
   "Update openGym on the watch.": "ঘড়িতে openGym আপডেট করুন।",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "এই সংস্করণ ঘড়িতে পৌঁছাতে পারে না। Google Play বা opengym.ch থেকে openGym নিন।",
   "Pair your watch in its own app, like Galaxy Wearable.": "ঘড়িটি তার নিজের অ্যাপে পেয়ার করুন, যেমন Galaxy Wearable।",
   "On the watch, install openGym from the Play Store.": "ঘড়িতে Play Store থেকে openGym ইনস্টল করুন।",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "এই রিলিজের Wear OS APK ইনস্টল করুন। Play Store-এরটি পেয়ার হবে না।",

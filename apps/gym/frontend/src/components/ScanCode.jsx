@@ -1,27 +1,21 @@
 // Plan > Scan a QR code: the gym check-in's scanner (lib/scan.js: the app's own zxing-cpp scanner
 // in the phone app, components/CameraScan.jsx with jsQR in a browser), pointed at openGym's
 // own codes. What it read goes where a tap on the same link would go (lib/scan-route.js): a
-// friend's routine to its preview, a library routine to the import sheet, a sticker link to the
-// sticker's action. Anything else is shown back, so you can see what the camera actually saw.
+// friend's routine to its preview. Anything else is shown back, so you can see what the camera
+// actually saw.
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { scanCode, webScanner } from '../lib/scan.js'
 import { routeScannedText, shownText } from '../lib/scan-route.js'
 import { openRoutinePayload } from './RoutineShare.jsx'
-import { openLibraryLink } from './LibraryLink.jsx'
 import CameraScan from './CameraScan.jsx'
 
 const ui = () => useUI.getState()
 
-async function indexAddress() {
-  try { return (await import('../lib/routine-library.js')).indexUrl() } catch { return null }
-}
-
 /** Sends what a scan read to its handler. Resolves the route it took (tests read it). */
-export async function handleScannedText(text, { indexAddress: at } = {}) {
-  const route = routeScannedText(text, { indexAddress: at === undefined ? await indexAddress() : at })
+export async function handleScannedText(text) {
+  const route = routeScannedText(text)
   if (route.kind === 'routine-link') await openRoutinePayload(route.payload)
-  else if (route.kind === 'library') await openLibraryLink(route.link)
   else ui().toast(t('That’s not an openGym code: {0}', shownText(route.text) || '?'))
   return route
 }

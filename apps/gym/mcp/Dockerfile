@@ -26,12 +26,11 @@ FROM node:26-alpine
 ARG VERSION=dev
 ARG VCS_REF=dev
 ARG BUILD_DATE=unknown
-LABEL maintainer="Duarte Santos https://github.com/DuarteSantos8" \
-    org.opencontainers.image.title="opengym-mcp" \
+LABEL org.opencontainers.image.title="opengym-mcp" \
     org.opencontainers.image.description="Optional MCP server for openGym over HTTPS: lets an AI assistant read and, if you allow it, change your training plan and log, with a scoped token you make in Settings." \
-    org.opencontainers.image.source="https://github.com/DuarteSantos8/openGym" \
-    org.opencontainers.image.url="https://opengym.ch" \
-    org.opencontainers.image.documentation="https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md" \
+    org.opencontainers.image.source="https://github.com/effcamp/openForkLift" \
+    org.opencontainers.image.url="https://github.com/effcamp/openForkLift" \
+    org.opencontainers.image.documentation="https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md" \
     org.opencontainers.image.licenses="AGPL-3.0-or-later" \
     org.opencontainers.image.version=$VERSION \
     org.opencontainers.image.revision=$VCS_REF \

@@ -13,11 +13,10 @@ import { speedUnitOf } from '../lib/speed.js'
 import { nav } from '../lib/nav.js'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import { DEMO } from '../lib/demo.js'
+import { remoteAuth } from '../lib/api.js'
 import { copyText } from '../lib/clipboard.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
 import { routineLink, routinePayloadFromUrl, ownPayloadFromLocation, ownServer, decodePayload, readRoutineBundle, importRoutineLink, FROM_MAX } from '../lib/routine-link.js'
-import { libraryLinkFromUrl } from '../lib/library-link.js'
-import { openLibraryLink } from './LibraryLink.jsx'
 import { Button, Switch } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -63,10 +62,10 @@ function ShareRoutine({ routine, close }) {
   const go = async () => {
     setBusy(true)
     try {
-      const link = await routineLink(st, routine, { weights, from: named ? from : '', server: ownServer(globalThis.location, { mobile: MOBILE, demo: DEMO }) })
+      const link = await routineLink(st, routine, { weights, from: named ? from : '', server: ownServer(globalThis.location, { mobile: MOBILE, demo: DEMO, paired: remoteAuth()?.base }) })
       close()
       if (link.tooLong) {
-        toast(t('That one’s too big for a link, so it goes as a plan file.'))
+        if (!link.noServer) toast(t('That one’s too big for a link, so it goes as a plan file.'))
         await shareAsPlanFile(st, routine)
         return
       }
@@ -180,22 +179,16 @@ const BOOT = (() => {
   } catch { return null }
 })()
 
-// The instance's routines library, for a link into a library that is not opengym.ch's.
-const libraryIndex = () => import('../lib/routine-library.js').then(m => m.indexUrl()).catch(() => null)
-
-/** What an incoming link asks for: a friend's routine ({ payload }), a library one ({ link }), or null. */
-export function incomingLink(url, indexAddress = null) {
+/** What an incoming link asks for: a friend's routine ({ payload }), or null. */
+export function incomingLink(url) {
   const payload = routinePayloadFromUrl(url)
-  if (payload) return { payload }
-  const link = libraryLinkFromUrl(url, indexAddress)
-  return link ? { link } : null
+  return payload ? { payload } : null
 }
-const openIncoming = item => (item.payload ? openRoutinePayload(item.payload) : openLibraryLink(item.link))
+const openIncoming = item => openRoutinePayload(item.payload)
 
 /**
  * Listens for routine links for the whole app: the one the web app opened with, a later
- * #/r/... in the address bar, and in the phone apps opengym://r#... and https://opengym.ch/r#...
- * plus a whole library routine, https://opengym.ch/routines/<slug>/ (lib/library-link.js).
+ * #/r/... in the address bar, and in the phone app opengym://r#....
  * One that arrives before the app is set up waits until it is.
  */
 export function useRoutineLinks(ready) {
@@ -209,9 +202,7 @@ export function useRoutineLinks(ready) {
     }
     const got = url => {
       const item = incomingLink(url)
-      if (item) { take(item); return !!item.payload }
-      // Not opengym.ch's library: maybe the one this instance's Coach reads.
-      if (MOBILE && /^https?:/i.test(url)) libraryIndex().then(at => { const it = at && incomingLink(url, at); if (it) take(it) })
+      if (item) { take(item); return true }
       return false
     }
     const onHash = () => {

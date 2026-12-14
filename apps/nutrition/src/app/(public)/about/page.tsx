@@ -32,7 +32,7 @@ export default function AboutPage() {
         ))}
       </section>
       <p className="small muted mb-2">
-        Source code: <a href="https://github.com/DuarteSantos8/openNutrition" target="_blank" rel="noreferrer noopener">github.com/DuarteSantos8/openNutrition</a> · AGPL-3.0-or-later
+        Source code: <a href="https://github.com/effcamp/openForkLift" target="_blank" rel="noreferrer noopener">github.com/effcamp/openForkLift</a> · AGPL-3.0-or-later
       </p>
       <Link href="/privacy" className="text-acc-ink hit">{t('about.privacy')}</Link>
     </PublicShell>

@@ -60,7 +60,6 @@ export const PT_BR_OVERRIDES = {
   "Open openGym on the watch once.": "Abra o openGym no relógio uma vez.",
   "Open openGym on the watch, or bring it closer.": "Abra o openGym no relógio ou aproxime-o.",
   "Update openGym on the watch.": "Atualize o openGym no relógio.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Esta versão não alcança nenhum relógio. Baixe o openGym no Google Play ou em opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Pareie seu relógio no app dele, como o Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "No relógio, instale o openGym pela Play Store.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Instale o APK Wear OS desta versão. O da Play Store não vai parear.",
@@ -3367,7 +3366,6 @@ export const PT_BR_OVERRIDES = {
   "Paired watches": "Relógios pareados",
   "Couldn’t reach your server. Try again in a moment.": "Não foi possível acessar seu servidor. Tente de novo daqui a pouco.",
   // --- the F-Droid build ---
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Os relógios Wear OS falam com o celular através dos serviços do Google Play, que os aplicativos do F-Droid deixam de fora. O APK de opengym.ch e o aplicativo do Google Play têm a conexão com o relógio.",
   // --- Settings → Modules (1.4.4) ---
   "Beginner to Elite for your main lifts, measured against your body weight.": "De Iniciante a Elite nos seus exercícios principais, medido em relação ao seu peso corporal.",
   "Change it anytime in Settings → Modules.": "Mude quando quiser em Configurações → Módulos.",
@@ -4277,7 +4275,6 @@ export const PT_BR_OVERRIDES = {
   'You have v{0}': 'Você está na v{0}',
   'You have the latest version.': 'Você está na versão mais recente.',
   'Get the Android app': 'Baixar o app Android',
-  'Download the APK from opengym.ch': 'Baixe o APK em opengym.ch',
   'The web app updates together with your server.': 'O app web é atualizado junto com o seu servidor.',
   'Checksum not available, so not installing': 'Checksum indisponível, por isso não instalamos',
   'Back online and synced with the server.': 'Online de novo e sincronizado com o servidor.',
