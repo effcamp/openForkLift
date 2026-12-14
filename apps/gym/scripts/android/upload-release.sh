@@ -15,7 +15,7 @@ apks=("$OUT"/openGym-*"$VER".apk)
 [ ${#apks[@]} -gt 0 ] || { echo "no openGym-*$VER.apk in $OUT"; exit 1; }
 files=("$OUT/SHA256SUMS")
 for apk in "${apks[@]}"; do
-  [ -f "$apk.sha256" ] || { echo "$(basename "$apk").sha256 is missing in $OUT (build-release.sh and build-wear.sh write it)"; exit 1; }
+  [ -f "$apk.sha256" ] || { echo "$(basename "$apk").sha256 is missing in $OUT (the release build writes it)"; exit 1; }
   (cd "$OUT" && sha256sum -c --quiet "$(basename "$apk").sha256")
   grep -q "  $(basename "$apk")\$" "$OUT/SHA256SUMS" || sha256sum "$apk" | sed "s#$OUT/##" >> "$OUT/SHA256SUMS"
   files+=("$apk" "$apk.sha256")

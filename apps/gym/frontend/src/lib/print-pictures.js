@@ -1,7 +1,7 @@
 // The pictures on a printed plan (#817): one still per exercise, like the paper plan a gym hands
 // out. lib/plan-share.js planPrintHTML lays them out; this file finds and loads them.
 //
-// LICENCE. The catalogue's pictures are licensed from Gym visual (catalogue/media/NOTICE.md).
+// LICENCE. The catalogue's pictures are licensed from Gym visual (NOTICE.md); ForkLift ships none.
 // What may go on paper is what the web app and every self-hosted server already serve: the
 // 180 px stills (lib/exercises.js imgSrc, exercise-media/still/). Never an animation, never an
 // asset pack, never the larger files the store apps carry: those exist only inside the app
