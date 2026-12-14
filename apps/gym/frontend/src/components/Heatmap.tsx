@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.js'
+import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.js'
 import { t, tn } from '../lib/i18n.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
@@ -133,7 +133,7 @@ export default function Heatmap({
             (a && counts
               ? ` · ${countLabel ? countLabel(a.n) : a.n}`
               : a
-                ? ` · ${tn('{0} workout', '{0} workouts', a.n)} · ${t('{0} min', a.min)} · ${fmtVol(a.vol, S.unit)}`
+                ? ` · ${tn('{0} workout', '{0} workouts', a.n)} · ${t('{0} min', a.min)} · ${fmtVol(a.vol, S.unit || 'kg')}`
                 : note
                   ? ` · ${dayNoteLine(note, t)}`
                   : '')

@@ -11,7 +11,7 @@ import LanguageChip from '../components/LanguageChip.tsx'
 import { Button } from '../components/ui.tsx'
 import { askAddDeviceData } from '../sheets.jsx'
 import { normalizeServerUrl } from '../lib/remote.js'
-import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
+import { loadCfAccess, saveCfAccess } from '../lib/cf-access.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 
 // A plain http:// server works only in a debug APK (a release APK is https only: lib/remote.js
@@ -33,7 +33,7 @@ export const SHEET_SETTLE_MS = 400
 const openCfAccess = (server?: string) =>
   useUI.getState().openSheet((close: () => void) => <CfAccessSheet close={close} server={server} />)
 
-// A server behind Cloudflare Access (lib/cf-access.js): the service token that lets this phone
+// A server behind Cloudflare Access (lib/cf-access.ts): the service token that lets this phone
 // through, entered before signing in because the sign-in request has to get through as well. It is
 // saved with the address of its server and only ever sent there, so the sheet asks for that
 // address too and says it: a stored token shows the server it belongs to, not `server`.
@@ -48,7 +48,7 @@ export function CfAccessSheet({ close, server = '' }: { close: () => void; serve
   const origin = normalizeServerUrl(addr)
   useEffect(() => {
     loadCfAccess().then(c => {
-      if (c && !c.unreadable) {
+      if (c && !('unreadable' in c)) {
         setClientId(c.clientId ?? '')
         setClientSecret(c.clientSecret ?? '')
         setHad(true)

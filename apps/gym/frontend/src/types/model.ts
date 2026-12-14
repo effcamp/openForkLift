@@ -9,6 +9,8 @@ export type ISODate = string
 /** Milliseconds since the epoch. */
 export type Millis = number
 export type WeightUnit = 'kg' | 'lb'
+/** What a dumbbell weight means (lib/dumbbells.ts): as entered, one bell, or both together. */
+export type DbLoad = 'as' | 'each' | 'total'
 
 /** Prep or the real thing (lib/workout-model.ts phaseForSet). Legacy rows say `warmup: true`. */
 export type SetPhase = 'work' | 'warmup'
@@ -170,10 +172,34 @@ export interface State {
   restSoundByKind?: unknown
   /** The phone's notification sound for each kind of reminder (lib/reminder-sounds.ts). */
   reminderSounds?: unknown
+  /** Each exercise's own meaning of a dumbbell weight, stamped (lib/dumbbells.ts). */
+  dbLoad?: Record<string, { mode?: DbLoad | null; _ts?: number } | undefined>
+  /** The dumbbells owned per unit, and the "I own none" switch (lib/dumbbells.ts). */
+  dumbbells?: Partial<Record<WeightUnit, { weights?: number[]; _ts?: number }>> & {
+    none?: { on?: boolean; _ts?: number }
+  }
+  /** A machine's own weight stack, per exercise id (lib/dumbbells.ts). */
+  stackWeights?: Record<string, { unit?: WeightUnit; weights?: number[]; _ts?: number } | undefined>
+  /** Your bands (lib/bands.ts) and ladders (lib/ladders.ts), read through their own helpers. */
+  bands?: unknown
+  ladders?: unknown
+  /** The saved rotation (lib/rotation.ts); the live pass is S.queue (lib/queue.ts). */
+  rotation?: Rotation | null
+  /** Holds Rotation selected before it has a queue (lib/rotation.ts scheduleModeOf). */
+  scheduleMode?: string
   [key: string]: unknown
 }
 
-/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.ts). */
+/** A rotation of routines (lib/rotation.ts): its sequence may hold repeats and 'rest' days. */
+export interface Rotation {
+  id: string
+  sequence: string[]
+  label: string
+  /** Where the running segment starts in the sequence, for a loop with rests or repeats. */
+  at?: number
+}
+
+/** A gym and its kit (Settings → Equipment; lib/equipment.ts, lib/machine-kinds.ts). */
 export interface EquipProfile {
   id: string
   name?: string
@@ -181,13 +207,17 @@ export interface EquipProfile {
   equipment?: string[]
   /** Machine kinds it has (lib/machine-kinds.ts); missing: no refinement. */
   machines?: string[]
+  /** Which accessory checklist it was saved with (lib/equipment.ts ACC_V). */
+  accV?: number
+  /** Your own kit it has, by name (lib/equipment.ts). */
+  kit?: string[]
   [key: string]: unknown
 }
 
 /** A catalogue or custom exercise (lib/exercises.ts EXIDX, S.customEx). */
 export interface Exercise {
   id: string
-  /** Name, in English; shown through the exercise-name lookups (lib/format.js). */
+  /** Name, in English; shown through the exercise-name lookups (lib/format.ts). */
   n: string
   /** Body part, target muscle and equipment keys. */
   bp?: string

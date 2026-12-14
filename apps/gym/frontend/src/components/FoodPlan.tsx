@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
-import { DAYS, fmtNum } from '../lib/format.js'
+import { DAYS, fmtNum } from '../lib/format.ts'
 import { mealFor, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import {

@@ -14,7 +14,7 @@
 import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
-import { clearCfAccess } from './cf-access.js'
+import { clearCfAccess } from './cf-access.ts'
 import { httpsOnlyBuild } from './channel.js'
 import { t } from './i18n-core.ts'
 
@@ -88,7 +88,7 @@ export async function adoptDeviceToken(token) {
 }
 
 // Unpairs the phone (Disconnect): the connect screen comes next. The server's Cloudflare Access
-// token goes with it (lib/cf-access.js). A file from before the local mode was cut says
+// token goes with it (lib/cf-access.ts). A file from before the local mode was cut says
 // { mode: 'local' }; boot() treats it the same: not paired.
 export async function forgetRemote() {
   await secureRemove(TOKEN_KEY)

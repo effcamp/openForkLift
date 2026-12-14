@@ -1,11 +1,11 @@
-// Resistance bands (lib/bands.js, Reddit): the chips under a set that say which bands it was done
+// Resistance bands (lib/bands.ts, Reddit): the chips under a set that say which bands it was done
 // with, the same chips for a plan slot's starting bands, and the editor for your own bands
 // (Settings → Equipment → Resistance bands).
 import { useState, type CSSProperties, type InputHTMLAttributes } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import {
   bandsOf as bandsOfJs,
   cleanBands,
@@ -17,13 +17,13 @@ import {
   BAND_NAME_MAX,
   BAND_LEVEL_MAX,
   MAX_BANDS
-} from '../lib/bands.js'
+} from '../lib/bands.ts'
 import { Button, TextField, NumberField } from './ui.tsx'
 import Icon from './Icon.tsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import type { State } from '../types/model.ts'
 
-/** One of your bands (lib/bands.js), resistance in kg. */
+/** One of your bands (lib/bands.ts), resistance in kg. */
 interface Band {
   id: string
   name: string
@@ -32,7 +32,7 @@ interface Band {
   kg?: number
 }
 
-// A typed view of the reader, until lib/bands.js is TypeScript.
+// A typed view of the reader, until lib/bands.ts is TypeScript.
 const bandsOf = bandsOfJs as (S: { bands?: unknown }) => Band[]
 const bandColor = (c: string) => ({ '--band': c }) as CSSProperties
 
@@ -186,7 +186,7 @@ function BandsSheet({ close }: { close: () => void }) {
               >
                 <span className="banddot big" style={bandColor(b.color)} aria-hidden="true" />
                 <span className="bandrow-name">{bandLabel(b)}</span>
-                <span className="dim small">{b.kg && b.kg > 0 ? `${fmtNum(shown(b.kg))} ${S.unit}` : ''}</span>
+                <span className="dim small">{b.kg && b.kg > 0 ? `${fmtNum(shown(b.kg) ?? 0)} ${S.unit}` : ''}</span>
               </button>
               <button
                 type="button"
@@ -285,7 +285,7 @@ export const bandsSheet = () => useUI.getState().openSheet((close: () => void) =
 export function BandDots({ ids }: { ids?: readonly string[] | null }) {
   const list: unknown = useStore(s => s.S.bands)
   const m = new Map(bandsOf({ bands: list }).map(b => [b.id, b]))
-  const picked = setBandsOf({ bands: ids }) as string[]
+  const picked = setBandsOf({ bands: ids })
   if (!picked.length) return null
   return (
     <span className="banddots" aria-hidden="true">

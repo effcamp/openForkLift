@@ -9,7 +9,7 @@
 //   Run       = { id, startedOn: iso, pausedOn?: iso, cycle: 1, bump: 0, saved: { week, scheduleMode, rotation, pass } }
 //
 // THE SCHEDULE IS APPLIED, NOT RESOLVED. A programme holds a schedule of its own: weekdays
-// (`days`) or a loop (`sequence`, lib/rotation.js), taken from your plan when you make it. Starting
+// (`days`) or a loop (`sequence`, lib/rotation.ts), taken from your plan when you make it. Starting
 // it writes that schedule into S.week or S.rotation, keeping the plan you had in `saved`; ending it
 // puts that plan back. So Home's Today, Plan, the reminders, the MCP and an older app that has
 // never heard of programmes all follow the programme's days without a line of their own: they
@@ -29,9 +29,9 @@
 // "Your last session" would have opened with, and the reps are the routine's. An RPE target is
 // shown with it and leaves the weight to the policy. A deload week without a %1RM takes the policy's
 // weight down by the usual deload factor, and none of its sessions count for progression.
-import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.js'
-import { queueOf } from './queue.js'
-import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.js'
+import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.ts'
+import { queueOf } from './queue.ts'
+import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.ts'
 import { best1RM } from './onerm.js'
 import { t } from './i18n-core.ts'
 

@@ -17,7 +17,7 @@
 // Any day can take a line of text ("dinner out" on Friday). The quick picks are for today and the
 // days before: a "Sick" on a future day reads as permission to skip it.
 import { NOTE_MAX } from './history.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 /** The quick picks, in the order the sheet shows them. Labels are English source strings. */
 export const DAY_NOTE_TAGS = ['sick', 'travel', 'rest', 'injured']

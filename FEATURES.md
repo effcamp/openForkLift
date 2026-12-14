@@ -53,10 +53,10 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
 | Supersets, drop sets, rest-pause, pyramids | Grouped exercises and set intensifiers | `lib/supersetFlow.ts`, `lib/superset-meta.ts`, `lib/pyramid.ts` | keep | Common training structures |
 | Circuits, AMRAP, EMOM, intervals | A group that runs on the clock | `lib/circuit.ts`, `components/CircuitPlayer.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
-| Timed, cardio, distance, incline | Planks and hangs by time, cardio by time/speed/distance/incline | `lib/duration.js`, `lib/distance.js`, `lib/speed.js`, `lib/incline.js`, `lib/cardio-kind.ts` | keep | Needed for a full log |
+| Timed, cardio, distance, incline | Planks and hangs by time, cardio by time/speed/distance/incline | `lib/duration.ts`, `lib/distance.ts`, `lib/speed.ts`, `lib/incline.ts`, `lib/cardio-kind.ts` | keep | Needed for a full log |
 | Effort (RIR/RPE) | Optional effort column, colour-coded | `lib/effort.js` | keep | Feeds progression and Claude's analysis |
-| Per-side reps, bodyweight load, assisted, dip belt | Unilateral work, bodyweight exercises that carry body weight | `lib/bw-load.js`, `lib/per-set.js` | keep | Correct volume numbers need it |
-| Resistance bands | Name which bands a set used | `lib/bands.js`, `components/Bands.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
+| Per-side reps, bodyweight load, assisted, dip belt | Unilateral work, bodyweight exercises that carry body weight | `lib/bw-load.ts`, `lib/per-set.js` | keep | Correct volume numbers need it |
+| Resistance bands | Name which bands a set used | `lib/bands.ts`, `components/Bands.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
 | Tempo | Tempo prescription per exercise | `lib/tempo.ts`, `components/Tempo.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
 | Set notes, set tags, set records, set trend | Notes per set, tags (failure etc.), per-set PRs, "up from last time" | `lib/set-notes.ts`, `lib/set-tags.ts`, `lib/set-records.js`, `lib/set-trend.js` | keep | Small, useful, good input for MCP |
 | Swipe to delete / copy a set, undo | Gestures on set rows | `components/SwipeRow.tsx`, `lib/use-swipe-row.ts` | keep | Fast logging |
@@ -89,7 +89,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 |---|---|---|---|---|
 | Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.tsx`, `lib/routines.js`, `lib/routine-write.js` | keep | Core |
 | Weekly plan | A routine per weekday, week starts Mon or Sun | `views/Plan.tsx` | keep | Core |
-| Rotation | A, B, C, A… regardless of weekday | `lib/rotation.js` | keep | Common way to run a split |
+| Rotation | A, B, C, A… regardless of weekday | `lib/rotation.ts` | keep | Common way to run a split |
 | Move a session to another day | Without changing the plan | `views/Plan.tsx` | keep | Small |
 | Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.tsx`, `lib/programmes.js` | keep | Real periodisation |
 | Planned deloads | Deload cycle | `lib/deload-cycle.js`, `components/DeloadCard.tsx` | keep | Part of progression |
@@ -112,7 +112,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.tsx`, `lib/media-ingest.js`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.ts`, `lib/exercise-merge.js`, `lib/similar-exercises.ts` | keep | Small, useful after imports |
 | kg or lb per exercise | Unit per exercise | `lib/ex-unit.js` | keep | Some machines are in lb |
-| Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.js` | keep | Decided 2026-12-13: keep; revisit after real use |
+| Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.ts` | keep | Decided 2026-12-13: keep; revisit after real use |
 | YouTube links | Link a video to an exercise | `lib/youtube.js` | cut | Security cleanup (item 8): the embedded player and "Watch on YouTube" search are removed; a video link of an exercise still opens outside the app |
 
 ## 5. Progression, equipment and warm-ups
@@ -121,9 +121,9 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 |---|---|---|---|---|
 | Progression engine | Linear, Greyskull LP, double, triple, time-based; explains each target; stalls → deload | `lib/progression.js`, `lib/progression-copy.js`, `lib/rep-range.ts` | keep | Best part of openGym; pure and tested |
 | Estimated 1RM | Several formulas, per-exercise curve | `lib/onerm.js` | keep | Feeds stats, nutrition check-in, MCP |
-| Automatic warm-ups | Warm-up ramp by load, rounded to the gym's plates | `lib/warmup-ramp.js`, `lib/warmup-snap.js` | keep | Saves thinking |
-| Plate math | Plates per side for barbell, EZ, trap bar, Smith | `lib/plates.js`, `lib/plate-text.js` | keep | Used every session |
-| Equipment per gym | Each gym has its own plates, dumbbells, bars, machine stacks | `lib/equipment.js`, `lib/gym-inventory.js`, `lib/dumbbells.js`, `components/MachinePicker.tsx` | keep | Weights you can actually load |
+| Automatic warm-ups | Warm-up ramp by load, rounded to the gym's plates | `lib/warmup-ramp.js`, `lib/warmup-snap.ts` | keep | Saves thinking |
+| Plate math | Plates per side for barbell, EZ, trap bar, Smith | `lib/plates.js`, `lib/plate-text.ts` | keep | Used every session |
+| Equipment per gym | Each gym has its own plates, dumbbells, bars, machine stacks | `lib/equipment.ts`, `lib/gym-inventory.js`, `lib/dumbbells.ts`, `components/MachinePicker.tsx` | keep | Weights you can actually load |
 | Auto-switch gym on arrival | Location makes a gym's equipment active | `lib/gym-auto.js` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
 | Weight step | Rounding step per profile/exercise | `lib/weight-step.js` | keep | Small |
 
@@ -152,7 +152,7 @@ Health Connect (openScale) and manual entry.
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Weigh-ins | Manual weight entries | `gym/lib/weigh-ins.ts`, `gym/lib/bodyweight.js`; `nut/api/v1/body-weights` | rewrite | One store in health-api, deduped with Health Connect records |
+| Weigh-ins | Manual weight entries | `gym/lib/weigh-ins.ts`, `gym/lib/bodyweight.ts`; `nut/api/v1/body-weights` | rewrite | One store in health-api, deduped with Health Connect records |
 | Weigh-in before a workout | Prompt for weight when starting | `gym/lib/weigh-in-check.ts` | cut | Decided 2026-12-13: cut; openScale feeds weight. Removed in Wave 1 |
 | Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.tsx`, `views/Stats.tsx` | rewrite | Merge with nutrition's trend weight |
 | Trend weight, goal ETA | Smoothed trend over weigh-ins | `nut/src/lib/expenditure.ts`, `nut/src/app/(app)/stats` | keep | Drives the weekly check-in |
@@ -261,7 +261,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin. The shell's `OnHealthPlugin.java` deleted in #110 (git history has it) |
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.js` | rewrite | Becomes the general reader (changes token, background) |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.js` | keep | Pure matching logic; data via the new reader |
-| Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.js` | rewrite | We **do** want these synced to health-api (the opposite of upstream's choice) |
+| Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.ts` | rewrite | We **do** want these synced to health-api (the opposite of upstream's choice) |
 | Read activities (other workouts) | Runs and rides from other apps | `lib/activities.js`, `components/ActivitySheet.tsx` | keep | Shows the whole training load |
 | Recovery tips on Home | From health data | `components/RecoveryHint.tsx` | rewrite | Decided 2026-12-13: later (Phase 8) |
 | Recovery sessions (sauna etc.) | Log non-training recovery | `lib/recovery-sessions.js` | cut | Decided 2026-12-13: cut |
@@ -330,7 +330,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, #45) | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.js`, `components/VoiceShortcuts.jsx` | cut | Low value |
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
-| App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #65 (one launcher icon, the logo green, text follows the phone's size); nutrition's accent picker and text size went in #71 |
+| App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.ts`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #65 (one launcher icon, the logo green, text follows the phone's size); nutrition's accent picker and text size went in #71 |
 | Dark/light theme | System, dark, light | both | keep | Expected |
 | Edge swipe back, page stack | Navigation feel | `lib/edge-swipe-back.js`; `nut/docs/architecture.md` | keep | Android back gesture must work properly |
 | Animation packs / APK sizes | Bigger exercise media per APK variant | `lib/anim-packs.js`, `lib/apk-variant.js` | cut | Licence and size; 180 px or nothing. Removed in #66 (the packs, the quality setting, the Play asset-delivery dependency and the APK size names) |

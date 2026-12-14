@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A big video is made smaller on the device before it is kept (lib/video-shrink.js): the picker
+// A big video is made smaller on the device before it is kept (lib/video-shrink.ts): the picker
 // hands the ingest the smaller clip, shows how far it got, and says so when even that is too big.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -15,7 +15,7 @@ vi.mock('../lib/media-ingest.js', () => ({
     return { blobs: [], warnings: [], media: { kind: 'video', hash: 'h' } }
   },
 }))
-vi.mock('../lib/video-shrink.js', () => ({
+vi.mock('../lib/video-shrink.ts', () => ({
   shouldShrink: f => f.size > 10,
   shrinkVideo: async (f, { onProgress }) => { onProgress(0.5); await new Promise(r => setTimeout(r, 5)); return { size: 5, type: 'video/mp4', small: true } },
 }))

@@ -2,11 +2,11 @@ import type { Profile, Routine, Workout } from './profile.ts'
 import { zoneOf } from './zone.ts'
 
 // Floating coach week — the "what's next" rule for web-push reminders. Hand-copied (not
-// imported) from frontend/src/lib/queue.js / lib/history.js: the same rules on both sides, kept
+// imported) from frontend/src/lib/queue.ts / lib/history.js: the same rules on both sides, kept
 // as a tiny standalone module here (rather than inline in server.ts) so it can be unit-tested
 // without booting the whole server. `S.queue` is written by a planner — any API client that PUTs
 // state with a queue (a coaching agent, a script) — or by the frontend's own rotation feature
-// (marked by `rotationId`; see frontend/src/lib/rotation.js). Three rules live here:
+// (marked by `rotationId`; see frontend/src/lib/rotation.ts). Three rules live here:
 //
 // DONE RULE (shared with the frontend, and the rule a planner has to mirror): a queue session
 // counts as done once a finished workout on its routine exists, started at/after the queue was
@@ -219,7 +219,7 @@ export function pinState(
 }
 
 // The first day of the calendar week `iso` is in, for a week starting on weekday `ws` (0 Sunday,
-// 1 Monday): the frontend's weekKey (lib/format.js). Noon, so a DST change cannot move the day.
+// 1 Monday): the frontend's weekKey (lib/format.ts). Noon, so a DST change cannot move the day.
 function weekStartOn(iso: string, ws: number): string {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() - ((d.getDay() - ws + 7) % 7))

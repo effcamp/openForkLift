@@ -2017,7 +2017,7 @@ export default {
   'Something went wrong on this phone.': '이 휴대폰에서 문제가 발생했습니다.',
   'Coach week': '코치 주간',
   'Your loop': '내 순환',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': '로테이션',
   'Fixed Week': '고정 주간',
   'Externally managed': '외부에서 관리됨',

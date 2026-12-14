@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSets, setLabel, seedBands } from './history.js'
-import { setKnownBands } from './bands.js'
+import { setKnownBands } from './bands.ts'
 
 // Reddit: "15 reps with red", and the next session starts where the bands left off.
 const BANDS = [

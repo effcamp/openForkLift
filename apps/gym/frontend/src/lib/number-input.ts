@@ -1,6 +1,6 @@
 // What a number field shows and what it reads back, in the language's own notation.
 //
-// The text around a field is formatted by Intl for the UI language (lib/format.js fmtNum), so a
+// The text around a field is formatted by Intl for the UI language (lib/format.ts fmtNum), so a
 // German set row read "72,5 kg" next to a field holding "72.5". The field now shows the same
 // decimal separator as that text, taken from the same Intl locale (dateLocale()), so the two can
 // never disagree: German, Russian or French get a comma, English a point, and Arabic, Persian,

@@ -15,7 +15,7 @@ import { localUid, invalidate, useZoneOf } from './state.ts'
 import { apiConfig, apiFetch, profilePaths, McpError, type ApiAnswer } from './api-client.ts'
 import * as logLib from '../../frontend/src/lib/log-workout.js'
 import { friendlyDuration } from './labels.ts'
-import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../frontend/src/lib/speed.js'
+import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../frontend/src/lib/speed.ts'
 
 import type { Entry, Exercise, SetRow, Workout } from '../../frontend/src/types/model.ts'
 

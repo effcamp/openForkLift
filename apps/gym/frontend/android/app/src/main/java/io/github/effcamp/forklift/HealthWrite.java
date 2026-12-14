@@ -138,7 +138,7 @@ final class HealthWrite {
                 Metadata.manualEntry(id, version), type, title, notes);
     }
 
-    // The sets as segments (lib/health-segments.js, idea from #816): in order, inside the session,
+    // The sets as segments (lib/health-segments.ts, idea from #816): in order, inside the session,
     // never overlapping. One that breaks any of that is dropped, not the workout.
     static List<ExerciseSegment> segments(JSONArray list, Instant start, Instant end) {
         List<ExerciseSegment> out = new ArrayList<>();

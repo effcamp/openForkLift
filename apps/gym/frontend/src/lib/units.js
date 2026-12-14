@@ -5,7 +5,7 @@
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.js'
 import { EXIDX } from './exercises.ts'
-import { defaultBarWeight, barTypeWeight } from './bar.js'
+import { defaultBarWeight, barTypeWeight } from './bar.ts'
 
 const LB_PER_KG = 2.2046226218
 
@@ -101,7 +101,7 @@ export const mapEntryWeights = (e, c, prev, cInc = c) => {
 // A bar is a stamped object, not a number: the 45 lb bar IS the 20 kg bar (44.1 lb), so an
 // override that equals the old unit's default for that bar type drops out and the new unit's
 // default takes over — 45 lb → 20 kg, not 20.5, which with a kg plate set would leave every row
-// "1 kg short". An explicit 0 ("no bar", lib/bar.js) stays 0. A custom bar converts like any
+// "1 kg short". An explicit 0 ("no bar", lib/bar.ts) stays 0. A custom bar converts like any
 // other weight (a 33 lb women's bar → 15 kg), and drops out too if it lands on the new default.
 // Your own bars (S.barDefaults, kept per unit) count as the new unit's default: an override that
 // lands on the bar you set for the type there drops out, and a standard bar stays a standard bar

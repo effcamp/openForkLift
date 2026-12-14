@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { searchWithBrands } from '../lib/brand-search.js'
+import { searchWithBrands } from '../lib/brand-search.ts'
 import {
   BODYPARTS,
   allExercises as allExercisesJs,
   byEquipment as byEquipmentJs,
   togglePick
 } from '../lib/exercises.ts'
-import { activeProfile, exAvailable } from '../lib/equipment.js'
+import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { bestWeightFor } from '../lib/history.js'
-import { fmtNum, exCount, exerciseNameText } from '../lib/format.js'
+import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
 import { MUSCLES, MUSCLE_NAME as MUSCLE_NAME_JS, musclesOf as musclesOfJs } from '../lib/muscles.js'
 import {
   MUSCLE_GROUPS,
@@ -21,7 +21,7 @@ import {
   termsWeight
 } from '../lib/muscle-filter.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
-import { nameIn } from '../lib/a11y-name.js'
+import { nameIn } from '../lib/a11y-name.ts'
 import BodyMap from './BodyMap.tsx'
 import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'

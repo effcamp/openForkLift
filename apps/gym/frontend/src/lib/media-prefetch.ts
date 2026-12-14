@@ -19,6 +19,31 @@
 //
 // Not in the phone app: it has no service worker, and its media comes from the CDN.
 import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf } from './exercises.ts'
+import type { Exercise } from '../types/model.ts'
+
+/** What the prefetch reads of the profile: the plan, the open session and the figure. */
+export interface PrefetchState {
+  routines?: ({ ex?: ({ id?: string } | null)[] } | null)[]
+  active?: { entries?: ({ id?: string } | null)[] } | null
+  exFigure?: unknown
+  body?: unknown
+}
+/** The zustand store, as far as the prefetch reads it. */
+interface StoreLike {
+  getState(): { S: PrefetchState | null | undefined }
+  subscribe(fn: (st: { S: PrefetchState | null | undefined }) => void): () => void
+}
+/** navigator.connection, where the browser has it. */
+interface NavLike {
+  onLine?: boolean
+  standalone?: boolean
+  connection?: { saveData?: boolean; type?: string; effectiveType?: string }
+  serviceWorker?: Pick<ServiceWorkerContainer, 'controller' | 'addEventListener' | 'removeEventListener'>
+}
+interface WinLike {
+  navigator?: NavLike
+  matchMedia?: (q: string) => MediaQueryList
+}
 
 // The worker's media cache, public/sw.js MEDIA. Duplicated because the worker is not bundled;
 // sw-media.test.js pins the two together.
@@ -31,13 +56,24 @@ const CONCURRENCY = 2
 const MAX_FAILURES = 3
 
 /** Every same-origin img/gif URL for the exercises in the plan and the active session. */
-export function planMediaUrls(S, base = globalThis.location?.href, index = EXIDX) {
+export function planMediaUrls(
+  S: PrefetchState | null | undefined,
+  // No location under Node.
+  base: string | undefined = globalThis.location?.href,
+  index: Partial<Record<string, Exercise>> = EXIDX
+): string[] {
   if (!base) return []
-  const ids = new Set()
-  ;(S?.routines || []).forEach(r => (r?.ex || []).forEach(e => { if (e?.id) ids.add(e.id) }))
-  ;(S?.active?.entries || []).forEach(en => { if (en?.id) ids.add(en.id) })
+  const ids = new Set<string>()
+  ;(S?.routines ?? []).forEach(r =>
+    (r?.ex ?? []).forEach(e => {
+      if (e?.id) ids.add(e.id)
+    })
+  )
+  ;(S?.active?.entries ?? []).forEach(en => {
+    if (en?.id) ids.add(en.id)
+  })
   const origin = new URL(base).origin
-  const urls = new Set()
+  const urls = new Set<string>()
   for (const id of ids) {
     const ex = index[id]
     // A custom exercise's photo or video is not a file of the shipped dataset: it lives in the
@@ -62,13 +98,20 @@ const STANDALONE = '(display-mode: standalone)'
  * app there has had since before it knew display modes. `win.matchMedia` is called on `win` —
  * a detached matchMedia throws in a browser.
  */
-export function installedApp(win = globalThis, nav = win?.navigator) {
+export function installedApp(
+  win: WinLike | null | undefined = globalThis,
+  nav: NavLike | null | undefined = win?.navigator
+): boolean {
   if (nav?.standalone === true) return true
-  try { return !!win?.matchMedia?.(STANDALONE)?.matches } catch { return false }
+  try {
+    return !!win?.matchMedia?.(STANDALONE)?.matches
+  } catch {
+    return false
+  }
 }
 
 /** Whether the connection is one to spend a few megabytes on without asking. */
-export function prefetchAllowed(nav = globalThis.navigator) {
+export function prefetchAllowed(nav: NavLike | null | undefined = globalThis.navigator): boolean {
   if (!nav || nav.onLine === false) return false
   const c = nav.connection
   if (!c) return true
@@ -82,22 +125,40 @@ export function prefetchAllowed(nav = globalThis.navigator) {
  * Fetch whatever of `urls` the cache does not hold yet, through the worker. Two at a time,
  * and it stops as soon as the connection stops qualifying or the server keeps refusing.
  */
-export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch, allowed = prefetchAllowed } = {}) {
-  const missing = cache
-    ? (await Promise.all(urls.map(async u => ((await cache.match(u).catch(() => null)) ? null : u)))).filter(Boolean)
+export async function prefetchMedia(
+  urls: string[],
+  {
+    cache,
+    fetchImpl = globalThis.fetch,
+    allowed = prefetchAllowed
+  }: {
+    cache?: Pick<Cache, 'match'> | null
+    fetchImpl?: (u: string, init: RequestInit) => Promise<Response>
+    allowed?: () => boolean
+  } = {}
+): Promise<{ wanted: number; missing: number; fetched: number }> {
+  const missing: string[] = cache
+    ? (await Promise.all(urls.map(async u => ((await cache.match(u).catch(() => null)) ? null : u)))).filter(
+        (u): u is string => !!u
+      )
     : urls.slice()
   let next = 0
   let fetched = 0
   let failures = 0
   const lane = async () => {
     while (next < missing.length && failures < MAX_FAILURES && allowed()) {
-      const u = missing[next++]
+      const u = missing[next++] ?? ''
       try {
         const res = await fetchImpl(u, { priority: 'low' })
         // Read to the end, so the worker's copy of the same stream is complete as well.
         await res.arrayBuffer()
-        if (res.ok) { fetched++; failures = 0 } else failures++
-      } catch (e) { failures++ }
+        if (res.ok) {
+          fetched++
+          failures = 0
+        } else failures++
+      } catch {
+        failures++
+      }
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, lane))
@@ -108,10 +169,18 @@ export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch,
  * Keep the plan's media offline for as long as the page is open, while it runs as the installed
  * app. `store` is the zustand store (getState/subscribe). Returns a function that stops it.
  */
-export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = globalThis, nav = win?.navigator, cachesApi = globalThis.caches } = {}) {
+export function startMediaPrefetch(
+  store: StoreLike,
+  {
+    delay = PREFETCH_DELAY_MS,
+    win = globalThis,
+    nav = win?.navigator,
+    cachesApi = globalThis.caches
+  }: { delay?: number; win?: WinLike | null; nav?: NavLike | null; cachesApi?: Pick<CacheStorage, 'open'> | null } = {}
+): () => void {
   const sw = nav?.serviceWorker
   if (!sw || !cachesApi) return () => {}
-  let timer = null
+  let timer: ReturnType<typeof setTimeout> | null = null
   let running = false
   // The URL set the last complete run covered; the same set again has nothing left to fetch.
   let done = ''
@@ -129,14 +198,18 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
     try {
       const r = await prefetchMedia(urls, { cache: await cachesApi.open(MEDIA_CACHE), allowed })
       if (r.fetched === r.missing) done = key
-    } catch (e) { /* best effort: the next change or reconnect tries again */ }
-    finally { running = false }
+    } catch {
+      /* best effort: the next change or reconnect tries again */
+    } finally {
+      running = false
+    }
   }
   const schedule = () => {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
-      if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(() => run(), { timeout: 30000 })
-      else run()
+      const g = globalThis as { requestIdleCallback?: (fn: () => void, o: { timeout: number }) => unknown }
+      if (typeof g.requestIdleCallback === 'function') g.requestIdleCallback(() => void run(), { timeout: 30000 })
+      else void run()
     }, delay)
   }
   let seen = store.getState().S
@@ -147,8 +220,13 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
     schedule()
   })
   // A tab moved into the app's window becomes the installed app without a reload.
-  let mode = null
-  try { mode = win?.matchMedia?.(STANDALONE) || null } catch { /* no display modes to follow */ }
+  // Safari before 14 has no addEventListener on a MediaQueryList.
+  let mode: Partial<Pick<MediaQueryList, 'addEventListener' | 'removeEventListener'>> | null = null
+  try {
+    mode = win?.matchMedia?.(STANDALONE) ?? null
+  } catch {
+    /* no display modes to follow */
+  }
   globalThis.addEventListener?.('online', schedule)
   sw.addEventListener?.('controllerchange', schedule)
   mode?.addEventListener?.('change', schedule)

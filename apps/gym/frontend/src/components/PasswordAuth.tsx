@@ -7,7 +7,7 @@ import { useStore, hasData } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { dateLocale } from '../lib/i18n-core.ts'
-import { fmtAgo } from '../lib/format.js'
+import { fmtAgo } from '../lib/format.ts'
 import * as apiJs from '../lib/api.ts'
 import { askAddDeviceData, confirmSheet } from '../sheets.jsx'
 import { Row, Button } from './ui.tsx'
@@ -492,7 +492,7 @@ export function SessionsSheet({ close }: { close: () => void }) {
             icon={s.kind === 'device' ? 'phoneScreen' : 'globe'}
             iconTint="var(--blue)"
             title={s.label || (s.kind === 'device' ? t('Phone') : t('Browser'))}
-            subtitle={s.current ? t('This device') : t('Last used {0}', fmtAgo(s.lastUsed || s.created))}
+            subtitle={s.current ? t('This device') : t('Last used {0}', fmtAgo(s.lastUsed || s.created || 0))}
             accessory={s.current ? 'none' : 'chevron'}
             onClick={s.current ? undefined : () => revoke(s)}
           />

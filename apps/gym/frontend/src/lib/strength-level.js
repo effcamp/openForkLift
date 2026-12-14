@@ -20,14 +20,14 @@
 // ratio sets the level: what was lifted for the size you were then. The latest weigh-in against
 // the best lift ever read too kind after a cut and too harsh after a bulk.
 // The body weight of a session: the one checked in for it, else read off the weigh-in log
-// (lib/bodyweight.js bodyweightAt: the line between the weigh-ins either side, else the nearest one,
+// (lib/bodyweight.ts bodyweightAt: the line between the weigh-ins either side, else the nearest one,
 // within BW_REACH_DAYS). A session with no weigh-in that near is left out. When none is near enough,
 // the best lift is read against the weigh-in nearest it, however far, and `approx` says so.
 // The next level's weight is for today: its ratio times the latest weigh-in.
 // No weigh-in at all, no level: the screens hide it.
 import { e1rmSeries, formulaOf } from './onerm.js'
-import { bodyweightAt } from './bodyweight.js'
-import { currentDbLoad } from './dumbbells.js'
+import { bodyweightAt } from './bodyweight.ts'
+import { currentDbLoad } from './dumbbells.ts'
 
 /** How far a weigh-in may be from a session and still say what it weighed then. */
 export const BW_REACH_DAYS = 30

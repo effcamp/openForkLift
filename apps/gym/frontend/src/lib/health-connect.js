@@ -7,10 +7,10 @@
 // it instead of adding a second one, and anything openGym wrote can be found and removed again.
 import { workoutText } from './workout-text.js'
 import { modeForEntry, hasCompletedWork } from './workout-model.ts'
-import { isoOf, weightDecimals } from './format.js'
+import { isoOf, weightDecimals } from './format.ts'
 import { EXIDX } from './exercises.ts'
 import { activeKcal, bodyKgFor } from './active-energy.js'
-import { workoutSegments } from './health-segments.js'
+import { workoutSegments } from './health-segments.ts'
 import { getVersion } from './i18n-core.ts'
 
 // Health Connect refuses a title or notes over 1000 characters (ExerciseSessionRecord).
@@ -151,7 +151,7 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
   const measured = Math.round(Number(w.kcal) - kg * (end - start) / 3600e3)
   const kcal = !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
   if (Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal
-  // Health Connect (Android) takes the sets as segments of a strength session (lib/health-segments.js).
+  // Health Connect (Android) takes the sets as segments of a strength session (lib/health-segments.ts).
   // Only there: Apple Health has no such thing, and an iPhone's records stay as they were written.
   if (segments && !long && rec.type === 'strength_training') {
     const seg = workoutSegments(w, customEx)

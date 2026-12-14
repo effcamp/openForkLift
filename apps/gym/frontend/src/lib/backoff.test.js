@@ -1,7 +1,7 @@
-// Back-off sets (lib/backoff.js): the top set is planned and progressed, every set after it is
+// Back-off sets (lib/backoff.ts): the top set is planned and progressed, every set after it is
 // one step lighter, and the sequence only moves up when every planned set reached its target.
 import { describe, it, expect } from 'vitest'
-import { isBackoff, backoffAt, backoffWeights, applyBackoff } from './backoff.js'
+import { isBackoff, backoffAt, backoffWeights, applyBackoff } from './backoff.ts'
 import { buildSessionEntries } from './session-start.js'
 import { readSession, nextPrescription } from './progression.js'
 import { cascadeWeight } from './history.js'

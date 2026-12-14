@@ -19,15 +19,15 @@
 //
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.js'
-import { mergeVitals } from './vitals.js'
+import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.js'
 import { isOn } from './modules.ts'
 import { exerciseNameFor } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
-import { speedUnitOf } from './speed.js'
+import { speedUnitOf } from './speed.ts'
 
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
@@ -286,7 +286,7 @@ let lastSportRead = 0
 
 // The hub's names for what the body-composition switch reads; Apple Health has the first two.
 export const BODY_READS = ['bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr']
-// Vitals (v1.4.5, lib/vitals.js): sleep, resting heart rate, heart rate variability and steps, one
+// Vitals (v1.4.5, lib/vitals.ts): sleep, resting heart rate, heart rate variability and steps, one
 // switch for the four, each its own permission in the store's dialog.
 export const VITAL_READS = ['sleep', 'restingHeartRate', 'hrv', 'steps']
 // Sport (v1.4.5, gm-hooks, lib/activities.js): other apps' workouts (a run from Strava or the watch,

@@ -16,7 +16,7 @@ vi.mock('@aparajita/capacitor-secure-storage', () => ({
 }))
 
 import { api, deviceSignIn, setRemoteAuth, cfAccessRefusal } from './api.ts'
-import { accessHeaders, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.js'
+import { accessHeaders, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.ts'
 import { forgetRemote } from './remote.js'
 
 const ok = body => vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } }))

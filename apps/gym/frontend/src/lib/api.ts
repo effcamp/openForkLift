@@ -28,7 +28,7 @@ export function setRemoteAuth(base: string | null | undefined, token: string | n
   remoteBase = base || ''
   remoteToken = token || null
 }
-// A Cloudflare Access service token (lib/cf-access.js): sent only to the origin it was entered
+// A Cloudflare Access service token (lib/cf-access.ts): sent only to the origin it was entered
 // for, never on a same-origin request, where the browser's own Access session cookie already
 // does the job, and never to a server that merely happens to be paired or typed in.
 let accessHeaders: Headers_ = {}
@@ -50,7 +50,7 @@ const accessFor = (base: string): Headers_ =>
 const remoteHeaders = (): Headers_ =>
   Object.assign({}, accessFor(remoteBase), remoteToken ? { Authorization: 'Bearer ' + remoteToken } : {})
 // The paired server and what a request to it carries (the token, an Access service token for that
-// origin), for the phone's background check (lib/nudge-check.js), which runs with no WebView and
+// origin), for the phone's background check (lib/nudge-check.ts), which runs with no WebView and
 // so has to be handed them. null when this is not a paired phone.
 export const remoteAuth = (): { base: string; headers: Headers_ } | null =>
   remoteBase && remoteToken ? { base: remoteBase, headers: remoteHeaders() } : null

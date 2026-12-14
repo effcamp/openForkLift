@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Plan → Schedule since v1.3.11: ONE "How you train: Fixed Week | Rotation" control (the same
-// switch and keys as Settings, lib/rotation.js chooseRotation / chooseFixedWeek). Fixed Week shows
+// switch and keys as Settings, lib/rotation.ts chooseRotation / chooseFixedWeek). Fixed Week shows
 // the weekdays; Rotation shows the loop (add, Edit to reorder and remove, Start the loop over),
 // with the weekdays that still hold a routine beside it. An externally written queue is read-only
 // until adopted, and a malformed one offers recovery.
@@ -34,7 +34,7 @@ vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.tsx'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
-import { todayISO, isoOf, fmtDate } from '../lib/format.js'
+import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 
 const routines = [
   { id: 'a', name: 'A', emoji: null, ex: [{ id: '0025' }] },

@@ -5,7 +5,7 @@
 //   S.deloadCycle = { every: 4..12 | 0, from: weekKey, auto: true, shift: [weekKey], extra: [weekKey], skip: [weekKey], dismissed: weekKey }
 //
 //   every      a deload every N weeks; 0 or no key: none on a schedule
-//   from       the week the count starts at (lib/format.js weekKey, the profile's week start):
+//   from       the week the count starts at (lib/format.ts weekKey, the profile's week start):
 //              the deloads are the weeks from + N−1, from + 2N−1, …
 //   auto       suggest one when the signals below say so (on unless false)
 //   shift      scheduled deload weeks pushed back a week: that week trains as usual, the next one
@@ -27,7 +27,7 @@
 //                part of the app records them; this file only reads what the hook hands back.
 // With form data: a low fortnight plus numbers that did not climb suggests a deload. Without it,
 // falling numbers alone do. Never more often than once in MIN_GAP weeks, and only as a question.
-import { weekKey, weekStartOf, todayISO } from './format.js'
+import { weekKey, weekStartOf, todayISO } from './format.ts'
 import { estimate1RM } from './onerm.js'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'

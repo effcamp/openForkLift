@@ -1,7 +1,7 @@
 // Small secrets on the phone: the platform's secure storage (the Keychain on iOS, the
 // Keystore-backed EncryptedSharedPreferences on Android) and nowhere else. Never in S (which syncs
 // and exports), never in localStorage (which the WebView evicts and any page on the same origin can
-// read). Users: lib/cf-access.js (the Cloudflare Access service token) and lib/remote.js (the
+// read). Users: lib/cf-access.ts (the Cloudflare Access service token) and lib/remote.js (the
 // device token). Upstream kept the AI Coach's API key and the sister-app link's token here too;
 // both are cut.
 //
@@ -60,7 +60,7 @@ export async function secureGet(key: string): Promise<string | null> {
 // The same read, except that a platform store which is there and fails (a timeout, the iOS
 // Keychain refusing a whenUnlocked item while the phone is locked and the app was started in the
 // background) throws instead of answering "nothing saved". A caller that would otherwise forget a
-// secret it holds (lib/cf-access.js, #1529) can tell the two apart.
+// secret it holds (lib/cf-access.ts, #1529) can tell the two apart.
 export class SecureReadError extends Error {}
 export async function secureRead(key: string): Promise<string | null> {
   const { store: p } = await plugin()

@@ -5,7 +5,7 @@ import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.js'
-import { entryDbLoad } from './dumbbells.js'
+import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.ts'
 
 // planSec is live-session bookkeeping: a hold displaced before it finished puts its plan aside so
@@ -97,7 +97,7 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
 // The records a finished session set, one decision for the finish summary, the saved workout's
 // `prs` and the live trophy on a set (lib/set-records.js): a load PR is a load that beats every
 // load in the history before it (on an assistance machine, less help), read the way this session
-// logs a dumbbell weight (lib/dumbbells.js). Kept here so the live mark and the summary can never
+// logs a dumbbell weight (lib/dumbbells.ts). Kept here so the live mark and the summary can never
 // disagree about what counts.
 export const isWeightPr = (H, exId, w, as = 'as') => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
 

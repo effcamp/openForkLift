@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { buildReminderNotifications } from './mobile.js'
 
 const push = { id: 'push', name: 'Push' }
@@ -90,7 +90,7 @@ describe('buildReminderNotifications', () => {
   })
 
   it('asks each date about that date, so a session logged for a later day is not done before it', () => {
-    // The DONE RULE stops at today (queue.js), and every date here is asked as if it were today:
+    // The DONE RULE stops at today (queue.ts), and every date here is asked as if it were today:
     // a Push dated Tuesday, started before the apply, has not happened on Monday, and has by Wednesday.
     const now = new Date(2026, 8, 7, 7, 0)   // Monday 07:00
     const queue = { ids: ['push', 'pull'], since: now.getTime(), startsOn: iso(now), label: 'US W1' }

@@ -23,11 +23,11 @@ import { EXIDX } from './exercises.ts'
 import { t, tn, dateLocale } from './i18n.ts'
 import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.js'
 import { deriveSessionName } from './session-merge.js'
-import { queueOf, weekTally } from './queue.js'
+import { queueOf, weekTally } from './queue.ts'
 import { workoutsLeft } from './week-left.js'
-import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from './format.js'
-import { accentPair, accentValue } from './accent.js'
-import { speedUnitOf } from './speed.js'
+import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from './format.ts'
+import { accentPair, accentValue } from './accent.ts'
+import { speedUnitOf } from './speed.ts'
 import { isOn } from './modules.ts'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
@@ -43,7 +43,7 @@ export const WIDGET_DAYS = 8
 export const WIDGET_EXERCISES_MAX = 8
 const WRITE_DEBOUNCE_MS = 1000
 
-// Title-cased as the app shows it; a widget has no CSS to do it (lib/format.js exerciseNameText).
+// Title-cased as the app shows it; a widget has no CSS to do it (lib/format.ts exerciseNameText).
 const nameOfCfg = cfg => (EXIDX[cfg?.id] ? exerciseNameText(EXIDX[cfg.id]) : String(cfg?.name || cfg?.n || cfg?.id || ''))
 const routineIdsOf = w => (Array.isArray(w?.routineIds) ? w.routineIds : w?.routineId ? [w.routineId] : [])
 const shift = (iso, days) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + days); return isoOf(d) }
@@ -72,7 +72,7 @@ function dayOf (S, iso, today) {
     })
     // Logged already (as the Home screen's today row says it): every routine of the day covered
     // by a workout from today. A coach-queue session is never covered that way.
-    const queueIds = queueOf(S)?.ids || []
+    const queueIds = queueOf(S)?.ids ?? []
     const logged = (S.workouts || []).filter(w => w && w.d === today)
     day.done = routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
   }

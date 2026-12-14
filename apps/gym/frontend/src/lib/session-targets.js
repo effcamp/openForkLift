@@ -32,7 +32,7 @@
 // day does nothing at all.
 import { convertExact, EXACT_STORE } from './units.js'
 
-// The longest rest a row may ask for: lib/duration.js REST_MAX (that file pulls in the locales,
+// The longest rest a row may ask for: lib/duration.ts REST_MAX (that file pulls in the locales,
 // this one is read while a session is built; session-targets.test.js holds the two together).
 export const REST_MAX = 15 * 60
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)

@@ -13,11 +13,11 @@ import { resolveExercise } from './log-workout.js'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.ts'
-import { fromSpeed, speedUnitOf } from './speed.js'
-import { clampIncline, inclineFits } from './incline.js'
+import { fromSpeed, speedUnitOf } from './speed.ts'
+import { clampIncline, inclineFits } from './incline.ts'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
 import { normalizeRepRange } from './rep-range.ts'
-import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
+import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.ts'
 
 const LB_TO_KG = 0.45359237
 export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
@@ -107,7 +107,7 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
       slot.repsMin = range.repsMin
     }
   }
-  // The bands each set starts with (#1371, lib/bands.js), by id or by name from the profile's own.
+  // The bands each set starts with (#1371, lib/bands.ts), by id or by name from the profile's own.
   if (ex?.bands != null) {
     const list = bandsOf(S)
     const ids = []

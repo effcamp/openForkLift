@@ -40,7 +40,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(() => Promise.resolve({})), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
 }))
-vi.mock('../lib/push.js', () => ({
+vi.mock('../lib/push.ts', () => ({
   pushSupported: () => true, syncPushSubscription: () => Promise.resolve(true),
   enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn(),
 }))
@@ -143,7 +143,7 @@ describe.each([['self-hosted (web push)', false], ['mobile (native)', true]])('S
   })
 })
 
-// A paired phone checks with the server before the nudge (lib/nudge-check.js): the footer says
+// A paired phone checks with the server before the nudge (lib/nudge-check.ts): the footer says
 // so, and that the phone decides when. A phone kept local has no server to ask.
 describe('Settings — the background check before the nudge (mobile)', () => {
   const NOTE = 'Logged a workout on another device? Before the nudge goes out, the phone checks with your server whenever it lets the app run in the background.'

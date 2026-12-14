@@ -9,7 +9,7 @@ import { useFood, useFoodPrefs } from '../store/useFood.ts'
 import { glassesMl, mlFrom, volumeIn } from '../lib/food-prefs.ts'
 import { energyNum, energyUnitLabel, volumeText, volumeUnitLabel } from '../lib/food-labels.ts'
 import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import {
   DRINKS,
   QUICK_WATER,

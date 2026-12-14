@@ -34,6 +34,13 @@ export function isDay(value: unknown): boolean {
   }
 }
 
+/**
+ * Whether a number is an instant Temporal can read: finite and within ±8.64e15 ms (Date's range).
+ * A bad timestamp (seconds read as nanoseconds, say) fails this instead of throwing in dayOf.
+ */
+export const isInstant = (ms: unknown): ms is Millis =>
+  typeof ms === 'number' && Number.isFinite(ms) && Math.abs(ms) <= 8.64e15
+
 /** A wall-clock time in 'HH:MM' form, 00:00 to 23:59. */
 export const isClock = (value: unknown): boolean => typeof value === 'string' && CLOCK.test(value)
 

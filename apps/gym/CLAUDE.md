@@ -47,7 +47,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   next or reads a logged session back (progression, 1RM, finishing a workout) lives in
   `frontend/src/lib/` with a same-folder `*.test.js`.
 - **Code that exists twice on purpose.** The API image can't import the frontend, so some rules are
-  hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.ts`, `lib/queue.js` and
+  hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.ts`, `lib/queue.ts` and
   `api/queue.ts` (mirrored test cases only), and the workout card's buttons in
   `android/.../WorkoutCard.java` and `lib/live-glance.js`.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come

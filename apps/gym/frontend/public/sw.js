@@ -5,7 +5,7 @@
    every deploy is a new worker with its own cache and the previous build's files are dropped on
    activate; the media cache (`MEDIA`) is kept across builds. */
 const CACHE = 'opengym-rt-__BUILD__'
-// Where the page leaves this browser's push device id (lib/push.js shareDeviceId) for the
+// Where the page leaves this browser's push device id (lib/push.ts shareDeviceId) for the
 // pushsubscriptionchange handler below, which has no localStorage to read it from. Not a build
 // cache, so activate's sweep leaves it alone.
 const DEVICE_CACHE = 'opengym-device'
@@ -21,7 +21,7 @@ const DEVICE_URL = '/opengym-device-id'
    order they were written, so a hit is written back once per worker lifetime to move it to the
    end: least recently used as far as this worker has seen, which is what "LRU-ish" means here.
    The whole catalogue is about 100 MB of stills and clips, so the cap only bites for someone who has browsed most of
-   it. lib/media-prefetch.js fills this cache ahead for the exercises in the plan — in the app
+   it. lib/media-prefetch.ts fills this cache ahead for the exercises in the plan — in the app
    installed on the home screen only; a browser tab gets what it has shown and nothing more — and
    names it too, so a new name has to change there as well (sw-media.test.js pins the two
    together). */

@@ -16,13 +16,14 @@
 // exercise name or "80 kg" does not turn the words around it; elsewhere it goes in untouched.
 import { t } from './i18n-core.ts'
 import { isoRun } from './bidi.ts'
+import { textOf } from './text.ts'
 
 /** A name as it goes into a template's placeholder: isolated in a right-to-left language. */
-export const said = name => isoRun(name == null ? '' : String(name))
+export const said = (name: unknown): string => isoRun(name == null ? '' : textOf(name))
 
 /** `label` for one thing in a list: "Set 2: Weight (kg)". Without one of the two, the other. */
-export const nameIn = (thing, label) => {
+export const nameIn = (thing: unknown, label: string | null | undefined): string => {
   if (thing == null || thing === '') return label ?? ''
-  if (label == null || label === '') return String(thing)
+  if (label == null || label === '') return textOf(thing)
   return t('{0}: {1}', said(thing), label)
 }

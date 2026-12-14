@@ -4,8 +4,8 @@ import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { nameIn } from '../lib/a11y-name.js'
-import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.js'
+import { nameIn } from '../lib/a11y-name.ts'
+import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.ts'
 import { dateLocale } from '../lib/i18n-core.ts'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.

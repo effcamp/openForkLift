@@ -5,7 +5,7 @@
 import { isWarmupRow, isFailureSet } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf } from './history.js'
-import { setBandsOf } from './bands.js'
+import { setBandsOf } from './bands.ts'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)

@@ -2028,7 +2028,7 @@ export default {
   'Something went wrong on this phone.': 'มีบางอย่างผิดพลาดบนโทรศัพท์นี้',
   'Coach week': 'สัปดาห์ของโค้ช',
   'Your loop': 'การวนรอบของคุณ',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'การหมุนเวียน',
   'Fixed Week': 'สัปดาห์คงที่',
   'Externally managed': 'จัดการจากภายนอก',

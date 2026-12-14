@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NumberField, Stepper, numWidthCh } from './ui.tsx'
 import { setLang } from '../lib/i18n.ts'
 import { _setLangState } from '../lib/i18n-core.ts'
-import { fmtNum, fmtWeight } from '../lib/format.js'
+import { fmtNum, fmtWeight } from '../lib/format.ts'
 import { convertExact, EXACT_VIEW } from '../lib/units.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

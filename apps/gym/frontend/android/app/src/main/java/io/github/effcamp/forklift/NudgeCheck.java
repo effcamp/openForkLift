@@ -28,7 +28,7 @@ import org.json.JSONObject;
 
 /**
  * The background check before a missed-day nudge or a workout-day reminder the app scheduled on
- * the phone (frontend lib/nudge-check.js; NudgeCheckPlugin hands it over, NudgeCheckJob runs it).
+ * the phone (frontend lib/nudge-check.ts; NudgeCheckPlugin hands it over, NudgeCheckJob runs it).
  * What it keeps: the paired server, the headers a request to it carries (the pairing token among
  * them) and the days something is scheduled for. That goes into the app's private preferences
  * encrypted with a key of the Android Keystore, so the token is no easier to read than in the
@@ -148,7 +148,7 @@ final class NudgeCheck {
     }
 
     /**
-     * The rule lib/nudge-check.js idsToCancel spells out: a day trained or excused takes its
+     * The rule lib/nudge-check.ts idsToCancel spells out: a day trained or excused takes its
      * reminder and its nudge, a day the server would not nudge takes the nudge, anything else
      * (another day's answer included) takes nothing.
      */

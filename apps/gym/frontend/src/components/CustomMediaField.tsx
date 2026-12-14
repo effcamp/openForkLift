@@ -96,9 +96,9 @@ const loadIngest = (): Promise<Ingest> =>
 export const busyText = (shrinking: number | null) =>
   shrinking != null ? t('Shrinking the video… {0}%', Math.round(shrinking * 100)) : t('Loading…')
 
-// The video shrinker too (lib/video-shrink.js), only for a video worth shrinking.
+// The video shrinker too (lib/video-shrink.ts), only for a video worth shrinking.
 const loadShrink = (): Promise<Shrink | null> =>
-  (import('../lib/video-shrink.js') as unknown as Promise<Shrink>).catch(() => null)
+  (import('../lib/video-shrink.ts') as unknown as Promise<Shrink>).catch(() => null)
 
 /**
  * The picking half of a media field, shared by the custom-exercise editor and a workout's photos
@@ -114,7 +114,7 @@ export function useMediaPicker() {
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const [busy, setBusy] = useState(false)
-  // 0 to 1 while a video is being made smaller before it is kept (lib/video-shrink.js), else null.
+  // 0 to 1 while a video is being made smaller before it is kept (lib/video-shrink.ts), else null.
   const [shrinking, setShrinking] = useState<number | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
   // Whether files picked here outlive the tab: false when IndexedDB is blocked and the store runs
