@@ -25,6 +25,7 @@
 // renders the PDF.
 import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.js'
 import { MOBILE, printHtml } from './mobile.js'
+import { todayISO } from './format.js'
 
 export const esc = str => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -141,7 +142,7 @@ export const PRINT_CSS = `
  */
 export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '', credit = '' }) {
   const lang = getLang()
-  const made = paperDate(date || new Date().toISOString().slice(0, 10))
+  const made = paperDate(date || todayISO())
   const meta = [owner ? `<b>${esc(owner)}</b>` : '', esc(made)].filter(Boolean).join('<br>')
   const factLine = facts.filter(Boolean).map(esc).join('<span class="dot">·</span>')
   return `<!doctype html><html lang="${esc(lang)}" dir="${RTL_LANGS.has(lang) ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
