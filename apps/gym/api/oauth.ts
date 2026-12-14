@@ -39,7 +39,7 @@ export interface OAuthClient {
   id: string
   name: string
   redirects: string[]
-  grants: string[]
+  grants?: string[]
   created?: number
   used?: number | null
   cimd?: boolean
@@ -83,7 +83,8 @@ export interface Answer {
 }
 type Fail = { ok: false; error: string; status?: number; redirect?: string }
 const isLevel = (v: unknown): v is TokenLevel => (TOKEN_LEVELS as readonly unknown[]).includes(v)
-const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e))
+// e?.message || e, as the JavaScript had it: an Error without a message reads as its name.
+const errMessage = (e: unknown) => (e instanceof Error && e.message ? e.message : String(e))
 
 export const CLIENTS_MAX = 300
 export const REQUEST_TTL_MS = 10 * 60000
@@ -223,9 +224,9 @@ const cleanName = (v: unknown, fallback: string) =>
     .trim()
     .slice(0, 60) || fallback
 
-/** RFC 7591 registration. { status, body } */
 type Doc = Record<string, unknown>
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((u): u is string => typeof u === 'string') : [])
+/** RFC 7591 registration. { status, body } */
 export function registerClient(db: OAuthDb, input: unknown, now = Date.now()): Answer {
   const body: Doc = input && typeof input === 'object' ? (input as Doc) : {}
   const uris = strings(body.redirect_uris)
@@ -286,8 +287,8 @@ export function isCimdId(id: unknown): id is string {
     return false
   }
 }
-/** A fetched document, checked: { ok, client } or { ok:false, error }. */
 export type CimdResult = { ok: true; client: OAuthClient } | { ok: false; error: string }
+/** A fetched document, checked: { ok, client } or { ok:false, error }. */
 export function cimdClient(id: string, input: unknown): CimdResult {
   const doc = input && typeof input === 'object' ? (input as Doc) : null
   if (!doc || doc.client_id !== id)
@@ -339,7 +340,10 @@ export async function resolveCimd(
   try {
     doc = await (fetchDoc ?? ((u: string) => getJson(u, lookup)))(id)
   } catch (e) {
-    return { ok: false, error: 'the client metadata document could not be fetched: ' + errMessage(e) }
+    return {
+      ok: false,
+      error: 'the client metadata document could not be fetched: ' + errMessage(e)
+    }
   }
   const r = cimdClient(id, doc)
   const oldest = cimdCache.keys().next()
@@ -437,7 +441,7 @@ export function startAuthorize(
   if (pending.size > 1000 && !oldest.done) pending.delete(oldest.value)
   const id = rnd(18)
   const words = (q.get('scope') || '').split(/\s+/)
-  const refresh = words.includes('offline_access') || client.grants.includes('refresh_token')
+  const refresh = words.includes('offline_access') || (client.grants ?? []).includes('refresh_token')
   const request: PendingRequest = {
     id,
     clientId: client.id,
@@ -481,16 +485,16 @@ export function describeRequest(pending: Map<string, PendingRequest>, id: string
   }
 }
 
-/**
- * The person said yes: the code goes back on the redirect. `makeToken(name, scopes, days, connector)`
- * makes the ogt_ token and returns { value, scopes, expiresIn, row }.
- */
 export interface MadeToken {
   value: string
   scopes: Partial<Record<string, string>>
   expiresIn?: number | null
   row?: TokenRow | null
 }
+/**
+ * The person said yes: the code goes back on the redirect. `makeToken(name, scopes, days, connector)`
+ * makes the ogt_ token and returns { value, scopes, expiresIn, row }.
+ */
 export function approve(
   pending: Map<string, PendingRequest>,
   codes: Map<string, IssuedCode>,

@@ -47,7 +47,7 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login.
    _`apps/nutrition/scripts/build-api.mjs` bundles the route files the merged app keeps (54 of 86:
    not nutrition's sign-in, accounts, admin, pairing with openGym or Web Push) into one
-   `dist/api.mjs` with a copy of the migrations; the gym API loads it (`nutrition.js`,
+   `dist/api.mjs` with a copy of the migrations; the gym API loads it (`nutrition.ts`,
    `/opt/forklift-nutrition` in the image), migrates nutrition's tables on the same database and
    serves the handlers to the signed-in owner only. A handler sees the owner as nutrition's one
    local user (`src/server/host.ts`) and never reads a cookie or token itself; nutrition's own

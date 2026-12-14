@@ -408,6 +408,7 @@ export function mp4Info(fd: number, size: number): { brand: string | null; durat
 
 /* ---------------------------------------------------------------- references */
 
+type Obj = Record<string, unknown>
 /**
  * Every blob a state refers to: customEx[].media.hash and .poster.hash, and the same two of every
  * entry of workouts[].media (the photos and videos of a logged workout) and of every set's own
@@ -419,7 +420,6 @@ export function mp4Info(fd: number, size: number): { brand: string | null; durat
  * frontend/src/lib/media-refs.js has to agree with it; api/test/fixtures/media-refs.json pins
  * both to the same answers.
  */
-type Obj = Record<string, unknown>
 export function referencedHashes(input: unknown): Set<string> {
   const out = new Set<string>()
   if (!input || typeof input !== 'object') return out
@@ -492,6 +492,11 @@ function drain(req: MediaRequest, limit: number): void {
   req.resume()
 }
 
+interface Streamed {
+  size: number
+  sha: string
+  head: Buffer
+}
 /**
  * Streams `req` into a new file at `file`, hashing and counting on the way. Resolves with
  * { size, sha, head } once every byte is on disk and the file is closed. Rejects with a
@@ -500,11 +505,6 @@ function drain(req: MediaRequest, limit: number): void {
  * On every rejection the write stream has closed before the promise settles, so the caller can
  * unlink the file without racing a late open().
  */
-interface Streamed {
-  size: number
-  sha: string
-  head: Buffer
-}
 function streamToFile(
   req: MediaRequest,
   file: string,
@@ -591,11 +591,6 @@ function streamToFile(
   })
 }
 
-/**
- * The per-instance media store. `dir` is DATA_DIR/uploads. `readState(uid)` returns the
- * profile's stored state, or null when there is none or it does not parse — the store sweeps
- * nobody it gets null for. `now` is injectable so the tests can walk the clock.
- */
 export interface MediaStoreOptions {
   dir: string
   limits?: Partial<MediaLimits> | undefined
@@ -604,6 +599,11 @@ export interface MediaStoreOptions {
   idleMs?: number
   log?: Log
 }
+/**
+ * The per-instance media store. `dir` is DATA_DIR/uploads. `readState(uid)` returns the
+ * profile's stored state, or null when there is none or it does not parse — the store sweeps
+ * nobody it gets null for. `now` is injectable so the tests can walk the clock.
+ */
 export function createMediaStore({
   dir,
   limits,
