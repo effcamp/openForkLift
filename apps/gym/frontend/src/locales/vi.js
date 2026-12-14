@@ -1380,6 +1380,7 @@ export default {
   'Enter your server address and the code': 'Nhập địa chỉ máy chủ và mã của bạn',
   'Connected': 'Đã kết nối',
   'Could not connect': 'Không thể kết nối',
+  'This app only connects to servers over https://.': 'Ứng dụng này chỉ kết nối với máy chủ qua https://.',
   'Server address (e.g. gym.example.com)': 'Địa chỉ máy chủ (vd: gym.example.com)',
   'Pairing code': 'Mã ghép nối',
   'Connecting…': 'Đang kết nối…',

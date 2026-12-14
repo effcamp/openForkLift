@@ -1352,6 +1352,7 @@ export default {
   'Enter your server address and the code': '输入你的服务器地址和配对码',
   'Connected': '已连接',
   'Could not connect': '无法连接',
+  'This app only connects to servers over https://.': '此应用只通过 https:// 连接服务器。',
   'Server address (e.g. gym.example.com)': '服务器地址（例如 gym.example.com）',
   'Pairing code': '配对码',
   'Connecting…': '连接中…',

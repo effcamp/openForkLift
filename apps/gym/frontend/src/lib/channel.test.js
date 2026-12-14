@@ -90,6 +90,33 @@ describe('install channel', () => {
     expect(await m.gymReminderBuilt()).toBe(true)
   })
 
+  it('only a release APK is held to https (BuildConfig.DEBUG false); debug, old and unknown builds are not', async () => {
+    h.answer = { channel: 'sideload', debug: false }
+    let m = await import('./channel.js')
+    expect(await m.httpsOnlyBuild()).toBe(true)
+    vi.resetModules()
+    h.answer = { channel: 'sideload', debug: true }
+    m = await import('./channel.js')
+    expect(await m.httpsOnlyBuild()).toBe(false)
+    vi.resetModules()
+    h.answer = { channel: 'sideload' }
+    m = await import('./channel.js')
+    expect(await m.httpsOnlyBuild()).toBe(false)
+    vi.resetModules()
+    h.fail = true
+    m = await import('./channel.js')
+    expect(await m.httpsOnlyBuild()).toBe(false)
+  })
+
+  it('a release build allows no cleartext; only the debug build does', async () => {
+    const { readFileSync } = await import('node:fs')
+    const main = readFileSync(new URL('../../android/app/src/main/res/xml/network_security_config.xml', import.meta.url), 'utf8')
+    const debug = readFileSync(new URL('../../android/app/src/debug/res/xml/network_security_config.xml', import.meta.url), 'utf8')
+    expect(main).toMatch(/<base-config cleartextTrafficPermitted="false">/)
+    expect(main).not.toMatch(/cleartextTrafficPermitted="true"/)
+    expect(debug).toMatch(/<base-config cleartextTrafficPermitted="true">/)
+  })
+
   it('no flavour carries an updater or the permission to install apps', async () => {
     const { readFileSync, existsSync } = await import('node:fs')
     const app = new URL('../../android/app/', import.meta.url)

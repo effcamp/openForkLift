@@ -21,7 +21,7 @@ const NATIVE = new Set(['play', 'fdroid', 'offline'])
 let infoP = null
 function channelInfo() {
   return infoP || (infoP = (async () => {
-    if (!MOBILE) return { channel: 'web', gymReminder: false }
+    if (!MOBILE) return { channel: 'web', gymReminder: false, httpsOnly: false }
     const { Capacitor, registerPlugin } = await import('@capacitor/core')
     const platform = Capacitor.getPlatform()
     if (platform === 'ios') return { channel: 'appstore', gymReminder: true }
@@ -29,15 +29,22 @@ function channelInfo() {
     try {
       const r = await registerPlugin('Channel').get()
       const channel = NATIVE.has(r?.channel) ? r.channel : 'sideload'
-      return { channel, gymReminder: r?.backgroundLocation !== false }
+      return { channel, gymReminder: r?.backgroundLocation !== false, httpsOnly: r?.debug === false }
     } catch {
-      return { channel: 'sideload', gymReminder: true }
+      return { channel: 'sideload', gymReminder: true, httpsOnly: false }
     }
   })().catch(() => ({ channel: 'web', gymReminder: false })))
 }
 
 export async function getChannel() {
   return (await channelInfo()).channel
+}
+
+/** Whether this is a release APK (BuildConfig.DEBUG false), which pairs with https:// servers
+ *  only (lib/remote.js, res/xml/network_security_config.xml). A debug APK, the browser and the
+ *  mobile bundle in a dev browser are not held to it. */
+export async function httpsOnlyBuild() {
+  return (await channelInfo()).httpsOnly === true
 }
 
 /** Whether this phone build can offer the gym reminder (it needs background location). */

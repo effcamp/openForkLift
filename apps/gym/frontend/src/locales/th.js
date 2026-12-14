@@ -1226,6 +1226,7 @@ export default {
   'Enter your server address and the code': 'ป้อนที่อยู่เซิร์ฟเวอร์และรหัส',
   'Connected': 'เชื่อมต่อแล้ว',
   'Could not connect': 'เชื่อมต่อไม่สำเร็จ',
+  'This app only connects to servers over https://.': 'แอปนี้เชื่อมต่อกับเซิร์ฟเวอร์ผ่าน https:// เท่านั้น',
   'Server address (e.g. gym.example.com)': 'ที่อยู่เซิร์ฟเวอร์ (เช่น gym.example.com)',
   'Pairing code': 'รหัสจับคู่',
   'Connecting…': 'กำลังเชื่อมต่อ…',
