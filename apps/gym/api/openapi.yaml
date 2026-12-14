@@ -874,6 +874,7 @@ paths:
                   records: { type: array, items: { $ref: '#/components/schemas/SyncRecord' } }
                   cursor: { type: integer }
                   more: { type: boolean }
+                  now: { type: integer, description: "The server's clock (ms since 1970), which a device corrects its own by." }
         '400': { description: '`since` or `limit` is not a whole number in range.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: 'Not the owner: only the owner has records.' }
@@ -920,6 +921,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  now: { type: integer, description: "The server's clock (ms since 1970), which a device corrects its own by." }
                   cursor: { type: integer }
                   results:
                     type: array

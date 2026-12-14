@@ -226,6 +226,11 @@ transaction:
   record as the server has it, and the device takes that. A record from the import has no edit
   time and loses to any edit. This is whole-record last-writer-wins; merging field by field, as
   document sync does with `_f`, can come later if it is missed.
+- **Whose clock**: `at` is on the server's clock. Every sync answer carries the server's `now`; the
+  device keeps the offset to its own clock (`lib/record-sync.ts` `clockOffset`, kept across restarts)
+  and stamps its edits with the corrected time, and the server takes an `at` in its future as its
+  own now. A phone whose clock is wrong cannot win or lose a conflict by it, and edits made offline
+  keep the order they were made in (#92).
 - **A deletion** leaves a tombstone. Deleting what is already deleted, or was never there, is a
   no-op.
 - **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,

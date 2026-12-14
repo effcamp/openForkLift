@@ -52,6 +52,20 @@ test('a conflict: the later edit wins, the earlier one hears what the record is'
   assert.ok(newer!.status === 'ok' && newer!.version === 3)
 })
 
+// A phone whose clock runs a day ahead must not win every conflict from then on (#92): an edit
+// cannot have been made after it reached the server, so its time is taken as the server's now.
+test('an edit stamped in the server\'s future counts as made now, and a later real edit still wins', async () => {
+  const w9 = { id: 'w9', d: '2026-12-06', entries: [] }
+  const [ahead] = await applyChanges(db, [{ opId: 'ahead-1', kind: 'workout', id: 'w9', baseVersion: 0, at: Date.now() + 86_400_000, ord: 3, data: { ...w9, name: 'Ahead' } }])
+  assert.ok(ahead!.status === 'ok' && ahead!.version === 1)
+  const [row] = await db.$client<{ edited_at: string }[]>`select edited_at from gym.workouts where id = 'w9'`
+  assert.ok(Number(row!.edited_at) <= Date.now())
+  await new Promise(r => setTimeout(r, 5))
+  // made elsewhere on version 0 (it had not seen the first), a moment later on a right clock
+  const [later] = await applyChanges(db, [{ opId: 'ahead-2', kind: 'workout', id: 'w9', baseVersion: 0, at: Date.now(), data: { ...w9, name: 'Later' } }])
+  assert.ok(later!.status === 'ok' && later!.version === 2)
+})
+
 test('a deletion leaves a tombstone, beats an older edit and loses to a newer one', async () => {
   const [del] = await applyChanges(db, [{ opId: 'op5', kind: 'workout', id: 'w3', baseVersion: 3, at: 4000, deleted: true }])
   assert.ok(del!.status === 'ok' && del!.version === 4)

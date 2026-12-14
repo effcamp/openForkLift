@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyPulled, applyResults, countPending, hashOf, keyOf, pendingChanges } from './record-sync.ts'
+import { applyPulled, applyResults, clockOffset, countPending, hashOf, keyOf, pendingChanges } from './record-sync.ts'
 import type { Change, ChangeResult, Known, SyncedRecord } from './record-sync.ts'
 
 let n = 0
@@ -104,5 +104,20 @@ describe('record sync, the app side', () => {
     const known: Known = synced(S)
     const out = applyPulled(S, known, [rec({ kind: 'workout', id: 'w1', version: 1, ord: 0, data: { entries: [], d: '2026-12-01', id: 'w1' } })])
     expect(out.changed).toBe(false)
+  })
+})
+
+// A conflict goes to the later edit, so a phone stamps its edits on the server's clock (#92).
+describe('clockOffset', () => {
+  it('is the server\'s clock minus this device\'s, at the middle of the round trip', () => {
+    expect(clockOffset(10_000, 1_000, 1_200)).toBe(8_900)       // device 8.9 s behind
+    expect(clockOffset(1_000, 3_600_000, 3_600_400)).toBe(-3_599_200)   // device an hour ahead
+  })
+  it('is null for an answer without a clock, a clock that is not one, or a round trip too slow to tell', () => {
+    expect(clockOffset(undefined, 1, 2)).toBeNull()
+    expect(clockOffset('5', 1, 2)).toBeNull()
+    expect(clockOffset(Number.NaN, 1, 2)).toBeNull()
+    expect(clockOffset(5, 20_000, 1_000)).toBeNull()
+    expect(clockOffset(5, 0, 10_001)).toBeNull()
   })
 })

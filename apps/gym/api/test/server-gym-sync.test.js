@@ -85,6 +85,8 @@ test('the owner\'s document goes in once at start, without the server\'s own boo
   assert.deepEqual(ids, ['map_entry:exWeights:squat', 'routine:r1', 'setting:unit', 'workout:w1']);
   assert.equal(r.body.more, false);
   assert.ok(r.body.cursor > 0);
+  // the server's clock, which a device corrects its own by (#92)
+  assert.ok(Math.abs(r.body.now - Date.now()) < 60000);
   assert.equal((await h.req('GET', '/api/gym/sync', { cookie: h.cookie })).status, 200);
   assert.equal((await h.req('GET', '/api/gym/sync?since=-1', { cookie: h.cookie })).body.code, 'since-invalid');
   assert.equal((await h.req('GET', '/api/gym/sync')).status, 401);
@@ -137,6 +139,7 @@ test('a device writes records one change at a time; a retry is answered the same
   assert.deepEqual(one.body.results.map(r => r.status), ['ok', 'invalid']);
   assert.equal(one.body.results[0].version, 1);
   assert.equal(one.body.cursor, one.body.results[0].seq);
+  assert.equal(typeof one.body.now, 'number');
   const again = await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes: [change] } });
   assert.deepEqual(again.body.results[0], one.body.results[0]);
   // A change made on the imported workout before any edit of it wins.
