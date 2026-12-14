@@ -73,7 +73,7 @@ export const CARDS = [
   },
   {
     id: 'opennutrition', cat: 'sister', name: 'openNutrition', icon: 'tree', tint: 'var(--green)',
-    desc: 'Calories, protein and your fasting window, next to your training.',
+    desc: 'Calories and protein, next to your training.',
     syncs: ['Reads what you ate, never changes it.', 'Shows in your report, your month story and on Home.', 'The link stays on this device.'],
   },
 ]

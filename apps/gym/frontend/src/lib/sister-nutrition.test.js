@@ -2,15 +2,15 @@
 // openNutrition → openGym (gm-hooks): linking against a stand-in openNutrition, and where its numbers show.
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
-  cleanUrl, guessUrl, cleanDay, cleanSummary, cleanFasting, link, refresh, loadLink, unlink, daysIn, nutritionSummary,
-  fastingNow, setShown, NUTRITION_KEY, LinkError,
+  cleanUrl, guessUrl, cleanDay, cleanSummary, link, refresh, loadLink, unlink, daysIn, nutritionSummary,
+  NUTRITION_KEY, LinkError,
 } from './sister-nutrition.js'
 import { reportData } from './report.js'
 import { reportPrintHTML } from './report-print.js'
 import { monthStats, monthCards, monthExtras } from './month-story.js'
 
 // A stand-in openNutrition: the summary it serves today (opennutrition.summary.v1), plus the
-// additive fields of docs/dev/SISTER_APPS.md (proteinMeals, fasting) and the pairing redeem.
+// additive fields of docs/dev/SISTER_APPS.md (proteinMeals) and the pairing redeem.
 function mockNutrition({ code = 'GYM12345', token = 'on_' + 'a'.repeat(32), extras = true, status = 200 } = {}) {
   const asked = []
   const fetchFn = async (url, init = {}) => {
@@ -34,7 +34,6 @@ function mockNutrition({ code = 'GYM12345', token = 'on_' + 'a'.repeat(32), extr
             { date: '2026-11-03', energy: 2000, protein: 120, carbohydrate: 200, fat: 70, complete: false, estimatedShare: 0.2, targets: { energy: 2500, protein: 150 }, ...(extras ? { proteinMeals: 2 } : {}) },
           ],
           bodyWeights: [],
-          ...(extras ? { fasting: { enabled: true, goalHours: 16, startedAt: '2026-11-03T20:00:00.000Z', last: { start: '2026-11-02T20:00:00.000Z', end: '2026-11-03T12:00:00.000Z' } } } : {}),
         }),
       }
     }
@@ -60,12 +59,6 @@ describe('sister-nutrition: reading what openNutrition says', () => {
     expect(cleanDay({ date: '2026-11-02', kcal: 2000, carbs: 1 })).toMatchObject({ kcal: 2000, carbs: 1, partial: false })
     expect(cleanDay({ date: 'nope' })).toBe(null)
     expect(cleanSummary({ schema: 'something.else.v1', days: [] })).toBe(null)
-  })
-  it('works out the eating window from the last fast when openNutrition sends none', () => {
-    const f = cleanFasting({ enabled: true, goalHours: 16, startedAt: null, last: { start: '2026-11-03T20:00:00Z', end: '2026-11-04T12:00:00Z' } })
-    expect(f.window).toEqual({ opensAt: Date.parse('2026-11-04T12:00:00Z'), closesAt: Date.parse('2026-11-04T20:00:00Z') })
-    expect(cleanFasting({ enabled: false, goalHours: 16 })).toBe(null)
-    expect(cleanFasting({ goalHours: 3 })).toBe(null)
   })
 })
 
@@ -136,18 +129,6 @@ describe('sister-nutrition: where it shows', () => {
     expect(ids).toContain('food')
     expect(ids.indexOf('food')).toBeLessThan(ids.indexOf('summary'))
     expect(monthCards(st, S, monthExtras(S, '2026-11', null)).map(c => c.id)).not.toContain('food')
-  })
-  it('Home says until when a fast runs, or the window is open, only from a fresh answer', async () => {
-    const m = mockNutrition()
-    await link('https://nutrition.example.com', 'GYM12345', { fetchFn: m.fetchFn, now: Date.parse('2026-11-03T22:00:00Z') })
-    const l = loadLink()
-    expect(fastingNow(l, Date.parse('2026-11-03T22:30:00Z'))).toEqual({ kind: 'fasting', until: Date.parse('2026-11-04T12:00:00Z') })
-    expect(fastingNow(l, Date.parse('2026-11-04T08:00:00Z'))).toBe(null)   // too old to trust
-    setShown('home', false)
-    expect(loadLink().show.home).toBe(false)
-    const open = { at: 10, fasting: { goalHours: 16, startedAt: null, endsAt: null, window: { opensAt: 100, closesAt: 200 } } }
-    expect(fastingNow(open, 150)).toEqual({ kind: 'window', until: 200 })
-    expect(fastingNow(open, 50)).toEqual({ kind: 'opens', at: 100 })
   })
   it('daysIn picks the stretch, oldest first', async () => {
     const m = mockNutrition()
