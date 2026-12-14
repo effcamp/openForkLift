@@ -3968,6 +3968,7 @@ export default {
   'Training and body': 'Trénink a tělo',
   'Watch': 'Hodinky',
   'Webhooks for Home Assistant and friends, and the MCP server.': "Webhooky pro Home Assistant a podobné služby, k tomu MCP server.",
+  'The MCP server, API tokens and the openNutrition link.': "Server MCP, tokeny API a propojení s openNutrition.",
   'Weigh-ins, measurements, progress photos and your weight goal.': "Vážení, tělesné míry, fotky pokroku a tvoje cílová váha.",
   'Your membership codes on Home, and NFC stickers that start a workout.': "Tvoje členské kódy na obrazovce Domů a NFC nálepky, které spustí trénink.",
   'Your own mix. Flip the switches below.': "Tvoje vlastní kombinace. Nastav si přepínače níže.",

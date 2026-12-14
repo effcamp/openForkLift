@@ -3993,6 +3993,7 @@ export default {
   "Training and body": "Treniruotės ir kūnas",
   "Watch": "Laikrodis",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Webhook'ai „Home Assistant“ ir kitiems, bei MCP serveriui.",
+  "The MCP server, API tokens and the openNutrition link.": "MCP serveris, API raktai ir openNutrition ryšys.",
   "Weigh-ins, measurements, progress photos and your weight goal.": "Svorio matavimai, apimčių matavimai, progreso nuotraukos ir jūsų svorio tikslas.",
   "Your membership codes on Home, and NFC stickers that start a workout.": "Jūsų narystės kodai „Home“ ekrane bei NFC lipdukai, kurie paleidžia treniruotę.",
   "Your own mix. Flip the switches below.": "Jūsų asmeninis derinys. Perjunkite žemiau esančius jungiklius.",
