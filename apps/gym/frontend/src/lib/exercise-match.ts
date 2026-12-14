@@ -5,12 +5,26 @@
 
 import { EXDB, EXIDX, canonicalExId } from './exercises.ts'
 import { normalizeAliases } from './exercise-aliases.ts'
+import { textOf } from './text.ts'
+
+/** What exerciseCandidates answers: the one id a name means, or the ones it could mean. */
+export interface Candidates {
+  id: string | null
+  candidates: string[]
+  kind?: 'alias' | 'exact' | 'near' | 'none'
+}
+interface IndexEntry {
+  id: string
+  set: Set<string>
+  n: number
+  k: string
+}
 
 // Other apps bolt qualifiers onto names — Hevy writes "Leg Press (Machine)", Strong
 // "Snatch (Barbell)", FitNotes "Lat Pulldown (Pulley)" — while the dataset writes
 // "barbell snatch". Strip the parentheses, expand the shorthand, then compare as a
 // sorted bag of words so word order stops mattering.
-const SYN = [
+const SYN: [RegExp, string][] = [
   [/\bbb\b/g, 'barbell'], [/\bdb\b/g, 'dumbbell'], [/\bkb\b/g, 'kettlebell'],
   [/\bohp\b/g, 'overhead press'], [/\bbw\b/g, 'body weight'], [/\bbodyweight\b/g, 'body weight'],
   // 'smith machine' first: the generic machine->lever rule would otherwise eat the word
@@ -24,29 +38,30 @@ const SYN = [
 // Words that say nothing about which exercise this is, so they shouldn't stop a match.
 const FILLER = new Set(['the', 'a', 'with', 'and', 'v', 'variation', 'version', 'pulley', 'weighted'])
 
-function wordsOf(name) {
+function wordsOf(name: unknown): string[] {
   // Parentheses are unwrapped rather than dropped: "Bench Press (Barbell)" carries its
   // equipment in there, and the dataset writes that as "barbell bench press".
-  let k = String(name || '').toLowerCase()
+  let k = textOf(name || '').toLowerCase()
     .replace(/[()[\]]/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
   SYN.forEach(([re, to]) => { k = k.replace(re, to) })
   return k.split(' ').filter(w => w && !FILLER.has(w))
 }
-const keyOf = name => wordsOf(name).sort().join(' ')
+const keyOf = (name: unknown): string => wordsOf(name).sort().join(' ')
 
-let INDEX = null
-function buildIndex() {
+let INDEX: { exact: Map<string, string>; all: IndexEntry[] } | null = null
+function buildIndex(): { exact: Map<string, string>; all: IndexEntry[] } {
   if (INDEX) return INDEX
-  INDEX = { exact: new Map(), all: [] }
+  const idx: { exact: Map<string, string>; all: IndexEntry[] } = { exact: new Map(), all: [] }
   EXDB.forEach(e => {
     const w = wordsOf(e.n)
     const k = w.slice().sort().join(' ')
-    if (!INDEX.exact.has(k)) INDEX.exact.set(k, e.id)
-    INDEX.all.push({ id: e.id, set: new Set(w), n: w.length, k })
+    if (!idx.exact.has(k)) idx.exact.set(k, e.id)
+    idx.all.push({ id: e.id, set: new Set(w), n: w.length, k })
   })
-  return INDEX
+  INDEX = idx
+  return idx
 }
 
 // Curated: the names people actually log, mapped by hand to the dataset id they mean.
@@ -58,7 +73,7 @@ function buildIndex() {
 // common vocabulary is spelled out. The convention is that an unqualified name means the
 // canonical barbell version, which is what these apps assume when they show it to you.
 // Extending this table is the intended way to improve import accuracy.
-const ALIAS_EX = {
+const ALIAS_EX: Record<string, string> = {
   'bench press': '0025', 'barbell bench press': '0025', 'flat bench press': '0025', 'flat barbell bench press': '0025',
   'incline bench press': '0047', 'decline bench press': '0033',
   'close grip bench press': '0030', 'close-grip bench press': '0030',
@@ -176,13 +191,14 @@ const NO_MATCH = new Set([
   'dumbbell lying bicep curl', 'barbell safety squat bar squat',
 ].map(n => keyOf(n)))
 /** True when a name is one of those: matching it must not fall back to a looser name either. */
-export const isNoMatch = name => NO_MATCH.has(keyOf(name))
+export const isNoMatch = (name: unknown): boolean => NO_MATCH.has(keyOf(name))
 
-let ALIAS_IDX = null
-const aliasIndex = () => {
+let ALIAS_IDX: Map<string, string> | null = null
+const aliasIndex = (): Map<string, string> => {
   if (!ALIAS_IDX) {
-    ALIAS_IDX = new Map()
-    for (const k in ALIAS_EX) ALIAS_IDX.set(wordsOf(k).sort().join(' '), ALIAS_EX[k])
+    const idx = new Map<string, string>()
+    for (const [k, id] of Object.entries(ALIAS_EX)) idx.set(wordsOf(k).sort().join(' '), id)
+    ALIAS_IDX = idx
   }
   return ALIAS_IDX
 }
@@ -196,7 +212,7 @@ const aliasIndex = () => {
  * under the wrong lift, which is worse than leaving it as a custom exercise the user can
  * see and fix.
  */
-export function matchExercise(name) {
+export function matchExercise(name: unknown): string | null {
   const idx = buildIndex()
   const w = wordsOf(name)
   if (!w.length) return null
@@ -209,7 +225,7 @@ export function matchExercise(name) {
   const exact = idx.exact.get(sorted)
   if (exact) return exact
   const q = new Set(w)
-  let best = null, bestExtra = Infinity, ties = 0
+  let best: string | null = null, bestExtra = Infinity, ties = 0
   for (const c of idx.all) {
     let ok = true
     for (const word of q) if (!c.set.has(word)) { ok = false; break }
@@ -233,19 +249,19 @@ export function matchExercise(name) {
  * With nothing close, the entries sharing the most words are offered instead. `kind` says which
  * step answered: 'alias', 'exact', 'near', or 'none' (nothing close; the candidates only share a word).
  */
-export function exerciseCandidates(name, limit = 5) {
+export function exerciseCandidates(name: unknown, limit: number = 5): Candidates {
   const idx = buildIndex()
   const w = wordsOf(name)
   if (!w.length) return { id: null, candidates: [] }
   const sorted = w.slice().sort().join(' ')
   const aliased = aliasIndex().get(sorted)
   if (aliased && EXIDX[aliased]) return { id: canonicalExId(aliased), candidates: [], kind: 'alias' }
-  const uniq = ids => [...new Set(ids.map(canonicalExId))]
+  const uniq = (ids: string[]): string[] => [...new Set(ids.map(canonicalExId))]
   const exact = uniq(idx.all.filter(c => c.k === sorted).map(c => c.id))
-  if (exact.length === 1) return { id: exact[0], candidates: [], kind: 'exact' }
+  if (exact.length === 1) return { id: exact[0] ?? null, candidates: [], kind: 'exact' }
   if (exact.length > 1) return { id: null, candidates: exact.slice(0, limit), kind: 'exact' }
   const q = new Set(w)
-  const near = []
+  const near: IndexEntry[] = []
   for (const c of idx.all) {
     let ok = true
     for (const word of q) if (!c.set.has(word)) { ok = false; break }
@@ -253,7 +269,7 @@ export function exerciseCandidates(name, limit = 5) {
   }
   near.sort((a, b) => a.n - b.n)
   const closest = uniq(near.filter(c => c.n === near[0]?.n).map(c => c.id))
-  if (closest.length === 1) return { id: closest[0], candidates: [], kind: 'near' }
+  if (closest.length === 1) return { id: closest[0] ?? null, candidates: [], kind: 'near' }
   if (near.length) return { id: null, candidates: uniq(near.map(c => c.id)).slice(0, limit), kind: 'near' }
   const shared = idx.all
     .map(c => ({ id: c.id, hits: w.filter(word => c.set.has(word)).length, n: c.n }))
@@ -272,7 +288,7 @@ export function exerciseCandidates(name, limit = 5) {
 // Grip" is a back exercise); a wrist or reverse curl is a forearm exercise that happens to say
 // "curl"; a leg curl is not an arm curl; and a Romanian or stiff-leg deadlift trains the legs where
 // the conventional pull is filed under the back. "grip" alone still reads as forearms — last.
-const NAME_BP = [
+const NAME_BP: [RegExp, string][] = [
   [/\b(wrist|forearm|forearms|reverse curl)\b/, 'lower arms'],
   [/\b(leg curl|leg curls|hamstring curl|nordic)\b/, 'upper legs'],
   [/\b(romanian|rdl|stiff leg|stiff legged|straight leg)\b.*\bdeadlifts?\b|\brdl\b/, 'upper legs'],
@@ -291,14 +307,14 @@ const NAME_BP = [
 // Hyphens, underscores and slashes read as spaces first: "Stiff-Legged Deadlift" and
 // "Chest-Supported Row" are the same names the rules above spell with a space, and the
 // matcher (wordsOf) already treats the two spellings as one exercise — the body part has to agree.
-export const bpFromName = name => {
-  const n = String(name || '').toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim()
-  return (NAME_BP.find(([re]) => re.test(n)) || [])[1] || null
+export const bpFromName = (name: unknown): string | null => {
+  const n = textOf(name || '').toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return NAME_BP.find(([re]) => re.test(n))?.[1] ?? null
 }
 
 // An id made from what a thing is rather than at random, so the same input gives the same id on
 // every device and the sync merge, which unites by id, keeps one. (cyrb53, 53 bits, base 36.)
-export function importId(prefix, text) {
+export function importId(prefix: string, text: string): string {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57
   for (let i = 0; i < text.length; i++) {
     const ch = text.charCodeAt(i)
@@ -311,15 +327,16 @@ export function importId(prefix, text) {
 }
 
 /** A typed name as a key: lower case, single spaces. */
-export const nameKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim()
+export const nameKey = (n: unknown): string => textOf(n || '').toLowerCase().replace(/\s+/g, ' ').trim()
 
-const isCatalogue = id => !!EXIDX[id] && !EXIDX[id].custom
-const ownList = customEx => (Array.isArray(customEx) ? customEx.filter(c => c && c.id) : [])
+const isCatalogue = (id: string): boolean => !!EXIDX[id] && !EXIDX[id].custom
+const ownList = (customEx: unknown): { id: string; aliases?: unknown }[] =>
+  Array.isArray(customEx) ? (customEx as ({ id?: string; aliases?: unknown } | null)[]).filter((c): c is { id: string; aliases?: unknown } => !!c?.id) : []
 
 /** The names you gave exercises (#624), as picks: every other name points at its exercise. */
-export function aliasMatches(S) {
-  const out = new Map()
-  const map = S?.exAliases && typeof S.exAliases === 'object' && !Array.isArray(S.exAliases) ? S.exAliases : {}
+export function aliasMatches(S: { exAliases?: unknown; customEx?: unknown } | null | undefined): Map<string, string> {
+  const out = new Map<string, string>()
+  const map = (S?.exAliases && typeof S.exAliases === 'object' && !Array.isArray(S.exAliases) ? S.exAliases : {}) as Record<string, unknown>
   for (const id of Object.keys(map)) {
     if (!isCatalogue(canonicalExId(id))) continue
     for (const n of normalizeAliases(map[id])) if (!out.has(nameKey(n))) out.set(nameKey(n), canonicalExId(id))
