@@ -42,7 +42,28 @@
 
         <!-- Health Connect (#200) opens the app from its permission screen to say why the
              permissions are asked for: Android 14 and up through VIEW_PERMISSION_USAGE, 13 and
-             lower through the Health Connect app's rationale action. Both land in the app. -->
+             lower through the Health Connect app's rationale action. Both land in the app.
+             Android 14 and up also lists an app under Health Connect's app permissions only when
+             it has the VIEW_PERMISSION_USAGE alias, so without it the app can't be granted any
+             health permission (0.1.0 lost both aliases with the launcher icon aliases, #65). -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="HealthPermissionsRationaleActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"

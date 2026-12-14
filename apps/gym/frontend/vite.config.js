@@ -93,17 +93,12 @@ const flavor = {
   }
 }
 
-// The version people are asked for in #install-help and on every bug report. Read from
-// package.json so it cannot drift from the release it was built in, and inlined at build
-// time so no runtime fetch is involved.
-//
-// APP_BUILD, when the build sets it, is appended as "1.3.8+<build>". A packaged build carries a
-// version its package.json cannot know — every image built between two releases reports the same
-// number, so the one question a bug report turns on, "which build were you running?", had no
-// answer from inside the app. Unset (the ordinary case, and every upstream build) it changes
-// nothing: the string is exactly package.json's version.
+// The version shown in Settings and asked for on every bug report, inlined at build time so no
+// runtime fetch is involved. APP_BUILD is the release being built (the Release workflow sets it
+// for the images and the APK). package.json's version is not ForkLift's (0.1.0 showed upstream's
+// "1.4.6+0.1.0"): it only marks a build that is not a release.
 const pkgVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
-const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUILD}` : pkgVersion
+const appVersion = process.env.APP_BUILD || pkgVersion
 
 export default defineConfig({
 define: { __APP_VERSION__: JSON.stringify(appVersion) },
