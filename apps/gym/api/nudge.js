@@ -36,13 +36,13 @@ export function nudgeWindowOpen(reminderTime, hhmm) {
 const dayBefore = iso => new Date(Date.parse(iso + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
 const records = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
 const logged = (S, iso) => S.workouts.some(w => w.d === iso);
-// A day with a note on it (frontend lib/day-notes.js: a quick pick or a line of text) is excused:
-// never a missed day, never nudged or reminded about.
+// A day whose note has a quick pick (frontend lib/day-notes.js: sick, travelling, rest, injured) is
+// excused: never a missed day, never nudged or reminded about. A line of text alone is not.
 const DAY_NOTE_TAGS = ['sick', 'travel', 'rest', 'injured'];
 export function excusedOn(S, iso) {
   const e = S?.dayNotes && typeof S.dayNotes === 'object' ? S.dayNotes[iso] : null;
   if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
-  return DAY_NOTE_TAGS.includes(e.tag) || (typeof e.text === 'string' && e.text.trim() !== '');
+  return DAY_NOTE_TAGS.includes(e.tag);
 }
 
 function missed(S, iso) {

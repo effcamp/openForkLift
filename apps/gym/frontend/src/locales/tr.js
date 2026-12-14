@@ -5935,4 +5935,9 @@ export default {
   "This server already has its profile. Sign in with its password.": "This server already has its profile. Sign in with its password.",
   "Wrong password.": "Wrong password.",
   "This server only takes changes made at {0}. If you opened ForkLift at another address, whoever runs the server can set ORIGIN to match it (the self-hosting guide shows how).": "This server only takes changes made at {0}. If you opened ForkLift at another address, whoever runs the server can set ORIGIN to match it (the self-hosting guide shows how).",
+  // --- One day note (English until translated) ---
+  "A note about this day.": "A note about this day.",
+  "A note about this day. Pick a reason too, and the missed-day nudge lets this one go.": "A note about this day. Pick a reason too, and the missed-day nudge lets this one go.",
+  "Dinner out, a trip, anything": "Dinner out, a trip, anything",
+  "Noted": "Noted",
 }

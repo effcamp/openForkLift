@@ -65,7 +65,9 @@ test('coach week / rotation: the day right after a workout is rest, the second d
 test('a noted day is excused: not nudged, and not counted towards the back-off', () => {
   const notes = { '2026-09-07': { tag: 'sick', _ts: 1 } };
   assert.equal(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: notes }), '2026-09-07'), null);
-  assert.equal(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { text: 'Flight to Lisbon', _ts: 1 } } }), '2026-09-07'), null);
+  // only a quick pick excuses: a line of text alone ("dinner out") is about the day, not a reason
+  assert.equal(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { text: 'Dinner out', _ts: 1 } } }), '2026-09-07'), 'push');
+  assert.equal(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { tag: 'travel', text: 'Flight to Lisbon', _ts: 1 } } }), '2026-09-07'), null);
   assert.equal(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { _ts: 2 } } }), '2026-09-07'), 'push', 'a cleared note is no excuse');
   const s = S({ workouts: [w('2026-09-04')], dayNotes: notes });
   assert.deepEqual(['2026-09-09', '2026-09-11', '2026-09-14', '2026-09-16'].map(d => !!nudgeFor(s, d)), [true, true, true, false]);

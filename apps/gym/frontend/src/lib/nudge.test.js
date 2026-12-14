@@ -37,7 +37,9 @@ describe('nudgeFor', () => {
   it('leaves a noted day alone, and a noted day does not count towards the back-off', () => {
     const notes = { '2026-09-07': { tag: 'sick', _ts: 1 } }
     expect(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: notes }), '2026-09-07')).toBeNull()
-    expect(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { text: 'Flight to Lisbon', _ts: 1 } } }), '2026-09-07')).toBeNull()
+    // only a quick pick excuses: a line of text alone ("dinner out") is about the day, not a reason
+    expect(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { text: 'Dinner out', _ts: 1 } } }), '2026-09-07')).toEqual(['push'])
+    expect(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { tag: 'travel', text: 'Flight to Lisbon', _ts: 1 } } }), '2026-09-07')).toBeNull()
     // a cleared note (a stamped empty entry) is no excuse
     expect(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: { '2026-09-07': { _ts: 2 } } }), '2026-09-07')).toEqual(['push'])
     // Monday excused: Wednesday, Friday and the next Monday are the three misses that count

@@ -112,7 +112,7 @@ import { activityDays, activitiesOn } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
-import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, withDayNote } from './lib/day-notes.js'
+import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, canTagDay, withDayNote } from './lib/day-notes.js'
 import { isOn } from './lib/modules.js'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.js'
@@ -2847,11 +2847,11 @@ function DayOverride({ iso, close }) {
   // that date with the day's routines picked, where the time and the duration can still change.
   const missed = iso < todayISO() && effIds.length > 0 && !workoutsOn(st, iso).length
   const logIt = () => { close(); logPastWorkoutSheet({ iso, routineIds: effIds }) }
-  // A note on a day off (#261, lib/day-notes.js): offered on today and past days with nothing
-  // logged, kept in view on any day that already has one. Quiet on purpose: a row, not a button.
+  // The day's note (lib/day-notes.js): one per day, on any day, trained or not. Quiet on
+  // purpose: a row, not a button.
   const note = dayNoteOf(st, iso)
   const acts = activitiesOn(st, iso)
-  const canNote = !!note || (canNoteDay(iso) && !workoutsOn(st, iso).length)
+  const canNote = !!note || canNoteDay(iso)
   // The coach week's sessions still to do come first, in slot order: picking one here pins it
   // to this day — the same per-date override, read back by queueNext (lib/queue.js). A session
   // already pinned to another day says so in place of its exercise count. Done sessions and
@@ -2908,13 +2908,15 @@ function DayOverride({ iso, close }) {
 }
 export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso={iso} close={close} />)
 
-// Why a day went without training (#261): one quick pick, a line of text, or both. Saving an
-// empty note takes it away (a stamped clear, lib/day-notes.js withDayNote), and so does Remove.
+// The day's note: a line of text, and on today or an earlier day a quick pick (sick, travelling)
+// that also lets the missed-day nudge skip it. Saving an empty note takes it away (a stamped
+// clear, lib/day-notes.js withDayNote), and so does Remove.
 function DayNote({ iso, close }) {
   const noteRef = useRef(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
   const st = useStore(s => s.S)
   const had = dayNoteOf(st, iso)
+  const tags = canTagDay(iso)
   const [tag, setTag] = useState(had?.tag || null)
   const [text, setText] = useState(had?.text || '')
   const write = v => {
@@ -2925,18 +2927,18 @@ function DayNote({ iso, close }) {
     const clean = text.trim().slice(0, NOTE_MAX)
     if (!tag && !clean && !had) { close(); return }
     write({ tag, text: clean })
-    toast(tag || clean ? t('Noted. See you next session!') : t('Note removed'))
+    toast(tag || clean ? t('Noted') : t('Note removed'))
   }
   const remove = () => { write(null); toast(t('Note removed')) }
   return <>
     <h3>{fmtDate(iso, true)}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Life happens. Leave yourself a note, and the missed-day nudge lets this one go.')}</div>
-    <div className="chips" style={{ margin: '0 0 12px' }}>
+    <div className="muted small" style={{ marginBottom: 12 }}>{tags ? t('A note about this day. Pick a reason too, and the missed-day nudge lets this one go.') : t('A note about this day.')}</div>
+    {tags && <div className="chips" style={{ margin: '0 0 12px' }}>
       {DAY_NOTE_TAGS.map(k => <button key={k} className={'chip nocap ichip' + (tag === k ? ' on' : '')} aria-pressed={tag === k}
         onClick={() => setTag(tag === k ? null : k)}><Icon name={DAY_NOTE_ICON[k]} />{t(DAY_NOTE_LABEL[k])}</button>)}
-    </div>
+    </div>}
     <textarea ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={text}
-      placeholder={t('Anything else? (optional)')}
+      placeholder={tags ? t('Anything else? (optional)') : t('Dinner out, a trip, anything')}
       onFocus={onNoteFocus} onChange={e => setText(e.target.value)} />
     <div style={{ height: 18 }} />
     <Button variant="primary" onClick={save}>{t('Save')}</Button>

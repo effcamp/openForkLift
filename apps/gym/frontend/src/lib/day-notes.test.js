@@ -2,7 +2,7 @@
 // that the server's copy of the sync rules (api/sync-stamps.js) treats the map the same way.
 import { describe, expect, it } from 'vitest'
 import * as Server from '../../../api/sync-stamps.js'
-import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from './day-notes.js'
+import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, canTagDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from './day-notes.js'
 import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange, STAMPED_MAPS } from './sync-merge.js'
 import { NOTE_MAX } from './history.js'
 import { buildReminderNotifications } from './mobile.js'
@@ -39,11 +39,20 @@ describe('day notes: reading and writing', () => {
     expect(excusedOn({}, '2026-10-01')).toBe(false)
   })
 
-  it('only today and earlier days take a note', () => {
-    expect(canNoteDay('2026-10-09', '2026-10-09')).toBe(true)
-    expect(canNoteDay('2026-09-30', '2026-10-09')).toBe(true)
-    expect(canNoteDay('2026-10-10', '2026-10-09')).toBe(false)
-    expect(canNoteDay('nope', '2026-10-09')).toBe(false)
+  it('any day takes a note; only today and earlier days take a quick pick', () => {
+    expect(canNoteDay('2026-10-09')).toBe(true)
+    expect(canNoteDay('2030-01-01')).toBe(true)
+    expect(canNoteDay('nope')).toBe(false)
+    expect(canTagDay('2026-10-09', '2026-10-09')).toBe(true)
+    expect(canTagDay('2026-09-30', '2026-10-09')).toBe(true)
+    expect(canTagDay('2026-10-10', '2026-10-09')).toBe(false)
+    expect(canTagDay('nope', '2026-10-09')).toBe(false)
+  })
+
+  it('only a quick pick excuses a day; a line of text alone does not', () => {
+    expect(excusedOn({ dayNotes: { '2026-10-01': { tag: 'sick', _ts: 1 } } }, '2026-10-01')).toBe(true)
+    expect(excusedOn({ dayNotes: { '2026-10-01': { tag: 'travel', text: 'Lisbon', _ts: 1 } } }, '2026-10-01')).toBe(true)
+    expect(excusedOn({ dayNotes: { '2026-10-01': { text: 'Dinner out', _ts: 1 } } }, '2026-10-01')).toBe(false)
   })
 
   it('reads as one line: the pick, the text, or both', () => {
