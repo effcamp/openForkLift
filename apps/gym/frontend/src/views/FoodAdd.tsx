@@ -87,6 +87,13 @@ export default function FoodAdd() {
     <SearchField value={q} onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)} onClear={() => setQ('')}
       placeholder={t('Search foods')} aria-label={t('Search foods')} autoFocus enterKeyHint="search" />
     <div style={{ height: 12 }} />
+    {!q.trim() && <div className="sect-b food-lib-link">
+      <button type="button" className="lrow tap food-entry" onClick={() => nav(`/food/library?${params.toString()}`)}>
+        <span className="lrow-i"><Icon name="list" /></span>
+        <span className="lrow-m"><span className="lrow-t">{t('Your foods and categories')}</span></span>
+        <Icon name="chevronRight" className="lrow-c" />
+      </button>
+    </div>}
     {error && <div className="muted small food-note">{error}</div>}
     {!q.trim() && !!recent?.length && <h2 className="sect-t">{t('Recent')}</h2>}
     {list && list.length > 0 && <div className="sect-b">{list.map(f => <FoodRow key={f.id} f={f} onPick={pick} />)}</div>}
