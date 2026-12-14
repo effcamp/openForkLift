@@ -76,6 +76,8 @@ export interface SetRow {
   wb?: boolean
   /** A note on this one set (lib/set-notes.ts). */
   note?: string
+  /** The set's own rest after it, from its menu (lib/supersetFlow.ts ownSetRest). */
+  restSec?: number | null
   /** The set's own tempo, over the plan's (lib/tempo.ts). */
   tempo?: string | number | null
   [key: string]: unknown

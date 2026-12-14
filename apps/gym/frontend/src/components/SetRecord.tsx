@@ -1,6 +1,7 @@
 import Icon from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
 import { recordHintText } from '../lib/set-records.ts'
+import type { RecordHint } from '../lib/set-records.ts'
 
 // The record marks of lib/set-records.ts, in the workout, in History and on the day's workout.
 // A record is said in words, not only with the trophy, so each kind reads as the claim it is.
@@ -54,7 +55,7 @@ export function RecordBadge({ kinds, assisted }: RecordProps) {
 export { recordHintText }
 
 /** Under the next open set: how close it is to a record, quietly. */
-export function RecordHintLine({ hint }: { hint: unknown }) {
+export function RecordHintLine({ hint }: { hint: RecordHint | null | undefined }) {
   const text = recordHintText(hint)
   if (!text) return null
   return (

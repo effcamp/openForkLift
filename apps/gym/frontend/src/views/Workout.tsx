@@ -754,7 +754,7 @@ function ExerciseBlock({
       : null
   const recordLine = (i: number) => (
     <>
-      {recs?.[i]?.length > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
+      {recs && recBase && (recs[i]?.length ?? 0) > 0 && <RecordMark kinds={recs[i]!} assisted={recBase.assisted} />}
       {hint && hintAt === i && <RecordHintLine hint={hint} />}
     </>
   )

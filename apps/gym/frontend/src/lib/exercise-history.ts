@@ -3,6 +3,45 @@ import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
 import { beatsWeight } from './exercises.ts'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
+import type { DbLoad, Entry, ExCfg, SetMode, SetRow, State, Workout } from '../types/model.ts'
+
+/** One logged session of the exercise (exerciseHistory). */
+export interface HistorySession {
+  id: string
+  d: string
+  t: number
+  mode: SetMode | null
+  target: ExCfg | null
+  sets: SetRow[]
+  value: number | null
+  e1rm: number | null
+  volume: number | null
+  pr?: boolean
+}
+export interface HistoryPoint {
+  t: number
+  d: string
+  y: number
+  e1rm?: number | null
+}
+/** An exercise's history: the measure it is charted by, its best, its sessions and points. */
+export interface ExerciseHistory {
+  mode: SetMode | null
+  metric: 'weight' | 'reps' | 'min' | 'sec' | 'm'
+  best: number
+  prId: string | null
+  total: number
+  sessions: HistorySession[]
+  points: HistoryPoint[]
+  e1rmPoints: HistoryPoint[]
+}
+interface Logged {
+  w: Workout
+  en: Entry
+  mode: SetMode | null
+  rows: SetRow[]
+  warm: SetRow[]
+}
 
 // One exercise's past, read back for the history sheet (issue #43): a chart series and the
 // last few sessions, derived in a single pass over the log so the sheet can memoise the
@@ -26,24 +65,25 @@ export const HISTORY_SESSIONS = 10
 // Volume of the exercise in one session: main set plus its drops/bursts, reps mode only —
 // there is no honest tonnage for a hold or a run.
 // A dumbbell entry logged per bell counts both bells (lib/dumbbells.ts volumeFactor).
-const entryVolume = (rows, en) => rows.reduce((v, s) => v + completedVolumeOf(s), 0) * volumeFactor(en)
+const entryVolume = (rows: SetRow[], en: Entry): number => rows.reduce((v, s) => v + completedVolumeOf(s), 0) * volumeFactor(en)
 
-export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
+export function exerciseHistory(S: State, exId: string, { limit = HISTORY_SESSIONS }: { limit?: number } = {}): ExerciseHistory {
   // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.ts), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
   const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
   // Chronological pairs of (workout, entry); the sort covers backfilled sessions, which are
   // inserted by date rather than appended.
-  const logged = []
+  const logged: Logged[] = []
   workouts.forEach(w => {
     // A combined session can contain the same exercise more than once. Keep one dated
     // snapshot, but read every completed occurrence that shares the session's latest mode.
     const entries = metricEntriesForExercise(w, exId)
     if (!entries.length) return
-    const mode = entries.at(-1).mode
+    const last = entries[entries.length - 1]!
+    const mode = last.mode
     const sameMode = entries.filter(item => item.mode === mode)
     const rows = sameMode.flatMap(item => item.rows)
-    const en = { ...sameMode.at(-1).entry, sets: rows }
+    const en = { ...last.entry, sets: rows }
     // Its done warm-ups, only ever added to the session's volume and only when the profile
     // counts them (#719): the sets, the best and the curve stay work sets.
     const warm = countsWarmups(S) ? sameMode.flatMap(item => (item.entry.sets || []).filter(isWarmupRow)) : []
@@ -51,13 +91,13 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   })
   logged.sort((a, b) => workoutAt(a.w) - workoutAt(b.w))
 
-  const empty = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [] }
+  const empty: ExerciseHistory = { mode: modeOf({ id: exId }), metric: 'weight', best: 0, prId: null, total: 0, sessions: [], points: [], e1rmPoints: [] }
   if (!logged.length) return empty
 
-  const mode = logged[logged.length - 1].mode
+  const mode = logged[logged.length - 1]!.mode
   const repsOnly = mode === 'reps' && !logged.some(l => l.mode === 'reps' && bestWeightForEntry(l.en) > 0)
-  const metric = mode === 'cardio' ? 'min' : mode === 'time' ? 'sec' : mode === 'distance' ? 'm' : repsOnly ? 'reps' : 'weight'
-  const valueOf = ({ en, rows }) => {
+  const metric: ExerciseHistory['metric'] = mode === 'cardio' ? 'min' : mode === 'time' ? 'sec' : mode === 'distance' ? 'm' : repsOnly ? 'reps' : 'weight'
+  const valueOf = ({ en, rows }: { en: Entry; rows: SetRow[] }): number => {
     if (metric === 'min') return rows.reduce((a, s) => a + (Number(s.min) || 0), 0)
     if (metric === 'sec') return Math.max(0, ...rows.map(s => Number(s.sec) || 0))
     if (metric === 'm') return Math.max(0, ...rows.map(s => Number(s.m) || 0))
@@ -65,8 +105,8 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     return bestWeightForEntry(en)
   }
 
-  let best = 0, prId = null
-  const sessions = [], points = [], e1rmPoints = []
+  let best = 0, prId: string | null = null
+  const sessions: HistorySession[] = [], points: HistoryPoint[] = [], e1rmPoints: HistoryPoint[] = []
   logged.forEach(({ w, en, mode: m, rows, warm }) => {
     const same = m === mode
     const value = same ? valueOf({ en, rows }) : null
@@ -108,12 +148,17 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
  * "40 total" is held against today's sets as the "20 each" it was.
  * Returns { d, set, target } or null.
  */
-export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
-  const keys = s => mode === 'cardio' ? [Number(s.min) || 0, Number(s.speed) || 0]
+export function bestSetFor(
+  S: Partial<State> | null | undefined,
+  exId: string,
+  mode: string = modeOf({ id: exId }),
+  as?: DbLoad | null
+): { d: string; set: SetRow; target: ExCfg | null } | null {
+  const keys = (s: SetRow): [number, number] => mode === 'cardio' ? [Number(s.min) || 0, Number(s.speed) || 0]
     : mode === 'time' ? [Number(s.sec) || 0, Number(s.w) || 0]
       : mode === 'distance' ? [Number(s.w) || 0, Number(s.m) || 0]
       : [Number(s.w) || 0, Number(s.r) || 0]
-  const better = (a, b) => {
+  const better = (a: SetRow, b: SetRow): boolean => {
     const [a1, a2] = keys(a), [b1, b2] = keys(b)
     if (a1 !== b1) return mode === 'reps' ? beatsWeight(exId, a1, b1) : a1 > b1
     return a2 > b2
@@ -124,10 +169,10 @@ export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
   // Stored order is not always the order things happened in (a moved session keeps its place
   // until it is filed again), so a tie is settled by the start time, not by which came first
   // in the array; within one session the set logged first keeps it.
-  let best = null
+  let best: { d: string; set: SetRow; target: ExCfg | null; t: number } | null = null
   for (const stored of S?.workouts || []) {
     const w = as ? workoutAs(stored, exId, as) : stored
-    let t = null
+    let t: number | null = null
     for (const en of w.entries || []) {
       if (en.id !== exId) continue
       for (const set of metricRowsForEntry(en, mode)) {
