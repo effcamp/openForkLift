@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -8,7 +8,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { fmtAgo } from '../lib/format.js'
 import { platformNow } from '../lib/platform-now.ts'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.js'
-import { directory, cardState, CARD, PILL, WORKS_WITH } from '../lib/integrations.ts'
+import { directory, cardState, CARD, PILL, WORKS_WITH, type Card as IntegrationCard, type CardState, type HealthLink, type Pill as PillStatus } from '../lib/integrations.ts'
 import { menuSheet } from '../sheets.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import Icon from '../components/Icon.tsx'
@@ -25,23 +25,30 @@ import { tokensOn } from '../lib/api-tokens.js'
 
 export const MCP_DOCS = 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/mcp/README.md'
 
-const sheet = render => useUI.getState().openSheet(render)
-const nameOf = card => (card.translate ? t(card.name) : card.name)
-const ACTION = { connect: 'Connect', manage: 'Manage', import: 'Import', export: 'Export', open: 'Open' }
+/** A card as the directory lists it: the card and its state here. */
+type ShownCard = IntegrationCard & { state: CardState }
+type Platform = 'ios' | 'android' | null
+/** The phone's health link, and which platform answered. */
+type Health = HealthLink & { at?: number | null; platform?: Platform }
+type Toast = (text: string) => void
+
+const sheet = (render: (close: () => void) => ReactNode) => useUI.getState().openSheet(render)
+const nameOf = (card: IntegrationCard) => (card.translate ? t(card.name) : card.name)
+const ACTION: Record<string, string> = { connect: 'Connect', manage: 'Manage', import: 'Import', export: 'Export', open: 'Open' }
 
 function useHealth() {
-  const [h, setH] = useState(null)
+  const [h, setH] = useState<Health | null>(null)
   useEffect(() => {
     if (!MOBILE) return
     let gone = false
-    Promise.all([healthStatus(), loadHealth()]).then(([s, f]) => { if (!gone) setH({ ...f, status: s?.status, platform: s?.platform }) }).catch(() => {})
-    const off = onHealthChange(f => { if (!gone) setH(prev => ({ ...(prev || {}), ...f })) })
+    Promise.all([healthStatus() as Promise<{ status?: string; platform?: Platform } | null>, loadHealth() as Promise<Health>]).then(([s, f]) => { if (!gone) setH({ ...f, status: s?.status, platform: s?.platform }) }).catch(() => {})
+    const off = onHealthChange((f: Health) => { if (!gone) setH(prev => ({ ...(prev || {}), ...f })) })
     return () => { gone = true; off() }
   }, [])
   return h
 }
 
-function Pill({ status }) {
+function Pill({ status }: { status?: PillStatus | null }) {
   if (!status) return null
   return <span className={'intg-pill ' + status}>{t(PILL[status])}</span>
 }
@@ -49,7 +56,7 @@ function Pill({ status }) {
 /* A sheet's header: the glyph and the name, with the state beside it on the same line rather than
    on a line of its own (Integrations pass, I4). The pill stays out of the h3, so a screen reader
    hears the heading as the name. */
-function SheetHead({ icon, title, status }) {
+function SheetHead({ icon, title, status }: { icon: string; title: string; status?: PillStatus | null }) {
   return <div className="intg-head">
     <h3 className="intg-h"><Icon name={icon} /><span>{title}</span></h3>
     <Pill status={status} />
@@ -57,7 +64,7 @@ function SheetHead({ icon, title, status }) {
 }
 
 /* The destructive action: last, in a group of its own, a red row (P4, P6). It still asks. */
-function DangerRow({ label, onClick, disabled }) {
+function DangerRow({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   return <div className="sect-b intg-end">
     <button type="button" className="lrow tap danger" onClick={onClick} disabled={disabled}>
       <Icon name="trash" className="intg-act-i" /><span className="lrow-m"><span className="lrow-t">{label}</span></span>
@@ -65,12 +72,12 @@ function DangerRow({ label, onClick, disabled }) {
   </div>
 }
 
-function Card({ card, onOpen, onAction }) {
+function Card({ card, onOpen, onAction }: { card: ShownCard; onOpen: () => void; onAction: () => void }) {
   const { status, action } = card.state
   const name = nameOf(card)
   return <div className="lrow intg-card" data-card={card.id}>
     <button className="intg-open" onClick={onOpen} aria-label={status ? name + ', ' + t(PILL[status]) : name}>
-      <span className="lrow-i" style={{ '--tint': card.tint }}><Icon name={card.icon} /></span>
+      <span className="lrow-i" style={{ '--tint': card.tint } as CSSProperties}><Icon name={card.icon} /></span>
       <span className="lrow-m">
         <span className="lrow-t">{name}</span>
         <span className="lrow-s">{t(card.desc)}</span>
@@ -78,27 +85,27 @@ function Card({ card, onOpen, onAction }) {
       </span>
     </button>
     {action && <button className={'btn xs intg-act' + (action === 'connect' ? ' tinted' : ' plain')} onClick={onAction}
-      aria-label={t(ACTION[action]) + ': ' + name}>{t(ACTION[action])}</button>}
+      aria-label={t(ACTION[action] ?? action) + ': ' + name}>{t(ACTION[action] ?? action)}</button>}
   </div>
 }
 
-export default function IntegrationsPage({ android = false, ios = false }) {
+export default function IntegrationsPage({ android = false, ios = false }: { android?: boolean; ios?: boolean }) {
   const nav = useNavigate()
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const toast = useUI(s => s.toast)
   const health = useHealth()
-  const platform = MOBILE ? (ios ? 'ios' : android ? 'android' : health?.platform || platformNow()) : null
+  const platform: Platform = MOBILE ? (ios ? 'ios' : android ? 'android' : health?.platform || platformNow()) : null
   const S = useStore(s => s.S)
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
   const ctx = {
     tokens,
     mobile: MOBILE, platform, user, demo: DEMO, admin: !!user?.admin, health,
-    mod: id => isOn(S, id),
+    mod: (id: string) => isOn(S, id),
   }
   const dir = directory(ctx)
 
-  const act = card => {
+  const act = (card: ShownCard) => {
     const { status } = card.state
     switch (card.id) {
       case 'apple-health': case 'health-connect':
@@ -113,7 +120,7 @@ export default function IntegrationsPage({ android = false, ios = false }) {
       default:
     }
   }
-  const open = card => {
+  const open = (card: ShownCard) => {
     // The health stores have more to say than a card holds.
     if (card.state.status === 'device' || card.state.status === 'server') return act(card)
     if (card.id === 'apple-health' || card.id === 'health-connect') {
@@ -136,9 +143,9 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   </>
 }
 
-const healthOn = h => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
+const healthOn = (h: Health | null) => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
 
-function disconnectHealth(card, toast) {
+function disconnectHealth(card: IntegrationCard, toast: Toast) {
   const where = card.name
   menuSheet({
     title: t('Disconnect {0}?', where),
@@ -149,7 +156,7 @@ function disconnectHealth(card, toast) {
     ],
   })
 }
-async function offAll(removeWritten, toast) {
+async function offAll(removeWritten: boolean, toast: Toast) {
   try {
     await disableHealth({ removeWritten })
     // Every read, not just the first two: body composition and vitals kept reading after a disconnect.
@@ -159,7 +166,7 @@ async function offAll(removeWritten, toast) {
 
 /* ---------------- "works with" ---------------- */
 
-function WorksWith({ platform, nav }) {
+function WorksWith({ platform, nav }: { platform: Platform; nav: NavigateFunction }) {
   const store = platform === 'ios' ? 'Apple Health' : platform === 'android' ? 'Health Connect' : null
   return <Section title={t('Works with')} footer={store
     ? t('No extra connection needed: they write to {0}, and ForkLift reads from there.', store)
@@ -172,13 +179,13 @@ function WorksWith({ platform, nav }) {
   </Section>
 }
 
-const READS = {
+const READS: Record<string, string> = {
   hr: 'Heart rate during your workouts',
   weight: 'Your weigh-ins',
   both: 'Heart rate during your workouts, and your weigh-ins',
 }
 
-function worksWithSheet(w, platform, nav) {
+function worksWithSheet(w: (typeof WORKS_WITH)[number], platform: Platform, nav: NavigateFunction) {
   const store = platform === 'ios' ? 'apple-health' : platform === 'android' ? 'health-connect' : null
   sheet(close => <>
     <SheetHead icon={w.glyph} title={w.name} />
@@ -187,18 +194,18 @@ function worksWithSheet(w, platform, nav) {
     <Section className="intg-facts">
       <Row title={t('How it gets here')}
         subtitle={t('{0} saves to Apple Health on iPhone or Health Connect on Android. ForkLift reads from there.', w.name)} />
-      <Row title={t('What ForkLift reads')} subtitle={t(READS[w.reads])} />
+      <Row title={t('What ForkLift reads')} subtitle={t(READS[w.reads] ?? '')} />
       <Row title={t('What it does not do')} subtitle={t('Workouts logged in ForkLift go to the health store, not back into {0} itself.', w.name)} />
     </Section>
     {store
-      ? <Button variant="primary" onClick={() => { close(); nav('/settings/' + store) }}>{t('Set up {0}', CARD[store].name)}</Button>
+      ? <Button variant="primary" onClick={() => { close(); nav('/settings/' + store) }}>{t('Set up {0}', CARD[store]?.name)}</Button>
       : <p className="intg-note">{t('Install the ForkLift app on your phone to use this.')}</p>}
   </>)
 }
 
 /* ---------------- detail and info sheets ---------------- */
 
-function infoSheet(card, message, link) {
+function infoSheet(card: ShownCard, message: string, link?: string) {
   sheet(close => <>
     <SheetHead icon={card.icon} title={nameOf(card)} status={card.state.status} />
     <p className="intg-lead">{message}</p>
@@ -209,10 +216,15 @@ function infoSheet(card, message, link) {
   </>)
 }
 
-function detailSheet(card, { act, health, onDisconnect, retry }) {
+function detailSheet(card: ShownCard, { act, health, onDisconnect, retry }: {
+  act: () => void
+  health?: Health | null
+  onDisconnect?: (() => void) | null
+  retry?: () => void
+}) {
   const st = card.state
   sheet(close => {
-    const go = f => () => { close(); f?.() }
+    const go = (f?: (() => void) | null) => () => { close(); f?.() }
     const trouble = st.status === 'attention'
     return <>
       <SheetHead icon={card.icon} title={nameOf(card)} status={st.status} />
@@ -229,7 +241,7 @@ function detailSheet(card, { act, health, onDisconnect, retry }) {
           <button className="btn xs tinted" onClick={go(retry)}>{t('Retry')}</button>
         </Row>}
       </Section>}
-      {st.action && <Button variant="primary" onClick={go(act)}>{t(ACTION[st.action])}</Button>}
+      {st.action && <Button variant="primary" onClick={go(act)}>{t(ACTION[st.action] ?? st.action)}</Button>}
       {onDisconnect && <DangerRow label={t('Disconnect')} onClick={go(onDisconnect)} />}
     </>
   })

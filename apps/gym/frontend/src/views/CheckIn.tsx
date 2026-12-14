@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -7,24 +7,40 @@ import { t } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { canRenderFmt, normalizeFmt } from '../lib/qr.js'
 import { encodeBars } from '../lib/barcode.ts'
-import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.js'
+import { TYPED_FMTS, checkTyped as checkTypedJs, hasCheckDigit } from '../lib/checkin-typed.js'
 import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.js'
 import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.tsx'
-import CameraScan from '../components/CameraScan.tsx'
+import CameraScan, { type ScannedCode } from '../components/CameraScan.tsx'
 import { Button, TextField, MenuButton } from '../components/ui.tsx'
 import { confirmSheet } from '../sheets.jsx'
+import type { State } from '../types/model.ts'
+
+/** A saved membership code: the value and its symbology, never a picture. */
+export interface GymCard {
+  id: string
+  label: string
+  value: string
+  fmt: string
+  /** Typed in by hand, not yet tried at the turnstile. */
+  typed?: boolean
+}
+/** What lib/checkin-typed.js checkTyped says of a typed code. */
+interface TypedCheck { ok: boolean; why?: string; value?: string; want?: number; max?: number }
+const gymCardsOf = (s: State) => s.gymCards as GymCard[] | undefined
+// Typed view, until lib/checkin-typed.js is TypeScript.
+const checkTyped = checkTypedJs as unknown as (raw: string, fmt: string, again?: string | null) => TypedCheck
 
 // Move the card at `from` to sit at index `to`, returning a new array (the input is left alone).
 // Backs the on-card ◀ ▶ reorder buttons. Out-of-range or no-op moves return an unchanged copy
 // rather than throwing, so a button at either end is simply inert.
-export function moveGymCard(cards, from, to) {
+export function moveGymCard<T>(cards: T[], from: number, to: number): T[] {
   const next = [...cards]
   if (from < 0 || from >= next.length) return next
   const target = Math.max(0, Math.min(to, next.length - 1))
   if (target === from) return next
   const [moved] = next.splice(from, 1)
-  next.splice(target, 0, moved)
+  next.splice(target, 0, moved as T)
   return next
 }
 
@@ -42,10 +58,10 @@ export function moveGymCard(cards, from, to) {
 // with more than one card each carries ◀ ▶ buttons to nudge its position along the rail.
 export default function CheckIn() {
   const nav = useNavigate()
-  const cards = useStore(s => s.S.gymCards) || []
+  const cards = useStore(s => gymCardsOf(s.S)) || []
   const lastId = useStore(s => s.S.lastGymCardId)
   const update = useStore(s => s.update)
-  const railRef = useRef(null)
+  const railRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
 
   // Open on the last-used card. Done once on mount (and whenever the saved id changes from
@@ -69,7 +85,7 @@ export default function CheckIn() {
     if (i === active) return
     setActive(i)
     const card = cards[i]
-    if (card && card.id !== lastId) update(s => { s.lastGymCardId = card.id }, false)
+    if (card && card.id !== lastId) update((s: State) => { s.lastGymCardId = card.id }, false)
   }
 
   return <div className="narrow">
@@ -111,19 +127,20 @@ export default function CheckIn() {
 // add a card, pre-filled; the trash button removes it after a confirm. With more than one card, a
 // row of ◀ ▶ buttons nudges this card one slot along the rail — a plain, reliable reorder that
 // doesn't fight the rail's horizontal scroll the way a drag gesture did.
-function CardFace({ card, index, count }) {
+function CardFace({ card, index, count }: { card: GymCard; index: number; count: number }) {
   const update = useStore(s => s.update)
   const remove = () => confirmSheet({
     title: t('Remove this card?'),
     message: card.label,
     confirmText: t('Remove'),
     danger: true,
-    onConfirm: () => update(s => {
-      s.gymCards = (s.gymCards || []).filter(c => c.id !== card.id)
-      if (s.lastGymCardId === card.id) s.lastGymCardId = (s.gymCards[0]?.id) || null
+    onConfirm: () => update((s: State) => {
+      const kept = (gymCardsOf(s) || []).filter(c => c.id !== card.id)
+      s.gymCards = kept
+      if (s.lastGymCardId === card.id) s.lastGymCardId = (kept[0]?.id) || null
     }),
   })
-  const move = to => update(s => { s.gymCards = moveGymCard(s.gymCards, index, to) })
+  const move = (to: number) => update((s: State) => { s.gymCards = moveGymCard(gymCardsOf(s) as GymCard[], index, to) })
   return <div className="ci-card">
     <div className="ci-card-hd">
       <button className="iconbtn ci-card-btn" onClick={() => openEditCard(card)} aria-label={nameIn(card.label, t('Edit'))}><Icon name="pencil" /></button>
@@ -134,7 +151,7 @@ function CardFace({ card, index, count }) {
     <div className="ci-value">{card.value}</div>
     {card.typed && <div className="ci-typed">
       <Icon name="info" /><span>{t('Typed in by hand. Give it one test run at the turnstile.')}</span>
-      <Button size="xs" variant="plain" aria-label={nameIn(card.label, t('It works'))} onClick={() => update(s => { const c = (s.gymCards || []).find(x => x.id === card.id); if (c) delete c.typed })}>{t('It works')}</Button>
+      <Button size="xs" variant="plain" aria-label={nameIn(card.label, t('It works'))} onClick={() => update((s: State) => { const c = (gymCardsOf(s) || []).find(x => x.id === card.id); if (c) delete c.typed })}>{t('It works')}</Button>
     </div>}
     {count > 1 && <div className="ci-reorder">
       <button className="iconbtn ci-card-btn" onClick={() => move(index - 1)} disabled={index === 0} aria-label={nameIn(card.label, t('Move left'))}><Icon name="chevronLeft" /></button>
@@ -149,28 +166,28 @@ function CardFace({ card, index, count }) {
 // Opens the add-card sheet. Co-located with the view (not sheets.jsx) because it pulls in the
 // scanner paths — keeping it here keeps them out of the shared sheets module.
 export function openAddCard() {
-  useUI.getState().openSheet(close => <CardSheet close={close} />)
+  useUI.getState().openSheet((close: () => void) => <CardSheet close={close} />)
 }
 
 // Opens the same sheet on an existing card to rename it or re-scan its code.
-export function openEditCard(card) {
-  useUI.getState().openSheet(close => <CardSheet close={close} card={card} />)
+export function openEditCard(card: GymCard) {
+  useUI.getState().openSheet((close: () => void) => <CardSheet close={close} card={card} />)
 }
 
 // Shared sheet for adding and editing a card. Without `card` it creates a new one; with `card` it
 // updates that entry in place. The code comes from a scan or a photo, or, once those found
 // nothing, from TypedCode; an edit that only renames keeps the existing code untouched.
-function CardSheet({ close, card }) {
+function CardSheet({ close, card }: { close: () => void; card?: GymCard }) {
   const editing = !!card
   const [label, setLabel] = useState(card?.label || '')
   const [value, setValue] = useState(card?.value || '')
-  const [fmt, setFmt] = useState(normalizeFmt(card?.fmt) || 'qrcode')
+  const [fmt, setFmt] = useState<string>((normalizeFmt(card?.fmt) as string | null) || 'qrcode')
   const [busy, setBusy] = useState(false)
   // Typing the code is the way out once a scan or photo found nothing, never the first offer.
   const [failed, setFailed] = useState(false)
   const [typing, setTyping] = useState(false)
   const [typed, setTyped] = useState(!!card?.typed)
-  const fileRef = useRef(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const toast = useUI(s => s.toast)
 
   const commit = () => {
@@ -181,13 +198,13 @@ function CardSheet({ close, card }) {
       // The card can be removed on another device while this sheet is open. Checking inside the
       // mutator returned from the MUTATOR, not from here, so the sheet still said "Card updated",
       // closed, and pushed a write that changed nothing. Look first, and say what happened.
-      if (!(useStore.getState().S.gymCards || []).some(x => x.id === card.id)) {
+      if (!(gymCardsOf(useStore.getState().S) || []).some(x => x.id === card?.id)) {
         toast(t('That card was removed on another device'))
         close()
         return
       }
-      update(s => {
-        const c = (s.gymCards || []).find(x => x.id === card.id)
+      update((s: State) => {
+        const c = (gymCardsOf(s) || []).find(x => x.id === card?.id)
         if (!c) return
         c.label = label.trim() || t('Gym card')
         c.value = trimmed
@@ -196,10 +213,10 @@ function CardSheet({ close, card }) {
       })
       toast(t('Card updated'))
     } else {
-      update(s => {
-        if (!Array.isArray(s.gymCards)) s.gymCards = []
-        const id = uid()
-        s.gymCards.push({ id, label: label.trim() || t('Gym card'), value: trimmed, fmt, ...(typed ? { typed: true } : {}) })
+      update((s: State) => {
+        const list = Array.isArray(s.gymCards) ? (s.gymCards as GymCard[]) : (s.gymCards = [] as GymCard[])
+        const id = uid() as string
+        list.push({ id, label: label.trim() || t('Gym card'), value: trimmed, fmt, ...(typed ? { typed: true } : {}) })
         s.lastGymCardId = id
       })
       toast(t('Card added'))
@@ -210,8 +227,8 @@ function CardSheet({ close, card }) {
   // A scanned or imported code goes into the form only if we can draw it back exactly as read:
   // a known symbology, and a value that symbology can carry. Otherwise the card would look fine
   // and fail at the turnstile.
-  const take = code => {
-    const f = normalizeFmt(code.fmt)
+  const take = (code: ScannedCode) => {
+    const f = normalizeFmt(code.fmt) as string
     if (!canRenderFmt(f) || (f !== 'qrcode' && !encodeBars(code.value, f))) {
       toast(t('That code type is not supported. Use a QR code or a barcode'))
       setFailed(true)
@@ -227,7 +244,7 @@ function CardSheet({ close, card }) {
   // sheet on top of this one. Either way the value
   // drops straight into the form so the user can still name it before saving.
   const doScan = async () => {
-    const camera = () => useUI.getState().openSheet(closeCam => <CameraScan
+    const camera = () => useUI.getState().openSheet((closeCam: () => void) => <CameraScan
       onCancel={closeCam}
       onFound={code => {
         closeCam()
@@ -236,7 +253,7 @@ function CardSheet({ close, card }) {
     if (await webScanner()) { camera(); return }
     setBusy(true)
     try {
-      const code = await scanCode()
+      const code = (await scanCode()) as ScannedCode | null
       if (!code) return                       // user backed out
       take(code)
     } catch (e) {
@@ -245,13 +262,13 @@ function CardSheet({ close, card }) {
     } finally { setBusy(false) }
   }
 
-  const onFile = async ev => {
-    const file = ev.target.files && ev.target.files[0]
+  const onFile = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0]
     ev.target.value = ''                       // let the same file be picked again later
     if (!file) return
     setBusy(true)
     try {
-      const code = await importCodeFromImage(file)
+      const code = (await importCodeFromImage(file)) as ScannedCode | null
       if (!code) { toast(t('No code found in that image')); setFailed(true); return }
       take(code)
     } catch (e) {
@@ -274,7 +291,7 @@ function CardSheet({ close, card }) {
       <Button size="sm" variant="plain" icon="pencil" onClick={() => setTyping(true)}>{t('Type it in')}</Button>
     </div>}
     {typing && <TypedCode initialFmt={fmt === 'qrcode' && !value ? 'ean13' : fmt} onCancel={() => setTyping(false)}
-      onUse={(v, f) => { setValue(v); setFmt(f); setTyped(true); setTyping(false) }} />}
+      onUse={(v: string, f: string) => { setValue(v); setFmt(f); setTyped(true); setTyping(false) }} />}
 
     <label className="sect-t">{t('Label')}</label>
     <TextField value={label} onChange={e => setLabel(e.target.value)} placeholder={t('e.g. FitZone downtown')} style={{ marginBottom: 16 }} />
@@ -287,11 +304,11 @@ function CardSheet({ close, card }) {
   </>
 }
 
-const FMT_LABEL = { ean13: 'EAN-13', upca: 'UPC-A', ean8: 'EAN-8', code128: 'Code 128', code39: 'Code 39' }
-const fmtLabel = f => FMT_LABEL[f] || t('QR code')
+const FMT_LABEL: Record<string, string | undefined> = { ean13: 'EAN-13', upca: 'UPC-A', ean8: 'EAN-8', code128: 'Code 128', code39: 'Code 39' }
+const fmtLabel = (f: string) => FMT_LABEL[f] || t('QR code')
 
 // What a typed code still needs, in words (lib/checkin-typed.js checkTyped's `why`).
-function typedHint(r) {
+function typedHint(r: TypedCheck) {
   switch (r.why) {
     case 'digits': return t('Digits only for this one.')
     case 'length': return t('This one has {0} digits.', r.want)
@@ -306,18 +323,18 @@ function typedHint(r) {
 
 // Typing the code off the card: the format, the number (twice where there is no check digit), and
 // the code drawn big to hold against the card before it goes in.
-function TypedCode({ initialFmt, onUse, onCancel }) {
-  const [fmt, setFmt] = useState(TYPED_FMTS.includes(initialFmt) ? initialFmt : 'ean13')
+function TypedCode({ initialFmt, onUse, onCancel }: { initialFmt: string; onUse: (value: string, fmt: string) => void; onCancel: () => void }) {
+  const [fmt, setFmt] = useState<string>(TYPED_FMTS.includes(initialFmt) ? initialFmt : 'ean13')
   const [a, setA] = useState('')
   const [b, setB] = useState('')
   const r = checkTyped(a, fmt, b)
   const digits = hasCheckDigit(fmt)
   // A hint only once there is something to judge: no scolding before the first key.
-  const hint = !a.trim() || (r.why === 'length' && a.replace(/\D/g, '').length < r.want) ? '' : typedHint(r)
+  const hint = !a.trim() || (r.why === 'length' && a.replace(/\D/g, '').length < (r.want ?? 0)) ? '' : typedHint(r)
   return <div className="ci-typedform">
     <div className="ci-typed-row">
       <span className="sect-t">{t('Code type')}</span>
-      <MenuButton title={t('Code type')} value={fmt} options={TYPED_FMTS.map(f => ({ value: f, label: fmtLabel(f) }))} onChange={f => { setFmt(f); setB('') }} />
+      <MenuButton title={t('Code type')} value={fmt} options={TYPED_FMTS.map(f => ({ value: f, label: fmtLabel(f) }))} onChange={(f: string) => { setFmt(f); setB('') }} />
     </div>
     <TextField className="ci-typed-in" value={a} onChange={e => setA(e.target.value)} aria-label={t('The number on your card')} placeholder={t('The number on your card')}
       inputMode={digits ? 'numeric' : 'text'} autoComplete="off" autoCorrect="off" autoCapitalize={fmt === 'code39' ? 'characters' : 'off'} spellCheck={false} autoFocus />
@@ -325,20 +342,20 @@ function TypedCode({ initialFmt, onUse, onCancel }) {
       inputMode="text" autoComplete="off" autoCorrect="off" autoCapitalize={fmt === 'code39' ? 'characters' : 'off'} spellCheck={false} />}
     <div className={'ci-typed-hint' + (hint && r.why !== 'again' ? ' bad' : '')} aria-live="polite">{r.ok ? t('Looks right. Hold it next to your card: same digits, same bars?') : hint}</div>
     {r.ok && <>
-      <div className="ci-qr-plate ci-typed-big"><QrCanvas value={r.value} fmt={fmt} size={280} /></div>
+      <div className="ci-qr-plate ci-typed-big"><QrCanvas value={r.value ?? ''} fmt={fmt} size={280} /></div>
       <div className="ci-value ci-typed-v">{r.value}</div>
       <div className="muted small ci-typed-note">{t('Test it at the turnstile once before you count on it.')}</div>
     </>}
     <div className="row ci-typed-act">
       <Button variant="plain" onClick={onCancel}>{t('Cancel')}</Button>
-      <Button variant="tinted" icon="check" disabled={!r.ok} onClick={() => onUse(r.value, fmt)}>{t('Use this code')}</Button>
+      <Button variant="tinted" icon="check" disabled={!r.ok} onClick={() => onUse(r.value ?? '', fmt)}>{t('Use this code')}</Button>
     </div>
   </div>
 }
 
 // Map the thrown reasons from lib/scan.js to something a person can act on.
-function scanErrorMessage(e) {
-  const m = String(e && e.message)
+function scanErrorMessage(e: unknown) {
+  const m = String(e && (e as Error).message)
   if (m === 'permission-denied') return t('Camera permission is needed to scan. Enable it in Settings.')
   if (m === 'unsupported') return t('Scanning is not available on this device.')
   return t('Could not start the scanner')

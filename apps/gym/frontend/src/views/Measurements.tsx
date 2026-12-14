@@ -20,9 +20,10 @@ import Icon from '../components/Icon.tsx'
 import HealthBodyCard from '../components/HealthBodyCard.tsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
 import { confirmSheet } from '../sheets.jsx'
+import type { State } from '../types/model.ts'
 
 // Every write leaves the list in its one-entry-per-day shape (normalizeMeasurementsState).
-const update = (fn, ...rest) => useStore.getState().update(s => { fn(s); normalizeMeasurementsState(s) }, ...rest)
+const update = (fn, ...rest) => useStore.getState().update((s: State) => { fn(s); normalizeMeasurementsState(s) }, ...rest)
 const toast = message => useUI.getState().toast(message)
 
 // The label after a number: empty for a unitless field (#718).
@@ -142,7 +143,7 @@ function MeasurementLog({ sourceDate, close }) {
 }
 
 export function measurementLogSheet(sourceDate = null) {
-  return useUI.getState().openSheet(close => <MeasurementLog sourceDate={sourceDate} close={close} />)
+  return useUI.getState().openSheet((close: () => void) => <MeasurementLog sourceDate={sourceDate} close={close} />)
 }
 
 function ManageMeasurements({ close }) {
@@ -256,7 +257,7 @@ function ManageMeasurements({ close }) {
 }
 
 export function manageMeasurementsSheet() {
-  return useUI.getState().openSheet(close => <ManageMeasurements close={close} />)
+  return useUI.getState().openSheet((close: () => void) => <ManageMeasurements close={close} />)
 }
 
 export default function Measurements() {

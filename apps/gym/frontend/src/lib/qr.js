@@ -1,4 +1,4 @@
-// QR rendering for the gym check-in cards (see views/CheckIn.jsx).
+// QR rendering for the gym check-in cards (see views/CheckIn.tsx).
 //
 // We never store a photo of a membership card, only its decoded value (+ its symbology in
 // `fmt`). The picture a turnstile scanner reads is regenerated from that value every time the
@@ -8,7 +8,7 @@
 // card is actually shown, on every platform — the PWA renders the same code as the app.
 //
 // Scope: lean-qr generates QR codes only; the common 1D barcodes (Code 128, Code 39, EAN, UPC-A)
-// are drawn by lib/barcode.ts. The capture flow (views/CheckIn.jsx) refuses any symbology we
+// are drawn by lib/barcode.ts. The capture flow (views/CheckIn.tsx) refuses any symbology we
 // cannot faithfully reproduce, so a stored card is guaranteed renderable — canRenderFmt() is the
 // single source of that truth, shared by both sides.
 import { BAR_FMTS } from './barcode.ts'

@@ -16,7 +16,7 @@ vi.mock('../lib/scan.js', () => ({ scanCode: vi.fn(), importCodeFromImage: vi.fn
 vi.mock('../components/CameraScan.tsx', () => ({ default: () => null }))
 vi.mock('../sheets.jsx', () => ({ confirmSheet: vi.fn() }))
 
-import { moveGymCard } from './CheckIn.jsx'
+import { moveGymCard } from './CheckIn.tsx'
 
 const cards = (...ids) => ids.map(id => ({ id, label: id.toUpperCase(), value: id, fmt: 'qrcode' }))
 const ids = list => list.map(c => c.id)
