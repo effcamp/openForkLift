@@ -1,3 +1,4 @@
+// oxlint-disable unicorn/prefer-add-event-listener -- each request gets one handler, and the tests drive a plain fake IndexedDB that only calls on* handlers
 /* The browser's backend for lib/media-store.js: IndexedDB database 'opengym-media', object store
  * 'blobs', one record per file keyed by its hash — { hash, blob, mime, size, putAt, shownAt,
  * pending, rejected }.
@@ -41,14 +42,14 @@ const STORE = 'blobs'
 
 const req = <T>(r: IDBRequest<T>): Promise<T> =>
   new Promise<T>((resolve, reject) => {
-    r.addEventListener('success', () => resolve(r.result))
-    r.addEventListener('error', () => reject(r.error ?? new Error('indexedDB request failed')))
+    r.onsuccess = () => resolve(r.result)
+    r.onerror = () => reject(r.error ?? new Error('indexedDB request failed'))
   })
 const done = (tx: IDBTransaction): Promise<void> =>
   new Promise<void>((resolve, reject) => {
-    tx.addEventListener('complete', () => resolve())
-    tx.addEventListener('error', () => reject(tx.error ?? new Error('indexedDB transaction failed')))
-    tx.addEventListener('abort', () => reject(tx.error ?? new Error('aborted')))
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('indexedDB transaction failed'))
+    tx.onabort = () => reject(tx.error ?? new Error('aborted'))
   })
 const meta = (r: MediaRecord): MediaMeta => {
   const { blob: _blob, data: _data, ...rest } = r
@@ -72,9 +73,9 @@ export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | 
           r.onupgradeneeded = () => {
             if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'hash' })
           }
-          r.addEventListener('success', () => resolve(r.result))
-          r.addEventListener('error', () => reject(r.error ?? new Error('indexedDB request failed')))
-          r.addEventListener('blocked', () => reject(new Error('blocked')))
+          r.onsuccess = () => resolve(r.result)
+          r.onerror = () => reject(r.error ?? new Error('indexedDB request failed'))
+          r.onblocked = () => reject(new Error('blocked'))
         })
         // Another tab upgrading a later version asks this one to let go.
         db = opened
@@ -112,7 +113,7 @@ export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | 
           if (typeof v?.hash === 'string' && !v.hash.startsWith('.')) out.push(meta(v))
           c.continue()
         }
-        r.addEventListener('error', () => reject(r.error ?? new Error('indexedDB request failed')))
+        r.onerror = () => reject(r.error ?? new Error('indexedDB request failed'))
       })
       return out
     },
