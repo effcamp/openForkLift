@@ -98,7 +98,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Routine from a workout | Save a logged session as a routine | `components/RoutineFromWorkout.jsx` | keep | Small |
 | Muscle map per session | Tiny body map of what a routine works | `components/MiniBodyMap.jsx`, `lib/muscles.js` | keep | Cheap with the body map (§4) |
 | Session builder | Build an ad-hoc session | `components/SessionBuilder.jsx`, `lib/session-builder.js` | keep | Unplanned days |
-| Share a plan (file, link, QR) | Export/import a routine for someone else | `lib/plan-share.js`, `lib/routine-link.js`, `components/RoutineShare.jsx` | cut | Single user. JSON export covers backup |
+| Share a plan (file, link, QR) | Export/import a routine for someone else | `lib/plan-share.js`, `lib/routine-link.js`, `components/RoutineShare.jsx` | cut | Single user. JSON export covers backup. Removed in #62 |
 | Print a plan as PDF | Printable plan | `components/PrintPlanSheet.jsx`, `PrintPlugin.java` | cut | Rarely needed |
 | Routines library (opengym.ch) and server community library | Browse and copy others' routines | `views/Community.jsx`, `gym/api/library/`, `docs/ROUTINES_LIBRARY.md` | cut | Multi-user / upstream service |
 
@@ -312,9 +312,9 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Workout import from other apps | FitNotes, Strong, Hevy (CSV/API), Anneal, Liftosaur, StrongLifts, Fitbod, JEFIT | `lib/import-csv.js`, `lib/import-hevy.js`, `lib/import-apps.js`, `docs/DATA_IMPORTS.md` | cut | Decided 2026-12-13: cut, no importers (Hevy also cut by the security decision). The Hevy API import is removed (security cleanup, item 8); the file importers are still to cut |
+| Workout import from other apps | FitNotes, Strong, Hevy (CSV/API), Anneal, Liftosaur, StrongLifts, Fitbod, JEFIT | `lib/import-csv.js`, `lib/import-hevy.js`, `lib/import-apps.js`, `docs/DATA_IMPORTS.md` | cut | Decided 2026-12-13: cut, no importers (Hevy also cut by the security decision). The Hevy API import is removed (security cleanup, item 8); the file importers in #62 |
 | Food import from other apps | MyFitnessPal, Cronometer, Lose It!, FatSecret, preview + undo | `nut/src/lib/import/`, `/api/v1/imports` | cut | Decided 2026-12-13: cut |
-| Body-weight import (Apple Health export) | Weight history | `gym/lib/import-*` | cut | Health Connect + openScale history covers it |
+| Body-weight import (Apple Health export) | Weight history | `gym/lib/import-*` | cut | Health Connect + openScale history covers it. Removed in #62 |
 | Export everything as JSON | Full backup per app | gym settings, `nut/api/v1/me/export` | rewrite | One export across all schemas |
 | CSV export | Workouts and body data as spreadsheet | `lib/export-csv.js`, `components/CsvExportSheet.jsx` | keep | Cheap, handy |
 | Import openGym's own backups | Restore from upstream JSON | `components/backup-restore.js`, `lib/state-json.js` | keep | Needed to migrate your upstream data in Phase 1–4 |
