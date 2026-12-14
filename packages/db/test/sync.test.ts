@@ -27,9 +27,9 @@ test('a new record, then an edit on its version: each takes the next version and
   const start = await currentCursor(db)
   const [a] = await applyChanges(db, [{ opId: 'op1', kind: 'workout', id: 'w3', baseVersion: 0, at: 1000, ord: 2, data: w3 }])
   assert.equal(a!.status, 'ok')
-  assert.ok(a!.status === 'ok' && a.version === 1 && a.seq > start)
+  assert.ok(a!.status === 'ok' && a!.version === 1 && a!.seq > start)
   const [b] = await applyChanges(db, [{ opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Legs' } }])
-  assert.ok(b!.status === 'ok' && b.version === 2)
+  assert.ok(b!.status === 'ok' && b!.version === 2)
   const S = await loadProfile(db)
   assert.equal((S.workouts as { id: string, name?: string }[]).find(w => w.id === 'w3')?.name, 'Legs')
   const [row] = await db.$client`select date, exercise_ids, ord from gym.workouts where id = 'w3'`
@@ -38,7 +38,7 @@ test('a new record, then an edit on its version: each takes the next version and
 
 test('a retried change gets its first answer and changes nothing', async () => {
   const [again] = await applyChanges(db, [{ opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Something else' } }])
-  assert.ok(again!.status === 'ok' && again.version === 2)
+  assert.ok(again!.status === 'ok' && again!.version === 2)
   const [row] = await db.$client`select version, data->>'name' as name from gym.workouts where id = 'w3'`
   assert.deepEqual([row!.version, row!.name], [2, 'Legs'])
 })
@@ -47,14 +47,14 @@ test('a conflict: the later edit wins, the earlier one hears what the record is'
   // made on version 1, but the record is at 2 (edited at 2000)
   const [older] = await applyChanges(db, [{ opId: 'op3', kind: 'workout', id: 'w3', baseVersion: 1, at: 1500, data: { ...w3, name: 'Old' } }])
   assert.equal(older!.status, 'kept')
-  assert.ok(older!.status === 'kept' && (older.record.data as { name: string }).name === 'Legs' && older.record.version === 2)
+  assert.ok(older!.status === 'kept' && (older!.record.data as { name: string }).name === 'Legs' && older!.record.version === 2)
   const [newer] = await applyChanges(db, [{ opId: 'op4', kind: 'workout', id: 'w3', baseVersion: 1, at: 3000, data: { ...w3, name: 'New' } }])
-  assert.ok(newer!.status === 'ok' && newer.version === 3)
+  assert.ok(newer!.status === 'ok' && newer!.version === 3)
 })
 
 test('a deletion leaves a tombstone, beats an older edit and loses to a newer one', async () => {
   const [del] = await applyChanges(db, [{ opId: 'op5', kind: 'workout', id: 'w3', baseVersion: 3, at: 4000, deleted: true }])
-  assert.ok(del!.status === 'ok' && del.version === 4)
+  assert.ok(del!.status === 'ok' && del!.version === 4)
   assert.ok(!(await loadProfile(db) as { workouts: { id: string }[] }).workouts.some(w => w.id === 'w3'))
   const [stale] = await applyChanges(db, [{ opId: 'op6', kind: 'workout', id: 'w3', baseVersion: 3, at: 3500, data: w3 }])
   assert.ok(stale!.status === 'kept' && stale!.record.deleted)
