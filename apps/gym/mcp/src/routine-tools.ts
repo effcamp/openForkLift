@@ -1,5 +1,5 @@
 /* The plan's write tools: create_routine, update_routine and delete_routine (#960, #310). They save
-   through the openGym api like log_workout (api-client.js), with a scoped token
+   through the openGym api like log_workout (api-client.ts), with a scoped token
    that holds Plans at "Change directly". The rules are frontend/src/lib/routine-write.js.
 
    The revision contract (#310): list_routines and get_routine say the profile's `revision`. An edit

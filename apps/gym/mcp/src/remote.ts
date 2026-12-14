@@ -1,5 +1,5 @@
 /* The profile read through the api (#880), on stdio with FORKLIFT_URL and FORKLIFT_TOKEN and over
-   HTTP (http.js) alike: a scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which
+   HTTP (http.ts) alike: a scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which
    hands it only its categories, put back together from the server's records. The profile is
    fetched again only when the revision (the records' cursor) moved: one small request per tool
    call otherwise. */

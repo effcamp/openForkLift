@@ -25,6 +25,8 @@ The numbers it answers with are computed by the **same pure functions the React 
 pnpm install   # from the repo root
 ```
 
+The server is TypeScript that Node runs as it is, so it needs Node 26 (the repo's `.nvmrc`).
+
 ### 2. Make an API token
 
 In the app: **Settings → Integrations → API tokens**. Tick the categories the assistant may see,
@@ -40,7 +42,7 @@ Add the server to your LLM client's MCP config. For Claude Desktop, edit
   "mcpServers": {
     "opengym": {
       "command": "node",
-      "args": ["/absolute/path/to/openGym/mcp/src/index.js"],
+      "args": ["/absolute/path/to/openGym/mcp/src/index.ts"],
       "env": {
         "FORKLIFT_URL": "https://gym.example.com",
         "FORKLIFT_TOKEN": "ogt_…"

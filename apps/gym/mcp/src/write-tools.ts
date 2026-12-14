@@ -1,6 +1,6 @@
 /* The write tool. log_workout files a session the user describes ("dumbbell curls, 12 kg,
    12/12/10, last set to failure") into their history, through their own ForkLift server
-   (api-client.js), as if it had been logged on the phone: every device shows it within the
+   (api-client.ts), as if it had been logged on the phone: every device shows it within the
    half minute they poll the revision.
 
    The language is the LLM's job and the arithmetic is the lib's (frontend/src/lib/log-workout.js):
@@ -343,7 +343,7 @@ export const logWorkout = defineTool({
       )
     const local = localUid()
     if (local && local !== uid) {
-      // The ids go to the operator on stderr, not into the model's context (state.js ambiguousUid).
+      // The ids go to the operator on stderr, not into the model's context (state.ts ambiguousUid).
       console.error(`[forklift-mcp] FORKLIFT_TOKEN is for profile ${uid}, this request reads ${local}`)
       throw fail(
         'EPROFILE',
@@ -353,7 +353,7 @@ export const logWorkout = defineTool({
 
     let got: ApiAnswer = await apiFetch(cfg, paths.data, opts)
     // Today, and a start time the user said ("18:00"), are theirs: on the profile's clock, not on
-    // this process's, which in a container is UTC (state.js useZoneOf, #92).
+    // this process's, which in a container is UTC (state.ts useZoneOf, #92).
     useZoneOf(got.body?.state)
     const input = inputOf({ ...params, date: params.date || localIso(new Date(now)) })
     // A description without a unit is in the profile's, as the profile was when first read: a

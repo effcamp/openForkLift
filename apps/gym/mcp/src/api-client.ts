@@ -69,7 +69,7 @@ export function apiBase(raw: unknown): string {
   return u.origin + u.pathname.replace(/\/+$/, '')
 }
 
-/** Whether a token is a scoped one (Settings → API tokens, api/tokens.js). */
+/** Whether a token is a scoped one (Settings → API tokens, api/tokens.ts). */
 export const isScoped = (token: unknown): token is string => typeof token === 'string' && token.startsWith('ogt_')
 
 /** The routes a token reads and writes the profile through (/api/token/*, which hand it only
@@ -81,7 +81,7 @@ export const profilePaths = (_cfg?: ApiConfig) => ({
 })
 
 /** { base, token } from the environment, or ENOCONFIG saying what to set. Inside a request the
- *  HTTP server took (http.js), the token that request carried, whatever the environment says. */
+ *  HTTP server took (http.ts), the token that request carried, whatever the environment says. */
 export function apiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const ctx = currentProfile()
   if (ctx?.api) return ctx.api

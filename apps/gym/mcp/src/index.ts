@@ -6,7 +6,7 @@
    server keeps the profile as records in its database, so there is no data folder to read, and
    this process can run on another machine.
 
-   The same tools over HTTPS, for clients that cannot spawn a process: http.js. */
+   The same tools over HTTPS, for clients that cannot spawn a process: http.ts. */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { buildServer } from './server.ts'
 import { withProfile } from './state.ts'

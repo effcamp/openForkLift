@@ -1,7 +1,7 @@
-/* The tools as one MCP server, for either transport: stdio (index.js) and Streamable HTTP
-   (http.js). With a scoped token's `scopes`, only the tools it can use are listed: a token that
+/* The tools as one MCP server, for either transport: stdio (index.ts) and Streamable HTTP
+   (http.ts). With a scoped token's `scopes`, only the tools it can use are listed: a token that
    may only see workouts gets no plan tools and no write tools. The api checks every read and
-   write again on its side (api/tokens.js); this list is so a client does not offer what would
+   write again on its side (api/tokens.ts); this list is so a client does not offer what would
    only be refused. */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { TOOLS } from './tools.ts'
@@ -13,7 +13,7 @@ import type { Scopes } from './state.ts'
 export const VERSION = '0.2.0'
 export const ALL_TOOLS: Tool[] = [...TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS]
 
-// What each tool needs of a scoped token: [category, level] (api/tokens.js TOKEN_CATEGORIES).
+// What each tool needs of a scoped token: [category, level] (api/tokens.ts TOKEN_CATEGORIES).
 type Need = [category: string, level: Level]
 export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   list_routines: ['plans', 'view'],

@@ -7,8 +7,8 @@
 
    It holds no data and no secret of its own. Every request carries a scoped token
    (`Authorization: Bearer ogt_…`, Settings → API tokens), and every read and write goes through
-   the api with that token (remote.js), which hands it only its categories and refuses the rest
-   (api/tokens.js). A paired session's token is not taken here: a full sign-in has no business in
+   the api with that token (remote.ts), which hands it only its categories and refuses the rest
+   (api/tokens.ts). A paired session's token is not taken here: a full sign-in has no business in
    a hosted client's config. Stateless: no MCP session, a fresh server per request, JSON answers.
 
    Env: MCP_PORT (3100), FORKLIFT_API_URL (http://api:3000, the api inside the compose network),
