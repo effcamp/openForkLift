@@ -1,11 +1,11 @@
-// Plan > Scan a QR code: the gym check-in's scanner (lib/scan.js: ML Kit in the phone apps,
-// components/CameraScan.jsx with jsQR in a browser and the F-Droid build), pointed at openGym's
+// Plan > Scan a QR code: the gym check-in's scanner (lib/scan.js: the app's own zxing-cpp scanner
+// in the phone app, components/CameraScan.jsx with jsQR in a browser), pointed at openGym's
 // own codes. What it read goes where a tap on the same link would go (lib/scan-route.js): a
 // friend's routine to its preview, a library routine to the import sheet, a sticker link to the
 // sticker's action. Anything else is shown back, so you can see what the camera actually saw.
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { scanCode, webScanner, MODULE_MISSING } from '../lib/scan.js'
+import { scanCode, webScanner } from '../lib/scan.js'
 import { routeScannedText, shownText } from '../lib/scan-route.js'
 import { openRoutinePayload } from './RoutineShare.jsx'
 import { openLibraryLink } from './LibraryLink.jsx'
@@ -41,8 +41,6 @@ export async function scanQrCode() {
     const code = await scanCode()
     if (code) await handleScannedText(code.value)
   } catch (e) {
-    // Google's scanner isn't on this phone yet (a Play services download): our own camera instead.
-    if (e && e.message === MODULE_MISSING) { camera(); return }
     ui().toast(scanErrorMessage(e))
   }
 }

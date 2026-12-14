@@ -36,31 +36,20 @@ describe('install channel', () => {
     expect(await getChannel()).toBe('play')
   })
 
-  it('the F-Droid build is updated by F-Droid and has no native scanner', async () => {
+  it('the F-Droid build is updated by F-Droid', async () => {
     h.answer = { channel: 'fdroid' }
-    const { getChannel, nativeScanner } = await import('./channel.js')
+    const { getChannel } = await import('./channel.js')
     expect(await getChannel()).toBe('fdroid')
-    expect(await nativeScanner()).toBe(false)
   })
 
-  it('openGym Offline is updated by nobody, scans like F-Droid and sets the offline flag', async () => {
+  it('openGym Offline is updated by nobody and sets the offline flag', async () => {
     h.answer = { channel: 'offline' }
-    const { getChannel, nativeScanner, initBuildCaps } = await import('./channel.js')
+    const { getChannel, initBuildCaps } = await import('./channel.js')
     const caps = await import('./build-caps.js')
     expect(await getChannel()).toBe('offline')
-    expect(await nativeScanner()).toBe(false)
     expect(await initBuildCaps()).toBe(true)
     expect(caps.offlineBuild()).toBe(true)
     caps.setOfflineBuild(false)
-  })
-
-  it('the APK and the Play build scan with ML Kit', async () => {
-    let m = await import('./channel.js')
-    expect(await m.nativeScanner()).toBe(true)
-    vi.resetModules()
-    h.answer = { channel: 'play' }
-    m = await import('./channel.js')
-    expect(await m.nativeScanner()).toBe(true)
   })
 
   it('an older APK without the plugin is a sideloaded one', async () => {
@@ -127,7 +116,11 @@ describe('install channel', () => {
     for (const line of gradle.split('\n')) {
       if (/com\.google\.android\.(gms|play)/.test(line)) expect(line).toMatch(/^\s*(\/\/|sideloadImplementation|playImplementation)/)
     }
-    expect(gradle).toContain("exclude module: 'capacitor-mlkit-barcode-scanning'")
+    // The code scanner is zxing-cpp in every build; Google's ML Kit is gone (lib/scan.js).
+    expect(gradle).toMatch(/^\s*implementation "io\.github\.zxing-cpp:android:/m)
+    expect(gradle).not.toMatch(/mlkit/i)
+    for (const f of ['../capacitor.settings.gradle', 'capacitor.build.gradle']) expect(readFileSync(new URL(f, app), 'utf8')).not.toMatch(/mlkit/)
+    expect(readFileSync(new URL('../../package.json', app), 'utf8')).not.toMatch(/mlkit/)
     expect(gradle).not.toContain('google-services')
     // The watch links are gone (they pulled in Play services and Garmin's closed SDK).
     expect(gradle).not.toMatch(/play-services-wearable|connectiq/)
@@ -138,7 +131,8 @@ describe('install channel', () => {
       const src = readFileSync(new URL(f, fd), 'utf8')
       expect(src).not.toMatch(/import com\.google|InstallPlugin/)
     }
-    const manifest = readFileSync(new URL('src/fdroid/AndroidManifest.xml', app), 'utf8')
-    expect(manifest).toMatch(/mlkit\.vision\.DEPENDENCIES" tools:node="remove"/)
+    const manifest = readFileSync(new URL('src/main/AndroidManifest.xml', app), 'utf8')
+    expect(manifest).not.toMatch(/mlkit/)
+    expect(manifest).toMatch(/android:name="\.ScanActivity"\s+android:exported="false"/)
   })
 })

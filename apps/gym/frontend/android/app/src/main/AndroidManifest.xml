@@ -293,9 +293,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Gym check-in scanner (@capacitor-mlkit/barcode-scanning): pre-fetch the ML Kit
-             barcode model at install time so the first scan doesn't wait on a download. -->
-        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+        <!-- The check-in code scanner (ScanActivity, opened by CodeScannerPlugin): the camera with
+             zxing-cpp, an open-source reader inside the app that sends nothing anywhere. -->
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Scan" />
     </application>
 
     <!-- Permissions -->

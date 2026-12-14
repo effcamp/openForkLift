@@ -29,7 +29,7 @@ export function canRenderFmt(fmt) {
   return f === 'qrcode' || BAR_FMTS.includes(f)
 }
 
-// mlkit reports BarcodeFormat as e.g. 'QR_CODE' | 'QrCode'; older callers may pass 'qr'. Fold
+// The native scanner reports e.g. 'QR_CODE', BarcodeDetector 'qr_code'; older callers may pass 'qr'. Fold
 // them all to a stable lower-case token we store and compare on.
 export function normalizeFmt(fmt) {
   const s = String(fmt || '').toLowerCase().replace(/[^a-z0-9]/g, '')
