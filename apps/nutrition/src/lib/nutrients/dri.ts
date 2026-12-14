@@ -63,10 +63,24 @@ export function referenceFor(code: NutrientCode, sex: DriSex, age: number): { va
 /**
  * Sex and age as the formulas use them. "Other" may pick which set to calculate with (their body,
  * their call); without a pick it is the average of both. Reference values start at 14 years.
+ * What is not known yet counts as an adult average: both sexes, 30 years.
  */
-export function referencePerson(p: { sex: DriSex; calcAs?: 'male' | 'female'; birthYear: number } | undefined, year = new Date().getFullYear()): { sex: DriSex; age: number } {
-  if (!p) return { sex: 'other', age: 30 }
-  return { sex: p.sex === 'other' && p.calcAs ? p.calcAs : p.sex, age: Math.min(100, Math.max(14, year - p.birthYear)) }
+export function referencePerson(p: { sex?: DriSex | null; calcAs?: 'male' | 'female'; birthYear?: number | null } | undefined, year = new Date().getFullYear()): { sex: DriSex; age: number } {
+  const sex = !p?.sex ? 'other' : p.sex === 'other' && p.calcAs ? p.calcAs : p.sex
+  return { sex, age: p?.birthYear ? Math.min(100, Math.max(14, year - p.birthYear)) : 30 }
+}
+
+/**
+ * The body the reference values are for: with the gym's profile plugged in (the one API), its sex
+ * and birth year win over the copies the setup screen saved, as in the check-in (withGymBody), and
+ * count even when the setup was never run.
+ */
+export function referenceBody<P extends { sex?: DriSex | null; calcAs?: 'male' | 'female'; birthYear?: number | null }>(
+  p: P | undefined,
+  gym: { sex: 'male' | 'female' | null; birthYear: number | null } | null,
+): { sex?: DriSex | null; calcAs?: 'male' | 'female'; birthYear?: number | null } | undefined {
+  if (!gym || (!gym.sex && !gym.birthYear)) return p
+  return { sex: gym.sex ?? p?.sex, calcAs: gym.sex ? undefined : p?.calcAs, birthYear: gym.birthYear ?? p?.birthYear }
 }
 
 export type DriStatus = 'low' | 'close' | 'good' | 'high' | 'unknown'

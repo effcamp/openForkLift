@@ -224,6 +224,7 @@ export default function FoodTargets() {
       <Section>
         <Row icon="target" title={t('Work out my targets again')} subtitle={t('Your goal, body and activity')} accessory="chevron" onClick={() => nav('/food/targets/setup')} />
         <Row icon="scale" title={t('Weekly check-in')} subtitle={t('What you really burn, and new targets each week')} accessory="chevron" onClick={() => nav('/food/checkin')} />
+        <Row icon="calculator" title={t('How your numbers are calculated')} subtitle={t('Every formula with your own values, and where it comes from')} accessory="chevron" onClick={() => nav('/food/how')} />
       </Section>
       {info.history.length > 1 && <Section title={t('Earlier targets')}>
         {[...info.history].reverse().slice(0, 8).map(h => <Row key={h.effectiveFrom} title={t('From {0}', fmtDate(h.effectiveFrom, true, true))}

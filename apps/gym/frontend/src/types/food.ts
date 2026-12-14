@@ -231,6 +231,8 @@ export interface FoodSettings {
   checkIn?: CheckInSettings
   macroPerKg?: { protein?: number; fat?: number } | null
   dayTargets?: DayTargetsConf
+  /** your own reference for a vitamin or mineral (from a doctor or a dietitian), by nutrient code */
+  nutrientRefs?: Partial<Record<string, number>>
 }
 
 export interface FoodUser {
@@ -339,4 +341,57 @@ export interface RecipeDraft {
   servings: number | null
   url: string | null
   ingredients: { line: string; query: string; food: Food | null; amount: number | null; unit: string }[]
+}
+
+// ------------------------------------------------------------ what the numbers say --
+
+/** How an average compares with its reference (nutrition's lib/nutrients/dri.ts driStatus). */
+export type NutrientStatus = 'low' | 'close' | 'good' | 'high' | 'unknown'
+
+/** One vitamin or mineral of the report (GET /analytics/nutrients). */
+export interface NutrientReportItem {
+  code: string
+  /** 'mg', 'µg' or 'g' */
+  unit: string
+  /** a day's average, food and supplements */
+  avg: number
+  avgFood: number
+  avgSupp: number
+  /** the reference in use: your own, else the standard one */
+  reference: number
+  /** the reference for your sex and age */
+  standard: number
+  own: boolean
+  /** the upper limit, where one applies */
+  ul: number | null
+  /** a ceiling, not a goal (sodium, caffeine) */
+  limit: boolean
+  /** the average in % of the reference */
+  pct: number
+  /** the share of the energy eaten whose food states this nutrient, 0 to 1 */
+  coverage: number
+  status: NutrientStatus
+  /** where most of it came from, with each one's share, 0 to 1 */
+  sources: { name: string; share: number }[]
+}
+
+export interface NutrientReport {
+  from: ISODate
+  to: ISODate
+  /** the days in the range with something logged */
+  days: number
+  sex: Sex
+  age: number
+  items: NutrientReportItem[]
+}
+
+/** Where to get more of one nutrient (GET /analytics/sources). */
+export interface NutrientSources {
+  code: string
+  unit: string
+  reference: number
+  /** foods you logged lately, by what your usual portion brings */
+  mine: { name: string; foodId: string | null; perPortion: number; times: number }[]
+  /** plain catalogue foods rich in it: `amount` per 100 g or ml, `energy` kcal per 100 g or ml */
+  catalogue: { id: string; name: string; source: string; basisUnit: string; amount: number; energy: number }[]
 }
