@@ -116,7 +116,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     let pushed = false
     // the phone's write lands after the MCP read the profile and before it writes
     const fetchImpl = async (url, opts) => {
-      if (opts?.method === 'PUT' && !pushed) {
+      if (String(url).endsWith('/tokenData.put') && !pushed) {
         pushed = true
         const { S } = await stored()
         await putProfile(base, owner(), { ...S, restSec: 75 })

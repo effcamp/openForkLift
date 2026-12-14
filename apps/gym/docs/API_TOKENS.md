@@ -32,12 +32,16 @@ session.
 All under `Authorization: Bearer ogt_…`. No other route accepts a token: not `/api/me`, not
 `/api/gym/sync`, no admin, trainer or account route.
 
-| Route | What it does |
-|---|---|
-| `GET /api/token/me` | whose profile, and the token's name, scopes and expiry |
-| `GET /api/token/data` | the part of the profile the token may read, with `rev` (the records' cursor) |
-| `GET /api/token/data/rev` | just the revision, to read again only when it moved |
-| `PUT /api/token/data` | `{ state, baseRev }`: the keys it may change, over the exact revision read |
+| tRPC procedure | Route | What it does |
+|---|---|---|
+| `tokenData.me` | `GET /api/token/me` | whose profile, and the token's name, scopes and expiry |
+| `tokenData.get` | `GET /api/token/data` | the part of the profile the token may read, with `rev` (the records' cursor) |
+| `tokenData.rev` | `GET /api/token/data/rev` | just the revision, to read again only when it moved |
+| `tokenData.put` | `PUT /api/token/data` | `{ state, baseRev }`: the keys it may change, over the exact revision read |
+
+Each is both a tRPC procedure (`/api/trpc/tokenData.get`, a POST with a JSON body for
+`tokenData.put`; api/trpc/router.ts) and a REST route, answering alike. The MCP server uses the
+procedures, and the REST routes when the server is older than them.
 
 A write takes every key the token holds at Change directly. A key it may only see has to come back
 unchanged (send back the document you were given) and is ignored; any other key is `403 scope`.

@@ -8,6 +8,7 @@
    are another program's handlers.
 
    The app imports `AppRouter` (a type only) for its client. */
+import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { HttpError } from '../http-error.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
@@ -203,5 +204,8 @@ export const appRouter = router({
     .mutation(({ ctx, input }) => ctx.ops.activity(ctx.user, input))
 })
 
-/** The whole API's types, for the app's tRPC client. */
+/** The whole API's types, for the app's tRPC client and the MCP server (mcp/src/api-client.ts). */
 export type AppRouter = typeof appRouter
+/** What each procedure takes, and what it answers, by path: `AppRouterOutputs['tokenData']['get']`. */
+export type AppRouterInputs = inferRouterInputs<AppRouter>
+export type AppRouterOutputs = inferRouterOutputs<AppRouter>
