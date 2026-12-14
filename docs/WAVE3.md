@@ -111,8 +111,12 @@ API tokens, an app from before records), and the two are kept in step both ways:
 
 packages/db is TypeScript that Node runs as it is, which Node does only outside `node_modules`, so
 the API loads it from its folder in the repo and from `/opt/forklift-db` in the image
-(`FORKLIFT_DB_MODULE`). The compose stack does not run a Postgres yet: that comes with the images
-(step 4), and until then a deployment syncs the document as before.
+(`FORKLIFT_DB_MODULE`).
+
+The gym's compose stack (`apps/gym/docker-compose.yml`) runs its own `postgres:17-alpine` (`db`,
+volume `db`, not published) and points the api at it, so a deployment syncs records. It needs
+`POSTGRES_PASSWORD` in its `.env` (`pnpm compose:gym` sets a dev one). On the first start the api
+imports the owner's JSON file from `./data`; back up the `db` volume as well as `./data` from then on.
 
 ### The app's side (`apps/gym/frontend/src/lib/record-sync.ts`)
 
