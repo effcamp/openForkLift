@@ -49,3 +49,32 @@
 .food-describe-n{max-width:7ch;flex:none}
 .food-chips .chip{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
 .food-online-t{margin-top:18px}
+/* Targets and the weekly check-in (views/FoodTargets.tsx, FoodSetup.tsx, FoodCheckIn.tsx). */
+.food-t-row{gap:8px}
+.food-t-in{width:9ch;text-align:end}
+.food-t-u{min-width:4ch;color:var(--label2, inherit);opacity:.75}
+.food-t-pct{min-width:5ch;text-align:end;font-variant-numeric:tabular-nums;opacity:.75}
+.food-presets{flex-direction:column;align-items:stretch;gap:8px}
+.food-presets .chips{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+.food-presets .chip{background:var(--surface-2);text-transform:none}
+.food-presets .chip.on{background:var(--acc)}
+.food-own{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.food-own-f{display:inline-flex;align-items:center;gap:4px}
+.food-own-f .food-t-in{width:6ch}
+.food-seg{display:block}
+.food-fit{margin:-10px 2px 14px}
+.food-fit.off{color:var(--orange-ink)}
+.food-date{background:none;border:0;color:inherit;font:inherit}
+.food-save{width:100%;margin:6px 0 18px}
+.food-first{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.food-notargets{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.food-checkin{display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-top:12px}
+.food-checkin .lrow-m{display:flex;flex-direction:column;flex:1}
+.food-big{font-size:var(--fs-title1, 28px);margin:2px 0 4px}
+.food-big b{font-variant-numeric:tabular-nums}
+.food-up{color:var(--green)}
+.food-down{color:var(--orange-ink)}
+.food-ci{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+.food-ci th,.food-ci td{padding:6px 4px;text-align:end}
+.food-ci th[scope=row]{text-align:start;font-weight:500}
+.food-ci-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}

@@ -20,7 +20,7 @@ let failed = null;
 
 // Loads the bundle and migrates nutrition's tables. Retried by the caller's own loop: a database
 // that is not up yet is the same wait as for the gym's tables.
-export async function openNutrition({ url, origin, body, log = console }) {
+export async function openNutrition({ url, origin, body, training, log = console }) {
   if (!fs.existsSync(BUNDLE)) {
     failed = 'the nutrition API is not built (pnpm --filter opennutrition build:api)';
     log.warn(`gym-api: ${failed}; /api/nutrition answers 503`);
@@ -32,6 +32,8 @@ export async function openNutrition({ url, origin, body, log = console }) {
   await mod.open(url);
   // Weigh-ins and day notes come from the gym's records (docs/WAVE3.md, step 2.2).
   if (body) mod.useBodySource(body);
+  // Training-day targets and the check-in's lifts read the gym's workouts (step 3, area 6).
+  if (training) mod.useTrainingSource(training);
   api = mod;
   failed = null;
   log.log(`gym-api: nutrition API on ${PREFIX} (${mod.routes.length} routes)`);

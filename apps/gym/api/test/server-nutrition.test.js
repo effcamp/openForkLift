@@ -121,3 +121,45 @@ test('nutrition reads the weigh-ins and the day note the app syncs as gym record
     assert.equal((await h.req(m, p, { cookie: h.cookie, body: m === 'GET' ? undefined : {} })).status, 404, `${m} ${p}`);
   }
 });
+
+// Targets and the weekly check-in (docs/WAVE3.md, step 3, area 6): training-day targets, the
+// lifts next to the diet and the goal weight come straight from the gym's records.
+test('training-day targets, the check-in\'s lifts and the goal weight read the gym\'s records', async t => {
+  const h = await startServer(t);
+  await h.ready();
+  const DAY = 86_400_000;
+  const iso = n => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
+  const at = Date.now();
+  const bench = kg => [{ id: '0025', sets: [{ w: kg, r: 5, done: true }] }];
+  const workouts = [[-25, 100], [-18, 101], [-9, 95], [-2, 96], [0, 96]].map(([n, kg], i) =>
+    ({ opId: 'wk' + i, kind: 'workout', id: 'wk' + i, baseVersion: 0, at, ord: i, data: { id: 'wk' + i, d: iso(n), start: at - 3_600_000, end: at, name: 'Push', entries: bench(kg) } }));
+  const sync = await h.req('POST', '/api/gym/sync', {
+    cookie: h.cookie,
+    body: { changes: [
+      { opId: 's1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
+      { opId: 's2', kind: 'setting', id: 'targetW', baseVersion: 0, at, data: 75 },
+      { opId: 's3', kind: 'setting', id: 'sex', baseVersion: 0, at, data: 'female' },
+      ...workouts,
+    ] },
+  });
+  assert.equal(sync.status, 200, JSON.stringify(sync.body));
+
+  const put = await h.req('PUT', '/api/nutrition/v1/me/targets', { cookie: h.cookie, body: { effectiveFrom: iso(-60), targets: { energy: 2000, protein: 150, carbohydrate: 200, fat: 70 } } });
+  assert.equal(put.status, 200, JSON.stringify(put.body));
+  const patch = await h.req('PATCH', '/api/nutrition/v1/me', { cookie: h.cookie, body: { settings: { dayTargets: { enabled: true, source: 'gym', weekdays: [], extraKcal: 200 } } } });
+  assert.equal(patch.status, 200, JSON.stringify(patch.body));
+
+  // today has a finished workout: a training day; yesterday has none and no plan: a rest day
+  const today = await h.req('GET', `/api/nutrition/v1/me/targets?date=${iso(0)}`, { cookie: h.cookie });
+  assert.deepEqual(today.body.day, { training: true, delta: 200 });
+  assert.equal(today.body.current.energy, 2200);
+  const rest = await h.req('GET', `/api/nutrition/v1/me/targets?date=${iso(-1)}`, { cookie: h.cookie });
+  assert.equal(rest.body.day.training, false);
+  assert.ok(rest.body.current.energy < 2000);
+
+  const ci = await h.req('GET', `/api/nutrition/v1/checkin?date=${iso(0)}`, { cookie: h.cookie });
+  assert.equal(ci.status, 200, JSON.stringify(ci.body));
+  assert.equal(ci.body.goalKg, 75);
+  assert.equal(ci.body.training.verdict, 'slipping');
+  assert.equal(ci.body.training.trends[0].key, 'bench');
+});

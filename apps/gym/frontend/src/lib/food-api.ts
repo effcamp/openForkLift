@@ -3,7 +3,7 @@
 // (lib/api.js): the browser's session cookie, or the phone's device token.
 import { api } from './api.js'
 import { t } from './i18n-core.js'
-import type { DayTargets, DescribedLine, DiaryDay, DiaryEntry, EntryPatch, ExternalProvider, Food, MyServing, NewEntry } from '../types/food.ts'
+import type { CheckInRow, CheckInState, DayTargets, DescribedLine, DiaryDay, DiaryEntry, EntryPatch, ExternalProvider, Food, FoodSettings, FoodUser, Macros, MyServing, NewEntry, TargetsInfo } from '../types/food.ts'
 
 export const FOOD_API = '/api/nutrition/v1'
 
@@ -43,8 +43,35 @@ export const getDay = (date: string) => req<DiaryDay>(`/diary/${enc(date)}`)
 
 /** The targets that hold on a day (training or rest day included), or null when none are set. */
 export async function getTargets(date: string): Promise<DayTargets | null> {
-  const r = await req<{ current: DayTargets | null }>(`/me/targets?date=${enc(date)}`)
-  return r.current ?? null
+  return (await getTargetsInfo(date)).current ?? null
+}
+
+/** The day's targets, the ones set, whether it is a training day, and every change. */
+export async function getTargetsInfo(date: string): Promise<TargetsInfo> {
+  const r = await req<Partial<TargetsInfo>>(`/me/targets?date=${enc(date)}`)
+  return { current: r.current ?? null, base: r.base ?? r.current ?? null, day: r.day ?? { training: null, delta: 0 }, history: r.history ?? [] }
+}
+
+/** New targets from a day on (that day's row is replaced). */
+export async function putTargets(effectiveFrom: string, targets: DayTargets): Promise<void> {
+  await req('/me/targets', { method: 'PUT', body: { effectiveFrom, targets } })
+}
+
+/** Nutrition's user: the settings the targets and the check-in keep. */
+export async function getMe(): Promise<FoodUser> {
+  return (await req<{ user: FoodUser }>('/me')).user
+}
+
+/** Changes some settings; each key given replaces that setting whole. */
+export async function patchSettings(settings: Partial<{ [K in keyof FoodSettings]: FoodSettings[K] | null }>): Promise<FoodUser> {
+  return (await req<{ user: FoodUser }>('/me', { method: 'PATCH', body: { settings } })).user
+}
+
+export const getCheckIn = (date: string) => req<CheckInState>(`/checkin?date=${enc(date)}`)
+
+/** Accept, edit or skip this week's proposal. */
+export async function decideCheckIn(date: string, action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>): Promise<CheckInRow> {
+  return (await req<{ checkIn: CheckInRow }>('/checkin', { method: 'POST', body: { action, date, ...(targets ? { targets } : {}) } })).checkIn
 }
 
 /** The catalogue's search. `byProtein` puts the most protein per kcal first, among the foods that match. */

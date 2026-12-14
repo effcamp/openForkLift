@@ -4,11 +4,13 @@
 // only for now; an outbox for offline logging is a later step (root docs/WAVE3.md, step 3).
 import { create } from 'zustand'
 import * as foodApi from '../lib/food-api.ts'
-import type { DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, MyServing, NewEntry } from '../types/food.ts'
+import type { DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, MyServing, NewEntry } from '../types/food.ts'
 
 interface DayState {
   day: DiaryDay | null
   targets: DayTargets | null
+  /** a training day (true), a rest day (false) or neither (null), and what that adds to the energy */
+  training: { training: boolean | null; delta: number } | null
   loading: boolean
   error: string | null
 }
@@ -40,9 +42,17 @@ interface FoodState {
   loadServings: () => Promise<void>
   addServing: (s: { foodId: string; label: string; quantity: number; unit: 'g' | 'ml' }) => Promise<MyServing>
   removeServing: (id: string) => Promise<void>
+  /** Nutrition's user and its settings (targets, the check-in), once read. */
+  user: FoodUser | null
+  loadUser: () => Promise<FoodUser>
+  patchSettings: (s: Parameters<typeof foodApi.patchSettings>[0]) => Promise<FoodUser>
+  /** The targets changed: the days on screen read theirs again. */
+  targetsChanged: () => Promise<void>
 }
 
-const EMPTY: DayState = { day: null, targets: null, loading: false, error: null }
+export type { FoodSettings }
+
+const EMPTY: DayState = { day: null, targets: null, training: null, loading: false, error: null }
 
 export const useFood = create<FoodState>((set, get) => {
   const patchDay = (date: string, p: Partial<DayState>) =>
@@ -53,11 +63,25 @@ export const useFood = create<FoodState>((set, get) => {
 
   return {
     days: {},
+    user: null,
+    async loadUser() {
+      const user = await foodApi.getMe()
+      set({ user })
+      return user
+    },
+    async patchSettings(settings) {
+      const user = await foodApi.patchSettings(settings)
+      set({ user })
+      return user
+    },
+    async targetsChanged() {
+      await reload(...Object.keys(get().days))
+    },
     async load(date) {
       patchDay(date, { loading: true })
       try {
-        const [day, targets] = await Promise.all([foodApi.getDay(date), foodApi.getTargets(date).catch(() => null)])
-        patchDay(date, { day, targets, loading: false, error: null })
+        const [day, info] = await Promise.all([foodApi.getDay(date), foodApi.getTargetsInfo(date).catch(() => null)])
+        patchDay(date, { day, targets: info?.current ?? null, training: info?.day ?? null, loading: false, error: null })
       } catch (e) {
         patchDay(date, { loading: false, error: (e as Error).message })
       }
