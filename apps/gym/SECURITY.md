@@ -103,7 +103,7 @@ Read this before hosting openGym for anyone other than yourself.
   `expectedRPID: RP_ID`, and the authenticator's signature counter is stored and updated on every
   login (the `POST /api/register/verify` and `POST /api/login/verify` handlers in `api/server.js`).
 - **Passwords only if the instance asks for them.** With `PASSWORD_LOGIN=1` a profile may also
-  set a password (nobody has one until they do). It is hashed with scrypt (N=2^15, r=8, p=1,
+  set a password (nobody has one until they do). It is hashed with argon2id (m=19 MiB, t=2, p=1,
   16-byte random salt, parameters stored with the hash) and compared in constant time; a name
   with no password is checked against a dummy hash, so answer and timing are the same whether or
   not it exists. At most two hashes run at once with a short queue behind them. A first password
@@ -292,7 +292,7 @@ Read this before hosting openGym for anyone other than yourself.
   a passkey stops it signing in and drops an unused device code, but leaves any session it
   opened running; "sign out everywhere" ends those.
 - **A password is weaker than a passkey, and the throttle is per process.** It can be phished,
-  reused elsewhere or guessed; a stolen `db.json` allows offline guessing against the scrypt
+  reused elsewhere or guessed; a stolen `db.json` allows offline guessing against the argon2id
   hashes. The throttle's counters live in memory: a restart clears them, and several API replicas
   would each keep their own. Behind a second proxy that hides the visitor's address every
   visitor shares one per-address count, so one client can pause *password* sign-in for everybody

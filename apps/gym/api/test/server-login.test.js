@@ -232,3 +232,20 @@ test('JSON answers are never cached and never content-sniffed', async t => {
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
+
+test('a scrypt hash from before #100 signs in and is stored again as argon2id', async t => {
+  const salt = crypto.randomBytes(16);
+  const key = crypto.scryptSync(GOOD, salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const old = `$scrypt$v=1$ln=15,r=8,p=1$${salt.toString('base64')}$${key.toString('base64')}`;
+  const h = await startServer(t, { users: [{ ...owner(), pw: { h: old, set: new Date().toISOString() } }] });
+  const r = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.equal(r.status, 200);
+  let stored = '';
+  for (let i = 0; i < 50 && !stored.startsWith('$argon2id$'); i++) {
+    stored = (await h.db()).users[0].pw.h;
+    if (!stored.startsWith('$argon2id$')) await new Promise(res => setTimeout(res, 100));
+  }
+  assert.match(stored, /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+  // The new hash is the same password.
+  assert.ok((await h.req('POST', '/api/login/password', { body: { password: GOOD }, ip: '198.51.100.2' })).cookie);
+});

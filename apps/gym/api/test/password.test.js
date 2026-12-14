@@ -6,26 +6,36 @@ import {
   hashPassword, verifyPassword, needsRehash, passwordProblem, nameKey
 } from '../password.js';
 
-test('a hash is a versioned scrypt string with its own salt, and only the password verifies', async () => {
+test('a hash is a versioned argon2id string with its own salt, and only the password verifies', async () => {
   const a = await hashPassword('correct horse battery');
   const b = await hashPassword('correct horse battery');
-  assert.match(a, /^\$scrypt\$v=1\$ln=15,r=8,p=1\$[A-Za-z0-9+/]+=*\$[A-Za-z0-9+/]+=*$/);
+  assert.match(a, /^\$argon2id\$v=19\$m=19456,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$/);
   assert.notEqual(a, b, 'a fresh salt every time');
   assert.equal(await verifyPassword('correct horse battery', a), true);
   assert.equal(await verifyPassword('correct horse batterY', a), false);
   assert.equal(needsRehash(a), false);
-  assert.equal(needsRehash(a.replace('ln=15', 'ln=14')), true);
+  assert.equal(needsRehash(a.replace('t=2', 't=1')), true);
 });
 
-test('a hash with other parameters or another key length still verifies, and asks to be redone', async () => {
+test('an argon2id hash made elsewhere (other parameters, padded base64) verifies and asks to be redone', async () => {
   const salt = crypto.randomBytes(16);
-  const key = crypto.scryptSync('correct horse battery', salt, 64, { N: 2 ** 14, r: 8, p: 1 });
-  const stored = `$scrypt$v=1$ln=14,r=8,p=1$${salt.toString('base64')}$${key.toString('base64')}`;
+  const key = crypto.argon2Sync('argon2id', { message: 'correct horse battery', nonce: salt, memory: 8192, passes: 3, parallelism: 1, tagLength: 64 });
+  const stored = `$argon2id$v=19$m=8192,t=3,p=1$${salt.toString('base64')}$${key.toString('base64')}`;
   assert.equal(await verifyPassword('correct horse battery', stored), true);
   assert.equal(await verifyPassword('correct horse batter', stored), false);
   assert.equal(needsRehash(stored), true);
   // …but not one that would take a gigabyte to check.
-  assert.equal(await verifyPassword('correct horse battery', stored.replace('ln=14', 'ln=20')), false);
+  assert.equal(await verifyPassword('correct horse battery', stored.replace('m=8192', 'm=1048576')), false);
+});
+
+test('a scrypt hash from before #100 still verifies, and asks to be redone as argon2id', async () => {
+  const salt = crypto.randomBytes(16);
+  const key = crypto.scryptSync('correct horse battery', salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const stored = `$scrypt$v=1$ln=15,r=8,p=1$${salt.toString('base64')}$${key.toString('base64')}`;
+  assert.equal(await verifyPassword('correct horse battery', stored), true);
+  assert.equal(await verifyPassword('correct horse batter', stored), false);
+  assert.equal(needsRehash(stored), true);
+  assert.equal(await verifyPassword('correct horse battery', stored.replace('ln=15', 'ln=20')), false);
 });
 
 test('the same passphrase typed with a composed or a combining accent is the same', async () => {

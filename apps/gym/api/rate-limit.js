@@ -13,10 +13,10 @@
  *            to `maxMs`. A key forgets after `forgetMs` without a failure, or when the caller
  *            reports a success. This is what stands between an attacker and a password.
  *   window   counts every request per key in a fixed window — a plain budget, so one address
- *            cannot make the server run scrypt as fast as it can send.
+ *            cannot make the server run the password hash as fast as it can send.
  *
  * A failure can be counted before its answer is known (backoff.attempt), and taken back once
- * it turns out not to be one. A password check takes a tenth of a second; counted only when it
+ * it turns out not to be one. A password check takes tens of milliseconds; counted only when it
  * came back, a burst sent all at once was checked in full before the first failure landed.
  *
  * Both live in a Map that never grows past `maxKeys`: a key that is not locked and has gone

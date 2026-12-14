@@ -376,7 +376,7 @@ a LAN-only address, see [SELF_HOSTING_HTTPS.md](./SELF_HOSTING_HTTPS.md).
 
 - A passkey cannot be phished, reused or guessed — it is bound to your hostname and never leaves
   the device. A password can be all three, which is why passkeys stay the default everywhere.
-- `db.json` holds a scrypt hash of each password (N=2^15, r=8, p=1, 16-byte random salt). Someone
+- `db.json` holds an argon2id hash of each password (m=19 MiB, t=2, p=1, 16-byte random salt). Someone
   with a copy of `./data` can try guesses offline, slowly; a passkey's public key gives them
   nothing to try.
 - Guessing online is throttled. Five wrong passwords for an account — named by its name or its

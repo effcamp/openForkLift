@@ -832,7 +832,7 @@ if (AUDIT_ON) {
 // everything else out of it. Three counts:
 //
 //   AUTH_BURST   every request to a counted route, 60 a minute per address. Enough for a
-//                household behind one proxy; not enough to run scrypt as fast as one client
+//                household behind one proxy; not enough to run the hash as fast as one client
 //                can ask.
 //   ADDR_FAILS   wrong passwords per address: 20 free, then a pause of 30 s
 //                that doubles up to 15 min.
@@ -842,7 +842,7 @@ if (AUDIT_ON) {
 //                account is not.
 //
 // A password check is counted against the name and the address the moment it starts, not when
-// its answer comes back (passwordAttempt below): scrypt takes a tenth of a second, and counting
+// its answer comes back (passwordAttempt below): the hash takes tens of milliseconds, and counting
 // afterwards let a burst sent at once be checked in full under a single allowance.
 //
 // Behind a proxy every request can come from the same address (the bundled web container passes
@@ -1991,7 +1991,7 @@ const server = http.createServer(async (req, res) => {
       if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code, ...e.extra }, e.headers);
       return;
     }
-    // Every scrypt slot and the short queue behind them are taken (password.js).
+    // Every hashing slot and the short queue behind them are taken (password.js).
     if (e instanceof BusyError) {
       if (!res.headersSent) json(res, 503, { error: 'the server is busy, try again in a moment', code: 'busy' }, { 'Retry-After': '2' });
       return;
