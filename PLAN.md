@@ -333,7 +333,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] One device token accepted by every service
 
 ### Phase 5: food in the app
-- [ ] Nutrition module in the app: diary, barcode scan (openGym already has ML Kit scanning), foods,
+- [ ] Nutrition module in the app: diary, barcode scan (the app's zxing-cpp scanner, CodeScannerPlugin, already reads EAN/UPC), foods,
       recipes, targets, built offline-first with an outbox
 - [ ] Port UI from openNutrition's React components where it saves time
 - [ ] Retire the openNutrition Next.js pages; nutrition-api is API only

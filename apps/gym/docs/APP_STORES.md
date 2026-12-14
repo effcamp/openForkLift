@@ -80,7 +80,7 @@ with the release notes from the changelog.
 F-Droid builds the `fdroid` flavour itself from the release tag (fdroiddata recipe
 `metadata/ch.duartesantos.opengym.yml`): the Wear OS module deleted, then
 `scripts/android/fdroid-prebuild.sh` (`npm ci`, the phone bundle with the repo's 180 px media,
-the ML Kit plugin out of the Gradle build), then `assembleFdroidRelease`. The build is
+a check that no ML Kit plugin is in the Gradle build), then `assembleFdroidRelease`. The build is
 reproducible, so F-Droid ships it with our signature when we give it a matching signed copy:
 
 ```sh

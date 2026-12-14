@@ -113,8 +113,8 @@ the source files.
 The gym check-in feature (a saved membership code shown as a QR code or barcode on the phone,
 added by importing a photo or scanning with the camera) uses three third-party packages. All are
 permissively licensed and compatible with openGym's AGPL, and all load on demand: the QR renderer
-and the browser decoder only when a card is shown or scanned, the ML Kit plugin only in the
-Android/iOS app. Barcodes (Code 128, Code 39, EAN-13, EAN-8, UPC-A) are drawn, and read in
+and the browser decoder only when a card is shown or scanned, the native scanner only in the
+Android app. Barcodes (Code 128, Code 39, EAN-13, EAN-8, UPC-A) are drawn, and read in
 browsers without a native `BarcodeDetector`, by openGym's own code (`frontend/src/lib/barcode.js`),
 under openGym's license.
 
@@ -158,11 +158,14 @@ Where the browser has a native `BarcodeDetector`, that is tried first and jsQR i
 (with openGym's own reader for barcodes).
 Video frames are decoded in memory and never uploaded or stored.
 
-### Camera scan & photo decode in the app — `@capacitor-mlkit/barcode-scanning`
+### Camera scan in the app — `zxing-cpp` and CameraX
 
-In the Android/iOS app, reading a code — from the camera or from an imported photo — uses the
-[**@capacitor-mlkit/barcode-scanning**](https://github.com/capawesome-team/capacitor-mlkit) plugin
-by the Capawesome Team (Robin Genz), a Capacitor wrapper around Google's ML Kit, used under the
-**Apache License 2.0**. openGym pins the `7.x` line to stay on Capacitor 7. The full license text is
-available at <https://www.apache.org/licenses/LICENSE-2.0> and in the package's own `LICENSE` file.
-The decoded string is what openGym keeps; the photo itself is never stored.
+In the Android app, the camera scan is the app's own screen (`ScanActivity.java`, opened by
+`CodeScannerPlugin.java`), adapted from openNutrition's scanner (AGPL-3.0, `apps/nutrition`). It
+reads codes with [**zxing-cpp**](https://github.com/zxing-cpp/zxing-cpp)
+(`io.github.zxing-cpp:android`, Axel Waggershauser and contributors) and shows the camera with
+AndroidX **CameraX**, with Google's **Guava** for CameraX's `ListenableFuture`; all three are
+used under the **Apache License 2.0** (<https://www.apache.org/licenses/LICENSE-2.0>). zxing-cpp
+has no network code: the pictures and the scan stay on the phone. It replaced Google's ML Kit
+scanner (security cleanup). A photo imported in the app is decoded in the page, as in a browser
+(above). The decoded string is what openGym keeps; the photo itself is never stored.

@@ -19,7 +19,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../sheets.jsx', () => ({ planImportSheet: b => m.imports.push(b), confirmSheet: o => m.confirms.push(o) }))
 vi.mock('./RoutineShare.jsx', () => ({ openRoutinePayload: async p => { m.routine.push(p); return true } }))
-vi.mock('../lib/scan.js', () => ({ MODULE_MISSING: 'module-missing', webScanner: async () => m.web, scanCode: async () => { if (m.scanned instanceof Error) throw m.scanned; return m.scanned } }))
+vi.mock('../lib/scan.js', () => ({ webScanner: async () => m.web, scanCode: async () => { if (m.scanned instanceof Error) throw m.scanned; return m.scanned } }))
 vi.mock('../lib/routine-library.js', () => ({ indexUrl: () => 'https://opengym.ch/routines/index.json', communityEntries: async () => [{ url: 'https://opengym.ch/routines/bar-and-floor/', author: 'Ana' }] }))
 
 import { handleScannedText, scanQrCode } from './ScanCode.jsx'
@@ -61,7 +61,7 @@ describe('a scanned code goes to its handler', () => {
     expect(m.imports[0]).toMatchObject({ name: 'Bar and floor', routineCount: 1, from: 'Ana' })
   })
 
-  it('the web and F-Droid way: the browser camera sheet, then the same routing', async () => {
+  it('the web: the browser camera sheet, then the same routing', async () => {
     await scanQrCode()
     expect(m.sheets).toHaveLength(1)
     const el = m.sheets[0](() => {})
@@ -70,7 +70,7 @@ describe('a scanned code goes to its handler', () => {
     expect(m.routine).toEqual(['1.j.e30'])
   })
 
-  it('the phone apps: ML Kit’s scanner, and a back-out does nothing', async () => {
+  it('the phone app: its own scanner, and a back-out does nothing', async () => {
     m.web = false
     m.scanned = { value: 'opengym.ch/r#1.j.e30', fmt: 'qrcode' }
     await scanQrCode()
@@ -80,13 +80,6 @@ describe('a scanned code goes to its handler', () => {
     expect(m.toasts).toEqual([])
   })
 
-  it('the phone apps without Google\'s scanner module yet: the browser camera sheet, no dead tap (QA66)', async () => {
-    m.web = false
-    m.scanned = new Error('module-missing')
-    await scanQrCode()
-    expect(m.toasts).toEqual([])
-    expect(m.sheets).toHaveLength(1)
-  })
 })
 
 describe('opening a library link', () => {

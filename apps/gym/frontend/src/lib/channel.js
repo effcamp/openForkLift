@@ -44,15 +44,6 @@ export async function httpsOnlyBuild() {
   return (await channelInfo()).httpsOnly === true
 }
 
-/** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and openGym
- *  Offline leave it out (closed source) and scan with the WebView's camera, like the browser
- *  (lib/scan.js). */
-export async function nativeScanner() {
-  if (!MOBILE) return false
-  const c = await getChannel()
-  return c !== 'fdroid' && c !== 'offline'
-}
-
 /** Asks the shell once which build this is and sets lib/build-caps.js from it. main.jsx waits
  *  for it (briefly) before the first render, so no screen ever shows a sync button first. */
 export async function initBuildCaps() {
