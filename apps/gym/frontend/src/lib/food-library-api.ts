@@ -1,0 +1,51 @@
+// Your foods, the catalogue's categories and duplicates: nutrition's handlers in the one API
+// (/api/nutrition/v1/foods, apps/nutrition src/app/api/v1/foods). Same transport and errors as
+// the diary's calls (lib/food-api.ts).
+import { req } from './food-api.ts'
+import type { Food, FoodCategory, OwnFoodBody } from '../types/food.ts'
+
+const enc = encodeURIComponent
+const PAGE = 50
+
+/** The foods you added, newest change first as the server ranks them. */
+export async function myFoods(page = 1): Promise<{ items: Food[]; hasMore: boolean }> {
+  const r = await req<{ items: Food[]; hasMore: boolean }>(`/foods?mine=true&page=${page}&pageSize=${PAGE}`)
+  return { items: r.items ?? [], hasMore: !!r.hasMore }
+}
+
+export async function getFood(id: string): Promise<Food> {
+  return (await req<{ food: Food }>(`/foods/${enc(id)}`)).food
+}
+
+export async function createFood(body: OwnFoodBody): Promise<Food> {
+  return (await req<{ food: Food }>('/foods', { method: 'POST', body })).food
+}
+
+export async function updateFood(id: string, body: OwnFoodBody): Promise<Food> {
+  return (await req<{ food: Food }>(`/foods/${enc(id)}`, { method: 'PUT', body })).food
+}
+
+/** Deletes a food you added. Days it was logged on keep their own copy of its values. */
+export async function deleteFood(id: string): Promise<void> {
+  await req(`/foods/${enc(id)}`, { method: 'DELETE' })
+}
+
+/** The catalogue's groups with two foods or more, largest first. */
+export async function categories(): Promise<FoodCategory[]> {
+  return (await req<{ items: FoodCategory[] }>('/foods/categories')).items ?? []
+}
+
+export async function foodsInCategory(category: string, page = 1): Promise<{ items: Food[]; hasMore: boolean }> {
+  const r = await req<{ items: Food[]; hasMore: boolean }>(`/foods?category=${enc(category)}&page=${page}&pageSize=20`)
+  return { items: r.items ?? [], hasMore: !!r.hasMore }
+}
+
+/** Foods that look like the same one: the same barcode, or the same name and brand at about the same energy. */
+export async function duplicatesOf(id: string): Promise<Food[]> {
+  return (await req<{ candidates: Food[] }>(`/foods/${enc(id)}/duplicates`)).candidates ?? []
+}
+
+/** Marks a food as a copy of another (it leaves search and lists), or clears that with null. */
+export async function markDuplicate(id: string, of: string | null): Promise<Food> {
+  return (await req<{ food: Food }>(`/foods/${enc(id)}/duplicate`, { method: 'POST', body: { duplicateOf: of } })).food
+}

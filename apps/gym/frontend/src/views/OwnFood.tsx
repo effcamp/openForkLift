@@ -1,0 +1,165 @@
+// A food of your own: a product the catalogue does not have, typed from its label (nutrition's
+// contribute page, without the review queue: one owner, so it is in search at once). Open one
+// you added to change or delete it, and to see whether the catalogue has the same food already
+// (duplicates): keep only that one and yours leaves search and your list, nothing is deleted.
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useUI } from '../store/useUI.js'
+import { t } from '../lib/i18n.js'
+import { fmtNum } from '../lib/format.js'
+import { LABEL_FIELDS, bodyFromForm, emptyForm, formFromFood, formProblem, type LabelKey, type OwnFoodForm } from '../lib/own-food.ts'
+import { createFood, deleteFood, duplicatesOf, getFood, markDuplicate, updateFood } from '../lib/food-library-api.ts'
+import { macroLabel } from '../lib/food-labels.ts'
+import { confirmSheet } from '../sheets.jsx'
+import { Button, Icon, NumberField, Section, Segmented, TextField } from '../components/typed.ts'
+import type { Food } from '../types/food.ts'
+import './food.css'
+
+const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
+
+function fieldLabel(key: LabelKey): string {
+  if (key === 'energy') return t('Energy')
+  if (key === 'saturated_fat') return t('of which saturated')
+  if (key === 'sugars') return t('of which sugars')
+  if (key === 'fibre') return t('Fibre')
+  if (key === 'salt') return t('Salt')
+  return macroLabel(key)
+}
+
+function FormRow({ label, htmlFor, unit, children }: { label: string; htmlFor: string; unit?: string; children: ReactNode }) {
+  return <div className="lrow food-form-row">
+    <label className="lrow-m" htmlFor={htmlFor}><span className="lrow-t">{label}</span></label>
+    {children}
+    {unit && <span className="muted small food-form-u">{unit}</span>}
+  </div>
+}
+
+/** The catalogue's foods that look like this one, and the way to keep only one of them. */
+function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
+  const [list, setList] = useState<Food[] | null>(null)
+  useEffect(() => { duplicatesOf(food.id).then(setList, () => setList([])) }, [food.id])
+  if (!list?.length) return null
+  const keep = async (other: Food) => {
+    try {
+      await markDuplicate(food.id, other.id)
+      toast(t('Yours is hidden. {0} stays.', other.name), {
+        action: t('Undo'),
+        onAction: () => { markDuplicate(food.id, null).catch(e => toast((e as Error).message)) },
+      })
+      onHidden()
+    } catch (e) { toast((e as Error).message) }
+  }
+  return <Section title={t('Looks like the same food')} footer={t('Keep only the other one and yours leaves search and your list. Days you logged it on stay as they are.')}>
+    {list.map(f => <div key={f.id} className="lrow">
+      <span className="lrow-m">
+        <span className="lrow-t">{f.name}</span>
+        <span className="lrow-s">{[f.brand, typeof f.nutrients.energy === 'number' ? `${fmtNum(Math.round(f.nutrients.energy))} ${t('kcal')} / 100 ${f.basisUnit}` : null].filter(Boolean).join(' · ')}</span>
+      </span>
+      <Button size="xs" variant="tinted" onClick={() => keep(f)}>{t('Keep that one')}</Button>
+    </div>)}
+  </Section>
+}
+
+export default function OwnFood() {
+  const nav = useNavigate()
+  const { id } = useParams<{ id: string }>()
+  const [params] = useSearchParams()
+  const isNew = !id || id === 'new'
+  const back = '/food/library' + (params.toString() ? '?' + params.toString() : '')
+  const [food, setFood] = useState<Food | null>(null)
+  const [form, setForm] = useState<OwnFoodForm | null>(isNew ? emptyForm() : null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (isNew) return
+    getFood(id!).then(f => { setFood(f); setForm(formFromFood(f)) }, e => setError((e as Error).message))
+  }, [id])
+
+  const set = (p: Partial<OwnFoodForm>) => setForm(f => (f ? { ...f, ...p } : f))
+  const setValue = (key: LabelKey, v: number | null) => setForm(f => (f ? { ...f, values: { ...f.values, [key]: v } } : f))
+  const problem = form ? formProblem(form) : 'name'
+
+  const save = async () => {
+    if (!form || problem) return
+    setBusy(true)
+    try {
+      const body = bodyFromForm(form, t('serving'))
+      if (isNew) await createFood(body)
+      else await updateFood(id!, body)
+      toast(isNew ? t('Added to your foods') : t('Saved'))
+      nav(back, { replace: true })
+    } catch (e) { toast((e as Error).message) }
+    finally { setBusy(false) }
+  }
+  const remove = () => confirmSheet({
+    title: t('Delete this food?'),
+    message: t('It leaves your foods and search. Days you logged it on keep their numbers.'),
+    confirmText: t('Delete'), danger: true,
+    onConfirm: async () => {
+      try { await deleteFood(id!); toast(t('Deleted')); nav(back, { replace: true }) }
+      catch (e) { toast((e as Error).message) }
+    },
+  })
+
+  const unit = form?.basisUnit ?? 'g'
+  return <div className="narrow food">
+    <div className="hdr">
+      <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Your foods')}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{isNew ? t('New food') : t('Edit food')}</h1></div>
+    </div>
+    {error && <div className="card food-error">{error}</div>}
+    {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
+    {form && <>
+      {isNew && <p className="muted small food-note">{t('Type it as the label prints it. Leave a line empty when the label does not say.')}</p>}
+      <Section>
+        <FormRow label={t('Name')} htmlFor="of-name">
+          <TextField id="of-name" className="food-form-in" value={form.name} maxLength={200} autoFocus={isNew} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })} />
+        </FormRow>
+        <FormRow label={t('Brand')} htmlFor="of-brand">
+          <TextField id="of-brand" className="food-form-in" value={form.brand} maxLength={120} placeholder={t('Optional')} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ brand: e.target.value })} />
+        </FormRow>
+        <FormRow label={t('Category')} htmlFor="of-cat">
+          <TextField id="of-cat" className="food-form-in" value={form.category} maxLength={120} placeholder={t('Optional')} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ category: e.target.value })} />
+        </FormRow>
+      </Section>
+
+      <h2 className="sect-t">{t('Nutrition')}</h2>
+      <div className="food-form-seg">
+        <Segmented value={form.basisUnit} onChange={v => set({ basisUnit: v })} options={[{ value: 'g', label: t('Solid (g)') }, { value: 'ml', label: t('Liquid (ml)') }]} />
+        <Segmented value={form.per} onChange={v => set({ per: v })} options={[{ value: '100', label: t('Per 100 {0}', unit) }, { value: 'serving', label: t('Per serving') }]} />
+      </div>
+      <Section footer={form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined}>
+        {form.per === 'serving' && <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit}>
+          <NumberField id="of-ss" className="food-form-n" value={form.servingSize} nullable onChange={v => set({ servingSize: v })} />
+        </FormRow>}
+        {LABEL_FIELDS.map(f => <FormRow key={f.key} label={fieldLabel(f.key)} htmlFor={'of-' + f.key} unit={f.unit === 'kcal' ? t('kcal') : f.unit}>
+          <NumberField id={'of-' + f.key} className="food-form-n" value={form.values[f.key] ?? null} nullable placeholder="–" onChange={v => setValue(f.key, v)} />
+        </FormRow>)}
+      </Section>
+
+      <Section title={t('Portions')} footer={t('A serving and the package become choices when you log it.')}>
+        <FormRow label={t('Serving name')} htmlFor="of-sl">
+          <TextField id="of-sl" className="food-form-in" value={form.servingLabel} maxLength={80} placeholder={t('serving')} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ servingLabel: e.target.value })} />
+        </FormRow>
+        {form.per === '100' && <FormRow label={t('Serving size')} htmlFor="of-ss2" unit={unit}>
+          <NumberField id="of-ss2" className="food-form-n" value={form.servingSize} nullable placeholder="–" onChange={v => set({ servingSize: v })} />
+        </FormRow>}
+        <FormRow label={t('Package size')} htmlFor="of-pkg" unit={unit}>
+          <NumberField id="of-pkg" className="food-form-n" value={form.packageSize} nullable placeholder="–" onChange={v => set({ packageSize: v })} />
+        </FormRow>
+      </Section>
+
+      {problem === 'energy' && form.name.trim() && <p className="muted small food-note">{t('Energy is needed: the label always states it.')}</p>}
+      {problem === 'serving' && <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>}
+      <div style={{ height: 8 }} />
+      <Button variant="primary" onClick={save} disabled={busy || !!problem}>{isNew ? t('Add to your foods') : t('Save')}</Button>
+      {food && <>
+        <div style={{ height: 10 }} />
+        <Button variant="ghost" icon="trash" onClick={remove} disabled={busy}>{t('Delete')}</Button>
+        <div style={{ height: 8 }} />
+        <Duplicates food={food} onHidden={() => nav(back, { replace: true })} />
+      </>}
+    </>}
+  </div>
+}

@@ -1,0 +1,97 @@
+// A food of your own, as a form and as what the server takes (nutrition's contribute page and
+// contributionSchema, apps/nutrition src/modules/foods/service.ts). Typed as the label prints it:
+// per 100 g or 100 ml, or per serving, which is turned into per 100 on save. A field left empty
+// stays unknown, never zero. Labels state salt; the catalogue keeps sodium in mg (salt / 2.5).
+import type { Food, OwnFoodBody } from '../types/food.ts'
+
+/** The label's lines, in the order a label prints them. */
+export const LABEL_FIELDS = [
+  { key: 'energy', unit: 'kcal' },
+  { key: 'fat', unit: 'g' },
+  { key: 'saturated_fat', unit: 'g' },
+  { key: 'carbohydrate', unit: 'g' },
+  { key: 'sugars', unit: 'g' },
+  { key: 'fibre', unit: 'g' },
+  { key: 'protein', unit: 'g' },
+  { key: 'salt', unit: 'g' },
+] as const
+
+export type LabelKey = typeof LABEL_FIELDS[number]['key']
+
+export interface OwnFoodForm {
+  name: string
+  brand: string
+  category: string
+  basisUnit: 'g' | 'ml'
+  /** what the values are for: 100 g or ml, or one serving of servingSize */
+  per: '100' | 'serving'
+  values: Partial<Record<LabelKey, number | null>>
+  servingLabel: string
+  servingSize: number | null
+  packageSize: number | null
+  /** kept as it was: barcodes are added with a scan (area 3), not here */
+  barcode: string | null
+}
+
+export function emptyForm(name = ''): OwnFoodForm {
+  return { name, brand: '', category: '', basisUnit: 'g', per: '100', values: {}, servingLabel: '', servingSize: null, packageSize: null, barcode: null }
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** The form filled with a food you added, its values per 100 as stored. */
+export function formFromFood(f: Food): OwnFoodForm {
+  const values: OwnFoodForm['values'] = {}
+  for (const { key } of LABEL_FIELDS) {
+    const n = key === 'salt' ? (typeof f.nutrients.sodium === 'number' ? (f.nutrients.sodium / 1000) * 2.5 : undefined) : f.nutrients[key]
+    values[key] = typeof n === 'number' ? round2(n) : null
+  }
+  const s = f.servings?.find(x => x.unit !== 'serving')
+  return {
+    name: f.name,
+    brand: f.brand ?? '',
+    category: f.category ?? '',
+    basisUnit: f.basisUnit === 'ml' ? 'ml' : 'g',
+    per: '100',
+    values,
+    servingLabel: s?.label ?? '',
+    servingSize: s?.quantity ?? null,
+    packageSize: f.packageQuantity ?? null,
+    barcode: f.barcode ?? null,
+  }
+}
+
+/** What stops the form from being saved: no name, no energy, or values per serving without its size. */
+export function formProblem(f: OwnFoodForm): 'name' | 'energy' | 'serving' | null {
+  if (!f.name.trim()) return 'name'
+  if (typeof f.values.energy !== 'number') return 'energy'
+  if (f.per === 'serving' && !(f.servingSize && f.servingSize > 0)) return 'serving'
+  return null
+}
+
+/** The body for POST or PUT /foods. `servingWord` names a serving the person left unnamed. */
+export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
+  const k = f.per === 'serving' && f.servingSize ? 100 / f.servingSize : 1
+  const nutrients: Record<string, number> = {}
+  for (const { key } of LABEL_FIELDS) {
+    const raw = f.values[key]
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) continue
+    const v = raw * k
+    if (key === 'salt') nutrients.sodium = (v / 2.5) * 1000
+    else nutrients[key] = v
+  }
+  const size = f.servingSize && f.servingSize > 0 ? f.servingSize : null
+  return {
+    name: f.name.trim(),
+    brand: f.brand.trim() || null,
+    category: f.category.trim() || null,
+    barcode: f.barcode,
+    basisUnit: f.basisUnit,
+    nutrients,
+    servings: size ? [{ label: f.servingLabel.trim() || servingWord, quantity: size, unit: f.basisUnit }] : [],
+    packageQuantity: f.packageSize && f.packageSize > 0 ? f.packageSize : null,
+  }
+}
+
+/** Your own food, as opposed to one of the catalogue's. */
+export const isOwn = (f: Pick<Food, 'source'>) => f.source === 'user'

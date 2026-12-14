@@ -90,6 +90,8 @@ const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 // The food diary (root docs/WAVE3.md step 3): nutrition's screens, moving over area by area.
 const Food = lazyView(() => import('./views/Food.tsx'))
 const FoodAdd = lazyView(() => import('./views/FoodAdd.tsx'))
+const FoodLibrary = lazyView(() => import('./views/FoodLibrary.tsx'))
+const OwnFood = lazyView(() => import('./views/OwnFood.tsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
 let viewsPrefetched = false
 const prefetchViews = () => {
@@ -319,6 +321,8 @@ function Shell() {
       <Route path="/workout" element={<Workout />} />
       <Route path="/food" element={<Food />} />
       <Route path="/food/add" element={<FoodAdd />} />
+      <Route path="/food/library" element={<FoodLibrary />} />
+      <Route path="/food/foods/:id" element={<OwnFood />} />
       <Route path="/stats" element={<Stats />} />
       <Route path="/history" element={<History />} />
       <Route path="/library" element={<Library />} />

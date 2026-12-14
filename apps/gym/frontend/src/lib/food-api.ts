@@ -31,7 +31,8 @@ export function foodError(e: unknown): Error & { status?: number; code?: string 
   return Object.assign(new Error(message), { status: err.status, code })
 }
 
-async function req<T>(path: string, opts?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<T> {
+/** A call to nutrition's handlers, its errors in words a person can read (foodError). */
+export async function req<T>(path: string, opts?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<T> {
   const init = opts ? { method: opts.method, headers: opts.headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) } : undefined
   try { return await call(FOOD_API + path, init) as T }
   catch (e) { throw foodError(e) }
