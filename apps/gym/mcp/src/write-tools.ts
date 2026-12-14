@@ -311,7 +311,7 @@ type LogParams = z.infer<z.ZodObject<typeof logSchema>>
 export const logWorkout = defineTool({
   name: 'log_workout',
   description: [
-    'Log a workout the user describes into their openGym history (it syncs to all their devices). Turn what they said into exercises and one entry per set:',
+    'Log a workout the user describes into their ForkLift history (it syncs to all their devices). Turn what they said into exercises and one entry per set:',
     '"curls, 12 kg, 12/12/10" is three sets of {reps, weight: 12}; "3 sets of 12, except the last was 10" is 12, 12, 10.',
     'Ask instead of assuming when the weight, the number of sets or the reps are unclear.',
     "Exercises are matched against the user's library by name or id. A common name resolves to the library's default variant (\"shoulder press\" is the barbell one): when the reply's `name` differs from `you_said` and the variant matters (dumbbell vs barbell, machine vs cable), confirm with the user, or pass an id. If a name matches several exercises, or none, nothing is saved and `problems` lists candidates: ask the user which one, then call again with its id.",
@@ -339,7 +339,7 @@ export const logWorkout = defineTool({
     if (typeof uid !== 'string' || !uid)
       throw fail(
         'EAPI',
-        `the ForkLift server did not say which profile the token belongs to (${callName('me')}); nothing was saved`
+        `the ForkLift server did not say which profile the token belongs to (${callName(cfg, 'me')}); nothing was saved`
       )
     const local = localUid()
     if (local && local !== uid) {
@@ -365,7 +365,7 @@ export const logWorkout = defineTool({
       if (!doc || typeof doc !== 'object') {
         throw fail(
           'ENOSTATE',
-          'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again'
+          'this profile has no synced data on the server yet: open ForkLift and sign in on a device once, then try again'
         )
       }
       // The document exactly as the server sent it, plus the workout: anything else in the PUT —

@@ -2,7 +2,8 @@
 // server calls (api/trpc/router.ts `tokenData.*`): each call is handed to the stand-in as its REST
 // route, and the answer comes back the way tRPC sends it (api/trpc/init.ts): `{ result: { data } }`,
 // or `{ error: { message, data: { httpStatus, appCode, extra } } }`. `trpc: false` is a server from
-// before tRPC: /api/trpc is its plain 404, and the stand-in answers REST only.
+// before tRPC: /api/trpc is its plain 404, and the stand-in answers REST only. `trpc: 'html'` is a
+// proxy that serves a page of its own there.
 const ROUTES = {
   'tokenData.me': ['GET', '/api/token/me'],
   'tokenData.get': ['GET', '/api/token/data'],
@@ -15,6 +16,7 @@ export function asTrpc(handler, { trpc = true } = {}) {
     const m = /^\/api\/trpc\/([^?]+)/.exec(req.url)
     if (!m) return handler(req, res)
     if (!trpc) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{"error":"not found"}') }
+    if (trpc === 'html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><p>the app') }
     const route = ROUTES[m[1]]
     if (!route) return send(res, 404, { error: { message: 'No procedure found', data: { code: 'NOT_FOUND', httpStatus: 404 } } })
     // A mutation is a POST; the REST route it stands for is a PUT, with the same body.

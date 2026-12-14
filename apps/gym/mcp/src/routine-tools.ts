@@ -1,5 +1,5 @@
 /* The plan's write tools: create_routine, update_routine and delete_routine (#960, #310). They save
-   through the openGym api like log_workout (api-client.ts), with a scoped token
+   through the ForkLift api like log_workout (api-client.ts), with a scoped token
    that holds Plans at "Change directly". The rules are frontend/src/lib/routine-write.js.
 
    The revision contract (#310): list_routines and get_routine say the profile's `revision`. An edit
@@ -67,11 +67,11 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
   if (typeof uid !== 'string' || !uid)
     throw fail(
       'EAPI',
-      `the openGym server did not say which profile the token belongs to (${callName('me')}); nothing was saved`
+      `the ForkLift server did not say which profile the token belongs to (${callName(cfg, 'me')}); nothing was saved`
     )
   const local = localUid()
   if (local && local !== uid) {
-    console.error(`[opengym-mcp] the token is for profile ${uid}, this request reads ${local}`)
+    console.error(`[forklift-mcp] the token is for profile ${uid}, this request reads ${local}`)
     throw fail(
       'EPROFILE',
       "the token belongs to another profile than the one this request reads: nothing was saved (the ids are on the server's stderr)"
@@ -83,7 +83,7 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
     if (!doc || typeof doc !== 'object')
       throw fail(
         'ENOSTATE',
-        'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again'
+        'this profile has no synced data on the server yet: open ForkLift and sign in on a device once, then try again'
       )
     const rev = got.body?.rev ?? 0
     if (exact != null && rev !== exact) {
@@ -108,7 +108,7 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
     if (put.status !== 409) {
       invalidate()
       saves.push(now)
-      console.error(`[opengym-mcp] plan saved (${out.what}), rev ${put.body?.rev ?? '?'}`)
+      console.error(`[forklift-mcp] plan saved (${out.what}), rev ${put.body?.rev ?? '?'}`)
       return { saved: true, ...shown, revision: put.body?.rev ?? null }
     }
     if (exact != null) {
@@ -121,7 +121,7 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
       }
     }
     if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number')
-      throw fail('EAPI', 'the openGym server answered 409 without the current profile; nothing was saved')
+      throw fail('EAPI', 'the ForkLift server answered 409 without the current profile; nothing was saved')
     got = { status: 200, body: { state: put.body.state, rev: put.body.rev } }
   }
   throw fail(
@@ -249,7 +249,7 @@ const routinePolicySchema = z
 export const createRoutineTool = defineTool({
   name: 'create_routine',
   description: [
-    'Create a routine in the user\'s openGym plan (it syncs to all their devices), e.g. "squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays".',
+    'Create a routine in the user\'s ForkLift plan (it syncs to all their devices), e.g. "squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays".',
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. For cardio, set numeric targets on that exercise, for example {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent on incline-capable cardio. A note is text only and does not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
     'Rep ranges and progression: `policy` on the routine or an exercise ("double"), and `reps_min` with `reps` for the range, e.g. {exercise: "bench press", reps_min: 8, reps: 12}. Supersets: the same `superset` label on exercises next to each other. Band exercises: `bands` by the profile\'s band names, never a weight.',

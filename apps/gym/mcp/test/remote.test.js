@@ -57,6 +57,15 @@ describe('remote profile', () => {
     expect(t.snapshot().state.routines[0].name).toBe('C')
   })
 
+  test('a page served at /api/trpc by something in front of the api is not taken for an answer', async () => {
+    const TOK = 'ogt_' + 'z'.repeat(43)
+    const { base, hits } = await stub({ [TOK]: { id: 'u4', doc: doc('D'), rev: 3 } }, { trpc: 'html' })
+    const t = createRemoteProfile({ base, token: TOK })
+    await t.refresh()
+    expect(hits).toEqual(['GET /api/trpc/tokenData.me', 'GET /api/token/me', 'GET /api/token/data'])
+    expect(t.snapshot().user.id).toBe('u4')
+  })
+
   test('the tools read the profile of the request in hand, concurrently', async () => {
     const one = { state: doc('Ana'), user: { id: 'a', name: 'Ana' } }
     const two = { state: doc('Bo'), user: { id: 'b', name: 'Bo' } }

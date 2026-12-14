@@ -102,10 +102,20 @@ const CALLS: Record<TokenCall, { procedure: string; mutation: boolean; rest: [me
   rev: { procedure: 'tokenData.rev', mutation: false, rest: ['GET', '/api/token/data/rev'] },
   put: { procedure: 'tokenData.put', mutation: true, rest: ['PUT', '/api/token/data'] }
 }
-/** What a call is named as in an error message. */
-export const callName = (call: TokenCall) => CALLS[call].procedure
-/** The servers (by base URL) found to have no tRPC: asked over REST from then on. */
-const restOnly = new Set<string>()
+/** The servers (by base URL) found to have no tRPC, and when: asked over REST for a while, then
+ *  over tRPC again, so an MCP server that started before its api was upgraded moves over. */
+const restOnly = new Map<string, number>()
+const REST_RECHECK_MS = 10 * 60000
+const usesRest = (base: string) => {
+  const at = restOnly.get(base)
+  if (at === undefined) return false
+  if (Date.now() - at < REST_RECHECK_MS) return true
+  restOnly.delete(base)
+  return false
+}
+/** What a call is named as in an error message: the procedure, or the REST route it went to. */
+export const callName = (cfg: ApiConfig, call: TokenCall) =>
+  restOnly.has(cfg.base) ? CALLS[call].rest.join(' ') : CALLS[call].procedure
 
 /**
  * One of the token's calls (`tokenData.*`): the answer, or a 409 with the profile as it is now
@@ -123,16 +133,19 @@ export async function apiCall<K extends TokenCall>(
 ): Promise<CallAnswer<K>> {
   const c = CALLS[call]
   const opts = { timeoutMs, fetchImpl }
-  if (!restOnly.has(cfg.base)) {
+  if (!usesRest(cfg.base)) {
     const r = await request(
       cfg,
       '/api/trpc/' + c.procedure,
       c.mutation ? { ...opts, method: 'POST', body: input ?? {} } : opts
     )
     const envelope = r.data as TrpcEnvelope | null
-    if (r.status === 404 && !isTrpcError(envelope)) {
-      // A server from before tRPC: its plain 404. Its REST routes answer the same calls.
-      restOnly.add(cfg.base)
+    const trpc = isTrpcError(envelope) || (!!envelope && typeof envelope.result === 'object')
+    // Not a tRPC answer: a server from before tRPC (its plain 404), or something in front of it
+    // that serves its own page there. Its REST routes answer the same calls. An answer that is
+    // neither on a tRPC route (a proxy's 502 page) is still answered by its status below.
+    if (!trpc && (r.status === 404 || (r.status >= 200 && r.status < 300))) {
+      restOnly.set(cfg.base, Date.now())
     } else {
       // A tRPC error carries the REST route's message, code and fields (api/trpc/init.ts): put
       // back into the flat shape the statuses below read.
