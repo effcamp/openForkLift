@@ -68,14 +68,13 @@ Yes. Food and weight exports from MyFitnessPal, Cronometer, Lose It! and FatSecr
 ### Where does the food data come from?
 
 From open sources, and every record says which one:- USDA FoodData Central for generic foods and detailed nutrients.
-- The Swiss Food Composition Database for Swiss foods.
 - Open Food Facts for packaged products and barcodes.
 - The NIH Dietary Supplement Label Database for supplement labels.
 Products nobody has yet can be added on your own server.
 
 ### How many foods are in it?
 
-Out of the box, few: 363 USDA foods and 14 supplement labels. That seed is small on purpose. After you import the USDA and Swiss datasets, the catalogue holds roughly 14,800 foods. Packaged products come on top, fetched from Open Food Facts the first time someone scans them.
+Out of the box, few: 363 USDA foods and 14 supplement labels. That seed is small on purpose. After you import the USDA datasets, the catalogue holds roughly 13,000 foods. Packaged products come on top, fetched from Open Food Facts the first time someone scans them.
 
 ### Does an AI see my data?
 

@@ -107,11 +107,9 @@ read) and the two apps start talking about the same person:
 - **Training-day targets** from openGym's plan, weigh-ins and the goal weight coming over by themselves, and
   "Link openGym" in the first-run checklist when openGym lives next door.
 - **And the other way round**: Settings → Connected apps → **Link openGym** shows a code; type it into openGym
-  (Settings → Integrations → Sister apps) and openGym reads your daily totals, protein meals and fasting window
+  (Settings → Integrations → Sister apps) and openGym reads your daily totals, protein meals and body weight
   for its performance report, month story and Home card. Totals only, never a food name; revoke it any time.
   The openGym web app needs its address in `INTEGRATION_ORIGINS` (or `OPENGYM_URL`).
-- **Your coach sees both**: the read-only coach link lists each day's sessions under the food and the same lift
-  trends as the check-in.
 
 ### Logging, fast
 
@@ -153,11 +151,10 @@ read) and the two apps start talking about the same person:
 - **Your own vitamin targets** (a doctor's iron number) replace the reference right on the report.
 - **This week so far**: a Today pill with the energy balance since Monday, room for Saturday included.
 - **Macro presets**: balanced, high protein, low carb or keto fill the grams from your energy target.
-- **Meal split**: give each meal a share of the day and Today shows "520 of 600 kcal" per meal.
 - **Body measurements**: waist, hips, chest, neck, arm, thigh and body fat, with the change over time,
   waist-to-height ratio and a tape estimate of body fat (Navy method) when nothing measured it.
 - **Plan ahead**: log up to a week ahead (marked as planned) and get a **shopping list** summed from those days.
-- **Fasting timer**, **weekly summary** on Sunday evening, an **evening reminder** on days with nothing
+- **Weekly summary** on Sunday evening, an **evening reminder** on days with nothing
   logged, a **morning weigh-in reminder** and an **evening protein check**, all opt-in. Protein targets also shown in g per kg of body weight.
 
 ### Make it yours
@@ -166,7 +163,7 @@ read) and the two apps start talking about the same person:
   accent is measured for contrast in both themes; your macro and ring colours stay as they are.
 - **Text size and motion**: six text sizes (the default follows the phone or the browser) with a live
   preview, and a "Less" motion switch on top of the system's Reduce Motion. Kept per device.
-- **Your Today**: hide the cards you never look at (week strip, what fits, drinks, fasting, supplements, day
+- **Your Today**: hide the cards you never look at (week strip, what fits, drinks, supplements, day
   note, the openGym chip) and put the rest in your order. Overview and meals always stay.
 - **Notifications in one place**: every reminder with its switch and time, **quiet hours** in your own time
   zone, and a test notification. On iPhone the page says plainly that the app has to be on the Home Screen first.
@@ -176,19 +173,14 @@ read) and the two apps start talking about the same person:
 - **Supplements** as first-class records: label ingredients, compound vs elemental amounts, schedules, push
   reminders with a "Taken" button. No dosing advice.
 - **Drinks and water**: water goal, +250/+500 ml, coffee, beer and friends with their sugar and alcohol.
-- **Allergens**: the 14 label allergens and traces from Open Food Facts on every product; pick the ones you
-  avoid and a scanned product warns you.
-- **Day notes**: one line about the day ("dinner out"), on Today, in the export and on the coach link.
+- **Day notes**: one line about the day ("dinner out"), on Today and in the export.
 - **Honest numbers**: unknown stays unknown, partial totals show as "≥ x", every entry keeps a snapshot.
 - **Passkeys, like openGym**: sign up and sign in with your face or fingerprint; passwords as a fallback.
 - **Import from MyFitnessPal, Cronometer, Lose It!, FatSecret** (food and weight CSVs; FatSecret's Detailed report in any app language), preview first, **undo** any import.
-- **Share with a coach**: a revocable read-only link with 4 weeks of totals, foods, notes, weight,
-  measurements and check-ins, printable as a PDF report.
 - **openGym link**: weigh-ins, goal weight, workouts and the plan come over; openGym is only read.
 - **Works offline**: queued writes, cached screens, duplicates dropped by idempotency key.
 - **Private by default**: no ads, no tracking. Export everything as JSON or CSV, delete your account.
-- **Food names in your language** where the source has them: the Swiss database comes in German, French,
-  Italian and English (`npm run import:swiss-names`).
+- **Food names in your language** where the source has them (Open Food Facts).
 - A **getting started** card walks a new account through the first meal, weigh-in, passkey and reminders.
 - **Looks and moves like openGym**: the same colours, type, cards, rows, sheets and toasts; pages slide in
   like iPhone settings, and the **edge swipe back** (home-screen app on iPhone, Android) shows the page you

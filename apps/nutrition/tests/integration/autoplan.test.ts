@@ -18,7 +18,7 @@ let ids: Record<string, string>
 beforeAll(async () => {
   h = await freshDb()
   kai = await signUp('kai')
-  const base = { source: 'swiss', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'x', attribution: 'x', sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null }
+  const base = { source: 'csv', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'x', attribution: 'x', sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null }
   const rows = await upsertFoods(h.db, [
     { ...base, sourceId: 'oats', name: 'Oats', nutrients: { energy: 380, protein: 13 } },
     { ...base, sourceId: 'chicken', name: 'Chicken breast', nutrients: { energy: 165, protein: 31 } },

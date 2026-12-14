@@ -8,7 +8,6 @@ import path from 'node:path'
 import { count, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { DRI_CODES } from '@/lib/nutrients/dri'
-import { ALLERGENS } from '@/lib/allergens'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import type { Db } from '@/db'
 import { checkInvite, claimInvite } from './invites'
@@ -189,14 +188,12 @@ export const updateMeSchema = z.object({
       logReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
       proteinNudge: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
       weighInReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
-      fasting: z.object({ enabled: z.boolean(), goalHours: z.number().min(8).max(72), startedAt: z.iso.datetime().nullable(), past: z.array(z.object({ start: z.iso.datetime(), end: z.iso.datetime() })).max(14) }).optional(),
       dayTargets: z.object({ enabled: z.boolean(), source: z.enum(['weekdays', 'opengym', 'custom']), weekdays: z.array(z.number().int().min(0).max(6)).max(7).transform((w) => [...new Set(w)]), extraKcal: z.number().int().min(50).max(1000), perDay: z.array(z.number().int().min(-1500).max(1500)).length(7).optional() }).optional(),
       checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), pctPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional(), taper: z.boolean().optional() }).optional(),
       dayStartHour: z.number().int().min(0).max(6).optional(),
       macroPerKg: z.object({ protein: z.number().min(0.5).max(4).optional(), fat: z.number().min(0.3).max(2.5).optional() }).nullable().optional(),
       /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
       nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
-      allergens: z.array(z.enum(ALLERGENS)).max(14).optional(),
       seenNews: z.string().max(20).optional(),
       /** the accent colour (lib/accent.ts) */
       accent: z.enum(ACCENT_IDS).optional(),
@@ -222,7 +219,6 @@ export const updateMeSchema = z.object({
         .optional(),
       /** no push inside this window, in the person's own time zone */
       quietHours: z.object({ enabled: z.boolean(), from: z.string().regex(CLOCK), to: z.string().regex(CLOCK) }).optional(),
-      mealSplit: z.object({ enabled: z.boolean(), pct: z.record(z.string().max(32), z.number().int().min(0).max(100)).refine((p) => Object.keys(p).length <= 12, 'At most 12 meals') }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z

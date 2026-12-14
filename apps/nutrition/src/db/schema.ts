@@ -28,8 +28,8 @@ import {
 import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
 
-/** Label facts from Open Food Facts: Nutri-Score, NOVA group, declared allergens and traces. */
-export type FoodScores = { nutriscore?: string; nova?: number; allergens?: string[]; traces?: string[] }
+/** Label facts from Open Food Facts: Nutri-Score and NOVA group. */
+export type FoodScores = { nutriscore?: string; nova?: number }
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => ts('created_at').notNull().defaultNow()
@@ -54,8 +54,6 @@ export interface UserSettings {
   supplementReminders?: boolean
   /** more food on training days, less on rest days, same weekly total */
   dayTargets?: import('@/lib/dayTargets').DayTargetsConf
-  /** intermittent fasting: the goal, the running fast and the last few */
-  fasting?: { enabled: boolean; goalHours: number; startedAt: string | null; past: { start: string; end: string }[] }
   /** an evening push at `time` when nothing was logged that day */
   logReminder?: { enabled: boolean; time: string }
   /** the getting-started card was finished or closed */
@@ -80,10 +78,6 @@ export interface UserSettings {
   mealPlan?: { id: string; mealId: string; slot: string; days: number[] }[]
   /** no push is sent between `from` and `to` (local time, may run over midnight) */
   quietHours?: { enabled: boolean; from: string; to: string }
-  /** allergens to warn about on a food */
-  allergens?: string[]
-  /** share of the day's energy per meal slot, in percent */
-  mealSplit?: { enabled: boolean; pct: Record<string, number> }
   /** own references for vitamins and minerals, by nutrient code */
   nutrientRefs?: Partial<Record<string, number>>
   /** goal line on the body-weight chart */
@@ -267,7 +261,7 @@ export const checkIns = pgTable(
 
 // ----------------------------------------------------------------- catalogue --
 
-export type FoodSource = 'usda' | 'off' | 'swiss' | 'tfda' | 'csv' | 'user'
+export type FoodSource = 'usda' | 'off' | 'csv' | 'user'
 
 export const importRuns = pgTable('import_runs', {
   id: serial('id').primaryKey(),
@@ -308,7 +302,7 @@ export const foods = pgTable(
     sourceUrl: text('source_url'),
     language: text('language'),
     completeness: real('completeness').notNull().default(0),
-    /** the name in other languages, where the source has them (Swiss database: de, fr, it, en) */
+    /** the name in other languages, where the source has them (Open Food Facts) */
     names: jsonb('names').$type<Partial<Record<string, string>>>().notNull().default({}),
     /** Nutri-Score / NOVA from the source, when it has them */
     scores: jsonb('scores').$type<FoodScores>().notNull().default({}),
@@ -653,7 +647,7 @@ export const bodyWeights = pgTable(
   (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
 )
 
-/** A line about the day ("dinner out", "felt flat at training"): for you, your coach and the check-in. */
+/** A line about the day ("dinner out", "felt flat at training"): for you and the check-in. */
 export const dayNotes = pgTable(
   'day_notes',
   {
