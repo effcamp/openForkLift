@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   absorbLegacyEdit, addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn,
   mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
-} from './weigh-ins.js'
+} from './weigh-ins.ts'
 import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
 import { weeklyWeights, weightRate, weighInAt } from './bodyweight.js'
 import { bodyCSV, csvCounts } from './export-csv.js'

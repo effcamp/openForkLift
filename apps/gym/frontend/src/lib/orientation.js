@@ -5,7 +5,7 @@
 // it lives in localStorage and never in S. OrientationPlugin.java keeps a copy in the app's own
 // preferences and applies it in MainActivity.onCreate, so the app opens the right way up before the
 // page has even loaded.
-import { platformNow } from './platform-now.js'
+import { platformNow } from './platform-now.ts'
 
 export const ORIENTATIONS = ['auto', 'portrait', 'landscape']
 const KEY = 'gym_orientation'

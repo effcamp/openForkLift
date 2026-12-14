@@ -8,7 +8,7 @@ vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'ios' 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const G = await import('./live-glance.js')
-const LL = await import('./live-layout.js')
+const LL = await import('./live-layout.ts')
 const LA = await import('./live-activity.js')
 const SM = await import('./live-samples.js')
 

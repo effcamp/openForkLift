@@ -19,7 +19,7 @@
 // Times in ms. The choices are this device's (localStorage), like the gym reminder they lean on:
 // the places only exist on this phone, and a laptop has no business ending a phone's workout.
 import { sessionEnd } from './finish-workout.js'
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 
 export const FORGOTTEN_KEY = 'gym_forgotten_v1'
 // What the phone remembers about the workout running now: when it last asked, a "Keep going",
@@ -130,7 +130,7 @@ export function honestEnd(A, { restSec = DEFAULT_REST_SEC, now = Date.now() } = 
 export function decideForgotten({ A, now = Date.now(), prefs = FORGOTTEN_DEFAULTS, leaveGym = false,
   leftAt = 0, askedAt = 0, snoozeAt = 0, activeAt = 0, resting = false, restSec = DEFAULT_REST_SEC } = {}) {
   if (!A || A.editingWorkoutId || A.backfill) return { state: 'none' }
-  // Paused on purpose (lib/workout-pause.js): not forgotten.
+  // Paused on purpose (lib/workout-pause.ts): not forgotten.
   if (num(A.pausedAt)) return { state: 'active' }
   if (resting) return { state: 'active' }
   const since = idleSince(A, { activeAt, snoozeAt })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from './session-noprog.js'
+import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from './session-noprog.ts'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { entryExcluded, lastEntryFor } from './history.js'
 

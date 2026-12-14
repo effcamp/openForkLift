@@ -3,13 +3,13 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { queueTones, unlock, vibrate } from '../lib/sound.js'
-import { normalizeTempo, parseTempo, tempoSteps, stepAt, tutSec, PHASES, PHASE_LABEL, PHASE_FREQ } from '../lib/tempo.js'
+import { normalizeTempo, parseTempo, tempoSteps, stepAt, tutSec, PHASES, PHASE_LABEL, PHASE_FREQ } from '../lib/tempo.ts'
 import { Section, Row, Switch, Button, Stepper } from './ui.tsx'
 import Icon from './Icon.tsx'
 
 /* Tempo (#572): the editor for a tempo like 3-1-1-0 (an exercise's, or one set's) and the guide
    that counts a set through it, with a tone and a buzz at each phase so the phone can sit on the
-   floor. lib/tempo.js holds the rules; this file only draws them. */
+   floor. lib/tempo.ts holds the rules; this file only draws them. */
 
 const PRESETS = ['3-1-1-0', '2-0-1-0', '3-0-1-0', '4-0-1-0', '2-1-2-1', '5-0-X-0']
 const DIGIT_LABEL = { down: 'Lower (s)', bottom: 'Pause at the bottom (s)', up: 'Lift (s)', top: 'Squeeze at the top (s)' }

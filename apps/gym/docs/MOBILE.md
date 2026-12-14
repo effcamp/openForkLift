@@ -298,7 +298,7 @@ default, each independent of writing and of the other:
 - **Weigh-ins from other apps.** `HC.readWeights({ since })` → `{ records: [{ t, kg, id, origin,
   clientId }] }`: 30 days back the first time (what Health Connect gives without the history
   permission), afterwards from the newest seen minus two days. `lib/health-read.js` `mergeWeighIns`
-  keeps every sample with its time as a weigh-in of its day (#859, `lib/weigh-ins.js`), under an id
+  keeps every sample with its time as a weigh-in of its day (#859, `lib/weigh-ins.ts`), under an id
   made from the hub's own record id, so two phones reading the same sample add it once. It skips
   openGym's own records (`clientRecordId` `opengym-*`, origin `io.github.effcamp.forklift*`), a sample
   at a minute the day already has a weigh-in for (typed in, or read before), one removed in openGym

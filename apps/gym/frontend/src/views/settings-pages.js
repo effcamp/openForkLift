@@ -4,7 +4,7 @@
 // /settings/<page>. Rare things hang one level further down (Workout → Fine-tuning). Titles here
 // are the English keys the pages render with t().
 
-// `mod`: the module (lib/modules.js) a page belongs to; with it off the page is gone (pageVisible).
+// `mod`: the module (lib/modules.ts) a page belongs to; with it off the page is gone (pageVisible).
 export const PAGES = {
   workout: { title: 'Workout', icon: 'play', tint: 'var(--green)' },
   alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },

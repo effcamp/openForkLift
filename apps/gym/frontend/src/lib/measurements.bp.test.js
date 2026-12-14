@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   normalizeMeasurementEntry, normalizeMeasurementsState, measurementSeries, toMeasurementDisplay, fromMeasurementDisplay,
   measurementEntryHasValues, bpOf, bpText, bpSeries, bpProblem, pairKeys, builtinUnit, MEASUREMENT_FIELDS, builtinCsvColumn,
-} from './measurements.js'
+} from './measurements.ts'
 import { bodyCSV } from './export-csv.js'
 
 describe('blood pressure', () => {

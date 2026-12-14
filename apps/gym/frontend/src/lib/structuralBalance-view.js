@@ -1,4 +1,4 @@
-import { BALANCE_STATUSES } from './structuralBalanceTemplates.js'
+import { BALANCE_STATUSES } from './structuralBalanceTemplates.ts'
 
 // Status -> UI label/severity (0 = best). Kept as a tiny boundary selector so the view and its
 // tests can't drift from the engine's status values, same rationale as fatigueStateOf() in

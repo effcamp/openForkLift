@@ -1,5 +1,5 @@
 import { isCustomEx } from '../lib/exercises.js'
-import { mediaOf, cleanUrl } from '../lib/media-refs.js'
+import { mediaOf, cleanUrl } from '../lib/media-refs.ts'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'

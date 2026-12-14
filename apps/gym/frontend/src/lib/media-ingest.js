@@ -21,7 +21,7 @@
  * The original file name is never kept anywhere.
  */
 import { sniffKind, imageDims, inspectGif, cleanGif, inspectMp4, scrubMp4, inspectWebm } from './media-sniff.js'
-import { normalizeMediaRef } from './media-refs.js'
+import { normalizeMediaRef } from './media-refs.ts'
 import { sha256Hex } from './sha256.js'
 import { MB, IMAGE_MAX_EDGE, POSTER_EDGE, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.js'
 import { playType } from './media-store.js'

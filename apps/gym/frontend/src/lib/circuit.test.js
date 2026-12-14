@@ -5,7 +5,7 @@ import {
   trimUnlogged, runResult, nextProgram, programAdvance, applyProgramAdvances, withoutAdvances, previousResult, compareResult, stationSuggestions, lockCues,
   plannedLength, nextWorkAfter, PREP_SEC, RUNWALK, RUNWALK_WARM, rememberRegular, restoreRegular,
 } from './circuit.js'
-import { setSupersetMeta } from './superset-meta.js'
+import { setSupersetMeta } from './superset-meta.ts'
 import { cleanupSg } from './history.js'
 
 const S = (id, mode = 'reps', extra = {}) => ({ idx: Number(id), id: String(id), mode, reps: 10, w: 0, sec: 0, ...extra })

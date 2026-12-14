@@ -7,7 +7,7 @@ import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.jsx'
 import { CATALOGUE, registerCustom, searchExercises } from './lib/exercises.js'
-import { registerExerciseAliases } from './lib/exercise-aliases.js'
+import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { _setLangState } from './lib/i18n-core.js'
 
 bindUI(useUI)

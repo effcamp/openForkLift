@@ -277,7 +277,7 @@ export const sameLoad = (a, b) =>
   && a.plates.length === b.plates.length && a.plates.every((w, i) => w === b.plates[i])
 
 /**
- * Where a drop-set's next weight may land (lib/workout-model.js nextDropWeight): on the dumbbells
+ * Where a drop-set's next weight may land (lib/workout-model.ts nextDropWeight): on the dumbbells
  * this profile owns for a dumbbell lift, on the plates
  * this profile owns when it has counted them and the exercise is plate-loaded — the heaviest load
  * at or below the drop that those plates make — else on the exercise's own weight step. A drop

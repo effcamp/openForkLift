@@ -19,7 +19,7 @@ real, already-editable numbers the moment the session starts. A straight (unplan
 still grow a drop/burst live via "+ Drop"/"+ Burst" — that path never went away, it just isn't
 the primary one anymore.
 
-## The set row (`frontend/src/lib/workout-model.js`)
+## The set row (`frontend/src/lib/workout-model.ts`)
 
 There was never a `type` enum on a set row before this — only `phase` (`'work'` / `'warmup'`,
 with a legacy `warmup: true` boolean as fallback). This adds a **second, orthogonal**

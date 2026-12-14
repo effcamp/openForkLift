@@ -24,7 +24,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 /** A real calendar day in 'YYYY-MM-DD' form: '2026-02-30' and '2026-2-3' are not. */
-export function isDay(value: unknown): value is ISODate {
+export function isDay(value: unknown): boolean {
   if (typeof value !== 'string' || !DAY.test(value)) return false
   try {
     Temporal.PlainDate.from(value, { overflow: 'reject' })
@@ -35,7 +35,7 @@ export function isDay(value: unknown): value is ISODate {
 }
 
 /** A wall-clock time in 'HH:MM' form, 00:00 to 23:59. */
-export const isClock = (value: unknown): value is ClockTime => typeof value === 'string' && CLOCK.test(value)
+export const isClock = (value: unknown): boolean => typeof value === 'string' && CLOCK.test(value)
 
 const plain = (day: ISODate): Temporal.PlainDate => Temporal.PlainDate.from(day, { overflow: 'reject' })
 

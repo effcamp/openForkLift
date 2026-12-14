@@ -78,7 +78,7 @@ import { bestWeightForEntry } from './history.js'
 import { convertStateUnit, convertBodyWeight } from './units.js'
 import { sanitizeAccent } from './accent.js'
 import { readDayNote as readNote } from './day-notes.js'
-import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
+import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.ts'
 import { applyExerciseMerges } from './exercise-merge.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -171,7 +171,7 @@ const byDayStart = (a, b) => (a.d === b.d ? (a.start || 0) - (b.start || 0) : a.
 
 /**
  * One entry per day; where both have a day, the one edited later (`t`); sorted by day. A day with
- * several weigh-ins (`ins`, lib/weigh-ins.js) joins both copies' readings instead, each reading
+ * several weigh-ins (`ins`, lib/weigh-ins.ts) joins both copies' readings instead, each reading
  * as edited last, and leaves out the ones either copy removed; `mode` (S.bwDaily) picks the day's
  * value from them.
  */
@@ -720,7 +720,7 @@ const OWN_MERGE = new Set([
 ])
 // Stamped per key instead of whole: one day of the plan, one exercise's note or bar, one programme
 // (lib/programmes.js; the running one, `programme`, is a plain setting).
-// `modules` (lib/modules.js): one switch per feature area, so Body off on the phone and Seasonal off
+// `modules` (lib/modules.ts): one switch per feature area, so Body off on the phone and Seasonal off
 // on the laptop both hold.
 // bandEx (lib/bands.js): which exercises use bands, per exercise like exNotes.
 const PER_KEY = new Set(['week', 'dayPlan', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
@@ -1171,7 +1171,7 @@ export function stampChange(prev, next, wall = Date.now()) {
       if (old && old.t === e.t) continue
       const was = Number(e.t) || 0
       e.t = Math.max(was, now)
-      // A day with several weigh-ins (lib/weigh-ins.js): the readings and removals this change
+      // A day with several weigh-ins (lib/weigh-ins.ts): the readings and removals this change
       // made take the same time, so the day's `t` stays the one its readings explain (an older
       // app's edit is told apart by exactly that, absorbLegacyEdit).
       if (f !== 'bodyweight' || !Array.isArray(e.ins) || e.t === was) continue

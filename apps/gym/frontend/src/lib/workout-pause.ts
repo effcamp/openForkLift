@@ -11,24 +11,39 @@
 // (lib/finish-workout.js sessionEnd) must not read a 30-minute pause between two sets as the
 // workout being over (#1021).
 
-const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+/** The running session, as far as pausing reads and writes it. */
+export interface Pausable {
+  start?: number
+  pausedAt?: number
+  pausedMs?: number
+  pauses?: PauseSpan[]
+  backfill?: unknown
+  editingWorkoutId?: string | null
+}
+export interface PauseSpan {
+  from: number
+  to: number
+}
+type Maybe = Pausable | null | undefined
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
 /** Whether this workout is paused. Only a live one can be: not a past workout logged or edited. */
-export const isPaused = A => !!A && num(A.pausedAt) > 0
+export const isPaused = (A: Maybe): boolean => !!A && num(A.pausedAt) > 0
 
 /** Whether this workout can be paused at all: running live, with a start. */
-export const canPause = A => !!A && !A.backfill && A.editingWorkoutId == null && num(A.start) > 0
+export const canPause = (A: Maybe): boolean => !!A && !A.backfill && A.editingWorkoutId == null && num(A.start) > 0
 
 /** The workout paused at `now`; unchanged if it cannot be or already is. Mutates and returns `A`. */
-export function pauseWorkout(A, now = Date.now()) {
-  if (!canPause(A) || isPaused(A)) return A
+export function pauseWorkout<T extends Maybe>(A: T, now: number = Date.now()): T {
+  if (!A || !canPause(A) || isPaused(A)) return A
   A.pausedAt = Math.max(num(A.start), now)
   return A
 }
 
 /** The workout running again at `now`, its start moved on by the pause. Mutates and returns `A`. */
-export function resumeWorkout(A, now = Date.now()) {
-  if (!isPaused(A)) return A
+export function resumeWorkout<T extends Maybe>(A: T, now: number = Date.now()): T {
+  if (!A || !isPaused(A)) return A
   const held = Math.max(0, now - num(A.pausedAt))
   A.start = num(A.start) + held
   A.pausedMs = num(A.pausedMs) + held
@@ -38,24 +53,26 @@ export function resumeWorkout(A, now = Date.now()) {
 }
 
 /** How long the workout has run at `now`, its pauses left out (ms). */
-export const elapsedMs = (A, now = Date.now()) =>
+export const elapsedMs = (A: Maybe, now: number = Date.now()): number =>
   !A || !(num(A.start) > 0) ? 0 : Math.max(0, (isPaused(A) ? num(A.pausedAt) : now) - num(A.start))
 
 /** When a workout finished at `end` stopped: at its pause, if it was paused. */
-export const stopAt = (A, end) => (isPaused(A) ? Math.min(end, num(A.pausedAt)) : end)
+export const stopAt = (A: Maybe, end: number): number => (isPaused(A) ? Math.min(end, num(A?.pausedAt)) : end)
 
 /** The spans this workout stood paused, up to `now` (a pause still running included). */
-export function pauseSpans(A, now = Date.now()) {
-  const spans = (Array.isArray(A?.pauses) ? A.pauses : [])
-    .filter(p => num(p?.from) > 0 && num(p?.to) > num(p?.from))
+export function pauseSpans(A: Maybe, now: number = Date.now()): PauseSpan[] {
+  const all: (PauseSpan | null | undefined)[] = Array.isArray(A?.pauses) ? A.pauses : []
+  const spans = all
+    .filter((p): p is PauseSpan => num(p?.from) > 0 && num(p?.to) > num(p?.from))
     .map(p => ({ from: num(p.from), to: num(p.to) }))
-  if (isPaused(A) && now > num(A.pausedAt)) spans.push({ from: num(A.pausedAt), to: now })
+  const at = num(A?.pausedAt)
+  if (isPaused(A) && now > at) spans.push({ from: at, to: now })
   return spans
 }
 
 /** How much of the time between `a` and `b` the workout stood paused. */
-export function pausedBetween(spans, a, b) {
+export function pausedBetween(spans: readonly PauseSpan[] | null | undefined, a: number, b: number): number {
   let ms = 0
-  for (const p of spans || []) ms += Math.max(0, Math.min(b, p.to) - Math.max(a, p.from))
+  for (const p of spans ?? []) ms += Math.max(0, Math.min(b, p.to) - Math.max(a, p.from))
   return ms
 }

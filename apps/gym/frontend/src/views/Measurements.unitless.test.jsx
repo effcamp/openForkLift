@@ -7,7 +7,7 @@ import Measurements, { manageMeasurementsSheet, measurementLogSheet } from './Me
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { bindUI } from '../components/ui.tsx'
-import { normalizeMeasurementsState } from '../lib/measurements.js'
+import { normalizeMeasurementsState } from '../lib/measurements.ts'
 
 // #718 follow-up: a custom measurement can have no unit at all (a scale's visceral fat rating,
 // a metabolic age), and our own body CSV brings measurements back in.

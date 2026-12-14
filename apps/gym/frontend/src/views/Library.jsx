@@ -20,7 +20,7 @@ import GymHiddenLine from '../components/GymHiddenLine.tsx'
 import { Button } from '../components/ui.tsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import { useAutoMore } from '../lib/use-auto-more.js'
-import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.js'
+import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.ts'
 
 export default function Library() {
   const nav = useNavigate()

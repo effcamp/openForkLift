@@ -7,6 +7,6 @@
 // Pure: no imports, so lib/ helpers such as history.js can use it without a cycle.
 
 /** Whether area `id` is shown: always. */
-export function isOn(_S, _id) {
+export function isOn(_S: unknown, _id: string): boolean {
   return true
 }

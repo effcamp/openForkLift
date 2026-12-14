@@ -2,7 +2,7 @@
 // moves with water, salt and the last meal by more than it moves in a month, so the number worth
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
 import { isoOf, weekKey } from './format.js'
-import { addWeighIn, readingsOf, readingAt, timeOf } from './weigh-ins.js'
+import { addWeighIn, readingsOf, readingAt, timeOf } from './weigh-ins.ts'
 
 /**
  * The weigh-ins grouped into weeks, newest week first. Each week carries its mean, how many
@@ -29,14 +29,14 @@ export function weeklyWeights(bodyweight, ws) {
 }
 
 /**
- * Where a weigh-in day sits on a time axis. A day with timed weigh-ins (lib/weigh-ins.js) sits
+ * Where a weigh-in day sits on a time axis. A day with timed weigh-ins (lib/weigh-ins.ts) sits
  * at the time of the one its value comes from. Otherwise `t` is when it was typed, which is what
  * a sync merge goes by; for a weigh-in logged for an earlier day that is not on its day, so it is
  * put at noon of the day it is for instead.
  */
 export function weighInAt(b) {
   if (Array.isArray(b?.ins)) {
-    const r = readingsOf(b).find(x => x.at && Number(x.w) === Number(b.w))
+    const r = readingsOf(b).find(x => x.at && x.w === Number(b.w))
     return readingAt(b.d, r ? r.at : null)
   }
   const t = Number(b?.t)
@@ -53,7 +53,7 @@ export function weighInAt(b) {
 //   - only one side within reach (none before the first weigh-in, none after the latest, or the
 //     other one too far away): the nearest reading on that side
 //   - nothing within `maxGapDays`: null. Pass Infinity to always get the nearest reading.
-// A day's time is its reading's own (several a day, lib/weigh-ins.js), else noon of that day.
+// A day's time is its reading's own (several a day, lib/weigh-ins.ts), else noon of that day.
 const sortedLog = new WeakMap()
 function weighInPoints(log) {
   const hit = sortedLog.get(log)

@@ -22,7 +22,7 @@
  * to give back, and hasImageMetadata checks the bytes anyway before anything is stored.
  */
 import { sniffKind, imageDims } from './media-sniff.js'
-import { normalizeMediaRef } from './media-refs.js'
+import { normalizeMediaRef } from './media-refs.ts'
 import { sha256Hex } from './sha256.js'
 import { MB, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.js'
 import { MediaError, decodeImage, encodeImage } from './media-ingest.js'

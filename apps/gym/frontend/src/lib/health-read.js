@@ -8,7 +8,7 @@
 // Pure: lib/health-sync.js reads the hub and hands the records over; this decides what goes into
 // the log. The rules:
 //   - a set that already has a heart rate keeps it (the Apple Watch measured it live);
-//   - a weigh-in read in joins the day's others with its own time (lib/weigh-ins.js), never
+//   - a weigh-in read in joins the day's others with its own time (lib/weigh-ins.ts), never
 //     replacing one typed into openGym; the daily-value setting picks the day's number;
 //   - openGym's own records in the hub (what it wrote there itself) are never read back as new;
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
@@ -16,7 +16,7 @@
 import { hrFromSamples, sanitizeHr } from './heart-rate.js'
 import { stampWorkout } from './sync-merge.js'
 import { isoOf } from './format.js'
-import { addWeighIn, readingsOf, timeOf, hashId } from './weigh-ins.js'
+import { addWeighIn, readingsOf, timeOf, hashId } from './weigh-ins.ts'
 
 export const LB_PER_KG = 2.2046226218
 // Weigh-ins outside this are a typo or another person's profile in the hub, not a body weight.
@@ -78,7 +78,7 @@ export function hubReadingId(r) {
 /**
  * Weigh-ins from the hub (`records`: [{ t, kg, id, origin, clientId }]) put into the log `S`
  * (mutated), each with its time (#859): a scale that weighs you morning and evening gives the day
- * two readings, and the profile's daily value (lib/weigh-ins.js) picks the one the charts use.
+ * two readings, and the profile's daily value (lib/weigh-ins.ts) picks the one the charts use.
  * `seen` is this phone's memo of what it imported ({ [reading id]: { id, t } }), updated in place,
  * which makes a second read of the same records a no-op. A sample is left out when the day already
  * has it (by the hub's id) or another weigh-in at the same minute (typed in, or read by another

@@ -27,7 +27,7 @@ import WeightRate from '../components/WeightRate.tsx'
 import { programmeChip } from '../lib/programmes.js'
 import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
-import { isOn } from '../lib/modules.js'
+import { isOn } from '../lib/modules.ts'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
 
