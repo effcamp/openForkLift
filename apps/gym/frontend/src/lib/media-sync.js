@@ -95,6 +95,8 @@ export function createMediaSync(deps = {}) {
   const accountOf = () => store?.getState().user?.id ?? null
   const ticketFor = () => ({ uid: accountOf(), epoch })
   const current = tk => tk.epoch === epoch && tk.uid != null && accountOf() === tk.uid
+  // Still the 0.1.0 name: a 0.1.0 server's CORS allows only that one, and the APK and the server
+  // update apart. The server reads either (api/server.js); switch once 0.1.0 servers are gone.
   const forAccount = uid => ({ 'X-OpenGym-Account': String(uid) })
   const Gone = () => Object.assign(new Error('account changed'), { code: 'account-changed' })
   const mismatch = e => e?.code === 'account-mismatch' || e?.data?.code === 'account-mismatch'

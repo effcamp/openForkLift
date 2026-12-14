@@ -1283,9 +1283,11 @@ async function sendMediaFile(res, f, hash) {
 // GHSA-699c-6p5r-q574: a device sends the account it means a media request for. A sync started
 // under A that is still sending after this browser signed in as B (another tab) must not land in
 // B's folder. Without the header (an older app) the session alone decides, as before.
-const ACCOUNT_HEADER = 'x-opengym-account';
+// X-ForkLift-Account; X-OpenGym-Account is what the 0.1.0 app sends, still read.
+const ACCOUNT_HEADER = 'x-forklift-account';
+const OLD_ACCOUNT_HEADER = 'x-opengym-account';
 const wrongAccount = (req, user) => {
-  const want = req.headers[ACCOUNT_HEADER];
+  const want = req.headers[ACCOUNT_HEADER] ?? req.headers[OLD_ACCOUNT_HEADER];
   return typeof want === 'string' && want !== '' && want !== String(user.id);
 };
 const ACCOUNT_MISMATCH = { error: 'signed in as another account now', code: 'account-mismatch' };
@@ -1928,9 +1930,9 @@ const server = http.createServer(async (req, res) => {
       'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
       // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.js),
       // for an Access application that passes OPTIONS through to the origin.
-      // X-OpenGym-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
+      // X-ForkLift-Account (X-OpenGym-Account from the 0.1.0 app): the account a media upload is meant for (GHSA-699c-6p5r-q574).
       // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, Content-Encoding',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-ForkLift-Account, X-OpenGym-Account, Content-Encoding',
       'Access-Control-Max-Age': '86400',
       ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
     });

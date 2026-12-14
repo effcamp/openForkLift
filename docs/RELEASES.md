@@ -10,6 +10,9 @@ Why it works this way is in [PLAN.md, Releases](../PLAN.md#releases). This page 
 3. Watch it: *plan* shows the version and the notes, then *checks*, *images* and *publish*. A red job
    stops the run before `release`, the tag, the GitHub Release or `:stable` change.
 
+A change that needs a one-time step on an existing deployment goes in [UPGRADING.md](UPGRADING.md);
+after the run, add a line to the GitHub Release's notes pointing at it.
+
 Nothing to release (only `docs:`, `chore:`, `ci:`, … since the last tag) ends the run green after *plan*.
 
 What a release publishes:

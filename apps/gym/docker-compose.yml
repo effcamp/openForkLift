@@ -2,7 +2,9 @@
 # workflow publishes them, a pull fails and compose builds from source instead (`docker compose up --build`).
 # FORKLIFT_VERSION in .env pins a release (e.g. 1.4.0); unset follows `stable`.
 
-name: opengym
+# The project name. 0.1.0 shipped as `opengym`: moving an existing stack over is a one-time step
+# (docs/UPGRADING.md), or keep COMPOSE_PROJECT_NAME=opengym in .env to stay where you are.
+name: forklift
 
 services:
   # The one Postgres (docs/WAVE3.md): the profile as records, which the app syncs one at a time.
@@ -95,7 +97,7 @@ services:
       - MCP_PORT=${MCP_PORT:-3100}
 
   # Optional: MCP over HTTPS, so an AI assistant that cannot start a local process (a hosted one,
-  # a phone app) can use openGym's tools at https://<your host>/mcp with a scoped token from
+  # a phone app) can use ForkLift's tools at https://<your host>/mcp with a scoped token from
   # Settings → API tokens. Off unless asked for: put `COMPOSE_PROFILES=mcp` and `MCP=on` in .env.
   # It holds no data and no secret (no ./data mount): it reads and writes through the api, with
   # each request's own token. docs/MCP_REMOTE.md.
@@ -112,7 +114,7 @@ services:
         condition: service_started
     environment:
       - MCP_PORT=${MCP_PORT:-3100}
-      - OPENGYM_API_URL=http://${BACKEND:-api}:${PORT:-3000}
+      - FORKLIFT_API_URL=http://${BACKEND:-api}:${PORT:-3000}
       # The app's address, so a browser page from anywhere else is turned away (DNS rebinding).
       - ORIGIN=${ORIGIN:-}
       # The prefix under a subpath deployment, for the sign-in pointer its 401 carries.

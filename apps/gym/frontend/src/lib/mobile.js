@@ -384,7 +384,9 @@ export const AUTO_BACKUP_DIR = 'ForkLift'
 export const AUTO_BACKUP_KEEP = 14
 // Only the exact names writeAutoBackup gives its files are ever pruned; anything else someone
 // keeps in the folder is theirs.
-const AUTO_BACKUP_NAME = /^opengym-backup-\d{4}-\d{2}-\d{2}(-[2-9])?\.json$/
+// The 0.1.0 app named them opengym-backup-*; those are still its own, and pruned by their date.
+const AUTO_BACKUP_NAME = /^(forklift|opengym)-backup-\d{4}-\d{2}-\d{2}(-[2-9])?\.json$/
+const backupDate = n => n.replace(/^[a-z]+-backup-/, '')
 
 // Android's scoped storage lets an install write over, list and delete only the files it wrote
 // itself. After a reinstall, or with the test build beside the real one, today's name can belong
@@ -411,7 +413,7 @@ export async function writeAutoBackup(state) {
   // day then went without a copy, silently, while the newest file there was another install's.
   let name = null
   for (const suffix of ['', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9']) {
-    const n = `opengym-backup-${day}${suffix}.json`
+    const n = `forklift-backup-${day}${suffix}.json`
     try { await write(n); name = n; break } catch (e) { /* owned by another install, or the disk said no: the next name */ }
   }
   if (!name) return   // best effort — the private mirror in Directory.Data still has the data
@@ -431,7 +433,7 @@ async function pruneAutoBackups({ Filesystem, Directory }, written) {
     .filter(n => AUTO_BACKUP_NAME.test(n || '') && n !== written)
     // Newest first by the date in the name, which a sync app or a copy cannot disturb the way
     // it can a modification time.
-    .sort().reverse()
+    .sort((a, b) => (backupDate(a) < backupDate(b) ? 1 : backupDate(a) > backupDate(b) ? -1 : 0))
   for (const n of older.slice(AUTO_BACKUP_KEEP - 1)) {
     try { await Filesystem.deleteFile({ path: `${AUTO_BACKUP_DIR}/${n}`, directory: Directory.Documents }) } catch (e) { /* one stuck file does not stop the rest */ }
   }
@@ -508,7 +510,7 @@ async function releaseFolder(uri) {
 async function writeToChosenFolder(state, day) {
   const folder = await backupFolder()
   if (!folder.uri) return false
-  const name = `opengym-backup-${day}.json`
+  const name = `forklift-backup-${day}.json`
   try {
     await loadFolderPlugin()
     const { ok } = await folderPlugin.check({ uri: folder.uri })

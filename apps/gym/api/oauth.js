@@ -43,6 +43,7 @@ const CLIENT_IDLE_MS = 90 * 86400000;
 const REFRESH_PREFIX = 'ogr_';
 const rnd = n => crypto.randomBytes(n).toString('base64url');
 const b64sha = v => crypto.createHash('sha256').update(v).digest('base64url');
+// The prefix is upstream's name and stays: changing it would end every refresh token already issued.
 const rsha = v => crypto.createHash('sha256').update('opengym-refresh:' + v).digest('hex');
 
 /** Scope words for the connector, one per category and level: "workouts:view", "plans:apply". */

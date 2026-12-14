@@ -64,6 +64,14 @@ describe('import', () => {
     expect(await media.get(main.hash)).toMatchObject({ mime: 'image/jpeg', pending: true })
   })
 
+  it('a zip from the 0.1.0 app, with its opengym-backup.json, still reads', async () => {
+    expect(BACKUP_JSON).toBe('forklift-backup.json')
+    const S = stateWith([{ id: 'a', n: 'a' }])
+    const zip = await zipStore([{ name: 'opengym-backup.json', blob: new Blob([JSON.stringify(S)]) }])
+    const read = await readBackupFile(new File([zip], 'backup.zip'))
+    expect(read.state.customEx[0].id).toBe('a')
+  })
+
   it('a tampered file is skipped, and so is one over its cap or of a type that is not stored', async () => {
     const photo = jpeg()
     const main = await refFor(photo, 'image/jpeg')
