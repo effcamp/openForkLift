@@ -104,6 +104,7 @@
 .food-water-t{display:inline-flex;align-items:center;gap:6px;color:var(--label)}
 .food-water-t svg,.food-water-t .ic{width:18px;height:18px}
 .food-water .food-actions{margin:10px 0 0}
+.food-water .food-actions .btn{flex:1 1 auto;white-space:nowrap}
 .food-drink-macros{grid-template-columns:repeat(3,1fr)}
 .food-supps{margin-top:22px}
 .food-supp-empty{width:100%;margin-top:18px;gap:12px;text-align:start}
@@ -123,7 +124,8 @@
 .food-warn{color:var(--orange-ink, var(--orange))}
 .food-supp-line{margin-bottom:10px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .food-supp-line .menu-btn{align-self:flex-start;max-width:100%}
-.food-lib-row .lrow-t .food-star{width:14px;height:14px;margin-inline-end:4px;vertical-align:-2px}
+.food-supp-name{display:flex;align-items:center;gap:5px;min-width:0}
+.food-supp-name .food-star{flex:none;width:14px;height:14px}
 /* Logging again (area 2): repeat the day before, an empty meal's offer, "usually with", the meal menu. */
 .food-repeat{margin-top:14px}
 .food-offer .lrow-t{color:var(--acc-ink)}

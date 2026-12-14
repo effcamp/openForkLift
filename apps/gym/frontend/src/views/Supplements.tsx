@@ -306,7 +306,7 @@ export default function Supplements() {
       </EmptyState>}
       {items.length > 0 && <div className="sect-b">{items.map(i => <div key={i.id} className="lrow food-lib-row">
         <button type="button" className="lrow-m tap food-entry" onClick={() => openProduct(i.supplement, i)}>
-          <span className="lrow-t">{i.favourite && <Icon name="starFill" className="food-star on" />}{i.supplement.name}</span>
+          <span className="lrow-t food-supp-name">{i.favourite && <Icon name="starFill" className="food-star on" />}<span>{i.supplement.name}</span></span>
           <span className="lrow-s">{[i.supplement.brand, categoryLabel(i.supplement.category), i.schedule?.times.join(', '), i.active ? null : t('Paused')].filter(Boolean).join(' · ')}</span>
         </button>
         <Button size="xs" variant="tinted" onClick={() => quickTake(i)}>{t('Take')}</Button>
