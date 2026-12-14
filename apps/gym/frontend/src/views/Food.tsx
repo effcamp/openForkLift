@@ -20,6 +20,8 @@ import { DayNoteRow } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
+import { WaterCard } from '../components/FoodWater.tsx'
+import { SupplementsToday } from '../components/FoodSupplements.tsx'
 import { Button, Icon, TextField } from '../components/typed.ts'
 import type { Companion, DayTargets, DiaryDay, DiaryEntry, DiaryMeal, NutrientTotals } from '../types/food.ts'
 import './food.css'
@@ -268,9 +270,11 @@ export default function Food() {
       {repeat > 0 && <Button variant="tinted" icon="repeat" className="food-repeat" onClick={() => copyInto({ fromDate: prev, toDate: date })}>
         {date === today ? t('Repeat yesterday · {0}', foodsCount(repeat)) : t('Repeat the day before · {0}', foodsCount(repeat))}
       </Button>}
+      <WaterCard day={day} date={date} goal={targets?.water} />
       <Meals day={day} date={date} before={before} comp={comp} />
       <div style={{ height: 8 }} />
       <Button icon="plus" onClick={() => nav(`/food/add?date=${date}`)}>{t('Add food')}</Button>
+      <SupplementsToday date={date} />
     </>}
 
     {note && <div className="food-daynote"><DayNoteRow iso={date} note={note} /></div>}
