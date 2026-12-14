@@ -83,6 +83,26 @@ export interface DescribedLine {
   unit: string
 }
 
+/** "Usually with": a food that tends to come with one already in the meal (GET /diary/companions). */
+export interface Companion {
+  foodId: string
+  name: string
+  /** the portion it usually comes in */
+  amount: number
+  unit: string
+  energy: number | null
+  /** the food in the meal it goes with */
+  with: string
+}
+
+/** A group of foods logged at once (GET /saved-meals). */
+export interface SavedMeal {
+  id: string
+  name: string
+  items: { name: string; foodId: string | null; amount: number; unit: string }[]
+  totals: NutrientTotals
+}
+
 /** An online source the server can search on request: Open Food Facts or USDA. */
 export type ExternalProvider = 'off' | 'usda'
 

@@ -14,7 +14,9 @@ import { fmtNum, todayISO } from '../lib/format.js'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { proteinPer100kcal, tidySearches, withOwnServings } from '../lib/food-shortcuts.ts'
-import { mealLabel } from '../lib/food-labels.ts'
+import { shortNames } from '../lib/food-copy.ts'
+import { confirmSheet } from '../sheets.jsx'
+import { foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { externalSearch, frequentFoods, liveProviders, recentFoods, recentSearches, searchFoods } from '../lib/food-api.ts'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
@@ -135,6 +137,45 @@ function Results({ q, byProtein, onPick }: { q: string; byProtein: boolean; onPi
   </>
 }
 
+/** Meals saved from the day (⋯ on a meal): Log puts all their foods into the meal at once. */
+function SavedMeals({ date, meal, onLogged }: { date: string; meal: string; onLogged: (n: number, meal: string) => void }) {
+  const list = useFood(s => s.savedMeals)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  useEffect(() => { useFood.getState().loadSavedMeals().catch(e => setError((e as Error).message)) }, [])
+  const log = async (id: string) => {
+    setBusy(id)
+    try { onLogged((await useFood.getState().logSavedMeal(id, date, meal)).length, meal) }
+    catch (e) { toast((e as Error).message) }
+    finally { setBusy(null) }
+  }
+  const remove = (id: string, name: string) => confirmSheet({
+    title: t('Delete the saved meal “{0}”?', name),
+    message: t('Days you logged it on keep their foods.'),
+    confirmText: t('Delete'), danger: true,
+    onConfirm: async () => {
+      try { await useFood.getState().deleteSavedMeal(id); toast(t('Deleted')) }
+      catch (e) { toast((e as Error).message) }
+    },
+  })
+  if (error) return <div className="muted small food-note">{error}</div>
+  if (!list) return <div className="muted food-loading">{t('Loading…')}</div>
+  if (!list.length) return <div className="muted small food-note">{t('No saved meals yet. Save one with ⋯ on a meal of the day.')}</div>
+  return <div className="sect-b">
+    {list.map(m => {
+      const kcal = m.totals.totals.energy
+      return <div key={m.id} className="lrow food-saved">
+        <span className="lrow-m">
+          <span className="lrow-t">{m.name}</span>
+          <span className="lrow-s">{[shortNames(m.items, 3), typeof kcal === 'number' ? `${fmtNum(Math.round(kcal))} ${t('kcal')}` : null].filter(Boolean).join(' · ')}</span>
+        </span>
+        <button type="button" className="iconbtn" aria-label={t('Delete {0}', m.name)} onClick={() => remove(m.id, m.name)}><Icon name="trash" /></button>
+        <Button size="sm" variant="tinted" disabled={busy === m.id} onClick={() => log(m.id)}>{t('Log')}</Button>
+      </div>
+    })}
+  </div>
+}
+
 export default function FoodAdd() {
   const nav = useNavigate()
   const [params] = useSearchParams()
@@ -145,7 +186,7 @@ export default function FoodAdd() {
   const food = useFood()
   const favs = useFood(s => s.favourites)
   const [q, setQ] = useState('')
-  const [view, setView] = useState<'recent' | 'favourites'>('recent')
+  const [view, setView] = useState<'recent' | 'favourites' | 'meals'>('recent')
   const [often, setOften] = useState(readOften)
   const [byProtein, setByProtein] = useState(false)
   const [recent, setRecent] = useState<Food[] | null>(null)
@@ -189,7 +230,7 @@ export default function FoodAdd() {
     } catch (err) { toast((err as Error).message) }
   }
   const quick = () => quickEntrySheet({ date, meal, meals, onLogged: (_n, m) => { toast(addedTo(m)); nav(back, { replace: true }) } })
-  const describe = () => describeSheet({ date, meal, meals, onLogged: (n, m) => { toast(t('Logged {0} foods', fmtNum(n)) + (mealName(m) ? ` · ${mealName(m)}` : '')); nav(back, { replace: true }) } })
+  const describe = () => describeSheet({ date, meal, meals, onLogged: (n, m) => { toast(t('Logged {0}', foodsCount(n)) + (mealName(m) ? ` · ${mealName(m)}` : '')); nav(back, { replace: true }) } })
   const setOrder = (v: boolean) => { setOften(v); keepOften(v) }
 
   const searching = !!q.trim()
@@ -223,20 +264,21 @@ export default function FoodAdd() {
       {searches.length > 0 && <div className="chips food-chips" role="group" aria-label={t('Recent searches')}>
         {searches.map(s => <button key={s} type="button" className="chip nocap" onClick={() => setQ(s)}><Icon name="history" /> {s}</button>)}
       </div>}
-      <Segmented value={view} onChange={setView} options={[{ value: 'recent', label: t('Recent') }, { value: 'favourites', label: t('Favourites') }]} className="food-add-seg" />
+      <Segmented value={view} onChange={setView} options={[{ value: 'recent', label: t('Recent') }, { value: 'favourites', label: t('Favourites') }, { value: 'meals', label: t('Saved meals') }]} className="food-add-seg" />
       {error && <div className="muted small food-note">{error}</div>}
       {view === 'recent' && <div className="chips food-chips" role="group" aria-label={t('Order')}>
         <button type="button" className={'chip nocap' + (often ? '' : ' on')} aria-pressed={!often} onClick={() => setOrder(false)}>{t('Latest')}</button>
         <button type="button" className={'chip nocap' + (often ? ' on' : '')} aria-pressed={often} onClick={() => setOrder(true)}>{t('Most often')}</button>
       </div>}
-      {list && list.length > 0 && <div className="sect-b">
+      {view === 'meals' && <SavedMeals date={date} meal={meal} onLogged={(n, m) => { toast(t('Logged {0}', foodsCount(n)) + (mealName(m) ? ` · ${mealName(m)}` : '')); nav(back, { replace: true }) }} />}
+      {view !== 'meals' && list && list.length > 0 && <div className="sect-b">
         {list.map(f => <FoodRow key={f.id} f={f} onPick={x => pick(x, view === 'favourites' ? 'favourite' : 'recent')} onQuick={view === 'recent' ? again : undefined} />)}
       </div>}
-      {list && list.length === 0 && <div className="muted small food-note">{
+      {view !== 'meals' && list && list.length === 0 && <div className="muted small food-note">{
         view === 'favourites' ? t('No favourites yet. Tap the star on a food to keep it here.')
           : often ? t('Foods you log more than once show up here, most often first.')
             : t('Search for a food to log it. What you log shows up here next time.')}</div>}
-      {!list && !error && <div className="muted food-loading">{t('Loading…')}</div>}
+      {view !== 'meals' && !list && !error && <div className="muted food-loading">{t('Loading…')}</div>}
     </>}
   </div>
 }
