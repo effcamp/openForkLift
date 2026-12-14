@@ -2,7 +2,8 @@
 # docs/DEPENDENCIES.md.
 #
 # - Weekly, one grouped PR per ecosystem for minor and patch updates; each major on its own PR,
-#   since a major is a piece of work (see #90), not housekeeping.
+#   since a major is a piece of work (see #90), not housekeeping. A Gradle PR needs an APK build
+#   before it merges (the Release workflow's apk job, or docs/DEV_ENVIRONMENT.md on the VM).
 # - A 7-day cooldown: a release must be a week old before it is proposed, so a hijacked
 #   maintainer's poisoned version is usually yanked before it reaches us. pnpm's
 #   minimumReleaseAge in pnpm-workspace.yaml is the same week for installs by hand.
@@ -62,6 +63,7 @@ updates:
     groups:
       docker:
         patterns: ["*"]
+        update-types: [minor, patch]
     ignore:
       - dependency-name: node
         update-types: ["version-update:semver-major"]
@@ -79,6 +81,9 @@ updates:
     groups:
       docker-compose:
         update-types: [minor, patch]
+    # Only Postgres: the forklift-gym-* images are our own releases (FORKLIFT_VERSION).
+    ignore:
+      - dependency-name: "ghcr.io/effcamp/*"
 
   - package-ecosystem: github-actions
     directory: /
@@ -93,3 +98,4 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+        update-types: [minor, patch]

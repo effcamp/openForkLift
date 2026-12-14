@@ -387,7 +387,9 @@ The repo is meant to be public, and done properly:
   (the app's WebView through Playwright's `_android` API) comes after the APK pipeline. See issue 12.
 - **Tooling**: pnpm, enforced, with one workspace and one lockfile (decided 2026-12-13; see
   docs/DEV_ENVIRONMENT.md#pnpm), TypeScript everywhere new, shared
-  ESLint/Prettier configs, `.editorconfig`, Renovate or Dependabot for updates.
+  ESLint/Prettier configs, `.editorconfig`. Dependabot for updates, weekly with a 7-day cooldown, and
+  pnpm's `minimumReleaseAge` holds hand installs to the same week (decided 2026-12-14, #99; see
+  docs/DEPENDENCIES.md).
 - **TypeScript 7** (`tsc`, the native compiler) type-checks everything, in dev and in CI. Tools that
   still need the compiler's JavaScript API (typescript-eslint) get TypeScript 6 side by side through the
   `typescript` → `@typescript/typescript6` package alias, until TypeScript 7.1 ships its new API.

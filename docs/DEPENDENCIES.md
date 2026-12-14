@@ -24,13 +24,14 @@ Every Monday, for each ecosystem:
 | --- | --- | --- |
 | npm (the one pnpm workspace, catalog included) | `/` | one PR for all minor and patch updates; each major alone |
 | Gradle | `apps/gym/frontend/android` | one PR for minor and patch; each major alone |
-| Docker base images | `apps/gym/api`, `apps/gym/mcp`, `apps/gym/web` | one PR |
-| Docker Compose images (Postgres) | `apps/gym` | one PR for minor and patch; a Postgres major alone |
-| GitHub Actions (pinned to commit SHAs) | `/` | one PR |
+| Docker base images | `apps/gym/api`, `apps/gym/mcp`, `apps/gym/web` | one PR for minor and patch; each major alone |
+| Docker Compose images (Postgres only; our own images are ignored) | `apps/gym` | one PR for minor and patch; a Postgres major alone |
+| GitHub Actions (pinned to commit SHAs) | `/` | one PR for minor and patch; each major alone |
 
 PR titles start with `chore(deps)`, so the squash-merged commit follows Conventional Commits. A
 major is a piece of work, not housekeeping (see #90 for what Capacitor 9 or Vitest 5 took): read its
-upgrade guide, run what it touches, and for Capacitor build the APK and try it on a phone.
+upgrade guide, run what it touches, and for Capacitor build the APK and try it on a phone. A Gradle
+PR, even a grouped minor one, changes what the APK is built from: build the APK before merging it.
 
 Not covered, so check these by hand when you bump the matching thing:
 
