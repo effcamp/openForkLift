@@ -35,7 +35,8 @@ reopening one) and keep it updated as work lands.
   the full checks, then publishes images, a tag and a GitHub Release, so run a real release only when
   asked; a test release (`-rc`) is fine for checking the pipeline.
 - Practices (see PLAN.md *Development practices*): branches + PRs into protected `main`, Conventional
-  Commits (the squash-merged PR title is the commit that counts), small commits, migrations only. CI
+  Commits (the squash-merged PR title is the commit that counts), small commits. Database changes are Drizzle
+  migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. CI
   runs in the Release workflow, not on every PR, so run what your change touches before you push.
   Don't rewrite or force-push `main`.
 

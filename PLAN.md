@@ -385,6 +385,8 @@ The repo is meant to be public, and done properly:
   still need the compiler's JavaScript API (typescript-eslint) get TypeScript 6 side by side through the
   `typescript` → `@typescript/typescript6` package alias, until TypeScript 7.1 ships its new API.
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
+  Roll forward only (decided 2026-12-14): no down migrations or rollbacks; a bad migration is fixed by
+  a new one.
 - **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
   SECURITY (how to report), CHANGELOG.
 - **Secrets**: never in the repo; GitHub secrets for signing; secret scanning on.
