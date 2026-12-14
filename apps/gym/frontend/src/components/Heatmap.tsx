@@ -107,7 +107,7 @@ export default function Heatmap({
     colStart.setDate(start.getDate() + wk * 7)
     const mo = colStart.getMonth()
     const showM = mo !== lastMonth && colStart.getDate() <= 7 && wk < 51
-    months.push(<span key={wk}>{showM ? t(MONTHS[mo]) : ''}</span>)
+    months.push(<span key={wk}>{showM ? t(MONTHS[mo] ?? '') : ''}</span>)
     if (colStart.getDate() <= 7) lastMonth = mo
     const cells: ReactNode[] = []
     for (let d = 0; d < 7; d++) {

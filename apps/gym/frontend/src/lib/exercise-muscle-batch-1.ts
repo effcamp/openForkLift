@@ -6,8 +6,18 @@ import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.ts'
  * ExRx-informed metadata for the first compound-lift batch. The raw generated catalogue remains
  * untouched; exercises.js applies this layer to the runtime index.
  */
-export const COMPOUND_LIFT_BATCH_1 = Object.freeze(batch)
-export const OLYMPIC_LIFT_METADATA = Object.freeze(olympic)
+/** One exercise's muscle metadata in an overlay: the generated batches, or a correction. */
+export interface MuscleMeta {
+  bp?: string
+  primaries?: string[]
+  secondaries?: string[]
+  muscleWeights?: Readonly<Record<string, number>>
+  [key: string]: unknown
+}
+type Overlay = Readonly<Partial<Record<string, MuscleMeta>>>
+
+export const COMPOUND_LIFT_BATCH_1: Overlay = Object.freeze(batch)
+export const OLYMPIC_LIFT_METADATA: Overlay = Object.freeze(olympic)
 
 // Keep the phase-2 artifact in its own module for auditing while preserving the phase-1 resolver
 // interface consumed by exercises.js and downstream muscle helpers.
@@ -18,8 +28,8 @@ export { MACHINE_BATCH_2 }
  * corrections retain explicit zero-credit muscle associations without editing generated data.
  * Explicit metadata on a user/custom exercise wins as well.
  */
-const completeWeights = weights => Object.freeze(weights)
-const overridesFor = (ids, muscleWeights) => Object.fromEntries(
+const completeWeights = (weights: Record<string, number>): Readonly<Record<string, number>> => Object.freeze(weights)
+const overridesFor = (ids: string[], muscleWeights: Readonly<Record<string, number>>): Record<string, MuscleMeta> => Object.fromEntries(
   ids.map(id => [id, Object.freeze({ muscleWeights })])
 )
 
@@ -56,7 +66,7 @@ const MACHINE_FLY_WEIGHTS = completeWeights({
 })
 const TRICEPS_EXTENSION_WEIGHTS = completeWeights({ triceps: 1, 'front-delts': 0 })
 
-export const USER_EXERCISE_MUSCLE_OVERRIDES = Object.freeze({
+export const USER_EXERCISE_MUSCLE_OVERRIDES: Overlay = Object.freeze({
   ...overridesFor(['1429', '1432', '0652', '0651', '0017', '0015', '0970', '0841'], PULL_UP_WEIGHTS),
   ...overridesFor(['1325', '1347', '2330', '2616', '2736', '3563', '0007', '0150', '0153', '0177', '0198', '0197', '0205', '0245', '0579', '0673', '0818'], PULLDOWN_WEIGHTS),
   ...overridesFor(['3418'], L_PULL_UP_WEIGHTS),
@@ -73,10 +83,12 @@ export const USER_EXERCISE_MUSCLE_OVERRIDES = Object.freeze({
   ...overridesFor(['0607'], TRICEPS_EXTENSION_WEIGHTS),
 })
 
-export function exerciseMuscleMetadataFor(id) {
+const MACHINES: Overlay = MACHINE_BATCH_2
+
+export function exerciseMuscleMetadataFor(id: string): MuscleMeta {
   return {
     ...(COMPOUND_LIFT_BATCH_1[id] || {}),
-    ...(MACHINE_BATCH_2[id] || {}),
+    ...(MACHINES[id] || {}),
     ...(OLYMPIC_LIFT_METADATA[id] || {}),
     ...(USER_EXERCISE_MUSCLE_OVERRIDES[id] || {})
   }

@@ -6,15 +6,15 @@
 import { encodeBars, eanValid } from './barcode.ts'
 
 export const TYPED_FMTS = ['ean13', 'upca', 'ean8', 'code128', 'code39', 'qrcode']
-const DIGITS = { ean13: 13, upca: 12, ean8: 8 }
+const DIGITS: Partial<Record<string, number>> = { ean13: 13, upca: 12, ean8: 8 }
 export const QR_MAX = 512
 export const BAR_MAX = 80
 
 /** Whether the format proves itself with a check digit (no second entry needed). */
-export const hasCheckDigit = fmt => fmt in DIGITS
+export const hasCheckDigit = (fmt: string): boolean => fmt in DIGITS
 
 /** What the person typed, as the code will store it: digits only for EAN/UPC, upper case for Code 39. */
-export function normalizeTyped(raw, fmt) {
+export function normalizeTyped(raw: unknown, fmt: string): string {
   const s = String(raw ?? '')
   if (hasCheckDigit(fmt)) return s.replace(/[\s-]/g, '')
   if (fmt === 'code39') return s.trim().toUpperCase()
@@ -32,7 +32,13 @@ export function normalizeTyped(raw, fmt) {
  *   'again'     the second entry is still empty
  *   'mismatch'  the two entries differ
  */
-export function checkTyped(raw, fmt, again = null) {
+export type TypedCheck =
+  | { ok: true; value: string }
+  | { ok: false; why: 'empty' | 'digits' | 'check' | 'chars' | 'again' | 'mismatch' }
+  | { ok: false; why: 'length'; want: number | undefined }
+  | { ok: false; why: 'long'; max: number }
+
+export function checkTyped(raw: unknown, fmt: string, again: unknown = null): TypedCheck {
   const value = normalizeTyped(raw, fmt)
   if (!value) return { ok: false, why: 'empty' }
   if (hasCheckDigit(fmt)) {

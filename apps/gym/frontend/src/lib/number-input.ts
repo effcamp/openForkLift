@@ -10,9 +10,13 @@
 // before, and the draft it keeps while typing stays in canonical form ("72.5").
 import { dateLocale } from './i18n-core.ts'
 
-const seps = new Map()
+interface Separators {
+  decimal: string
+  group: string
+}
+const seps = new Map<string, Separators>()
 /** { decimal, group } as Intl writes numbers for `locale` (default: the UI language's). */
-export function numberSeparators(locale = dateLocale()) {
+export function numberSeparators(locale: string = dateLocale()): Separators {
   let s = seps.get(locale)
   if (!s) {
     s = { decimal: '.', group: ',' }
@@ -29,10 +33,10 @@ export function numberSeparators(locale = dateLocale()) {
   }
   return s
 }
-export const decimalSeparator = locale => numberSeparators(locale).decimal
+export const decimalSeparator = (locale?: string): string => numberSeparators(locale).decimal
 
 /** A canonical number string ("72.5", "33.") as the field shows it in this language ("72,5", "33,"). */
-export function localiseNumber(s, locale) {
+export function localiseNumber(s: unknown, locale?: string): string {
   const text = String(s ?? '')
   if (!/^-?\d*\.?\d*$/.test(text)) return text
   const d = decimalSeparator(locale)
@@ -42,9 +46,9 @@ export function localiseNumber(s, locale) {
 // Every decimal digit block a keyboard can produce (Arabic-Indic, Persian, Devanagari, Bengali,
 // Thai, full-width): the zero of each, nine more follow it.
 const ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0e50, 0xff10]
-const latinDigits = s => s.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, c => {
-  const cp = c.codePointAt(0)
-  return String(cp - ZEROS.find(z => cp >= z && cp <= z + 9))
+const latinDigits = (s: string): string => s.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, c => {
+  const cp = c.codePointAt(0) ?? 0
+  return String(cp - (ZEROS.find(z => cp >= z && cp <= z + 9) ?? 0))
 })
 
 /**
@@ -63,7 +67,7 @@ const latinDigits = s => s.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, 
  * Anything else with one separator is a decimal ("72,5" pasted into the English app is 72.5).
  * Spaces, apostrophes and the Arabic thousands sign only ever group and are dropped.
  */
-export function canonicalNumber(raw, { bulk = false, locale } = {}) {
+export function canonicalNumber(raw: unknown, { bulk = false, locale }: { bulk?: boolean; locale?: string } = {}): string {
   let s = latinDigits(String(raw ?? ''))
     .replace(/٫/g, '.')                    // Arabic decimal separator
     .replace(/[^0-9.,]/g, '')

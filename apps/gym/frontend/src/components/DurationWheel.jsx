@@ -276,7 +276,10 @@ function DurationSheet({ title, value, min, max, off, footer, onDone, close }) {
   </>
 }
 
-/** Opens the wheel in a bottom sheet; `onDone(sec)` runs on Done with the clamped value. */
+/**
+ * Opens the wheel in a bottom sheet; `onDone(sec)` runs on Done with the clamped value.
+ * @param {{ title: string, value: number, min?: number, max?: number, off?: string | null, footer?: string | null, onDone: (sec: number) => void }} o
+ */
 export function durationSheet({ title, value, min = 0, max = REST_MAX, off = null, footer = null, onDone }) {
   return useUI.getState().openSheet(close =>
     <DurationSheet title={title} value={value} min={min} max={max} off={off} footer={footer} onDone={onDone} close={close} />)

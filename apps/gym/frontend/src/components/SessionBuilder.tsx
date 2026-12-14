@@ -58,7 +58,7 @@ const termName = (term: string) => {
   return g ? t(g.name) : t(MUSCLE[term] || term)
 }
 const whyLine = (why: SessionPick['why']) =>
-  why.map(w => (w[0] === 'A classic for {0}' ? t(w[0], t(w[1])) : t(...w))).join(' · ')
+  why.map(w => (w[0] === 'A classic for {0}' ? t(w[0], t(String(w[1]))) : t(...w))).join(' · ')
 const amount = (c: SessionPick['cfg']) => isoRun(c.mode === 'time' ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
 
 export function SessionBuilder({ terms, close }: { terms: readonly string[]; close: () => void }) {

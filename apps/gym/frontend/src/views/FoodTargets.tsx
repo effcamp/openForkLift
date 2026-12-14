@@ -394,14 +394,14 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
                     type="button"
                     className={'chip' + (c.weekdays.includes(d) ? ' on' : '')}
                     aria-pressed={c.weekdays.includes(d)}
-                    aria-label={t(DAYN[d])}
+                    aria-label={t(DAYN[d] ?? '')}
                     onClick={() =>
                       void set({
                         weekdays: c.weekdays.includes(d) ? c.weekdays.filter(x => x !== d) : [...c.weekdays, d]
                       })
                     }
                   >
-                    {t(DAYS[d])}
+                    {t(DAYS[d] ?? '')}
                   </button>
                 ))}
               </div>
@@ -423,7 +423,7 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
           )}
           {custom &&
             WEEK.map(d => (
-              <Row key={d} title={t(DAYN[d])} subtitle={energyText((base?.energy ?? 0) + perDay[d]!)}>
+              <Row key={d} title={t(DAYN[d] ?? '')} subtitle={energyText((base?.energy ?? 0) + perDay[d]!)}>
                 <Stepper
                   value={inUnit(perDay[d]!)}
                   step={energyStep(eu)}
@@ -431,7 +431,7 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
                   max={inUnit(1500)}
                   decimal={false}
                   unit={energyUnitLabel()}
-                  ariaLabel={t(DAYN[d])}
+                  ariaLabel={t(DAYN[d] ?? '')}
                   onChange={v => void set({ perDay: perDay.map((x, i) => (i === d ? toKcal(v, -1500, 1500) : x)) })}
                 />
               </Row>

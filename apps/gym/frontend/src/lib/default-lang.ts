@@ -19,13 +19,13 @@ import { LANGS } from './i18n-core.ts'
 const KEYS = Object.keys(LANGS)
 
 /** A language tag ('pt-BR', 'pt_br', 'de-AT', 'en-US') as one of LANGS' keys, or null. */
-export function matchLocale(tag) {
+export function matchLocale(tag: unknown): string | null {
   if (typeof tag !== 'string') return null
   const want = tag.trim().replace(/_/g, '-').toLowerCase()
   if (!want) return null
   const exact = KEYS.find(k => k.toLowerCase() === want)
   if (exact) return exact
-  const base = want.split('-')[0]
+  const base = want.split('-')[0] ?? ''
   // Traditional Chinese arrives as zh-Hant(-TW), zh-HK or zh-MO, never as the pack's own 'zh-TW';
   // the bare base would read it as Simplified.
   if (base === 'zh' && KEYS.includes('zh-TW') && /^zh-(hant|hk|mo)(-|$)/.test(want)) return 'zh-TW'
@@ -33,7 +33,21 @@ export function matchLocale(tag) {
 }
 
 /** The language a copy that never chose one should be in, or null for a copy that chose. */
-export function autoLang(S, config, navLangs = []) {
+/** The settings these read: S.lang and S.langAuto. */
+export interface LangState {
+  lang?: unknown
+  langAuto?: unknown
+}
+/** The server's /api/config, the part read here. */
+export interface LangConfig {
+  default_lang?: unknown
+}
+
+export function autoLang(
+  S: LangState | null | undefined,
+  config: LangConfig | null | undefined,
+  navLangs: readonly string[] | null = []
+): string | null {
   if (!S || S.langAuto !== true) return null
   return matchLocale(config?.default_lang)
     || (navLangs || []).map(matchLocale).find(Boolean)
@@ -44,10 +58,10 @@ export function autoLang(S, config, navLangs = []) {
 // language (or the copy's stored one) until /api/config answers and then switch. '' means the
 // instance has none; null means this device has not asked yet.
 const CACHE_KEY = 'gym_default_lang'
-export function rememberDefaultLang(config) {
+export function rememberDefaultLang(config: LangConfig | null | undefined): void {
   try { localStorage.setItem(CACHE_KEY, typeof config?.default_lang === 'string' ? config.default_lang : '') } catch { /* ignore */ }
 }
-function cachedDefaultLang() {
+function cachedDefaultLang(): string | null {
   try { return localStorage.getItem(CACHE_KEY) } catch { return null }
 }
 
@@ -56,10 +70,10 @@ function cachedDefaultLang() {
 // like the browser's languages, and outranks them and the instance default for a copy that never
 // picked one in Settings. Never synced; Settings → Language still wins once used.
 const PICK_KEY = 'gym_lang_pick'
-export function rememberLangPick(l) {
-  try { if (matchLocale(l)) localStorage.setItem(PICK_KEY, l); else localStorage.removeItem(PICK_KEY) } catch { /* ignore */ }
+export function rememberLangPick(l: unknown): void {
+  try { if (typeof l === 'string' && matchLocale(l)) localStorage.setItem(PICK_KEY, l); else localStorage.removeItem(PICK_KEY) } catch { /* ignore */ }
 }
-export function langPick() {
+export function langPick(): string | null {
   try { return matchLocale(localStorage.getItem(PICK_KEY)) } catch { return null }
 }
 
@@ -68,12 +82,16 @@ export function langPick() {
  * picked one, what autoLang says. Before the config is in, the default this device last saw
  * stands in for it; with none seen yet the copy's stored language is used unchanged.
  */
-export function effectiveLang(S, config, navLangs = browserLangs()) {
+export function effectiveLang(
+  S: LangState | null | undefined,
+  config: LangConfig | null | undefined,
+  navLangs: readonly string[] = browserLangs()
+): string {
   const own = (S && typeof S.lang === 'string' && S.lang) || 'en'
   if (!S || S.langAuto !== true) return own
   const pick = langPick()
   if (pick) return pick
-  let cfg = config
+  let cfg: LangConfig | null | undefined = config
   if (!cfg) {
     const seen = cachedDefaultLang()
     if (seen === null) return own
@@ -82,7 +100,7 @@ export function effectiveLang(S, config, navLangs = browserLangs()) {
   return autoLang(S, cfg, navLangs) || own
 }
 
-export function browserLangs() {
+export function browserLangs(): string[] {
   try {
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]
     return list.filter(Boolean)

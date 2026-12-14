@@ -26,10 +26,10 @@ export const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/
 export const rtlLang = () => RTL_LANGS.has(baseLang(getLang()))
 
 /** The `dir` a <bdi> around `text` takes: its own (auto) with RTL letters in it, else ltr. */
-export const isoDir = text => (RTL_LETTER.test(String(text ?? '')) ? 'auto' : 'ltr')
+export const isoDir = (text: unknown): 'auto' | 'ltr' => (RTL_LETTER.test(String(text ?? '')) ? 'auto' : 'ltr')
 
 /** Isolates closed that a cut (an ellipsis) left open, so they do not run into what follows. */
-export function balanceIso(text) {
+export function balanceIso(text: unknown): string {
   let open = 0
   for (const ch of String(text ?? '')) {
     if (OPENERS.has(ch)) open++
@@ -39,17 +39,17 @@ export function balanceIso(text) {
 }
 
 /** `text` as a left-to-right run of its own (LRI … PDI) in a right-to-left language. */
-export const ltrRun = (text, rtl = rtlLang()) => (rtl && text !== '' && text != null ? LRI + balanceIso(text) + PDI : text)
+export const ltrRun = <T>(text: T, rtl: boolean = rtlLang()): T | string => (rtl && text !== '' && text != null ? LRI + balanceIso(text) + PDI : text)
 
 /**
  * `text` isolated in a right-to-left language: left to right (LRI) when it is numbers and Latin,
  * first-strong (FSI) when it has Arabic or Persian words in it. Empty and LTR stay as they are.
  */
-export function isoRun(text, rtl = rtlLang()) {
+export function isoRun<T>(text: T, rtl: boolean = rtlLang()): T | string {
   if (!rtl || text === '' || text == null) return text
   const s = String(text)
   return (RTL_LETTER.test(s) ? FSI : LRI) + balanceIso(s) + PDI
 }
 
 /** The text without any direction marks: for the native surfaces, which lay text out themselves. */
-export const stripBidi = text => (typeof text === 'string' ? text.replace(MARKS, '') : text)
+export const stripBidi = <T>(text: T): T | string => (typeof text === 'string' ? text.replace(MARKS, '') : text)
