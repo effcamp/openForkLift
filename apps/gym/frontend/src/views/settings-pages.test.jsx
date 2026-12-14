@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, pageTrail, fold } from './settings-pages.js'
+import { PAGES, ROOT_GROUPS } from './settings-pages.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -43,7 +43,6 @@ vi.mock('../sheets.jsx', () => ({
 }))
 
 import Settings from './Settings.jsx'
-import { FLOWS } from '../lib/tour.js'
 import { bindUI } from '../components/ui.jsx'
 import { useUI } from '../store/useUI.js'
 
@@ -76,24 +75,9 @@ afterEach(() => {
   delete navigator.vibrate
 })
 
-const mount = (page = null, find = null, via = null) => act(() => root.render(<Settings page={page} find={find} via={via} />))
+const mount = (page = null) => act(() => root.render(<Settings page={page} />))
 const rowTitled = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 const titles = () => [...host.querySelectorAll('.lrow .lrow-t')].map(e => e.textContent)
-// A page that reads something first (the passkeys from the server, the gyms from the phone) until
-// it has: on a busy machine one tick is not always enough.
-const settle = async () => {
-  await act(async () => { await new Promise(r => setTimeout(r, 0)) })
-  for (let i = 0; i < 50 && titles().includes('Checking…'); i++) await act(async () => { await new Promise(r => setTimeout(r, 20)) })
-}
-
-// This test's guest in a browser, as the page itself sees it.
-const guestWeb = {
-  user: null, mobile: false, android: false, demo: false, wakeOK: true, hasMedia: false, pwOn: false, webauthn: false,
-  sound: true, playOnSilent: false, canVibrate: true, vibrate: true, profiles: true, nameLang: false,
-  pushOK: false, reminderOn: false, nudge: false, autoBackup: false, synced: false, installTip: true, androidWeb: false,
-  // the test browser (happy-dom) is neither Android nor Apple, so the page shows the desktop install tip
-  desktopWeb: true,
-}
 
 describe('the root', () => {
   it('is an account card and one row per page, in the four groups, with value previews', () => {
@@ -154,7 +138,6 @@ describe('the root', () => {
     expect(host.querySelector('.sp-acct .lrow-t').textContent).toBe('This phone')
   })
 
-
   it('a row opens its page; the card opens Account', () => {
     mocks.MOBILE = true
     mount()
@@ -163,239 +146,9 @@ describe('the root', () => {
     expect(mocks.navs).toEqual([['/settings/alerts'], ['/settings/account']])
   })
 
-  it('searches every setting and a hit goes to its page with the row to flash', () => {
-    mount()
-    const input = host.querySelector('.sp-search input')
-    const type = v => act(() => {
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
-      set.call(input, v)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    type('haptic')
-    expect(titles()).toEqual(['Vibrate'])
-    expect(host.querySelector('.lrow .lrow-s').textContent).toBe('Timer alerts')
-    act(() => rowTitled('Vibrate').click())
-    expect(mocks.navs.at(-1)).toEqual(['/settings/alerts', { state: { find: 'Vibrate' } }])
-    type('zzzz')
-    expect(host.querySelector('.sp-empty').textContent).toBe('No setting matches “zzzz”.')
-  })
-})
-
-// Each search hit is a row on its page, on the device and profile it was offered for. The ctx is
-// the one Settings builds (views/Settings.jsx) for the same mocks; push-dependent web rows are
-// the exception the page settles on open (`via`), tested on their own below.
-describe('the search lands on a row', () => {
-  // CodeRabbit on #1129: the subscription row sits on the root now, so its hit says Settings, not Look & Home.
-  it('finds Use your subscription on the first screen', () => {
-    const hit = searchSettings('subscription', guestWeb, s => s).find(h => h.title === 'Use your subscription')
-    expect(hit.trail).toBe('Settings')
-    expect(searchSettings('look', guestWeb, s => s).map(h => h.title)).not.toContain('Use your subscription')
-  })
-
-  // CodeRabbit on #1120: a hit must lead to a row that is there, and say it once.
-  it('offers no row the page will not show, and no hit twice', () => {
-    const titles = (q, c) => searchSettings(q, c, s => s).map(h => h.title)
-    expect(titles('record hints', guestWeb)).toContain('Record hints')
-    expect(titles('record hints', { ...guestWeb, recordHints: false })).not.toContain('Record hints')
-    expect(titles('rests', { ...guestWeb, mobile: true, ios: true })).toContain('+15 s on rests')
-    expect(titles('rests', { ...guestWeb, mobile: true, android: true })).not.toContain('+15 s on rests')
-    for (const q of ['voice', 'gym reminder']) {
-      const keys = searchSettings(q, { ...guestWeb, mobile: true }, s => s).map(h => h.page + ':' + h.title)
-      expect(keys.length, q).toBe(new Set(keys).size)
-    }
-  })
-
-  const scenarios = {
-    'guest in a browser': () => {},
-    'signed in, browser without push': () => { mocks.user = { id: 'u1', name: 'Dana' }; mocks.sync = { status: 'ok', server: 'https://gym.example' } },
-    'phone, reminder off': () => { mocks.MOBILE = true },
-    'phone, reminder and nudge on': () => { mocks.MOBILE = true; mocks.S.reminder = { on: true, time: '17:30', nudge: true }; mocks.S.autoBackup = true },
-    'phone paired with a server': () => { mocks.MOBILE = true; mocks.user = { id: 'u1', name: 'Dana' }; mocks.sync = { status: 'ok', server: 'https://gym.example' } },
-  }
-  const ctxNow = () => ({
-    ...guestWeb, user: mocks.user, mobile: mocks.MOBILE, pushOK: !mocks.MOBILE && mocks.push,
-    reminderOn: !!mocks.S.reminder?.on, nudge: !!mocks.S.reminder?.nudge, autoBackup: !!mocks.S.autoBackup,
-    synced: !!mocks.sync, installTip: !mocks.MOBILE, hasMedia: false, wakeOK: true,
-  })
-  // Each scenario runs on a day in December and one in June: what a page shows must not depend on
-  // the day the tests run.
-  const DAYS = { 'in December': new Date(2026, 11, 13, 12), 'in June': new Date(2026, 5, 15, 12) }
-  const onDay = (date, fn) => async () => {
-    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
-    vi.setSystemTime(date)
-    try { await fn() } finally { vi.useRealTimers() }
-  }
-  for (const [name, setUp] of Object.entries(scenarios)) for (const [day, date] of Object.entries(DAYS)) it(`${name}, ${day}`, onDay(date, async () => {
-    setUp()
-    const ctx = ctxNow()
-    const byPage = {}
-    for (const e of SEARCH) if (pageVisible(PAGES[e.page].parent || e.page, ctx) && (!e.when || e.when(ctx))) (byPage[e.page] ||= []).push(e.title)
-    for (const [page, want] of Object.entries(byPage)) {
-      if (page === 'coach') continue
-      mount(page)
-      await settle()
-      const have = [...titles(), ...[...host.querySelectorAll('.btn')].map(b => b.textContent.trim())]
-      for (const title of want) expect(have, `${page}: ${title}`).toContain(title)
-    }
-  }))
-
-  // Rows that are not settings, so the search leaves them out (#1105). One line each, with why.
-  const NOT_SEARCHABLE = new Set([
-    'account: All data stays on this phone', 'account: All synced', // the sync status line
-    'account: gym.example', // the server's address, as the person typed it
-    'account: Passkeys not supported in this browser.', 'reminders: Not supported in this browser.', // a note, not a row to change
-    'equipment: Home', // the name of this test's equipment profile
-    'gym: Checking…', // the page loading
-    'gym-find: Current location', // a search result, not a setting
-    'zepp: Install the watch app', // a link to the install guide
-    'integrations: ForkLift Nutrition', // brand names, not translated: the Integrations page's own words find them
-    'live: Effort', // reads "Effort (RIR)" once effort is on; "Effort per set" answers the word
-  ])
-  // The other way round (#1105): every row a page shows can be found, so a new row cannot slip
-  // past the search. A row that opens a page (a sub-page, or Zepp inside Watches) counts through
-  // that page's own entry.
-  for (const [name, setUp] of Object.entries(scenarios)) for (const [day, date] of Object.entries(DAYS)) it(`${name}, ${day}: every row on a page is in the search`, onDay(date, async () => {
-    setUp()
-    const ctx = ctxNow()
-    const missing = []
-    const shown = p => pageVisible(p, ctx) && (!PAGES[p].parent || shown(PAGES[p].parent))
-    for (const page of PAGE_IDS) {
-      // coach: a redirect. live-custom: per exercise type checklists, found through the page itself.
-      if (page === 'coach' || page === 'live-custom' || !shown(page)) continue
-      const known = new Set([...SEARCH.filter(e => e.page === page).map(e => e.title), ...PAGE_IDS.map(id => PAGES[id].title)])
-      mount(page)
-      await settle()
-      for (const title of titles()) if (!known.has(title) && !NOT_SEARCHABLE.has(`${page}: ${title}`)) missing.push(`${page}: ${title}`)
-    }
-    expect(missing).toEqual([])
-  }))
-
-  // Settings → Look & Home → Text size (1.4.5): people ask for a bigger font in their own words.
-  it('finds Text size by font, text, size and bigger, in every language', async () => {
-    const { readdirSync } = await import('node:fs')
-    const dir = resolve(process.cwd(), 'src/locales')
-    for (const f of readdirSync(dir).filter(x => x.endsWith('.js'))) {
-      const dict = (await import(/* @vite-ignore */ resolve(dir, f))).default
-      const tr = s => dict[s] || s
-      for (const q of ['font', 'text', 'size', 'bigger', fold(tr('Larger')).split(' ')[0], fold(tr('Largest')).split(' ')[0]]) {
-        expect(searchSettings(q, guestWeb, tr).map(h => h.title), `${f}: ${q}`).toContain('Text size')
-      }
-    }
-    expect(searchSettings('forgotten', { ...guestWeb, mobile: true }, s => s).map(h => h.title)).toContain('Ask “Still training?”')
-    expect(searchSettings('forgotten', guestWeb, s => s)).toEqual([])
-  })
-
-  // The live widget's page after its rework (1.4.5): found by the words people type when it is
-  // not there, and its help sheet is a row of its own in the phone apps.
-  it('finds the live widget by “live activities”, “off”, “not showing” and “try”', () => {
-    for (const q of ['live activities', 'off', 'not showing', 'try']) {
-      expect(searchSettings(q, guestWeb, s => s).filter(h => h.isPage).map(h => h.title), q).toContain('Live widget')
-    }
-  })
-  it('finds “Not showing up?” on the phone only, on the live widget’s page', () => {
-    const hit = searchSettings('not showing', { ...guestWeb, mobile: true }, s => s).find(h => h.title === 'Not showing up?')
-    expect(hit).toMatchObject({ page: 'live', isPage: false })
-    for (const q of ['missing', 'disappeared', 'permission', 'help']) expect(searchSettings(q, { ...guestWeb, mobile: true }, s => s).map(h => h.title), q).toContain('Not showing up?')
-    expect(searchSettings('not showing', guestWeb, s => s).map(h => h.title)).not.toContain('Not showing up?')
-  })
-
-  it('finds the rows that used to be missing', () => {
-    const tr = s => s
-    const web = { ...guestWeb, user: { id: 'u' }, synced: true, pushOK: true, reminderOn: true, nudge: true }
-    expect(searchSettings('reminder time', web, tr).map(h => h.title)).toEqual(['Reminder time'])
-    expect(searchSettings('tone', web, tr).map(h => h.title)).toContain('Nudge tone')
-    expect(searchSettings('test notification', web, tr).map(h => h.title)).toEqual(['Send test notification'])
-    expect(searchSettings('server', web, tr).map(h => h.title)).toContain('Sync now')
-    for (const [q, title] of [['rest before the next', 'Rest before the next exercise'], ['new exercises', 'New exercises start with'],
-      ['timed holds', 'Timed holds start by themselves'], ['muscle map', 'Muscle map at the top'],
-      ['pull-up volume', 'Count body weight in bodyweight lifts']]) {
-      expect(searchSettings(q, web, tr).map(h => h.title), q).toContain(title)
-    }
-    expect(searchSettings('sync', web, tr).map(h => h.title)).toContain('Sync now')
-    expect(searchSettings('loop', web, tr).map(h => h.title)).toContain('How you train')
-    expect(searchSettings('swipe', web, tr)[0].title).toBe('Swipe actions')
-    expect(searchSettings('gesture', web, tr).map(h => h.title)).toEqual(['Swipe actions'])
-    expect(searchSettings('home screen', { ...web, desktopWeb: false }, tr).map(h => h.title)).toEqual(['In Safari: Share → Add to Home Screen'])
-    expect(searchSettings('install', { ...web, androidWeb: true, desktopWeb: false }, tr).map(h => h.title)).toEqual(['In Chrome: ⋮ menu → Add to Home screen'])
-    // Windows and Linux are neither: Chrome's install icon, not an iPhone's Share menu (night QA 10-19).
-    expect(searchSettings('install', web, tr).map(h => h.title)).toEqual(['In Chrome or Edge: the install icon in the address bar'])
-    expect(searchSettings('backup folder', { ...guestWeb, mobile: true, android: true, autoBackup: true }, tr).map(h => h.title)).toEqual(['Backup folder'])
-    expect(searchSettings('backup folder', { ...guestWeb, mobile: true, android: true }, tr)).toEqual([])
-  })
-
-  // The gym reminder (background location) and NFC stickers are gone (security cleanup item 10):
-  // the search offers neither, on the web or on the phone.
-  it('offers no gym reminder and no NFC sticker anywhere', () => {
-    const tr = s => s
-    const web = { ...guestWeb, user: { id: 'u' }, synced: true, pushOK: true }
-    expect(pageVisible('reminders', web)).toBe(true)
-    for (const ctx of [web, { ...web, mobile: true, android: true }]) {
-      const titles = [...searchSettings('gym reminder', ctx, tr), ...searchSettings('nfc sticker', ctx, tr)].map(h => h.title)
-      expect(titles).not.toContain('Gym reminder')
-      expect(titles).not.toContain('Set up an NFC sticker')
-    }
-    expect(pageVisible('gym', { ...web, mobile: true })).toBe(false)
-  })
-
-  it('a web reminder row waits for push to answer, and flashes Push notifications when it stays off', async () => {
-    vi.useFakeTimers()
-    try {
-      mocks.user = { id: 'u1', name: 'Dana' }
-      mocks.push = true
-      mocks.S.reminder = { on: true, time: '17:30' }
-      mount('reminders', 'Nudge me when I skip a planned workout', 'Push notifications')
-      await act(async () => { await vi.advanceTimersByTimeAsync(1600) })
-      expect(rowTitled('Push notifications').classList.contains('sp-flash')).toBe(true)
-      expect(mocks.toast).toHaveBeenCalledWith('Turn on push notifications first.')
-
-      // push on: the row appears once the server answers, and that row is the one flashed
-      mocks.pushOn = true
-      mocks.toast.mockClear()
-      act(() => root.render(null))
-      mount('reminders', 'Nudge me when I skip a planned workout', 'Push notifications')
-      await act(async () => { await vi.advanceTimersByTimeAsync(50) })
-      expect(rowTitled('Nudge me when I skip a planned workout').classList.contains('sp-flash')).toBe(true)
-      await act(async () => { await vi.advanceTimersByTimeAsync(1600) })
-      expect(mocks.toast).not.toHaveBeenCalled()
-    } finally { vi.useRealTimers() }
-  })
-})
-
-describe('the search query', () => {
-  const type = v => act(() => {
-    const input = host.querySelector('.sp-search input')
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, v)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-  afterEach(() => window.history.replaceState(null, ''))
-  it('comes back with Back to the same entry, and is gone when Settings is opened afresh', () => {
-    window.history.replaceState({ key: 'root1', idx: 1 }, '')
-    mount()
-    type('vib')
-    act(() => root.render(null))
-    mount()                                                   // Back from the hit: same entry
-    expect(host.querySelector('.sp-search input').value).toBe('vib')
-    expect(titles()).toContain('Vibrate')
-    act(() => root.render(null))
-    window.history.replaceState({ key: 'root2', idx: 3 }, '')  // the gear, a tab, Android Back then the gear
-    mount()
-    expect(host.querySelector('.sp-search input').value).toBe('')
-    expect(titles()).toContain('Timer alerts')
-  })
 })
 
 describe('the pages', () => {
-  it('each search entry is a row on its page (guest in a browser)', () => {
-    const byPage = {}
-    for (const e of SEARCH) if (pageVisible(PAGES[e.page].parent || e.page, guestWeb) && (!e.when || e.when(guestWeb))) (byPage[e.page] ||= []).push(e.title)
-    expect(Object.keys(byPage).sort()).toEqual(['about', 'account', 'advanced', 'alerts', 'data', 'equipment', 'integrations', 'live', 'look', 'modules', 'plan', 'units', 'workout'])
-    for (const [page, want] of Object.entries(byPage)) {
-      mount(page)
-      // A row, or a button with the same words (the "Works with" chips on Integrations).
-      const have = [...titles(), ...[...host.querySelectorAll('.btn')].map(b => b.textContent.trim())]
-      for (const title of want) expect(have, `${page}: ${title}`).toContain(title)
-    }
-  })
 
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
     mount('workout')
@@ -484,30 +237,6 @@ describe('the pages', () => {
     expect(mocks.navs.at(-1)).toEqual(['/settings/workout', { replace: true }])
   })
 
-  it('a search hit flashes its row', () => {
-    mount('alerts', 'Flash the screen')
-    expect(rowTitled('Flash the screen').classList.contains('sp-flash')).toBe(true)
-  })
-})
-
-// The tour and the tutorials point at rows by their data-tour anchor (#1105). A row that moves
-// without its anchor makes an optional stop vanish in silence, so every Settings stop is checked.
-describe('the tour on Settings', () => {
-  // Stops a test cannot show: sp-back is the page header, drawn outside Settings; data-health needs
-  // the phone's health store (Settings.health.test.jsx checks it).
-  const ELSEWHERE = new Set(['sp-back', 'data-health'])
-  it('every Settings stop of every flow finds its anchor', async () => {
-    mocks.MOBILE = true; mocks.user = { id: 'u1', name: 'Dana' }; mocks.sync = { status: 'ok', server: 'https://gym.example' }
-    mocks.S.autoBackup = true
-    const lost = []
-    for (const [flow, steps] of Object.entries(FLOWS)) for (const s of steps) {
-      if (typeof s.route !== 'string' || !s.route.startsWith('/settings') || !s.anchor || ELSEWHERE.has(s.anchor)) continue
-      mount(s.route.split('/')[2] || null)
-      await settle()
-      if (!host.querySelector(`[data-tour="${s.anchor}"]`)) lost.push(`${flow}/${s.id}: ${s.anchor}`)
-    }
-    expect(lost).toEqual([])
-  })
 })
 
 describe('the rest wheels', () => {
@@ -554,79 +283,8 @@ describe('the rest wheels', () => {
   })
 })
 
-describe('searchSettings', () => {
-  const tr = s => s
-  it('matches titles, synonyms and pages, ignoring case and accents', () => {
-    expect(searchSettings('Vibrate', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
-    expect(searchSettings('buzz', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
-    expect(searchSettings('pounds', guestWeb, tr).map(h => h.title)).toEqual(['Weight unit'])
-    expect(searchSettings('dark mode', guestWeb, tr).map(h => h.title)).toEqual(['Theme'])
-    expect(searchSettings('gif', guestWeb, tr).map(h => h.title)).toEqual(['Exercise animations'])
-    expect(searchSettings('RÉST TIMER', guestWeb, tr)[0].title).toBe('Rest timer')
-    expect(fold('Thème')).toBe('theme')
-  })
-
-  it('pages are hits too, and a title starting with the query comes first', () => {
-    const hits = searchSettings('units', guestWeb, tr)
-    expect(hits[0]).toMatchObject({ title: 'Units & language', isPage: true, page: 'units' })
-    expect(searchSettings('rest', guestWeb, tr).slice(0, 2).map(h => h.title)).toEqual(['Rest timer', 'Rest-pause rest'])
-  })
-
-  it('names Fine-tuning under Workout, and keeps to the rows this device shows', () => {
-    expect(pageTrail('advanced', tr)).toBe('Workout › Fine-tuning')
-    expect(searchSettings('overtime', guestWeb, tr)[0].trail).toBe('Workout › Fine-tuning')
-    expect(searchSettings('nudge', guestWeb, tr)).toEqual([])                              // no Reminders for a web guest
-    expect(searchSettings('nudge', { ...guestWeb, user: { id: 'u' } }, tr)).toEqual([])         // no push in this browser
-    expect(searchSettings('nudge', { ...guestWeb, user: { id: 'u' }, pushOK: true }, tr)).toEqual([])   // the reminder is off
-    expect(searchSettings('nudge', { ...guestWeb, user: { id: 'u' }, pushOK: true, reminderOn: true }, tr).map(h => h.title)).toEqual(['Nudge me when I skip a planned workout'])
-    expect(searchSettings('nudge', { ...guestWeb, mobile: true, reminderOn: true }, tr).map(h => h.title)).toEqual(['Nudge me when I skip a planned workout'])
-    expect(searchSettings('vibrate silent', { ...guestWeb, mobile: true, android: true }, tr).map(h => h.title)).toEqual(['Vibrate on silent too'])
-    expect(searchSettings('   ', guestWeb, tr)).toEqual([])
-  })
-
-  it('searches in the app language as well', () => {
-    const de = { Vibrate: 'Vibration', 'Timer alerts': 'Timer-Hinweise', Settings: 'Einstellungen' }
-    const hits = searchSettings('vibration', guestWeb, s => de[s] || s)
-    expect(hits[0]).toMatchObject({ title: 'Vibrate', label: 'Vibration', trail: 'Timer-Hinweise' })
-  })
-
-  it('finds the translated choices of a row, and words of its own language', async () => {
-    const { setLang, t } = await import('../lib/i18n.js')
-    try {
-      await setLang('de')
-      const first = q => searchSettings(q, guestWeb, t)[0]?.title
-      expect(first('Dunkel')).toBe('Theme')
-      expect(first('Feste Woche')).toBe('How you train')
-      expect(first('Wochenstart')).toBe('Week starts on')
-      expect(first('wischen')).toBe('Swipe actions')
-      expect(first('Geste')).toBe('Swipe actions')
-      await setLang('ar')
-      expect(searchSettings('تناوب', guestWeb, t).map(h => h.title)).toContain('How you train')
-    } finally { await setLang('en') }
-  })
-
-  it('English words match from the start of a word only, so "ton" never finds "buttons"', async () => {
-    const { setLang, t } = await import('../lib/i18n.js')
-    try {
-      await setLang('de')
-      const titles = searchSettings('ton', guestWeb, t).map(h => h.title)
-      expect(titles).not.toContain('Weight and reps buttons')
-      expect(titles).not.toContain('Superset buttons in the exercise header')
-    } finally { await setLang('en') }
-    expect(searchSettings('tone', { ...guestWeb, user: { id: 'u' }, pushOK: true, reminderOn: true, nudge: true }, s => s).map(h => h.title)).toContain('Nudge tone')
-    expect(searchSettings('json', guestWeb, s => s).map(h => h.title)).toContain('Export backup (JSON)')
-  })
-})
-
 describe('translations', () => {
   const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
-  it('every page and searchable row title has a word in each pack', () => {
-    const keys = [...new Set([...PAGE_IDS.map(id => PAGES[id].title), ...SEARCH.map(e => e.title)])]
-    for (const [file, pack] of Object.entries(packs)) {
-      const missing = keys.filter(k => !Object.hasOwn(pack, k) || !String(pack[k]).trim())
-      expect(missing, file).toEqual([])
-    }
-  })
   it('the root groups only name real pages', () => {
     for (const g of ROOT_GROUPS) for (const id of g.ids) expect(PAGES[id], id).toBeTruthy()
   })

@@ -31,7 +31,6 @@ vi.mock('@capacitor/core', () => ({
 
 const { default: AppIconRow } = await import('./AppIconRow.jsx')
 const { _resetAppIconForTests } = await import('../lib/app-icon.js')
-const { searchSettings } = await import('../views/settings-pages.js')
 
 let host, root
 beforeEach(() => {
@@ -115,10 +114,4 @@ describe('App icon row', () => {
     expect(m.calls).toEqual([])
   })
 
-  it('the settings search offers it only where the row can show', () => {
-    const tr = s => s
-    const ctx = { user: null, mobile: true, android: true, demo: false }
-    expect(searchSettings('app icon', { ...ctx, appIcons: true }, tr).map(h => h.title)).toEqual(['App icon'])
-    expect(searchSettings('app icon', { ...ctx, mobile: false, appIcons: false }, tr)).toEqual([])
-  })
 })

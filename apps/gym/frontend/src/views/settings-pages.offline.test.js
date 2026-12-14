@@ -1,7 +1,7 @@
 // openGym Offline (lib/build-caps.js) in Settings: nothing that needs a network is a page or a
 // search hit, and the network log is there in the phone app only.
 import { describe, expect, it } from 'vitest'
-import { pageVisible, searchSettings } from './settings-pages.js'
+import { pageVisible } from './settings-pages.js'
 
 const tr = s => s
 const phone = { mobile: true, android: true, mod: () => true, user: null }
@@ -16,13 +16,4 @@ describe('Settings in ForkLift Offline', () => {
     expect(pageVisible('network', { mobile: false })).toBe(false)
   })
 
-  it('finds no row that would need the network', () => {
-    const titles = (q, c) => searchSettings(q, c, tr).map(h => h.title)
-    expect(titles('connect to my server', phone)).toContain('Connect to my server')
-    expect(titles('connect to my server', offline)).not.toContain('Connect to my server')
-    // The Hevy API import is gone everywhere (security cleanup), not only offline.
-    expect(titles('hevy', phone)).not.toContain('Import from Hevy')
-    expect(titles('check for updates', offline)).toEqual([])
-    expect(titles('network log', offline)).toContain('Network log')
-  })
 })

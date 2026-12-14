@@ -38,8 +38,6 @@ import { installChipDrag } from './lib/hchips.js'
 import { syncPushSubscription } from './lib/push.js'
 import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.js'
-import { useTour } from './lib/tour.js'
-import { useTourOffer } from './lib/tour-offer.js'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
@@ -92,9 +90,6 @@ const History = lazyView(() => import('./views/History.jsx'))
 const Library = lazyView(() => import('./views/Library.jsx'))
 const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
-// The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
-const loadTour = () => import('./components/Tour.jsx')
-const Tour = lazy(loadTour)
 let viewsPrefetched = false
 const prefetchViews = () => {
   if (viewsPrefetched) return
@@ -315,16 +310,10 @@ function Shell() {
   const noTabs = inWorkout || needsMobileOnboarding || permSteps
 
   const authed = user || isGuest
-  // The first setup is through (sign-in or "Use on this device", and the phone's permission
-  // steps): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
-  // tour?" once after one was closed halfway (lib/tour.js). In the first idle moment after the
-  // screen settles (lib/tour-offer.js): never over a sheet, a dialog or a workout, never right
-  // after a tap, and only once the copy is the account's own.
-  const tour = useTour()
+  // The first setup is through (sign-in or "Use on this device", and the phone's permission steps).
   const setupDone = authed && ready && !needsMobileOnboarding && !permSteps
   // Google Play: the one-time offer of sharper animations, once set up and not mid-workout.
   useAnimOffer(setupDone && !inWorkout)
-  useTourOffer(setupDone, loadTour)
   // The boot screen in index.html covers the start; it goes once there is something to show.
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
   if (!ready && !authed) return (
@@ -388,7 +377,6 @@ function Shell() {
       <Modals />
       <Toast />
       <TimerFlash />
-      {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
     </>
   )
 }

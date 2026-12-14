@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { searchSettings, pageVisible, SEARCH } from './settings-pages.js'
+import { pageVisible } from './settings-pages.js'
 import { MODULES, isOn, presetOf } from '../lib/modules.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -116,23 +116,5 @@ describe('Settings follows the modules', () => {
     expect(pageVisible('modules', web)).toBe(true)
   })
 
-  it('the search drops the rows and pages of a module that is off, and finds them when on', () => {
-    const has = (q, ctx, title) => searchSettings(q, ctx).some(h => h.title === title && h.page !== 'modules')
-    for (const [q, title, mod] of [
-      ['rir', 'Effort per set', 'effort'], ['weigh', 'Daily weigh-in value', 'body'],
-      ['recovery', 'Recovery tips', 'health'],
-      ['mcp', 'MCP server', 'integrations'], ['about you', 'About you', 'strength'],
-      ['warm-up', 'Automatic warm-ups', 'plates'],
-    ]) {
-      expect(has(q, web, title), title).toBe(true)
-      expect(has(q, off(mod), title), title).toBe(false)
-    }
-  })
 
-  it('every module is a hit of its own, on the Modules page', () => {
-    for (const m of MODULES) expect(SEARCH.some(e => e.page === 'modules' && e.title === m.title), m.id).toBe(true)
-    const hits = searchSettings('mcp', off('integrations'))
-    expect(hits.some(h => h.page === 'modules' && h.title === 'Integrations')).toBe(true)
-    expect(searchSettings('modules', web)[0].page).toBe('modules')
-  })
 })

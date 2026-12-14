@@ -179,7 +179,7 @@ export function Switch({ checked, onChange, disabled, ...accessibility }) {
 /* ============================ segmented ============================ */
 
 // options: [{ value, label, icon? }]  — the selected pill slides between cells.
-// `tour`: the app tour's anchor for this control (data-tour, lib/tour.js); likewise below.
+// `tour`: a stable data-tour hook on this control, which tests find it by; likewise below.
 // `ariaLabelledby` names the choice for a screen reader by its visible label (a group of
 // pressed buttons otherwise reads as three loose words).
 // `of` names the card a segmented control belongs to, for a screen reader: Stats has a "1M / 3M /
