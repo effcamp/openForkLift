@@ -55,7 +55,6 @@ import TimerFlash from './components/TimerFlash.jsx'
 import { SeasonalLayer } from './components/Seasonal.jsx'
 import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
 import { useAnimPacksBoot, useAnimOffer } from './components/Animations.jsx'
-import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
 import MobileOnboarding from './views/MobileOnboarding.jsx'
 import PermissionSteps from './views/PermissionSteps.jsx'
@@ -329,8 +328,6 @@ function Shell() {
   const setupDone = authed && ready && !needsMobileOnboarding && !permSteps
   // Google Play: the one-time offer of sharper animations, once set up and not mid-workout.
   useAnimOffer(setupDone && !inWorkout)
-  // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
-  useRoutineLinks(setupDone)
   useTourOffer(setupDone, loadTour)
   // The boot screen in index.html covers the start; it goes once there is something to show.
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])

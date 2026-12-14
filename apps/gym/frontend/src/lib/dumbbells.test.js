@@ -11,7 +11,6 @@ import { best1RM, is1RMRecord, e1rmSeries } from './onerm.js'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
 import { buildPlannedEntry } from './session-start.js'
 import { mergeStates, stampChange } from './sync-merge.js'
-import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { EXIDX } from './exercises.js'
 
 const BENCH = '0289'     // dumbbell bench press: two bells
@@ -224,14 +223,6 @@ describe('sync and sharing', () => {
     expect(now).toBeGreaterThan(50)
   })
 
-  it('travels with a shared plan', () => {
-    const S = state([], { routines: [{ id: 'r1', name: 'Push', ex: [{ id: BENCH, sets: 3, reps: 10, weight: 20, mode: 'reps', dbLoad: 'each' }, { id: CURL, sets: 3, reps: 10, weight: 10, mode: 'reps' }] }] })
-    const list = buildPlanBundle(S, 'Push').routines[0].ex
-    expect(list[0].dbLoad).toBe('each')
-    expect(list[1].dbLoad).toBeUndefined()
-    const back = parsePlan(JSON.stringify(buildPlanBundle(S, 'Push')), 'kg')
-    expect(back.routines[0].ex[0].dbLoad).toBe('each')
-  })
 })
 
 // "I own no dumbbells" (Discord, deamondo) rides in the same stamped map, under `none`.

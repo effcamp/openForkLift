@@ -18,7 +18,6 @@ import { fmtRest } from '../lib/duration.js'
 import Icon from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import { Button, Row, SelectRow, Switch } from '../components/ui.jsx'
-import { shareRoutineSheet } from '../components/RoutineShare.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { RoutineFolderRow } from '../components/RoutineFolder.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -660,8 +659,6 @@ export default function RoutineEdit() {
         update(s => { s.routines.push(copy) })
         nav('/plan/r/' + copy.id)
       }}><Icon name="copy" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Copy routine')}</span></span></button>
-      {/* A link a friend taps to add this routine to their own openGym (components/RoutineShare.jsx). */}
-      <button type="button" className="lrow tap" disabled={!r.ex.length} onClick={() => shareRoutineSheet(r)}><Icon name="share" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Share with a friend')}</span></span></button>
     </div>
     <div className="sect-b re-acts re-danger">
       <button type="button" className="lrow tap danger" onClick={() => confirmSheet({

@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.js'
-import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
@@ -247,7 +247,6 @@ export function ProgrammeEdit() {
     </Section>
     <div className="prog-actions col">
       {!running && <Button variant="primary" icon="play" disabled={!summary} onClick={() => confirmStart(p)}>{t('Start programme')}</Button>}
-      <Button variant="tinted" icon="share" onClick={() => exportProgrammeFile(id)}>{t('Share programme')}</Button>
       <Button variant="danger" icon="trash" onClick={remove}>{t('Delete programme')}</Button>
     </div>
   </div>

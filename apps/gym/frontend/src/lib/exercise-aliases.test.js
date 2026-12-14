@@ -2,7 +2,6 @@ import { afterEach, expect, it } from 'vitest'
 import { normalizeAliases, registerExerciseAliases } from './exercise-aliases.js'
 import { CATALOGUE, searchExercises, searchScore } from './exercises.js'
 import { stampEdits, mergeStates, sinceReset } from './sync-merge.js'
-import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 
 afterEach(() => registerExerciseAliases({}))
 it('normalizes bounded text without accepting malformed imported values', () => {
@@ -41,13 +40,4 @@ it('merges different exercise edits and preserves an explicit clear against stal
     expect(JSON.parse(JSON.stringify(merged)).exAliases).toEqual(merged.exAliases)
   }
   expect(sinceReset(a, 100).exAliases).toEqual({})
-})
-it('preserves custom aliases in a shared plan', () => {
-  const source = { unit: 'kg', week: {}, routines: [{ id: 'r1', name: 'A', ex: [{ id: 'c1', sets: 3, reps: 8 }] }],
-    customEx: [{ id: 'c1', n: 'My press', bp: 'shoulders', eq: 'barbell', aliases: ['Viking lift'] }] }
-  const bundle = buildPlanBundle(source)
-  expect(bundle.customEx[0].aliases).toEqual(['Viking lift'])
-  const target = { unit: 'kg', routines: [], customEx: [], week: {} }
-  mergePlan(target, parsePlan(JSON.stringify(bundle)))
-  expect(target.customEx[0].aliases).toEqual(['Viking lift'])
 })

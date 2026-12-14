@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.js'
 import { parseCSV, parseWorkoutCSV } from './import-csv.js'
-import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { mergeStates } from './sync-merge.js'
 
 // Tempo (#572) has to survive every way a profile leaves the app and comes back: the CSV, a
@@ -33,18 +32,6 @@ describe('tempo in the CSV', () => {
   })
 })
 
-describe('tempo in a shared plan', () => {
-  const plan = ex => ({ unit: 'kg', week: {}, customEx: [], routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', mode: 'reps', sets: 3, reps: 8, weight: 60, ...ex }] }] })
-  it('travels with the exercise', () => {
-    const back = parsePlan(JSON.stringify(buildPlanBundle(plan({ tempo: '3110' }), 'P'))).routines[0].ex[0]
-    expect(back.tempo).toBe('3-1-1-0')
-  })
-  it('a file with a broken tempo arrives without one', () => {
-    const bundle = buildPlanBundle(plan({}), 'P')
-    bundle.routines[0].ex[0].tempo = '<script>'
-    expect(parsePlan(JSON.stringify(bundle)).routines[0].ex[0].tempo).toBeUndefined()
-  })
-})
 
 describe('tempo in a sync', () => {
   it('a routine’s tempo set on one device is kept by the merge', () => {

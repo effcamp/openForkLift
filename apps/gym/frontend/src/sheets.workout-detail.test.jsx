@@ -208,7 +208,7 @@ describe('workout detail: one options row instead of a column of buttons', () =>
     expect(row.textContent).toContain('Workout options')
   })
 
-  it('opens the options as one menu over the sheet: when, keep, share, and Delete last on its own', () => {
+  it('opens the options as one menu over the sheet: when, keep, copy, and Delete last on its own', () => {
     const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 5)] }])
     useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
@@ -219,7 +219,7 @@ describe('workout detail: one options row instead of a column of buttons', () =>
     const groups = [...menu.querySelectorAll('.menu-group')].map(g => [...g.querySelectorAll('.menu-item .tt')].map(e => e.textContent))
     expect(groups).toEqual([
       ['Change date & time', 'Change duration', 'Save as routine'],
-      ['Share with a friend', 'Copy as text', 'Save as PDF'],
+      ['Copy as text', 'Save as PDF'],
       ['Delete workout'],
     ])
     expect(menu.querySelector('.menu-item.danger .tt').textContent).toBe('Delete workout')

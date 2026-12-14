@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.js'
 import { EXIDX, canonicalExId } from './exercises.js'
-import { mergePlan, parsePlan } from './plan-share.js'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id))
 const state = () => ({
@@ -25,23 +24,3 @@ describe('canonicalExId', () => {
   })
 })
 
-describe('a drawing id on its way in', () => {
-  it('a plan file: parsed and merged as the exercise, the routines already there untouched', () => {
-    const s = state()
-    const bundle = parsePlan(plan([{ id: ALIAS, sets: 3, reps: 8, mode: 'reps' }]))
-    expect(bundle.routines[0].ex[0].id).toBe(TO)
-    mergePlan(s, { ...bundle, routines: [{ ...bundle.routines[0], ex: [{ id: ALIAS, sets: 3 }] }] })
-    expect(s.routines[1].ex[0].id).toBe(TO)
-    expect(s.routines[0].ex[0].id).toBe(ALIAS)
-  })
-
-  it('a plan file whose own custom exercise happens to carry such an id keeps it as a custom one', () => {
-    const raw = JSON.stringify({ opengym_plan: 1, unit: 'kg', routines: [{ id: 'p1', name: 'Shared', ex: [{ id: ALIAS, sets: 3 }] }], customEx: [{ id: ALIAS, n: 'my thing', bp: 'chest' }] })
-    const bundle = parsePlan(raw)
-    expect(bundle.routines[0].ex[0].id).toBe(ALIAS)
-    const s = state()
-    mergePlan(s, bundle)
-    const added = s.routines[1].ex[0].id
-    expect(s.customEx.map(c => c.id)).toEqual([added])
-  })
-})

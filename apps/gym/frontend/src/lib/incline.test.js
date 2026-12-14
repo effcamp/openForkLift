@@ -4,7 +4,6 @@ import { describe, it, expect } from 'vitest'
 import { INCLINE_MAX, clampIncline, inclineFits, hasIncline, inclineFrom, LEVEL_MAX, clampLevel, levelFits, levelFrom, cardioCol } from './incline.js'
 import { EXIDX } from './exercises.js'
 import { setLabel, buildSets, insertWarmupRow, copyRowAt, exLine } from './history.js'
-import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { workoutText } from './workout-text.js'
 import { finishCardio } from './finish-compare.js'
 import { parseWorkoutCSV } from './import-csv.js'
@@ -99,17 +98,6 @@ describe('a set with an incline', () => {
     expect(buildSets(last([{ min: 25, speed: 5, incline: 10, done: true }]), cfg)).toEqual([{ min: 25, speed: 5, incline: 10, done: false }])
   })
 
-  it('reads in the routine\'s line and travels in a shared plan, clamped', () => {
-    expect(exLine({ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }, 'kg')).toBe('1 × 30 min @ 5 km/h · 12% incline')
-    expect(exLine({ id: TREADMILL, sets: 1, min: 30, speed: 5 }, 'kg')).toBe('1 × 30 min @ 5 km/h')
-    const S = { unit: 'kg', customEx: [], routines: [{ id: 'r1', name: 'Walk', ex: [{ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }] }] }
-    const file = buildPlanBundle(S, 'Walk')
-    expect(file.routines[0].ex[0].incline).toBe(12)
-    file.routines[0].ex[0].incline = 90
-    expect(parsePlan(file, 'kg').routines[0].ex[0].incline).toBe(INCLINE_MAX)
-    delete file.routines[0].ex[0].incline
-    expect(parsePlan(file, 'kg').routines[0].ex[0]).not.toHaveProperty('incline')
-  })
 
   it('comes along on a warm-up added in front of it and on a copied row', () => {
     const rows = insertWarmupRow([{ min: 20, speed: 5, incline: 8, done: false }], 'cardio', { min: 20, speed: 5 })

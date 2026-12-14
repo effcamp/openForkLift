@@ -137,7 +137,7 @@ export const PRINT_CSS = `
  *  - `facts`   short strings under the title, joined with dots
  *  - `owner`   who it is for (optional); `date` the day it was made (ISO, default today)
  *  - `credit`  a line printed under the closing line: the media licence's attribution when the
- *              page carries catalogue pictures (lib/print-pictures.js MEDIA_CREDIT)
+ *              page carries catalogue pictures
  */
 export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '', credit = '' }) {
   const lang = getLang()

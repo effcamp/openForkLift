@@ -6,7 +6,6 @@ import {
 } from './pyramid.js'
 import { buildSets, setsRepsOf } from './history.js'
 import { policyFor } from './progression.js'
-import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { convertWeight } from './units.js'
 
 // Pyramid sets (CONTEXT.md): one rep target per set, in order, a set's target being a number or
@@ -145,17 +144,6 @@ describe('buildSets with pyramid sets (Q9, Q13)', () => {
   })
 })
 
-describe('a shared plan keeps the pyramid', () => {
-  const stateWith = ex => ({ routines: [{ id: 'r1', name: 'Push', ex: [ex] }], week: {}, customEx: [] })
-  it('survives export and import', () => {
-    const back = parsePlan(JSON.stringify(buildPlanBundle(stateWith(pyramidCfg()), 'Plan'))).routines[0].ex[0]
-    expect(back.pyramid).toEqual(PYR)
-  })
-  it('a flat exercise gains no pyramid field', () => {
-    const back = parsePlan(JSON.stringify(buildPlanBundle(stateWith({ id: LIFT, sets: 3, reps: 10 }), 'Plan'))).routines[0].ex[0]
-    expect(back).not.toHaveProperty('pyramid')
-  })
-})
 
 describe('a planned session builds the pyramid with useTarget (progression off)', () => {
   it('the max set still opens at what it did last time, each weight at the same set’s', () => {
@@ -205,11 +193,6 @@ describe('rest per set (pyramidRest)', () => {
     expect(pyramidRestFor(pyramidCfg(), rows, 1)).toBe(0)
     expect(pyramidRestFor({ mode: 'reps', sets: 3, reps: 10, pyramidRest: [60] }, [{ r: 10 }], 0)).toBe(0)
   })
-  it('travels with a shared plan', () => {
-    const stateWith = ex => ({ routines: [{ id: 'r1', name: 'Push', ex: [ex] }], week: {}, customEx: [] })
-    const back = parsePlan(JSON.stringify(buildPlanBundle(stateWith(pyramidCfg({ pyramidRest: [60, 90, 180, 120, 0] })), 'Plan'))).routines[0].ex[0]
-    expect(back.pyramidRest).toEqual([60, 90, 180, 120, 0])
-  })
 })
 
 describe('weight per set (pyramidWeight, #445)', () => {
@@ -255,13 +238,6 @@ describe('weight per set (pyramidWeight, #445)', () => {
     const cfg = pyramidCfg({ pyramidWeight: [65, 75, 90, 95, 55] })
     expect(buildSets(lastTime, cfg, { preferLast: true }).map(r => r.w)).toEqual([60, 70, 80, 85, 50])
     expect(buildSets({ exWeights: {}, workouts: [] }, cfg, { preferLast: true }).map(r => r.w)).toEqual([65, 75, 90, 95, 55])
-  })
-  it('travels with a shared plan and converts between kg and lb', () => {
-    const stateWith = ex => ({ unit: 'kg', routines: [{ id: 'r1', name: 'Legs', ex: [ex] }], week: {}, customEx: [] })
-    const bundle = JSON.stringify(buildPlanBundle(stateWith(pyramidCfg({ pyramidWeight: [40, 60, 80, 0, 40] })), 'Plan'))
-    expect(parsePlan(bundle, 'kg').routines[0].ex[0].pyramidWeight).toEqual([40, 60, 80, 0, 40])
-    expect(parsePlan(bundle, 'lb').routines[0].ex[0].pyramidWeight)
-      .toEqual([40, 60, 80, 0, 40].map(w => (w > 0 ? convertWeight(w, 'kg', 'lb') : 0)))
   })
 })
 

@@ -41,11 +41,6 @@ export const PCT_MAX = 110
 export const RPE_MIN = 6
 export const RPE_MAX = 10
 export const REPEAT_BUMP = 2.5
-// What a plan file may bring (importedProgramme, plan-share.js parsePlan): far past any real
-// programme, and a bound on what a stranger's file can put into the synced profile.
-export const IMPORT_MAX_PROGRAMMES = 32
-export const IMPORT_MAX_SEQUENCE = 64
-export const IMPORT_MAX_TARGETS = 200
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)))
@@ -356,53 +351,3 @@ export function pctWeight(S, exId, pct, { step = 2.5, owned = null, floor = 0 } 
 
 /** The RPE as the profile logs effort: "RPE 8", or "RIR 2" for a profile that logs reps in reserve. */
 export const rpeAs = (rpe, effort) => (effort === 'rir' ? { k: 'RIR', v: Math.max(0, 10 - rpe) } : { k: 'RPE', v: rpe })
-
-/* ------------------------------- for a shared plan file ------------------------------- */
-
-/** A programme as it travels in a plan file: no run state, no ids but the routines'. */
-export function bundleProgramme(p) {
-  const n = normalizeProgramme(p)
-  if (!n) return null
-  const { at, src, ...rest } = n
-  return rest
-}
-
-/**
- * A programme from a plan file, with its routine ids mapped to the ones the import just created
- * (`ridMap`) and its exercise ids to the recipient's (`exMap`); one that names none of them is
- * dropped. A new id of its own, never running.
- */
-export function importedProgramme(p, ridMap, exMap = {}, now = Date.now()) {
-  // A file is someone else's: only the fields this app reads come in (no blob riding along into
-  // the synced profile), and a loop or a week of targets only as long as anyone writes one.
-  if (!isMap(p)) return null
-  const n = normalizeProgramme({
-    id: 'x', name: p.name, weeks: p.weeks, days: p.days,
-    ...(Array.isArray(p.sequence) ? { sequence: p.sequence.slice(0, IMPORT_MAX_SEQUENCE) } : {}),
-  })
-  if (!n) return null
-  // Own keys only: an id like "constructor" must not find Object's.
-  const own = (m, k) => (isMap(m) && Object.hasOwn(m, k) && typeof m[k] === 'string' ? m[k] : null)
-  const rid = id => (id === REST ? REST : own(ridMap, id))
-  const key = k => {
-    const i = k.indexOf(':')
-    if (i < 0) return own(exMap, k) || k
-    const r = own(ridMap, k.slice(0, i))
-    return r ? `${r}:${own(exMap, k.slice(i + 1)) || k.slice(i + 1)}` : null
-  }
-  const weeks = n.weeks.map(w => {
-    if (!w.t) return w
-    const t = {}
-    for (const [k, v] of Object.entries(w.t).slice(0, IMPORT_MAX_TARGETS)) { const nk = key(k); if (nk) t[nk] = v }
-    return { ...w, t }
-  })
-  const out = { ...n, id: uid(), at: now, weeks }
-  if (n.sequence) {
-    out.sequence = n.sequence.map(rid).filter(Boolean)
-    if (!out.sequence.some(x => x !== REST)) return null
-  } else {
-    out.days = Object.fromEntries(Object.entries(n.days || {}).map(([d, ids]) => [d, ids.map(rid).filter(Boolean)]).filter(([, ids]) => ids.length))
-    if (!Object.keys(out.days).length) return null
-  }
-  return normalizeProgramme(out)
-}

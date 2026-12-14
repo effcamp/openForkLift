@@ -7,7 +7,6 @@ import { buildSessionEntries } from './session-start.js'
 import { readSession, nextPrescription } from './progression.js'
 import { workoutText } from './workout-text.js'
 import { finishCompare } from './finish-compare.js'
-import { buildPlanBundle, parsePlan, planPrintHTML } from './plan-share.js'
 
 // Sets to failure (Discord request, roadmap v1.4.2 "a universal AMRAP / to failure flag"): an
 // optional `failure: true` on a row, and `lastToFailure: true` on a planned exercise.
@@ -132,15 +131,6 @@ describe('"Last set to failure" in a plan', () => {
     expect(rows.map(s => !!s.failure)).toEqual([true])
   })
 
-  it('travels with a shared plan and reads on its printout', () => {
-    const S = { unit: 'kg', week: {}, customEx: [], routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 5, weight: 100, lastToFailure: true }] }] }
-    const bundle = buildPlanBundle(S, 'Plan')
-    expect(bundle.routines[0].ex[0].lastToFailure).toBe(true)
-    expect(parsePlan(JSON.stringify(bundle)).routines[0].ex[0].lastToFailure).toBe(true)
-    const off = buildPlanBundle({ ...S, routines: [{ ...S.routines[0], ex: [{ id: '0025', sets: 3, reps: 5, weight: 100 }] }] }, 'Plan')
-    expect('lastToFailure' in off.routines[0].ex[0]).toBe(false)
-    expect(planPrintHTML(S, 'Me')).toContain('Last set to failure')
-  })
 })
 
 describe('where set types show', () => {
