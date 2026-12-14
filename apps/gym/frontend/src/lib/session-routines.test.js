@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { routineFromSession, routineSources, saveSessionAsRoutine } from './session-routines.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { buildSessionEntries } from './session-start.js'
-import { makeSideSet, setSideField, toggleSide, isWarmupRow } from './workout-model.js'
-import { parseWorkoutCSV } from './import-csv.js'
+import { makeSideSet, setSideField, toggleSide, isWarmupRow, syncSideAggregate } from './workout-model.js'
 
 const row = (patch = {}) => ({ w: 40, r: 8, done: true, ...patch })
 const entry = (id, target, sets, extra = {}) => ({ id, target, sets, ...extra })
@@ -132,21 +131,17 @@ describe('routineFromSession', () => {
 })
 
 describe('a routine saved from a session nobody planned', () => {
-  // An imported history, read the way the importer reads it: rows with no target, drops under
-  // their set, per-side rows as L and R halves.
-  const imported = lines => {
-    const head = 'date,start_time,workout,exercise,exercise_id,set,set_type,side,weight,unit,reps'
-    const parsed = parseWorkoutCSV([head, ...lines.map(l => '2026-11-11,2026-11-11 11:49,Shoulders,' + l)].join('\n'))
-    return parsed.workouts[0]
-  }
-  const curl = 'Hammer Curl (Dumbbell),0312'
-  const fly = 'Lever Side Seated Single Arm Rear Delt Fly,8990'
+  // A session with no targets, the way upstream's importer left one: drops under their set,
+  // per-side rows as L and R halves.
+  const session = (id, sets) => ({ id: 'w', d: '2026-11-11', name: 'Shoulders', entries: [{ id, sets }] })
+  const dropped = (w, r, ...drops) => row({ w, r, type: 'dropset', drops: drops.map(([dw, dr]) => ({ w: dw, r: dr })) })
+  const half = (w, r, drops) => ({ w, r, done: true, ...(drops ? { type: 'dropset', drops: drops.map(([dw, dr]) => ({ w: dw, r: dr })) } : {}) })
+  const sided = (w, r, drops) => syncSideAggregate({ done: true, sides: { L: half(w, r, drops), R: half(w, r, drops) } })
+  const curl = '0312'
+  const fly = '8990'
 
   it('plans a drop-set on the last set when only the last set dropped', () => {
-    const w = imported([
-      `${curl},1,normal,,32,kg,8`, `${curl},2,normal,,32,kg,8`,
-      `${curl},3,normal,,32,kg,8`, `${curl},3,drop,,24,kg,6`,
-    ])
+    const w = session(curl, [row({ w: 32 }), row({ w: 32 }), dropped(32, 8, [24, 6])])
     expect(w.entries[0].target).toBeUndefined()
     const cfg = routineFromSession(w).ex[0]
     expect(cfg).toMatchObject({ sets: 3, reps: 8, weight: 32, intensifier: { type: 'dropset', count: 1, pct: 25, on: 'last' } })
@@ -157,10 +152,7 @@ describe('a routine saved from a session nobody planned', () => {
   })
 
   it('plans a drop-set on every set when every set dropped, with the average step on the 5 % grid', () => {
-    const w = imported([
-      `${curl},1,normal,,40,kg,8`, `${curl},1,drop,,36,kg,6`,
-      `${curl},2,normal,,40,kg,8`, `${curl},2,drop,,30,kg,6`, `${curl},2,drop,,27,kg,6`,
-    ])
+    const w = session(curl, [dropped(40, 8, [36, 6]), dropped(40, 8, [30, 6], [27, 6])])
     // 40 → 30 is 25 %, 30 → 27 is 10 %: 17.5 on average, 20 on the editor's grid.
     expect(routineFromSession(w).ex[0].intensifier).toEqual({ type: 'dropset', count: 2, pct: 20 })
   })
@@ -172,16 +164,12 @@ describe('a routine saved from a session nobody planned', () => {
   })
 
   it('plans nothing for drops that skipped the last set', () => {
-    const w = imported([`${curl},1,normal,,32,kg,8`, `${curl},1,drop,,24,kg,6`, `${curl},2,normal,,32,kg,8`])
+    const w = session(curl, [dropped(32, 8, [24, 6]), row({ w: 32 })])
     expect(routineFromSession(w).ex[0].intensifier).toBeUndefined()
   })
 
-  it('keeps an imported per-side lift per side, its drops dropping per limb', () => {
-    const w = imported([
-      `${fly},1,normal,R,107,kg,8`, `${fly},1,normal,L,107,kg,8`,
-      `${fly},2,normal,R,107,kg,8`, `${fly},2,normal,L,107,kg,8`,
-      `${fly},2,drop,R,93,kg,6`, `${fly},2,drop,L,93,kg,6`,
-    ])
+  it('keeps a per-side lift per side, its drops dropping per limb', () => {
+    const w = session(fly, [sided(107, 8), sided(107, 8, [[93, 6]])])
     const cfg = routineFromSession(w).ex[0]
     expect(cfg).toMatchObject({ side: true, sets: 2, reps: 16, weight: 107, intensifier: { type: 'dropset', count: 1, pct: 15, on: 'last' } })
     const last = rebuild(cfg).sets.at(-1)

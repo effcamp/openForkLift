@@ -100,11 +100,6 @@ phone has seen. One case it gets wrong on purpose: if the old phone sets somethi
 what it was before, after another device changed it, the other device's change wins. Once every
 device is updated, nobody has to guess.
 
-### I'm moving from another app. Can I bring my history?
-
-FitNotes, Strong and Hevy work out of the box, Apple Health for body weight, and any CSV with a date,
-an exercise and something measured. See [DATA_IMPORTS.md](DATA_IMPORTS.md).
-
 ### Can I reuse the exercise images in my own project?
 
 No. They are © Aliaksandr Makatserchyk, Gym visual, licensed for use in openGym only and not covered

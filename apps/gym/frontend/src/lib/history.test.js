@@ -1187,8 +1187,8 @@ describe('session row helpers', () => {
   })
 })
 
-// The importer writes `phase: 'warmup'` and no `warmup` boolean (import-csv.js), so anything
-// reading the raw flag counts an imported warm-up as work. Read through the model instead.
+// Upstream's importer wrote `phase: 'warmup'` and no `warmup` boolean, so anything reading the
+// raw flag counts an imported warm-up as work. Read through the model instead.
 describe('warm-up rows identified by phase alone', () => {
   const imported = { w: 40, r: 10, done: true, phase: 'warmup' }
   const work = { w: 100, r: 5, done: true }

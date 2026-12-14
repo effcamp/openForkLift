@@ -272,7 +272,6 @@ The [documentation index](docs/README.md) sorts every guide by who it's for. The
 | Get a quick answer | [FAQ](docs/FAQ.md) |
 | Set up my own instance | [Self-hosting](docs/SELF_HOSTING.md) |
 | Use the Android or iPhone app | [Phone app](docs/MOBILE.md) |
-| Bring my history from another app | [Importing data](docs/DATA_IMPORTS.md) |
 | Contribute code | [Contributing](CONTRIBUTING.md) |
 | Report a security problem | [Security](SECURITY.md) |
 

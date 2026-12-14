@@ -51,8 +51,8 @@ vi.mock('../components/BackupFolderRow.jsx', async () => {
 })
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
-  loadStarterPlan: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
-  importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(),
+  loadStarterPlan: vi.fn(), confirmSheet: vi.fn(),
+  equipmentProfileSheet: vi.fn(),
 }))
 
 // The Settings view reads the build-time version constant at render time.

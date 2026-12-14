@@ -54,8 +54,8 @@ vi.mock('../lib/mobile.js', () => ({
 }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} /> }))
 vi.mock('../sheets.jsx', () => ({
-  confirmSheet: (...a) => mocks.confirmSheet(...a), importFromApp: vi.fn(),
-  importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(), askAddDeviceData: vi.fn(),
+  confirmSheet: (...a) => mocks.confirmSheet(...a),
+  equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(), askAddDeviceData: vi.fn(),
 }))
 
 globalThis.__APP_VERSION__ ??= 'test'

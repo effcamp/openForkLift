@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from './history.js'
 import { modeForSet } from './workout-model.js'
 import { workoutsCSV } from './export-csv.js'
-import { parseWorkoutCSV } from './import-csv.js'
 import { exerciseHistory } from './exercise-history.js'
 
 // Reddit + #1011/#1012: carries and sleds by distance, a load over metres per set.
@@ -48,14 +47,5 @@ describe('the distance mode', () => {
     expect(metricRowsForEntry(S.workouts[1].entries[0])).toHaveLength(1)
   })
 
-  it('goes through our CSV and back as metres, not as a run', () => {
-    const S = { unit: 'kg', workouts: [{ id: 'w', d: '2026-11-01', start: 0, end: 0, name: 'Strongman', entries: [
-      { id: CARRY, target: { mode: 'distance', m: 40 }, sets: [{ m: 40, w: 32, done: true }] },
-    ] }] }
-    const back = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg' })
-    const set = back.workouts[0].entries[0].sets[0]
-    expect(set).toMatchObject({ m: 40, w: 32, done: true })
-    expect(set.min).toBeUndefined()
-  })
 
 })

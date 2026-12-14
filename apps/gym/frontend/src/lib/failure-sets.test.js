@@ -154,13 +154,3 @@ describe('where set types show', () => {
     expect(row.today).toEqual([{ w: 60, r: 5 }, { w: 60, r: 9, f: true }])
   })
 })
-
-describe('imports keep a failure set', () => {
-  it('from a CSV set type', async () => {
-    const { parseWorkoutCSV } = await import('./import-csv.js')
-    const csv = ['Date,Exercise,Weight,Reps,Set Type', '2026-08-08,Bench Press,80,5,normal', '2026-08-08,Bench Press,80,7,failure'].join('\n')
-    const [plain, failed] = parseWorkoutCSV(csv, { unit: 'kg' }).workouts[0].entries[0].sets
-    expect('failure' in plain).toBe(false)
-    expect(failed.failure).toBe(true)
-  })
-})

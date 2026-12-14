@@ -208,7 +208,7 @@ export function measurementEntryHasValues(entry) {
     (entry?.other || []).some(o => valid(o?.value, unitOf(o)) != null)
 }
 
-// ---- CSV columns (lib/export-csv.js bodyCSV, read back by lib/import-csv.js parseBodyweight) ----
+// ---- CSV columns (lib/export-csv.js bodyCSV) ----
 // A built-in field is a fixed snake_case column in cm (body fat in percent). A custom field's
 // column is its name with its unit in brackets, "Muscle ratio (%)", its values in that unit; a
 // legacy field without a unit stores cm, so its column says cm. A unitless field is its bare name.
