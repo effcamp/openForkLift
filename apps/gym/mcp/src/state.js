@@ -12,7 +12,27 @@ let _seeded = null
 
 /** Runs `fn` against `profile`: { state, user: { id, name }, api?: { base, token }, scopes? }. */
 export function withProfile(profile, fn) {
+  useZoneOf(profile.state)
   return profileCtx.run({ ...profile, state: profile.state ? shaped(profile.state) : null }, fn)
+}
+
+// The tools work out "today", weekdays and clock times ("I trained at 18:00") with the local Date
+// of the app's own helpers (frontend/src/lib), which read the process's zone. In a container that
+// is UTC, where a Halifax evening is already tomorrow (#92), so the process takes the profile's
+// zone before a tool runs: S.tz, which the phone stamps on every load, else a reminder's. Node
+// reads process.env.TZ again when it is set. One owner per server, so one zone; a profile without
+// one leaves the process's zone as it is (on stdio, the user's own machine's).
+const isZone = tz => {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return false
+  try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true } catch { return false }
+}
+export function zoneOf(S) {
+  for (const tz of [S?.tz, S?.reminder?.tz, S?.checkinReminder?.tz]) if (isZone(tz)) return tz
+  return null
+}
+export function useZoneOf(state) {
+  const tz = zoneOf(state)
+  if (tz && process.env.TZ !== tz) process.env.TZ = tz
 }
 /** The profile of the request in hand, or null outside one. */
 export const currentProfile = () => profileCtx.getStore() || _seeded
