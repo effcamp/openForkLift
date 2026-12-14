@@ -114,10 +114,10 @@ Each step is its own branch/PR, so it's easy to revert:
 | D2 excess Android permissions | **Done**: background location, NFC and mic cut | #45 |
 | F3 multi-user surface | **Done**: one profile per server; trainers, invites, admin, library, OIDC and guest cut | #36 |
 | D4 `ch.duartesantos.*` IDs | **Done**: `io.github.effcamp.forklift` | #33 |
-| C3 upstream domains | **Open**: `opengym.ch` is still in the routine library and share links, print/card output, the privacy URL in `MainActivity.java` and App Links in `AndroidManifest.xml` | — |
+| C3 upstream domains | **Done** in the gym app, its API, MCP server and images, and the nutrition web app and server: routine links name your own server, the upstream routines library and its App Links are cut, docs, bug-report and source links point at this repo, the Health Connect privacy link opens `PRIVACY.md`. Left: the nutrition phone shell (`apps/nutrition/mobile`), deferred with the "nutrition mobile shell" item and retired in Wave 3; upstream docs and changelogs that only credit or describe upstream | this PR |
 | C4 third-party APIs | **Done**: maps and geocoding went with #45; Strava, the outbound webhooks and the calendar feed with #50; the Hevy API import and the YouTube player and search links with #52 (CSP `frame-src 'none'`). Reading a Hevy CSV export stays (local file, no network) | #45, #50, #52 |
 | Barcode scanning on Google's ML Kit (closed source, Play services, usage logs to Google) | **Done**: the app's own scanner, CameraX + zxing-cpp (taken from openNutrition), in every Android build; photo import decodes in the page | this PR |
-| C5 donation buttons in `Settings.jsx` | **Open** | — |
+| C5 donation buttons in `Settings.jsx` | **Done**: the Support section (Buy Me a Coffee, Ko-fi, GitHub Sponsors, store ratings) is gone | this PR |
 | B3 assistant connectors and OAuth server | **Open**: security review before the Cloudflare tunnel (Phase 7) | — |
 
 ### Repo size (follow-up to F2)
