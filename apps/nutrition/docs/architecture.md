@@ -15,7 +15,7 @@ src/
   modules/
     account/           register, sign-in, profile, targets, export, deletion
     foods/             catalogue storage, search, barcode lookup, duplicates, contributions
-    sources/           provider adapters: off, usda, swiss, dsld, commercial slot, licences
+    sources/           provider adapters: off, usda, csv, dsld, commercial slot, licences
     diary/             entries, snapshots, copy/repeat, favourites, saved meals
     recipes/           recipes computed from ingredients
     supplements/       products, compound chemistry, stack, schedule, intakes

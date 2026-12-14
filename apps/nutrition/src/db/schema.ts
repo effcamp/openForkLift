@@ -647,7 +647,7 @@ export const bodyWeights = pgTable(
   (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
 )
 
-/** A line about the day ("dinner out", "felt flat at training"): for you, your coach and the check-in. */
+/** A line about the day ("dinner out", "felt flat at training"): for you and the check-in. */
 export const dayNotes = pgTable(
   'day_notes',
   {

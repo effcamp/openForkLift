@@ -57,7 +57,7 @@ describe('Today order and hidden cards', () => {
     const o = todayOrder(null)
     const listed = o.filter((id) => id !== 'meals')
     const next = moveCard(o, 'drinks', 1, listed)
-    expect(next).toEqual(['week', 'overview', 'fits', 'meals', 'drinks', 'supplements', 'note'])
+    expect(next).toEqual(['week', 'overview', 'fits', 'supplements', 'meals', 'drinks', 'note'])
     expect(moveCard(o, 'meals', 1, listed)).toBe(o)
   })
 

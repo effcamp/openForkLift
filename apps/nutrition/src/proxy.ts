@@ -4,7 +4,7 @@
 // lead back to the app.
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PUBLIC = ['/login', '/register', '/privacy', '/about', '/offline', '/share']
+const PUBLIC = ['/login', '/register', '/privacy', '/about', '/offline']
 const AUTH_SCREENS = ['/login', '/register']
 
 /** Same reading of the variable as src/server/config.ts (which the proxy bundle cannot import). */
