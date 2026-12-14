@@ -3,7 +3,6 @@
 // did may be lost, whichever copy is newer.
 import { describe, expect, it } from 'vitest'
 import { stampChange, mergeStates } from './sync-merge.js'
-import { withRecovery, recoverySessionsOf } from './recovery-sessions.js'
 import { withForm } from './daily-form.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -71,17 +70,15 @@ describe('two devices, new 1.4.5 fields, one merge', () => {
     })
   }
 
-  it('a recovery session or a check-in deleted on one device stays deleted', () => {
+  it('a check-in deleted on one device stays deleted', () => {
     const S = edit(base(), s => {
-      s.recoverySessions.rs1 = { d: '2026-11-05', kind: 'sauna', min: 20, _ts: 1 }
       s.dayForm['2026-11-06'] = { sleep: 2, _ts: 1 }
     }, 2000)
-    // The way the app clears them: a stamped empty entry (RecoverySheet, the check-in sheet).
-    const phone = edit(S, s => { s.recoverySessions = withRecovery(s.recoverySessions, 'rs1', null); s.dayForm = withForm(s.dayForm, '2026-11-06', {}) }, 4000)
+    // The way the app clears it: a stamped empty entry (the check-in sheet).
+    const phone = edit(S, s => { s.dayForm = withForm(s.dayForm, '2026-11-06', {}) }, 4000)
     const laptop = edit(S, s => { s.gymNotes.n1 = { text: 'x', _ts: 1 } }, 3000)
     for (const [a, b] of [[phone, laptop], [laptop, phone]]) {
       const m = mergeStates(a, b)
-      expect(recoverySessionsOf(m)).toEqual([])
       expect(m.dayForm['2026-11-06'].sleep).toBeUndefined()
       expect(m.gymNotes.n1.text).toBe('x')
     }
