@@ -28,7 +28,7 @@ vi.mock('../sheets.jsx', () => ({
   WorkoutRow: ({ w }) => React.createElement('div', { 'data-workout-row': w.id }),
 }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => React.createElement('div') }))
-vi.mock('../components/LineChart.jsx', () => ({ default: props => { mocks.charts.push(props); return React.createElement('div') } }))
+vi.mock('../components/LineChart.tsx', () => ({ default: props => { mocks.charts.push(props); return React.createElement('div') } }))
 vi.mock('../components/BodyMap.tsx', () => ({
   default: props => {
     mocks.maps.push(props)

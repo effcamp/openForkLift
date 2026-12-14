@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
-import { GlanceLock, GlanceIsland, GlanceNotification, GlanceStrip, buttonWords } from './LiveGlance.jsx'
+import { GlanceLock, GlanceIsland, GlanceNotification, GlanceStrip, buttonWords } from './LiveGlance.tsx'
 import { t } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'

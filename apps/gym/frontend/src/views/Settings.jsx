@@ -78,7 +78,7 @@ import { isOn } from '../lib/modules.ts'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.ts'
 import { readOrientation, setOrientation } from '../lib/orientation.js'
-import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
+import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
@@ -1063,7 +1063,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home }) {
     }
     : MOBILE ? { title: t('This phone'), sub: t('Not connected to a server') }
     : { title: t('Guest'), sub: t('Your data lives on this device. Sign in to sync.') }
-  // The face: one's own picture (components/Avatar.jsx), else the name's first letter, else the icon.
+  // The face: one's own picture (components/Avatar.tsx), else the name's first letter, else the icon.
   const faceName = user && !DEMO ? (String(user.name || '').trim() || '?') : null
   const nav = useNavigate()
   return <div className="narrow">

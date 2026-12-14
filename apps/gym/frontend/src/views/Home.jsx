@@ -8,7 +8,7 @@ import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, bwDeltaColor, weig
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.tsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
-import LineChart from '../components/LineChart.jsx'
+import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import CardHead from '../components/CardHead.tsx'
 import QueueRow from '../components/QueueRow.tsx'

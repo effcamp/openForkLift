@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Media from './Media.jsx'
+import Media from './Media.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../store/useStore.js', () => {

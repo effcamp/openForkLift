@@ -26,7 +26,7 @@ vi.mock('../store/useUI.js', () => {
   return { useUI }
 })
 
-const { useMediaPicker, mediaErrorText, busyText } = await import('./CustomMediaField.jsx')
+const { useMediaPicker, mediaErrorText, busyText } = await import('./CustomMediaField.tsx')
 
 let host, root, picker
 function Probe() { picker = useMediaPicker(); return null }

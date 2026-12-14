@@ -17,7 +17,7 @@ vi.mock('../sheets.jsx', async () => {
     WorkoutRow: ({ w }) => React.createElement('div', { 'data-recent': w.id }, w.name), bwDeltaColor: () => 'inherit',
   }
 })
-vi.mock('../components/LineChart.jsx', () => ({ default: () => null }))
+vi.mock('../components/LineChart.tsx', () => ({ default: () => null }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: ({ S, metric }) => { mocks.heat.push({ metric, ids: S.workouts.map(w => w.id) }); return null } }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
