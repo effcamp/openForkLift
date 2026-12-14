@@ -6,11 +6,22 @@ import { t } from './i18n-core.ts'
 import { fmtPlate } from './format.ts'
 
 // `bar`: the base is a real bar. A plate-loaded machine with a weight of its own is no "50 lb bar".
-export function plateText(L, { unit, base = 0, first = false, bar = true } = {}) {
+/** What a plate line says (lib/plates.js rowLoad). */
+export interface PlateLoad {
+  underBar?: boolean
+  barOnly?: boolean
+  bar?: number
+  plates: number[]
+  kind?: string
+}
+export function plateText(
+  L: PlateLoad | null | undefined,
+  { unit, base = 0, first = false, bar = true }: { unit?: string; base?: number; first?: boolean; bar?: boolean } = {}
+): string {
   if (!L) return ''
-  if (L.underBar && bar) return t('Lighter than the {0} bar', fmtPlate(L.bar) + ' ' + unit)
+  if (L.underBar && bar) return t('Lighter than the {0} bar', fmtPlate(L.bar) + ' ' + (unit ?? ''))
   if (L.barOnly) return t('Bar only')
   const stack = L.plates.map(w => fmtPlate(w)).join(' + ') || '–'
   if (L.kind !== 'pairs') return t('Load {0}', stack)
-  return first && bar && base > 0 ? t('{0} per side on a {1} bar', stack, fmtPlate(base) + ' ' + unit) : t('{0} per side', stack)
+  return first && bar && base > 0 ? t('{0} per side on a {1} bar', stack, fmtPlate(base) + ' ' + (unit ?? '')) : t('{0} per side', stack)
 }

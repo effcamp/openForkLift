@@ -13,6 +13,16 @@
 // session's start. Sets without a stamp (older workouts, imports) give no segment.
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isSideSet, dropsOf, modeForEntry } from './workout-model.ts'
+import { textOf } from './text.ts'
+import type { Exercise, SetRow, Workout } from '../types/model.ts'
+
+/** One Health Connect exercise segment. */
+export interface Segment {
+  start: number
+  end: number
+  type: string
+  reps: number
+}
 
 export const SEC_PER_REP = 3.5
 const MIN_MS = 10_000
@@ -20,7 +30,7 @@ const MAX_MS = 3 * 60_000
 export const MAX_REPS = 10_000
 
 // [name test, equipment test or null, segment type]. The native side maps each to its constant.
-const BY_NAME = [
+const BY_NAME: [RegExp, RegExp | null, string][] = [
   [/\b(split squat|lunges?)\b/, null, 'lunge'],
   [/hip thrust|glute bridge/, null, 'hip_thrust'],
   [/leg press/, null, 'leg_press'],
@@ -55,18 +65,18 @@ const BY_NAME = [
 export const SEGMENT_TYPES = [...new Set([...BY_NAME.map(r => r[2]), 'weightlifting'])]
 
 /** The segment type of one exercise: a catalogue one by its name, your own by its name too. */
-export function segmentType(id, customEx = []) {
-  const ex = EXIDX[id] || (customEx || []).find(c => c && c.id === id)
-  const n = String(ex?.n || '').toLowerCase()
-  const eq = String(ex?.eq || '').toLowerCase()
+export function segmentType(id: string, customEx: readonly (Exercise | null | undefined)[] | null = []): string {
+  const ex = EXIDX[id] ?? (customEx ?? []).find(c => c && c.id === id)
+  const n = textOf(ex?.n || '').toLowerCase()
+  const eq = textOf(ex?.eq || '').toLowerCase()
   const hit = BY_NAME.find(([re, eqRe]) => re.test(n) && (!eqRe || eqRe.test(eq) || eqRe.test(n)))
   return hit ? hit[2] : 'weightlifting'
 }
 
-const pos = v => (Number(v) > 0 ? Number(v) : 0)
+const pos = (v: unknown): number => (Number(v) > 0 ? Number(v) : 0)
 
 // Reps and seconds of one ticked row, both sides of a per-side set and its drops included.
-function work(s) {
+function work(s: SetRow): { reps: number; sec: number } {
   const parts = isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x?.done !== false) : [s]
   let reps = 0, sec = 0
   for (const p of parts) {
@@ -82,14 +92,17 @@ function work(s) {
  * The segments of a finished workout: [{ start, end, type, reps }], in order, inside the session
  * and never overlapping. Cardio rows give none (they are not strength moves).
  */
-export function workoutSegments(w, customEx = []) {
+export function workoutSegments(
+  w: Pick<Workout, 'start' | 'end' | 'entries'> | null | undefined,
+  customEx: readonly (Exercise | null | undefined)[] | null = []
+): Segment[] {
   const start = Number(w?.start), end = Number(w?.end)
   if (!Number.isFinite(start) || !Number.isFinite(end) || !(start > 0) || !(end > start)) return []
-  const rows = []
-  for (const e of w.entries || []) {
+  const rows: { at: number; len: number; type: string; reps: number }[] = []
+  for (const e of w?.entries ?? []) {
     if (modeForEntry(e) === 'cardio') continue
     const type = segmentType(e.id, customEx)
-    for (const s of e.sets || []) {
+    for (const s of e.sets ?? []) {
       if (!hasCompletedWork(s) || !Number.isFinite(Number(s.at))) continue
       if (pos(s.min) || pos(s.speed)) continue
       const { reps, sec } = work(s)
@@ -99,7 +112,7 @@ export function workoutSegments(w, customEx = []) {
     }
   }
   rows.sort((a, b) => a.at - b.at)
-  const out = []
+  const out: Segment[] = []
   let floor = start
   for (const r of rows) {
     const to = Math.min(end, r.at)

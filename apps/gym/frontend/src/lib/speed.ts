@@ -16,10 +16,11 @@ export const KMH_PER_MPH = 1.609344
  * General) it follows the weight unit — a profile in pounds reads mph — so imperial users get
  * miles without looking for a setting, and a kg lifter on an mph treadmill can still pick it.
  */
-export const speedUnitOf = S => (S?.speedUnit === 'mph' || S?.speedUnit === 'kmh' ? S.speedUnit : S?.unit === 'lb' ? 'mph' : 'kmh')
+export type SpeedUnit = 'kmh' | 'mph'
+export const speedUnitOf = (S: { speedUnit?: unknown; unit?: unknown } | null | undefined): SpeedUnit => (S?.speedUnit === 'mph' || S?.speedUnit === 'kmh' ? S.speedUnit : S?.unit === 'lb' ? 'mph' : 'kmh')
 
 /** The unit's short label, as the numbers carry it: "km/h" or "mph". */
-export const speedLabel = unit => (unit === 'mph' ? 'mph' : 'km/h')
+export const speedLabel = (unit: string | null | undefined): string => (unit === 'mph' ? 'mph' : 'km/h')
 
 /*
  * km/h to the unit on screen and back. In km/h both are the identity, so a profile that never
@@ -28,14 +29,14 @@ export const speedLabel = unit => (unit === 'mph' ? 'mph' : 'km/h')
  * back as typed (the stored value is at most 0.005 km/h, 0.0031 mph, off, and the display
  * rounds to hundredths), and it keeps a typed "6" from being stored as 9.656064.
  */
-export function toSpeed(kmh, unit) {
+export function toSpeed<V>(kmh: V, unit: string | null | undefined): V | number {
   if (unit !== 'mph' || kmh == null || kmh === '' || !Number.isFinite(Number(kmh))) return kmh
   return Math.round(Number(kmh) / KMH_PER_MPH * 100) / 100
 }
-export function fromSpeed(value, unit) {
+export function fromSpeed<V>(value: V, unit: string | null | undefined): V | number {
   if (unit !== 'mph' || value == null || value === '' || !Number.isFinite(Number(value))) return value
   return Math.round(Number(value) * KMH_PER_MPH * 100) / 100
 }
 
 /** "8 km/h" or "5 mph" — a stored km/h speed, shown in `unit`. */
-export const fmtSpeed = (kmh, unit) => `${fmtNum(toSpeed(Number(kmh) || 0, unit))} ${speedLabel(unit)}`
+export const fmtSpeed = (kmh: unknown, unit: string | null | undefined): string => `${fmtNum(toSpeed(Number(kmh) || 0, unit))} ${speedLabel(unit)}`

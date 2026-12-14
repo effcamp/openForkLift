@@ -10,6 +10,7 @@
 // one server never travels to another one, not even to a pairing typed in by mistake.
 import { secureRead, secureSet, secureRemove, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { setAccessHeaders, accessHeadersActive } from './api.ts'
+import { textOf } from './text.ts'
 
 const KEY = 'cfAccess'
 // Not the token: only that one was saved, and the Keychain level it was saved with. Lets a start
@@ -17,13 +18,25 @@ const KEY = 'cfAccess'
 // AFTER_FIRST_UNLOCK onto it once.
 const MARK = 'og_cfaccess_saved'
 const KEYCHAIN_V = 2
-const mark = () => { try { return JSON.parse(localStorage.getItem(MARK) || 'null') } catch { return null } }
-const setMark = v => { try { v ? localStorage.setItem(MARK, JSON.stringify(v)) : localStorage.removeItem(MARK) } catch { /* only the hint is lost */ } }
-const store = creds => secureSet(KEY, JSON.stringify(creds), { access: AFTER_FIRST_UNLOCK })
+/** The service token as kept in the keychain. */
+export interface CfCreds {
+  clientId: string
+  clientSecret: string
+  origin: string
+}
+const mark = (): { kc?: number } | null => {
+  try {
+    return JSON.parse(localStorage.getItem(MARK) || 'null') as { kc?: number } | null
+  } catch {
+    return null
+  }
+}
+const setMark = (v: { kc: number } | null): void => { try { v ? localStorage.setItem(MARK, JSON.stringify(v)) : localStorage.removeItem(MARK) } catch { /* only the hint is lost */ } }
+const store = (creds: CfCreds): Promise<void> => secureSet(KEY, JSON.stringify(creds), { access: AFTER_FIRST_UNLOCK })
 
-const clean = v => String(v || '').trim()
+const clean = (v: unknown): string => textOf(v || '').trim()
 // Scheme, host and port only, or '' for anything that is not an http(s) URL.
-export function originOf(base) {
+export function originOf(base: unknown): string {
   try {
     const u = new URL(clean(base))
     return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin : ''
@@ -32,9 +45,9 @@ export function originOf(base) {
 
 // The headers for a pair of values, or {} when either is missing: Access refuses a token with
 // only half of it, and an empty header would be sent as one.
-export function accessHeaders(creds) {
-  const id = clean(creds && creds.clientId)
-  const secret = clean(creds && creds.clientSecret)
+export function accessHeaders(creds: { clientId?: unknown; clientSecret?: unknown } | null | undefined): Record<string, string> {
+  const id = clean(creds?.clientId)
+  const secret = clean(creds?.clientSecret)
   if (!id || !secret) return {}
   return { 'CF-Access-Client-Id': id, 'CF-Access-Client-Secret': secret }
 }
@@ -50,15 +63,18 @@ export function accessHeaders(creds) {
 // app or tap on Try again (reloadCfAccess). The answer is then { unreadable: true }.
 let lastPaired = ''
 let unreadable = false
-let retryTimer = null
+let retryTimer: ReturnType<typeof setTimeout> | undefined
 const RETRY_MS = [3000, 10000, 30000]
-export async function loadCfAccess({ pairedBase = '', attempt = 0 } = {}) {
+export async function loadCfAccess(
+  { pairedBase = '', attempt = 0 }: { pairedBase?: string; attempt?: number } = {}
+): Promise<CfCreds | { unreadable: true } | null> {
   if (pairedBase) lastPaired = pairedBase
-  let creds = null
+  let creds: CfCreds | null = null
   try {
     const raw = await secureRead(KEY)
-    let v = null
-    try { v = raw ? JSON.parse(raw) : null } catch { /* garbled: as if never set */ }
+    type Stored = { clientId?: unknown; clientSecret?: unknown; origin?: unknown } | null
+    let v: Stored = null
+    try { v = raw ? (JSON.parse(raw) as Stored) : null } catch { /* garbled: as if never set */ }
     if (v && typeof v === 'object') creds = { clientId: clean(v.clientId), clientSecret: clean(v.clientSecret), origin: originOf(v.origin) }
   } catch {
     unreadable = true
@@ -80,17 +96,19 @@ export async function loadCfAccess({ pairedBase = '', attempt = 0 } = {}) {
 
 // Read the token again when the last read failed, or when none is in use though one was saved on
 // this phone: on a return to the app and before "Try again" (store/useStore.js). Cheap otherwise.
-export function needsCfAccessReload() { return unreadable || (!accessHeadersActive() && !!mark()) }
-export async function reloadCfAccess() {
+export function needsCfAccessReload(): boolean { return unreadable || (!accessHeadersActive() && !!mark()) }
+export async function reloadCfAccess(): Promise<boolean> {
   if (!needsCfAccessReload()) return false
   const c = await loadCfAccess({ pairedBase: lastPaired })
-  return !!(c && !c.unreadable)
+  return !!c && !('unreadable' in c)
 }
 
 // Empty values clear the token; anything half-filled, or without the server it is for, is
 // refused by the caller (CfAccessSheet), and here as well.
-export async function saveCfAccess({ clientId, clientSecret, server } = {}) {
-  const creds = { clientId: clean(clientId), clientSecret: clean(clientSecret), origin: originOf(server) }
+export async function saveCfAccess(
+  { clientId, clientSecret, server }: { clientId?: unknown; clientSecret?: unknown; server?: unknown } = {}
+): Promise<CfCreds | null> {
+  const creds: CfCreds = { clientId: clean(clientId), clientSecret: clean(clientSecret), origin: originOf(server) }
   if (!creds.clientId || !creds.clientSecret) {
     await secureRemove(KEY)
     setAccessHeaders({}, '')
@@ -108,4 +126,4 @@ export async function saveCfAccess({ clientId, clientSecret, server } = {}) {
 }
 
 // Disconnecting from the server takes its token along: the next server is a fresh start.
-export const clearCfAccess = () => saveCfAccess({})
+export const clearCfAccess = (): Promise<CfCreds | null> => saveCfAccess({})

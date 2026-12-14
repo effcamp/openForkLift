@@ -19,7 +19,25 @@ export const MCP_REMOTE_DOCS = 'https://github.com/effcamp/openForkLift/blob/mai
 //            server; account and workspace policies decide who may, on the web
 //   Gemini   Settings & help, Connected apps, Add a custom app: reported since mid-2026, personal
 //            Google accounts on some Google AI plans only, so "where available"
-export const ASSISTANTS = [
+/** An assistant app that can add ForkLift as a connector. */
+export interface Assistant {
+  id: string
+  name: string
+  tint: string
+  limited?: boolean
+  settingsUrl: string
+  plan: () => string
+  steps: () => string[]
+  tryIt: () => string
+}
+/** A token as connectorsOf reads it (lib/api-tokens.ts ApiToken). */
+interface TokenLike {
+  used?: number | null
+  created?: number
+  connector?: { assistant?: string; client?: string }
+}
+
+export const ASSISTANTS: Assistant[] = [
   {
     id: 'claude', name: 'Claude', tint: 'var(--orange)',
     settingsUrl: 'https://claude.ai/customize/connectors',
@@ -54,17 +72,18 @@ export const ASSISTANTS = [
     tryIt: () => t('Ask Gemini: “Make me a 3-day routine in ForkLift with what I already train.”'),
   },
 ]
-export const assistantById = id => ASSISTANTS.find(a => a.id === id) || null
+export const assistantById = (id: string): Assistant | null => ASSISTANTS.find(a => a.id === id) ?? null
 
 /** The profile's tokens that an assistant's connector sign-in made, newest use first. */
-export function connectorsOf(tokens) {
-  return (tokens || []).filter(tok => tok && tok.connector)
+export function connectorsOf<T extends TokenLike>(tokens: readonly (T | null | undefined)[] | null | undefined): (T & { connector: NonNullable<TokenLike['connector']> })[] {
+  return (tokens ?? [])
+    .filter((tok): tok is T & { connector: NonNullable<TokenLike['connector']> } => !!tok?.connector)
     .sort((a, b) => (b.used || b.created || 0) - (a.used || a.created || 0))
 }
 /** The connection an assistant has, or null: used beats made-but-never-used. */
-export function connectionOf(tokens, id) {
+export function connectionOf<T extends TokenLike>(tokens: readonly (T | null | undefined)[] | null | undefined, id: string): T | null {
   const mine = connectorsOf(tokens).filter(tok => tok.connector.assistant === id)
-  return mine.find(tok => tok.used) || mine[0] || null
+  return mine.find(tok => tok.used) ?? mine[0] ?? null
 }
 
 /**
@@ -72,8 +91,8 @@ export function connectionOf(tokens, id) {
  * servers call the connector from their own cloud: a LAN address or plain http never answers them.
  * 'public' | 'http' | 'local'
  */
-export function reachability(address) {
-  let u
+export function reachability(address: string): 'public' | 'http' | 'local' {
+  let u: URL
   try { u = new URL(address) } catch { return 'local' }
   const h = u.hostname.replace(/^\[|\]$/g, '').toLowerCase()
   const local = h === 'localhost' || h.endsWith('.local') || h.endsWith('.lan') || h.endsWith('.home.arpa') || h.endsWith('.internal')
