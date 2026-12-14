@@ -114,7 +114,6 @@ export interface UserSettings {
 export const users = nutrition.table('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull().unique(),
-  /** null for an account that only ever signs in with passkeys */
   passwordHash: text('password_hash'),
   displayName: text('display_name').notNull(),
   role: text('role', { enum: ['user', 'admin'] }).notNull().default('user'),
@@ -126,24 +125,6 @@ export const users = nutrition.table('users', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
-
-/** WebAuthn credentials, same model as openGym's passkeys (discoverable, so no email to type). */
-export const passkeys = nutrition.table(
-  'passkeys',
-  {
-    /** credential id, base64url */
-    id: text('id').primaryKey(),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    /** COSE public key, base64url */
-    publicKey: text('public_key').notNull(),
-    counter: integer('counter').notNull().default(0),
-    transports: jsonb('transports').$type<string[]>().notNull().default([]),
-    name: text('name'),
-    createdAt: createdAt(),
-    lastUsedAt: ts('last_used_at'),
-  },
-  (t) => [index('passkeys_user_idx').on(t.userId)],
-)
 
 export const sessions = nutrition.table(
   'sessions',

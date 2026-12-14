@@ -66,17 +66,15 @@ describe('the device token lives in secure storage', () => {
     expect(r.base).toBe('https://gym.example.com')
   }, 10000)
 
-  it('disconnecting or choosing local removes the token', async () => {
+  it('disconnecting removes the token and unpairs the phone', async () => {
     await R.connect('gym.example.com', 'pw')
     await R.forgetRemote()
     expect(store.has(KEY)).toBe(false)
-    expect(file).toEqual({ mode: 'local' })
-    await R.connect('gym.example.com', 'pw')
-    await R.chooseLocal()
-    expect(store.has(KEY)).toBe(false)
+    expect(file).toEqual({ mode: 'unpaired' })
+    expect(R.chooseLocal).toBeUndefined()
   })
 
-  it('a local-only phone has no token to read', async () => {
+  it('a phone from the old local mode has no token to read', async () => {
     file = { mode: 'local' }
     expect(await R.loadRemote()).toEqual({ mode: 'local' })
   })

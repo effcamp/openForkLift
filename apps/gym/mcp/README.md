@@ -42,13 +42,16 @@ Add the server to your LLM client's MCP config. For Claude Desktop, edit
       "command": "node",
       "args": ["/absolute/path/to/openGym/mcp/src/index.js"],
       "env": {
-        "OPENGYM_URL": "https://gym.example.com",
-        "OPENGYM_TOKEN": "ogt_…"
+        "FORKLIFT_URL": "https://gym.example.com",
+        "FORKLIFT_TOKEN": "ogt_…"
       }
     }
   }
 }
 ```
+
+The 0.1.0 names, `OPENGYM_URL`, `OPENGYM_TOKEN`, `OPENGYM_LOCALE` and `OPENGYM_API_URL`, are still read
+when the `FORKLIFT_` ones are not set.
 
 For Cursor and other MCP-compatible clients, see the client's MCP docs — the same `command` +
 `args` + `env` shape is what every stdio MCP server expects.
@@ -123,7 +126,7 @@ this write never overwrite each other. Things to know about the token:
 
 - Your client's config file holds it in plain text; treat it like a password. It sees only the
   categories you ticked.
-- `OPENGYM_URL` has to be `https://` (plain `http://` only to `localhost`), so it never crosses a
+- `FORKLIFT_URL` has to be `https://` (plain `http://` only to `localhost`), so it never crosses a
   network in the clear.
 - Revoke it in Settings → API tokens; **Sign out everywhere** ends it too. Either way the tools
   then say the token was not accepted: make a new one.

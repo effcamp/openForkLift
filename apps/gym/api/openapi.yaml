@@ -1,10 +1,10 @@
-# openGym HTTP API: hand-written OpenAPI 3.1 spec.
+# ForkLift HTTP API: hand-written OpenAPI 3.1 spec.
 # Source of truth: api/server.js (a single framework-free Node file). Every route the
 # server registers is documented here; if you add a route there, add it here too.
 openapi: 3.1.0
 
 info:
-  title: openGym API
+  title: ForkLift API
   version: 1.4.6
   summary: The owner's password, sessions and device tokens, and per-user state storage
   description: |
@@ -12,7 +12,7 @@ info:
     gym & body-weight tracker. A plain Node server, no framework, JSON-file storage.
 
     ### Authentication
-    One profile per server, the owner, and one way in: its **password** (scrypt-hashed,
+    One profile per server, the owner, and one way in: its **password** (argon2id-hashed,
     throttled, no reset by e-mail; `recover.js` sets a new one on the server). A browser
     signs in with `POST /api/login/password` and gets a session cookie. The phone app signs
     in with `POST /api/login/device` and gets a **device token**, which it sends as
@@ -97,8 +97,8 @@ info:
 
 servers:
   - url: /
-    description: Same origin as the openGym web app (the normal deployment)
-  - url: https://opengym.example.com
+    description: Same origin as the ForkLift web app (the normal deployment)
+  - url: https://forklift.example.com
     description: Your self-hosted instance
 
 tags:
@@ -121,7 +121,7 @@ tags:
   - name: mcp
     description: >-
       The MCP connector's OAuth sign-in (docs/MCP_REMOTE.md), for Claude, ChatGPT and other
-      assistants that add openGym by URL. Only with `MCP=on`, otherwise 404. What it issues is an
+      assistants that add ForkLift by URL. Only with `MCP=on`, otherwise 404. What it issues is an
       ordinary scoped API token, made when the person approves it on the consent screen.
   - name: nutrition
     description: >-
@@ -546,7 +546,7 @@ paths:
       description: |
         The server has one profile, so only the password is asked; a `name` or `identifier`
         an older app sends is ignored. A wrong password, and any password before the owner
-        exists, get the same `401` after the same scrypt work. Five wrong passwords are free
+        exists, get the same `401` after the same hashing work. Five wrong passwords are free
         and the sixth pauses sign-in (see *Throttling*). Sets the session cookie. **Not**
         CSRF-exempt.
       requestBody:
@@ -1035,7 +1035,7 @@ paths:
         names the SHA-256 of the bytes, and the file is stored only if they hash to it.
         Idempotent: uploading a file the server already has answers 200 with `existed: true`.
 
-        Optional header `X-OpenGym-Account`: the account id the upload is meant for. When it is
+        Optional header `X-ForkLift-Account` (`X-OpenGym-Account` from the 0.1.0 app is read too): the account id the upload is meant for. When it is
         not the session's account (the browser signed in as someone else meanwhile) the upload
         is refused with 409 `account-mismatch` and nothing is stored.
 
@@ -1155,7 +1155,7 @@ paths:
         backup's into the server, and re-sends a file the sweep removed while a device still
         had it. Answered from the caller's own folder only.
 
-        Takes the same optional `X-OpenGym-Account` header as the upload: another account than
+        Takes the same optional `X-ForkLift-Account` header as the upload: another account than
         the session's answers 409 `account-mismatch`.
       requestBody:
         required: true
@@ -1556,7 +1556,7 @@ paths:
       summary: 'MCP connector: the same metadata under its OpenID Connect discovery name'
       description: >-
         The MCP spec's clients look here after RFC 8414; under `BASE_PATH` this is the address below
-        the prefix (`<BASE_PATH>/.well-known/openid-configuration`). openGym issues no ID tokens.
+        the prefix (`<BASE_PATH>/.well-known/openid-configuration`). ForkLift issues no ID tokens.
       responses:
         '200': { description: 'As `/.well-known/oauth-authorization-server`.' }
   /.well-known/oauth-protected-resource:
@@ -1581,7 +1581,7 @@ paths:
       summary: 'MCP connector: register an OAuth client (RFC 7591)'
       description: >-
         Only with `MCP=on`. Public clients (no secret), redirect URIs https or loopback only.
-        Used by Claude and ChatGPT when they add openGym as a custom connector (docs/MCP_REMOTE.md).
+        Used by Claude and ChatGPT when they add ForkLift as a custom connector (docs/MCP_REMOTE.md).
       responses:
         '201': { description: 'The client: `client_id`, `redirect_uris`, `token_endpoint_auth_method: none`.' }
         '400': { description: 'Bad redirect URIs.' }

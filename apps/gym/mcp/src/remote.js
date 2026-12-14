@@ -1,4 +1,4 @@
-/* The profile read through the api (#880), on stdio with OPENGYM_URL and OPENGYM_TOKEN and over
+/* The profile read through the api (#880), on stdio with FORKLIFT_URL and FORKLIFT_TOKEN and over
    HTTP (http.js) alike: a scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which
    hands it only its categories, put back together from the server's records. The profile is
    fetched again only when the revision (the records' cursor) moved: one small request per tool
@@ -20,7 +20,7 @@ export function createRemoteProfile(cfg, { fetchImpl } = {}) {
       if (user && !fresh) return { user, scopes }
       const r = await apiFetch(cfg, paths.me, opts)
       const u = r.body?.user
-      if (!u || typeof u.id !== 'string') throw err('EAPI', `the openGym server did not say whose token this is (GET ${paths.me})`)
+      if (!u || typeof u.id !== 'string') throw err('EAPI', `the ForkLift server did not say whose token this is (GET ${paths.me})`)
       user = { id: u.id, name: typeof u.name === 'string' ? u.name : '' }
       scopes = r.body?.token?.scopes || null
       return { user, scopes }

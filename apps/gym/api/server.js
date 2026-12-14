@@ -7,7 +7,7 @@ import path from 'node:path';
 import https from 'node:https';
 import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
-import webpush from 'web-push';
+import * as webpush from 'web-push'; // v4 is ESM with named exports only
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
 import { originHint } from './verify-error.js';
@@ -812,7 +812,7 @@ function audit(req, ev, f = {}) {
   }
   if (f.target) { rec.tgt = f.target.id; rec.tname = String(f.target.name || '').slice(0, 40); }
   if (f.msg) rec.msg = String(f.msg).slice(0, 120);
-  // What a failed proof of ownership was guarding (proveOwner): 'email', 'passkey-add', …
+  // What a failed proof of ownership was guarding: 'password' (the current one, before a change).
   if (f.act) rec.act = String(f.act).slice(0, 40);
   const ip = clientIp(req);
   if (ip) rec.ip = ip;
@@ -832,17 +832,18 @@ if (AUDIT_ON) {
 // everything else out of it. Three counts:
 //
 //   AUTH_BURST   every request to a counted route, 60 a minute per address. Enough for a
-//                household behind one proxy; not enough to run scrypt as fast as one client
+//                household behind one proxy; not enough to run the hash as fast as one client
 //                can ask.
 //   ADDR_FAILS   wrong passwords per address: 20 free, then a pause of 30 s
 //                that doubles up to 15 min.
 //   ACCOUNT_FAILS  wrong passwords per *account*, whoever sends them: 5 free, then 1 min
 //                doubling up to 1 h, forgotten after a day without one or on the next success.
+//                Kept in Postgres, so a restart does not lift it (keepLockout below).
 //                This is the one that protects the password: an address is cheap to change, an
 //                account is not.
 //
 // A password check is counted against the name and the address the moment it starts, not when
-// its answer comes back (passwordAttempt below): scrypt takes a tenth of a second, and counting
+// its answer comes back (passwordAttempt below): the hash takes tens of milliseconds, and counting
 // afterwards let a burst sent at once be checked in full under a single allowance.
 //
 // Behind a proxy every request can come from the same address (the bundled web container passes
@@ -854,8 +855,19 @@ const ADDR_FAILS = createBackoff({ free: 20, baseMs: 30000, maxMs: 15 * 60000, f
 const ACCOUNT_FAILS = createBackoff({
   free: 5, baseMs: 60000, maxMs: 3600000, forgetMs: 24 * 3600000,
   // At most one per profile with a password, so this cannot grow without bound.
-  keep: k => k.startsWith('acct:') && hasPassword(db.users.find(u => u.id === k.slice(5)))
+  keep: k => k.startsWith('acct:') && hasPassword(db.users.find(u => u.id === k.slice(5))),
+  onChange: () => keepLockout()
 });
+// The account's count and pause outlive a restart (#100): they are kept in core.server_state as
+// `throttle`, written when they change and read back here. One owner, so one small row.
+function keepLockout() {
+  const snap = ACCOUNT_FAILS.snapshot(k => k.startsWith('acct:'));
+  const next = Object.keys(snap).length ? snap : undefined;
+  if (JSON.stringify(next) === JSON.stringify(db.throttle)) return;
+  if (next) db.throttle = next; else delete db.throttle;
+  saveDb();
+}
+ACCOUNT_FAILS.load(db.throttle);
 setInterval(() => { AUTH_BURST.sweep(); ADDR_FAILS.sweep(); ACCOUNT_FAILS.sweep(); }, 60000).unref();
 
 const THROTTLED = {
@@ -905,7 +917,7 @@ function strikeAddress(req, kind) {
   if (lock) audit(req, 'auth.throttled', { ok: false, msg: kind });
 }
 
-// A failure on a route anyone can call without a session (passkey sign-in and sign-up, pairing)
+// A failure on a route anyone can call without a session (password sign-in and sign-up)
 // is audited like any other, but only the first few per address and event a minute, and only so
 // many from everybody together. The log keeps the newest AUDIT_MAX rows, so without this a few
 // thousand junk requests (no Origin needed: these routes are CSRF-exempt) pushed every sign-in,
@@ -1039,6 +1051,7 @@ function passwordAttempt(req, res, k) {
       catch (e) { settle(); throw e; }
     },
     failed(user, msg, { ev = 'auth.password.fail', act } = {}) {
+      byName.keep(); byAddr.keep();
       audit(req, ev, user ? { ok: false, user, msg, act } : { ok: false, msg: 'no-owner', act });
       if (byName.lock) audit(req, 'auth.password.locked', user ? { ok: false, user } : { ok: false });
       if (byAddr.lock) audit(req, 'auth.throttled', { ok: false, msg: 'password' });
@@ -1283,9 +1296,11 @@ async function sendMediaFile(res, f, hash) {
 // GHSA-699c-6p5r-q574: a device sends the account it means a media request for. A sync started
 // under A that is still sending after this browser signed in as B (another tab) must not land in
 // B's folder. Without the header (an older app) the session alone decides, as before.
-const ACCOUNT_HEADER = 'x-opengym-account';
+// X-ForkLift-Account; X-OpenGym-Account is what the 0.1.0 app sends, still read.
+const ACCOUNT_HEADER = 'x-forklift-account';
+const OLD_ACCOUNT_HEADER = 'x-opengym-account';
 const wrongAccount = (req, user) => {
-  const want = req.headers[ACCOUNT_HEADER];
+  const want = req.headers[ACCOUNT_HEADER] ?? req.headers[OLD_ACCOUNT_HEADER];
   return typeof want === 'string' && want !== '' && want !== String(user.id);
 };
 const ACCOUNT_MISMATCH = { error: 'signed in as another account now', code: 'account-mismatch' };
@@ -1928,9 +1943,9 @@ const server = http.createServer(async (req, res) => {
       'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
       // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.js),
       // for an Access application that passes OPTIONS through to the origin.
-      // X-OpenGym-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
+      // X-ForkLift-Account (X-OpenGym-Account from the 0.1.0 app): the account a media upload is meant for (GHSA-699c-6p5r-q574).
       // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, Content-Encoding',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-ForkLift-Account, X-OpenGym-Account, Content-Encoding',
       'Access-Control-Max-Age': '86400',
       ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
     });
@@ -1966,7 +1981,7 @@ const server = http.createServer(async (req, res) => {
     // Logged, not audited: this is reachable without a session, and an audit entry per attempt
     // would let anyone fill the log. An operator who has genuinely mis-set ORIGIN needs to see
     // the mismatch, and the container log is where they will look.
-    // The answer carries ORIGIN too (the app shows it, see passkeyError in lib/api.js): it is no
+    // The answer carries ORIGIN too (the app shows it, see refusal in lib/api.js): it is no
     // secret, and a hostile page cannot read a response CORS never allowed it.
     console.warn(originHint(key, req.headers.origin, ORIGIN, req.headers['sec-fetch-site']));
     return json(res, 403, { error: 'cross-origin request refused', code: 'origin-mismatch', expected: ORIGIN });
@@ -1991,7 +2006,7 @@ const server = http.createServer(async (req, res) => {
       if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code, ...e.extra }, e.headers);
       return;
     }
-    // Every scrypt slot and the short queue behind them are taken (password.js).
+    // Every hashing slot and the short queue behind them are taken (password.js).
     if (e instanceof BusyError) {
       if (!res.headersSent) json(res, 503, { error: 'the server is busy, try again in a moment', code: 'busy' }, { 'Retry-After': '2' });
       return;

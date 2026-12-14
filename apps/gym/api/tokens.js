@@ -68,6 +68,7 @@ export class ScopeError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
+// The prefix is upstream's name and stays: changing it would end every token already made.
 const sha = v => crypto.createHash('sha256').update('opengym-token:' + v).digest('hex');
 /** Two hex digests compared in constant time; false for anything malformed. */
 export function sameHash(a, b) {

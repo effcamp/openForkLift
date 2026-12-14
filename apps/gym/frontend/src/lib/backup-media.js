@@ -4,7 +4,7 @@
  * reference to its file and never the file. "Export with photos & videos" writes a store-only zip
  * (lib/zip.js) instead:
  *
- *   opengym-backup.json      the very same JSON
+ *   forklift-backup.json     the very same JSON
  *   media/<sha256>.<ext>     every photo, GIF, video and poster the state refers to
  *   README.txt               what this is and how to bring it back
  *
@@ -31,14 +31,16 @@ import { withoutFood } from './backup-food.ts'
 // The server's default cap for a sound of one's own (api/media.js MEDIA_AUDIO_MAX_MB).
 const AUDIO_MB = 2
 
-export const BACKUP_JSON = 'opengym-backup.json'
+export const BACKUP_JSON = 'forklift-backup.json'
+// What the 0.1.0 app called it inside the zip: still read.
+const OLD_BACKUP_JSON = 'opengym-backup.json'
 // .wav: a sound of one's own (lib/user-sounds.js), exported since v1.4.5 but read back only now.
 const MEDIA_ENTRY = /^media\/([0-9a-f]{64})\.(jpg|png|webp|gif|mp4|mov|webm|wav)$/
 
 const README = `ForkLift backup with photos and videos
 =====================================
 
-opengym-backup.json  your data - the same file "Export backup (JSON)" writes.
+forklift-backup.json  your data - the same file "Export backup (JSON)" writes.
 media/               the photos, GIFs and videos of your own exercises and of your
                      workouts, each named by its SHA-256, plus the small previews
                      shown in lists.
@@ -113,14 +115,14 @@ export function backupImportError(e) {
  * Reads a picked backup, .json or .zip (told apart by its first bytes, not its name):
  * { state, files: [{ hash, entry }], zip }. `files` are the zip's media entries the state refers
  * to, not yet checked or stored — storeBackupMedia does that, once the import is confirmed.
- * Throws on anything that is not an openGym backup.
+ * Throws on anything that is not a ForkLift (or openGym) backup.
  */
 export async function readBackupFile(file) {
   let state, files = []
   const zip = await looksLikeZip(file)
   if (zip) {
     const entries = await readZip(file)
-    const json = entries.find(e => e.name === BACKUP_JSON)
+    const json = entries.find(e => e.name === BACKUP_JSON) || entries.find(e => e.name === OLD_BACKUP_JSON)
     if (!json) throw notBackup()
     state = JSON.parse(await json.blob.text())
     if (!isBackup(state)) throw notBackup()

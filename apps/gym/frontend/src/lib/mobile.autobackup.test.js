@@ -40,7 +40,7 @@ vi.mock('@capacitor/filesystem', () => ({
 const { writeAutoBackup, AUTO_BACKUP_DIR, AUTO_BACKUP_KEEP } = await import('./mobile.js')
 
 const day = n => { const d = new Date(2026, 0, 1); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
-const backup = d => 'opengym-backup-' + d + '.json'
+const backup = d => 'forklift-backup-' + d + '.json'
 const inFolder = () => [...h.files.keys()].filter(k => k.startsWith('DOCUMENTS/ForkLift/')).map(k => k.slice('DOCUMENTS/ForkLift/'.length)).sort()
 const put = (path, data = '{}') => h.files.set('DOCUMENTS/' + path, data)
 
@@ -62,7 +62,7 @@ describe('writeAutoBackup', () => {
     put('ForkLift/notes.txt'); put('ForkLift/opengym-backup-latest.json'); put('ForkLift/' + backup(day(0)).replace('.json', '.json.bak'))
     put('ForkLift/' + backup('2020-01-01') + '/inside.json')   // a directory that happens to carry the name
     await writeAutoBackup({})
-    const dated = inFolder().filter(n => /^opengym-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n))
+    const dated = inFolder().filter(n => /^forklift-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n))
     expect(AUTO_BACKUP_KEEP).toBe(14)
     expect(dated).toHaveLength(14)
     expect(dated).toContain(backup(todayISO()))
@@ -71,6 +71,18 @@ describe('writeAutoBackup', () => {
     // Everything that is not an automatic backup is untouched.
     expect(inFolder()).toEqual(expect.arrayContaining(['notes.txt', 'opengym-backup-latest.json', backup(day(0)).replace('.json', '.json.bak')]))
     expect(h.files.has('DOCUMENTS/ForkLift/' + backup('2020-01-01') + '/inside.json')).toBe(true)
+  })
+
+  it('prunes the 0.1.0 app\'s opengym-backup copies by their date, among the new ones', async () => {
+    // Older days under the old name, newer under the new: the old ones go first, whatever the prefix sorts like.
+    for (let i = 0; i < 10; i++) put('ForkLift/opengym-backup-' + day(i) + '.json')
+    for (let i = 10; i < 20; i++) put('ForkLift/' + backup(day(i)))
+    await writeAutoBackup({})
+    const kept = inFolder().filter(n => /^(forklift|opengym)-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n))
+    expect(kept).toHaveLength(14)
+    expect(kept).toContain(backup(todayISO()))
+    expect(kept).toEqual(expect.arrayContaining(['opengym-backup-' + day(9) + '.json', 'opengym-backup-' + day(7) + '.json']))
+    expect(kept).not.toContain('opengym-backup-' + day(6) + '.json')
   })
 
   it('never touches the Documents root, where older versions wrote and where a manual export may sit', async () => {

@@ -22,3 +22,24 @@ allowBuilds:
 permissions:
   '@playwright/cli':
     skills: false
+# One version of each dependency several packages share, so they can't drift apart (#90). A package
+# asks for it as "catalog:"; bump it here.
+catalog:
+  '@types/node': ^26.6.12
+  '@vitest/coverage-v8': ^5.1.2
+  drizzle-kit: ^0.31.11
+  drizzle-orm: ^0.45.4
+  happy-dom: ^21.0.4
+  postgres: ^4.3.0
+  vitest: ^5.1.2
+  zod: ^4.6.7
+# @aparajita/capacitor-secure-storage 8.0.1 is the latest release and lists Capacitor 8 as plain
+# dependencies (not peers), which would load a second @capacitor/core next to the app's 9. Its code
+# uses only the plugin API Capacitor 9 kept, so it runs on the app's Capacitor. Drop these once a
+# release of it targets 9.
+overrides:
+  '@aparajita/capacitor-secure-storage>@capacitor/android': ^9.2.0
+  '@aparajita/capacitor-secure-storage>@capacitor/app': ^9.0.2
+  '@aparajita/capacitor-secure-storage>@capacitor/core': ^9.2.0
+  '@aparajita/capacitor-secure-storage>@capacitor/ios': ^9.2.0
+  '@aparajita/capacitor-secure-storage>@capacitor/keyboard': ^9.0.0

@@ -28,15 +28,14 @@ COPY frontend/package.json ./apps/gym/frontend/
 # should be able to break it (@capacitor/assets' sharp download once timed out on the shared
 # runners; the icon tool is now run with npx, docs/MOBILE.md, and not installed here).
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter opengym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
+    pnpm --filter forklift-gym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
 WORKDIR /app/frontend
 COPY api/coach/core/ /app/api/coach/core/
 # The profile as records (lib/profile-records.ts imports it from packages/db, at this same place relative to the app).
 COPY --from=workspace packages/db/src/records.ts /packages/db/src/records.ts
 COPY frontend/ ./
-# Which build this is, shown in the app as "1.3.8+<build>" next to the version. Without it every
-# image built between two releases calls itself the same thing, and "which build are you running?"
-# cannot be answered from the phone. Unset, the app reports package.json's version as before.
+# The release being built (the Release workflow passes it), shown in the app as its version.
+# Unset, the app reports package.json's version, which only marks a build that is not a release.
 ARG APP_BUILD=""
 RUN APP_BUILD="$APP_BUILD" pnpm run build
 
@@ -76,7 +75,7 @@ ARG VERSION=dev
 ARG VCS_REF=dev
 ARG BUILD_DATE=unknown
 
-LABEL org.opencontainers.image.title="opengym-web" \
+LABEL org.opencontainers.image.title="forklift-gym-web" \
     org.opencontainers.image.description="Frontend for Self-hosted gym & body-weight tracker — plan routines, log workouts (supersets & cardio too), track your weight and progress, passkey login. Your data, your server." \
     org.opencontainers.image.source="https://github.com/effcamp/openForkLift" \
     org.opencontainers.image.url="https://github.com/effcamp/openForkLift" \

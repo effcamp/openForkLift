@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+// The versions in variables.gradle, read by name: Gradle 9.6 deprecates finding them implicitly and
+// Gradle 10 refuses it (Capacitor 9 template).
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def healthConnectVersion = rootProject.ext.healthConnectVersion
+def androidxCameraVersion = rootProject.ext.androidxCameraVersion
+def guavaVersion = rootProject.ext.guavaVersion
+def zxingCppVersion = rootProject.ext.zxingCppVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
 // The release signing key, from the environment (docs/RELEASES.md, "Android signing key"). The
 // Release workflow decodes the ANDROID_KEYSTORE_BASE64 secret to a file and passes its path here.
 // Without these, release builds stay unsigned, as before: a local build, a test run, F-Droid's own
@@ -29,8 +42,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // The Release workflow passes the release's version (scripts/release-apk.sh); a local build
         // keeps these.
-        versionCode((project.findProperty('forkliftVersionCode') ?: '57') as Integer)
-        versionName((project.findProperty('forkliftVersionName') ?: '1.4.6') as String)
+        versionCode((project.findProperty('forkliftVersionCode') ?: '1') as Integer)
+        versionName((project.findProperty('forkliftVersionName') ?: '0.0.0-dev') as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -98,11 +111,7 @@ android {
     // (the code scanner is zxing-cpp, open source, in every build), F-Droid updates it,
     // the repository's 180 px animations only. Same applicationId and versionCode as the APK;
     // F-Droid signs it with its own key unless its build matches ours.
-    // "offline" is openGym Offline: the F-Droid build with the INTERNET permission taken out
-    // (src/offline/AndroidManifest.xml), so the phone itself guarantees it never talks to anyone.
-    // Its own applicationId and name, so it sits next to the normal app; the page hides everything
-    // that needs a network (lib/build-caps.js: sync, WebDAV...).
-    // Same code as F-Droid otherwise: no Play services, 180 px animations.
+    // There is no build without a network: ForkLift needs its server (the food screens do).
     flavorDimensions = ["channel"]
     productFlavors {
         sideload {
@@ -118,21 +127,6 @@ android {
             dimension = "channel"
             buildConfigField "String", "CHANNEL", '"fdroid"'
         }
-        offline {
-            dimension = "channel"
-            applicationIdSuffix ".offline"
-            buildConfigField "String", "CHANNEL", '"offline"'
-        }
-    }
-    sourceSets {
-        // openGym Offline answers "no packs" like F-Droid.
-        offline.java.srcDirs += ['src/fdroid/java']
-    }
-}
-
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }
 
@@ -156,10 +150,9 @@ dependencies {
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     // The real org.json for the JVM tests (WidgetContentTest): android.jar only has stubs of it.
-    testImplementation "org.json:json:20240303"
+    testImplementation "org.json:json:20261213"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'

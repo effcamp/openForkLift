@@ -22,4 +22,18 @@ describe('Android permissions', () => {
   it('keeps the camera', () => {
     expect(readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')).toContain('android.permission.CAMERA')
   })
+
+  // Android 14+ lists an app in Health Connect, and so lets it ask, only with the
+  // VIEW_PERMISSION_USAGE alias in the HEALTH_PERMISSIONS category; 0.1.0 shipped without it.
+  it('can be found in Health Connect', () => {
+    const xml = readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')
+    const alias = xml.match(/<activity-alias[^>]*START_VIEW_PERMISSION_USAGE[\s\S]*?<\/activity-alias>/)?.[0] ?? ''
+    expect(alias).toContain('android.intent.action.VIEW_PERMISSION_USAGE')
+    expect(alias).toContain('android.intent.category.HEALTH_PERMISSIONS')
+    expect(xml).toContain('androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE')
+    const asked = readFileSync(new URL('main/java/io/github/effcamp/forklift/HealthConnectPlugin.java', src), 'utf8')
+      .match(/android\.permission\.health\.[A-Z_]+/g)
+    expect(asked.length).toBeGreaterThan(0)
+    for (const p of asked) expect(xml, p).toContain(`<uses-permission android:name="${p}" />`)
+  })
 })

@@ -152,7 +152,7 @@ comes back as a conflict to read again, never a retry against data nobody looked
 | Variable | Default | |
 |---|---|---|
 | `MCP_PORT` | 3100 | port inside the container |
-| `OPENGYM_API_URL` | `http://api:3000` | the api inside the compose network |
+| `FORKLIFT_API_URL` | `http://api:3000` | the api inside the compose network (`OPENGYM_API_URL`, its 0.1.0 name, is still read) |
 | `MCP_PATH` | `/mcp` | path it answers on |
 | `MCP_ALLOWED_ORIGINS` | `ORIGIN` | browser origins allowed, comma separated |
 | `BASE_PATH` | empty | the subpath prefix, for the sign-in pointer of the 401 |

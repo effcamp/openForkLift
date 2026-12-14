@@ -35,9 +35,10 @@ describe('CSV export (B12)', () => {
     expect(lines[2]).toMatch(/^2026-10-15,breakfast,"'=HYPERLINK\(""x""\)",/)
     expect(lines[2].endsWith(',100,')).toBe(true)
   })
-  it('the JSON export includes check-ins, imports and passkeys (without keys)', async () => {
+  it('the JSON export includes check-ins and imports, and no passkeys', async () => {
     const r = await call(exportMe, 'GET', '/api/v1/me/export', { cookie: alice.cookie })
-    expect(r.json).toMatchObject({ checkIns: [], imports: [], passkeys: [] })
+    expect(r.json).toMatchObject({ checkIns: [], imports: [] })
+    expect(r.json).not.toHaveProperty('passkeys')
     expect(r.json).not.toHaveProperty('bodyWeights')
     expect(r.headers.get('content-disposition')).toMatch(/forklift-food-\d{4}-\d{2}-\d{2}\.json/)
   })

@@ -1,10 +1,8 @@
 /* In-memory throttling for the password routes (#118).
  *
- * Until password sign-in there was nothing worth guessing: a passkey assertion cannot be
- * brute-forced, invite codes are 64 random bits and pairing codes live five minutes — which is
- * why the passkey and pairing routes are still not counted here. A password is the first secret
- * a person chooses, so the API now has to say no after enough wrong answers instead of leaving
- * that to whatever proxy the self-hoster did or did not put in front.
+ * The password is the one secret a person chooses (passkeys, invites and pairing codes are
+ * gone), so the API has to say no after enough wrong answers instead of leaving that to
+ * whatever proxy the self-hoster did or did not put in front.
  *
  * Two shapes, both small enough to read in one sitting:
  *
@@ -13,10 +11,10 @@
  *            to `maxMs`. A key forgets after `forgetMs` without a failure, or when the caller
  *            reports a success. This is what stands between an attacker and a password.
  *   window   counts every request per key in a fixed window — a plain budget, so one address
- *            cannot make the server run scrypt as fast as it can send.
+ *            cannot make the server run the password hash as fast as it can send.
  *
  * A failure can be counted before its answer is known (backoff.attempt), and taken back once
- * it turns out not to be one. A password check takes a tenth of a second; counted only when it
+ * it turns out not to be one. A password check takes tens of milliseconds; counted only when it
  * came back, a burst sent all at once was checked in full before the first failure landed.
  *
  * Both live in a Map that never grows past `maxKeys`: a key that is not locked and has gone
@@ -24,8 +22,10 @@
  * makes room — for a backoff, the unlocked one with the fewest failures. Evicting a *locked*
  * key, or one halfway to its lock, would hand an attacker a way to reset a count by flooding
  * fresh keys that cost one failure each, so those go last, and a key the caller marks with
- * `keep` never goes at all. Everything is lost on a restart, which is the accepted cost of not
- * having a store — a restart is loud, and the lockouts are minutes long.
+ * `keep` never goes at all. The maps live in memory; server.js stores the per-account backoff in
+ * Postgres (snapshot/load, #100) so that a restart, or a crash someone causes, does not lift the
+ * pause that protects the password. The per-address counts stay in memory: they churn, and a
+ * restart gives back only minutes.
  *
  * `now` is injectable so the tests can walk the clock instead of sleeping. */
 
@@ -58,7 +58,10 @@ function boundedMap(maxKeys, rank, keep = () => false) {
   };
 }
 
-export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, forgetMs = 24 * 60 * MINUTE, maxKeys = 10000, keep = () => false, now = Date.now } = {}) {
+// `onChange()` is called after anything that changes a count or a pause, so a caller can keep
+// some keys somewhere that outlives the process (server.js keeps the account's in Postgres);
+// `snapshot(pick)` and `load(saved)` are the two ends of that.
+export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, forgetMs = 24 * 60 * MINUTE, maxKeys = 10000, keep = () => false, onChange = () => {}, now = Date.now } = {}) {
   const locked = e => e.until > now();
   // Unlocked keys by their count, then locked ones: a flood of keys with one failure each only
   // ever pushes out its own kind.
@@ -80,7 +83,10 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       lock = Math.min(maxMs, baseMs * 2 ** Math.min(30, e.n - free - 1));
       e.until = e.last + lock;
     }
+    if (!real) e.open = (e.open || 0) + 1;
     map.set(key, e);
+    // An attempt still being checked is not news to anyone keeping the counts: its answer is.
+    if (real) onChange();
     return { e, lock: Math.ceil(lock / 1000) };
   }
   return {
@@ -100,12 +106,23 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       let open = true;
       return {
         lock,
+        /** The answer was a failure: the attempt stays counted, now as a settled one. */
+        keep() {
+          if (!open) return;
+          open = false;
+          if (map.get(key) !== e) return;
+          e.open -= 1;
+          // A real failure over `free` keeps the pause it started, as one counted by fail() would.
+          if (e.n - e.open > free) e.calm = undefined;
+          onChange();
+        },
         undo() {
           if (!open) return;
           open = false;
           // Cleared, forgotten or evicted since: nothing of this attempt is left to take back.
           if (map.get(key) !== e) return;
           e.n -= 1;
+          e.open -= 1;
           // Back at or under `free`, the pause the attempts started goes with them, unless a real
           // failure earned one meanwhile. Restoring the pause from before *this* attempt went
           // wrong when attempts settled out of order: eight sign-ins side by side, all taken
@@ -116,9 +133,35 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       };
     },
     /** A success: the key starts over. */
-    clear(key) { map.delete(key); },
+    clear(key) { if (map.delete(key)) onChange(); },
     sweep() {
-      for (const [k, e] of map.entries()) if (!locked(e) && !fresh(e)) map.delete(k);
+      let gone = false;
+      for (const [k, e] of map.entries()) if (!locked(e) && !fresh(e)) { map.delete(k); gone = true; }
+      if (gone) onChange();
+    },
+    /** The keys `pick` chooses, as plain { n, until, last } to store: settled failures only. An
+     *  attempt still being checked is left out, with any pause only it started, so a crash in
+     *  the middle of a right password cannot leave the account paused. */
+    snapshot(pick = () => true) {
+      const out = {};
+      for (const [k, e] of map.entries()) {
+        const n = e.n - (e.open || 0);
+        if (pick(k) && fresh(e) && n > 0) out[k] = { n, until: n > free ? (e.calm ?? e.until) : 0, last: e.last };
+      }
+      return out;
+    },
+    /** Puts back what snapshot() gave, as at a restart. Anything malformed or forgotten is skipped. */
+    load(saved) {
+      if (!saved || typeof saved !== 'object') return;
+      for (const [k, v] of Object.entries(saved)) {
+        const e = { n: Math.floor(+v?.n), until: +v?.until, last: +v?.last };
+        if (!(e.n > 0) || !Number.isFinite(e.until) || !Number.isFinite(e.last)) continue;
+        // A clock that was ahead must not leave a pause longer than the longest there is, nor a
+        // count that outlives forgetMs.
+        e.until = Math.min(e.until, now() + maxMs);
+        e.last = Math.min(e.last, now());
+        if (fresh(e)) map.set(k, e);
+      }
     },
     get size() { return map.size; }
   };

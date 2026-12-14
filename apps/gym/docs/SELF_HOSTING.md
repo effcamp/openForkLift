@@ -376,7 +376,7 @@ a LAN-only address, see [SELF_HOSTING_HTTPS.md](./SELF_HOSTING_HTTPS.md).
 
 - A passkey cannot be phished, reused or guessed — it is bound to your hostname and never leaves
   the device. A password can be all three, which is why passkeys stay the default everywhere.
-- `db.json` holds a scrypt hash of each password (N=2^15, r=8, p=1, 16-byte random salt). Someone
+- `db.json` holds an argon2id hash of each password (m=19 MiB, t=2, p=1, 16-byte random salt). Someone
   with a copy of `./data` can try guesses offline, slowly; a passkey's public key gives them
   nothing to try.
 - Guessing online is throttled. Five wrong passwords for an account — named by its name or its
@@ -386,7 +386,8 @@ a LAN-only address, see [SELF_HOSTING_HTTPS.md](./SELF_HOSTING_HTTPS.md).
   address for 30 seconds, doubling up to 15 minutes, and every address gets 60 requests a minute
   to the password routes. Guesses sent all at once count the same as guesses sent one by one.
   Passkey sign-in, passkey signup and phone pairing are not throttled at all, so they are never
-  paused. The counters live in memory, so a restart clears them.
+  paused. The per-name pause is kept in the database, so a restart does not lift it (`recover.js`
+  does); the per-address counters live in memory, so a restart clears those.
 - The flip side: anyone who knows a name can keep that name's *password* sign-in paused. The
   activity log shows it (`auth.password.locked`), and passkeys still work. A recovery code is not
   paused per name — it is 60 random bits and lives a day — so nobody can keep a real code from

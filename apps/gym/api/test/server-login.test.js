@@ -20,16 +20,20 @@ const NEXT = 'another long passphrase 2';
 let pwHash;
 before(async () => { pwHash = await hashPassword(GOOD); });
 
-async function startServer(t, { users = [], extra = {}, env = {} } = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-login-'));
-  fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, subs: [], ...extra }));
+// `dataDir`: start again on the folder (and so the database) of an earlier server, as a restart;
+// that server was started with `keepDir`, and the restarted one removes the folder when done.
+async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again = null, keepDir = false } = {}) {
+  const dataDir = again || fs.mkdtempSync(path.join(os.tmpdir(), 'gym-login-'));
+  if (!again) {
+    fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, subs: [], ...extra }));
+  }
   const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, TRUST_PROXY: '1', AUDIT_LOG: '1', ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env };
   const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
-  const h = { log: '', dataDir };
+  const h = { log: '', dataDir, child };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
-  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  t.after(() => { child.kill('SIGKILL'); if (!keepDir) fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
   // Same-origin unless a test says otherwise: the app talking to its own backend.
   h.req = async (method, p, { body, cookie, bearer, ip = '198.51.100.1', headers = {} } = {}) => {
@@ -161,6 +165,22 @@ test('five wrong passwords are free; the sixth pauses the account, whichever add
   assert.ok(h.audit().some(r => r.ev === 'auth.password.locked'));
 });
 
+test('the account pause outlives a restart', async t => {
+  const h = await startServer(t, { users: [owner()], keepDir: true });
+  for (let i = 0; i < 6; i++) await h.req('POST', '/api/login/password', { body: { password: 'nope nope ' + i }, ip: `203.0.113.${i + 1}` });
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD }, ip: '203.0.113.50' })).status, 429);
+  // Saved to the database, not only held in memory.
+  let saved;
+  for (let i = 0; i < 50 && !saved; i++) { saved = (await h.db()).throttle; if (!saved) await new Promise(r => setTimeout(r, 100)); }
+  assert.equal(saved['acct:o1'].n, 6);
+  h.child.kill('SIGKILL');
+  await new Promise(r => h.child.once('exit', r));
+  const back = await startServer(t, { dataDir: h.dataDir });
+  const still = await back.req('POST', '/api/login/password', { body: { password: GOOD }, ip: '203.0.113.51' });
+  assert.equal(still.status, 429, 'a restart does not lift the pause');
+  assert.ok(still.body.retryAfter > 0 && still.body.retryAfter <= 60);
+});
+
 test('the browser routes are origin-checked; the app routes answer from any origin and set no cookie', async t => {
   const h = await startServer(t, { users: [owner()] });
   const cross = { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://evil.test' };
@@ -231,4 +251,21 @@ test('JSON answers are never cached and never content-sniffed', async t => {
   const r = await fetch(`${h.api}/api/config`);
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(r.headers.get('cache-control'), 'no-store');
+});
+
+test('a scrypt hash from before #100 signs in and is stored again as argon2id', async t => {
+  const salt = crypto.randomBytes(16);
+  const key = crypto.scryptSync(GOOD, salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const old = `$scrypt$v=1$ln=15,r=8,p=1$${salt.toString('base64')}$${key.toString('base64')}`;
+  const h = await startServer(t, { users: [{ ...owner(), pw: { h: old, set: new Date().toISOString() } }] });
+  const r = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.equal(r.status, 200);
+  let stored = '';
+  for (let i = 0; i < 50 && !stored.startsWith('$argon2id$'); i++) {
+    stored = (await h.db()).users[0].pw.h;
+    if (!stored.startsWith('$argon2id$')) await new Promise(res => setTimeout(res, 100));
+  }
+  assert.match(stored, /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+  // The new hash is the same password.
+  assert.ok((await h.req('POST', '/api/login/password', { body: { password: GOOD }, ip: '198.51.100.2' })).cookie);
 });
