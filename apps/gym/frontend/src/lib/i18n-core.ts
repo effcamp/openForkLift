@@ -27,8 +27,8 @@ export interface NamedExercise {
   aliases?: unknown
 }
 /** A loaded pack: the locale's strings, or a plural key's forms by CLDR category. */
-type Dict = Record<string, string | Partial<Record<string, string>> | undefined>
-type Pack<V> = Partial<Record<string, V>>
+export type Dict = Record<string, string | Partial<Record<string, string>> | undefined>
+export type Pack<V> = Partial<Record<string, V>>
 // Languages rendered right-to-left; i18n.js setLang applies the direction from this.
 export const RTL_LANGS: Set<string> = new Set(['ar', 'fa'])
 export const DATE_LOCALES: Partial<Record<string, string>> = {

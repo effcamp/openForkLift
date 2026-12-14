@@ -193,6 +193,27 @@ export interface Exercise {
   custom?: boolean
   /** exOr's stand-in for an id the catalogue lacks. */
   missing?: boolean
+  /** Main muscle group and secondary muscles (catalogue words). */
+  mg?: string
+  sm?: string[]
+  /** Catalogue category (strength, stretching, …; lib/exercises.ts CATEGORIES). */
+  cat?: string
+  /** The other figure's drawing of the same exercise: female (`fv`) or male (`mv`). */
+  fv?: string
+  mv?: string
+  /** Only ever held (a plank), or measured in metres (a carry): set to 1 in the catalogue. */
+  hd?: number
+  ds?: number
+  /** Machine kind (lib/machine-kinds.ts). */
+  mk?: string
+  /** An assistance machine (more weight is easier); overrides the name rule either way. */
+  assisted?: boolean
+  /** Steps and a description, for a custom exercise or an older plan file. */
+  st?: string[]
+  desc?: string
+  /** Muscle map layer (catalogue muscleMap). */
+  primaries?: string[]
+  secondaries?: string[]
   [key: string]: unknown
 }
 

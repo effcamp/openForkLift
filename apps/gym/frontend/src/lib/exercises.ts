@@ -3,17 +3,30 @@ import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 import { t, getVersion, exerciseNameSearchText, bindOwnExercise } from './i18n-core.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.ts'
+import { textOf } from './text.ts'
+import type { Exercise } from '../types/model.ts'
 
 export { EXDB }
+
+/** An exercise by its id, or the exercise itself: most helpers below take either. */
+export type ExRef = string | Exercise | null | undefined
+/** What the profile says about exercises here (S.customEx, S.exMerged, S.exFigure, S.body). */
+interface ExState {
+  customEx?: Exercise[] | null
+  exMerged?: unknown
+  exFigure?: unknown
+  body?: unknown
+}
+const MUSCLES: Partial<Record<string, Partial<Exercise>>> = MUSCLE_MAP
 
 // EXDB carries each exercise as the catalogue describes it in words (target, secondary muscles).
 // Where someone has drawn the muscles more precisely (catalogue "muscleMap": the compound lifts,
 // machines and Olympic lifts, ExRx-informed and owner-approved), that layer is applied here, so
 // the pickers and every muscle map see the corrected model while EXDB stays the plain list.
-const catalogueExercise = ex => {
-  const metadata = MUSCLE_MAP[ex?.id]
+const catalogueExercise = <E extends Exercise>(ex: E): E => {
+  const metadata = MUSCLES[ex.id]
   if (!metadata) return ex
-  const out = { ...ex, ...metadata }
+  const out: E = { ...ex, ...metadata }
   if (Array.isArray(out.primaries)) out.primaries = [...out.primaries]
   if (Array.isArray(out.secondaries)) out.secondaries = [...out.secondaries]
   return out
@@ -24,7 +37,7 @@ export const CATALOGUE = EXDB.map(catalogueExercise)
 // The generated dataset already supplies secondary muscles for most exercises. Keep the
 // handful of conservative catalogue additions that are useful to the muscle map here so a
 // dataset refresh does not erase them. Values follow the dataset's existing alias vocabulary.
-const SECONDARY_ADDITIONS = {
+const SECONDARY_ADDITIONS: Partial<Record<string, string[]>> = {
   '0027': ['rear deltoids'], // barbell bent over row
   '0293': ['rear deltoids'], // dumbbell bent over row
   '0499': ['rear deltoids'], // inverted row
@@ -37,91 +50,106 @@ const SECONDARY_ADDITIONS = {
 // overlay. The raw dataset is never mutated - consumers that want the pristine catalogue
 // (export, print, import) keep reading EXDB untouched, while the muscle map sees the
 // enriched list. Values follow the dataset's existing alias vocabulary.
-export const smOf = ex => {
-  const base = Array.isArray(ex?.sm) ? ex.sm : (ex?.sm ? [ex.sm] : [])
-  return [...new Set([...base, ...(SECONDARY_ADDITIONS[ex?.id] || [])])]
+export const smOf = (ex: { id?: string; sm?: unknown } | null | undefined): string[] => {
+  const sm = ex?.sm
+  const base = (Array.isArray(sm) ? sm : sm ? [sm] : []) as string[]
+  return [...new Set([...base, ...(SECONDARY_ADDITIONS[ex?.id ?? ''] || [])])]
 }
 
-export const EXIDX = {}
+/** Every exercise by id: the catalogue's, then your own over them (registerCustom). */
+export const EXIDX: Partial<Record<string, Exercise>> = {}
 CATALOGUE.forEach(e => { EXIDX[e.id] = e })
 // The id of a drawing that is no exercise of its own (the female figure of a male exercise) looks
 // up the exercise it draws. Never stored by the app, but a plan file or an import may carry one.
 // Not enumerable, so anything that walks the index still sees every exercise once.
 for (const [id, to] of Object.entries(EXALIAS)) {
-  if (EXIDX[to]) Object.defineProperty(EXIDX, id, { value: EXIDX[to], enumerable: false, configurable: true })
+  const target = EXIDX[to]
+  if (target) Object.defineProperty(EXIDX, id, { value: target, enumerable: false, configurable: true })
 }
 // The exercise a drawing's id stands for; any other id as it is. For ids on their way in (a plan
 // file, an import, the Coach's output), so the app goes on storing only exercise ids. An id
 // already in state is left alone: rewriting it would move history behind the user's back.
-export const canonicalExId = id => (typeof id === 'string' && Object.hasOwn(EXALIAS, id) && EXIDX[EXALIAS[id]] ? EXALIAS[id] : id)
-export const BODYPARTS = [...new Set(CATALOGUE.map(e => e.bp))].sort()
+export const canonicalExId = <T,>(id: T): T | string => {
+  if (typeof id !== 'string' || !Object.hasOwn(EXALIAS, id)) return id
+  const to = EXALIAS[id] as string
+  return EXIDX[to] ? to : id
+}
+export const BODYPARTS: string[] = [...new Set(CATALOGUE.map(e => e.bp))].sort()
 
 // Equipment options present in a given list of exercises, most common first (issue #6).
 // Deriving them from the *already filtered* list keeps the chip row short and means
 // every body-part × equipment combination on screen has results behind it.
-export function equipmentOf(list) {
-  const c = {}
+export function equipmentOf(list: readonly Exercise[]): string[] {
+  const c: Record<string, number> = {}
   list.forEach(e => { if (e.eq) c[e.eq] = (c[e.eq] || 0) + 1 })
-  return Object.keys(c).sort((a, b) => c[b] - c[a] || (a < b ? -1 : 1))
+  return Object.keys(c).sort((a, b) => (c[b] ?? 0) - (c[a] ?? 0) || (a < b ? -1 : 1))
 }
 
 // Kinds of exercise (catalogue "category") present in a list, in a fixed order that reads from
 // lifting to everything around it. Custom exercises carry none and only show under "Any type".
-export const CATEGORIES = ['strength', 'calisthenics', 'olympic', 'plyometrics', 'isometric', 'cardio', 'stretching', 'mobility', 'yoga', 'pilates', 'combat', 'rehab']
-export function categoriesOf(list) {
+export const CATEGORIES: string[] = ['strength', 'calisthenics', 'olympic', 'plyometrics', 'isometric', 'cardio', 'stretching', 'mobility', 'yoga', 'pilates', 'combat', 'rehab']
+export function categoriesOf(list: readonly Exercise[]): string[] {
   const have = new Set(list.map(e => e.cat).filter(Boolean))
   return CATEGORIES.filter(c => have.has(c))
 }
 // The Type chip row's filter, shared by the Library and the exercise picker (issue #521): the
 // options left in `list`, the choice still in effect, and the list narrowed to it. A choice the
 // search or body part has narrowed away is ignored for now, never a dead end.
-export function byCategory(list, cat) {
+/** A chip row's filter: the options left, the choice in effect, and the list narrowed to it. */
+export interface Narrowed<E, O> {
+  opts: string[]
+  on: O
+  list: E[]
+}
+export function byCategory<E extends Exercise>(list: E[], cat: string | null | undefined): Narrowed<E, string> {
   const opts = categoriesOf(list)
-  const on = opts.includes(cat) ? cat : ''
+  const on = cat != null && opts.includes(cat) ? cat : ''
   return { opts, on, list: on ? list.filter(e => e.cat === on) : list }
 }
 
 // The same rows with more than one pick (Discord "Pick more than one equipment and type"): an
 // exercise passes when it matches any of them (cables or dumbbells). Picks the list has none of
 // are ignored for now, never a dead end, and kept, so they come back when the list has them again.
-export function byCategories(list, cats) {
+export function byCategories<E extends Exercise>(list: E[], cats: readonly string[] | null | undefined): Narrowed<E, string[]> {
   const opts = categoriesOf(list)
   const on = (cats || []).filter(c => opts.includes(c))
-  return { opts, on, list: on.length ? list.filter(e => on.includes(e.cat)) : list }
+  return { opts, on, list: on.length ? list.filter(e => on.includes(e.cat ?? '')) : list }
 }
-export function byEquipment(list, eqs) {
+export function byEquipment<E extends Exercise>(list: E[], eqs: readonly string[] | null | undefined): Narrowed<E, string[]> {
   const opts = equipmentOf(list)
   const on = (eqs || []).filter(x => opts.includes(x))
-  return { opts, on, list: on.length ? list.filter(e => on.includes(e.eq)) : list }
+  return { opts, on, list: on.length ? list.filter(e => on.includes(e.eq ?? '')) : list }
 }
 /** A chip of a several-pick row tapped: on if it was off, off if it was on. */
-export const togglePick = (picks, x) => ((picks || []).includes(x) ? picks.filter(p => p !== x) : [...(picks || []), x])
+export const togglePick = <T,>(picks: readonly T[] | null | undefined, x: T): T[] =>
+  picks?.includes(x) ? picks.filter(p => p !== x) : [...(picks || []), x]
 
 // Custom (user-created) exercises live in synced state S.customEx (issue #11) and are
 // merged into the id index here so every EXIDX[id] lookup keeps working unchanged.
-let customIds = new Set()
-const BUILTIN = new Set(CATALOGUE)
-export function registerCustom(list) {
+let customIds = new Set<string>()
+const BUILTIN = new Set<unknown>(CATALOGUE)
+export function registerCustom(list: unknown): void {
   customIds.forEach(id => {
     delete EXIDX[id]
     const builtIn = CATALOGUE.find(ex => ex.id === id)
     if (builtIn) EXIDX[id] = builtIn
   })
-  const xs = (Array.isArray(list) ? list : []).filter(e => e && e.id != null)
+  // Ids are strings in practice; one that is not still keys the index as it always did.
+  const xs = (Array.isArray(list) ? (list as (Exercise | null | undefined)[]) : []).filter((e): e is Exercise => !!e && e.id != null)
   customIds = new Set(xs.map(e => e.id))
   xs.forEach(e => { EXIDX[e.id] = e })
 }
 
 // A built-in catalogue entry itself (never a copy, a snapshot or a custom one). Those objects never
 // change while the app runs, so what is derived from them alone can be remembered (muscles.js).
-export const isBuiltinEx = ex => BUILTIN.has(ex)
+export const isBuiltinEx = (ex: unknown): boolean => BUILTIN.has(ex)
 
 // Whether an exercise is one of the user's own (#378, #358). Where it lives decides, not the
 // `custom` flag alone: a plan import before 1.3.8 (a shared plan file, a plan from the AI coach)
 // stored its exercises without the flag, and those were left with no Edit, no Delete and a
 // broken thumbnail. A built-in catalogue entry is never custom, even if a custom one shadows its id.
-export const isCustomEx = ex => !!ex && typeof ex === 'object' && !BUILTIN.has(ex) &&
-  (ex.custom === true || customIds.has(ex.id))
+export const isCustomEx = (ex: unknown): ex is Exercise => !!ex && typeof ex === 'object' && !BUILTIN.has(ex) &&
+  ((ex as Exercise).custom === true || customIds.has((ex as Exercise).id))
 // The name of your own exercise is shown as typed (lib/i18n-core.ts exerciseNameClass).
 bindOwnExercise(isCustomEx)
 
@@ -129,35 +157,35 @@ bindOwnExercise(isCustomEx)
 // nothing is missing, so a copy that is already right is never rewritten. The entry keeps its own
 // `_ts`: the heal is no edit, and a newer stamp would let it win a merge over a real rename made
 // on another device that has not healed yet.
-export function healCustomEx(list) {
+export function healCustomEx<L>(list: L): L {
   if (!Array.isArray(list)) return list
   let changed = false
-  const out = list.map(c => {
-    if (!c || typeof c !== 'object' || c.custom === true) return c
+  const out = (list as unknown[]).map(c => {
+    if (!c || typeof c !== 'object' || (c as Exercise).custom === true) return c
     changed = true
-    return { ...c, custom: true, ...(c.eq == null ? { eq: '' } : {}) }
+    return { ...c, custom: true, ...((c as Exercise).eq == null ? { eq: '' } : {}) }
   })
-  return changed ? out : list
+  return changed ? (out as L) : list
 }
 // Full searchable catalogue — customs first so your own exercises are easy to find.
 // Every exercise you can pick: yours, then the catalogue's, less any merged into another (#656,
 // lib/exercise-merge.js): a catalogue exercise cannot be removed, so a merge hides it instead.
-export const allExercises = st => {
-  const all = [...(st?.customEx || []), ...CATALOGUE]
-  const m = st?.exMerged
+export const allExercises = (st: ExState | null | undefined): Exercise[] => {
+  const all: Exercise[] = [...(st?.customEx || []), ...CATALOGUE]
+  const m = st?.exMerged as Record<string, { into?: unknown } | null | undefined> | null | undefined
   if (!m || typeof m !== 'object') return all
   const away = new Set(Object.keys(m).filter(k => m[k] && m[k].into))
   return away.size ? all.filter(e => !away.has(e.id)) : all
 }
 
-function searchableText(value) {
+function searchableText(value: unknown): string {
   if (Array.isArray(value)) return value.map(searchableText).join(' ')
   if (value == null) return ''
-  try { return String(value) } catch { return '' }
+  try { return textOf(value) } catch { return '' }
 }
 
 /** Case-insensitive search over built-in and legacy custom exercise metadata. */
-function isSubsequence(needle, hay) {
+function isSubsequence(needle: string, hay: string): boolean {
   let i = 0
   for (const ch of hay) {
     if (ch === needle[i]) i++
@@ -171,12 +199,12 @@ function isSubsequence(needle, hay) {
 // better), and finally typo-tolerant ordered subsequences. Fields are weighted - the name
 // dominates, target/equipment matter, muscles and description are supporting evidence.
 // 0 means no match, so a filter can test `> 0` while the picker ranks results by score.
-export function searchScore(exercise, query) {
+export function searchScore(exercise: unknown, query: unknown): number {
   const needle = searchableText(query).toLowerCase().trim()
   if (!needle) return 1
-  const ex = exercise && typeof exercise === 'object' ? exercise : {}
-  const source = { ...ex, aliases: exerciseAliases(ex) }
-  const fields = [['n', 100], ['aliases', 100], ['tg', 40], ['eq', 40], ['sm', 30], ['muscleGroups', 30], ['primaries', 30], ['secondaries', 30], ['desc', 10], ['cues', 10]]
+  const ex = (exercise && typeof exercise === 'object' ? exercise : {}) as Record<string, unknown>
+  const source: Record<string, unknown> = { ...ex, aliases: exerciseAliases(ex) }
+  const fields: [string, number][] = [['n', 100], ['aliases', 100], ['tg', 40], ['eq', 40], ['sm', 30], ['muscleGroups', 30], ['primaries', 30], ['secondaries', 30], ['desc', 10], ['cues', 10]]
   // Token-level matching: every query word must match somewhere (any order), so
   // "press bench" finds "Bench Press". The score sums each token's best hit.
   const tokens = needle.split(/[^a-z0-9]+/).filter(Boolean)
@@ -204,7 +232,7 @@ export function searchScore(exercise, query) {
 // A build can point them somewhere else — the demo build pulls them off a CDN instead of
 // shipping ~140 MB of images into the deployment. `import.meta.env` is undefined in plain
 // Node; the guard keeps this module loadable without Vite.
-const ENV = import.meta.env || {}
+const ENV: Partial<ImportMetaEnv> = import.meta.env || {}
 // Under their own folder since v1.4.0: a docker-compose.yml from before then still mounts the old
 // dataset's media over img/ and gif/, and would hide the catalogue's files if they lived there.
 const IMG_BASE = ENV.VITE_IMG_BASE || 'exercise-media/still/'
@@ -219,27 +247,35 @@ const CLIP_EXT = ENV.VITE_CLIP_EXT === 'webp' ? '.webp' : '.mp4'
 // setting (figureOf); the exercise, its id and everything logged against it stay the same either
 // way, so switching back and forth is only ever a different picture. An exercise drawn once shows
 // that drawing whatever the setting.
-export const figureOf = S => (S?.exFigure === 'female' || S?.exFigure === 'male')
+export type Figure = 'female' | 'male'
+export const figureOf = (S: ExState | null | undefined): Figure => (S?.exFigure === 'female' || S?.exFigure === 'male')
   ? S.exFigure
   : (S?.body === 'female' ? 'female' : 'male')
-const drawing = (ex, figure) => (figure === 'female' ? ex.fv : figure === 'male' ? ex.mv : null) || null
-export const imgSrc = (ex, figure) => IMG_BASE + (drawing(ex, figure) ? drawing(ex, figure) + '.webp' : ex.img)
-const clipFile = f => (CLIP_EXT !== '.mp4' && f.endsWith('.mp4') ? f.slice(0, -4) + CLIP_EXT : f)
-export const gifSrc = (ex, figure) => GIF_BASE + clipFile(drawing(ex, figure) ? drawing(ex, figure) + '.mp4' : ex.gif)
+const drawing = (ex: Exercise, figure?: string | null): string | null => (figure === 'female' ? ex.fv : figure === 'male' ? ex.mv : null) || null
+export const imgSrc = (ex: Exercise, figure?: string | null): string => {
+  const d = drawing(ex, figure)
+  return IMG_BASE + (d ? d + '.webp' : String(ex.img))
+}
+const clipFile = (f: string): string => (CLIP_EXT !== '.mp4' && f.endsWith('.mp4') ? f.slice(0, -4) + CLIP_EXT : f)
+export const gifSrc = (ex: Exercise, figure?: string | null): string => {
+  const d = drawing(ex, figure)
+  // A catalogue entry always has its clip; an exercise without one throws here as it always did.
+  return GIF_BASE + clipFile(d ? d + '.mp4' : (ex.gif as string))
+}
 // The catalogue's animations are short MP4 loops; a fork's or an older build's may still be GIFs.
-export const isVideoSrc = src => /\.(mp4|webm)(\?|$)/i.test(src || '')
+export const isVideoSrc = (src: string | null | undefined): boolean => /\.(mp4|webm)(\?|$)/i.test(src || '')
 
 // An exercise from either its id or itself: most helpers below take both.
-export const exerciseOf = idOrEx => (typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)
+export const exerciseOf = (idOrEx: ExRef): Exercise | null | undefined => (typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)
 
 // Cardio exercises log time + speed instead of weight × reps.
-export const isCardio = idOrEx => exerciseOf(idOrEx)?.bp === 'cardio'
+export const isCardio = (idOrEx: ExRef): boolean => exerciseOf(idOrEx)?.bp === 'cardio'
 
 // Static holds (planks, wall sits, levers, hangs): the catalogue marks the exercises that are only
 // ever held ("hold": true), so a freshly added one starts as a timed hold rather than as reps.
-export const isHold = idOrEx => !!(typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)?.hd
+export const isHold = (idOrEx: ExRef): boolean => !!exerciseOf(idOrEx)?.hd
 // Carries, sleds and sprints a plan measures in metres (catalogue "track": "distance", #1011).
-export const isDistanceEx = idOrEx => !!(typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)?.ds
+export const isDistanceEx = (idOrEx: ExRef): boolean => !!exerciseOf(idOrEx)?.ds
 
 // Exercises done one arm or leg at a time, by their catalogue name: "single leg", "one arm",
 // "single-arm", "unilateral". Stretches and rollers are mobility, not sets, and a single-leg
@@ -247,8 +283,8 @@ export const isDistanceEx = idOrEx => !!(typeof idOrEx === 'string' ? EXIDX[idOr
 // a fresh config (`side: true`); the flag lives on the config, so either way can be switched.
 const ONE_LIMB = /\b(single|one)[\s-]+(arm|leg|hand)\b|\bunilateral\b/i
 const NOT_ONE_LIMB = /stretch|\broll(er|ball)?\b|two to one|single leg (push|plank)|leg push up/i
-export const isOneLimb = idOrEx => {
-  const ex = typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx
+export const isOneLimb = (idOrEx: ExRef): boolean => {
+  const ex = exerciseOf(idOrEx)
   if (!ex || ex.custom || ex.bp === 'cardio') return false
   return ONE_LIMB.test(ex.n || '') && !NOT_ONE_LIMB.test(ex.n || '')
 }
@@ -261,8 +297,8 @@ export const isOneLimb = idOrEx => {
 // Both default to the bodyweight model (one reps stepper, progression in reps then sets); the
 // per-exercise Bodyweight switch still overrides it either way (issue #39).
 const BODYWEIGHT_EQ = new Set(['body weight', 'band', 'resistance band'])
-export const isBodyweightEq = idOrEx =>
-  BODYWEIGHT_EQ.has(exerciseOf(idOrEx)?.eq)
+export const isBodyweightEq = (idOrEx: ExRef): boolean =>
+  BODYWEIGHT_EQ.has(exerciseOf(idOrEx)?.eq ?? '')
 
 // Equipment that is a load in its own right: a bar, a bell, a stack, a sled, a weight. A set on
 // one of these logged at 0 kg is a number nobody typed in. The rest of the catalogue that is not
@@ -270,8 +306,8 @@ export const isBodyweightEq = idOrEx =>
 // often has no load to enter at all, so 0 there is the honest number and progression moves the
 // reps instead (lib/progression.js).
 const LOADED_EQ = new Set(['barbell', 'ez barbell', 'olympic barbell', 'trap bar', 'dumbbell', 'kettlebell', 'clubbell', 'macebell', 'cable', 'leverage machine', 'smith machine', 'sled machine', 'weighted'])
-export const isLoadedEq = idOrEx =>
-  LOADED_EQ.has(exerciseOf(idOrEx)?.eq)
+export const isLoadedEq = (idOrEx: ExRef): boolean =>
+  LOADED_EQ.has(exerciseOf(idOrEx)?.eq ?? '')
 
 /* Assistance machines run the other way round: the stack carries part of your body weight, so
  * a smaller number is the harder set and the record (issue #232). Getting the set wrong is
@@ -289,11 +325,11 @@ export const isLoadedEq = idOrEx =>
  * rule in either direction, which is how anything the catalogue does not know gets marked.
  */
 const ASSISTED_EQ = 'leverage machine'
-const assistedName = n => /\bassist(ed)?\b/i.test(String(n || ''))
+const assistedName = (n: unknown): boolean => /\bassist(ed)?\b/i.test(String(n || ''))
 
 // The catalogue entry itself carries an `id`, so this never recurses through it — one lookup,
 // then the shape is read directly.
-const assistedShape = ex => (typeof ex?.assisted === 'boolean' ? ex.assisted : ex?.eq === ASSISTED_EQ && assistedName(ex?.n))
+const assistedShape = (ex: { assisted?: unknown; eq?: unknown; n?: unknown } | null | undefined): boolean => (typeof ex?.assisted === 'boolean' ? ex.assisted : ex?.eq === ASSISTED_EQ && assistedName(ex?.n))
 
 // Body parts where a 5 kg jump is normal rather than brutal.
 const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
@@ -304,46 +340,53 @@ const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
 // The profile's own default step (Settings → Weight step, lib/weight-step.js), one per unit, read
 // here rather than passed through every caller, the way format.js reads the weight decimals;
 // App.jsx pushes it whenever `S.wstep` changes. Nothing set keeps the per-lift default below.
-let profileSteps = {}
-export const setProfileSteps = map => {
-  const out = {}
+let profileSteps: Partial<Record<'kg' | 'lb', number>> = {}
+export const setProfileSteps = (map: Partial<Record<string, unknown>> | null | undefined): void => {
+  const out: Partial<Record<'kg' | 'lb', number>> = {}
   for (const u of ['kg', 'lb']) { const v = Number(map?.[u]); if (v > 0 && v <= 50) out[u] = v }
   profileSteps = out
 }
-export function defaultIncrement(exId, unit) {
+export function defaultIncrement(exId: string, unit?: string | null): number {
   const own = profileSteps[unit === 'lb' ? 'lb' : 'kg']
   if (own) return own
   const ex = EXIDX[exId]
-  const heavy = ex && HEAVY_BP.includes(ex.bp)
+  const heavy = ex && HEAVY_BP.includes(ex.bp ?? '')
   if (unit === 'lb') return heavy ? 10 : 5
   return heavy ? 5 : 2.5
 }
 
-export function isAssisted(idOrEx) {
+/** An exercise, or a config that names one and may say `assisted` itself (or on its `target`). */
+export type AssistedRef =
+  | string
+  | { id?: string; assisted?: unknown; target?: { assisted?: unknown } | null; eq?: unknown; n?: unknown }
+  | null
+  | undefined
+export function isAssisted(idOrEx: AssistedRef): boolean {
   if (!idOrEx) return false
   if (typeof idOrEx === 'string') return !!assistedShape(EXIDX[idOrEx])
   if (typeof idOrEx.assisted === 'boolean') return idOrEx.assisted
-  if (typeof idOrEx.target?.assisted === 'boolean') return idOrEx.target.assisted
+  const onTarget = idOrEx.target?.assisted
+  if (typeof onTarget === 'boolean') return onTarget
   const known = idOrEx.id ? EXIDX[idOrEx.id] : null
   return !!assistedShape(known || idOrEx)
 }
 
 /** The better of two loads for this exercise: less assistance, or more weight. */
-export const betterWeight = (idOrEx, a, b) => (isAssisted(idOrEx) ? Math.min(a, b) : Math.max(a, b))
+export const betterWeight = (idOrEx: AssistedRef, a: number, b: number): number => (isAssisted(idOrEx) ? Math.min(a, b) : Math.max(a, b))
 
 /** Is `w` a better load than `prev`? `prev` of 0 means nothing logged yet. */
-export const beatsWeight = (idOrEx, w, prev) =>
+export const beatsWeight = (idOrEx: AssistedRef, w: number, prev: number): boolean =>
   w > 0 && (prev <= 0 || (isAssisted(idOrEx) ? w < prev : w > prev))
 
 // An id that resolves to nothing — a plan file built against a different exercise dataset,
 // a custom exercise deleted on another device before the sync arrived — still has to
 // render. A placeholder keeps it visible (and removable) instead of taking the whole view
 // down on the first `ex.n`.
-export const exOr = id => EXIDX[id] ||
+export const exOr = (id: string): Exercise => EXIDX[id] ||
   { id, n: t('Unknown exercise'), bp: '', tg: '', eq: '', sm: [], st: [], missing: true }
 
 // Normalizes text by lowercasing and stripping diacritics/accents (e.g. "elevação" -> "elevacao")
-export const normalizeStr = s => (s || '')
+export const normalizeStr = (s: string | null | undefined): string => (s || '')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
   .toLowerCase()
