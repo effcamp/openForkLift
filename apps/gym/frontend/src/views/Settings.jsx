@@ -10,7 +10,6 @@ import { formulaOf, FORMULA_NAMES } from '../lib/onerm.js'
 import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.js'
-import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.js'
 import { inventoryFor, ownsPlates } from '../lib/plates.js'
 import { BAR_TYPES, ownBarDefault } from '../lib/bar.js'
@@ -53,10 +52,8 @@ import { setRestAccent } from '../lib/rest-alert.js'
 import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../lib/accent.js'
 import { layoutSheet } from '../components/PageLayout.jsx'
 import { APK_VARIANT, VARIANT_NAMES } from '../lib/apk-variant.js'
-import { openWhatsNew } from '../components/WhatsNew.jsx'
 import { BUILTIN_PX } from '../lib/anim-quality.js'
 import { getChannel } from '../lib/channel.js'
-import { bugReportUrl, environmentOf } from '../lib/bug-report.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
 import { confirmSheet, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -77,7 +74,7 @@ import { liveOff } from '../lib/live-activity.js'
 import ForgottenRows from '../components/ForgottenRows.jsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.js'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.js'
-import { PAGES, ROOT_GROUPS, pageVisible, onRoot, searchSettings, pageTrail } from './settings-pages.js'
+import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.js'
 import { pathBefore } from '../lib/nav.js'
 import IntegrationsPage from './Integrations.jsx'
@@ -95,17 +92,9 @@ import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
 import DisplayRows from '../components/DisplayRows.jsx'
 
-/* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
-   (/settings/<page>), and a search over every row. Rare things live one level further down
-   (Workout → Fine-tuning). The rows and their rules are the ones the single long page had; only
-   where they sit changed. settings-pages.js says which page holds what, and is what the search
-   reads. `page` is the open page (null for the root), `find` a row a search hit asked for, which
-   is scrolled to and flashed. */
-
-// What was typed into the search, kept while you step into a hit and back out again: tied to
-// the history entry it was typed on, so Back (in the app, the browser's or Android's) brings the
-// results back, while Settings opened afresh from anywhere (the gear, a tab) starts at the root.
-let lastQuery = { q: '', key: null }
+/* Settings (v1.3.11). The root is one screen: an account card and a row per page under four
+   headings (/settings/<page>). Rare things live one level further down (Workout → Fine-tuning).
+   settings-pages.js says which page holds what. `page` is the open page (null for the root). */
 
 // The route: /settings and /settings/<page>. An unknown page, or one this device does not have,
 // goes back to the root.
@@ -120,11 +109,8 @@ export function SettingsRoute() {
   const apiTokens = useStore(s => !!s.config?.api_tokens)
   const ctx = { user: useStore(s => s.user), mobile: MOBILE, offline: offlineBuild(), demo: DEMO, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod: id => isOn({ modules, checkIn }, id) }
   if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
-  return <Settings key={page || 'root'} page={page || null} find={loc.state?.find || null} via={loc.state?.via || null} entryKey={loc.key} />
+  return <Settings key={page || 'root'} page={page || null} />
 }
-
-// The tutorials' rows in About & updates.
-const TUTORIAL_ICON = { plan: 'calendar', custom: 'plusCircle', edit: 'pencil', backup: 'folder' }
 
 // "Mon" / "Sun" in the app's language, for the Plan & schedule row's preview.
 const shortWeekday = day => {
@@ -140,7 +126,7 @@ const standalone = () => {
 // rather than from lib/api.js, whose test mocks across the Settings suites only carry IS_ANDROID.
 const APPLE_UA = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 
-export default function Settings({ page = null, find = null, via = null, entryKey = null }) {
+export default function Settings({ page = null }) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
@@ -234,38 +220,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       setFdroid(channel === 'fdroid' || channel === 'offline')
     })
   }, [page])
-
-  // A search hit: scroll its row (or button) into view and flash it once. A row that shows only
-  // once the page has heard back from the server (web push, the passkey list) is waited for a
-  // moment; still missing, the hit's `via` row, if it names one, is flashed instead, with a word
-  // on why.
-  useEffect(() => {
-    if (!find || !body.current) return
-    const el = body.current
-    const named = label => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === label)
-      || [...el.querySelectorAll('.btn')].find(b => b.textContent.trim() === label)
-    let tm = null
-    const flash = row => {
-      row.classList.add('sp-flash')
-      if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center' })
-      tm = setTimeout(() => row.classList.remove('sp-flash'), 1900)
-    }
-    const row = named(t(find))
-    if (row) { flash(row); return () => clearTimeout(tm) }
-    let done = false
-    const mo = typeof MutationObserver === 'function' ? new MutationObserver(() => {
-      const r = named(t(find))
-      if (r && !done) { done = true; mo.disconnect(); clearTimeout(wait); flash(r) }
-    }) : null
-    mo?.observe(el, { childList: true, subtree: true })
-    const wait = setTimeout(() => {
-      if (done) return
-      done = true; mo?.disconnect()
-      const r = via && named(t(via))
-      if (r) { flash(r); toast(t('Turn on push notifications first.')) }
-    }, 1500)
-    return () => { done = true; mo?.disconnect(); clearTimeout(wait); clearTimeout(tm) }
-  }, [find])
 
   // Reads the store at the moment of the tap: the sheet that asks before a sign-out offers it too,
   // and the copy it exports is the one that has not reached the server.
@@ -1037,37 +991,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         <Row icon="info" iconTint="var(--grey)" title={t('Version')} value={'v' + __APP_VERSION__}
           subtitle={MOBILE && selfUpdate ? t('{0} APK, animations at {1} px', VARIANT_NAMES[APK_VARIANT], BUILTIN_PX) : offline ? t('ForkLift Offline, no internet permission') : undefined} />
       </Section>
-      {/* The notes the app showed once after this update (components/WhatsNew.jsx), to read again. */}
-      <Section>
-        <Row icon="sparkles" iconTint="var(--orange)" title={t('What’s new in this version')} accessory="chevron"
-          onClick={() => openWhatsNew()} />
-      </Section>
-      {/* Report a problem (#1482): GitHub's bug form with the version and the device filled in
-          (lib/bug-report.js). Only a link: the app sends nothing, and nothing from the profile. */}
-      <Section footer={t('Opens the bug form on GitHub with your app version and device filled in. The app sends nothing itself.')}>
-        <Row icon="flag" iconTint="var(--red)" title={t('Report a problem')} accessory="chevron"
-          onClick={() => window.open(bugReportUrl({
-            version: __APP_VERSION__ + (MOBILE ? (ios ? ' (iPhone app)' : play ? ' (Google Play)' : fdroid ? ' (F-Droid)' : selfUpdate ? ' (APK)' : ' (Android app)') : ' (web app)'),
-            environment: environmentOf(typeof navigator !== 'undefined' ? navigator.userAgent : '', { app: MOBILE }),
-          }), '_blank', 'noopener')} />
-      </Section>
       {/* What this copy of the app sent where since it started (lib/net-log.js), phone app only. */}
       {MOBILE && <Section>
         <NetworkLogRow />
       </Section>}
-      {/* Tutorials (components/Tour.jsx): the tour from the top, and the four short guided runs
-          its closing card offers. Not over a running workout: the tour's practice session and the
-          tutorials' copies would have to stand in for the real one. */}
-      <Section title={t('Tutorials')}>
-        <Row icon="lightbulb" iconTint="var(--yellow)" title={t('Show the tour again')} subtitle={t('A one-minute walk around the app')} accessory="chevron"
-          onClick={() => (useStore.getState().S.active ? toast(t('Finish your workout first, then the tour is all yours.')) : startTour())} />
-        {TUTORIALS.map(f => {
-          const [title, sub] = TUTORIAL_COPY[f]()
-          return <Row key={f} icon={TUTORIAL_ICON[f]} iconTint="var(--yellow)" title={title} subtitle={sub} accessory="chevron"
-            value={tutorialDone(f) ? t('Done') : null}
-            onClick={() => (useStore.getState().S.active ? toast(t('Finish your workout first, then the tour is all yours.')) : startTour(null, f))} />
-        })}
-      </Section>
       {/* "Add to Home screen": not inside the phone app, and not once it is installed. Safari's
           Share menu only on Apple (an iPad says Macintosh too); Windows and Linux get Chrome's
           install icon instead of an iPhone tip. */}
@@ -1176,20 +1103,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   }
 
   /* ---------------- the root ---------------- */
-  return <SettingsRoot ctx={ctx} preview={preview} open={open} user={user} sync={sync} entryKey={entryKey}
-    home={() => nav('/home')} go={(hit) => {
-      if (hit.route) { nav(hit.route); return }
-      nav('/settings/' + hit.page, hit.isPage ? undefined : { state: hit.via ? { find: hit.title, via: hit.via } : { find: hit.title } })
-    }} />
+  return <SettingsRoot ctx={ctx} preview={preview} open={open} user={user} sync={sync} home={() => nav('/home')} />
 }
 
-function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
-  // The router's key for this history entry, taken once. From the router rather than
-  // window.history: drawn under an edge swipe back the page is the entry before the current one.
-  const [key] = useState(() => (entryKey && entryKey !== 'default' && entryKey !== 'back-preview' ? entryKey : window.history.state?.key || null))
-  const [q, setQ] = useState(() => (key && lastQuery.key === key ? lastQuery.q : ''))
-  const set = v => { lastQuery = { q: v, key }; setQ(v) }
-  const hits = q.trim() ? searchSettings(q, ctx) : null
+function SettingsRoot({ ctx, preview, open, user, sync, home }) {
   // The account card: who this is, and the one line that matters about it.
   const acct = DEMO ? { title: t('Demo'), sub: t('Example data, only in this browser.') }
     : user ? {
@@ -1206,15 +1123,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
       <button className="sp-back" data-back="/home" onClick={home} aria-label={t('Home')}><Icon name="chevronLeft" /><span>{t('Home')}</span></button>
     </div>
     <h1 className="sp-root-title">{t('Settings')}</h1>
-    <div className="sp-search">
-      <SearchField value={q} onChange={e => set(e.target.value)} onClear={() => set('')}
-        placeholder={t('Search…')} aria-label={t('Search settings')} inputMode="search" enterKeyHint="search" autoComplete="off" />
-    </div>
-    {hits ? (hits.length ? <Section title={tn('{0} result', '{0} results', hits.length)}>
-      {hits.slice(0, 40).map(h => (
-        <Row key={h.page + ':' + h.title} icon={h.icon} iconTint={h.tint} title={h.label} subtitle={h.trail} accessory="chevron" onClick={() => go(h)} />
-      ))}
-    </Section> : <div className="sp-empty">{t('No setting matches “{0}”.', q.trim())}</div>) : <>
+    <>
       <Section>
         <button className="lrow tap sp-acct" data-tour="settings-account" onClick={() => open('account')}>
           <AvatarFace name={faceName} />
@@ -1233,7 +1142,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
         </Section>
       ))}
       <div className="dim small sp-version">ForkLift v{__APP_VERSION__}</div>
-    </>}
+    </>
   </div>
 }
 
