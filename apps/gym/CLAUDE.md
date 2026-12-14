@@ -47,10 +47,9 @@ density.
   `frontend/src/lib/` with a same-folder `*.test.js`.
 - **Code that exists twice on purpose.** The API image can't import the frontend, so some rules are
   hand-copied; change both sides together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity
-  test), `lib/glyphs.js` and `api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and
-  `api/nudge.js`, `lib/queue.js` and `api/queue.js` (mirrored test cases only), and the workout
-  card's buttons in `android/.../WorkoutCard.java` and `lib/live-glance.js`. The other way round,
-  `lib/` imports `api/coach/core/` directly.
+  test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and `api/queue.js` (mirrored test
+  cases only), and the workout card's buttons in `android/.../WorkoutCard.java` and `lib/live-glance.js`. The other way round,
+  `lib/` imports `api/coach/core/` (the exercise library, all that is left there) directly.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
 - **API routes.** `api/server.js` dispatches through a `routes` object keyed `'METHOD /path'`; a new
