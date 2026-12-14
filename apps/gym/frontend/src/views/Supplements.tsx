@@ -7,7 +7,7 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useSupplements, stackState } from '../store/useSupplements.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.js'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import {
@@ -251,10 +251,10 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
                   type="button"
                   className={'chip nocap' + (days.includes(d) ? ' on' : '')}
                   aria-pressed={days.includes(d)}
-                  aria-label={t(DAYN[d]!)}
+                  aria-label={t(DAYN[d])}
                   onClick={() => setDays(x => toggleDay(x, d))}
                 >
-                  {t(DAYS[d]!)}
+                  {t(DAYS[d])}
                 </button>
               ))}
             </div>

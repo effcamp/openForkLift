@@ -4,9 +4,9 @@
 // relies on that, because the admin may have switched something on since boot.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn() }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 
-import { api } from '../lib/api.js'
+import { api } from '../lib/api.ts'
 import { useStore } from './useStore.js'
 
 beforeEach(() => { api.mockReset(); useStore.setState({ config: null }) })

@@ -123,7 +123,7 @@ describe('MuscleExplorer opened on a muscle', () => {
 // #669: the Add exercise picker's "By muscle" lost the Favourites chip its list view has.
 describe('MuscleExplorer Favourites chip', () => {
   it('lists the favourites that train the chosen muscle', async () => {
-    const { EXDB } = await import('../lib/exercises.js')
+    const { EXDB } = await import('../lib/exercises.ts')
     const { musclesOf } = await import('../lib/muscles.js')
     const curl = EXDB.find(e => musclesOf(e).biceps === 1)
     const press = EXDB.find(e => !musclesOf(e).biceps && e.bp === 'chest')
@@ -157,7 +157,7 @@ describe('MuscleExplorer with several muscles and groups', () => {
   const count = host => { const c = host.querySelector('.search .search-count'); return c ? Number(c.textContent.replace(/\D/g, '')) : null }
   const groupChip = (host, name) => [...host.querySelectorAll('.mx-groups .chip')].find(b => b.textContent.trim() === name)
   it('two muscles show what trains both, and Any of them widens it again', async () => {
-    const { allExercises } = await import('../lib/exercises.js')
+    const { allExercises } = await import('../lib/exercises.ts')
     const { musclesOf } = await import('../lib/muscles.js')
     const both = allExercises(mocks.S).filter(e => { const w = musclesOf(e); return w.quadriceps > 0 && w.hamstring > 0 }).length
     const host = render({ onDetail: vi.fn() })
@@ -193,7 +193,7 @@ describe('MuscleExplorer with several muscles and groups', () => {
 // musclesOf once per muscle per exercise before: a 450 ms freeze on opening the page). Same numbers.
 describe('MuscleExplorer per-muscle counts', () => {
   it('each muscle chip shows how many exercises train it', async () => {
-    const { allExercises } = await import('../lib/exercises.js')
+    const { allExercises } = await import('../lib/exercises.ts')
     const { MUSCLES, MUSCLE_NAME, musclesOf } = await import('../lib/muscles.js')
     const host = render()
     const all = allExercises(mocks.S)

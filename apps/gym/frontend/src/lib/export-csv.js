@@ -11,14 +11,14 @@
 
 import { readingsOf } from './weigh-ins.ts'
 import { tempoOf } from './tempo.ts'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { capWords } from './format.js'
 import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.ts'
 import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'
 import { bandsCell, bandsOf } from './bands.js'
 import { workoutDay } from './history.js'
 import { setNoteOf } from './set-notes.ts'
-import { setTagCell } from './set-tags.js'
+import { setTagCell } from './set-tags.ts'
 import { hasLevel } from './incline.js'
 
 export const WORKOUT_COLUMNS = [
@@ -104,7 +104,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       // A set's own note (lib/set-notes.ts) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
-      // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
+      // The set's colour tag (lib/set-tags.ts) on every row of that set, drops and sides too.
       let tagNow = ''
       const push = (cells, setNote = '', tempo = '', bands = '') => { rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow]); noteLeft = '' }
       const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0)

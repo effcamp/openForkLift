@@ -33,10 +33,10 @@
 // (runLiveAction), so every surface ends up in one applier, once per event id.
 //
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
-import { stripBidi } from './bidi.js'
+import { stripBidi } from './bidi.ts'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX, imgSrc, figureOf } from './exercises.js'
-import { t } from './i18n.js'
+import { EXIDX, imgSrc, figureOf } from './exercises.ts'
+import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum } from './format.js'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'

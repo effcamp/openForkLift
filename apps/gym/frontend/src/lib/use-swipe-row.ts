@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { vibrate } from './sound.js'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { vibrate } from './sound.ts'
 
 // Swipe on sets (v1.3.11): the gesture core behind components/SwipeRow.tsx. A set row swiped
 // toward the start of the line (left in a left-to-right language, right in Arabic) deletes, toward
@@ -40,20 +40,21 @@ export const BAND = 14
 const PEEK = 32
 
 /** +1 in a left-to-right page, -1 in a right-to-left one: logical offset × this = pixels. */
-export const lineDir = () => (typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1 : 1)
+export const lineDir = (): 1 | -1 =>
+  typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1 : 1
 
 /** Whether a touch at clientX starts in the screen's edge zone (back gestures live there). */
-export const inEdgeZone = (x, width) => x < EDGE || x > width - EDGE
+export const inEdgeZone = (x: number, width: number): boolean => x < EDGE || x > width - EDGE
 
 /** The axis a move has settled on: null while under the slop, 'x' once clearly sideways, else 'y'. */
-export function axisOf(dx, dy) {
+export function axisOf(dx: number, dy: number): 'x' | 'y' | null {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) return null
   return Math.abs(dx) > RATIO * Math.abs(dy) ? 'x' : 'y'
 }
 
 /** Where the row sits for a raw logical drag `raw` on a row `w` wide: with the finger up to the
  *  commit point, then at a third of the pace beyond it, never past the row's own width. */
-export function shapeOffset(raw, w, canCopy = true) {
+export function shapeOffset(raw: number, w: number, canCopy = true): number {
   if (raw > 0 && !canCopy) return Math.min(BAND, raw * RESIST)
   const at = (raw < 0 ? DELETE_AT : COPY_AT) * w
   const d = Math.abs(raw)
@@ -62,7 +63,7 @@ export function shapeOffset(raw, w, canCopy = true) {
 }
 
 /** Whether an offset is past the commit point, i.e. letting go now acts. */
-export function armedFor(o, w, canCopy = true) {
+export function armedFor(o: number, w: number, canCopy = true): 'delete' | 'copy' | null {
   if (o < 0) return -o >= DELETE_AT * w - 0.5 ? 'delete' : null
   if (o > 0) return canCopy && o >= COPY_AT * w - 0.5 ? 'copy' : null
   return null
@@ -72,7 +73,9 @@ export function armedFor(o, w, canCopy = true) {
  *  logical velocity `v` (px/ms): 'delete' | 'copy' act; 'open-delete' | 'open-copy' leave the row
  *  open on its button; 'close' snaps it shut. A flick back the other way always closes. A row
  *  with no end-side action (`canCopy` false) only ever closes from that side. */
-export function commitFor(o, w, v = 0, canCopy = true) {
+/** What letting go of a row does. */
+export type SwipeAct = 'delete' | 'copy' | 'open-delete' | 'open-copy' | 'close'
+export function commitFor(o: number, w: number, v = 0, canCopy = true): SwipeAct {
   if (o < 0) {
     const d = -o
     if (d >= DELETE_AT * w || (d >= DELETE_FLING_AT * w && -v > FLING)) return 'delete'
@@ -89,57 +92,98 @@ export function commitFor(o, w, v = 0, canCopy = true) {
 }
 
 /** Logical velocity over the last 100 ms of [time, offset] samples. */
-export function velocityOf(samples) {
+export function velocityOf(samples: readonly (readonly [number, number])[]): number {
   if (samples.length < 2) return 0
-  const a = samples[0], b = samples[samples.length - 1]
+  const a = samples[0] as readonly [number, number],
+    b = samples[samples.length - 1] as readonly [number, number]
   const dt = b[0] - a[0]
   return dt > 0 ? (b[1] - a[1]) / dt : 0
 }
 
-export const reducedMotion = () => {
-  try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
+export const reducedMotion = (): boolean => {
+  try {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
 }
 
 // One open row at a time, and the click a swipe leaves behind. Shared by every row on the page.
-const shared = { open: null, swallow: false, swallowTm: null, installed: false }
-const swallowNextClick = () => {
+/** The row resting open (one at a time), and a click to swallow after a swipe. */
+interface OpenRow {
+  el: HTMLElement | null
+  close: (instant?: boolean) => void
+  dragging: () => boolean
+}
+const shared: {
+  open: OpenRow | null
+  swallow: boolean
+  swallowTm: ReturnType<typeof setTimeout> | undefined
+  installed: boolean
+} = {
+  open: null,
+  swallow: false,
+  swallowTm: undefined,
+  installed: false
+}
+const swallowNextClick = (): void => {
   shared.swallow = true
   clearTimeout(shared.swallowTm)
-  shared.swallowTm = setTimeout(() => { shared.swallow = false }, 600)
+  shared.swallowTm = setTimeout(() => {
+    shared.swallow = false
+  }, 600)
 }
 /** Closes whichever row is resting open, if any. */
-export function closeOpenRow(instant = false) {
+export function closeOpenRow(instant = false): void {
   const o = shared.open
   shared.open = null
   o?.close(instant)
 }
-function install() {
+// The document's events: targets are Elements here (a pointer or a click lands on one).
+const elOf = (e: Event): Element => e.target as Element
+function install(): void {
   if (shared.installed || typeof document === 'undefined') return
   shared.installed = true
   // Any touch elsewhere closes the open row. A tap that lands on another set only closes, so a
   // tick meant as "close that" does not tick (iOS Mail does the same).
-  document.addEventListener('pointerdown', e => {
-    shared.swallow = false
-    const o = shared.open
-    if (o && !o.el.contains(e.target)) {
-      closeOpenRow()
-      if (e.target.closest?.('.swrow')) swallowNextClick()
-    }
-  }, true)
-  document.addEventListener('click', e => {
-    if (shared.swallow) {
+  document.addEventListener(
+    'pointerdown',
+    e => {
       shared.swallow = false
-      e.stopPropagation(); e.preventDefault()
-      return
-    }
-    // A tap on the open row itself (not its button) shuts it and does nothing else.
-    const o = shared.open
-    if (o && o.el.contains(e.target) && !e.target.closest?.('.swpane')) {
-      e.stopPropagation(); e.preventDefault()
-      closeOpenRow()
-    }
-  }, true)
-  window.addEventListener('scroll', () => { if (shared.open && !shared.open.dragging()) closeOpenRow() }, { passive: true, capture: true })
+      const o = shared.open
+      if (o && !o.el?.contains(elOf(e))) {
+        closeOpenRow()
+        if (elOf(e).closest?.('.swrow')) swallowNextClick()
+      }
+    },
+    true
+  )
+  document.addEventListener(
+    'click',
+    e => {
+      if (shared.swallow) {
+        shared.swallow = false
+        e.stopPropagation()
+        e.preventDefault()
+        return
+      }
+      // A tap on the open row itself (not its button) shuts it and does nothing else.
+      const o = shared.open
+      if (o && o.el?.contains(elOf(e)) && !elOf(e).closest?.('.swpane')) {
+        e.stopPropagation()
+        e.preventDefault()
+        closeOpenRow()
+      }
+    },
+    true
+  )
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (shared.open && !shared.open.dragging()) closeOpenRow()
+    },
+    { passive: true, capture: true }
+  )
 }
 
 /**
@@ -151,26 +195,78 @@ function install() {
  * again before it locks: false leaves the touch to someone else (the routine editor's long-press
  * reorder, once it has picked a row up).
  */
-export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onCommit, onBlocked, onStart, closeKey }) {
-  const outerRef = useRef(null)
-  const frontRef = useRef(null)
-  const delRef = useRef(null)
-  const cpRef = useRef(null)
-  const g = useRef(null)          // the gesture in progress
-  const o = useRef(0)             // current logical offset
-  const busy = useRef(false)      // an act is animating
-  const peeking = useRef(null)    // the first-use hint's pending timer while it plays
-  const timers = useRef([])
-  const anim = useRef(null)
-  const [openSide, setOpenSide] = useState(null)
-  const props = useRef({})
+export interface SwipeRowOptions {
+  canDelete?: boolean
+  canCopy?: boolean
+  canSwipe?: () => boolean
+  onCommit?: (act: 'delete' | 'copy') => void
+  onBlocked?: () => void
+  onStart?: () => void
+  closeKey?: unknown
+}
+interface SwipeGesture {
+  id: number
+  x0: number
+  y0: number
+  o0: number
+  lock: 'x' | null
+  w?: number
+  samples: [number, number][]
+}
+type Pointer = ReactPointerEvent
+/** What useSwipeRow hands back. */
+export interface SwipeRow {
+  outerRef: RefObject<HTMLDivElement | null>
+  frontRef: RefObject<HTMLDivElement | null>
+  delRef: RefObject<HTMLDivElement | null>
+  cpRef: RefObject<HTMLDivElement | null>
+  openSide: 'delete' | 'copy' | null
+  peek: () => void
+  pressDelete: () => void
+  pressCopy: () => void
+  handlers: {
+    onPointerDown: (e: Pointer) => void
+    onPointerMove: (e: Pointer) => void
+    onPointerUp: (e: Pointer) => void
+    onPointerCancel: (e: Pointer) => void
+  }
+}
+export function useSwipeRow({
+  canDelete = true,
+  canCopy = true,
+  canSwipe,
+  onCommit,
+  onBlocked,
+  onStart,
+  closeKey
+}: SwipeRowOptions): SwipeRow {
+  const outerRef = useRef<HTMLDivElement | null>(null)
+  const frontRef = useRef<HTMLDivElement | null>(null)
+  const delRef = useRef<HTMLDivElement | null>(null)
+  const cpRef = useRef<HTMLDivElement | null>(null)
+  const g = useRef<SwipeGesture | null>(null) // the gesture in progress
+  const o = useRef(0) // current logical offset
+  const busy = useRef(false) // an act is animating
+  const peeking = useRef<ReturnType<typeof setTimeout> | null>(null) // the first-use hint's pending timer while it plays
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const anim = useRef<Animation | null>(null)
+  const [openSide, setOpenSide] = useState<'delete' | 'copy' | null>(null)
+  const props = useRef<Omit<SwipeRowOptions, 'closeKey'>>({})
   props.current = { canDelete, canCopy, canSwipe, onCommit, onBlocked, onStart }
 
-  const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.current.push(id); return id }
-  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  const later = (fn: () => void, ms: number) => {
+    const id = setTimeout(fn, ms)
+    timers.current.push(id)
+    return id
+  }
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+  }
 
-  const paint = useCallback((off, ms = 0) => {
-    const outer = outerRef.current, front = frontRef.current
+  const paint = useCallback((off: number, ms = 0) => {
+    const outer = outerRef.current,
+      front = frontRef.current
     if (!outer || !front) return
     // Mid-drag the row's width is the one read as the swipe locked: reading it again on every
     // move, right after the last move wrote the panes' widths, forced a layout per frame (#431).
@@ -181,8 +277,12 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
     const tr = ms && !reducedMotion() ? `${ms}ms cubic-bezier(.32,.72,0,1)` : ''
     front.style.transition = tr ? `transform ${tr}` : 'none'
     front.style.transform = off ? `translateX(${off * lineDir()}px)` : ''
-    const del = delRef.current, cp = cpRef.current
-    for (const [pane, width] of [[del, Math.max(0, -off)], [cp, Math.max(0, off)]]) {
+    const del = delRef.current,
+      cp = cpRef.current
+    for (const [pane, width] of [
+      [del, Math.max(0, -off)],
+      [cp, Math.max(0, off)]
+    ] as const) {
       if (!pane) continue
       pane.style.transition = tr ? `width ${tr}` : 'none'
       pane.style.width = width + 'px'
@@ -201,7 +301,8 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
 
   const reset = useCallback(() => {
     clearTimers()
-    clearTimeout(peeking.current); peeking.current = null
+    clearTimeout(peeking.current ?? undefined)
+    peeking.current = null
     anim.current?.cancel?.()
     anim.current = null
     busy.current = false
@@ -212,13 +313,16 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
     if (shared.open?.el === outerRef.current) shared.open = null
   }, [paint])
 
-  const close = useCallback((instant = false) => {
-    if (shared.open?.el === outerRef.current) shared.open = null
-    setOpenSide(null)
-    paint(0, instant ? 0 : 260)
-  }, [paint])
+  const close = useCallback(
+    (instant = false) => {
+      if (shared.open?.el === outerRef.current) shared.open = null
+      setOpenSide(null)
+      paint(0, instant ? 0 : 260)
+    },
+    [paint]
+  )
 
-  const openTo = side => {
+  const openTo = (side: 'delete' | 'copy'): void => {
     if (shared.open && shared.open.el !== outerRef.current) closeOpenRow()
     paint(side === 'delete' ? -REVEAL : REVEAL, 260)
     setOpenSide(side)
@@ -232,13 +336,19 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
     setOpenSide(null)
     if (props.current.canDelete === false) {
       paint(0, 380)
-      outer.classList.remove('flash-red'); void outer.offsetWidth; outer.classList.add('flash-red')
+      outer.classList.remove('flash-red')
+      void outer.offsetWidth
+      outer.classList.add('flash-red')
       later(() => outer.classList.remove('flash-red'), 520)
       props.current.onBlocked?.()
       return
     }
     vibrate(15)
-    if (reducedMotion()) { paint(0); props.current.onCommit?.('delete'); return }
+    if (reducedMotion()) {
+      paint(0)
+      props.current.onCommit?.('delete')
+      return
+    }
     busy.current = true
     paint(-(outer.clientWidth || 300), 170)
     later(() => {
@@ -249,27 +359,43 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
         props.current.onCommit?.('delete')
         // The row at this index now shows the next set (rows are keyed by index); the closeKey
         // effect puts it back. If nothing changed after all, this does.
-        later(() => { if (anim.current) reset() }, 300)
+        later(() => {
+          if (anim.current) reset()
+        }, 300)
       }
       if (typeof outer.animate === 'function') {
-        anim.current = outer.animate([{ height: h + 'px' }, { height: '0px' }], { duration: 180, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' })
+        anim.current = outer.animate([{ height: h + 'px' }, { height: '0px' }], {
+          duration: 180,
+          easing: 'cubic-bezier(.32,.72,0,1)',
+          fill: 'forwards'
+        })
         anim.current.onfinish = done
       } else done()
     }, 170)
   }
 
   const doCopy = () => {
-    if (props.current.canCopy === false) { close(); return }
+    if (props.current.canCopy === false) {
+      close()
+      return
+    }
     if (shared.open?.el === outerRef.current) shared.open = null
     setOpenSide(null)
     vibrate(15)
-    if (reducedMotion()) { paint(0); props.current.onCommit?.('copy'); return }
+    if (reducedMotion()) {
+      paint(0)
+      props.current.onCommit?.('copy')
+      return
+    }
     busy.current = true
     paint(0, 220)
-    later(() => { busy.current = false; props.current.onCommit?.('copy') }, 200)
+    later(() => {
+      busy.current = false
+      props.current.onCommit?.('copy')
+    }, 200)
   }
 
-  const release = v => {
+  const release = (v: number): void => {
     const outer = outerRef.current
     if (!outer) return
     const act = commitFor(o.current, outer.clientWidth || 1, v, props.current.canCopy !== false)
@@ -281,8 +407,18 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
   }
 
   // Any change the row's owner names closes it at once and drops a gesture mid-way.
-  useEffect(() => { reset() }, [closeKey, reset])
-  useEffect(() => () => { clearTimers(); clearTimeout(peeking.current); anim.current?.cancel?.(); if (shared.open?.el === outerRef.current) shared.open = null }, [])
+  useEffect(() => {
+    reset()
+  }, [closeKey, reset])
+  useEffect(
+    () => () => {
+      clearTimers()
+      clearTimeout(peeking.current ?? undefined)
+      anim.current?.cancel?.()
+      if (shared.open?.el === outerRef.current) shared.open = null
+    },
+    []
+  )
 
   // touchmove is attached by hand and not passive, so a locked sideways swipe can keep the page
   // from scrolling under it on browsers that do not honour touch-action on the row: React's own
@@ -292,38 +428,55 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
     install()
     const el = outerRef.current
     if (!el) return
-    const onTouchMove = e => { if (g.current?.lock === 'x' && e.cancelable) e.preventDefault() }
+    const onTouchMove = (e: TouchEvent) => {
+      if (g.current?.lock === 'x' && e.cancelable) e.preventDefault()
+    }
     el.addEventListener('touchmove', onTouchMove, { passive: false })
     return () => el.removeEventListener('touchmove', onTouchMove)
   }, [])
 
-  const onPointerDown = e => {
+  const onPointerDown = (e: Pointer): void => {
     if (busy.current || g.current) return
     if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
-    if (e.target.closest?.('.subrow,.swpane')) return
+    if ((e.target as Partial<Element>).closest?.('.subrow,.swpane')) return
     if (props.current.canSwipe && !props.current.canSwipe()) return
     const width = typeof window !== 'undefined' ? window.innerWidth : 0
     if (width && inEdgeZone(e.clientX, width)) return
     // A real touch beats the first-use hint: it stops where it is and the row is the finger's
     // (QA 10-06: a swipe in the hint's first two seconds used to be swallowed).
-    if (peeking.current) { clearTimeout(peeking.current); peeking.current = null; paint(0) }
+    if (peeking.current) {
+      clearTimeout(peeking.current)
+      peeking.current = null
+      paint(0)
+    }
     g.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, o0: o.current, lock: null, samples: [] }
   }
-  const onPointerMove = e => {
+  const onPointerMove = (e: Pointer): void => {
     const d = g.current
     if (!d || d.id !== e.pointerId) return
-    const dx = e.clientX - d.x0, dy = e.clientY - d.y0
+    const dx = e.clientX - d.x0,
+      dy = e.clientY - d.y0
     if (!d.lock) {
       const axis = axisOf(dx, dy)
       if (!axis) return
-      if (axis === 'y') { g.current = null; return }
-      if (props.current.canSwipe && !props.current.canSwipe()) { g.current = null; return }
+      if (axis === 'y') {
+        g.current = null
+        return
+      }
+      if (props.current.canSwipe && !props.current.canSwipe()) {
+        g.current = null
+        return
+      }
       d.lock = 'x'
       d.w = outerRef.current?.clientWidth || 1
-      try { outerRef.current?.setPointerCapture?.(e.pointerId) } catch { /* the gesture still tracks */ }
+      try {
+        outerRef.current?.setPointerCapture?.(e.pointerId)
+      } catch {
+        /* the gesture still tracks */
+      }
       swallowNextClick()
       const a = typeof document !== 'undefined' ? document.activeElement : null
-      if (a && a !== document.body && outerRef.current?.contains(a)) a.blur?.()
+      if (a && a !== document.body && outerRef.current?.contains(a)) (a as Partial<HTMLElement>).blur?.()
       if (shared.open && shared.open.el !== outerRef.current) closeOpenRow()
       outerRef.current?.classList.add('dragging')
       props.current.onStart?.()
@@ -331,15 +484,15 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
     follow(d, e)
   }
   // The row under the finger, and a sample for the release's speed.
-  const follow = (d, e) => {
+  const follow = (d: SwipeGesture, e: Pointer): void => {
     const logical = (e.clientX - d.x0) * lineDir()
     const now = e.timeStamp || Date.now()
     d.samples.push([now, logical])
-    while (d.samples.length > 2 && now - d.samples[0][0] > 100) d.samples.shift()
+    while (d.samples.length > 2 && now - (d.samples[0] as [number, number])[0] > 100) d.samples.shift()
     const w = d.w || outerRef.current?.clientWidth || 1
     paint(Math.max(-w, Math.min(w, shapeOffset(d.o0 + logical, w, props.current.canCopy !== false))))
   }
-  const end = (e, cancelled) => {
+  const end = (e: Pointer, cancelled: boolean): void => {
     const d = g.current
     if (!d || d.id !== e.pointerId) return
     g.current = null
@@ -355,11 +508,23 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
   // delete-only row nudges toward the start only.
   const peek = useCallback(() => {
     if (reducedMotion() || busy.current || peeking.current || g.current) return
-    const steps = [[-PEEK, 250], [0, 250], ...(props.current.canCopy === false ? [] : [[PEEK, 250], [0, 250]])]
+    const steps: [number, number][] = [
+      [-PEEK, 250],
+      [0, 250],
+      ...(props.current.canCopy === false
+        ? []
+        : ([
+            [PEEK, 250],
+            [0, 250]
+          ] as [number, number][]))
+    ]
     let k = 0
     const step = () => {
-      if (k >= steps.length) { peeking.current = null; return }
-      const [off, ms] = steps[k++]
+      if (k >= steps.length) {
+        peeking.current = null
+        return
+      }
+      const [off, ms] = steps[k++] as [number, number]
       paint(off, ms)
       peeking.current = setTimeout(step, ms + 50)
     }
@@ -367,12 +532,19 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
   }, [paint])
 
   return {
-    outerRef, frontRef, delRef, cpRef, openSide, peek,
-    pressDelete: doDelete, pressCopy: doCopy,
+    outerRef,
+    frontRef,
+    delRef,
+    cpRef,
+    openSide,
+    peek,
+    pressDelete: doDelete,
+    pressCopy: doCopy,
     handlers: {
-      onPointerDown, onPointerMove,
-      onPointerUp: e => end(e, false),
-      onPointerCancel: e => end(e, true),
-    },
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: (e: Pointer) => end(e, false),
+      onPointerCancel: (e: Pointer) => end(e, true)
+    }
   }
 }

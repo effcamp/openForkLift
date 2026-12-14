@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from './store/useStore.js'
 import { joinProfile, splitProfile } from './lib/profile-records.ts'
 import { useUI } from './store/useUI.js'
-import { EXIDX, exOr } from './lib/exercises.js'
+import { EXIDX, exOr } from './lib/exercises.ts'
 import { mergeStates } from './lib/sync-merge.js'
 import { todayISO } from './lib/format.js'
 import { beginWorkout, exerciseDetailSheet, exerciseHistorySheet, workoutDetailSheet, finishWorkout } from './sheets.jsx'
@@ -27,8 +27,8 @@ import StructuralBalance from './views/StructuralBalance.tsx'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 
-vi.mock('./lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
-vi.mock('./lib/api.js', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
+vi.mock('./lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
+vi.mock('./lib/api.ts', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
 
 const clone = v => JSON.parse(JSON.stringify(v))
 // An id no catalogue of this build knows: v1.3.11 shipped this test with '4321', which v1.4.0 made a

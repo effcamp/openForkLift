@@ -7,9 +7,9 @@
 // them with each set it may move on to; the session's (heart rate, volume, the gym) are about
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
-import { stripBidi } from './bidi.js'
-import { EXIDX } from './exercises.js'
-import { t } from './i18n.js'
+import { stripBidi } from './bidi.ts'
+import { EXIDX } from './exercises.ts'
+import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum, fmtVol } from './format.js'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'

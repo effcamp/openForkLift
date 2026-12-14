@@ -1,6 +1,6 @@
 // Settings → Workout → Forgotten workouts (lib/forgotten-workout.js), this device only.
 import { useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import {
   readForgottenPrefs,
   writeForgottenPrefs,

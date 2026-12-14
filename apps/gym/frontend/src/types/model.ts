@@ -63,6 +63,8 @@ export interface SetRow {
   speed?: number | null
   incline?: number | null
   level?: number | null
+  /** The set's colour tag, the lifter's own code (lib/set-tags.ts). */
+  tag?: string
   [key: string]: unknown
 }
 
@@ -160,21 +162,29 @@ export interface State {
   layout?: unknown
   /** The Stats links switched off, by id (lib/page-layout.ts). */
   statsLinksOff?: unknown
+  /** The sound at the end of a rest, and of a hold (lib/user-sounds.ts, lib/sound.ts). */
+  restSound?: unknown
+  holdSound?: unknown
+  /** The old switch for the classic beeps, kept in step with restSound. */
+  classicChime?: unknown
+  restSoundByKind?: unknown
+  /** The phone's notification sound for each kind of reminder (lib/reminder-sounds.ts). */
+  reminderSounds?: unknown
   [key: string]: unknown
 }
 
-/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.js). */
+/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.ts). */
 export interface EquipProfile {
   id: string
   name?: string
   /** Equipment values it has. */
   equipment?: string[]
-  /** Machine kinds it has (lib/machine-kinds.js); missing: no refinement. */
+  /** Machine kinds it has (lib/machine-kinds.ts); missing: no refinement. */
   machines?: string[]
   [key: string]: unknown
 }
 
-/** A catalogue or custom exercise (lib/exercises.js EXIDX, S.customEx). */
+/** A catalogue or custom exercise (lib/exercises.ts EXIDX, S.customEx). */
 export interface Exercise {
   id: string
   /** Name, in English; shown through the exercise-name lookups (lib/format.js). */
@@ -193,6 +203,27 @@ export interface Exercise {
   custom?: boolean
   /** exOr's stand-in for an id the catalogue lacks. */
   missing?: boolean
+  /** Main muscle group and secondary muscles (catalogue words). */
+  mg?: string
+  sm?: string[]
+  /** Catalogue category (strength, stretching, …; lib/exercises.ts CATEGORIES). */
+  cat?: string
+  /** The other figure's drawing of the same exercise: female (`fv`) or male (`mv`). */
+  fv?: string
+  mv?: string
+  /** Only ever held (a plank), or measured in metres (a carry): set to 1 in the catalogue. */
+  hd?: number
+  ds?: number
+  /** Machine kind (lib/machine-kinds.ts). */
+  mk?: string
+  /** An assistance machine (more weight is easier); overrides the name rule either way. */
+  assisted?: boolean
+  /** Steps and a description, for a custom exercise or an older plan file. */
+  st?: string[]
+  desc?: string
+  /** Muscle map layer (catalogue muscleMap). */
+  primaries?: string[]
+  secondaries?: string[]
   [key: string]: unknown
 }
 

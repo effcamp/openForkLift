@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { LANGS, DATE_LOCALES, DERIVED_LOCALES } from './i18n-core.js'
-import { matchLocale } from './default-lang.js'
+import { LANGS, DATE_LOCALES, DERIVED_LOCALES } from './i18n-core.ts'
+import { matchLocale } from './default-lang.ts'
 import id from '../locales/id.js'
 
 describe('Indonesian (id) locale pack is wired up', () => {

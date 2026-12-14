@@ -17,106 +17,159 @@
 // the other phone falls back to its default (the address does not resolve there).
 // The iPhone keeps its default sound for now: iOS only plays sounds shipped inside the app.
 import { REST_SOUNDS } from './rest-sounds.ts'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
+import { textOf } from './text.ts'
 
-export const REMINDER_KINDS = ['workout', 'checkin', 'gym']
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+export const REMINDER_KINDS: string[] = ['workout', 'checkin', 'gym']
+/** A reminder kind's sound: none, one of the app's tones, or a sound on the phone. */
+export type ReminderSound =
+  | { tone: 'none' }
+  | { tone: 'sys'; uri: string; name: string }
+  | { tone: string; uri?: undefined; name?: undefined }
+/** S.reminderSounds, by kind. */
+interface SoundsState {
+  reminderSounds?: unknown
+}
+interface ReminderSoundPlugin {
+  reset(o: { kind: string }): Promise<unknown>
+  channel(spec: ChannelSpec): Promise<{ channelId?: unknown } | null | undefined>
+  pick(o: { uri?: string }): Promise<{ uri?: string; title?: string } | null | undefined>
+  preview(o: { uri?: string }): Promise<unknown>
+}
+/** The notification channel a kind's sound needs. */
+export interface ChannelSpec {
+  kind: string
+  tone: string
+  uri?: string
+  name: string
+  description: string
+}
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** What `kind` is set to, cleaned: one of the shapes above, or null for the phone's default. */
-export function reminderSoundOf(S, kind) {
+export function reminderSoundOf(S: SoundsState | null | undefined, kind: string): ReminderSound | null {
   if (!REMINDER_KINDS.includes(kind)) return null
-  const v = isMap(S?.reminderSounds) ? S.reminderSounds[kind] : null
+  const sounds = S?.reminderSounds
+  const v = isMap(sounds) ? sounds[kind] : null
   if (!isMap(v) || typeof v.tone !== 'string') return null
   if (v.tone === 'none') return { tone: 'none' }
-  if (v.tone === 'sys') return typeof v.uri === 'string' && /^(content|android\.resource|file):\/\//.test(v.uri) ? { tone: 'sys', uri: v.uri, name: String(v.name || '').slice(0, 80) } : null
+  if (v.tone === 'sys')
+    return typeof v.uri === 'string' && /^(content|android\.resource|file):\/\//.test(v.uri)
+      ? { tone: 'sys', uri: v.uri, name: textOf(v.name || '').slice(0, 80) }
+      : null
   return Object.hasOwn(REST_SOUNDS, v.tone) ? { tone: v.tone } : null
 }
 
 /** Sets `kind` on a store draft; null goes back to the phone's default. */
-export function setReminderSound(s, kind, choice) {
+export function setReminderSound(
+  s: SoundsState,
+  kind: string,
+  choice: { tone: string; uri?: string; name?: string } | null | undefined
+): void {
   if (!REMINDER_KINDS.includes(kind)) return
-  const map = { ...(isMap(s.reminderSounds) ? s.reminderSounds : {}) }
+  const map: Record<string, unknown> = { ...(isMap(s.reminderSounds) ? s.reminderSounds : {}) }
   if (!choice) delete map[kind]
-  else map[kind] = choice.tone === 'sys' ? { tone: 'sys', uri: choice.uri, name: choice.name || '' } : { tone: choice.tone }
-  if (Object.keys(map).length) s.reminderSounds = map; else delete s.reminderSounds
+  else
+    map[kind] =
+      choice.tone === 'sys' ? { tone: 'sys', uri: choice.uri, name: choice.name || '' } : { tone: choice.tone }
+  if (Object.keys(map).length) s.reminderSounds = map
+  else delete s.reminderSounds
 }
 
 // The channel's name and description in the system's notification settings, in the app's language.
-const CHANNEL_COPY = {
+const CHANNEL_COPY: Partial<Record<string, () => [string, string]>> = {
   workout: () => [t('Workout reminders'), t('Workout days and the nudge when one slips by.')],
   checkin: () => [t('Check-in reminders'), t('Weigh-ins, measurements and progress photos.')],
-  gym: () => [t('Gym reminder'), t('When you walk into your gym.')],
+  gym: () => [t('Gym reminder'), t('When you walk into your gym.')]
 }
 
 /**
  * What the native side needs for `kind`'s channel, or null for the phone's default (no channel of
  * our own).
  */
-export function channelSpec(S, kind) {
+export function channelSpec(S: SoundsState | null | undefined, kind: string): ChannelSpec | null {
   const c = reminderSoundOf(S, kind)
   if (!c) return null
-  const [name, description] = CHANNEL_COPY[kind]()
+  // reminderSoundOf answers only for the kinds CHANNEL_COPY has.
+  const [name, description] = (CHANNEL_COPY[kind] as () => [string, string])()
   return { kind, tone: c.tone, ...(c.tone === 'sys' ? { uri: c.uri } : {}), name, description }
 }
 
 // The plugin, inside an object (a Capacitor plugin proxy answers `then`, #42). Android only.
-let pluginP = null
-const plugin = () => pluginP || (pluginP = (async () => {
-  const { Capacitor, registerPlugin } = await import('@capacitor/core')
-  if (Capacitor.getPlatform() !== 'android') return null
-  return { ReminderSound: registerPlugin('ReminderSound') }
-})().catch(() => null))
+let pluginP: Promise<{ ReminderSound: ReminderSoundPlugin } | null> | null = null
+const plugin = (): Promise<{ ReminderSound: ReminderSoundPlugin } | null> =>
+  (pluginP ??= (async () => {
+    const { Capacitor, registerPlugin } = await import('@capacitor/core')
+    if (Capacitor.getPlatform() !== 'android') return null
+    return { ReminderSound: registerPlugin<ReminderSoundPlugin>('ReminderSound') }
+  })().catch(() => null))
 
 /** Whether this phone can give reminders their own sounds (the Android app). */
-export async function reminderSoundsBuilt() {
+export async function reminderSoundsBuilt(): Promise<boolean> {
   return !!(await plugin())
 }
 
 // One channel per choice, asked once per run: the plugin answers from the system the second time
 // anyway, but syncReminder runs after every save.
-const made = new Map()
-let lastByKind = {}
+const made = new Map<string, string | null>()
+let lastByKind: Record<string, string | null | undefined> = {}
 
 /**
  * The channel id `kind`'s notifications go on, or null for the default one. Makes the channel the
  * first time; when the choice went back to default, takes our channels of that kind away again.
  */
-export async function reminderChannel(S, kind) {
+export async function reminderChannel(
+  S: SoundsState | null | undefined,
+  kind: string
+): Promise<string | null | undefined> {
   const p = await plugin()
   if (!p) return null
   const spec = channelSpec(S, kind)
   const key = spec ? JSON.stringify(spec) : null
   try {
     if (!spec) {
-      if (lastByKind[kind] !== null) { lastByKind[kind] = null; await p.ReminderSound.reset({ kind }) }
+      if (lastByKind[kind] !== null) {
+        lastByKind[kind] = null
+        await p.ReminderSound.reset({ kind })
+      }
       return null
     }
     lastByKind[kind] = key
-    if (made.has(key)) return made.get(key)
+    if (key !== null && made.has(key)) return made.get(key)
     const r = await p.ReminderSound.channel(spec)
     const id = typeof r?.channelId === 'string' && r.channelId ? r.channelId : null
-    made.set(key, id)
+    if (key !== null) made.set(key, id)
     return id
   } catch {
-    return null   // a sound that cannot be read: the default channel still rings
+    return null // a sound that cannot be read: the default channel still rings
   }
 }
 
 /** Android's sound picker: { uri, name } or null when nothing was picked. */
-export async function pickPhoneSound(current = null) {
+export async function pickPhoneSound(current: string | null = null): Promise<{ uri: string; name: string } | null> {
   const p = await plugin()
   if (!p) return null
   try {
     const r = await p.ReminderSound.pick(current ? { uri: current } : {})
     return r?.uri ? { uri: r.uri, name: r.title || '' } : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 /** Plays one of the phone's sounds once (null: the default notification sound). */
-export async function previewPhoneSound(uri = null) {
+export async function previewPhoneSound(uri: string | null = null): Promise<void> {
   const p = await plugin()
   if (!p) return
-  try { await p.ReminderSound.preview(uri ? { uri } : {}) } catch { /* the sound is gone */ }
+  try {
+    await p.ReminderSound.preview(uri ? { uri } : {})
+  } catch {
+    /* the sound is gone */
+  }
 }
 
-export function _resetReminderSounds() { pluginP = null; made.clear(); lastByKind = {} }
+export function _resetReminderSounds(): void {
+  pluginP = null
+  made.clear()
+  lastByKind = {}
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SET_TAGS, setTagOf, withSetTag, setTagCell } from './set-tags.js'
+import { SET_TAGS, setTagOf, withSetTag, setTagCell } from './set-tags.ts'
 import { workoutRows, WORKOUT_COLUMNS } from './export-csv.js'
 
 // TestFlight 11-08: "be able to colour code each exercise set".

@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useFood, dayState } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { DAYS, fmtNum } from '../lib/format.js'
 import { energyText, mealLabel } from '../lib/food-labels.ts'
 import { MAX_PLAN, newPlanId, sameDays } from '../lib/food-plan.ts'
@@ -26,7 +26,7 @@ function daysText(d: number[]): string {
   if (sameDays(d, [1, 2, 3, 4, 5])) return t('Monday to Friday')
   if (sameDays(d, [0, 6])) return t('weekends')
   return WEEK.filter(x => d.includes(x))
-    .map(x => t(DAYS[x]!))
+    .map(x => t(DAYS[x]))
     .join(', ')
 }
 

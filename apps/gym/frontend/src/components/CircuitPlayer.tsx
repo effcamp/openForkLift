@@ -5,8 +5,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useCircuit } from '../store/useCircuit.js'
-import { t, tn } from '../lib/i18n.js'
-import { EXIDX as EXIDX_JS } from '../lib/exercises.js'
+import { t, tn } from '../lib/i18n.ts'
+import { EXIDX as EXIDX_JS } from '../lib/exercises.ts'
 import { exerciseNameText, fmtNum } from '../lib/format.js'
 import { viewRow, exUnitOf } from '../lib/ex-unit.js'
 import {
@@ -29,7 +29,7 @@ import {
   type Station,
   type Step
 } from '../lib/circuit.ts'
-import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../lib/circuit-copy.js'
+import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../lib/circuit-copy.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.js'
 import { circuitUnitAt as circuitUnitAtJs } from '../store/useCircuit.js'
@@ -47,7 +47,7 @@ interface CircuitUnit {
   roundRest?: number
 }
 
-// Typed views, until lib/exercises.js and store/useCircuit.js are TypeScript.
+// Typed views, until lib/exercises.ts and store/useCircuit.js are TypeScript.
 const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
 const circuitUnitAt = circuitUnitAtJs as (active: unknown, idx: number | undefined) => CircuitUnit | null
 
@@ -103,7 +103,10 @@ function Ready({ S, close }: { S: State; close: () => void }) {
   const stations = stationsOf(A?.entries, g.unit, cfg => modeOf(cfg))
   const cfg = { ...g.cfg, roundRest: g.roundRest }
   const len = plannedLength(cfg, stations)
-  const last = previousResult(S.workouts, { mode: g.cfg.mode, ids: [...new Set(stations.map(s => s.id))] })
+  const last = previousResult<CircuitResult>(S.workouts, {
+    mode: g.cfg.mode,
+    ids: [...new Set(stations.map(s => s.id))]
+  })
   return (
     <div className="cp-body cp-ready">
       <div className="cp-top">

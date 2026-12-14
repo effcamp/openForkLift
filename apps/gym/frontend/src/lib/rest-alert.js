@@ -12,7 +12,7 @@
 // there is no countdown card and no buttons there, so hold() just calls the notification off.
 //
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { argb } from './format.js'
 import { accentPair } from './accent.js'
 import { MOBILE, nativePlatform } from './mobile.js'
@@ -50,8 +50,8 @@ export function buildCues(cues) {
 
 export function buildRestAlert({ at, title, countdownTitle, totalSec, accent, sound = true, classic = false, tone = null, vibrate = true, alarmBuzz = false, lightScreen = true, cues = null, countdown = true, now = Date.now() } = {}) {
   if (typeof at !== 'number' || !(at > now)) return null
-  // Settings → Sound (#306): one of lib/sound.js REST_SOUNDS; without one, `classic` decides, as before.
-  // 'u:<hash>': a sound of one's own (lib/user-sounds.js), which the native side plays from its file.
+  // Settings → Sound (#306): one of lib/sound.ts REST_SOUNDS; without one, `classic` decides, as before.
+  // 'u:<hash>': a sound of one's own (lib/user-sounds.ts), which the native side plays from its file.
   const kind = Object.hasOwn(REST_SOUNDS, tone) || /^u:[0-9a-f]{64}$/.test(tone || '') ? tone : classic === true ? 'classic' : 'chime'
   const totalMs = Math.max(1000, Math.round((totalSec > 0 ? totalSec : (at - now) / 1000) * 1000))
   const colors = accentColors(accent)
@@ -246,7 +246,7 @@ async function deliver(alert) {
     classic: alert.classic,
     tone: alert.tone,
     // The end of a rest the app is not in front for: the notification, or the buzz standing in
-    // for it where notifications are off. With the app in front the page buzzes (lib/sound.js).
+    // for it where notifications are off. With the app in front the page buzzes (lib/sound.ts).
     vibrate: alert.vibrate,
     alarmBuzz: alert.alarmBuzz,
     lightScreen: alert.lightScreen,

@@ -128,7 +128,7 @@ export function dayReminderPush(
 // The missed-workout nudge (nudge.ts). Its copy is translated in the frontend packs and generated
 // into nudge-copy.ts, so every language the app speaks has it — unlike the strings above, which
 // predate that and fall back to English. de-CH is de with ß written ss, as in the frontend
-// (lib/i18n-core.js DERIVED_LOCALES).
+// (lib/i18n-core.ts DERIVED_LOCALES).
 const nudgeCopyFor = (lang: unknown): NudgeCopy => {
   if (lang === 'de-CH') {
     const ch = (s: string) => s.replace(/ß/g, 'ss')

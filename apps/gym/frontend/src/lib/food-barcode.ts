@@ -60,7 +60,7 @@ export function canonicalBarcode(raw: string, hint?: BarcodeFormat): string | nu
   return null
 }
 
-/** The scanner's format token (lib/qr.js normalizeFmt: 'ean13', 'upce', ...) as the server's hint. */
+/** The scanner's format token (lib/qr.ts normalizeFmt: 'ean13', 'upce', ...) as the server's hint. */
 export function formatOf(fmt: string | null | undefined): BarcodeFormat {
   const s = String(fmt ?? '')
     .toLowerCase()

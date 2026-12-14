@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { HIDE_AT, SHOW_AT, scrollToTop } from '../lib/scroll-top.ts'
 import Icon from './Icon.tsx'
 

@@ -18,7 +18,7 @@ vi.mock('../store/useUI.js', () => {
   useUI.getState = () => ui
   return { useUI }
 })
-vi.mock('../lib/i18n.js', async orig => {
+vi.mock('../lib/i18n.ts', async orig => {
   const real = await orig()
   return { ...real, setLang: (...a) => m.setLang(...a) }
 })

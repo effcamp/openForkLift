@@ -1002,7 +1002,7 @@ function readBody(req: Req, { gzip = false } = {}): Promise<Body> {
       // fetch can send, are exactly the ones that need no CORS preflight; parsing them anyway
       // let another site's form reach any route that reads a body, and on the passkey sign-in
       // that meant setting the victim's session to an account the attacker holds. Every client
-      // in the tree already sends application/json (lib/api.js, sw.js).
+      // in the tree already sends application/json (lib/api.ts, sw.js).
       if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '')) {
         return reject(new HttpError(415, 'content-type must be application/json'))
       }
@@ -2797,7 +2797,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
   if (!csrfOk(req, key)) {
     // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller
     // is simply not signed in. That is the paired app once its token is revoked or expired, and it
-    // needs the 401 to know it (lib/api.js callers and the boot path act on the status), not a 403
+    // needs the 401 to know it (lib/api.ts callers and the boot path act on the status), not a 403
     // and a log line that blames ORIGIN. Still refused before any handler runs.
     if ((req.headers.authorization || '').startsWith('Bearer ') && !cookieToken(req) && !bearerAuthenticates(req)) {
       return json(res, 401, { error: 'not signed in' })
@@ -2805,7 +2805,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
     // Logged, not audited: this is reachable without a session, and an audit entry per attempt
     // would let anyone fill the log. An operator who has genuinely mis-set ORIGIN needs to see
     // the mismatch, and the container log is where they will look.
-    // The answer carries ORIGIN too (the app shows it, see refusal in lib/api.js): it is no
+    // The answer carries ORIGIN too (the app shows it, see refusal in lib/api.ts): it is no
     // secret, and a hostile page cannot read a response CORS never allowed it.
     console.warn(originHint(key, req.headers.origin, ORIGIN, req.headers['sec-fetch-site']))
     return json(res, 403, { error: 'cross-origin request refused', code: 'origin-mismatch', expected: ORIGIN })

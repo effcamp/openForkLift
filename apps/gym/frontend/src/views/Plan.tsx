@@ -3,7 +3,7 @@ import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { dayAssignSheet, confirmSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
@@ -18,8 +18,8 @@ import {
 } from '../lib/routines.js'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
-import { tappable } from '../lib/use-sheet-keyboard.js'
-import { useListReorder as useListReorderJs, moved as movedJs } from '../lib/use-list-reorder.js'
+import { tappable } from '../lib/use-sheet-keyboard.ts'
+import { useListReorder as useListReorderJs, moved as movedJs } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
 import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.js'
 import { deriveSessionName } from '../lib/session-merge.js'
@@ -40,7 +40,7 @@ import {
   segmentAt as segmentAtJs,
   REST
 } from '../lib/rotation.js'
-import { groupRoutines as groupRoutinesJs, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { groupRoutines as groupRoutinesJs, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.js'
@@ -93,7 +93,7 @@ interface TakeOut {
   mark: string
   marks: unknown
 }
-/** A list a hold reorders (lib/use-list-reorder.js). */
+/** A list a hold reorders (lib/use-list-reorder.ts). */
 interface ListReorder {
   listRef: RefObject<HTMLDivElement | null>
   rowStyle: (i: number) => CSSProperties | undefined
@@ -792,7 +792,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
 
 /**
  * One list of Plan's routines (all of them, the Favourites, or one folder) that a hold reorders
- * (lib/use-list-reorder.js), the way every list in the app moves. A move puts the routine where
+ * (lib/use-list-reorder.ts), the way every list in the app moves. A move puts the routine where
  * the one it was dropped on sits in S.routines, so the routines of other folders keep their place.
  */
 function HeldRoutines({
@@ -898,7 +898,7 @@ function EditRoutines({
 function Routines({ S, update, nav }: { S: PlanState; update: Update; nav: NavigateFunction }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
-  // Which folders are open on this device (lib/routine-folders.js), keyed by lower-case name.
+  // Which folders are open on this device (lib/routine-folders.ts), keyed by lower-case name.
   const [openFolders, setOpenFolders] = useState<Record<string, boolean | undefined>>({})
   const toggleFolder = (f: string, open: boolean) => {
     setFolderOpen(f, open)

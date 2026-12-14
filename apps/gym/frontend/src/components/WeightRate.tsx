@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, dateLocale } from '../lib/i18n.js'
+import { t, dateLocale } from '../lib/i18n.ts'
 import { weightRate, rateCorridor, rateStatus } from '../lib/bodyweight.js'
 import Icon from './Icon.tsx'
 import { Button, NumberField, Segmented } from './ui.tsx'

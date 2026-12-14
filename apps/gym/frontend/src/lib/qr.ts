@@ -12,27 +12,31 @@
 // cannot faithfully reproduce, so a stored card is guaranteed renderable — canRenderFmt() is the
 // single source of that truth, shared by both sides.
 import { BAR_FMTS } from './barcode.ts'
+import type * as LeanQr from 'lean-qr'
+import { textOf } from './text.ts'
 
-let _leanqr = null
+let _leanqr: typeof LeanQr | null = null
 
 // Cached loader for lean-qr. Resolves once; every card after the first reuses the same module.
-async function loadLeanQr() {
-  if (!_leanqr) _leanqr = await import('lean-qr')
+async function loadLeanQr(): Promise<typeof LeanQr> {
+  _leanqr ??= await import('lean-qr')
   return _leanqr
 }
 
 // The symbologies we can both read AND redraw. Stored `fmt` is a lower-cased BarcodeFormat. A
 // code we can't redraw faithfully is worse than not storing it: it would look scannable but
 // carry the wrong bars, so ITF, PDF417, Aztec and the rest stay refused.
-export function canRenderFmt(fmt) {
+export function canRenderFmt(fmt: unknown): boolean {
   const f = normalizeFmt(fmt)
-  return f === 'qrcode' || BAR_FMTS.includes(f)
+  return f === 'qrcode' || (BAR_FMTS as readonly string[]).includes(f)
 }
 
 // The native scanner reports e.g. 'QR_CODE', BarcodeDetector 'qr_code'; older callers may pass 'qr'. Fold
 // them all to a stable lower-case token we store and compare on.
-export function normalizeFmt(fmt) {
-  const s = String(fmt || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+export function normalizeFmt(fmt: unknown): string {
+  const s = textOf(fmt || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
   if (s === 'qr' || s === 'qrcode') return 'qrcode'
   return s
 }
@@ -42,7 +46,11 @@ export function normalizeFmt(fmt) {
 // `on`/`off` default to solid black on white — turnstile scanners want maximum contrast, not
 // the app's theme colours, and a themed (e.g. lime-on-black) code fails to read on many
 // readers. Returns the module count (QR size) so the caller can react if it wants.
-export async function renderQrToCanvas(canvas, value, { on = '#000000', off = '#ffffff' } = {}) {
+export async function renderQrToCanvas(
+  canvas: HTMLCanvasElement | null | undefined,
+  value: string | null | undefined,
+  { on = '#000000', off = '#ffffff' }: { on?: string; off?: string } = {}
+): Promise<number> {
   if (!canvas || !value) return 0
   const { generate, correction } = await loadLeanQr()
   // Medium error correction: a good default that survives a scratched or partly-obscured phone
@@ -51,17 +59,20 @@ export async function renderQrToCanvas(canvas, value, { on = '#000000', off = '#
   code.toCanvas(canvas, {
     on: hexToRgba(on),
     off: hexToRgba(off),
-    padX: 2,
-    padY: 2,
+    pad: 2
   })
   return code.size
 }
 
 // lean-qr wants colours as [r,g,b,a]. Accept a #rrggbb (or #rgb) string; anything else is
 // treated as opaque black/white by the caller's defaults, so this only has to handle hex.
-function hexToRgba(hex) {
-  let h = String(hex).replace('#', '')
-  if (h.length === 3) h = h.split('').map(c => c + c).join('')
+function hexToRgba(hex: string): [number, number, number, number] {
+  let h = hex.replace('#', '')
+  if (h.length === 3)
+    h = h
+      .split('')
+      .map(c => c + c)
+      .join('')
   const n = parseInt(h, 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255]
 }

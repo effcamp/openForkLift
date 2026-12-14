@@ -3,17 +3,17 @@
 // The numbers come from lib/report.js; the page shell, the page-break rules and the printing from
 // lib/print-doc.js. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { setLabel, sessionSections, workoutVolume, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.js'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
 import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.js'
-import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n-core.js'
+import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { speedUnitOf } from './speed.js'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
 import { reportData, workSetsOf } from './report.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { SPORT_LABEL } from './activities.js'
-import { isoRun } from './bidi.js'
+import { isoRun } from './bidi.ts'
 
 /**
  * An exercise's printed name: the display name, and on a line of its own the English title the

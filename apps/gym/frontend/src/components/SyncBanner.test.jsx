@@ -41,7 +41,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/demo.ts', () => ({ get DEMO() { return mocks.DEMO } }))
-vi.mock('../lib/api.js', () => ({ api: vi.fn(), passwordLogin: (...a) => mocks.passkeyLogin(...a), passwordRegister: vi.fn() }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(), passwordLogin: (...a) => mocks.passkeyLogin(...a), passwordRegister: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
 // What the connect sheet was opened with is the point; its own form is tested elsewhere.
 vi.mock('../views/MobileOnboarding.tsx', () => ({ ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} /> }))

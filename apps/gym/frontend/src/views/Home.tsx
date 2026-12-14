@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '../lib/history.js'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
-import { t, tn, dateLocale } from '../lib/i18n.js'
+import { t, tn, dateLocale } from '../lib/i18n.ts'
 import {
   bwSheet,
   goalSheet,
@@ -27,7 +27,7 @@ import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 import { scheduleModeOf } from '../lib/rotation.js'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
-import { tappable } from '../lib/use-sheet-keyboard.js'
+import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { weighInAt } from '../lib/bodyweight.js'

@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, HTMLAttributes, RefObject } from 'react'
-import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import SwipeRow from '../components/SwipeRow.tsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
-import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
+import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
@@ -81,12 +81,12 @@ import {
   settleSpeed
 } from '../lib/distance.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
-import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
+import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.ts'
 import { pinState } from '../lib/queue.js'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { api, beacon } from '../lib/api.js'
-import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
+import { api, beacon } from '../lib/api.ts'
+import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
 import {
   insertionIndexAfterCurrentUnit,
   nextUnfinishedUnit,
@@ -108,7 +108,7 @@ import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.tsx'
 import WorkoutChips from '../components/WorkoutChips.tsx'
 import { supersetMeta } from '../lib/superset-meta.ts'
 import { circuitOf } from '../lib/circuit.ts'
-import { circuitLine } from '../lib/circuit-copy.js'
+import { circuitLine } from '../lib/circuit-copy.ts'
 import CircuitCard from '../components/CircuitCard.tsx'
 import { useCircuit } from '../store/useCircuit.js'
 import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.tsx'
@@ -205,7 +205,7 @@ import {
   moveActiveWorkoutEntry,
   moveActiveWorkoutUnitTo
 } from '../lib/active-workout-order.js'
-import { useListReorder as useListReorderJs } from '../lib/use-list-reorder.js'
+import { useListReorder as useListReorderJs } from '../lib/use-list-reorder.ts'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { startOrPreview } from '../components/StartSheets.tsx'
@@ -226,14 +226,14 @@ import {
 } from '../lib/set-records.js'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.tsx'
 import { setNoteOf } from '../lib/set-notes.ts'
-import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.js'
+import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.ts'
 import { isOn } from '../lib/modules.ts'
 import CardioEffortChip from '../components/CardioEffortChip.tsx'
 import { tempoSheet, tempoGuideSheet, TempoTag } from '../components/Tempo.tsx'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.tsx'
-import { isoDir } from '../lib/bidi.js'
+import { isoDir } from '../lib/bidi.ts'
 import type { Entry, Exercise, Routine, SetRow, State, Workout } from '../types/model.ts'
 import type { Side } from '../lib/workout-model.ts'
 
@@ -1962,7 +1962,9 @@ function ExerciseBlock({
         {/* Tempo (#572): the next set's, which is the exercise's unless that set has its own. */}
         {tempoNow && <TempoTag tempo={tempoNow} onClick={openTempoGuide} />}
         {(ex.tg || ex.bp) && (
-          <span className="tag">{t((MUSCLE_NAME as Record<string, string | undefined>)[ex.tg] || ex.tg || ex.bp)}</span>
+          <span className="tag">
+            {t((MUSCLE_NAME as Record<string, string | undefined>)[ex.tg ?? ''] || ex.tg || ex.bp)}
+          </span>
         )}
         {ex.eq && <span className="tag">{t(ex.eq)}</span>}
         {best > 0 && (
@@ -2035,7 +2037,7 @@ function ExerciseBlock({
             }
           />
           <span>
-            <strong>{t(guidance.policyLabel)}</strong> · {t(...guidance.why)}
+            <strong>{t(guidance.policyLabel)}</strong> · {t(...(guidance.why as [string, ...unknown[]]))}
             {guidance.prog?.rpe != null && (
               <> · {t('aim for {0}', (r => `${r.k} ${fmtNum(r.v)}`)(rpeAs(guidance.prog.rpe, effortOf(S))))}</>
             )}

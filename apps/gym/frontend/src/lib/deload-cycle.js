@@ -30,7 +30,7 @@
 import { weekKey, weekStartOf, todayISO } from './format.js'
 import { estimate1RM } from './onerm.js'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 
 export const EVERY_CHOICES = [0, 4, 5, 6, 8]
 export const EVERY_MIN = 3

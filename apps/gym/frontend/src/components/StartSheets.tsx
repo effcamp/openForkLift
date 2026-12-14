@@ -4,13 +4,13 @@ import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
 import { setLabel } from '../lib/history.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries as buildCombinedEntriesJs, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus as daySessionsStatusJs } from '../lib/day-sessions.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.ts'
 import { leftoversBefore as leftoversBeforeJs } from '../lib/leftovers.js'
@@ -150,7 +150,7 @@ function StartPicker({ close }: { close: () => void }) {
       {sessions.length > 0 && (
         <>
           <h4 className="sec">
-            {t('Today')} · {t(DAYN[new Date(today + 'T12:00:00').getDay()])}
+            {t('Today')} · {t(DAYN[new Date(today + 'T12:00:00').getDay()] ?? '')}
           </h4>
           <div className="list menu-list start-today" style={{ marginBottom: 14 }}>
             {sessions.map((s, i) => (

@@ -3,8 +3,8 @@
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf, supersetUnits } from './history.js'
 import { fmtNum, exerciseNameText } from './format.js'
-import { t, tn } from './i18n-core.js'
-import { EXIDX } from './exercises.js'
+import { t, tn } from './i18n-core.ts'
+import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 
 const notDone = s => !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)

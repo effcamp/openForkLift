@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
 
 const h = vi.hoisted(() => ({ api: null }))
-vi.mock('../lib/api.js', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
+vi.mock('../lib/api.ts', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {}, stopRest: () => {}, abandonWork: () => {} }) } }))
 
 // The store's heavy imports (the 1 MB exercise table, the sync and mobile libraries) are
@@ -18,8 +18,8 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {}, stop
 // first test, past its timeout under a parallel run. The store itself is not imported here, so
 // no extra tab listens on the window; vi.resetModules() in openTab keeps the transforms.
 await Promise.all([
-  import('../lib/exercises.js'), import('../lib/mobile.js'), import('../lib/sync-merge.js'), import('../lib/media-store.js'),
-  import('../lib/remote.js'), import('../lib/health-sync.js'), import('../lib/i18n.js'),
+  import('../lib/exercises.ts'), import('../lib/mobile.js'), import('../lib/sync-merge.js'), import('../lib/media-store.js'),
+  import('../lib/remote.js'), import('../lib/health-sync.js'), import('../lib/i18n.ts'),
 ])
 
 const clone = v => JSON.parse(JSON.stringify(v))

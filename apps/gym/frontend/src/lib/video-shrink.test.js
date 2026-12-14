@@ -2,7 +2,7 @@
 // tight for clips as phones film them.
 import { describe, expect, it, vi } from 'vitest'
 import { recorderType, shouldShrink, scaledSize, bitrateFor, shrinkVideo, MAX_BITRATE, MIN_BITRATE } from './video-shrink.js'
-import { MB } from './media-limits.js'
+import { MB } from './media-limits.ts'
 
 const MR = supported => Object.assign(function () {}, { isTypeSupported: t => supported.includes(t) })
 const file = (size, type = 'video/mp4', name = 'clip.mp4') => ({ size, type, name })

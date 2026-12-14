@@ -1,4 +1,4 @@
-// Danish UI strings. Keys are the English source strings (see lib/i18n.js).
+// Danish UI strings. Keys are the English source strings (see lib/i18n.ts).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
   // --- What's new after an update, and the update nudge ---

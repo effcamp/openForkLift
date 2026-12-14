@@ -7,7 +7,7 @@ import { cardioStartSpeed } from './cardio-kind.ts'
 import { fmtDist, fmtPace } from './distance.js'
 import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
-import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
+import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.ts'
 import { barWeightFor } from './bar.js'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
@@ -27,11 +27,11 @@ const workRowsForMode = (entry = {}, mode = 'reps') => {
 // React. i18n.js is the Vite half — import.meta.glob over the locale packs, useSyncExternalStore
 // for the hook — and it re-exports this very `t` from core, so nothing changes here except what
 // gets dragged along behind it.
-import { t } from './i18n-core.js'
-import { isoRun, ltrRun } from './bidi.js'
+import { t } from './i18n-core.ts'
+import { isoRun, ltrRun } from './bidi.ts'
 import { gymSplitView } from './gym-split.ts'
 import { queueNext, pinState, queueLiveOn } from './queue.js'
-import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.js'
+import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.ts'
 
 // When a workout happened, as epoch ms: its own recorded start, else noon on its calendar day.
 // Noon rather than midnight because `new Date('2026-09-22')` parses as UTC midnight, which any
@@ -161,7 +161,7 @@ const effortTail = s => {
 // "87.5 kg × 8", so a copied or printed set cannot be read with the weight and the reps swapped.
 // Without it a set reads as the screens show it, "87.5×8".
 const EXPLICIT_MODES = new Set(['reps', 'time', 'cardio', 'distance'])
-// In Arabic and Persian the whole label is one isolated run (lib/bidi.js): left to right when it
+// In Arabic and Persian the whole label is one isolated run (lib/bidi.ts): left to right when it
 // is numbers and Latin, so "25×10 (RIR 2)" never turns into "10×25", and first-strong when it has
 // words of the page's script in it, with every weight×reps inside it a left-to-right run of its
 // own. Native surfaces (watch, Live Activity, tiles) take it through stripBidi.
@@ -1297,6 +1297,7 @@ export function rerampWarmups(rows, step = 2.5, floor = 0, assisted = false, kee
 export const liveReramp = (rows, step, floor = 0, assisted = false) =>
   rerampWarmups(rows, step, floor, assisted, row => row.done || hasCompletedWork(row) || row.edited === true)
 
+/** @param {number | readonly number[]} [step] The load step, or the weights the profile owns (#376). */
 export function insertWarmupRow(rows, mode, target, step = 2.5, floor = 0) {
   const firstWork = rows.findIndex(x => !isWarmupRow(x))
   const at = firstWork === -1 ? rows.length : firstWork

@@ -8,21 +8,21 @@
 // (android/.../CodeScannerPlugin.java, ScanActivity.java): CameraX and zxing-cpp, open source and
 // inside the app, so neither the pictures nor anything about a scan leave the phone. Google's ML
 // Kit scanner, which it replaced, was closed source and sent usage logs to Google. Photo import
-// goes through lib/scan-web.js everywhere (BarcodeDetector where the browser has one, jsQR and
+// goes through lib/scan-web.ts everywhere (BarcodeDetector where the browser has one, jsQR and
 // lib/barcode.ts otherwise): it decodes the picture in the page, no plugin needed.
 //
 // What comes back is a normalized { value, fmt } (or null when the user cancels / nothing was
 // found). `value` is the code's machine-readable content; `fmt` is a lower-cased symbology token
-// matching lib/qr.js's normalizeFmt. The caller checks canRenderFmt(fmt) before saving — we can
+// matching lib/qr.ts's normalizeFmt. The caller checks canRenderFmt(fmt) before saving — we can
 // read many barcode kinds but only redraw QR and a few 1D ones, so any other code is reported and
 // refused there, not silently stored.
 import { registerPlugin } from '@capacitor/core'
 import { MOBILE } from './mobile.js'
-import { normalizeFmt } from './qr.js'
+import { normalizeFmt } from './qr.ts'
 
 const CodeScanner = registerPlugin('CodeScanner')
 
-/** True where scanning goes the browser's way (CameraScan + lib/scan-web.js): the web. Every
+/** True where scanning goes the browser's way (CameraScan + lib/scan-web.ts): the web. Every
  *  build of the app has its own scanner. */
 export async function webScanner() {
   return !MOBILE
@@ -59,9 +59,9 @@ export async function scanCode({ formats } = {}) {
   }
 }
 
-// Decode a code out of an image the user picked, in the page (lib/scan-web.js). Returns the first
+// Decode a code out of an image the user picked, in the page (lib/scan-web.ts). Returns the first
 // code, or null if none was found.
 export async function importCodeFromImage(file) {
   if (!file) return null
-  return (await import('./scan-web.js')).importCodeFromImageWeb(file)
+  return (await import('./scan-web.ts')).importCodeFromImageWeb(file)
 }

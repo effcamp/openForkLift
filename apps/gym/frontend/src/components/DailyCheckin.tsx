@@ -2,7 +2,7 @@
 // optional, then Start. On a rough day it offers to go lighter, never picks it for you. Opened by
 // sheets.jsx startFlow; switched in Settings → Workout → Before and during.
 import { useEffect, useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { Button, Segmented } from './ui.tsx'
 import Icon from './Icon.tsx'
 import { FORM_KEYS, isRough, sleepRatingOf } from '../lib/daily-form.js'

@@ -5,7 +5,7 @@
 // that already allowed everything goes straight on without a flash of this screen.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { pendingSteps, markStepSeen } from '../lib/onboarding-perms.js'
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'

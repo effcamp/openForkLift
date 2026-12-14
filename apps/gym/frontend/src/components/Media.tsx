@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf } from '../lib/exercises.js'
+import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf } from '../lib/exercises.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { useStore } from '../store/useStore.js'
-import { t, exerciseNameFor } from '../lib/i18n.js'
+import { t, exerciseNameFor } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.tsx'
 import CustomMedia, { CustomThumb } from './CustomMedia.tsx'
-import { reducedMotion } from '../lib/use-swipe-row.js'
+import { reducedMotion } from '../lib/use-swipe-row.ts'
 import type { Exercise, State } from '../types/model.ts'
 
 /** An exercise's picture: `compact` for superset cards, `minimizable` on the workout screen. */

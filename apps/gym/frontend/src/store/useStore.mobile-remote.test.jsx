@@ -8,7 +8,7 @@
    wiped the week that only the phone had. Here the phone keeps its pairing, its account and its
    data, says the server refuses it, and pairing it again merges what it kept.
 
-   Real modules: store/useStore.js, lib/api.js, lib/remote.js, lib/mobile.js. Mocked: the
+   Real modules: store/useStore.js, lib/api.ts, lib/remote.js, lib/mobile.js. Mocked: the
    Capacitor plugins (an in-memory Directory.Data), and fetch, which plays the self-hosted server
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

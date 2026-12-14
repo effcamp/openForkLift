@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.js'
 import {
@@ -13,8 +13,9 @@ import {
   TOKEN_CATEGORIES,
   TOKEN_DAYS,
   endsLabel
-} from '../lib/api-tokens.js'
-import { categoryLabel, levelLabel } from '../lib/scope-labels.js'
+} from '../lib/api-tokens.ts'
+import type { ApiToken, TokenList, TokenScopes } from '../lib/api-tokens.ts'
+import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
 import { confirmSheet } from '../sheets.jsx'
 import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx'
 
@@ -23,27 +24,7 @@ import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx
    server keeps only a hash, so a new token is shown once. */
 
 export const MCP_REMOTE_DOCS = 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md'
-/** What a token may do with each kind of data: 'off', 'view' or 'apply'. */
-export type TokenScopes = Record<string, string>
-/** One API token as the server lists it (GET /api/tokens). */
-export interface ApiToken {
-  id: string
-  name: string
-  scopes: TokenScopes
-  hint?: string
-  created?: number
-  used?: number | null
-  exp?: number | null
-  /** Set when an assistant's connector sign-in made the token. */
-  connector?: { assistant?: string; client?: string }
-}
-/** GET /api/tokens, and what creating or revoking one answers. */
-interface TokenList {
-  tokens: ApiToken[]
-  mcp?: boolean
-  defaultDays?: number
-  token?: string
-}
+export type { ApiToken, TokenScopes }
 
 export const ICON: Record<string, string | undefined> = {
   workouts: 'dumbbell',
@@ -277,7 +258,7 @@ function NewToken({
     setProblem(null)
     try {
       const d = await createToken({ name: name.trim() || t('API token'), scopes, days })
-      setToken(d.token)
+      setToken(d.token ?? null)
       onMade(d)
     } catch (e) {
       setProblem(errText(e))

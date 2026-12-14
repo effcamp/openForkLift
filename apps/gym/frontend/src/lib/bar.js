@@ -11,7 +11,7 @@
 // per unit too: a kg profile gets the 20 kg olympic bar, a lb profile the 45 lb bar its
 // gym actually racks — not a 44.1 lb conversion no bar is stamped with.
 
-import { exerciseOf as exOf } from './exercises.js'
+import { exerciseOf as exOf } from './exercises.ts'
 
 /** Equipment values (e.eq) that put a bar in your hands. */
 export const BAR_EQ = new Set(['barbell', 'olympic barbell', 'ez barbell', 'smith machine', 'trap bar'])

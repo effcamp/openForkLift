@@ -30,7 +30,7 @@ export const NEEDS = list('bench, pull-up bar')
 // machine you need to do it, so a 45° sled leg press and a lever leg press are both "leg-press",
 // while a Smith leg press is "smith". "other" is the named fallback for a machine that has no card
 // of its own; "none" marks an "assisted" row that needs no machine (a partner, a band, a towel).
-// The app's cards (frontend/src/lib/machine-kinds.js) hold the same list, a test compares them.
+// The app's cards (frontend/src/lib/machine-kinds.ts) hold the same list, a test compares them.
 export const MACHINE_EQUIPMENT = list('leverage machine, sled machine, smith machine, assisted')
 export const MACHINE_KINDS = list('leg-press, hack-squat, squat-machine, belt-squat, leg-extension, leg-curl, calf-raise, hip-thrust, hip-abduction, glute-machine, chest-press, pec-deck, shoulder-press, lateral-raise, triceps-machine, lat-pulldown, seated-row, t-bar-row, biceps-curl, back-extension, smith, assisted-pullup, ab-machine, push-sled, cardio, pilates, other, none')
 export const LANGS = list('ar, bn, cs, da, de, es, fa, fr, hi, hu, it, ja, ko, pl, pt, pt-BR, ru, sv, th, tr, uk, zh, zh-TW')
@@ -64,7 +64,7 @@ export function validateCatalogue(dir) {
       say(file, `"secondaryMuscles" must be a list of: ${SECONDARY.join(', ')}`)
     if (e.category != null && !CATEGORIES.includes(e.category)) say(file, `"category" must be one of: ${CATEGORIES.join(', ')}`)
     if (e.hold != null && e.hold !== true) say(file, '"hold" is true (an exercise only ever held, logged by time) or left out')
-    // #1220: the weight logged is help, so less is harder (lib/exercises.js isAssisted). Without it
+    // #1220: the weight logged is help, so less is harder (lib/exercises.ts isAssisted). Without it
     // only a leverage machine with "assisted" in its name reads that way.
     if (e.assisted != null && e.assisted !== true) say(file, '"assisted" is true (the weight logged takes weight off you, so progression goes down) or left out')
     // Carries, sleds and sprints planned in metres (Reddit, #1011/#1012): the app starts them by distance.

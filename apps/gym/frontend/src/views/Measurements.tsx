@@ -35,7 +35,7 @@ import {
 } from '../lib/measurements.ts'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'

@@ -5,39 +5,57 @@
 // side. It syncs with the workout, shows in the set row and History, and goes into the CSV
 // export (`set_color`). Never colour alone: every tag has a shape and a name too, so it reads
 // without colour vision and to a screen reader.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
-export const SET_TAGS = [
+/** A colour tag: its id, colour and the shape that stands for it without colour. */
+export interface SetTag {
+  id: string
+  color: string
+  shape: string
+}
+
+export const SET_TAGS: SetTag[] = [
   { id: 'red', color: '#ff453a', shape: '●' },
   { id: 'orange', color: '#ff9f0a', shape: '▲' },
   { id: 'yellow', color: '#ffd60a', shape: '■' },
   { id: 'green', color: '#30d158', shape: '◆' },
   { id: 'blue', color: '#0a84ff', shape: '★' },
-  { id: 'purple', color: '#bf5af2', shape: '♥' },
+  { id: 'purple', color: '#bf5af2', shape: '♥' }
 ]
 const BY_ID = new Map(SET_TAGS.map(x => [x.id, x]))
 
 /** The tag's name in the app's language. */
-export function setTagName(id) {
+export function setTagName(id: unknown): string {
   switch (id) {
-    case 'red': return t('Red')
-    case 'orange': return t('Orange')
-    case 'yellow': return t('Yellow')
-    case 'green': return t('Green')
-    case 'blue': return t('Blue')
-    case 'purple': return t('Purple')
-    default: return ''
+    case 'red':
+      return t('Red')
+    case 'orange':
+      return t('Orange')
+    case 'yellow':
+      return t('Yellow')
+    case 'green':
+      return t('Green')
+    case 'blue':
+      return t('Blue')
+    case 'purple':
+      return t('Purple')
+    default:
+      return ''
   }
 }
 
 /** The set's tag ({ id, color, shape }), or null for a plain set or one it does not know. */
-export const setTagOf = s => (s && typeof s.tag === 'string' && BY_ID.get(s.tag)) || null
+export const setTagOf = (s: { tag?: unknown } | null | undefined): SetTag | null =>
+  (s && typeof s.tag === 'string' && BY_ID.get(s.tag)) || null
 
 /** `row` with tag `id`, or without one for null, '' or an id that is not a tag. Never mutates. */
-export function withSetTag(row, id) {
-  const { tag: _old, ...rest } = row || {}
-  return BY_ID.has(id) ? { ...rest, tag: id } : rest
+export function withSetTag<R extends object>(
+  row: R | null | undefined,
+  id: string | null | undefined
+): Omit<R, 'tag'> & { tag?: string } {
+  const { tag: _old, ...rest } = (row ?? {}) as R & { tag?: unknown }
+  return id != null && BY_ID.has(id) ? { ...rest, tag: id } : rest
 }
 
 /** The CSV cell: the tag's id ("blue"), blank without one. */
-export const setTagCell = s => setTagOf(s)?.id || ''
+export const setTagCell = (s: { tag?: unknown } | null | undefined): string => setTagOf(s)?.id || ''

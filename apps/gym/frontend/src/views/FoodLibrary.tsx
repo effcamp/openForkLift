@@ -5,7 +5,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useFood, dayState } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.js'
 import { dayFrom } from '../lib/food-day.ts'
 import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'

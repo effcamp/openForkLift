@@ -9,11 +9,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.js'
-import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.js'
+import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.ts'
 import * as assistantsJs from '../lib/assistants.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
@@ -349,7 +349,7 @@ function Unavailable({ user, config }: { user: unknown; config: unknown; nav: Na
 function QrCode({ value }: { value: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    import('../lib/qr.js').then(m => m.renderQrToCanvas(ref.current, value)).catch(() => {})
+    import('../lib/qr.ts').then(m => m.renderQrToCanvas(ref.current, value)).catch(() => {})
   }, [value])
   return (
     <div className="as-qr">

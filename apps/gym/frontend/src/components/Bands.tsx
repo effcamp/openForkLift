@@ -4,7 +4,7 @@
 import { useState, type CSSProperties, type InputHTMLAttributes } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.js'
 import {
   bandsOf as bandsOfJs,
@@ -20,7 +20,7 @@ import {
 } from '../lib/bands.js'
 import { Button, TextField, NumberField } from './ui.tsx'
 import Icon from './Icon.tsx'
-import { useListReorder, moved } from '../lib/use-list-reorder.js'
+import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import type { State } from '../types/model.ts'
 
 /** One of your bands (lib/bands.js), resistance in kg. */
@@ -132,7 +132,7 @@ function BandsSheet({ close }: { close: () => void }) {
   }
   const patch = (id: string, p: Partial<Band>) => save(bands.map(b => (b.id === id ? { ...b, ...p } : b)))
   // Hold a band and drag it, like every list in the app; the arrows stay for a keyboard.
-  const reorder = useListReorder(bands.length, (from: number, to: number) => save(moved(bands, from, to) as Band[]))
+  const reorder = useListReorder(bands.length, (from: number, to: number) => save(moved(bands, from, to)))
   const add = () => {
     const id = newBandId(bands)
     save([

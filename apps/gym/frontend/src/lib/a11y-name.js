@@ -12,10 +12,10 @@
 //     thing comes first, so swiping down a list the difference is heard at once, and no language
 //     has to bend a control's label into a sentence (cases, word order).
 //
-// In Arabic and Persian the inserted name is its own isolated run (lib/bidi.js), so a Latin
+// In Arabic and Persian the inserted name is its own isolated run (lib/bidi.ts), so a Latin
 // exercise name or "80 kg" does not turn the words around it; elsewhere it goes in untouched.
-import { t } from './i18n-core.js'
-import { isoRun } from './bidi.js'
+import { t } from './i18n-core.ts'
+import { isoRun } from './bidi.ts'
 
 /** A name as it goes into a template's placeholder: isolated in a right-to-left language. */
 export const said = name => isoRun(name == null ? '' : String(name))

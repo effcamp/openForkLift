@@ -4,7 +4,7 @@
    ids already in state are never rewritten. */
 import { describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.js'
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id))
 const state = () => ({

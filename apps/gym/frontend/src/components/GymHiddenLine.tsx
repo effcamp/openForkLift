@@ -1,5 +1,5 @@
 import { fmtNum } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 // A search filtered by an equipment profile says how many matches the profile hid, so an
 // exercise you know exists doesn't just look missing, and one tap shows all equipment.

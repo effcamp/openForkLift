@@ -109,7 +109,7 @@ change can affect, and leave the full run for before you push. From `apps/gym/fr
 | `pnpm test:related src/lib/foo.js …` | Tests that import those source files, directly or not. |
 | `pnpm exec vitest run src/lib/foo.test.js` | One file (add `-t "name"` for one test). |
 
-"Affected" follows the import graph, so a change to a widely used module (`src/lib/api.js`, the
+"Affected" follows the import graph, so a change to a widely used module (`src/lib/api.ts`, the
 store, `src/test-setup.js`, the Vite config) still runs most or all of the suite. `pnpm test` runs
 everything plus the native-localization check.
 

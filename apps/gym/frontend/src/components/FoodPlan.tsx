@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { DAYS, fmtNum } from '../lib/format.js'
 import { mealFor, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
@@ -268,7 +268,7 @@ export function DayChips({
           aria-pressed={days.includes(d)}
           onClick={() => onChange(toggleDay(days, d))}
         >
-          {t(DAYS[d]!)}
+          {t(DAYS[d])}
         </button>
       ))}
     </div>

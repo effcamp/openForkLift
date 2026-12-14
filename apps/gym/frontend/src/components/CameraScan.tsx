@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { t } from '../lib/i18n.js'
-import { decodeSource } from '../lib/scan-web.js'
+import { t } from '../lib/i18n.ts'
+import { decodeSource } from '../lib/scan-web.ts'
 import { Button } from '../components/ui.tsx'
 
 /** A code read off a card or a screen: its text and its symbology. */

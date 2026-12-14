@@ -12,17 +12,39 @@
 // Only the subset the adapters use is implemented: method, headers, a JSON body, an abort
 // signal, and a response with ok/status/text()/json().
 import { logRequest } from './net-log.ts'
+import { textOf } from './text.ts'
+import type * as CapCore from '@capacitor/core'
 
-export async function nativeFetch(url, init = {}) {
-  let cap = null
-  try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
+/** The part of a fetch Response the callers read; the native path returns one of its own. */
+export interface FetchLike {
+  ok: boolean
+  status: number
+  url: string
+  headers: { get(k: string): string | null }
+  text(): Promise<string>
+  json(): Promise<unknown>
+}
+
+export async function nativeFetch(url: string, init: RequestInit = {}): Promise<FetchLike> {
+  let cap: typeof CapCore | null = null
+  try {
+    cap = await import('@capacitor/core')
+  } catch {
+    /* not a Capacitor build */
+  }
   if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
   // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.ts).
   logRequest(url, { method: init.method || 'GET', via: 'native' })
 
-  const headers = { ...(init.headers || {}) }
-  let data = init.body
-  if (typeof data === 'string') { try { data = JSON.parse(data) } catch { /* send as-is */ } }
+  const headers = { ...((init.headers ?? {}) as Record<string, string>) }
+  let data: unknown = init.body
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data) as unknown
+    } catch {
+      /* send as-is */
+    }
+  }
 
   const readTimeout = 40 * 60000
   // Capacitor iOS maps connectTimeout to URLRequest.timeoutInterval and ignores readTimeout
@@ -30,28 +52,33 @@ export async function nativeFetch(url, init = {}) {
   // the two phases separate and can still fail a dead connection quickly.
   const connectTimeout = cap.Capacitor.getPlatform() === 'ios' ? readTimeout : 30000
   const request = cap.CapacitorHttp.request({
-    url, method: init.method || 'GET', headers, data,
+    url,
+    method: init.method || 'GET',
+    headers,
+    data,
     // The read timeout is not the job timeout: that is the AbortSignal's job (see abortOf),
     // and coach-local.js derives it from the provider. This only has to be longer than any
     // job may legitimately run, so a local model on a laptop is never cut off by the transport.
-    responseType: 'text', connectTimeout, readTimeout
+    responseType: 'text',
+    connectTimeout,
+    readTimeout
   })
   const res = init.signal ? await Promise.race([request, abortOf(init.signal)]) : await request
   const text = typeof res.data === 'string' ? res.data : res.data == null ? '' : JSON.stringify(res.data)
-  // Headers and the final URL as well: lib/api.js tells a Cloudflare Access refusal by them (#1529).
-  const hdrs = {}
-  for (const [k, v] of Object.entries(res.headers || {})) hdrs[k.toLowerCase()] = String(v)
+  // Headers and the final URL as well: lib/api.ts tells a Cloudflare Access refusal by them (#1529).
+  const hdrs: Record<string, string> = {}
+  for (const [k, v] of Object.entries(res.headers || {})) hdrs[k.toLowerCase()] = textOf(v)
   return {
     ok: res.status >= 200 && res.status < 300,
     status: res.status,
     url: res.url || url,
-    headers: { get: k => (hdrs[String(k).toLowerCase()] ?? null) },
+    headers: { get: (k: string) => hdrs[textOf(k).toLowerCase()] ?? null },
     text: async () => text,
-    json: async () => JSON.parse(text)
+    json: async (): Promise<unknown> => JSON.parse(text)
   }
 }
 
-function abortOf(signal) {
+function abortOf(signal: AbortSignal): Promise<never> {
   return new Promise((_, reject) => {
     const err = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
     if (signal.aborted) return err()
@@ -60,9 +87,11 @@ function abortOf(signal) {
 }
 
 /** Whether this is the Android app, where the WebView and the app's own network stack differ. */
-export async function inAndroidApp() {
+export async function inAndroidApp(): Promise<boolean> {
   try {
     const cap = await import('@capacitor/core')
     return !!(cap?.Capacitor?.isNativePlatform?.() && cap.Capacitor.getPlatform() === 'android')
-  } catch { return false }
+  } catch {
+    return false
+  }
 }

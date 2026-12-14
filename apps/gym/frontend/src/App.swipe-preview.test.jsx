@@ -11,8 +11,8 @@ import App from './App.jsx'
 import { DEF, useStore } from './store/useStore.js'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 
-vi.mock('./lib/sound.js', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
-vi.mock('./lib/api.js', async importOriginal => {
+vi.mock('./lib/sound.ts', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
+vi.mock('./lib/api.ts', async importOriginal => {
   const actual = await importOriginal()
   return { ...actual, api: vi.fn(path => Promise.resolve(path === '/api/me' ? { user: { id: 'u_t', name: 'Tester' } } : {})), beacon: vi.fn() }
 })

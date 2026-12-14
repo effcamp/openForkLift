@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { MUSCLE_GROUPS, groupTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from './muscle-filter.js'
 import { MUSCLES, musclesOf } from './muscles.js'
-import { EXDB } from './exercises.js'
+import { EXDB } from './exercises.ts'
 import de from '../locales/de.js'
 import ru from '../locales/ru.js'
 

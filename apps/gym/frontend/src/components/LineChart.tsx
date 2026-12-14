@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type JSX, type MouseEvent, type TouchEvent } from 'react'
 import { fmtNum, fmtDate, MONTHS, isoOf } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 /** One point: when (ms), the value, its day if known, a mark (0 to 1) and a tooltip note. */
 export interface ChartPoint {
@@ -175,7 +175,7 @@ export default function LineChart({
     const ticks: Tick[] = []
     let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1)
     while (m <= d1) {
-      ticks.push({ t: +m, txt: t(MONTHS[m.getMonth()]) })
+      ticks.push({ t: +m, txt: t(MONTHS[m.getMonth()] ?? '') })
       m = new Date(m.getFullYear(), m.getMonth() + 1, 1)
     }
     if (ticks.length === 0 && !single) {
@@ -187,7 +187,7 @@ export default function LineChart({
           dd = new Date(tv)
         const tk: Tick = {
           t: tv,
-          txt: dd.getDate() + ' ' + t(MONTHS[dd.getMonth()]),
+          txt: dd.getDate() + ' ' + t(MONTHS[dd.getMonth()] ?? ''),
           anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle'
         }
         if (ticks[ticks.length - 1]?.txt === tk.txt) {

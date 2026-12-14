@@ -1,11 +1,11 @@
 // The language, right on the first screen (#1037): the phone apps' welcome screen and the web's
 // sign-in screen. Preselected from the device (the language already on screen), one tap opens the
 // same list as Settings → Language. The pick belongs to this device until a profile picks its own
-// in Settings (lib/default-lang.js rememberLangPick), so a guest's choice never overwrites the
+// in Settings (lib/default-lang.ts rememberLangPick), so a guest's choice never overwrites the
 // language of an account that signs in afterwards.
 import { useStore } from '../store/useStore.js'
-import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, useLang } from '../lib/i18n.js'
-import { rememberLangPick } from '../lib/default-lang.js'
+import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, useLang } from '../lib/i18n.ts'
+import { rememberLangPick } from '../lib/default-lang.ts'
 import { openSelectSheet, Button } from './ui.tsx'
 
 const NAMES: Record<string, string | undefined> = LANGS

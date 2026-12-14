@@ -24,7 +24,9 @@
  * syncs with) and many tests replace api.js wholesale.
  */
 const PROBE = 'http://base.invalid'
-export function appBase(loc = typeof location !== 'undefined' ? location : null) {
+export function appBase(
+  loc: { pathname?: string } | null | undefined = typeof location !== 'undefined' ? location : null
+) {
   const path = (loc?.pathname || '/').replace(/[\\/]+/g, '/')
   const base = path.slice(0, path.lastIndexOf('/') + 1) || '/'
   if (new URL(base, PROBE).origin !== PROBE)

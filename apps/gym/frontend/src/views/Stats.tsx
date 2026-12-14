@@ -3,7 +3,7 @@ import { scrollToTop } from '../lib/scroll-top.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
-import { EXIDX as EXIDX_JS, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
+import { EXIDX as EXIDX_JS, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
 import {
   lastBW,
   setLabel,
@@ -31,7 +31,7 @@ import {
 } from '../lib/format.js'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
-import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.ts'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import { groupHidden, linkShown } from '../lib/page-layout.ts'
 import { nameIn } from '../lib/a11y-name.js'
@@ -76,7 +76,7 @@ import {
 } from '../lib/recovery-view.js'
 import { e1rmSeries, best1RM as best1RMJs, formulaOf } from '../lib/onerm.js'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.js'
-import { maxRepsSeries } from '../lib/pyramid.js'
+import { maxRepsSeries } from '../lib/pyramid.ts'
 import { weighInAt } from '../lib/bodyweight.js'
 import { perSetSessions as perSetSessionsJs, perSetLines, dropOffSet } from '../lib/per-set.js'
 import { relativeSeries } from '../lib/relative-strength.js'
@@ -97,12 +97,12 @@ import {
 } from '../lib/effort.js'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
 import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.tsx'
-import { tappable } from '../lib/use-sheet-keyboard.js'
+import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.ts'
 import { activityStimuli } from '../lib/activities.js'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 import type { Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
 
 /** An exercise's muscle snapshot, kept on an entry for exercises the catalogue no longer has. */
@@ -1250,7 +1250,8 @@ export default function Stats() {
       sm: secondaries,
       eq: snapshot.eq || entry?.eq || '',
       desc: snapshot.desc || entry?.desc || ''
-    }
+      // No id on purpose: an exercise gone from the catalogue has no aliases of its own to match.
+    } as Exercise
   }
   // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (lib/speed.js).
   const speedUnit = speedUnitOf(S)
@@ -1391,7 +1392,10 @@ export default function Stats() {
   )
   const showMax = maxPts.length > 0
   const maxBest = showMax ? Math.max(...maxPts.map(p => p.y)) : 0
-  const maxChartPts = useMemo(() => maxPts.filter(p => p.t >= exFrom), [maxPts, exFrom])
+  const maxChartPts = useMemo(
+    () => maxPts.filter((p): p is typeof p & { t: number } => p.t != null && p.t >= exFrom),
+    [maxPts, exFrom]
+  )
   // Per set (issue #145): one line per set number, to see which set you drop off on — often not
   // the last. Offered once two sessions are logged and one of them has two sets or more.
   // Memoised like e1Pts: LineChart drops its hover whenever `points` changes identity.

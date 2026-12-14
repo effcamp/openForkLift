@@ -4,7 +4,7 @@
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
 import { useEffect, useMemo, useState } from 'react'
-import { t, tn } from '../lib/i18n.js'
+import { t, tn } from '../lib/i18n.ts'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.js'

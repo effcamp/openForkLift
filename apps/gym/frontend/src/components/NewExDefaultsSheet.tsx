@@ -3,10 +3,10 @@
 // lib/history.js pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.js'
 import { Stepper, Button } from './ui.tsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 import type { State } from '../types/model.ts'
 
 interface NewExDefaults {

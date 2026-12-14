@@ -13,13 +13,13 @@ vi.mock('../lib/rest-alert.js', () => ({
   bindNativeRest: vi.fn(),
   toneNative: vi.fn(() => Promise.resolve(true)),
 }))
-vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
-vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
+vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 
 import { useUI } from './useUI.js'
 import { useStore } from './useStore.js'
 import { armRestAlert } from '../lib/rest-alert.js'
-import { alertBuzz, chime, vibrate } from '../lib/sound.js'
+import { alertBuzz, chime, vibrate } from '../lib/sound.ts'
 import { toneNative } from '../lib/rest-alert.js'
 
 let original

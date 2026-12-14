@@ -17,12 +17,12 @@
 // fetches a thumbnail or favicon in advance.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { mediaOf, cleanUrl, linkKind, type MediaRef } from '../lib/media-refs.ts'
 import { mediaStore as mediaStoreJs } from '../lib/media-store.js'
 import { fetchToStore as fetchToStoreJs, mayFetch as mayFetchJs } from '../lib/media-sync.js'
 import { prefetchAllowed } from '../lib/media-prefetch.js'
-import { LOOP_MAX_SEC } from '../lib/media-limits.js'
+import { LOOP_MAX_SEC } from '../lib/media-limits.ts'
 import Icon from './Icon.tsx'
 
 // Typed views, until lib/media-store.js and lib/media-sync.js are TypeScript.

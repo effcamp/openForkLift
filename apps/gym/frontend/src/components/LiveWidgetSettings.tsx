@@ -10,7 +10,7 @@ import {
   type GlanceView,
   type LiveGlanceData
 } from './LiveGlance.tsx'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { MOBILE } from '../lib/mobile.js'

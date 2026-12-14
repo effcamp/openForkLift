@@ -14,7 +14,7 @@
 // exercise or snapshot saved before the split (no `mv: 2`) that names it gets both (LEGACY).
 
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { EXIDX, smOf, isBuiltinEx } from './exercises.js'
+import { EXIDX, smOf, isBuiltinEx } from './exercises.ts'
 import { todayISO, weekKey, MONDAY } from './format.js'
 import { queueOf } from './queue.js'
 import { sequenceOf, REST } from './rotation.js'
@@ -64,7 +64,7 @@ export function slugWeight(weights, slug) {
 // Drawn as the silhouette, never shaded: they carry no training load.
 export const INERT = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles']
 
-// English display names; these strings are the i18n keys (see lib/i18n.js). The packs know
+// English display names; these strings are the i18n keys (see lib/i18n.ts). The packs know
 // the cardio pseudo-muscle only under the dataset's own lowercase spelling, and every place
 // that shows it capitalises with CSS — a capitalised key here rendered English everywhere.
 export const MUSCLE_NAME = {

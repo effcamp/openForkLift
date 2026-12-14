@@ -1,4 +1,4 @@
-import { EXIDX, isAssisted } from './exercises.js'
+import { EXIDX, isAssisted } from './exercises.ts'
 import { modeOf, workoutAt } from './history.js'
 import { MUSCLES, musclesOf } from './muscles.js'
 import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'

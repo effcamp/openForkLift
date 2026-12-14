@@ -928,8 +928,9 @@ export function previousResult<C extends ResultKey>(
  * counts as more than any extra), or `{ kind: 'round', round, delta }` for the round that moved
  * most (negative: faster), or null.
  */
-type Compared =
-  | { kind: 'rounds' | 'reps'; delta: number }
+export type Compared =
+  | { kind: 'rounds'; delta: number }
+  | { kind: 'reps'; delta: number }
   | { kind: 'round'; round: number; delta: number }
   | { kind: 'same' }
 type Comparable = { mode?: string; rounds?: number; extra?: number; roundTimes?: number[] }

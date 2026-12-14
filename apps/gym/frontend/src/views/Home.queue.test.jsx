@@ -11,7 +11,7 @@ import { useStore } from '../store/useStore.js'
 import { startFlow } from '../sheets.jsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.js'
 import Home from './Home.tsx'
-import { setLang } from '../lib/i18n.js'
+import { setLang } from '../lib/i18n.ts'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({

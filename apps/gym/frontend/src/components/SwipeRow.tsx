@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle } from 'react'
-import { t } from '../lib/i18n.js'
-import { useSwipeRow } from '../lib/use-swipe-row.js'
+import { t } from '../lib/i18n.ts'
+import { useSwipeRow } from '../lib/use-swipe-row.ts'
 import type { HTMLAttributes, ReactNode } from 'react'
 import Icon from './Icon.tsx'
 
@@ -28,7 +28,7 @@ export interface SwipeRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
 }
 
 // A set row you can swipe (v1.3.11): toward the start of the line deletes, toward the end copies.
-// The gesture lives in lib/use-swipe-row.js; this draws it. Two panes sit behind the row, one per
+// The gesture lives in lib/use-swipe-row.ts; this draws it. Two panes sit behind the row, one per
 // side, each growing with the swipe and holding a real button. While the row is shut they are
 // zero wide (nothing shows through at the rounded corners, a lesson from QA 1.3.9,
 // when Plan's older swipe-to-delete drew a red hairline there), and while a pane is not the one showing it is inert, hidden from screen readers and out
@@ -89,7 +89,7 @@ const SwipeRow = forwardRef<SwipeRowHandle, SwipeRowProps>(function SwipeRow(
   }, [peek, sw.peek])
   // A copy or an undo lands with a short accent flash on the row it brought (`flash` changes).
   useEffect(() => {
-    const el = sw.outerRef.current as HTMLDivElement | null
+    const el = sw.outerRef.current
     if (!flash || !el) return undefined
     el.classList.remove('flash')
     // oxlint-disable-next-line typescript/no-meaningless-void-operator -- reading it restarts the animation

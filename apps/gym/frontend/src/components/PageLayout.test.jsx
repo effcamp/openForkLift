@@ -10,7 +10,7 @@ import { useUI } from '../store/useUI.js'
 import { Arranged, layoutSheet } from './PageLayout.tsx'
 import { orderedCards } from '../lib/page-layout.ts'
 import { resetLive } from '../lib/card-live.ts'
-import { HOLD_MS } from '../lib/use-list-reorder.js'
+import { HOLD_MS } from '../lib/use-list-reorder.ts'
 
 const mounted = []
 const render = el => {

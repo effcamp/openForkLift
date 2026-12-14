@@ -14,7 +14,7 @@
 //   - Structural Balance's role overrides that picked it
 // Then the source goes: a custom exercise is removed (its photo or video moves to the target when
 // the target is your own exercise and has none). A catalogue exercise cannot be removed, so it is
-// hidden instead (lib/exercises.js allExercises leaves it out) and searching its name finds the
+// hidden instead (lib/exercises.ts allExercises leaves it out) and searching its name finds the
 // target through the alias.
 //
 // `S.exMerged` records each merge, `{ [sourceId]: { into, _ts } }`, stamped per key like the other
@@ -24,7 +24,7 @@
 // reads it the same way (mcp/src/state.ts). Undo clears the record (`into: null`, stamped) and puts
 // everything back as it was.
 import { stampWorkout } from './sync-merge.js'
-import { betterWeight, isCustomEx, EXIDX } from './exercises.js'
+import { betterWeight, isCustomEx, EXIDX } from './exercises.ts'
 import { exerciseMuscleSnapshot } from './muscles.js'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.ts'
 import { NOTE_MAX } from './history.js'

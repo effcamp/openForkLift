@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.ts'
 import { uid } from '../lib/format.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { groupOfTerm } from '../lib/muscle-filter.js'
 import {
@@ -17,7 +17,7 @@ import { nav } from '../lib/nav.ts'
 import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button, Segmented } from './ui.tsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 import type { Routine, RoutineSlot, State } from '../types/model.ts'
 
 /* Tap muscles, get a session (lib/session-builder.js). Opened from Exercises → By muscle once a
@@ -58,7 +58,7 @@ const termName = (term: string) => {
   return g ? t(g.name) : t(MUSCLE[term] || term)
 }
 const whyLine = (why: SessionPick['why']) =>
-  why.map(w => (w[0] === 'A classic for {0}' ? t(w[0], t(w[1])) : t(...w))).join(' · ')
+  why.map(w => (w[0] === 'A classic for {0}' ? t(w[0], t(String(w[1]))) : t(...w))).join(' · ')
 const amount = (c: SessionPick['cfg']) => isoRun(c.mode === 'time' ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
 
 export function SessionBuilder({ terms, close }: { terms: readonly string[]; close: () => void }) {

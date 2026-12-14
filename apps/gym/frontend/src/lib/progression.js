@@ -17,12 +17,12 @@
 // So a session that fell apart can never advance the load as though it had succeeded.
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.js'
-import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.js'
+import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.ts'
 import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.ts'
-import { isPyramid } from './pyramid.js'
+import { isPyramid } from './pyramid.ts'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
 

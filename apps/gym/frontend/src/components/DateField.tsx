@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.js'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
@@ -164,7 +164,7 @@ export function DatePicker({ value, min, max, label, onPick, close }: DatePicker
                 'cal-d datep-m' + (i === m ? ' sel' : '') + (monthKey(y, i) === today.slice(0, 7) ? ' today' : '')
               }
               disabled={outM(y, i)}
-              aria-label={t(MONTHS_LONG[i]) + ' ' + y}
+              aria-label={t(MONTHS_LONG[i] ?? '') + ' ' + y}
               aria-pressed={i === m}
               onClick={() => {
                 moveFocus.current = true
@@ -219,20 +219,20 @@ export function DatePicker({ value, min, max, label, onPick, close }: DatePicker
           },
           outM(y, m - 1),
           outM(y, m + 1),
-          t(MONTHS_LONG[m]) + ' ' + y,
+          t(MONTHS_LONG[m] ?? '') + ' ' + y,
           t('Pick a month'),
           () => setView('months')
         )}
         <div
           className="cal-grid datep-grid"
           role="group"
-          aria-label={t(MONTHS_LONG[m]) + ' ' + y}
+          aria-label={t(MONTHS_LONG[m] ?? '') + ' ' + y}
           ref={grid}
           onKeyDown={onKey}
         >
           {weekOrder(ws).map(d => (
             <div key={d} className="cal-h" aria-hidden="true">
-              {t(DAYS[d])}
+              {t(DAYS[d] ?? '')}
             </div>
           ))}
           {cells}

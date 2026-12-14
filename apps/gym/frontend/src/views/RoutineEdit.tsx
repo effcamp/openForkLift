@@ -3,10 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { uid, exerciseNameText } from '../lib/format.js'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
 import {
   supersetUnits as supersetUnitsJs,
@@ -27,7 +27,7 @@ import {
   restoreRegular,
   type CircuitCfg
 } from '../lib/circuit.ts'
-import { circuitLine, modeName, MODE_HINT as MODE_HINT_JS } from '../lib/circuit-copy.js'
+import { circuitLine, modeName, MODE_HINT as MODE_HINT_JS } from '../lib/circuit-copy.ts'
 import { fmtRest } from '../lib/duration.js'
 import Icon from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
@@ -51,8 +51,8 @@ import {
 import BodyMap from '../components/BodyMap.tsx'
 import { loadOfRoutine, rankOf as rankOfJs, MUSCLE_NAME as MUSCLE_NAME_JS } from '../lib/muscles.js'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
-import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.js'
-import { vibrate } from '../lib/sound.js'
+import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.ts'
+import { vibrate } from '../lib/sound.ts'
 import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.ts'
 import type { Exercise, Routine, RoutineSlot, State } from '../types/model.ts'
 
@@ -126,7 +126,7 @@ const MUSCLE_NAME: Record<string, string | undefined> = MUSCLE_NAME_JS
 const MODE_HINT: Record<string, string | undefined> = MODE_HINT_JS
 const rankOf = rankOfJs as (load: unknown) => { worked: string[] }
 
-// The same hold and slop as every other list (lib/use-list-reorder.js): one feel app-wide.
+// The same hold and slop as every other list (lib/use-list-reorder.ts): one feel app-wide.
 export const ROUTINE_LONG_PRESS_MS = HOLD_MS
 export const ROUTINE_DRAG_SLOP = SLOP
 
@@ -179,7 +179,7 @@ function useRoutineReorder(
   const [drag, setDrag] = useState<DragView | null>(null)
   // Where every row was on screen as a drop landed (by exercise, not by index: the rows are
   // keyed by place), so the layout effect below glides each one from there (the same landing as
-  // lib/use-list-reorder.js), and the frame the move lands in runs without CSS transitions.
+  // lib/use-list-reorder.ts), and the frame the move lands in runs without CSS transitions.
   const landing = useRef<Map<string | undefined, number> | null>(null)
   exercisesRef.current = exercises
   routineIdentityRef.current = routineIdentity

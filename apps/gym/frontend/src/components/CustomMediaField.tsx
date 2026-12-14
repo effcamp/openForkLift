@@ -14,11 +14,11 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import type { MediaRef } from '../lib/media-refs.ts'
 import { mediaStore as mediaStoreJs } from '../lib/media-store.js'
 import { MOBILE } from '../lib/mobile.js'
-import { limitsFrom, fmtMB } from '../lib/media-limits.js'
+import { limitsFrom, fmtMB } from '../lib/media-limits.ts'
 
 /** The local media store, as far as the picker uses it (lib/media-store.js). */
 interface MediaStore {

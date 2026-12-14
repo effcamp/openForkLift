@@ -7,9 +7,9 @@ import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from './lib/format.js'
 import { accentValue, applyAccent } from './lib/accent.js'
-import { setLang, useLang, baseLang, t } from './lib/i18n.js'
-import { effectiveLang } from './lib/default-lang.js'
-import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.js'
+import { setLang, useLang, baseLang, t } from './lib/i18n.ts'
+import { effectiveLang } from './lib/default-lang.ts'
+import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.ts'
 import { setKnownBands } from './lib/bands.js'
 import { buzzAsAlarm } from './lib/rest-alert.js'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
@@ -27,7 +27,7 @@ import { startWidgetActions } from './lib/widget-logger.js'
 import { startWidgetLinks } from './lib/widget-links.js'
 import { todayRoutineIds } from './lib/voice.js'
 import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js'
-import { syncPrefs } from './lib/device-prefs-sync.js'
+import { syncPrefs } from './lib/device-prefs-sync.ts'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
 import { useWakeLock, wantsWakeLock } from './lib/wakelock.ts'
@@ -145,7 +145,7 @@ function Shell() {
   // Settings → Vibrate, the same way: one page-level switch rather than a check at each buzz.
   useEffect(() => { setVibrate(S.vibrate !== false) }, [S.vibrate])
   // Display and voice, kept in the profile so every device signed in
-  // shares them (lib/device-prefs-sync.js): a profile from another device is applied here.
+  // shares them (lib/device-prefs-sync.ts): a profile from another device is applied here.
   useEffect(() => { syncPrefs(useStore.getState().S, useStore.getState().update) }, [S.prefs])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the
   // native side as an alarm (#375). buzzAsAlarm answers false off Android, so iOS buzzes as before.
@@ -190,7 +190,7 @@ function Shell() {
     return () => mql.removeEventListener('change', onChange)
   }, [S.theme, accent])
   // A profile that never picked a language follows the instance default or the browser (#303) —
-  // worked out here, on this device, and never written into the synced state (lib/default-lang.js).
+  // worked out here, on this device, and never written into the synced state (lib/default-lang.ts).
   const config = useStore(s => s.config)
   const lang = effectiveLang(S, config)
   useEffect(() => { setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true) }, [lang, S.enParens, S.enOnly])

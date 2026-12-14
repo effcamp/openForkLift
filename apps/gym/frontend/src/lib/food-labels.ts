@@ -1,6 +1,6 @@
 // Words for the food screens that come from codes: the macros, and the meals nutrition starts
 // every diary with. A meal someone named themselves keeps its own name.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { fmtNum } from './format.js'
 import { amountIn, drinkIn, energyIn, foodPrefs, volumeIn, type FoodPrefs } from './food-prefs.ts'
 

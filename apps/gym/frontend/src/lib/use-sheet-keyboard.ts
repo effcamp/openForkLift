@@ -1,8 +1,8 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, type KeyboardEvent, type RefObject, type SyntheticEvent } from 'react'
 import { nativeKeyboardHeight, NATIVE_KEYBOARD_EVENT, revealAboveKeyboard } from './native-keyboard.ts'
 
 /* How far the keyboard reaches up the layout viewport, and the height left above it. */
-export function sheetKeyboardInsets(win) {
+export function sheetKeyboardInsets(win: Window): { bottomInset: number; visualHeight: number } {
   const viewport = win.visualViewport
   const native = nativeKeyboardHeight(win.document)
   const vh = Math.max(0, viewport?.height || win.innerHeight)
@@ -30,10 +30,14 @@ export function sheetKeyboardInsets(win) {
    for a sheet that stands on the keyboard (a `.kb-lift` inside it, see index.css) and holds more
    than one field: the second field is under the keys until the sheet scrolls, and left to iOS,
    it scrolls the pinned page instead. */
-export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = {}) {
+export function useSheetKeyboard(
+  inputRef: RefObject<Element | null>,
+  enabled = true,
+  { reveal = false }: { reveal?: boolean } = {}
+): () => void {
   const sync = useCallback(() => {
     const input = inputRef.current
-    const sheet = input?.closest?.('.sheet')
+    const sheet = input?.closest?.<HTMLElement>('.sheet')
     const viewport = typeof window !== 'undefined' ? window.visualViewport : null
     if (!sheet || !viewport) return
     const { bottomInset, visualHeight } = sheetKeyboardInsets(window)
@@ -43,8 +47,10 @@ export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = 
     const active = typeof document !== 'undefined' ? document.activeElement : null
     if (active && active !== sheet && sheet.contains(active)) {
       // After the sheet has taken its new bottom and height.
-      const raf = window.requestAnimationFrame || (f => setTimeout(f, 16))
-      raf(() => { if (document.activeElement === active) revealAboveKeyboard(active, window) })
+      const raf = window.requestAnimationFrame || ((f: () => void) => setTimeout(f, 16))
+      raf(() => {
+        if (document.activeElement === active) revealAboveKeyboard(active, window)
+      })
     }
   }, [inputRef, reveal])
 
@@ -62,7 +68,7 @@ export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = 
       window.removeEventListener(NATIVE_KEYBOARD_EVENT, sync)
       // The sheet element outlives this input when the sheet swaps content, so leave it
       // the way we found it rather than pinning a stale keyboard inset on it.
-      const sheet = inputRef.current?.closest?.('.sheet')
+      const sheet = inputRef.current?.closest?.<HTMLElement>('.sheet')
       sheet?.style.removeProperty('--picker-keyboard-bottom')
       sheet?.style.removeProperty('--picker-visual-height')
     }
@@ -81,12 +87,19 @@ export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = 
    the strip's own scrollLeft cannot move anything but the strip.
 
    `pad` mirrors scroll-padding-inline in index.css so a revealed chip is not glued to the edge. */
-export function revealChip(strip, chip, pad = 16) {
-  if (!strip || !chip || typeof strip.getBoundingClientRect !== 'function' || typeof chip.getBoundingClientRect !== 'function') return false
-  const s = strip.getBoundingClientRect(), c = chip.getBoundingClientRect()
+export function revealChip(strip: Element | null | undefined, chip: Element | null | undefined, pad = 16): boolean {
+  if (
+    !strip ||
+    !chip ||
+    typeof strip.getBoundingClientRect !== 'function' ||
+    typeof chip.getBoundingClientRect !== 'function'
+  )
+    return false
+  const s = strip.getBoundingClientRect(),
+    c = chip.getBoundingClientRect()
   const width = strip.clientWidth || s.width || 0
   if (!width) return false
-  const left = c.left - s.left + (strip.scrollLeft || 0)   // chip's offset inside the strip's content
+  const left = c.left - s.left + (strip.scrollLeft || 0) // chip's offset inside the strip's content
   const right = left + c.width
   let next = strip.scrollLeft || 0
   if (left - pad < next) next = Math.max(0, left - pad)
@@ -96,7 +109,7 @@ export function revealChip(strip, chip, pad = 16) {
   return true
 }
 
-export function useRevealActiveChip(stripRef, active) {
+export function useRevealActiveChip(stripRef: RefObject<Element | null>, active: unknown): void {
   useEffect(() => {
     const strip = stripRef.current
     const chip = strip?.querySelector?.('.chip.on')
@@ -107,14 +120,22 @@ export function useRevealActiveChip(stripRef, active) {
 /* Props that make a clickable <div> behave like a button for keyboard and screen-reader
    users. Kept as a div because some rows nest a real <Button> (Library), and a button inside
    a button is invalid HTML. Space is swallowed so the page does not scroll under the row. */
-export function tappable(onClick) {
+/** The props tappable() spreads onto a <div>. */
+export interface TappableProps {
+  role?: 'button'
+  tabIndex?: number
+  onClick?: (e: SyntheticEvent) => void
+  onKeyDown?: (e: KeyboardEvent) => void
+}
+
+export function tappable(onClick: ((e: SyntheticEvent) => void) | null | undefined): TappableProps {
   if (!onClick) return {}
   return {
     role: 'button',
     tabIndex: 0,
     onClick,
-    onKeyDown: e => {
-      if (e.target !== e.currentTarget) return   // a nested control handles its own keys
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return // a nested control handles its own keys
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         onClick(e)

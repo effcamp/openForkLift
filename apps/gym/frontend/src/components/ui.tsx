@@ -37,12 +37,12 @@ import type {
   TextareaHTMLAttributes
 } from 'react'
 import Icon from './Icon.tsx'
-import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.js'
+import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.ts'
 import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
-import { t, useLang } from '../lib/i18n.js'
+import { t, useLang } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import { cleanNum } from '../lib/format.js'
-import { canonicalNumber, localiseNumber } from '../lib/number-input.js'
+import { canonicalNumber, localiseNumber } from '../lib/number-input.ts'
 
 /* ============================ text ============================ */
 
@@ -58,7 +58,7 @@ export const numWidthCh = (s: string): number =>
 // "" for a comma in half the browsers and locales (value snaps to 0), and iOS decimal keypads in
 // many regions only offer a comma. Typing "," or "." both work in every language, and the field
 // shows the separator the text beside it uses ("72,5" in German, "72.5" in English), whichever
-// key was pressed (lib/number-input.js). What it hands to onChange is a plain number, unchanged.
+// key was pressed (lib/number-input.ts). What it hands to onChange is a plain number, unchanged.
 // Keeps a local string draft while focused so partial input like "33," survives.
 // `nullable` is for fields where "nothing entered" and 0 mean different things (RIR: a
 // logged 0 is a set taken to failure). Those clear back to null instead of snapping to 0.

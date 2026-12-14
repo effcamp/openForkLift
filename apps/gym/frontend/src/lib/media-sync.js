@@ -22,12 +22,12 @@ import { keptHashes, referencedFiles, uploadableFiles, MEDIA_MIMES } from './med
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import { mediaStore as sharedStore } from './media-store.js'
-import { api, apiBlob, apiUpload } from './api.js'
+import { api, apiBlob, apiUpload } from './api.ts'
 import { prefetchAllowed } from './media-prefetch.js'
-import { MB, BG_UPLOAD_METERED_MAX_MB, LOCAL_CACHE_MAX_MB, LOCAL_GC_GRACE_MS, limitsFrom, fmtMB } from './media-limits.js'
+import { MB, BG_UPLOAD_METERED_MAX_MB, LOCAL_CACHE_MAX_MB, LOCAL_GC_GRACE_MS, limitsFrom, fmtMB } from './media-limits.ts'
 import { MOBILE, nativeLoad } from './mobile.js'
 import { registerMediaRunner, publishMediaStatus, pendingRefCount, loadPending } from './media-owed.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 const MIN = 60000
 const DEDUPE_MS = 10 * MIN
@@ -54,7 +54,7 @@ const isNetwork = e => !e || e.status == null || e.code === 'timeout' || e.code 
 export function createMediaSync(deps = {}) {
   const d = {
     media: sharedStore,
-    // Reached through arrows, so a test that mocks lib/api.js without these never trips over
+    // Reached through arrows, so a test that mocks lib/api.ts without these never trips over
     // them before a sync actually runs.
     api: (...a) => api(...a),
     apiBlob: (...a) => apiBlob(...a),

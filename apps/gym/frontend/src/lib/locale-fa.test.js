@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
-import { autoLang, matchLocale } from './default-lang.js'
+import { autoLang, matchLocale } from './default-lang.ts'
 import {
   DATE_LOCALES, EXERCISE_NAME_LANGS, INSTR_LANGS, LANGS, RTL_LANGS,
   dateLocale, descFor, exerciseNameFor, exerciseNameSearchText, getLang,
   instrFor, instrTranslated, setLang, t, tn,
-} from './i18n.js'
-import { _setDetails } from './i18n-core.js'
+} from './i18n.ts'
+import { _setDetails } from './i18n-core.ts'
 import { EXDB } from './exercises-data.js'
 import { printShell } from './print-doc.js'
 import fa from '../locales/fa.js'

@@ -13,7 +13,7 @@
  * Anything that goes wrong (no MediaRecorder, a codec the browser cannot play, a clip that does
  * not say how long it is, a result no smaller) gives null, and the clip is taken as it was. */
 
-import { MB } from './media-limits.js'
+import { MB } from './media-limits.ts'
 
 export const MAX_EDGE = 1280            // px, the long edge of a shrunk clip
 export const MAX_BITRATE = 2_500_000    // bit/s: 1280 px of gym footage looks fine at this
@@ -67,7 +67,7 @@ const once = (el, ev, ms) => new Promise((resolve, reject) => {
 
 /**
  * The clip again, smaller, as a File (MP4 or WebM), or null to keep the original. `onProgress`
- * hears 0 to 1 as it plays through. `limits` are lib/media-limits.js's (videoMB, videoSec).
+ * hears 0 to 1 as it plays through. `limits` are lib/media-limits.ts's (videoMB, videoSec).
  */
 export async function shrinkVideo (file, { limits = {}, onProgress = () => {}, doc = globalThis.document, MR = globalThis.MediaRecorder } = {}) {
   const type = recorderType(MR)

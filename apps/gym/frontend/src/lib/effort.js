@@ -9,7 +9,7 @@
 import { EFFORT, effortOf, workoutAt } from './history.js'
 import { weekKey, weekStartOf, startOfWeek } from './format.js'
 import { isWarmupRow, isFailureSet, modeForSet } from './workout-model.ts'
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 
 // At or below this a set is close enough to failure to be the kind that drives adaptation.
 // 3 rather than 2: the line is a convention, and drawn one rep too generously it still

@@ -10,7 +10,7 @@ import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.js'
 import { nextDropWeight } from './workout-model.ts'
 import { mergeStates } from './sync-merge.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const CURL = '0294'      // dumbbell biceps curl
 const BENCH = '0289'     // dumbbell bench press

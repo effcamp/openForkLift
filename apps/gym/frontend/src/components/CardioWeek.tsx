@@ -6,7 +6,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum, fmtDate } from '../lib/format.js'
 import {
   CARDIO_KINDS,

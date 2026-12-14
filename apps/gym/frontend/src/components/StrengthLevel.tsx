@@ -3,14 +3,14 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.js'
-import { dateLocale } from '../lib/i18n-core.js'
+import { dateLocale } from '../lib/i18n-core.ts'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.
 const fmtRatio = (r: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
-import { EXIDX as EXIDX_JS } from '../lib/exercises.js'
+import { EXIDX as EXIDX_JS } from '../lib/exercises.ts'
 import {
   strengthLevel as strengthLevelJs,
   strengthLevels as strengthLevelsJs,
@@ -22,7 +22,7 @@ import {
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
 import { isOn } from '../lib/modules.ts'
-import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
+import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import type { Exercise, State } from '../types/model.ts'
 
 /** One lift's level (lib/strength-level.js strengthLevel). */

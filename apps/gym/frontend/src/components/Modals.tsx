@@ -118,7 +118,7 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
     const el = ref.current,
       d = drag.current
     if (d.startY === null || !el) return
-    // A row lifted for reordering (lib/use-list-reorder.js) owns the finger from then on.
+    // A row lifted for reordering (lib/use-list-reorder.ts) owns the finger from then on.
     if ((e.target as Element | null)?.closest?.('[data-reordering]')) {
       if (d.delta > 0) {
         el.style.transition = 'transform .2s'

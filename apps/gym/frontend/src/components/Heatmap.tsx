@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.js'
 import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.js'
-import { t, tn } from '../lib/i18n.js'
-import { tappable } from '../lib/use-sheet-keyboard.js'
+import { t, tn } from '../lib/i18n.ts'
+import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { Segmented } from './ui.tsx'
 import { dayNoteOf, dayNoteLine } from '../lib/day-notes.js'
 import type { ReactNode } from 'react'
@@ -107,7 +107,7 @@ export default function Heatmap({
     colStart.setDate(start.getDate() + wk * 7)
     const mo = colStart.getMonth()
     const showM = mo !== lastMonth && colStart.getDate() <= 7 && wk < 51
-    months.push(<span key={wk}>{showM ? t(MONTHS[mo]) : ''}</span>)
+    months.push(<span key={wk}>{showM ? t(MONTHS[mo] ?? '') : ''}</span>)
     if (colStart.getDate() <= 7) lastMonth = mo
     const cells: ReactNode[] = []
     for (let d = 0; d < 7; d++) {

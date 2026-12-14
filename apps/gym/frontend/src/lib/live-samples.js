@@ -3,7 +3,7 @@
 // small workout of real catalogue exercises run through the very payload the Lock Screen gets
 // (lib/live-activity.js buildLiveActivity), so names, units and the profile's own choices come out
 // the way they will on the phone. "Your workout" leads when one is running.
-import { t, tn } from './i18n.js'
+import { t, tn } from './i18n.ts'
 import { buildLiveActivity, LIVE_BUDGET } from './live-activity.js'
 import { glanceOf, detailsFor } from './live-glance.js'
 import { recordHintsOn } from './set-records.js'

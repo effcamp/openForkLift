@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { uid } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { canRenderFmt, normalizeFmt } from '../lib/qr.js'
+import { canRenderFmt, normalizeFmt } from '../lib/qr.ts'
 import { encodeBars } from '../lib/barcode.ts'
-import { TYPED_FMTS, checkTyped as checkTypedJs, hasCheckDigit } from '../lib/checkin-typed.js'
+import { TYPED_FMTS, checkTyped as checkTypedJs, hasCheckDigit } from '../lib/checkin-typed.ts'
 import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.js'
 import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.tsx'
@@ -25,7 +25,7 @@ export interface GymCard {
   /** Typed in by hand, not yet tried at the turnstile. */
   typed?: boolean
 }
-/** What lib/checkin-typed.js checkTyped says of a typed code. */
+/** What lib/checkin-typed.ts checkTyped says of a typed code. */
 interface TypedCheck {
   ok: boolean
   why?: string
@@ -34,7 +34,7 @@ interface TypedCheck {
   max?: number
 }
 const gymCardsOf = (s: State) => s.gymCards as GymCard[] | undefined
-// Typed view, until lib/checkin-typed.js is TypeScript.
+// Typed view, until lib/checkin-typed.ts is TypeScript.
 const checkTyped = checkTypedJs as unknown as (raw: string, fmt: string, again?: string | null) => TypedCheck
 
 // Move the card at `from` to sit at index `to`, returning a new array (the input is left alone).
@@ -53,7 +53,7 @@ export function moveGymCard<T>(cards: T[], from: number, to: number): T[] {
 // Gym check-in (reached from the Home "Check in" card; app and PWA alike). Shows each saved
 // membership code as a QR or barcode the turnstile can read, swiped through horizontally, with a
 // trailing "+" to add another. We only ever store the code's value + symbology; the picture is
-// regenerated from it here every time (see lib/qr.js, lib/barcode.ts), so nothing sensitive is
+// regenerated from it here every time (see lib/qr.ts, lib/barcode.ts), so nothing sensitive is
 // kept as an image.
 //
 // The rail reopens on the card you used last (lastGymCardId) and remembers the one you settle on,
@@ -441,7 +441,7 @@ const FMT_LABEL: Record<string, string | undefined> = {
 }
 const fmtLabel = (f: string) => FMT_LABEL[f] || t('QR code')
 
-// What a typed code still needs, in words (lib/checkin-typed.js checkTyped's `why`).
+// What a typed code still needs, in words (lib/checkin-typed.ts checkTyped's `why`).
 function typedHint(r: TypedCheck) {
   switch (r.why) {
     case 'digits':

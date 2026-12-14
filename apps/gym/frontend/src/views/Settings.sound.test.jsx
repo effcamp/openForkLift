@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings, { RestSoundSheet } from './Settings.tsx'
-import { chime, unlock } from '../lib/sound.js'
+import { chime, unlock } from '../lib/sound.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -34,7 +34,7 @@ vi.mock('../store/useUI.js', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../lib/api.js', () => ({
+vi.mock('../lib/api.ts', () => ({
   api: vi.fn(), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
 }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
@@ -47,7 +47,7 @@ vi.mock('../sheets.jsx', () => ({
 }))
 // The real module decides "supported" from navigator.audioSession, which each test sets up;
 // unlock is spied on so the Sounds switch can be checked for its tap-time side effect.
-vi.mock('../lib/sound.js', async importOriginal => {
+vi.mock('../lib/sound.ts', async importOriginal => {
   const real = await importOriginal()
   return { ...real, unlock: vi.fn(), chime: vi.fn() }
 })

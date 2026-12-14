@@ -8,7 +8,7 @@
 //
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
 // web bundles; the Capacitor plugins are only ever imported behind it.
-import { t, tn } from './i18n-core.js'
+import { t, tn } from './i18n-core.ts'
 import { isoOf, todayISO } from './format.js'
 import { effectiveRoutineIds } from './history.js'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
@@ -231,7 +231,7 @@ export function buildNudgeNotifications(S, now = new Date()) {
 }
 
 // The channel ids of the workout and check-in reminders' sounds, null for the default channel.
-const reminderChannels = S => import('./reminder-sounds.js')
+const reminderChannels = S => import('./reminder-sounds.ts')
   .then(m => Promise.all([m.reminderChannel(S, 'workout'), m.reminderChannel(S, 'checkin')]))
   .catch(() => [null, null])
 export const onChannel = (list, channelId) => (channelId ? list.map(n => ({ ...n, channelId })) : list)
@@ -258,7 +258,7 @@ export async function syncReminder(S, interactive = false) {
     let perm = await LocalNotifications.checkPermissions()
     if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
     if (perm.display !== 'granted') { await check([]); return false }
-    // Settings → Reminders → Sounds (lib/reminder-sounds.js): each kind on the channel of its sound.
+    // Settings → Reminders → Sounds (lib/reminder-sounds.ts): each kind on the channel of its sound.
     const [workoutCh, checkinCh] = await reminderChannels(S)
     const notifications = onChannel(r?.on ? [...buildReminderNotifications(S), ...buildNudgeNotifications(S)] : [], workoutCh)
     const checkins = onChannel(checkin ? buildCheckinNotifications(S, { t, names: keys => checkinNames(S, keys, t) }) : [], checkinCh)
@@ -317,7 +317,7 @@ export async function shareExport(json, filename) {
 export async function shareExportBlob(blob, filename) {
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
   const { Share } = await import('@capacitor/share')
-  const { toBase64 } = await import('./media-store-fs.js')
+  const { toBase64 } = await import('./media-store-fs.ts')
   const CHUNK = 3 * 1024 * 1024
   for (let o = 0; o < blob.size || o === 0; o += CHUNK) {
     const data = toBase64(new Uint8Array(await blob.slice(o, o + CHUNK).arrayBuffer()))
@@ -336,7 +336,7 @@ export async function shareExportBlob(blob, filename) {
 export async function saveImageToPhotos(blob, filename) {
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
   const { registerPlugin } = await import('@capacitor/core')
-  const { toBase64 } = await import('./media-store-fs.js')
+  const { toBase64 } = await import('./media-store-fs.ts')
   const data = toBase64(new Uint8Array(await blob.arrayBuffer()))
   await Filesystem.writeFile({ path: filename, directory: Directory.Cache, data })
   const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache })

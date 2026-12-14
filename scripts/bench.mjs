@@ -62,7 +62,7 @@ const tasks = [
 
   { group: 'test', name: 'test gym-frontend (full vitest)', cwd: 'apps/gym/frontend', cmd: 'pnpm exec vitest run', runs: 2, warmup: 0 },
   // The inner loop: one test file. (`vitest related` on a lib file pulls in most of the suite, since
-  // nearly every screen imports lib/api.js, so it measures about what the full run does.)
+  // nearly every screen imports lib/api.ts, so it measures about what the full run does.)
   { group: 'test', name: 'test gym-frontend, one file (lib/backoff.test.js)', cwd: 'apps/gym/frontend', cmd: 'pnpm exec vitest run src/lib/backoff.test.js' },
   { group: 'test', name: 'test gym-api (node:test + Postgres)', cwd: 'apps/gym/api', cmd: 'pnpm test', runs: 2, warmup: 0 },
   { group: 'test', name: 'test gym-mcp', cwd: 'apps/gym/mcp', cmd: 'pnpm test', runs: 2, warmup: 0 },

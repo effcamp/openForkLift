@@ -4,10 +4,10 @@
 // one place so both ways in ask the very same questions.
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
 import { syncMedia } from '../lib/media-sync.js'
-import { limitsFrom } from '../lib/media-limits.js'
+import { limitsFrom } from '../lib/media-limits.ts'
 
 /** `read`: what lib/backup-media.js readBackupFile answered. `onDone` after the import. */
 export async function confirmBackupImport(read, { onDone } = {}) {

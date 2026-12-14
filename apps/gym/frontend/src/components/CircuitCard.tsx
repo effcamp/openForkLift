@@ -4,9 +4,9 @@
 // filled in by the clock as the stations finish, and can be fixed by hand afterwards.
 import { useStore } from '../store/useStore.js'
 import { useCircuit } from '../store/useCircuit.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
-import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.js'
+import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.ts'
 import { runStep } from '../lib/circuit.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'

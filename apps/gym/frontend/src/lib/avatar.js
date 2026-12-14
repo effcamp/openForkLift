@@ -24,7 +24,7 @@
 import { sniffKind, imageDims } from './media-sniff.ts'
 import { normalizeMediaRef } from './media-refs.ts'
 import { sha256Hex } from './sha256.ts'
-import { MB, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.js'
+import { MB, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.ts'
 import { MediaError, decodeImage, encodeImage } from './media-ingest.js'
 
 export const AVATAR_EDGE = 256              // px, the stored square

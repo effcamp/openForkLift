@@ -11,7 +11,7 @@
 // an explicit press-again-to-exit rather than a silent no-op.
 import { MOBILE } from './mobile.js'
 import { useUI } from '../store/useUI.js'
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
 // How long a first back press stays armed as "press again to exit" (the toast shows 2.2s).
 export const EXIT_WINDOW = 2000

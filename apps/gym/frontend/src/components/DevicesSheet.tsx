@@ -1,7 +1,7 @@
 // The Devices sheet (docs/dev/DEVICE_LINK_STATUS.md): one row per link, opened from the workout's
 // link sign. The sync server is the only link.
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtAgo } from '../lib/format.js'
 import { closeThenNav } from '../lib/nav.ts'
 import Icon from './Icon.tsx'

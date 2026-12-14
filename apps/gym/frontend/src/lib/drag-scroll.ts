@@ -1,4 +1,4 @@
-// Scrolling a list while a row is dragged to its edge (shared by lib/use-list-reorder.js and the
+// Scrolling a list while a row is dragged to its edge (shared by lib/use-list-reorder.ts and the
 // routine editor's superset-aware drag): the nearest scrollable parent, and how far to scroll it
 // this frame for a pointer at `clientY` (faster the closer it is to the edge).
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value))

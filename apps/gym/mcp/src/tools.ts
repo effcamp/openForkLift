@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { getState, getRevision } from './state.ts'
 import { setNoteOf } from '../../frontend/src/lib/set-notes.ts'
-import { setTagCell } from '../../frontend/src/lib/set-tags.js'
+import { setTagCell } from '../../frontend/src/lib/set-tags.ts'
+import { textOf } from '../../frontend/src/lib/text.ts'
 import { speedUnitOf } from '../../frontend/src/lib/speed.js'
 import { fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder } from './labels.ts'
 import {
@@ -19,7 +20,7 @@ import {
   workoutAt
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
-import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
+import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../frontend/src/lib/onerm.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
@@ -69,11 +70,7 @@ export interface ProfileState extends State {
   measurementEnabled?: string[]
 }
 /** An exercise as these tools read it: a catalogue or custom one, with its category. */
-interface Ex extends Exercise {
-  cat?: string
-  /** A hold (timed). */
-  hd?: unknown
-}
+type Ex = Exercise
 /** One set's best estimate (lib/onerm.js bestSetOf, best1RM). */
 interface BestSet {
   est: number
@@ -150,7 +147,7 @@ export const isoDate = () =>
 const customOf = (id: string, S: ProfileState): Ex | undefined => (S.customEx ?? []).find(ex => ex.id === id)
 // exOr's miss is a placeholder object, not null — callers that only need a name are fine
 // with it, callers feeding muscle resolution are NOT. Use customOf directly there.
-const exerciseOf = (id: string, S: ProfileState): Ex => customOf(id, S) ?? (exOr(id) as Ex)
+const exerciseOf = (id: string, S: ProfileState): Ex => customOf(id, S) ?? exOr(id)
 // The session builder, though, reads each exercise's equipment and body part from that global
 // index, so preview_session built a custom leg lift with the small load step where the app (which
 // registers its customs) takes the larger one. It registers the profile's customs for the length
@@ -1130,7 +1127,7 @@ export const searchExercises = defineTool({
       if (p.body_part && ex.bp !== p.body_part) continue
       if (
         eq &&
-        !String(ex.eq || '')
+        !textOf(ex.eq || '')
           .toLowerCase()
           .includes(eq)
       )

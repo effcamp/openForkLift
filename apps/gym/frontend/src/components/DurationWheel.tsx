@@ -26,8 +26,8 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
-import { t } from '../lib/i18n.js'
-import { vibrate } from '../lib/sound.js'
+import { t } from '../lib/i18n.ts'
+import { vibrate } from '../lib/sound.ts'
 import { useUI } from '../store/useUI.js'
 import * as durationJs from '../lib/duration.js'
 import { Button } from './ui.tsx'

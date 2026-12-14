@@ -8,9 +8,9 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { useFood, useFoodPrefs } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { exerciseNameText, fmtDate, fmtNum } from '../lib/format.js'
-import { EXIDX, canonicalExId } from '../lib/exercises.js'
+import { EXIDX, canonicalExId } from '../lib/exercises.ts'
 import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
 import { decideCheckIn, getCheckIn } from '../lib/food-api.ts'
@@ -37,8 +37,8 @@ const kcal = (v: number | null | undefined) => (v == null ? '–' : energyText(v
 const grams = (v: number | null | undefined) => (v == null ? '–' : `${fmtNum(Math.round(v))} g`)
 
 function liftName(l: LiftTrend): string {
-  const ex = (EXIDX as Record<string, unknown>)[canonicalExId(l.id) as string]
-  return ex ? (exerciseNameText(ex) as string) : (l.name ?? l.id)
+  const ex = (EXIDX as Record<string, unknown>)[canonicalExId(l.id)]
+  return ex ? exerciseNameText(ex) : (l.name ?? l.id)
 }
 
 /** The gym's lifts next to the diet: is strength holding on this cut? Only lifts trained in both windows. */
@@ -461,7 +461,7 @@ export default function FoodCheckIn() {
               }
             >
               <Segmented
-                value={(pctMode ? 'pct' : 'kg') as 'kg' | 'pct'}
+                value={pctMode ? 'pct' : 'kg'}
                 onChange={v => s && void patch(switchPaceUnit(v, s.pace.kgPerWeek, bodyKg))}
                 options={[
                   { value: 'kg' as const, label: unit },

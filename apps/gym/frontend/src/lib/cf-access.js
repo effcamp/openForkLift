@@ -6,10 +6,10 @@
 //
 // Both live in the platform's secure storage (lib/secure-store.ts), never in S or the pairing
 // file, together with the origin of the server they were entered for, and are handed to
-// lib/api.js, which adds them to requests to that origin and to nothing else: a token typed for
+// lib/api.ts, which adds them to requests to that origin and to nothing else: a token typed for
 // one server never travels to another one, not even to a pairing typed in by mistake.
 import { secureRead, secureSet, secureRemove, AFTER_FIRST_UNLOCK } from './secure-store.ts'
-import { setAccessHeaders, accessHeadersActive } from './api.js'
+import { setAccessHeaders, accessHeadersActive } from './api.ts'
 
 const KEY = 'cfAccess'
 // Not the token: only that one was saved, and the Keychain level it was saved with. Lets a start

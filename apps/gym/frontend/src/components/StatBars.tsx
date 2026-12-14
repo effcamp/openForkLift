@@ -10,7 +10,7 @@
 //
 // Pure presentation: the callers work the numbers out. Fractions are 0..1 of the row's scale.
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react'
-import { tappable } from '../lib/use-sheet-keyboard.js'
+import { tappable } from '../lib/use-sheet-keyboard.ts'
 
 const pct = (f: unknown): string =>
   (Math.max(0, Math.min(1, Number(f) || 0)) * 100).toFixed(2).replace(/\.?0+$/, '') + '%'

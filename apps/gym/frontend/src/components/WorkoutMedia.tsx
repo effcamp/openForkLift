@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { workoutMediaOf, WORKOUT_MEDIA_MAX } from '../lib/media-refs.ts'
 import { addWorkoutMedia, removeWorkoutMedia } from '../lib/workout-media.js'
 import { sameWorkout as sameWorkoutJs } from '../lib/workout-date.js'

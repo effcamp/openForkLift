@@ -5,10 +5,10 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useStore, hasData } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { dateLocale } from '../lib/i18n-core.js'
+import { t } from '../lib/i18n.ts'
+import { dateLocale } from '../lib/i18n-core.ts'
 import { fmtAgo } from '../lib/format.js'
-import * as apiJs from '../lib/api.js'
+import * as apiJs from '../lib/api.ts'
 import { askAddDeviceData, confirmSheet } from '../sheets.jsx'
 import { Row, Button } from './ui.tsx'
 
@@ -16,7 +16,7 @@ import { Row, Button } from './ui.tsx'
 interface SignedInUser {
   name: string
 }
-/** A refused call (lib/api.js): the HTTP status and the server's body. */
+/** A refused call (lib/api.ts): the HTTP status and the server's body. */
 interface ApiFailure {
   status?: number | null
   message?: string
@@ -47,9 +47,9 @@ interface PasswordStatus {
   setAt?: string | null
 }
 
-// Typed views, until lib/api.js is TypeScript. Looked up on each call: tests mock the module with
+// Typed views, until lib/api.ts is TypeScript. Looked up on each call: tests mock the module with
 // only the calls they need.
-const api = <T = unknown>(path: string, opts?: RequestInit) => apiJs.api(path, opts) as Promise<T>
+const api = <T = unknown>(path: string, opts?: RequestInit) => apiJs.api<T>(path, opts)
 const passwordLogin = (password: string) => apiJs.passwordLogin(password) as Promise<SignedInUser>
 const passwordRegister = (name: string, password: string) =>
   apiJs.passwordRegister(name, password) as Promise<SignedInUser>

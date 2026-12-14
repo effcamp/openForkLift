@@ -5,7 +5,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/scan-web.js', () => ({ decodeSource: vi.fn() }))
+vi.mock('../lib/scan-web.ts', () => ({ decodeSource: vi.fn() }))
 const importCodeFromImage = vi.fn()
 vi.mock('../lib/scan.js', () => ({ importCodeFromImage: (...a) => importCodeFromImage(...a) }))
 import CameraScan from './CameraScan.tsx'

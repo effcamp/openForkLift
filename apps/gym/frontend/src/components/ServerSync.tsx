@@ -5,7 +5,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, tn } from '../lib/i18n.js'
+import { t, tn } from '../lib/i18n.ts'
 import { fmtAgo, changeCount, todayISO } from '../lib/format.js'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import * as mediaSyncJs from '../lib/media-sync.js'

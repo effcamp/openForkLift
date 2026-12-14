@@ -3,7 +3,7 @@
 import { MUSCLE_NAME, MUSCLES } from '../../frontend/src/lib/muscles.js'
 import { modeOf, fmtSec, setLabel } from '../../frontend/src/lib/history.js'
 import { POLICY_NAME } from '../../frontend/src/lib/progression.js'
-import { isPyramid, pyramidLabel } from '../../frontend/src/lib/pyramid.js'
+import { isPyramid, pyramidLabel } from '../../frontend/src/lib/pyramid.ts'
 import { fmtDate, fmtNum, fmtDur } from '../../frontend/src/lib/format.js'
 import { t } from './i18n.ts'
 import type { RoutineSlot } from '../../frontend/src/types/model.ts'

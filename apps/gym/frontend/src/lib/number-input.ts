@@ -8,11 +8,16 @@
 //
 // Only what is on screen changes. A field hands its owner a plain JavaScript number exactly as
 // before, and the draft it keeps while typing stays in canonical form ("72.5").
-import { dateLocale } from './i18n-core.js'
+import { dateLocale } from './i18n-core.ts'
+import { textOf } from './text.ts'
 
-const seps = new Map()
+interface Separators {
+  decimal: string
+  group: string
+}
+const seps = new Map<string, Separators>()
 /** { decimal, group } as Intl writes numbers for `locale` (default: the UI language's). */
-export function numberSeparators(locale = dateLocale()) {
+export function numberSeparators(locale: string = dateLocale()): Separators {
   let s = seps.get(locale)
   if (!s) {
     s = { decimal: '.', group: ',' }
@@ -21,7 +26,9 @@ export function numberSeparators(locale = dateLocale()) {
         if (p.type === 'decimal') s.decimal = p.value
         if (p.type === 'group') s.group = p.value
       }
-    } catch { /* an engine without the locale: the plain point */ }
+    } catch {
+      /* an engine without the locale: the plain point */
+    }
     // A field is one line of Latin digits; a separator from another script (or a digit system the
     // app does not print) would not match the text beside it, which uses nu-latn throughout.
     if (!/^[.,]$/.test(s.decimal)) s.decimal = '.'
@@ -29,11 +36,11 @@ export function numberSeparators(locale = dateLocale()) {
   }
   return s
 }
-export const decimalSeparator = locale => numberSeparators(locale).decimal
+export const decimalSeparator = (locale?: string): string => numberSeparators(locale).decimal
 
 /** A canonical number string ("72.5", "33.") as the field shows it in this language ("72,5", "33,"). */
-export function localiseNumber(s, locale) {
-  const text = String(s ?? '')
+export function localiseNumber(s: unknown, locale?: string): string {
+  const text = textOf(s ?? '')
   if (!/^-?\d*\.?\d*$/.test(text)) return text
   const d = decimalSeparator(locale)
   return d === '.' ? text : text.replace('.', d)
@@ -42,10 +49,11 @@ export function localiseNumber(s, locale) {
 // Every decimal digit block a keyboard can produce (Arabic-Indic, Persian, Devanagari, Bengali,
 // Thai, full-width): the zero of each, nine more follow it.
 const ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0e50, 0xff10]
-const latinDigits = s => s.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, c => {
-  const cp = c.codePointAt(0)
-  return String(cp - ZEROS.find(z => cp >= z && cp <= z + 9))
-})
+const latinDigits = (s: string): string =>
+  s.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, c => {
+    const cp = c.codePointAt(0) ?? 0
+    return String(cp - (ZEROS.find(z => cp >= z && cp <= z + 9) ?? 0))
+  })
 
 /**
  * What was typed or pasted into a number field, as a canonical string: Latin digits and at most
@@ -63,9 +71,12 @@ const latinDigits = s => s.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, 
  * Anything else with one separator is a decimal ("72,5" pasted into the English app is 72.5).
  * Spaces, apostrophes and the Arabic thousands sign only ever group and are dropped.
  */
-export function canonicalNumber(raw, { bulk = false, locale } = {}) {
-  let s = latinDigits(String(raw ?? ''))
-    .replace(/٫/g, '.')                    // Arabic decimal separator
+export function canonicalNumber(
+  raw: unknown,
+  { bulk = false, locale }: { bulk?: boolean; locale?: string } = {}
+): string {
+  let s = latinDigits(textOf(raw ?? ''))
+    .replace(/٫/g, '.') // Arabic decimal separator
     .replace(/[^0-9.,]/g, '')
   if (bulk) {
     const dots = s.split('.').length - 1

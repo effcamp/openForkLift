@@ -15,7 +15,7 @@
 // by its sport. Everything that is cardio counts for "any". Pure, from the profile.
 import { isWarmupRow } from './workout-model.ts'
 import { doneUnits, workoutDay } from './history.js'
-import { EXIDX, isCardio, exerciseOf } from './exercises.js'
+import { EXIDX, isCardio, exerciseOf } from './exercises.ts'
 import { kindOfName } from './cardio-kind.ts'
 export { kindOfName }
 import { activitiesOf } from './activities.js'

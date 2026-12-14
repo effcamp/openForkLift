@@ -1,7 +1,7 @@
 // How hard a cardio set felt, right on the row (QOL Q5): "Rate it" until rated, then "RPE 7"
 // tinted like every other effort value. It used to live only in the set menu, where nobody found
 // it. The caller opens the picker, so this stays a plain button with no sheet of its own.
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.js'
 import { effortColor } from '../lib/effort.js'
 import type { CSSProperties } from 'react'
