@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { restoredStateFor } from '../store/useStore.js'
+import { DEF } from '../store/useStore.js'
+import { joinProfile, splitProfile } from './profile-records.ts'
 import { mergeStates } from './sync-merge.js'
 import { exportBackupZip, readBackupFile } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { restSecFor } from './supersetFlow.js'
+// A profile as this app takes it from the server: through its records, laid over the defaults.
+const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 
 /* DATA SAFETY for an exercise's own "No timer" (Discord lajawi): one optional `restOff: true` on a
    routine entry and a session target. Nothing existing changes meaning: a 0 or missing restSec
@@ -26,7 +29,7 @@ const NEW = () => {
 
 describe('an exercise on "No timer"', () => {
   it('loads with it and keeps it through a merge with a copy from before it', () => {
-    expect(restoredStateFor({}, NEW()).routines).toEqual(NEW().routines)
+    expect(fromServer(NEW()).routines).toEqual(NEW().routines)
     const m = mergeStates({ ...NEW(), routines: [{ ...NEW().routines[0], _ts: 99 }] }, OLD())
     expect(m.routines[0].ex[1].restOff).toBe(true)
   })

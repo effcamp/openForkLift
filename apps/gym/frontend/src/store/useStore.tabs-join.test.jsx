@@ -7,6 +7,7 @@
    wiped what the other tab owed. (QA 2026-10-06, also in v1.3.9.) Each "tab" is a fresh import of
    the store sharing one localStorage, as in the other tab tests. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordServer } from './record-server.test-helper.js'
 
 const h = vi.hoisted(() => ({ api: null }))
 vi.mock('../lib/api.js', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
@@ -44,32 +45,28 @@ async function openTab(user = { id: OWNER }) {
 // The browser telling the other tabs that this one saved (it never tells the tab that wrote).
 const announce = () => window.dispatchEvent(new StorageEvent('storage', { key: 'gym_state_wid', newValue: localStorage.getItem('gym_state_wid') }))
 
+// The server (record-server.test-helper.js): `doc` is the profile its records make, and setting it
+// is another device writing that profile.
+let current = null
 function server(doc) {
-  const s = { doc: doc ? clone(doc) : null, log: [], offline: false }
-  h.api = async (path, opts = {}) => {
-    if (s.offline) throw new TypeError('Failed to fetch')
-    const method = opts.method || 'GET'
-    const body = opts.body ? JSON.parse(opts.body) : undefined
-    s.log.push({ method, path, body })
-    if (method === 'GET' && path === '/api/data/rev') return { rev: s.doc?._rev || 0 }
-    if (method === 'GET' && path === '/api/data') return { state: s.doc ? clone(s.doc) : null, rev: s.doc?._rev || 0 }
-    if (method === 'PUT' && path === '/api/data') {
-      const curRev = s.doc?._rev || 0
-      if (body.baseRev != null && body.baseRev !== curRev) throw httpError(409, { error: 'conflict', rev: curRev, state: clone(s.doc) })
-      delete body.state.active
-      body.state._rev = curRev + 1
-      s.doc = body.state
-      return { ok: true, rev: body.state._rev }
-    }
-    if (method === 'POST' && path.startsWith('/api/logout')) return { ok: true }
-    throw new Error('unexpected ' + method + ' ' + path)
+  const fn = vi.fn()
+  h.api = (...a) => fn(...a)
+  const r = recordServer(fn, doc)
+  r.route(p => p.startsWith('/api/logout'), () => ({ ok: true }))
+  current = r
+  return {
+    r,
+    get doc() { return r.doc() },
+    set doc(v) { r.write(v) },
+    get offline() { return !!r.failing },
+    set offline(v) { r.failing = v ? new TypeError('Failed to fetch') : null },
   }
-  return s
 }
-const savedCopy = (doc, rev) => {
-  const S = clone(doc); delete S._rev
+// This browser's copy, in step with the server for the account.
+const savedCopy = doc => {
+  const S = { ...clone(DEF), ...clone(doc), _ts: 100 }
   localStorage.setItem('gym_state_v1', JSON.stringify(S))
-  localStorage.setItem('gym_sync', JSON.stringify({ rev, ts: S._ts }))
+  current.markInStep(OWNER)
 }
 
 beforeEach(async () => {

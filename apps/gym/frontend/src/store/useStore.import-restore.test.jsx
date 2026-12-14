@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 
 /* Restoring a backup is how a mistake is undone, so what the backup holds must come back and stay,
-   though it was deleted since (QA 2026-10-06): the removal record used to delete it again, at once
-   with "Merge them in" and on the next conflict of any other device with "Replace". And the
-   replace must not wipe what another device synced while the confirm was open. The server below
-   answers like api/server.js (409 with the current document on a stale baseRev). */
+   though it was deleted since (QA 2026-10-06), and another device's older unsent change must not
+   undo it. And the replace must not wipe what another device synced while the confirm was open.
+   The server (record-server.test-helper.js) keeps records the way packages/db does; device B's
+   push is `sendFrom`: the records its copy holds differently from what it last saw. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
@@ -13,102 +13,95 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
-import { mergeStates, stampChange } from '../lib/sync-merge.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = xs => (xs || []).map(x => x.id).sort()
 const workout = (id, t) => ({ id, d: '2026-09-20', start: t - 3600e3, end: t, entries: [] })
-const httpError = (status, data) => Object.assign(new Error('HTTP ' + status), { status, data })
 const T = Date.now() - 86400e3
 
-let doc
-const serve = () => api.mockImplementation(async (path, o = {}) => {
-  const body = o.body ? JSON.parse(o.body) : null
-  if ((o.method || 'GET') === 'GET') return { state: clone(doc), rev: doc._rev }
-  if (o.method === 'PUT') {
-    if (body.baseRev != null && body.baseRev !== doc._rev) throw httpError(409, { error: 'conflict', rev: doc._rev, state: clone(doc) })
-    doc = { ...body.state, _rev: doc._rev + 1 }
-    return { ok: true, rev: doc._rev }
-  }
-  throw new Error('unexpected ' + path)
-})
-const change = (prev, mut, wall = Date.now() - 60000) => { const n = clone(prev); mut(n); n._ts = stampChange(prev, n, wall); return n }
-
-let backup, other
+let srv, backup, other, seenByB
+const doc = () => srv.doc()
 beforeEach(() => {
   localStorage.clear(); api.mockReset(); toast.mockReset()
-  // w1..w3 logged and synced; the backup holds them; w4 logged; then w2 deleted (on this device)
-  const synced = { ...clone(DEF), _ts: T, workouts: [workout('w1', T - 3e6), workout('w2', T - 2e6), workout('w3', T - 1e6)] }
+  const uid = 'u-' + Math.random().toString(36).slice(2)
+  // w1..w3 logged and synced; the backup holds them; w4 logged; then w2 deleted
+  const synced = { ...clone(DEF), workouts: [workout('w1', T - 3e6), workout('w2', T - 2e6), workout('w3', T - 1e6)] }
   backup = clone(synced)
-  const withW4 = change(synced, S => { S.workouts.push(workout('w4', Date.now() - 5000)) })
-  const now = change(withW4, S => { S.workouts = S.workouts.filter(w => w.id !== 'w2') })
-  doc = { ...clone(now), _rev: 5 }
-  other = clone(now)   // device B, synced to rev 5, then offline with an unsent change
-  other = change(other, S => { S.workouts.push(workout('w5', Date.now() - 1000)) })
-  localStorage.setItem('gym_sync', JSON.stringify({ rev: 5, ts: now._ts }))
-  useStore.setState({ S: clone(now), user: { id: 'u1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
-  serve()
+  srv = recordServer(api, synced)
+  srv.write({ ...srv.doc(), workouts: [...synced.workouts, workout('w4', Date.now() - 5000)] }, Date.now() - 5000)
+  srv.write({ ...srv.doc(), workouts: srv.doc().workouts.filter(w => w.id !== 'w2') }, Date.now() - 4000)
+  srv.markInStep(uid)
+  useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, user: { id: uid }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
+  // device B, in step too, then offline with an unsent workout
+  seenByB = srv.seen()
+  other = srv.doc()
+  other.workouts.push(workout('w5', Date.now() - 1000))
 })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
 
 describe('a restored backup brings back what it holds, and it stays', () => {
-  it('"Merge them in" restores a deleted workout, on the server and on a stale device', async () => {
+  it('"Merge them in" restores a deleted workout, and B\'s unsent workout joins it', async () => {
     const c = await useStore.getState().importConflict(backup)
-    useStore.getState().importBackup(backup, { mergeWith: c || { state: clone(doc), rev: doc._rev } })
+    useStore.getState().importBackup(backup, { mergeWith: c })
     await useStore.getState().pushState()
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2', 'w3', 'w4'])
-    expect(ids(doc.workouts)).toEqual(['w1', 'w2', 'w3', 'w4'])
-    // B comes back online: its push gets the 409 and it merges the server's copy
-    expect(ids(mergeStates(other, doc).workouts)).toEqual(['w1', 'w2', 'w3', 'w4', 'w5'])
+    expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3', 'w4'])
+    srv.sendFrom(seenByB, other, Date.now() - 1000)   // B comes back online
+    expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3', 'w4', 'w5'])
   })
 
   it('"Replace" restores it too, and a stale device with an unsent change does not delete it again', async () => {
     await useStore.getState().importConflict(backup)
     useStore.getState().importBackup(backup)
     await useStore.getState().pushState()
-    expect(ids(doc.workouts)).toEqual(['w1', 'w2', 'w3'])
-    // RC review 2026-10-07: w4, which the replace dropped, came back from B's unsent change. The
-    // replace now records what it replaced, like a reset: w4 stays gone, while w5, which only B
-    // knew of, stays.
-    expect(ids(mergeStates(other, doc).workouts)).toEqual(['w1', 'w2', 'w3', 'w5'])
-    expect(ids(mergeStates(doc, other).workouts)).toEqual(['w1', 'w2', 'w3', 'w5'])
+    expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3'])
+    // RC review 2026-10-07: w4, which the replace dropped, must not come back from B's unsent
+    // change, while w5, which only B knew of, stays.
+    srv.sendFrom(seenByB, other, Date.now() - 1000)
+    expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3', 'w5'])
   })
 
   it('"Replace" wins over another device\'s older unsent edit of an entry it replaces, not over a later one', async () => {
     // the server's w3 was corrected after the backup was made; B, offline, changed its note too
-    doc.workouts = doc.workouts.map(w => (w.id === 'w3' ? { ...w, note: 'server', _ts: T + 10, _f: { note: T + 10 } } : w))
-    other = change(other, S => { const w = S.workouts.find(x => x.id === 'w3'); w.note = 'B before'; w._ts = Date.now() })
+    srv.write({ ...doc(), workouts: doc().workouts.map(w => (w.id === 'w3' ? { ...w, note: 'server' } : w)) }, Date.now() - 3000)
+    useStore.setState({ S: { ...useStore.getState().S, ...doc() } })
+    srv.markInStep(useStore.getState().user.id)
+    seenByB = srv.seen()
+    other = doc()
+    other.workouts.find(x => x.id === 'w3').note = 'B before'
+    const bBefore = Date.now() - 500
     await useStore.getState().importConflict(backup)
     useStore.getState().importBackup(backup)
     await useStore.getState().pushState()
-    let m = mergeStates(other, doc)
-    expect(m.workouts.find(w => w.id === 'w3').note).toBeUndefined()   // the backup's w3, as it was
+    srv.sendFrom(seenByB, other, bBefore)
+    expect(doc().workouts.find(w => w.id === 'w3').note).toBeUndefined()   // the backup's w3, as it was
     // a change B makes after the replace, and a workout it logs then, still win
-    const later = change(other, S => { S.workouts.find(x => x.id === 'w3').note = 'B after'; S.workouts.find(x => x.id === 'w3')._ts = Date.now() + 60000
-      S.workouts.push(workout('w7', Date.now() + 60000)) }, Date.now() + 60000)
-    for (m of [mergeStates(later, doc), mergeStates(doc, later)]) {
-      expect(m.workouts.find(w => w.id === 'w3').note).toBe('B after')
-      expect(ids(m.workouts)).toEqual(['w1', 'w2', 'w3', 'w5', 'w7'])
-    }
+    const later = clone(other)
+    later.workouts.find(x => x.id === 'w3').note = 'B after'
+    later.workouts.push(workout('w7', Date.now() + 60000))
+    srv.sendFrom(seenByB, later, Date.now() + 60000)
+    expect(doc().workouts.find(w => w.id === 'w3').note).toBe('B after')
+    expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3', 'w7'])
   })
 
   it('the backup\'s settings win over an older unsent setting change on another device', async () => {
-    other = change(other, S => { S.restSec = 45 })
+    other.restSec = 45
     backup.restSec = 150
     await useStore.getState().importConflict(backup)
     useStore.getState().importBackup(backup)
     await useStore.getState().pushState()
-    expect(mergeStates(other, doc).restSec).toBe(150)
+    srv.sendFrom(seenByB, other, Date.now() - 1000)
+    expect(doc().restSec).toBe(150)
   })
 
-  it('a workout another device synced while the confirm was open is kept, and that is said', async () => {
+  it('a workout another device synced while the confirm was open is kept', async () => {
     await useStore.getState().importConflict(backup)
-    // the other device syncs w6 while the sheet is open
-    doc = { ...clone(doc), workouts: [...doc.workouts, workout('w6', Date.now())], _rev: doc._rev + 1 }
+    srv.write({ ...doc(), workouts: [...doc().workouts, workout('w6', Date.now())] })   // while the sheet is open
     useStore.getState().importBackup(backup)
     await useStore.getState().pushState()
-    expect(ids(doc.workouts)).toContain('w6')
-    expect(ids(doc.workouts)).toEqual(expect.arrayContaining(['w1', 'w2', 'w3']))
-    await vi.waitFor(() => expect(toast).toHaveBeenCalled())
+    await useStore.getState().pullState()
+    expect(ids(doc().workouts)).toEqual(['w1', 'w2', 'w3', 'w6'])
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2', 'w3', 'w6'])
   })
 })

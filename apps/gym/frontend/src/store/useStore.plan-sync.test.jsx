@@ -20,6 +20,7 @@ import { buildCombinedEntries } from '../lib/session-merge.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
 import { convertWeight } from '../lib/units.js'
 import { isWarmupRow } from '../lib/workout-model.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const BENCH = '0025'   // barbell bench press — loaded, 2.5 kg step
 const PLAN_CHANGED = 'Plan changed, so starting from your new target.'
@@ -28,12 +29,12 @@ const work = e => e.sets.filter(s => !isWarmupRow(s))
 const rows = e => work(e).map(s => [s.w, s.r])
 const start = (st, rids = ['A']) => buildCombinedEntries(st, rids).entries
 const benchOf = st => st.routines.find(r => r.id === 'A').ex.find(c => c.id === BENCH)
-const httpError = (status, data = {}) => Object.assign(new Error(data.error || 'HTTP ' + status), { status, data })
 const netError = () => new TypeError('Failed to fetch')
-const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
 const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const signedIn = S => useStore.setState({ S, user: USER, ready: true, sync: { ...fresh } })
+// The server holds `S` and this device agrees with it.
+const inStep = S => { signedIn(clone(S)); const srv = recordServer(api, S); srv.markInStep(USER.id); return srv }
 
 // One routine, "Push": bench 3 × 5 at 100 kg, edited last at `_ts` 100.
 const withPlan = (over = {}) => ({
@@ -91,19 +92,17 @@ describe('a conflict between the plan edit and a session logged at the old plan'
     const base = shared()
     const here = { ...clone(base), _ts: 300 }            // the newer copy overall …
     const logged = train(here)                            // … because a session was logged at 3 × 5
+    const srv = inStep(base)
     const there = clone(base)
     Object.assign(benchOf(there), { sets: 2, reps: 10 })
     there.routines[0]._ts = 250                           // … while the plan was edited over there
-    there._ts = 200
+    srv.write(there, Date.now() - 1000)
     signedIn(here)
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...there, _rev: 2 } }))
-    api.mockResolvedValueOnce({ ok: true, rev: 3 })
 
     await useStore.getState().pushState()
+    await useStore.getState().pullState()
 
-    expect(puts()).toHaveLength(2)
-    for (const S of [puts()[1].state, useStore.getState().S]) {
+    for (const S of [srv.doc(), useStore.getState().S]) {
       expect(benchOf(S)).toMatchObject({ sets: 2, reps: 10 })
       expect(S.routines[0]._ts).toBe(250)
       const entry = S.workouts.find(w => w.id === logged.id).entries[0]
@@ -118,20 +117,18 @@ describe('a conflict between the plan edit and a session logged at the old plan'
 
   it('edit here, session on the other device: the same, from the other side', async () => {
     const base = shared()
-    signedIn({ ...clone(base) })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
+    const srv = inStep(base)
     useStore.getState().update(s => { const c = benchOf(s); c.sets = 2; c.reps = 10 })
     const editedAt = useStore.getState().S.routines[0]._ts
     const there = { ...clone(base) }
     const logged = train(there)
-    there._ts = Date.now() + 60_000                       // the newer copy overall
-    api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...there, _rev: 2 } }))
-    api.mockResolvedValueOnce({ ok: true, rev: 3 })
+    srv.write(there, Date.now() + 60_000)                 // the later write
 
     await useStore.getState().pushState()
+    await useStore.getState().pullState()
 
     const S = useStore.getState().S
-    expect(puts()[1].state.routines[0]).toMatchObject({ _ts: editedAt, ex: [{ sets: 2, reps: 10 }] })
+    expect(srv.doc().routines[0]).toMatchObject({ _ts: editedAt, ex: [{ sets: 2, reps: 10 }] })
     expect(S.workouts.map(w => w.id)).toContain(logged.id)
     const entry = S.workouts.find(w => w.id === logged.id).entries[0]
     expect(entry).toMatchObject({ rid: 'A', planned: { sets: 3, reps: 5 } })
@@ -167,11 +164,7 @@ describe('converting the numbers to lb', () => {
 
 describe('changes kept aside by a forced sign-out', () => {
   it('carry the planned-sessions setting and the edited routine, and bring both back on the next sign-in', async () => {
-    signedIn(withPlan({ workouts: [] }))
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ rev: 1 })   // a check in step: the fingerprint of rev 1 is taken
-    window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 10))
+    inStep(withPlan({ workouts: [] }))
 
     useStore.getState().update(s => { s.startFrom = 'last'; benchOf(s).reps = 8 })
     const edited = clone(useStore.getState().S.routines[0])
@@ -188,14 +181,15 @@ describe('changes kept aside by a forced sign-out', () => {
 
     // Back to the same account: the server still has the plan as it was, and a routine the
     // other device added meanwhile.
-    const server = withPlan({ _ts: 50, _rev: 2 })
+    const server = withPlan()
     server.routines.push({ id: 'B', name: 'Pull', _ts: 60, ex: [] })
     api.mockReset()
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 3 } : { state: clone(server), rev: 2 }))
+    const srv = recordServer(api, server)
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(async () => false)
+    await useStore.getState().pushState()
 
-    for (const S of [useStore.getState().S, puts().at(-1).state]) {
+    for (const S of [useStore.getState().S, srv.doc()]) {
       expect(S.startFrom).toBe('last')
       expect(S.routines.map(r => r.id).sort()).toEqual(['A', 'B'])
       expect(S.routines.find(r => r.id === 'A')).toEqual(edited)

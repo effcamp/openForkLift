@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/api.js', () => ({ api: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
-import { freshState, DEF, restoredStateFor, restartedState, useStore } from './useStore.js'
+import { freshState, DEF, restartedState, useStore } from './useStore.js'
 
 describe('exercise animations default', () => {
   it('a fresh profile starts with Small animations, the thumbnail on the workout screen', () => {
@@ -15,8 +15,8 @@ describe('exercise animations default', () => {
 
   it('DEF keeps Full, so an existing profile without the key is not changed under it', () => {
     expect(DEF.gifSize).toBe('full')
-    const S = restoredStateFor({ workouts: [], routines: [], bodyweight: [], customEx: [] }, { workouts: [{ id: 'w1' }], routines: [] })
-    expect(S.gifSize).toBe('full')
+    // a profile taken from the server is laid over DEF
+    expect(Object.assign(JSON.parse(JSON.stringify(DEF)), { workouts: [{ id: 'w1' }], routines: [] }).gifSize).toBe('full')
   })
 })
 

@@ -16,11 +16,12 @@ vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => true }))
 import { DEF, useStore } from './useStore.js'
 import { api } from '../lib/api.js'
 import { disablePush } from '../lib/push.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 beforeEach(() => {
   calls.length = 0
-  api.mockImplementation(async path => { calls.push(path); return { ok: true } })
+  recordServer(api, null, { fallback: async path => { calls.push(path); return { ok: true } } })
   vi.stubGlobal('Notification', { permission: 'granted' })
   localStorage.clear()
   useStore.setState({ S: { ...clone(DEF), _ts: 1 }, user: null, ready: true })
@@ -40,7 +41,7 @@ describe('signing out turns push off in this browser', () => {
   })
 
   it('sign out everywhere that fails leaves push on', async () => {
-    api.mockImplementation(async path => { calls.push(path); if (path === '/api/logout/all') throw new Error('offline'); return { ok: true } })
+    recordServer(api, null, { fallback: async path => { calls.push(path); if (path === '/api/logout/all') throw new Error('offline'); return { ok: true } } })
     await expect(useStore.getState().signOutAll({ force: true })).rejects.toThrow('offline')
     expect(disablePush).not.toHaveBeenCalled()
   })

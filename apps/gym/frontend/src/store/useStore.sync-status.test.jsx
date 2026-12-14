@@ -13,6 +13,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast, stopRest, aban
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
@@ -20,11 +21,15 @@ const routine = (id, reps = 10) => ({ id, name: id, ex: [{ id: 'bench', sets: 3,
 const httpError = (status, data = {}) => Object.assign(new Error(data.error || 'HTTP ' + status), { status, data })
 const netError = () => new TypeError('Failed to fetch')
 const ids = xs => (xs || []).map(x => x.id)
-const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
 const paths = () => api.mock.calls.map(([p, o]) => (o?.method || 'GET') + ' ' + p)
 const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const signedIn = (S, extra = {}) => useStore.setState({ S, user: USER, ready: true, sync: { ...fresh }, ...extra })
+// The server (record-server.test-helper.js) holds `S`, and this device is in step with it.
+// Requests the store makes besides sync answer `{ ok: true }`.
+let srv
+const serving = (S = null) => { api.mockReset(); srv = recordServer(api, S, { fallback: async () => ({ ok: true }) }); return srv }
+const inStepWith = S => { serving(S); srv.markInStep(USER.id); signedIn({ ...clone(DEF), ...srv.doc() }); return srv }
 
 // config goes back to null as well: a boot test leaves a pre-sign-in copy behind (no `coach`
 // key), and setUser re-asks /api/config for such a copy (#249), which would take the next test's
@@ -43,56 +48,51 @@ afterEach(() => {
 
 describe('sync status', () => {
   it('ok, with the time, once a check finds this device and the server in step — and that time is kept', async () => {
-    const S = { ...clone(DEF), _ts: 100, workouts: [workout('w1')] }
-    signedIn(S)
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ rev: 1 })
-    window.dispatchEvent(new Event('online'))   // the rev check the poll and a focus also run
-    await new Promise(r => setTimeout(r, 10))
+    inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
+    window.dispatchEvent(new Event('online'))   // the check the poll and a focus also run
+    await vi.waitFor(() => expect(useStore.getState().sync.status).toBe('ok'))
 
-    expect(paths()).toEqual(['GET /api/data/rev'])
+    expect(srv.pulls).toHaveLength(1)
+    expect(srv.posts).toHaveLength(0)
     const { sync } = useStore.getState()
-    expect(sync.status).toBe('ok')
     expect(sync.lastSynced).toBeGreaterThan(0)
     expect(Number(localStorage.getItem('gym_synced_at'))).toBe(sync.lastSynced)
   })
 
   it('offline, error with the HTTP status, and refused — each from the failure that caused it', async () => {
-    const S = { ...clone(DEF), _ts: 500, workouts: [workout('w1')] }
-    signedIn(S)
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
+    inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
+    useStore.getState().update(s => { s.restSec = 61 })
 
-    api.mockRejectedValueOnce(netError())
+    srv.failing = netError()
     await useStore.getState().pushState()
     expect(useStore.getState().sync).toMatchObject({ status: 'offline', pending: true, lastError: { status: 0, code: 'network' } })
 
-    api.mockRejectedValueOnce(httpError(500))
+    srv.failing = httpError(500)
     await useStore.getState().pushState()
     expect(useStore.getState().sync).toMatchObject({ status: 'error', offline: false, pending: true, lastError: { status: 500, code: 'http' } })
 
-    api.mockRejectedValueOnce(httpError(502))
+    srv.failing = httpError(502)
     await useStore.getState().pushState()
     expect(useStore.getState().sync.lastError).toEqual({ status: 502, code: 'http' })   // a new code is news
 
-    api.mockRejectedValueOnce(httpError(401))
+    srv.failing = httpError(401)
     await useStore.getState().pushState()
     expect(useStore.getState().sync).toMatchObject({ status: 'auth', auth: true, pending: true, lastError: { status: 401, code: 'auth' } })
     expect(localStorage.getItem('gym_dirty')).toBe('1')
 
-    api.mockResolvedValueOnce({ ok: true, rev: 2 })
+    srv.failing = null
     await useStore.getState().pushState()
     expect(useStore.getState().sync).toMatchObject({ status: 'ok', auth: false, offline: false, pending: false, lastError: null })
   })
 
-  it('a refused rev check or pull says so and leaves the copy, the marker and the user alone', async () => {
-    signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('w1')] })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockRejectedValueOnce(httpError(401))
+  it('a refused pull says so and leaves the copy, what it agreed with the server and the user alone', async () => {
+    inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
+    const marker = localStorage.getItem('gym_records')
+    srv.failing = httpError(401)
     window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 10))
-    expect(useStore.getState().sync.status).toBe('auth')
+    await vi.waitFor(() => expect(useStore.getState().sync.status).toBe('auth'))
     expect(useStore.getState().user).toEqual(USER)
-    expect(JSON.parse(localStorage.getItem('gym_sync'))).toEqual({ rev: 1, ts: 100 })
+    expect(localStorage.getItem('gym_records')).toBe(marker)
   })
 
   it('pending when a change is owed and nothing has failed yet; local without an account', () => {
@@ -105,14 +105,14 @@ describe('sync status', () => {
 
   it('syncNow sends the change waiting in the debounce, checks the server, and answers with the result', async () => {
     vi.useFakeTimers()
-    signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('w1')] })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 2 } : { state: { ...clone(useStore.getState().S), _rev: 2 }, rev: 2 }))
+    inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
     useStore.getState().update(s => { s.restSec = 30 })
 
     const result = await useStore.getState().syncNow()
 
-    expect(paths()).toEqual(['PUT /api/data', 'GET /api/data'])
+    expect(srv.sent().map(c => c.id)).toEqual(['restSec'])
+    expect(srv.pulls.length).toBeGreaterThan(0)
+    expect(srv.doc().restSec).toBe(30)
     expect(result).toMatchObject({ status: 'ok', pending: false })
     expect(result.lastSynced).toBeGreaterThan(0)
   })
@@ -235,19 +235,14 @@ describe('the web boot', () => {
 })
 
 describe('signing out never loses a change silently', () => {
-  const owedCopy = () => {
-    signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('w1')] })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ rev: 1 })   // a check in step: the fingerprint of rev 1 is taken
-    window.dispatchEvent(new Event('online'))
-  }
+  const owedCopy = () => inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
+  const sync = () => api.mock.calls.filter(([p]) => p.startsWith('/api/gym/sync')).length
 
   it('refuses while a change is owed, says how many, and wipes nothing', async () => {
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
-    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-02')); s.restSec = 60 })
-    api.mockReset()
-    api.mockRejectedValue(netError())
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-02')); s.restSec = 61 })
+    api.mockClear()
+    srv.failing = netError()
 
     const r = await useStore.getState().signOut()
 
@@ -255,26 +250,22 @@ describe('signing out never loses a change silently', () => {
     expect(useStore.getState().user).toEqual(USER)
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
     expect(JSON.parse(localStorage.getItem('gym_state_v1')).workouts).toHaveLength(2)
-    expect(paths()).toEqual(['PUT /api/data'])   // the retry, and no /api/logout
+    expect(paths()).toEqual(['POST /api/gym/sync'])   // the retry, and no /api/logout
   })
 
   it('goes ahead once the retry lands', async () => {
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
     useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-02')) })
-    api.mockReset()
-    api.mockResolvedValue({ ok: true, rev: 2 })
+    api.mockClear()
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
     expect(useStore.getState().user).toBeNull()
-    expect(paths()).toEqual(['PUT /api/data', 'POST /api/logout'])
+    expect(paths()).toEqual(['POST /api/gym/sync', 'POST /api/logout'])
   })
 
   it('"sign out anyway" keeps the owed copy aside and brings it back on the next sign-in to this account', async () => {
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
     useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-02')) })
-    api.mockReset()
-    api.mockRejectedValue(netError())
+    srv.failing = netError()
 
     const r = await useStore.getState().signOut({ force: true })
     expect(r).toEqual({ owed: true, count: 1, stashed: true })
@@ -285,8 +276,7 @@ describe('signing out never loses a change silently', () => {
     expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
 
     // Another account signs in here first: the stash is not theirs.
-    api.mockReset()
-    api.mockResolvedValue({ state: { ...clone(DEF), _ts: 50, workouts: [workout('b1')], _rev: 4 }, rev: 4 })
+    serving({ ...clone(DEF), workouts: [workout('b1')] })
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
     await useStore.getState().adoptProfile(async () => false)
     expect(ids(useStore.getState().S.workouts)).toEqual(['b1'])
@@ -294,43 +284,36 @@ describe('signing out never loses a change silently', () => {
     await useStore.getState().signOut()
 
     // The account comes back — the stash is merged into what the server has, and pushed.
-    api.mockReset()
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 3 } : { state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('w-phone', '2026-09-03')], _rev: 2 }, rev: 2 }))
+    serving({ ...clone(DEF), workouts: [workout('w1'), workout('w-phone', '2026-09-03')] })
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(async () => false)
+    await useStore.getState().pushState()
 
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2', 'w-phone'])
-    expect(puts().at(-1).baseRev).toBe(2)
-    expect(ids(puts().at(-1).state.workouts)).toEqual(['w1', 'w2', 'w-phone'])
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2', 'w-phone'])
     expect(localStorage.getItem('gym_stash')).toBeNull()
     expect(await useStore.getState().keptChanges()).toEqual([])
   })
 
   it('"sign out everywhere" follows the same rule, before it asks the server for anything', async () => {
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
     useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-02')) })
-    api.mockReset()
-    api.mockRejectedValue(netError())
+    api.mockClear()
+    srv.failing = netError()
     expect(await useStore.getState().signOutAll()).toEqual({ owed: true, count: 1 })
-    expect(paths()).toEqual(['PUT /api/data'])
+    expect(paths()).toEqual(['POST /api/gym/sync'])
     expect(useStore.getState().user).toEqual(USER)
   })
 
   it('a workout running with nothing owed is kept on this device and back on the next sign-in', async () => {
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
     useStore.getState().update(s => { s.active = { id: 'run', start: 5, entries: [{ id: 'squat', sets: [{ w: 100, r: 5, done: true }] }] } })
-    api.mockReset()
-    api.mockResolvedValue({ ok: true, rev: 1 })
     expect(useStore.getState().unsyncedChanges().owed).toBe(false)
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
     expect(useStore.getState().S.active).toBeNull()
     const stash = Object.values(JSON.parse(localStorage.getItem('gym_stash')))
     expect(stash.map(e => [e.uid, e.state.active?.id, ids(e.state.workouts)])).toEqual([[USER.id, 'run', []]])
 
-    api.mockReset()
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 3 } : { state: { ...clone(DEF), _ts: 200, workouts: [workout('w1')], _rev: 2 }, rev: 2 }))
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(async () => false)
     expect(useStore.getState().S.active?.id).toBe('run')
@@ -341,9 +324,7 @@ describe('signing out never loses a change silently', () => {
 
   it('stops the rest and the hold before the logout request, so the push can still be called off', async () => {
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
-    api.mockReset(); stopRest.mockClear(); abandonWork.mockClear()
-    api.mockResolvedValue({ ok: true, rev: 1 })
+    api.mockClear(); stopRest.mockClear(); abandonWork.mockClear()
     await useStore.getState().signOut()
     expect(stopRest).toHaveBeenCalledTimes(1)
     expect(abandonWork).toHaveBeenCalledTimes(1)
@@ -351,9 +332,7 @@ describe('signing out never loses a change silently', () => {
     expect(stopRest.mock.invocationCallOrder[0]).toBeLessThan(api.mock.invocationCallOrder[logout])
 
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
-    api.mockReset(); stopRest.mockClear()
-    api.mockResolvedValue({ ok: true, rev: 1 })
+    api.mockClear(); stopRest.mockClear()
     await useStore.getState().signOutAll()
     const all = api.mock.calls.findIndex(([p]) => p === '/api/logout/all')
     expect(stopRest.mock.invocationCallOrder[0]).toBeLessThan(api.mock.invocationCallOrder[all])
@@ -361,21 +340,13 @@ describe('signing out never loses a change silently', () => {
 
   it('unsyncedChanges says nothing is owed when nothing is', async () => {
     owedCopy()
-    await new Promise(r => setTimeout(r, 10))
     expect(useStore.getState().unsyncedChanges()).toEqual({ owed: false, count: 0 })
   })
 })
 
 describe('a sign-out the server did not answer', () => {
   // A copy in step with the server: nothing owed, so the sign-out goes ahead at once.
-  const inStep = async () => {
-    signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('w1')] })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ rev: 1 })
-    window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 10))
-    api.mockReset()
-  }
+  const inStep = async () => { inStepWith({ ...clone(DEF), workouts: [workout('w1')] }); api.mockClear() }
 
   // The session cookie is HttpOnly: only the server's answer to /api/logout takes it out of the
   // browser. A sign-out that could not reach the server left it there, still valid, and the next
@@ -383,7 +354,7 @@ describe('a sign-out the server did not answer', () => {
   // account the last person signed out of.
   it('a sign-out the server never heard is finished on the next boot, and until then nothing signs the browser back in', async () => {
     await inStep()
-    api.mockRejectedValue(netError())
+    srv.failing = netError()
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
     expect(useStore.getState().user).toBeNull()
     expect(localStorage.getItem('gym_logout_owed')).toBe('1')
@@ -420,7 +391,7 @@ describe('a sign-out the server did not answer', () => {
 
   it('signing in again replaces the cookie a failed sign-out left behind, so the next boot asks /api/me as usual', async () => {
     await inStep()
-    api.mockRejectedValue(netError())
+    srv.failing = netError()
     await useStore.getState().signOut()
     expect(localStorage.getItem('gym_logout_owed')).toBe('1')
     useStore.getState().setUser(USER)   // a passkey or password sign-in
@@ -429,47 +400,49 @@ describe('a sign-out the server did not answer', () => {
 })
 
 describe('signing in again to the account this copy belongs to', () => {
-  // A browser whose session ended mid-week: the copy is still here with its owner and owes the
-  // server a workout, a routine edit and a setting.
-  const sessionEnded = () => {
-    useStore.setState({ S: { ...clone(DEF), _ts: 300, restSec: 60, routines: [routine('push', 15), routine('new-plan', 8)], workouts: [workout('w1'), workout('w-week', '2026-09-18')] }, ready: true })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    localStorage.setItem('gym_dirty', '1')
+  // A browser whose session ended mid-week: the copy is still here with its owner, in step with
+  // the server as it was then, and owes the server a workout, a routine edit and a setting.
+  const then = { ...clone(DEF), restSec: 90, routines: [routine('push', 10)], workouts: [workout('w1')] }
+  const sessionEnded = (mine = { restSec: 60, routines: [routine('push', 15), routine('new-plan', 8)], workouts: [workout('w1'), workout('w-week', '2026-09-18')] }) => {
+    serving(clone(then))
+    srv.markInStep(USER.id)
+    useStore.setState({ S: { ...clone(DEF), ...srv.doc(), ...mine }, ready: true })
+    // meanwhile the phone logged a workout
+    srv.write({ ...srv.doc(), workouts: [workout('w1'), workout('w-phone', '2026-09-17')] }, Date.now() - 60_000)
   }
-  const server = { ...clone(DEF), _ts: 200, restSec: 90, routines: [routine('push', 10)], workouts: [workout('w1'), workout('w-phone', '2026-09-17')], _rev: 2 }
 
-  it('merges what it kept with what the server has, and pushes — no question asked', async () => {
+  it('sends what it kept and takes what the server has — no question asked', async () => {
     sessionEnded()
-    api.mockResolvedValueOnce({ state: clone(server), rev: 2 }).mockResolvedValueOnce({ ok: true, rev: 3 })
     const ask = vi.fn(async () => false)
     useStore.getState().setUser(USER)
     const r = await useStore.getState().adoptProfile(ask)
 
     expect(ask).not.toHaveBeenCalled()
     expect(r).toMatchObject({ adopted: true, merged: true })
-    const S = useStore.getState().S
-    expect(ids(S.workouts)).toEqual(['w1', 'w-phone', 'w-week'])
-    expect(ids(S.routines).sort()).toEqual(['new-plan', 'push'])
-    expect(S.restSec).toBe(60)
-    expect(puts()).toHaveLength(1)
-    expect(puts()[0].baseRev).toBe(2)
+    for (const S of [useStore.getState().S, srv.doc()]) {
+      expect(ids(S.workouts).sort()).toEqual(['w-phone', 'w-week', 'w1'])
+      expect(ids(S.routines).sort()).toEqual(['new-plan', 'push'])
+      expect(S.routines.find(r => r.id === 'push').ex[0].reps).toBe(15)
+      expect(S.restSec).toBe(60)
+    }
     expect(localStorage.getItem('gym_dirty')).toBeNull()
   })
 
-  it('a copy with nothing of its own since its revision takes the server\'s as it is', async () => {
-    useStore.setState({ S: { ...clone(DEF), _ts: 100, workouts: [workout('w1'), workout('gone', '2026-09-02')] }, ready: true })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ state: clone(server), rev: 2 })
+  it('a copy with nothing of its own since takes the server\'s as it is', async () => {
+    serving({ ...clone(DEF), workouts: [workout('w1'), workout('gone', '2026-09-02')] })
+    srv.markInStep(USER.id)
+    useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, ready: true })
+    srv.write({ ...srv.doc(), workouts: [workout('w1'), workout('w-phone', '2026-09-17')] })
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(async () => false)
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w-phone'])   // deleted elsewhere: stays deleted
-    expect(puts()).toHaveLength(0)
+    expect(srv.posts).toHaveLength(0)
   })
 
   it('a copy without an owner (a guest joining an account) still gets the question', async () => {
     localStorage.removeItem('gym_owner')
+    serving({ ...clone(DEF), workouts: [workout('w1'), workout('w-phone', '2026-09-17')] })
     useStore.setState({ S: { ...clone(DEF), _ts: 900, workouts: [workout('guest', '2026-09-11')] }, ready: true })
-    api.mockResolvedValueOnce({ state: clone(server), rev: 2 })
     const ask = vi.fn(async () => false)
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(ask)
@@ -479,37 +452,36 @@ describe('signing in again to the account this copy belongs to', () => {
 })
 
 describe('another account signing in on a copy that still owes the first', () => {
-  const twosServer = async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 5 } : { state: { ...clone(DEF), _ts: 50, workouts: [workout('b1')], _rev: 4 }, rev: 4 })
+  const twos = () => serving({ ...clone(DEF), workouts: [workout('b1')] })
+  const owesOne = (extra = {}) => {
+    inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
+    useStore.getState().update(s => { s.workouts.push({ ...workout('w-week', '2026-09-18'), ...extra }) })
+  }
 
   it('keeps what the first account was owed aside for it — nothing of it goes into the new account — and gives it back when that account returns', async () => {
-    signedIn({ ...clone(DEF), _ts: 300, workouts: [workout('w1'), workout('w-week', '2026-09-18')] })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    localStorage.setItem('gym_dirty', '1')
-
-    api.mockImplementation(twosServer)
+    owesOne()
+    const ones = srv
+    twos()
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
     await useStore.getState().adoptProfile(async () => false)
 
     expect(ids(useStore.getState().S.workouts)).toEqual(['b1'])
-    expect(puts()).toHaveLength(0)
+    expect(srv.sent().filter(c => c.id.startsWith('w'))).toEqual([])
     expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
 
     api.mockReset()
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 3 } : { state: { ...clone(DEF), _ts: 200, workouts: [workout('w1')], _rev: 2 }, rev: 2 }))
+    srv = recordServer(api, ones.doc(), { fallback: async () => ({ ok: true }) })
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(async () => false)
+    await useStore.getState().pushState()
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w-week'])
-    expect(ids(puts().at(-1).state.workouts)).toEqual(['w1', 'w-week'])
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w-week'])
     expect(await useStore.getState().keptChanges()).toEqual([])
   })
 
   it('on a device with no room for a second copy beside the first, the copy makes room for what it owed', async () => {
-    const S = { ...clone(DEF), _ts: 300, workouts: [workout('w1'), { ...workout('w-week', '2026-09-18'), note: 'x'.repeat(20000) }] }
-    signedIn(S)
-    localStorage.setItem('gym_state_v1', JSON.stringify(S))
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    localStorage.setItem('gym_dirty', '1')
+    owesOne({ note: 'x'.repeat(20000) })
     // A quota: room for one copy of this profile and a little more, never for two.
     const used = () => Object.keys(localStorage).reduce((n, k) => n + k.length + localStorage.getItem(k).length, 0)
     const quota = used() + 5000
@@ -520,7 +492,7 @@ describe('another account signing in on a copy that still owes the first', () =>
       return setItem(k, v)
     })
     try {
-      api.mockImplementation(twosServer)
+      twos()
       useStore.getState().setUser({ id: 'user-2', name: 'Two' })
       await useStore.getState().adoptProfile(async () => false)
     } finally { full.mockRestore() }
@@ -532,13 +504,12 @@ describe('another account signing in on a copy that still owes the first', () =>
 
   it('names the first account, also when its session had already ended, and says when the kept changes move', async () => {
     useStore.getState().setUser(USER)
-    useStore.setState({ S: { ...clone(DEF), _ts: 300, workouts: [workout('w1'), workout('w-week', '2026-09-18')] }, ready: true })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    localStorage.setItem('gym_dirty', '1')
+    owesOne()
+    const ones = srv
     useStore.getState().setUser(null)   // what the boot does when the server ended the session
 
     const before = useStore.getState().keptRev
-    api.mockImplementation(twosServer)
+    twos()
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
     await useStore.getState().adoptProfile(async () => false)
     expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
@@ -546,7 +517,7 @@ describe('another account signing in on a copy that still owes the first', () =>
 
     const listed = useStore.getState().keptRev
     api.mockReset()
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 3 } : { state: { ...clone(DEF), _ts: 200, workouts: [workout('w1')], _rev: 2 }, rev: 2 }))
+    srv = recordServer(api, ones.doc(), { fallback: async () => ({ ok: true }) })
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(async () => false)
     expect(await useStore.getState().keptChanges()).toEqual([])
@@ -554,9 +525,8 @@ describe('another account signing in on a copy that still owes the first', () =>
   })
 
   it('a copy that owes nothing is replaced as before, with nothing kept', async () => {
-    signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('w1')] })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockImplementation(twosServer)
+    inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
+    twos()
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
     await useStore.getState().adoptProfile(async () => false)
     expect(ids(useStore.getState().S.workouts)).toEqual(['b1'])
