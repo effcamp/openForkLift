@@ -1,5 +1,22 @@
 apply plugin: 'com.android.application'
 
+// The release signing key, from the environment (docs/RELEASES.md, "Android signing key"). The
+// Release workflow decodes the ANDROID_KEYSTORE_BASE64 secret to a file and passes its path here.
+// Without these, release builds stay unsigned, as before: a local build, a test run, F-Droid's own
+// build from source. The key password defaults to the store password, since a PKCS12 keystore (what
+// keytool makes today) has only one.
+def releaseKeystore = System.getenv('ANDROID_KEYSTORE_FILE')
+def releaseStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def releaseKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('ANDROID_KEY_PASSWORD') ?: releaseStorePassword
+def signRelease = [releaseKeystore, releaseStorePassword, releaseKeyAlias].every { it }
+if (releaseKeystore && !signRelease) {
+    throw new GradleException('ANDROID_KEYSTORE_FILE is set, but ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS is missing')
+}
+if (signRelease && !file(releaseKeystore).isFile()) {
+    throw new GradleException("ANDROID_KEYSTORE_FILE does not point at a file")
+}
+
 android {
     namespace = "io.github.effcamp.forklift"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -19,8 +36,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (signRelease) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            // Every channel we build gets the same key, so a phone can move between them and keep
+            // its data. F-Droid builds without it and signs with its own key.
+            if (signRelease) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             // The plugin's own META-INF/version-control-info.textproto. The release machine builds
             // outside a git checkout, so it only ever said NO_SUPPORTED_VCS_FOUND.
