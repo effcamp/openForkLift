@@ -8,7 +8,7 @@ import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb } from './CustomMedia.jsx'
 import { useAnimSources } from './Animations.jsx'
-import { reducedMotion } from '../lib/seasonal.js'
+import { reducedMotion } from '../lib/use-swipe-row.js'
 
 // An exercise's picture, wherever one shows. A custom exercise goes to CustomMedia.jsx — its
 // link, if it has one — and never through imgSrc/gifSrc, which

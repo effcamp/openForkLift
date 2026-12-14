@@ -35,8 +35,6 @@ export const MODULES = [
     desc: 'Apple Health or Health Connect, heart rate and recovery tips.' },
   { id: 'integrations', group: 'extras', icon: 'plug', tint: 'var(--indigo)', title: 'Integrations',
     desc: 'The MCP server, API tokens and the ForkLift Nutrition link.' },
-  { id: 'seasonal', group: 'extras', icon: 'pumpkin', tint: 'var(--orange)', title: 'Seasonal themes',
-    desc: 'Halloween and friends, little extras for the time of year. All optional.' },
 ]
 export const MODULE_IDS = MODULES.map(m => m.id)
 export const MODULE = Object.fromEntries(MODULES.map(m => [m.id, m]))

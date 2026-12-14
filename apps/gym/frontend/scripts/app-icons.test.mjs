@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { DENSITIES, PREVIEW, ROOT, draw, files, pngInfo, scene } from './app-icons.mjs'
+import { BG, DENSITIES, FG, PREVIEW, ROOT, brandBox, brandGlyph, draw, files, iconSvg, pngInfo, scene } from './app-icons.mjs'
+import { BRAND_BOX, BRAND_GLYPH } from '../src/lib/brand-glyph.ts'
 import { APP_ICON_VARIANTS } from '../src/lib/app-icon-variants.js'
 
 const read = rel => readFileSync(join(ROOT, rel), 'utf8')
-const ALT = APP_ICON_VARIANTS.filter(v => v.id !== 'default')
 const RES = 'android/app/src/main/res'
 
 describe('generated icon files', () => {
@@ -24,14 +24,15 @@ describe('generated icon files', () => {
       expect(pngInfo(readFileSync(preview))).toMatchObject({ width: PREVIEW, height: PREVIEW })
       expect(statSync(preview).size, v.id).toBeLessThanOrEqual(30 * 1024)
     }
-    for (const v of ALT) {
+    for (const v of APP_ICON_VARIANTS) {
+      const id = v.id === 'default' ? 'ic_launcher' : `ic_launcher_${v.id}`
       for (const [dpi, f] of Object.entries(DENSITIES)) {
         const png = name => pngInfo(readFileSync(join(ROOT, `${RES}/mipmap-${dpi}/${name}.png`)))
-        expect(png(`ic_launcher_${v.id}`)).toMatchObject({ width: Math.round(48 * f), alpha: false })
-        expect(png(`ic_launcher_${v.id}_round`)).toMatchObject({ width: Math.round(48 * f), alpha: true })
-        expect(png(`ic_launcher_${v.id}_foreground`)).toMatchObject({ width: Math.round(108 * f) })
+        expect(png(id)).toMatchObject({ width: Math.round(48 * f), alpha: false })
+        expect(png(`${id}_round`)).toMatchObject({ width: Math.round(48 * f), alpha: true })
+        expect(png(`${id}_foreground`)).toMatchObject({ width: Math.round(108 * f) })
       }
-      expect(read(`${RES}/mipmap-anydpi-v26/ic_launcher_${v.id}.xml`)).toContain(`@mipmap/ic_launcher_${v.id}_foreground`)
+      expect(read(`${RES}/mipmap-anydpi-v26/${id}.xml`)).toContain(`@mipmap/${id}_foreground`)
       expect(read(`${RES}/values/app_icons.xml`)).toContain(`<color name="ic_launcher_${v.id}_background">${v.bg}</color>`)
     }
   })
@@ -45,6 +46,47 @@ describe('generated icon files', () => {
     // The hand-made one goes through its own renderer, round cut included.
     const hw = APP_ICON_VARIANTS.find(v => v.id === 'halloween')
     expect(readFileSync(join(ROOT, `${RES}/mipmap-mdpi/ic_launcher_halloween_round.png`)).equals(draw(hw, 48, { round: true }))).toBe(true)
+  })
+})
+
+describe('the ForkLift icon', () => {
+  const shapes = scene(iconSvg())
+  const at = (x, y) => shapes.find(s => s.hit(x, y)).color(x, y).map(Math.round)
+  const lime = [163, 230, 53]
+
+  it('is a forklift pressing a barbell, lime on near-black, in two colours only', () => {
+    expect(at(256, 164)).toEqual(lime)    // the bar
+    expect(at(132, 160)).toEqual(lime)    // a plate
+    expect(at(299, 300)).toEqual(lime)    // the mast
+    expect(at(147, 390)).not.toEqual(lime)   // a wheel's hub
+    expect(at(10, 10)).toEqual([12, 14, 18])
+    const colours = new Set([...iconSvg().matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/gi)].map(m => m[1].toLowerCase()))
+    expect([...colours].sort()).toEqual([BG, FG].sort())
+  })
+
+  it('keeps everything inside the safe zone Android promises', () => {
+    let lit = 0
+    for (let y = 0; y < 512; y += 2) for (let x = 0; x < 512; x += 2) {
+      const d = Math.hypot(x - 256, y - 256)
+      if (d >= 234 && at(x, y)[1] > 120) lit++
+    }
+    expect(lit).toBe(0)
+  })
+
+  it('is the in-app logo too', () => {
+    expect(BRAND_GLYPH).toEqual(brandGlyph())
+    expect(BRAND_BOX).toEqual(brandBox())
+    expect(BRAND_GLYPH.some(s => s.cut)).toBe(true)
+  })
+
+  it('every launcher icon has the themed silhouette, the default included', () => {
+    for (const v of APP_ICON_VARIANTS) {
+      const id = v.id === 'default' ? 'ic_launcher' : `ic_launcher_${v.id}`
+      expect(read(`${RES}/mipmap-anydpi-v26/${id}.xml`)).toContain('@drawable/ic_launcher_monochrome')
+    }
+    for (const [dpi, f] of Object.entries(DENSITIES)) {
+      expect(pngInfo(readFileSync(join(ROOT, `${RES}/drawable-${dpi}/ic_launcher_monochrome.png`)))).toMatchObject({ width: Math.round(108 * f), alpha: true })
+    }
   })
 })
 
@@ -85,35 +127,6 @@ describe('the Halloween icon', () => {
     }
     expect(lit).toBeLessThan(80)
     expect(shapes.find(s => s.hit(294, 178)).color(294, 178).map(Math.round)).toEqual([236, 223, 255])   // the spider
-  })
-})
-
-describe('the Christmas icon', () => {
-  const v = APP_ICON_VARIANTS.find(x => x.id === 'christmas')
-
-  it('is a hand-made SVG the renderer knows every piece of', () => {
-    expect(v).toMatchObject({ name: 'Christmas', ios: 'AppIcon-Christmas', android: 'IconChristmas', art: 'resources/icons/christmas.svg' })
-    expect(scene(read(v.art)).length).toBeGreaterThan(20)
-  })
-
-  it('a lime dumbbell in a Santa hat, wrapped with a red ribbon, on a dark winter night', () => {
-    const shapes = scene(read(v.art))
-    const at = (x, y) => shapes.find(s => s.hit(x, y)).color(x, y).map(Math.round)
-    expect(at(256, 256)).toEqual([163, 230, 53])    // the bar, openGym lime
-    expect(at(165, 140)).toEqual([230, 57, 70])     // the hat
-    expect(at(357, 300)).toEqual([230, 57, 70])     // the ribbon
-    expect(at(150, 164)).toEqual([248, 249, 250])   // the hat's brim
-    expect(Math.max(...at(10, 500))).toBeLessThan(40)
-  })
-
-  it('keeps everything inside the safe zone Android promises', () => {
-    const shapes = scene(read(v.art))
-    let lit = 0
-    for (let y = 0; y < 512; y += 2) for (let x = 0; x < 512; x += 2) {
-      const d = Math.hypot(x - 256, y - 256)
-      if (d >= 234 && d <= 256 && Math.max(...shapes.find(s => s.hit(x, y)).color(x, y)) > 120) lit++
-    }
-    expect(lit).toBe(0)
   })
 })
 

@@ -35,7 +35,6 @@ const { searchSettings } = await import('../views/settings-pages.js')
 
 let host, root
 beforeEach(() => {
-  // December 2026: the Christmas icon is out (it is not offered before 1 December 2026).
   vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true }); vi.setSystemTime(new Date(2026, 11, 3, 12))
   Object.assign(m, { state: { supported: true, name: 'default' }, later: false, fail: false, calls: [], toast: vi.fn() })
   globalThis.Capacitor = { getPlatform: () => 'android' }
@@ -44,8 +43,7 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()); host.remove(); delete globalThis.Capacitor; vi.useRealTimers() })
 
-const GIVEN = ['xmas-icon-2026']   // door 12 of 2026 opened: the Christmas icon is theirs
-const mount = async (prizes = GIVEN) => { await act(async () => { root.render(<AppIconRow prizes={prizes} />) }) }
+const mount = async () => { await act(async () => { root.render(<AppIconRow />) }) }
 const buttons = () => [...host.querySelectorAll('.app-icon')]
 const chosen = () => buttons().filter(b => b.classList.contains('on')).map(b => b.getAttribute('aria-label'))
 const tap = async label => { await act(async () => { buttons().find(b => b.getAttribute('aria-label') === label).click() }) }
@@ -79,30 +77,16 @@ describe('App icon row', () => {
     expect(m.toast).not.toHaveBeenCalled()
   })
 
-  it.each(['android', 'ios'])('offers the seasonal icons last, Halloween then Christmas, all year (%s)', async platform => {
+  it.each(['android', 'ios'])('offers the Halloween icon last, all year (%s)', async platform => {
     globalThis.Capacitor = { getPlatform: () => platform }
     m.later = platform === 'android'
     await mount()
-    expect(buttons().slice(-2).map(b => b.getAttribute('aria-label'))).toEqual(['Halloween', 'Christmas'])
+    expect(buttons().at(-1).getAttribute('aria-label')).toBe('Halloween')
+    expect(buttons().map(b => b.getAttribute('aria-label'))).not.toContain('Christmas')
     await tap('Halloween')
     expect(m.calls).toEqual([{ name: 'halloween' }])
     expect(chosen()).toEqual(['Halloween'])
-    await tap('Christmas')
-    expect(m.calls.at(-1)).toEqual({ name: 'christmas' })
-    expect(chosen()).toEqual(['Christmas'])
   })
-
-  it('the Christmas icon is door 12\'s present: not offered without it, in December too, unless it is the one in use', async () => {
-    vi.setSystemTime(new Date(2026, 11, 13, 9))
-    await mount([])
-    expect(buttons().map(b => b.getAttribute('aria-label'))).not.toContain('Christmas')
-    expect(buttons().at(-1).getAttribute('aria-label')).toBe('Halloween')
-    act(() => root.unmount()); root = createRoot(host)
-    m.state.name = 'christmas'
-    await mount([])
-    expect(chosen()).toEqual(['Christmas'])
-  })
-
 
   it('a tap on the icon in use asks the phone nothing', async () => {
     await mount()
