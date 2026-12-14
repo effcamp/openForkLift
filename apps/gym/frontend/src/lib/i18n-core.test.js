@@ -260,3 +260,14 @@ describe('English-name switches with every exercise-name pack', () => {
     _setLangState('en', {}, null, null)
   })
 })
+
+describe('t arguments', () => {
+  it('puts an argument with a dollar sign in as it is', () => {
+    expect(t('Rest. {0} is next', 'Curl $$ set')).toBe('Rest. Curl $$ set is next')
+    expect(t('Rest. {0} is next', "Row $& $' $`")).toBe("Rest. Row $& $' $` is next")
+  })
+  it('reads a missing key as empty text', () => {
+    expect(t(undefined)).toBe('')
+    expect(t(null)).toBe('')
+  })
+})

@@ -6,6 +6,7 @@ import { defineTool } from './tool.ts'
 import { getState, getRevision } from './state.ts'
 import { setNoteOf } from '../../frontend/src/lib/set-notes.ts'
 import { setTagCell } from '../../frontend/src/lib/set-tags.ts'
+import { textOf } from '../../frontend/src/lib/text.ts'
 import { speedUnitOf } from '../../frontend/src/lib/speed.js'
 import { fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder } from './labels.ts'
 import {
@@ -1124,7 +1125,13 @@ export const searchExercises = defineTool({
     for (const ex of allExercises(S)) {
       if (!ex?.id || !ex.n) continue
       if (p.body_part && ex.bp !== p.body_part) continue
-      if (eq && !(ex.eq || '').toLowerCase().includes(eq)) continue
+      if (
+        eq &&
+        !textOf(ex.eq || '')
+          .toLowerCase()
+          .includes(eq)
+      )
+        continue
       if (p.category && (ex.cat || 'strength') !== p.category) continue
       const score = p.query ? searchScore(ex, p.query) : 1
       if (score > 0) scored.push([score, ex])

@@ -277,13 +277,8 @@ export function searchScore(exercise: unknown, query: unknown): number {
 // A build can point them somewhere else — the demo build pulls them off a CDN instead of
 // shipping ~140 MB of images into the deployment. `import.meta.env` is undefined in plain
 // Node; the guard keeps this module loadable without Vite.
-// Typed here rather than from Vite's ImportMetaEnv, which the MCP's Node build does not know.
-interface MediaEnv {
-  VITE_IMG_BASE?: string
-  VITE_GIF_BASE?: string
-  VITE_CLIP_EXT?: string
-}
-const ENV: MediaEnv = (import.meta as { env?: MediaEnv }).env ?? {}
+// Written out as import.meta.env, the text Vite replaces; the MCP types it in mcp/src/import-meta.d.ts.
+const ENV: Partial<ImportMetaEnv> = import.meta.env ?? {}
 // Under their own folder since v1.4.0: a docker-compose.yml from before then still mounts the old
 // dataset's media over img/ and gif/, and would hide the catalogue's files if they lived there.
 const IMG_BASE = ENV.VITE_IMG_BASE || 'exercise-media/still/'

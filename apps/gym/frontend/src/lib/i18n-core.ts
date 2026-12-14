@@ -141,9 +141,10 @@ export const getLang = (): string => lang
 export const dateLocale = (): string => DATE_LOCALES[lang] || 'en-GB'
 export const getVersion = (): number => version
 
-// Fills {0}, {1}… with the arguments, as String() writes them (replaceAll did that before).
+// Fills {0}, {1}… with the arguments, as String() writes them. The replacement is a function so a
+// `$` in an argument ("Curl $$ set") is taken as it is, not as a replaceAll pattern.
 const fill = (v: string, args: readonly unknown[]): string => {
-  for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', String(args[i]))
+  for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', () => String(args[i]))
   return v
 }
 
