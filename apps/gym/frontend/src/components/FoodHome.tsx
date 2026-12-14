@@ -13,20 +13,10 @@ import { DEMO } from '../lib/demo.js'
 import { macroLines } from '../lib/food-day.ts'
 import { energyNum, energyText, macroLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import { waterProgress } from '../lib/drinks.ts'
-import CardHeadJs from './CardHead.jsx'
+import CardHead from './CardHead.tsx'
 import Icon from './Icon.tsx'
 import { Bar, ProteinMeals } from './FoodTraining.tsx'
-import type { JSX, ReactNode } from 'react'
 import '../views/food.css'
-
-const CardHead = CardHeadJs as unknown as (p: {
-  icon?: string
-  tint?: string
-  title: ReactNode
-  sub?: ReactNode
-  action?: ReactNode
-  open?: { onClick: () => void }
-}) => JSX.Element
 
 /** Whether this build and session can have the card at all. */
 export const foodOnHome = (): boolean => !DEMO

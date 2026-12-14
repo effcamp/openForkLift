@@ -315,13 +315,13 @@
   "apps/gym/frontend/src/components/Bands.test.jsx": {
    "typescript(no-floating-promises)": 5
   },
-  "apps/gym/frontend/src/components/BodyMap.jsx": {
-   "promise(always-return)": 1,
-   "typescript(consistent-return)": 1
-  },
   "apps/gym/frontend/src/components/BodyMap.test.jsx": {
    "typescript(no-floating-promises)": 4,
    "unicorn(prefer-string-starts-ends-with)": 2
+  },
+  "apps/gym/frontend/src/components/BodyMap.tsx": {
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/BrandLogo.jsx": {
    "eslint(no-unused-vars)": 1
@@ -334,6 +334,9 @@
   },
   "apps/gym/frontend/src/components/CameraScan.test.jsx": {
    "typescript(no-floating-promises)": 1
+  },
+  "apps/gym/frontend/src/components/CardioEffortChip.tsx": {
+   "typescript(no-unsafe-assignment)": 1
   },
   "apps/gym/frontend/src/components/CardioWeek.jsx": {
    "jsx-a11y(prefer-tag-over-role)": 4
@@ -552,6 +555,10 @@
    "typescript(no-unsafe-member-access)": 2,
    "typescript(no-unsafe-return)": 4
   },
+  "apps/gym/frontend/src/components/ForgottenRows.tsx": {
+   "typescript(no-unsafe-assignment)": 12,
+   "typescript(no-unsafe-return)": 1
+  },
   "apps/gym/frontend/src/components/Glyph.test.jsx": {
    "typescript(no-floating-promises)": 1,
    "unicorn(prefer-string-starts-ends-with)": 1
@@ -561,6 +568,9 @@
   },
   "apps/gym/frontend/src/components/Heatmap.test.jsx": {
    "typescript(no-floating-promises)": 12
+  },
+  "apps/gym/frontend/src/components/KitChips.tsx": {
+   "typescript(no-unsafe-assignment)": 3
   },
   "apps/gym/frontend/src/components/Ladders.jsx": {
    "react(hooks)": 2
@@ -756,13 +766,11 @@
   "apps/gym/frontend/src/components/RoutineFromWorkout.test.jsx": {
    "typescript(no-floating-promises)": 2
   },
-  "apps/gym/frontend/src/components/ScrollTopButton.jsx": {
-   "react(exhaustive-effect-dependencies)": 1,
-   "react(set-state-in-effect)": 1,
-   "typescript(consistent-return)": 1
-  },
   "apps/gym/frontend/src/components/ScrollTopButton.test.jsx": {
    "typescript(no-floating-promises)": 1
+  },
+  "apps/gym/frontend/src/components/ScrollTopButton.tsx": {
+   "typescript(no-unsafe-assignment)": 1
   },
   "apps/gym/frontend/src/components/ServerSync.jsx": {
    "eslint(no-unused-expressions)": 1,
@@ -785,8 +793,9 @@
   "apps/gym/frontend/src/components/SessionMuscles.jsx": {
    "react(memo-dependencies)": 1
   },
-  "apps/gym/frontend/src/components/SetRecord.jsx": {
-   "jsx-a11y(prefer-tag-over-role)": 2
+  "apps/gym/frontend/src/components/SetRecord.tsx": {
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/components/StartSheets.test.jsx": {
    "typescript(no-floating-promises)": 15
@@ -868,8 +877,9 @@
   "apps/gym/frontend/src/components/WeightRate.test.jsx": {
    "typescript(no-floating-promises)": 8
   },
-  "apps/gym/frontend/src/components/WorkoutChips.jsx": {
-   "react(exhaustive-effect-dependencies)": 1
+  "apps/gym/frontend/src/components/WorkoutChips.tsx": {
+   "typescript(no-unsafe-assignment)": 3,
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/components/WorkoutMedia.jsx": {
    "jsx-a11y(no-noninteractive-element-interactions)": 1,
@@ -882,7 +892,8 @@
   "apps/gym/frontend/src/components/WorkoutSettingsSheet.test.jsx": {
    "typescript(no-floating-promises)": 14
   },
-  "apps/gym/frontend/src/components/WorkoutThumb.jsx": {
+  "apps/gym/frontend/src/components/WorkoutThumb.tsx": {
+   "typescript(no-unsafe-assignment)": 3,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/components/ui.row-vlong.test.jsx": {
@@ -2574,7 +2585,7 @@
    "eslint(no-unused-vars)": 1,
    "react(purity)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 4
+   "typescript(no-misused-promises)": 5
   },
   "apps/gym/frontend/src/views/Home.queue.test.jsx": {
    "typescript(no-floating-promises)": 35

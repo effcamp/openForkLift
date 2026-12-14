@@ -17,7 +17,7 @@ import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.tsx'
-import HealthBodyCard from '../components/HealthBodyCard.jsx'
+import HealthBodyCard from '../components/HealthBodyCard.tsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
 import { confirmSheet } from '../sheets.jsx'
 
