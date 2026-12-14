@@ -523,7 +523,7 @@ function sessionUser(tok, req = null) {
   if (!m) return null;
   if (m.gone) {
     saveDb();
-    if (req && m.gone.kind === 'device') audit(req, 'auth.device.idle', { ok: false, uid: m.gone.userId, msg: (m.gone.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days' });
+    if (req && m.gone.kind === 'device') audit(req, 'auth.device.idle', { ok: false, uid: m.gone.userId, msg: (m.gone.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days', kind: 'device', label: m.gone.label });
     return null;
   }
   const { row } = m;
@@ -542,7 +542,7 @@ const SWEEP_REQ = { headers: {}, socket: {} };   // what the hourly sweep is aud
 setInterval(() => {
   const gone = sweepSessions(db, { idleDays: DEVICE_IDLE_DAYS });
   if (!gone.length) return;
-  for (const r of gone) if (r.kind === 'device') audit(SWEEP_REQ, 'auth.device.idle', { ok: false, uid: r.userId, msg: (r.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days' });
+  for (const r of gone) if (r.kind === 'device') audit(SWEEP_REQ, 'auth.device.idle', { ok: false, uid: r.userId, msg: (r.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days', kind: 'device', label: r.label });
   try { saveDb(); } catch (e) { console.error('db save failed', e.message); }
 }, 3600000).unref();
 // SESSION_SAMESITE=strict keeps the session cookie off every request another site starts.
@@ -821,8 +821,31 @@ function compactAudit() {
   catch (e) { console.error('audit compact failed', e.message); }
 }
 
+// Settings → Recent sign-ins: the account's last SIGNINS_MAX sign-in events, kept with the
+// server's state in the database (core.server_state row "signins"), so a database backup carries
+// them and they do not depend on AUDIT_LOG. The address is recorded as the audit log records it
+// (AUDIT_IP: off by default). Failures are throttled before they get here (passwordAttempt), so a
+// flood of wrong passwords costs at most a save every few minutes.
+const SIGNIN_EVENTS = new Set(['auth.password.ok', 'auth.register.ok', 'auth.password.fail', 'auth.proof.fail',
+  'auth.password.locked', 'auth.password.change', 'auth.logout', 'auth.logout.all', 'auth.session.revoke',
+  'auth.device.idle', 'server.password.reset']);
+const SIGNINS_MAX = 50;
+function noteSignIn(req, ev, f) {
+  const uid = f.user?.id || f.uid;
+  if (!uid) return;
+  const device = f.kind ? f.kind === 'device' : /\/device$/.test(String(req.url || '').split('?')[0]) || (req.headers?.authorization || '').startsWith('Bearer ');
+  const rec = { ts: Date.now(), ev, uid, ok: f.ok !== false, kind: device ? 'device' : 'browser' };
+  const label = f.label != null ? f.label : device ? '' : (req.headers ? browserLabel(req) : '');
+  if (label) rec.label = String(label).slice(0, 60);
+  const ip = clientIp(req);
+  if (ip) rec.ip = ip;
+  const list = Array.isArray(db.signins) ? db.signins : [];
+  db.signins = [...list, rec].slice(-SIGNINS_MAX);
+  saveDb();
+}
 // Never throws: a log that can't be written must not break signing in.
 function audit(req, ev, f = {}) {
+  if (SIGNIN_EVENTS.has(ev)) { try { noteSignIn(req, ev, f); } catch (e) { console.error('sign-in note failed', e.message); } }
   if (!AUDIT_ON) return;
   const rec = { id: ++auditSeq, ts: Date.now(), ev, ok: f.ok !== false };
   if (f.user) { rec.uid = f.user.id; rec.name = String(f.user.name || '').slice(0, 40); }
@@ -1095,7 +1118,7 @@ function signedIn(req, res, user, body, ev, wantsDevice) {
     ? { kind: 'device', label: text(body.label) || 'Phone' }
     : { kind: 'browser', label: browserLabel(req), days: SESSION_DAYS });
   saveDb();
-  audit(req, ev, { user, msg: row.kind });
+  audit(req, ev, { user, msg: row.kind, kind: row.kind, label: row.label });
   if (wantsDevice) return json(res, 200, { user: publicUser(user), token });
   json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(token) });
 }
@@ -1597,7 +1620,7 @@ const routes = {
     if (s) {
       revokeSession(db, s.user.id, s.row.id);
       saveDb();
-      audit(req, 'auth.logout', { user: s.user, msg: s.row.kind });
+      audit(req, 'auth.logout', { user: s.user, msg: s.row.kind, kind: s.row.kind, label: s.row.label });
     }
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
@@ -1614,6 +1637,14 @@ const routes = {
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
 
+  // Settings → Recent sign-ins: the account's last 20 sign-in events, newest first (noteSignIn).
+  'GET /api/signins': async (req, res) => {
+    const s = sessionOf(req);
+    if (!s) return json(res, 401, { error: 'not signed in' });
+    const mine = (Array.isArray(db.signins) ? db.signins : []).filter(r => r.uid === s.user.id);
+    json(res, 200, { signins: mine.slice(-20).reverse().map(({ uid, ...r }) => r) });
+  },
+
   // Settings → Devices: every browser and phone signed in, and taking one away.
   'GET /api/sessions': async (req, res) => {
     const s = sessionOf(req);
@@ -1626,9 +1657,10 @@ const routes = {
     const body = await readBody(req);
     const id = text(body.id);
     if (!id) return json(res, 400, { error: 'id required' });
+    const gone = (db.sessions || []).find(r => r.userId === s.user.id && r.id === id);
     if (!revokeSession(db, s.user.id, id)) return json(res, 404, { error: 'no such session' });
     saveDb();
-    audit(req, 'auth.session.revoke', { user: s.user, msg: id });
+    audit(req, 'auth.session.revoke', { user: s.user, msg: id, kind: gone.kind, label: gone.label });
     json(res, 200, { ok: true });
   },
 

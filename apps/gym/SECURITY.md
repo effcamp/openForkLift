@@ -206,8 +206,10 @@ Read this before hosting openGym for anyone other than yourself.
   is only ever opened by its owner's own tap, in a new browsing context with
   `noopener,noreferrer`, and the Coach cannot write one.
 - **There is an activity log.** Sign-ins, sign-outs, failed and refused attempts, and every admin
-  action are appended to `./data/audit.log`, one JSON object per line, and shown in the admin
-  dashboard. It is on by default (`AUDIT_LOG=0` disables it) and capped at `AUDIT_MAX` events /
+  action are appended to `./data/audit.log`, one JSON object per line. The last 50 sign-in
+  events also live in the database (`core.server_state`, row `signins`), shown in Settings →
+  Recent sign-ins, with the browser or phone and, only when `AUDIT_IP` asks for it, the address.
+  The log is on by default (`AUDIT_LOG=0` disables it) and capped at `AUDIT_MAX` events /
   `AUDIT_DAYS` days. Clearing it from the dashboard is itself recorded and the event ids keep
   counting, so an erased stretch always leaves a visible gap.
 - **Scoped tokens reach one profile, and only what they were given** (`api/tokens.js`,

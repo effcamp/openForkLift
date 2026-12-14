@@ -337,6 +337,36 @@ paths:
                     items: { $ref: '#/components/schemas/Session' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/signins:
+    get:
+      tags: [auth]
+      operationId: listSignIns
+      summary: The account's recent sign-in events
+      description: >-
+        The last 20, newest first: signing in and out, wrong passwords, a pause after too many,
+        a password change or reset, a device signed out. `ip` only when `AUDIT_IP` records it.
+        Kept with the server's state in the database (the last 50), whatever `AUDIT_LOG` says.
+      responses:
+        '200':
+          description: The events.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  signins:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ts: { type: integer, description: Milliseconds since the epoch }
+                        ev: { type: string, example: auth.password.ok }
+                        ok: { type: boolean }
+                        kind: { type: string, enum: [browser, device] }
+                        label: { type: string }
+                        ip: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /api/sessions/revoke:
     post:
       tags: [auth]

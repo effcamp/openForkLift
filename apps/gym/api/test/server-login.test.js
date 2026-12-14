@@ -309,3 +309,32 @@ test('a device unused for 180 days is signed out', async t => {
   const keep = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200)] }, env: { DEVICE_IDLE_DAYS: '0' } });
   assert.equal((await keep.req('GET', '/api/me', { bearer: idle })).status, 200);
 });
+
+test('recent sign-ins: kept in the database with or without the audit log, newest first, addresses only when asked', async t => {
+  const h = await startServer(t, { users: [owner()], env: { AUDIT_LOG: '0', AUDIT_IP: 'net' } });
+  const ua = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36' };
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: 'wrong horse battery 1' }, headers: ua })).status, 401);
+  const phone = await h.req('POST', '/api/login/device', { body: { password: GOOD, label: 'Pixel 9' }, ip: '203.0.113.7' });
+  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD }, headers: ua });
+  const list = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins;
+  assert.deepEqual(list.map(r => [r.ev, r.ok, r.kind, r.label]), [
+    ['auth.password.ok', true, 'browser', 'Chrome · Windows'],
+    ['auth.password.ok', true, 'device', 'Pixel 9'],
+    ['auth.password.fail', false, 'browser', 'Chrome · Windows']
+  ]);
+  assert.equal(list[1].ip, '203.0.113.0/24');
+  assert.ok(list.every(r => typeof r.ts === 'number' && !('uid' in r)));
+  const devices = (await h.req('GET', '/api/sessions', { bearer: phone.body.token })).body.sessions;
+  const pixel = devices.find(s => s.label === 'Pixel 9');
+  assert.equal(pixel.current, true, 'the phone is marked as this device too');
+  await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } });
+  const top = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins[0];
+  assert.deepEqual([top.ev, top.kind, top.label], ['auth.session.revoke', 'device', 'Pixel 9']);
+  assert.equal((await readServerDb(h.dataDir)).signins.length, 4);
+  assert.equal(h.audit().length, 0, 'AUDIT_LOG=0 still writes no file');
+  assert.equal((await h.req('GET', '/api/signins')).status, 401);
+  // Without AUDIT_IP no address is kept.
+  const quiet = await startServer(t, { users: [owner()] });
+  const w2 = await quiet.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.equal((await quiet.req('GET', '/api/signins', { cookie: w2.cookie })).body.signins[0].ip, undefined);
+});
