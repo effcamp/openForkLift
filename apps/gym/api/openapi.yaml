@@ -222,6 +222,11 @@ paths:
                       True when `PUT /api/data` takes a gzipped body (`Content-Encoding: gzip`).
                       Sent to a signed-in caller only. Since v1.4.6; absent on an older server,
                       where the app sends the body plain.
+                  records:
+                    type: boolean
+                    description: >-
+                      True when per-record sync (`/api/gym/sync`) is on and the caller is the
+                      owner: the app then syncs records instead of the document. Absent otherwise.
                   default_lang:
                     type: string
                     example: pt-BR

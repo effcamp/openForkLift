@@ -91,15 +91,45 @@ included, oldest first, in pages (`more`), and the `cursor` to ask from next tim
 
 `DATABASE_URL` (a `postgres://` URL) turns it on (`apps/gym/api/records.js`); without it the API
 keeps only its JSON files, as before. On start the API migrates the database and imports the
-owner's document once, retrying every 10 s until the database answers. While document sync is
-still how the app saves, every save of the owner's document is written through as records
-(`writeProfile`: a record that differs is rewritten, one the document no longer has is deleted),
-so the records always match the document. Devices use:
+owner's document once, retrying every 10 s until the database answers. Devices use:
 
 - `GET /api/gym/sync?since=<cursor>&limit=` the records written after a cursor;
 - `POST /api/gym/sync` `{ changes }` one result per change and the newest cursor.
 
-Both are the owner's alone, and answer 503 while records are off or not ready. packages/db is
-TypeScript that Node runs as it is, which Node does only outside `node_modules`, so the API loads it
-from its folder in the repo and from `/opt/forklift-db` in the image (`FORKLIFT_DB_MODULE`). The
-compose stack gets its Postgres with the app's cut-over to records, the next step.
+Both are the owner's alone, and answer 503 while records are off or not ready. `GET /api/config`
+says `records: true` to the owner while they are on.
+
+The owner's JSON document stays, for everything that still reads it (reminders, the nudge check,
+API tokens, an app from before records), and the two are kept in step both ways:
+
+- **A save of the document** (`PUT /api/data`, a token's write) is written through as records:
+  only what changed between the document before and after (`writeDiff`), so a record a device
+  wrote meanwhile stays. A list item that moved or is new takes a place between its neighbours.
+- **A device's write of records** is mirrored into the document: the profile as the records
+  hold it, with the document's own bookkeeping, one revision further. In line behind the
+  write-throughs, and read again if a save lands meanwhile.
+
+packages/db is TypeScript that Node runs as it is, which Node does only outside `node_modules`, so
+the API loads it from its folder in the repo and from `/opt/forklift-db` in the image
+(`FORKLIFT_DB_MODULE`). The compose stack does not run a Postgres yet: that comes with the images
+(step 4), and until then a deployment syncs the document as before.
+
+### The app's side (`apps/gym/frontend/src/lib/record-sync.ts`)
+
+With `records` in the config, the store (`useStore.js`) syncs records instead of the document. It
+keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server
+about each record (version, a hash of its data, its place), the cursor of the last pull, and a
+batch sent without an answer yet, which goes again as it is so the server answers it once.
+
+- **Push**: the records this copy holds differently from what the server confirmed, as changes
+  on the versions last seen, timed by the last edit; 500 at a time. A change that lost comes back
+  with the server's record, which the copy takes.
+- **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
+  since the cursor. A record changed here and not yet sent stays as it is here; its change goes
+  out and the server decides.
+- **The first pull** for an account on a device takes the server's records over this copy's, and
+  what only this device has goes up after. A change still owed to the document sync is pushed the
+  old way first, so the switch loses nothing.
+
+List order travels as each item's place (a number, `ord`), so an item can go between two others
+without moving them (`placeList`).

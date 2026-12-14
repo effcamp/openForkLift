@@ -1,0 +1,141 @@
+/* Per-record sync, the app's side (root docs/WAVE3.md). The app keeps its profile document; what
+   it shares with the server is the document as records (profile-records.ts), each with the
+   version the server gave it. `known` is what this device last agreed with the server about each
+   record: its version, a hash of its data and its place in its list.
+
+   - pendingChanges: the records this copy holds differently from `known`, as changes to send
+     (deletions included), each made on the version this device last saw.
+   - applyResults: the server's answer to those: a change written moves `known` on; one that lost
+     to a later edit elsewhere ('kept') takes the server's record into the copy.
+   - applyPulled: records the server has had written since this device last asked. A record this
+     copy has changed and not yet sent stays as this copy has it: its change goes out on the
+     version it was made on, and the server decides. On the first pull (`adopt`) the server's
+     records win, and what only this device has goes up after. */
+import { LIST_KINDS, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
+import type { Kind, RecordPatch } from './profile-records.ts'
+
+export interface KnownRecord { v: number, h: string, o: number | null }
+export type Known = Record<string, KnownRecord>
+export interface SyncedRecord { kind: Kind, id: string, version: number, seq: number, ord: number | null, deleted: boolean, data: unknown }
+export interface Change { opId: string, kind: Kind, id: string, baseVersion: number, at: number, ord?: number | null, data?: unknown, deleted?: boolean }
+export type ChangeResult =
+  | { opId: string, status: 'ok', version: number, seq: number }
+  | { opId: string, status: 'kept', record: SyncedRecord }
+  | { opId: string, status: 'invalid', error: string }
+
+type Doc = Record<string, unknown>
+interface Local { kind: Kind, id: string, data: unknown, ord: number | null, h: string }
+
+export const keyOf = (kind: string, id: string) => kind + ':' + id
+const listKinds = new Set<string>(Object.keys(LIST_KINDS))
+
+// Keys sorted, so the hash does not depend on the order the server's JSON comes back in.
+const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical((v as Doc)[k])]))
+  : v
+// An object the store did not replace is the same object, so its hash is kept.
+const hashes = new WeakMap<object, string>()
+/** A short hash of a record's data (cyrb53 over its canonical JSON). */
+export function hashOf(data: unknown): string {
+  if (data && typeof data === 'object') { const h = hashes.get(data); if (h) return h }
+  const s = JSON.stringify(canonical(data ?? null))
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 2654435761)
+    h2 = Math.imul(h2 ^ c, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  const out = (h2 >>> 0).toString(36) + '.' + (h1 >>> 0).toString(36)
+  if (data && typeof data === 'object') hashes.set(data, out)
+  return out
+}
+
+/** This copy's records, each list item with the place it should have among those the server knows. */
+function localRecords(S: Doc, known: Known): Map<string, Local> {
+  const out = new Map<string, Local>()
+  const places = new Map<string, Map<string, number>>()
+  for (const [kind, field] of Object.entries(LIST_KINDS)) {
+    const list = S[field]
+    if (Array.isArray(list) && list.length) places.set(kind, placeList(listIds(list), id => known[keyOf(kind, id)]?.o))
+  }
+  for (const r of splitProfile(S)) {
+    const key = keyOf(r.kind, r.id)
+    const ord = listKinds.has(r.kind) ? (places.get(r.kind)?.get(r.id) ?? known[key]?.o ?? null) : null
+    out.set(key, { kind: r.kind, id: r.id, data: r.data, ord, h: hashOf(r.data) })
+  }
+  return out
+}
+
+const differs = (l: Local, k: KnownRecord | undefined) => !k || k.h !== l.h || (listKinds.has(l.kind) && k.o !== l.ord)
+
+/** What this copy holds differently from what the server last confirmed, as changes made at `at`. */
+export function pendingChanges(S: Doc, known: Known, at: number, newId: () => string): Change[] {
+  const local = localRecords(S, known)
+  const out: Change[] = []
+  for (const [key, l] of local) {
+    const k = known[key]
+    if (!differs(l, k)) continue
+    out.push({ opId: newId(), kind: l.kind, id: l.id, baseVersion: k?.v || 0, at, ord: l.ord, data: l.data })
+  }
+  for (const [key, k] of Object.entries(known)) {
+    if (local.has(key)) continue
+    const at0 = key.indexOf(':')
+    out.push({ opId: newId(), kind: key.slice(0, at0) as Kind, id: key.slice(at0 + 1), baseVersion: k.v, at, deleted: true })
+  }
+  return out
+}
+
+const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
+
+/** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy. */
+export function applyResults(S: Doc, known: Known, sent: Change[], results: ChangeResult[]): { S: Doc, known: Known, changed: boolean } {
+  const next: Known = { ...known }
+  const patches: RecordPatch[] = []
+  sent.forEach((c, i) => {
+    const r = results[i]
+    if (!r || r.opId !== c.opId) return
+    const key = keyOf(c.kind, c.id)
+    if (r.status === 'ok' || r.status === 'invalid') {
+      // Invalid: the server will never take it, so it is not sent again until it changes.
+      if (c.deleted) delete next[key]
+      else next[key] = { v: r.status === 'ok' ? r.version : (known[key]?.v || 0), h: hashOf(c.data), o: c.ord ?? null }
+      return
+    }
+    const rec = r.record
+    if (rec.deleted) { delete next[key]; patches.push({ kind: c.kind, id: c.id, deleted: true }); return }
+    next[key] = { v: rec.version, h: hashOf(rec.data), o: rec.ord }
+    patches.push({ kind: c.kind, id: c.id, ord: rec.ord, data: rec.data })
+  })
+  if (!patches.length) return { S, known: next, changed: false }
+  return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
+}
+
+/** Records the server had written since this device last asked, taken into the copy. */
+export function applyPulled(S: Doc, known: Known, records: SyncedRecord[], { adopt = false } = {}): { S: Doc, known: Known, changed: boolean } {
+  if (!records.length) return { S, known, changed: false }
+  const latest = new Map<string, SyncedRecord>()
+  for (const r of records) latest.set(keyOf(r.kind, r.id), r)
+  const local = localRecords(S, known)
+  const next: Known = { ...known }
+  const patches: RecordPatch[] = []
+  for (const [key, r] of latest) {
+    const l = local.get(key), k = known[key]
+    // Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is.
+    const pending = l ? differs(l, k) : !!k
+    if (pending && !adopt) continue
+    if (r.deleted) {
+      delete next[key]
+      if (l) patches.push({ kind: r.kind, id: r.id, deleted: true })
+      continue
+    }
+    next[key] = { v: r.version, h: hashOf(r.data), o: r.ord }
+    if (!l || l.h !== next[key].h || (listKinds.has(r.kind) && l.ord !== r.ord)) patches.push({ kind: r.kind, id: r.id, ord: r.ord, data: r.data })
+  }
+  if (!patches.length) return { S, known: next, changed: false }
+  return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
+}
+
+/** How many records this copy holds differently from the server. */
+export const countPending = (S: Doc, known: Known) => pendingChanges(S, known, 0, () => '').length

@@ -27,7 +27,7 @@ import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
-import { recordsOn, startRecords, records as recordStore, writeThrough, profileOf } from './records.js';
+import { recordsOn, startRecords, records as recordStore, writeThrough, mirror, profileOf } from './records.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -481,7 +481,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
     try { MEDIA.noteState(uid, state); } catch (e) { console.error('media noteState', e); }
   }
   // The owner's document is also kept as records in Postgres while it is on (records.js).
-  if (recordsOn() && uid === ownerId()) writeThrough(profileOf(state));
+  if (recordsOn() && uid === ownerId()) writeThrough(cur || {}, state);
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
@@ -742,8 +742,31 @@ async function syncGate(req, res) {
   if (!isOwner(user)) { json(res, 403, { error: 'only the owner has records' }); return null; }
   const r = recordStore();
   if (!r) { json(res, 503, { error: recordsOn() ? 'records not ready' : 'records off', code: recordsOn() ? 'records-not-ready' : 'records-off' }); return null; }
-  return r;
+  return { ...r, user };
 }
+// The owner's document after a device wrote records (records.js mirror): the profile as the
+// records hold it, with the document's own bookkeeping, one revision further, so an app that
+// still syncs the document reads it. Not written through: it came from the records.
+function mirrorToDocument(uid) {
+  mirror({
+    rev: () => { const S = readStateStrict(uid); return S === UNREADABLE ? -1 : (S?._rev || 0); },
+    write: profile => {
+      const cur = readStateStrict(uid);
+      if (cur === UNREADABLE) return;
+      const next = Object.fromEntries(Object.entries(cur || {}).filter(([k]) => !(k in profile) && !isProfileField(k)));
+      Object.assign(next, profile);
+      next._rev = (cur?._rev || 0) + 1;
+      next._wids = [...(Array.isArray(cur?._wids) ? cur._wids : []), ...(cur?._wid ? [cur._wid] : [])].filter(x => typeof x === 'string').slice(-WID_KEEP);
+      next._wid = crypto.randomBytes(8).toString('hex');
+      next._ts = Date.now();
+      atomicWrite(stateFile(uid), JSON.stringify(next));
+      stateCache.delete(uid);
+      if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
+    },
+  });
+}
+// A top-level key of the document that the records hold (the rest is bookkeeping, records.js).
+const isProfileField = k => !k.startsWith('_') && !['active', 'deleted', 'edited', 'undone', 'resetAt', 'resetIds'].includes(k);
 
 function readBody(req, { gzip = false } = {}) {
   return new Promise((resolve, reject) => {
@@ -1614,6 +1637,8 @@ const routes = {
       // pushes; an older server leaves it out and the app sends the body plain, as it always did.
       ...(readSession(req) ? { gzip_body: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
+      // Per-record sync (GET/POST /api/gym/sync) is on: the app syncs records, not the document.
+      ...(recordStore() && isOwner(readSession(req)) ? { records: true } : {}),
       // Public: the sign-in screen is the first thing that reads it.
       ...(DEFAULT_LANG ? { default_lang: DEFAULT_LANG } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
@@ -1895,6 +1920,7 @@ const routes = {
     if (!Array.isArray(changes) || changes.length > 500) return json(res, 400, { error: 'changes must be a list of at most 500', code: 'changes-invalid' });
     const results = await r.mod.applyChanges(r.db, changes);
     json(res, 200, { results, cursor: await r.mod.currentCursor(r.db) });
+    if (results.some(x => x.status === 'ok')) mirrorToDocument(r.user.id);
   },
 
   'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),
