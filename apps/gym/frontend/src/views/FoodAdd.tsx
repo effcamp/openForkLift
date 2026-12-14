@@ -90,7 +90,7 @@ export default function FoodAdd() {
     {!q.trim() && <div className="sect-b food-lib-link">
       <button type="button" className="lrow tap food-entry" onClick={() => nav(`/food/library?${params.toString()}`)}>
         <span className="lrow-i"><Icon name="list" /></span>
-        <span className="lrow-m"><span className="lrow-t">{t('Your foods and categories')}</span></span>
+        <span className="lrow-m"><span className="lrow-t">{t('Your foods, recipes and categories')}</span></span>
         <Icon name="chevronRight" className="lrow-c" />
       </button>
     </div>}

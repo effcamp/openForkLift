@@ -75,3 +75,5 @@ export const Row = ui.Row as unknown as Component<{
 
 export interface SelectOption<V> { value: V; label: string; subtitle?: string }
 export const SelectRow = ui.SelectRow as unknown as <V>(props: { icon?: string; iconTint?: string; title: string; value: V; options: SelectOption<V>[]; onChange: (v: V) => void; sheetTitle?: string }) => JSX.Element
+
+export const MenuButton = ui.MenuButton as unknown as (props: { title: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; className?: string }) => JSX.Element

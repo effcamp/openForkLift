@@ -254,7 +254,7 @@ export interface NewEntry {
   mealSlot: string
   amount: number
   unit: string
-  sourceKind: 'search' | 'recent' | 'copy'
+  sourceKind: 'search' | 'recent' | 'copy' | 'recipe'
   foodId?: string
   recipeId?: string
   /** a food that is not in the catalogue (an entry logged again from its own snapshot) */
@@ -267,4 +267,32 @@ export interface EntryPatch {
   unit?: string
   mealSlot?: string
   date?: ISODate
+}
+
+/** A recipe as the server sends it (GET /recipes, /recipes/:id): nutrition worked out from its ingredients. */
+export interface Recipe {
+  id: string
+  name: string
+  servings: number
+  cookedWeightG: number | null
+  notes: string | null
+  ingredients: { id: string; foodId: string | null; amount: number; unit: string; name: string; brand: string | null; snapshot: EntrySnapshot & { flags?: NutrientFlags } }[]
+  nutrition: { total: NutrientMap; perServing: NutrientMap; flags: NutrientFlags; missing: Partial<Record<string, number>>; rawWeightG: number | null; weightG: number | null }
+}
+
+/** A recipe as the server takes it (POST /recipes, PUT /recipes/:id). */
+export interface RecipeBody {
+  name: string
+  servings: number
+  cookedWeightG: number | null
+  notes?: string | null
+  ingredients: { foodId: string; amount: number; unit: string }[]
+}
+
+/** A recipe page or a pasted list read into a draft (POST /recipes/import): nothing is saved. */
+export interface RecipeDraft {
+  name: string
+  servings: number | null
+  url: string | null
+  ingredients: { line: string; query: string; food: Food | null; amount: number | null; unit: string }[]
 }
