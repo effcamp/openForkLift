@@ -24,6 +24,9 @@ gets there in four steps, each a series of small PRs that each leave `main` work
 1. **`nutrition` schema.** Nutrition's Drizzle tables move from `public` into `nutrition` (a
    roll-forward migration, `ALTER TABLE ... SET SCHEMA`), and nutrition runs on the shared
    database. A deployment's existing nutrition data is moved once from its own Postgres.
+   _Migration 0024 moves them (any already in `nutrition` stay); every connection sets
+   `search_path` to `nutrition, public`, so SQL written by hand needs no schema name and pg_trgm
+   stays in `public`. Running nutrition on the gym's database comes with the one stack (step 4)._
 2. **One set of body data.** Nutrition's `body_weights`, `body_measurements` and `day_notes` fold
    into the gym's records (`gym.weigh_ins`, `gym.measurements`, `core.day_notes`), one of each.
 3. **The login in `core`.** The owner, password and sessions (`db.json`, `api/sessions.js`) move

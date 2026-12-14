@@ -16,7 +16,7 @@ import {
   index,
   integer,
   jsonb,
-  pgTable,
+  pgSchema,
   primaryKey,
   real,
   serial,
@@ -27,6 +27,9 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
+
+/** Every table of the food side, in the one Postgres's `nutrition` schema (root docs/WAVE3.md). */
+export const nutrition = pgSchema('nutrition')
 
 /** Label facts from Open Food Facts: Nutri-Score and NOVA group. */
 export type FoodScores = { nutriscore?: string; nova?: number }
@@ -108,7 +111,7 @@ export interface UserSettings {
   dayStartHour?: number
 }
 
-export const users = pgTable('users', {
+export const users = nutrition.table('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull().unique(),
   /** null for an account that only ever signs in with passkeys */
@@ -125,7 +128,7 @@ export const users = pgTable('users', {
 })
 
 /** WebAuthn credentials, same model as openGym's passkeys (discoverable, so no email to type). */
-export const passkeys = pgTable(
+export const passkeys = nutrition.table(
   'passkeys',
   {
     /** credential id, base64url */
@@ -142,7 +145,7 @@ export const passkeys = pgTable(
   (t) => [index('passkeys_user_idx').on(t.userId)],
 )
 
-export const sessions = pgTable(
+export const sessions = nutrition.table(
   'sessions',
   {
     /** sha256 of the cookie token; the token itself is never stored. */
@@ -157,7 +160,7 @@ export const sessions = pgTable(
 )
 
 /** Personal access tokens for the versioned integration API (e.g. a future openGym link). */
-export const apiTokens = pgTable(
+export const apiTokens = nutrition.table(
   'api_tokens',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -179,7 +182,7 @@ export const apiTokens = pgTable(
  * hands it over, and it lets exactly one account be created before it expires. Only the hash is
  * stored.
  */
-export const invites = pgTable('invites', {
+export const invites = nutrition.table('invites', {
   id: uuid('id').primaryKey().defaultRandom(),
   codeHash: text('code_hash').notNull().unique(),
   /** who it is for, as the admin typed it */
@@ -196,7 +199,7 @@ export const invites = pgTable('invites', {
  * shown once in Settings, valid ten minutes, single use, stored hashed. Redeeming one creates an
  * api_tokens row with the code's scopes.
  */
-export const pairCodes = pgTable(
+export const pairCodes = nutrition.table(
   'pair_codes',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -224,7 +227,7 @@ export interface MacroTargets {
 }
 
 /** Targets are versioned by date so history is compared with the target that applied then. */
-export const nutritionTargets = pgTable(
+export const nutritionTargets = nutrition.table(
   'nutrition_targets',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -240,7 +243,7 @@ export const nutritionTargets = pgTable(
  * The weekly check-in: what the expenditure estimate said, what it proposed and what the person did.
  * Stored as it was shown, so an old check-in keeps explaining itself after the maths improves.
  */
-export const checkIns = pgTable(
+export const checkIns = nutrition.table(
   'check_ins',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -263,7 +266,7 @@ export const checkIns = pgTable(
 
 export type FoodSource = 'usda' | 'off' | 'csv' | 'user'
 
-export const importRuns = pgTable('import_runs', {
+export const importRuns = nutrition.table('import_runs', {
   id: serial('id').primaryKey(),
   source: text('source').notNull(),
   sourceVersion: text('source_version'),
@@ -275,7 +278,7 @@ export const importRuns = pgTable('import_runs', {
   finishedAt: ts('finished_at'),
 })
 
-export const foods = pgTable(
+export const foods = nutrition.table(
   'foods',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -329,7 +332,7 @@ export const foods = pgTable(
   ],
 )
 
-export const foodBarcodes = pgTable(
+export const foodBarcodes = nutrition.table(
   'food_barcodes',
   {
     barcode: text('barcode').notNull(),
@@ -338,7 +341,7 @@ export const foodBarcodes = pgTable(
   (t) => [primaryKey({ columns: [t.barcode, t.foodId] }), index('food_barcodes_barcode_idx').on(t.barcode)],
 )
 
-export const favouriteFoods = pgTable(
+export const favouriteFoods = nutrition.table(
   'favourite_foods',
   {
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -349,7 +352,7 @@ export const favouriteFoods = pgTable(
 )
 
 /** "My scoop is 32 g": a person's own portion of a catalogue food, never changing the shared record. */
-export const userServings = pgTable(
+export const userServings = nutrition.table(
   'user_servings',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -363,7 +366,7 @@ export const userServings = pgTable(
   (t) => [uniqueIndex('user_servings_uq').on(t.userId, t.foodId, t.label), index('user_servings_user_idx').on(t.userId)],
 )
 
-export const recentSearches = pgTable(
+export const recentSearches = nutrition.table(
   'recent_searches',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -396,7 +399,7 @@ export interface FoodSnapshot {
   capturedFrom: string | null
 }
 
-export const recipes = pgTable(
+export const recipes = nutrition.table(
   'recipes',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -411,7 +414,7 @@ export const recipes = pgTable(
   (t) => [index('recipes_user_idx').on(t.userId)],
 )
 
-export const recipeIngredients = pgTable(
+export const recipeIngredients = nutrition.table(
   'recipe_ingredients',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -430,7 +433,7 @@ export const recipeIngredients = pgTable(
 export type EntrySourceKind = 'search' | 'barcode' | 'recent' | 'favourite' | 'custom' | 'recipe' | 'ai_photo' | 'copy' | 'saved_meal' | 'drink' | 'import'
 
 /** One file (or a few) a person imported from another app; deleting what it added is one tap. */
-export const userImports = pgTable('user_imports', {
+export const userImports = nutrition.table('user_imports', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   app: text('app').notNull(),
@@ -440,7 +443,7 @@ export const userImports = pgTable('user_imports', {
   undoneAt: ts('undone_at'),
 })
 
-export const diaryEntries = pgTable(
+export const diaryEntries = nutrition.table(
   'diary_entries',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -484,7 +487,7 @@ export interface SavedMealItem {
   snapshot: FoodSnapshot
 }
 
-export const savedMeals = pgTable(
+export const savedMeals = nutrition.table(
   'saved_meals',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -500,7 +503,7 @@ export const savedMeals = pgTable(
 
 export type SupplementCategory = 'creatine' | 'protein' | 'preworkout' | 'electrolyte' | 'vitamin' | 'mineral' | 'multivitamin' | 'omega3' | 'other'
 
-export const supplements = pgTable(
+export const supplements = nutrition.table(
   'supplements',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -540,7 +543,7 @@ export const supplements = pgTable(
  *                             elementalAmount is filled only when declared or calculable exactly.
  *  amountBasis = 'ingredient': a non-nutrient ingredient (caffeine, beta-alanine, botanicals).
  */
-export const supplementIngredients = pgTable(
+export const supplementIngredients = nutrition.table(
   'supplement_ingredients',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -568,7 +571,7 @@ export interface SupplementSchedule {
   servings: number
 }
 
-export const userSupplements = pgTable(
+export const userSupplements = nutrition.table(
   'user_supplements',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -607,7 +610,7 @@ export interface SupplementSnapshot {
   }[]
 }
 
-export const supplementIntakes = pgTable(
+export const supplementIntakes = nutrition.table(
   'supplement_intakes',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -631,7 +634,7 @@ export const supplementIntakes = pgTable(
 
 // --------------------------------------------------------------- body + AI --
 
-export const bodyWeights = pgTable(
+export const bodyWeights = nutrition.table(
   'body_weights',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -648,7 +651,7 @@ export const bodyWeights = pgTable(
 )
 
 /** A line about the day ("dinner out", "felt flat at training"): for you and the check-in. */
-export const dayNotes = pgTable(
+export const dayNotes = nutrition.table(
   'day_notes',
   {
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -660,7 +663,7 @@ export const dayNotes = pgTable(
 )
 
 /** Tape measurements and body fat: one value per kind and day, centimetres (or percent for body fat). */
-export const bodyMeasurements = pgTable(
+export const bodyMeasurements = nutrition.table(
   'body_measurements',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -674,7 +677,7 @@ export const bodyMeasurements = pgTable(
 )
 
 /** A linked openGym account: its server and the session token its pairing code was redeemed for. */
-export const opengymLinks = pgTable('opengym_links', {
+export const opengymLinks = nutrition.table('opengym_links', {
   userId: uuid('user_id')
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
@@ -705,7 +708,7 @@ export interface OpenGymWorkout {
   endMs?: number
 }
 
-export const aiAnalyses = pgTable(
+export const aiAnalyses = nutrition.table(
   'ai_analyses',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -726,7 +729,7 @@ export const aiAnalyses = pgTable(
 // ----------------------------------------------------------------------- push --
 
 /** A browser or installed app that receives web push for this user (water reminders). */
-export const pushSubscriptions = pgTable(
+export const pushSubscriptions = nutrition.table(
   'push_subscriptions',
   {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -743,7 +746,7 @@ export const pushSubscriptions = pgTable(
 )
 
 /** Server-wide values the app creates for itself once (the VAPID key pair for web push). */
-export const appConfig = pgTable('app_config', {
+export const appConfig = nutrition.table('app_config', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
   updatedAt: updatedAt(),
@@ -755,7 +758,7 @@ export const appConfig = pgTable('app_config', {
  * Answers to writes sent with an Idempotency-Key, so the offline outbox can retry a request
  * whose first attempt reached the server without creating the entry twice. Kept for 7 days.
  */
-export const idempotencyKeys = pgTable(
+export const idempotencyKeys = nutrition.table(
   'idempotency_keys',
   {
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

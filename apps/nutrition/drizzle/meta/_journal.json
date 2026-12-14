@@ -169,6 +169,13 @@
       "when": 1797208373760,
       "tag": "0023_cut_coach_share_link",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797220800000,
+      "tag": "0024_nutrition_schema",
+      "breakpoints": true
     }
   ]
 }

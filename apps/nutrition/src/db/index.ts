@@ -20,6 +20,9 @@ interface DbHandle {
 }
 
 const MIGRATIONS = path.join(process.cwd(), 'drizzle')
+// The tables live in `nutrition` (migration 0024), pg_trgm in public: SQL written by hand finds
+// both without a schema name.
+const SEARCH_PATH = 'nutrition, public'
 
 import { safeDatabaseUrl } from './url'
 
@@ -32,6 +35,7 @@ export async function createDb(url: string, opts: { migrate?: boolean } = {}): P
     const dataDir = target === 'memory' || target === '' ? undefined : target
     const client = new PGlite({ ...(dataDir ? { dataDir } : {}), extensions: { pg_trgm } })
     await client.waitReady
+    await client.exec(`SET search_path TO ${SEARCH_PATH}`)
     const db = drizzle(client, { schema }) as unknown as Db
     if (opts.migrate ?? true) {
       const { migrate } = await import('drizzle-orm/pglite/migrator')
@@ -41,7 +45,11 @@ export async function createDb(url: string, opts: { migrate?: boolean } = {}): P
   }
 
   const postgres = (await import('postgres')).default
-  const client = postgres(safeDatabaseUrl(url), { max: Number(process.env.DATABASE_POOL_MAX ?? 10), onnotice: () => {} })
+  const client = postgres(safeDatabaseUrl(url), {
+    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    onnotice: () => {},
+    connection: { search_path: SEARCH_PATH },
+  })
   const db = drizzlePostgres(client, { schema })
   if (opts.migrate) {
     const { migrate } = await import('drizzle-orm/postgres-js/migrator')

@@ -128,6 +128,8 @@ async function open(loadDataDir?: Blob): Promise<DbHandle> {
   const place = where === 'opfs' ? { fs: new OpfsAhpFS(NAME, { initialPoolSize: 1250, maintainedPoolSize: 150 }) } : { dataDir: `idb://${NAME}` }
   const client = new PGlite({ ...place, extensions: { pg_trgm }, ...(loadDataDir ? { loadDataDir } : {}) })
   await client.waitReady
+  // The tables live in `nutrition` since migration 0024 (src/db/index.ts), pg_trgm in public.
+  await client.exec('SET search_path TO nutrition, public')
   mark('postgres up')
   current = client
   const db = drizzle(client, { schema }) as unknown as Db
@@ -252,6 +254,7 @@ export async function restore(file: Blob): Promise<void> {
   try {
     probe = new PGlite({ extensions: { pg_trgm }, loadDataDir: file })
     await probe.waitReady
+    await probe.exec('SET search_path TO nutrition, public')
     await probe.query('select 1 from users limit 1')
     await probe.query('select 1 from diary_entries limit 1')
   } catch {
