@@ -39,7 +39,7 @@ export default function CameraScan({
     if (!file) return
     try {
       const { importCodeFromImage } = await import('../lib/scan.js')
-      const code = (await importCodeFromImage(file)) as ScannedCode | null
+      const code: ScannedCode | null = await importCodeFromImage(file)
       if (code) onFound(code)
       else onImportError?.(t('No code found in that image'))
     } catch {
@@ -88,7 +88,7 @@ export default function CameraScan({
         if (v.readyState >= 2) {
           let code: ScannedCode | null = null
           try {
-            code = (await decodeSource(v)) as ScannedCode | null
+            code = await decodeSource(v)
           } catch {
             /* keep trying */
           }

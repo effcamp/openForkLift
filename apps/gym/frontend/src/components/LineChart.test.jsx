@@ -280,7 +280,7 @@ describe('every LineChart call site names its chart', () => {
   const jsx = (dir) => readdirSync(resolve(process.cwd(), 'src', dir), { withFileTypes: true }).flatMap(d => {
     const name = dir ? dir + '/' + d.name : d.name
     if (d.isDirectory()) return jsx(name)
-    return /\.(jsx|js)$/.test(d.name) && !/\.test\./.test(d.name) ? [name] : []
+    return /\.(jsx|js|tsx|ts)$/.test(d.name) && !/\.test\./.test(d.name) ? [name] : []
   })
   const files = jsx('').filter(f => readFileSync(resolve(process.cwd(), 'src', f), 'utf8').includes('<LineChart'))
 

@@ -26,7 +26,13 @@ export interface GymCard {
   typed?: boolean
 }
 /** What lib/checkin-typed.js checkTyped says of a typed code. */
-interface TypedCheck { ok: boolean; why?: string; value?: string; want?: number; max?: number }
+interface TypedCheck {
+  ok: boolean
+  why?: string
+  value?: string
+  want?: number
+  max?: number
+}
 const gymCardsOf = (s: State) => s.gymCards as GymCard[] | undefined
 // Typed view, until lib/checkin-typed.js is TypeScript.
 const checkTyped = checkTypedJs as unknown as (raw: string, fmt: string, again?: string | null) => TypedCheck
@@ -70,7 +76,10 @@ export default function CheckIn() {
   useLayoutEffect(() => {
     const rail = railRef.current
     if (!rail || !cards.length) return
-    const idx = Math.max(0, cards.findIndex(c => c.id === lastId))
+    const idx = Math.max(
+      0,
+      cards.findIndex(c => c.id === lastId)
+    )
     rail.scrollLeft = idx * rail.clientWidth
     setActive(idx)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,41 +94,53 @@ export default function CheckIn() {
     if (i === active) return
     setActive(i)
     const card = cards[i]
-    if (card && card.id !== lastId) update((s: State) => { s.lastGymCardId = card.id }, false)
+    if (card && card.id !== lastId)
+      update((s: State) => {
+        s.lastGymCardId = card.id
+      }, false)
   }
 
-  return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}>
-        <h1>{t('Check in')}</h1>
-        <div className="sub">{cards.length ? t('Show this at the gym') : t('Add your gym card')}</div>
+  return (
+    <div className="narrow">
+      <div className="hdr">
+        <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Home')}>
+          <Icon name="chevronLeft" />
+        </button>
+        <div style={{ flex: 1, marginInlineStart: 12 }}>
+          <h1>{t('Check in')}</h1>
+          <div className="sub">{cards.length ? t('Show this at the gym') : t('Add your gym card')}</div>
+        </div>
       </div>
+
+      <div className="ci-rail" ref={railRef} onScroll={onScroll}>
+        {cards.map((card, i) => (
+          <CardFace key={card.id} card={card} index={i} count={cards.length} />
+        ))}
+        <button className="ci-add" onClick={openAddCard}>
+          <Icon name="plus" />
+          <span className="ci-add-t">{t('Add a card')}</span>
+        </button>
+      </div>
+
+      {cards.length > 0 && (
+        <div className="ci-dots">
+          {cards.map((c, i) => (
+            <span key={c.id} className={'ci-dot' + (i === active ? ' on' : '')} />
+          ))}
+          {/* the add card is a slide too, so it gets a dot */}
+          <span className={'ci-dot' + (active >= cards.length ? ' on' : '')} />
+        </div>
+      )}
+
+      {!cards.length && (
+        <div className="muted small" style={{ textAlign: 'center', marginTop: 18, lineHeight: 1.5 }}>
+          {t(
+            'Import a photo of your membership card or scan it with the camera. No extra app needed at the gym, just open this screen.'
+          )}
+        </div>
+      )}
     </div>
-
-    <div className="ci-rail" ref={railRef} onScroll={onScroll}>
-      {cards.map((card, i) => <CardFace
-        key={card.id}
-        card={card}
-        index={i}
-        count={cards.length}
-      />)}
-      <button className="ci-add" onClick={openAddCard}>
-        <Icon name="plus" />
-        <span className="ci-add-t">{t('Add a card')}</span>
-      </button>
-    </div>
-
-    {(cards.length > 0) && <div className="ci-dots">
-      {cards.map((c, i) => <span key={c.id} className={'ci-dot' + (i === active ? ' on' : '')} />)}
-      {/* the add card is a slide too, so it gets a dot */}
-      <span className={'ci-dot' + (active >= cards.length ? ' on' : '')} />
-    </div>}
-
-    {!cards.length && <div className="muted small" style={{ textAlign: 'center', marginTop: 18, lineHeight: 1.5 }}>
-      {t('Import a photo of your membership card or scan it with the camera. No extra app needed at the gym, just open this screen.')}
-    </div>}
-  </div>
+  )
 }
 
 // One saved card: its label centered above the code, and the raw value underneath (handy when a
@@ -129,36 +150,91 @@ export default function CheckIn() {
 // doesn't fight the rail's horizontal scroll the way a drag gesture did.
 function CardFace({ card, index, count }: { card: GymCard; index: number; count: number }) {
   const update = useStore(s => s.update)
-  const remove = () => confirmSheet({
-    title: t('Remove this card?'),
-    message: card.label,
-    confirmText: t('Remove'),
-    danger: true,
-    onConfirm: () => update((s: State) => {
-      const kept = (gymCardsOf(s) || []).filter(c => c.id !== card.id)
-      s.gymCards = kept
-      if (s.lastGymCardId === card.id) s.lastGymCardId = (kept[0]?.id) || null
-    }),
-  })
-  const move = (to: number) => update((s: State) => { s.gymCards = moveGymCard(gymCardsOf(s) as GymCard[], index, to) })
-  return <div className="ci-card">
-    <div className="ci-card-hd">
-      <button className="iconbtn ci-card-btn" onClick={() => openEditCard(card)} aria-label={nameIn(card.label, t('Edit'))}><Icon name="pencil" /></button>
-      <div className="ci-label">{card.label}</div>
-      <button className="iconbtn ci-card-btn" style={{ color: 'var(--red)' }} onClick={remove} aria-label={card.label ? t('Remove {0}', said(card.label)) : t('Remove')}><Icon name="trash" /></button>
+  const remove = () =>
+    confirmSheet({
+      title: t('Remove this card?'),
+      message: card.label,
+      confirmText: t('Remove'),
+      danger: true,
+      onConfirm: () =>
+        update((s: State) => {
+          const kept = (gymCardsOf(s) || []).filter(c => c.id !== card.id)
+          s.gymCards = kept
+          if (s.lastGymCardId === card.id) s.lastGymCardId = kept[0]?.id || null
+        })
+    })
+  const move = (to: number) =>
+    update((s: State) => {
+      s.gymCards = moveGymCard(gymCardsOf(s) as GymCard[], index, to)
+    })
+  return (
+    <div className="ci-card">
+      <div className="ci-card-hd">
+        <button
+          className="iconbtn ci-card-btn"
+          onClick={() => openEditCard(card)}
+          aria-label={nameIn(card.label, t('Edit'))}
+        >
+          <Icon name="pencil" />
+        </button>
+        <div className="ci-label">{card.label}</div>
+        <button
+          className="iconbtn ci-card-btn"
+          style={{ color: 'var(--red)' }}
+          onClick={remove}
+          aria-label={card.label ? t('Remove {0}', said(card.label)) : t('Remove')}
+        >
+          <Icon name="trash" />
+        </button>
+      </div>
+      <div className="ci-qr-plate">
+        <QrCanvas value={card.value} fmt={card.fmt} size={230} />
+      </div>
+      <div className="ci-value">{card.value}</div>
+      {card.typed && (
+        <div className="ci-typed">
+          <Icon name="info" />
+          <span>{t('Typed in by hand. Give it one test run at the turnstile.')}</span>
+          <Button
+            size="xs"
+            variant="plain"
+            aria-label={nameIn(card.label, t('It works'))}
+            onClick={() =>
+              update((s: State) => {
+                const c = (gymCardsOf(s) || []).find(x => x.id === card.id)
+                if (c) delete c.typed
+              })
+            }
+          >
+            {t('It works')}
+          </Button>
+        </div>
+      )}
+      {count > 1 && (
+        <div className="ci-reorder">
+          <button
+            className="iconbtn ci-card-btn"
+            onClick={() => move(index - 1)}
+            disabled={index === 0}
+            aria-label={nameIn(card.label, t('Move left'))}
+          >
+            <Icon name="chevronLeft" />
+          </button>
+          <span className="ci-pos">
+            {index + 1} / {count}
+          </span>
+          <button
+            className="iconbtn ci-card-btn"
+            onClick={() => move(index + 1)}
+            disabled={index === count - 1}
+            aria-label={nameIn(card.label, t('Move right'))}
+          >
+            <Icon name="chevronRight" />
+          </button>
+        </div>
+      )}
     </div>
-    <div className="ci-qr-plate"><QrCanvas value={card.value} fmt={card.fmt} size={230} /></div>
-    <div className="ci-value">{card.value}</div>
-    {card.typed && <div className="ci-typed">
-      <Icon name="info" /><span>{t('Typed in by hand. Give it one test run at the turnstile.')}</span>
-      <Button size="xs" variant="plain" aria-label={nameIn(card.label, t('It works'))} onClick={() => update((s: State) => { const c = (gymCardsOf(s) || []).find(x => x.id === card.id); if (c) delete c.typed })}>{t('It works')}</Button>
-    </div>}
-    {count > 1 && <div className="ci-reorder">
-      <button className="iconbtn ci-card-btn" onClick={() => move(index - 1)} disabled={index === 0} aria-label={nameIn(card.label, t('Move left'))}><Icon name="chevronLeft" /></button>
-      <span className="ci-pos">{index + 1} / {count}</span>
-      <button className="iconbtn ci-card-btn" onClick={() => move(index + 1)} disabled={index === count - 1} aria-label={nameIn(card.label, t('Move right'))}><Icon name="chevronRight" /></button>
-    </div>}
-  </div>
+  )
 }
 
 /* ------------------------------------------------------------- add/edit sheet -- */
@@ -181,7 +257,7 @@ function CardSheet({ close, card }: { close: () => void; card?: GymCard }) {
   const editing = !!card
   const [label, setLabel] = useState(card?.label || '')
   const [value, setValue] = useState(card?.value || '')
-  const [fmt, setFmt] = useState<string>((normalizeFmt(card?.fmt) as string | null) || 'qrcode')
+  const [fmt, setFmt] = useState<string>(normalizeFmt(card?.fmt) || 'qrcode')
   const [busy, setBusy] = useState(false)
   // Typing the code is the way out once a scan or photo found nothing, never the first offer.
   const [failed, setFailed] = useState(false)
@@ -192,7 +268,10 @@ function CardSheet({ close, card }: { close: () => void; card?: GymCard }) {
 
   const commit = () => {
     const trimmed = value.trim()
-    if (!trimmed) { toast(t('Scan or import a code first')); return }
+    if (!trimmed) {
+      toast(t('Scan or import a code first'))
+      return
+    }
     const update = useStore.getState().update
     if (editing) {
       // The card can be removed on another device while this sheet is open. Checking inside the
@@ -209,13 +288,14 @@ function CardSheet({ close, card }: { close: () => void; card?: GymCard }) {
         c.label = label.trim() || t('Gym card')
         c.value = trimmed
         c.fmt = fmt
-        if (typed) c.typed = true; else delete c.typed
+        if (typed) c.typed = true
+        else delete c.typed
       })
       toast(t('Card updated'))
     } else {
       update((s: State) => {
         const list = Array.isArray(s.gymCards) ? (s.gymCards as GymCard[]) : (s.gymCards = [] as GymCard[])
-        const id = uid() as string
+        const id = uid()
         list.push({ id, label: label.trim() || t('Gym card'), value: trimmed, fmt, ...(typed ? { typed: true } : {}) })
         s.lastGymCardId = id
       })
@@ -228,7 +308,7 @@ function CardSheet({ close, card }: { close: () => void; card?: GymCard }) {
   // a known symbology, and a value that symbology can carry. Otherwise the card would look fine
   // and fail at the turnstile.
   const take = (code: ScannedCode) => {
-    const f = normalizeFmt(code.fmt) as string
+    const f = normalizeFmt(code.fmt)
     if (!canRenderFmt(f) || (f !== 'qrcode' && !encodeBars(code.value, f))) {
       toast(t('That code type is not supported. Use a QR code or a barcode'))
       setFailed(true)
@@ -244,86 +324,156 @@ function CardSheet({ close, card }: { close: () => void; card?: GymCard }) {
   // sheet on top of this one. Either way the value
   // drops straight into the form so the user can still name it before saving.
   const doScan = async () => {
-    const camera = () => useUI.getState().openSheet((closeCam: () => void) => <CameraScan
-      onCancel={closeCam}
-      onFound={code => {
-        closeCam()
-        take(code)
-      }} />)
-    if (await webScanner()) { camera(); return }
+    const camera = () =>
+      useUI.getState().openSheet((closeCam: () => void) => (
+        <CameraScan
+          onCancel={closeCam}
+          onFound={code => {
+            closeCam()
+            take(code)
+          }}
+        />
+      ))
+    if (await webScanner()) {
+      camera()
+      return
+    }
     setBusy(true)
     try {
-      const code = (await scanCode()) as ScannedCode | null
-      if (!code) return                       // user backed out
+      const code: ScannedCode | null = await scanCode()
+      if (!code) return // user backed out
       take(code)
     } catch (e) {
       toast(scanErrorMessage(e))
       setFailed(true)
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
 
   const onFile = async (ev: ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0]
-    ev.target.value = ''                       // let the same file be picked again later
+    ev.target.value = '' // let the same file be picked again later
     if (!file) return
     setBusy(true)
     try {
-      const code = (await importCodeFromImage(file)) as ScannedCode | null
-      if (!code) { toast(t('No code found in that image')); setFailed(true); return }
+      const code: ScannedCode | null = await importCodeFromImage(file)
+      if (!code) {
+        toast(t('No code found in that image'))
+        setFailed(true)
+        return
+      }
       take(code)
-    } catch (e) {
+    } catch {
       toast(t('Could not read that image'))
       setFailed(true)
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
 
-  return <>
-    <h3>{editing ? t('Edit card') : t('Add a card')}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('Scan it with the camera or import a photo.')}</div>
+  return (
+    <>
+      <h3>{editing ? t('Edit card') : t('Add a card')}</h3>
+      <div className="muted small" style={{ marginBottom: 14 }}>
+        {t('Scan it with the camera or import a photo.')}
+      </div>
 
-    <div className="row" style={{ gap: 8, marginBottom: 16 }}>
-      <Button variant="tinted" icon="camera" onClick={doScan} disabled={busy}>{editing ? t('Re-scan') : t('Scan')}</Button>
-      <Button variant="tinted" icon="image" onClick={() => fileRef.current?.click()} disabled={busy}>{t('Import photo')}</Button>
-    </div>
+      <div className="row" style={{ gap: 8, marginBottom: 16 }}>
+        <Button variant="tinted" icon="camera" onClick={doScan} disabled={busy}>
+          {editing ? t('Re-scan') : t('Scan')}
+        </Button>
+        <Button variant="tinted" icon="image" onClick={() => fileRef.current?.click()} disabled={busy}>
+          {t('Import photo')}
+        </Button>
+      </div>
 
-    {failed && !typing && <div className="ci-fallback">
-      <span>{t('No luck reading it? Type the number instead.')}</span>
-      <Button size="sm" variant="plain" icon="pencil" onClick={() => setTyping(true)}>{t('Type it in')}</Button>
-    </div>}
-    {typing && <TypedCode initialFmt={fmt === 'qrcode' && !value ? 'ean13' : fmt} onCancel={() => setTyping(false)}
-      onUse={(v: string, f: string) => { setValue(v); setFmt(f); setTyped(true); setTyping(false) }} />}
+      {failed && !typing && (
+        <div className="ci-fallback">
+          <span>{t('No luck reading it? Type the number instead.')}</span>
+          <Button size="sm" variant="plain" icon="pencil" onClick={() => setTyping(true)}>
+            {t('Type it in')}
+          </Button>
+        </div>
+      )}
+      {typing && (
+        <TypedCode
+          initialFmt={fmt === 'qrcode' && !value ? 'ean13' : fmt}
+          onCancel={() => setTyping(false)}
+          onUse={(v: string, f: string) => {
+            setValue(v)
+            setFmt(f)
+            setTyped(true)
+            setTyping(false)
+          }}
+        />
+      )}
 
-    <label className="sect-t">{t('Label')}</label>
-    <TextField value={label} onChange={e => setLabel(e.target.value)} placeholder={t('e.g. FitZone downtown')} style={{ marginBottom: 16 }} />
+      <label className="sect-t">{t('Label')}</label>
+      <TextField
+        value={label}
+        onChange={e => setLabel(e.target.value)}
+        placeholder={t('e.g. FitZone downtown')}
+        style={{ marginBottom: 16 }}
+      />
 
-    {value.trim() && <div className="ci-qr-plate" style={{ alignSelf: 'center', marginBottom: 16 }}><QrCanvas value={value.trim()} fmt={fmt} size={150} /></div>}
+      {value.trim() && (
+        <div className="ci-qr-plate" style={{ alignSelf: 'center', marginBottom: 16 }}>
+          <QrCanvas value={value.trim()} fmt={fmt} size={150} />
+        </div>
+      )}
 
-    <Button variant="primary" onClick={commit} disabled={busy || !value.trim()}>{editing ? t('Save card') : t('Save card')}</Button>
+      <Button variant="primary" onClick={commit} disabled={busy || !value.trim()}>
+        {editing ? t('Save card') : t('Save card')}
+      </Button>
 
-    <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-  </>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+    </>
+  )
 }
 
-const FMT_LABEL: Record<string, string | undefined> = { ean13: 'EAN-13', upca: 'UPC-A', ean8: 'EAN-8', code128: 'Code 128', code39: 'Code 39' }
+const FMT_LABEL: Record<string, string | undefined> = {
+  ean13: 'EAN-13',
+  upca: 'UPC-A',
+  ean8: 'EAN-8',
+  code128: 'Code 128',
+  code39: 'Code 39'
+}
 const fmtLabel = (f: string) => FMT_LABEL[f] || t('QR code')
 
 // What a typed code still needs, in words (lib/checkin-typed.js checkTyped's `why`).
 function typedHint(r: TypedCheck) {
   switch (r.why) {
-    case 'digits': return t('Digits only for this one.')
-    case 'length': return t('This one has {0} digits.', r.want)
-    case 'check': return t('That doesn’t add up. The last digit checks the others, so one of them is off.')
-    case 'chars': return t('This format can’t carry some of those characters. Check the type above.')
-    case 'long': return t('That’s longer than this format takes ({0} at most).', r.max)
-    case 'mismatch': return t('The two don’t match. One of them has a typo.')
-    case 'again': return t('Once more below, to be sure.')
-    default: return ''
+    case 'digits':
+      return t('Digits only for this one.')
+    case 'length':
+      return t('This one has {0} digits.', r.want)
+    case 'check':
+      return t('That doesn’t add up. The last digit checks the others, so one of them is off.')
+    case 'chars':
+      return t('This format can’t carry some of those characters. Check the type above.')
+    case 'long':
+      return t('That’s longer than this format takes ({0} at most).', r.max)
+    case 'mismatch':
+      return t('The two don’t match. One of them has a typo.')
+    case 'again':
+      return t('Once more below, to be sure.')
+    default:
+      return ''
   }
 }
 
 // Typing the code off the card: the format, the number (twice where there is no check digit), and
 // the code drawn big to hold against the card before it goes in.
-function TypedCode({ initialFmt, onUse, onCancel }: { initialFmt: string; onUse: (value: string, fmt: string) => void; onCancel: () => void }) {
+function TypedCode({
+  initialFmt,
+  onUse,
+  onCancel
+}: {
+  initialFmt: string
+  onUse: (value: string, fmt: string) => void
+  onCancel: () => void
+}) {
   const [fmt, setFmt] = useState<string>(TYPED_FMTS.includes(initialFmt) ? initialFmt : 'ean13')
   const [a, setA] = useState('')
   const [b, setB] = useState('')
@@ -331,26 +481,69 @@ function TypedCode({ initialFmt, onUse, onCancel }: { initialFmt: string; onUse:
   const digits = hasCheckDigit(fmt)
   // A hint only once there is something to judge: no scolding before the first key.
   const hint = !a.trim() || (r.why === 'length' && a.replace(/\D/g, '').length < (r.want ?? 0)) ? '' : typedHint(r)
-  return <div className="ci-typedform">
-    <div className="ci-typed-row">
-      <span className="sect-t">{t('Code type')}</span>
-      <MenuButton title={t('Code type')} value={fmt} options={TYPED_FMTS.map(f => ({ value: f, label: fmtLabel(f) }))} onChange={(f: string) => { setFmt(f); setB('') }} />
+  return (
+    <div className="ci-typedform">
+      <div className="ci-typed-row">
+        <span className="sect-t">{t('Code type')}</span>
+        <MenuButton
+          title={t('Code type')}
+          value={fmt}
+          options={TYPED_FMTS.map(f => ({ value: f, label: fmtLabel(f) }))}
+          onChange={(f: string) => {
+            setFmt(f)
+            setB('')
+          }}
+        />
+      </div>
+      <TextField
+        className="ci-typed-in"
+        value={a}
+        onChange={e => setA(e.target.value)}
+        aria-label={t('The number on your card')}
+        placeholder={t('The number on your card')}
+        inputMode={digits ? 'numeric' : 'text'}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize={fmt === 'code39' ? 'characters' : 'off'}
+        spellCheck={false}
+        autoFocus
+      />
+      {!digits && (
+        <TextField
+          className="ci-typed-in"
+          value={b}
+          onChange={e => setB(e.target.value)}
+          aria-label={t('Once more, to be sure')}
+          placeholder={t('Once more, to be sure')}
+          inputMode="text"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize={fmt === 'code39' ? 'characters' : 'off'}
+          spellCheck={false}
+        />
+      )}
+      <div className={'ci-typed-hint' + (hint && r.why !== 'again' ? ' bad' : '')} aria-live="polite">
+        {r.ok ? t('Looks right. Hold it next to your card: same digits, same bars?') : hint}
+      </div>
+      {r.ok && (
+        <>
+          <div className="ci-qr-plate ci-typed-big">
+            <QrCanvas value={r.value ?? ''} fmt={fmt} size={280} />
+          </div>
+          <div className="ci-value ci-typed-v">{r.value}</div>
+          <div className="muted small ci-typed-note">{t('Test it at the turnstile once before you count on it.')}</div>
+        </>
+      )}
+      <div className="row ci-typed-act">
+        <Button variant="plain" onClick={onCancel}>
+          {t('Cancel')}
+        </Button>
+        <Button variant="tinted" icon="check" disabled={!r.ok} onClick={() => onUse(r.value ?? '', fmt)}>
+          {t('Use this code')}
+        </Button>
+      </div>
     </div>
-    <TextField className="ci-typed-in" value={a} onChange={e => setA(e.target.value)} aria-label={t('The number on your card')} placeholder={t('The number on your card')}
-      inputMode={digits ? 'numeric' : 'text'} autoComplete="off" autoCorrect="off" autoCapitalize={fmt === 'code39' ? 'characters' : 'off'} spellCheck={false} autoFocus />
-    {!digits && <TextField className="ci-typed-in" value={b} onChange={e => setB(e.target.value)} aria-label={t('Once more, to be sure')} placeholder={t('Once more, to be sure')}
-      inputMode="text" autoComplete="off" autoCorrect="off" autoCapitalize={fmt === 'code39' ? 'characters' : 'off'} spellCheck={false} />}
-    <div className={'ci-typed-hint' + (hint && r.why !== 'again' ? ' bad' : '')} aria-live="polite">{r.ok ? t('Looks right. Hold it next to your card: same digits, same bars?') : hint}</div>
-    {r.ok && <>
-      <div className="ci-qr-plate ci-typed-big"><QrCanvas value={r.value ?? ''} fmt={fmt} size={280} /></div>
-      <div className="ci-value ci-typed-v">{r.value}</div>
-      <div className="muted small ci-typed-note">{t('Test it at the turnstile once before you count on it.')}</div>
-    </>}
-    <div className="row ci-typed-act">
-      <Button variant="plain" onClick={onCancel}>{t('Cancel')}</Button>
-      <Button variant="tinted" icon="check" disabled={!r.ok} onClick={() => onUse(r.value ?? '', fmt)}>{t('Use this code')}</Button>
-    </div>
-  </div>
+  )
 }
 
 // Map the thrown reasons from lib/scan.js to something a person can act on.
