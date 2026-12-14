@@ -15,20 +15,26 @@
  *  - inspectWebm: size, codec and (when written) length of a WebM, which has no scrub (deferred).
  */
 
-const ascii = (b, off, len) => {
+type Bytes = Uint8Array
+type BytesIn = Uint8Array | ArrayBuffer | readonly number[] | null | undefined
+// A byte, or NaN past the end: the same as the `undefined` plain indexing gave, in every
+// comparison and arithmetic below.
+const byte = (b: Bytes, i: number): number => b[i] ?? NaN
+const bytesOf = (bytes: BytesIn): Bytes => (bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []))
+const ascii = (b: Bytes, off: number, len: number): string => {
   if (off < 0 || off + len > b.length) return ''
   let s = ''
-  for (let i = 0; i < len; i++) s += String.fromCharCode(b[off + i])
+  for (let i = 0; i < len; i++) s += String.fromCharCode(byte(b, off + i))
   return s
 }
-const at = (b, off, bytes) => bytes.every((x, i) => b[off + i] === x)
-const u16be = (b, o) => (b[o] << 8) | b[o + 1]
-const u16le = (b, o) => b[o] | (b[o + 1] << 8)
-const u32be = (b, o) => ((b[o] << 24) >>> 0) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3]
-const u24le = (b, o) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)
+const at = (b: Bytes, off: number, bytes: readonly number[]): boolean => bytes.every((x, i) => byte(b, off + i) === x)
+const u16be = (b: Bytes, o: number): number => (byte(b, o) << 8) | byte(b, o + 1)
+const u16le = (b: Bytes, o: number): number => byte(b, o) | (byte(b, o + 1) << 8)
+const u32be = (b: Bytes, o: number): number => ((byte(b, o) << 24) >>> 0) + (byte(b, o + 1) << 16) + (byte(b, o + 2) << 8) + byte(b, o + 3)
+const u24le = (b: Bytes, o: number): number => byte(b, o) | (byte(b, o + 1) << 8) | (byte(b, o + 2) << 16)
 // A 64-bit field as a Number. Nothing real comes near 2^53; past it the file is broken anyway.
-const u64be = (b, o) => u32be(b, o) * 4294967296 + u32be(b, o + 4)
-const i32be = (b, o) => u32be(b, o) | 0
+const u64be = (b: Bytes, o: number): number => u32be(b, o) * 4294967296 + u32be(b, o + 4)
+const i32be = (b: Bytes, o: number): number => u32be(b, o) | 0
 
 // The same list as api/media.js MP4_BRANDS: brands nobody vouched for (M4A audio, a 3GPP brand
 // the server does not know) are refused on both sides.
@@ -41,18 +47,18 @@ const HEIF_BRANDS = new Set(['heic', 'heix', 'heim', 'heis', 'hevc', 'mif1', 'ms
 
 // An EBML variable-length integer at b[i]. IDs keep their length marker, sizes drop it. A size of
 // all ones means "unknown" (a live recording that never went back to write it).
-function vint(b, i, keepMarker) {
-  if (i >= b.length || b[i] === 0) return null
-  const first = b[i]
+function vint(b: Bytes, i: number, keepMarker: boolean): { value: number; len: number; unknown: boolean } | null {
+  if (i >= b.length || byte(b, i) === 0) return null
+  const first = byte(b, i)
   let len = 1
   while (!(first & (0x80 >> (len - 1)))) len++
   if (len > 8 || i + len > b.length) return null
   let v = keepMarker ? first : first & (0xff >> len)
   let allOnes = v === (0xff >> len)
-  for (let k = 1; k < len; k++) { v = v * 256 + b[i + k]; if (b[i + k] !== 0xff) allOnes = false }
+  for (let k = 1; k < len; k++) { v = v * 256 + byte(b, i + k); if (byte(b, i + k) !== 0xff) allOnes = false }
   return { value: v, len, unknown: !keepMarker && allOnes }
 }
-function ebmlDocType(b) {
+function ebmlDocType(b: Bytes): string | null {
   const hs = vint(b, 4, false)
   if (!hs) return null
   let i = 4 + hs.len
@@ -76,15 +82,23 @@ function ebmlDocType(b) {
  * that is read here but never stored or uploaded as it is (HEIC/AVIF — the server refuses them).
  * Everything else is refused: SVG and XML, HTML, PDF, ZIP, BMP, TIFF, ICO, M4A, Matroska.
  */
-export function sniffKind(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+/** What the first bytes say a file is. */
+export interface Sniffed {
+  mime: string
+  kind: 'image' | 'gif' | 'video' | 'audio'
+  category: 'still' | 'video' | 'audio'
+  /** Read here but never stored or uploaded as it is. */
+  input?: true
+}
+export function sniffKind(bytes: BytesIn): Sniffed | null {
+  const b = bytesOf(bytes)
   if (at(b, 0, [0xff, 0xd8, 0xff])) return { mime: 'image/jpeg', kind: 'image', category: 'still' }
   if (at(b, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { mime: 'image/png', kind: 'image', category: 'still' }
   const sig = ascii(b, 0, 6)
   if (sig === 'GIF87a' || sig === 'GIF89a') return { mime: 'image/gif', kind: 'gif', category: 'still' }
   if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') return { mime: 'image/webp', kind: 'image', category: 'still' }
   // A sound of one's own (lib/sound-ingest.js writes it): a 16-bit PCM WAV, as api/media.js sniffMedia takes it.
-  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WAVE') return ascii(b, 12, 4) === 'fmt ' && b.length >= 22 && (b[20] | (b[21] << 8)) === 1 ? { mime: 'audio/wav', kind: 'audio', category: 'audio' } : null
+  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WAVE') return ascii(b, 12, 4) === 'fmt ' && b.length >= 22 && (byte(b, 20) | (byte(b, 21) << 8)) === 1 ? { mime: 'audio/wav', kind: 'audio', category: 'audio' } : null
   if (ascii(b, 4, 4) === 'ftyp') {
     const brand = ascii(b, 8, 4)
     if (brand === 'qt  ') return { mime: 'video/quicktime', kind: 'video', category: 'video' }
@@ -112,8 +126,8 @@ export function sniffKind(bytes) {
  * GIF (logical screen), or null. Read before any decode: a 100-megapixel photo would take a phone
  * a few hundred MB just to open, so it is refused on these numbers instead.
  */
-export function imageDims(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+export function imageDims(bytes: BytesIn): { width: number; height: number } | null {
+  const b = bytesOf(bytes)
   const s = sniffKind(b)
   if (!s) return null
   if (s.mime === 'image/png') {
@@ -124,8 +138,8 @@ export function imageDims(bytes) {
   if (s.mime === 'image/webp') {
     const chunk = ascii(b, 12, 4)
     if (chunk === 'VP8 ' && b.length >= 30) return dims(u16le(b, 26) & 0x3fff, u16le(b, 28) & 0x3fff)
-    if (chunk === 'VP8L' && b.length >= 25 && b[20] === 0x2f) {
-      const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24)
+    if (chunk === 'VP8L' && b.length >= 25 && byte(b, 20) === 0x2f) {
+      const bits = byte(b, 21) | (byte(b, 22) << 8) | (byte(b, 23) << 16) | (byte(b, 24) << 24)
       return dims((bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1)
     }
     if (chunk === 'VP8X' && b.length >= 30) return dims(u24le(b, 24) + 1, u24le(b, 27) + 1)
@@ -134,8 +148,8 @@ export function imageDims(bytes) {
   if (s.mime === 'image/jpeg') {
     let i = 2
     while (i + 4 <= b.length) {
-      if (b[i] !== 0xff) return null
-      const m = b[i + 1]
+      if (byte(b, i) !== 0xff) return null
+      const m = byte(b, i + 1)
       if (m === 0xff) { i++; continue }                   // fill byte
       if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue }   // no length
       if (m === 0xd9 || m === 0xda) return null           // end, or image data before any frame header
@@ -152,7 +166,7 @@ export function imageDims(bytes) {
   }
   return null
 }
-const dims = (width, height) => (width > 0 && height > 0 ? { width, height } : null)
+const dims = (width: number, height: number): { width: number; height: number } | null => (width > 0 && height > 0 ? { width, height } : null)
 
 /* ---------------------------------------------------------------- GIF */
 
@@ -160,33 +174,34 @@ const dims = (width, height) => (width > 0 && height > 0 ? { width, height } : n
 // header, the logical screen and the global colour table), 'ext' (an extension, label in extra),
 // 'image' (a descriptor, its colour table and its data) and 'end' (the trailer). Throws on a
 // block that runs past the end of the file.
-function walkGif(b, on) {
+type GifBlock = 'head' | 'ext' | 'image' | 'end'
+function walkGif(b: Bytes, on: (kind: GifBlock, start: number, end: number, label?: number) => void): void {
   if (b.length < 13) throw new Error('gif: too short')
   let i = 13
-  if (b[10] & 0x80) i += 3 * (1 << ((b[10] & 7) + 1))
+  if (byte(b, 10) & 0x80) i += 3 * (1 << ((byte(b, 10) & 7) + 1))
   if (i > b.length) throw new Error('gif: colour table')
   on('head', 0, i)
-  const subBlocks = j => {
+  const subBlocks = (j: number): number => {
     while (true) {
       if (j >= b.length) throw new Error('gif: truncated')
-      const n = b[j]
+      const n = byte(b, j)
       j += 1 + n
       if (n === 0) return j
     }
   }
   while (i < b.length) {
-    const t = b[i]
+    const t = byte(b, i)
     if (t === 0x3b) { on('end', i, i + 1); return }
     if (t === 0x21) {
       if (i + 2 > b.length) throw new Error('gif: truncated')
       const end = subBlocks(i + 2)
       if (end > b.length) throw new Error('gif: truncated')
-      on('ext', i, end, b[i + 1])
+      on('ext', i, end, byte(b, i + 1))
       i = end
     } else if (t === 0x2c) {
       if (i + 10 > b.length) throw new Error('gif: truncated')
       let j = i + 10
-      if (b[i + 9] & 0x80) j += 3 * (1 << ((b[i + 9] & 7) + 1))
+      if (byte(b, i + 9) & 0x80) j += 3 * (1 << ((byte(b, i + 9) & 7) + 1))
       j += 1   // LZW minimum code size
       const end = subBlocks(j)
       if (end > b.length) throw new Error('gif: truncated')
@@ -201,10 +216,12 @@ function walkGif(b, on) {
  * { width, height, frames, durMs } of a GIF, or null for one that does not parse. A frame
  * delay of 0 counts as 10 ms, so a GIF of zero-delay frames still has a length.
  */
-export function inspectGif(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+export function inspectGif(bytes: BytesIn): { width: number; height: number; frames: number; durMs: number } | null {
+  const b = bytesOf(bytes)
   if (sniffKind(b)?.mime !== 'image/gif') return null
-  let frames = 0, durMs = 0, delay = null
+  let frames = 0,
+    durMs = 0,
+    delay: number | null = null
   try {
     walkGif(b, (kind, start, end, label) => {
       if (kind === 'ext' && label === 0xf9 && end - start >= 8) delay = u16le(b, start + 4)
@@ -226,18 +243,18 @@ const LOOP_APPS = new Set(['NETSCAPE2.0', 'ANIMEXTS1.0'])
  * block goes with it, so its delay cannot land on the next frame. Throws on a GIF that does not
  * parse; one that simply stops after a whole block gets its trailer.
  */
-export function cleanGif(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+export function cleanGif(bytes: BytesIn): Uint8Array {
+  const b = bytesOf(bytes)
   if (sniffKind(b)?.mime !== 'image/gif') throw new Error('gif: not a gif')
-  const keep = []
-  let gce = null
+  const keep: ([number, number] | null)[] = []
+  let gce: [number, number] | null = null
   walkGif(b, (kind, start, end, label) => {
     if (kind === 'head') { keep.push([start, end]); return }
     if (kind === 'end') { keep.push(null); return }
     if (kind === 'image') { if (gce) keep.push(gce); gce = null; keep.push([start, end]); return }
     if (label === 0xf9) { gce = [start, end]; return }
     if (label === 0x01) { gce = null; return }
-    if (label === 0xff && b[start + 2] === 11 && LOOP_APPS.has(ascii(b, start + 3, 11))) keep.push([start, end])
+    if (label === 0xff && byte(b, start + 2) === 11 && LOOP_APPS.has(ascii(b, start + 3, 11))) keep.push([start, end])
   })
   const total = keep.reduce((n, r) => n + (r ? r[1] - r[0] : 1), 0)
   const out = new Uint8Array(total)
@@ -259,7 +276,16 @@ const CONTAINERS = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'din
 
 // The box whose header starts at `pos` and which must end by `end`. size 1 = a 64-bit size
 // follows, size 0 = it runs to `end`. A box that would reach past its parent means a broken file.
-function boxAt(b, pos, end) {
+/** One box of an MP4/MOV: its type and where its header, body and end are. */
+interface Box {
+  type: string
+  start: number
+  body: number
+  end: number
+  depth?: number
+  parent?: Box | null
+}
+function boxAt(b: Bytes, pos: number, end: number): Box | null {
   if (end - pos < 8) return null
   let size = u32be(b, pos)
   let head = 8
@@ -274,7 +300,15 @@ function boxAt(b, pos, end) {
 
 // Every box in b[start, end), depth first, as { type, start, body, end, depth, parent }. Throws
 // on a box that overruns its parent, more than 10k boxes, or nesting deeper than 8.
-function walkBoxes(b, start, end, visit, counter = { n: 0 }, depth = 0, parent = null) {
+function walkBoxes(
+  b: Bytes,
+  start: number,
+  end: number,
+  visit: (box: Box) => boolean | undefined,
+  counter: { n: number } = { n: 0 },
+  depth: number = 0,
+  parent: Box | null = null
+): void {
   if (depth > MAX_DEPTH) throw new Error('mp4: nested too deep')
   let pos = start
   while (pos < end) {
@@ -294,8 +328,8 @@ function walkBoxes(b, start, end, visit, counter = { n: 0 }, depth = 0, parent =
   }
 }
 
-const child = (b, box, type) => {
-  let found = null
+const child = (b: Bytes, box: Box, type: string): Box | null => {
+  let found: Box | null = null
   let pos = box.body
   while (pos < box.end && !found) {
     const c = boxAt(b, pos, box.end)
@@ -305,14 +339,25 @@ const child = (b, box, type) => {
   }
   return found
 }
-const path = (b, box, ...types) => types.reduce((cur, t) => (cur ? child(b, cur, t) : null), box)
+const path = (b: Bytes, box: Box, ...types: string[]): Box | null =>
+  types.reduce<Box | null>((cur, t) => (cur ? child(b, cur, t) : null), box)
 
-const CODEC_OF = { avc1: 'avc1', avc3: 'avc1', hvc1: 'hvc1', hev1: 'hvc1', av01: 'av01', vp09: 'vp09', vp08: 'vp8' }
+const CODEC_OF: Record<string, string> = { avc1: 'avc1', avc3: 'avc1', hvc1: 'hvc1', hev1: 'hvc1', av01: 'av01', vp09: 'vp09', vp08: 'vp8' }
 
 // What one trak holds: its handler, its first sample entry, its display size, and the sample
 // table boxes the scrub needs.
-function readTrak(b, trak) {
-  const out = { handler: null, fourcc: null, width: 0, height: 0, stbl: null }
+interface Trak {
+  handler: string | null
+  fourcc: string | null
+  width: number
+  height: number
+  stbl: Box | null
+  /** The sample entry's own size, for a track header that gives none. */
+  sw?: number
+  sh?: number
+}
+function readTrak(b: Bytes, trak: Box): Trak {
+  const out: Trak = { handler: null, fourcc: null, width: 0, height: 0, stbl: null }
   const hdlr = path(b, trak, 'mdia', 'hdlr')
   if (hdlr && hdlr.end - hdlr.body >= 12) out.handler = ascii(b, hdlr.body + 8, 4)
   const stbl = path(b, trak, 'mdia', 'minf', 'stbl')
@@ -326,7 +371,7 @@ function readTrak(b, trak) {
   }
   const tkhd = child(b, trak, 'tkhd')
   if (tkhd) {
-    const v = b[tkhd.body]
+    const v = byte(b, tkhd.body)
     const m = tkhd.body + (v === 1 ? 52 : 40)        // the transformation matrix
     const wOff = tkhd.body + (v === 1 ? 88 : 76)
     if (wOff + 8 <= tkhd.end) {
@@ -344,11 +389,11 @@ function readTrak(b, trak) {
 }
 
 // The movie header's length in seconds: mvhd, or for a fragmented file (mvhd says 0) mvex/mehd.
-function movieSeconds(b, moov) {
+function movieSeconds(b: Bytes, moov: Box): number | null | undefined {
   const mvhd = child(b, moov, 'mvhd')
   if (!mvhd) return undefined
-  const v = b[mvhd.body]
-  let scale, dur
+  const v = byte(b, mvhd.body)
+  let scale: number, dur: number
   if (v === 1) {
     if (mvhd.body + 32 > mvhd.end) return undefined
     scale = u32be(b, mvhd.body + 20); dur = u64be(b, mvhd.body + 24)
@@ -362,15 +407,15 @@ function movieSeconds(b, moov) {
   if (!dur) {
     const mehd = path(b, moov, 'mvex', 'mehd')
     if (mehd && mehd.body + 8 <= mehd.end) {
-      const wide = b[mehd.body] === 1 && mehd.body + 12 <= mehd.end
+      const wide = byte(b, mehd.body) === 1 && mehd.body + 12 <= mehd.end
       dur = wide ? u64be(b, mehd.body + 4) : u32be(b, mehd.body + 4)
     }
   }
   return dur ? Math.round((dur / scale) * 1000) / 1000 : null
 }
 
-function topLevel(b) {
-  const boxes = []
+function topLevel(b: Bytes): Box[] {
+  const boxes: Box[] = []
   let pos = 0, n = 0
   while (pos < b.length) {
     if (b.length - pos < 8 && b.subarray(pos).every(x => x === 0)) break
@@ -390,16 +435,25 @@ function topLevel(b) {
  * swaps them); codec is the video track's first sample entry reduced to
  * avc1 | hvc1 | av01 | vp09 | vp8 | other; handlers lists every trak's handler type.
  */
-export function inspectMp4(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+export interface Mp4Info {
+  brand: string
+  durationSec: number | null
+  width: number
+  height: number
+  codec: string | null
+  handlers: (string | null)[]
+}
+export function inspectMp4(bytes: BytesIn): Mp4Info | null {
+  const b = bytesOf(bytes)
   try {
     const top = topLevel(b)
-    if (!top.length || top[0].type !== 'ftyp' || top[0].end - top[0].body < 4) return null
+    const ftyp = top[0]
+    if (!ftyp || ftyp.type !== 'ftyp' || ftyp.end - ftyp.body < 4) return null
     const moov = top.find(x => x.type === 'moov')
     if (!moov) return null
     const durationSec = movieSeconds(b, moov)
     if (durationSec === undefined) return null
-    const traks = []
+    const traks: Trak[] = []
     let pos = moov.body
     while (pos < moov.end) {
       const c = boxAt(b, pos, moov.end)
@@ -409,11 +463,11 @@ export function inspectMp4(bytes) {
     }
     const video = traks.find(t => t.handler === 'vide')
     return {
-      brand: ascii(b, top[0].body, 4),
+      brand: ascii(b, ftyp.body, 4),
       durationSec,
       width: video?.width || 0,
       height: video?.height || 0,
-      codec: video ? (CODEC_OF[video.fourcc] || 'other') : null,
+      codec: video ? (CODEC_OF[video.fourcc ?? ''] || 'other') : null,
       handlers: traks.map(t => t.handler)
     }
   } catch { return null }
@@ -425,7 +479,7 @@ const MAX_SAMPLES = 5_000_000
 
 // [offset, size] of every sample of a trak, from its sample table (stsz + stsc + stco/co64).
 // Throws on a table that is malformed or points outside the file.
-function sampleRanges(b, stbl) {
+function sampleRanges(b: Bytes, stbl: Box): [number, number][] {
   const stsz = child(b, stbl, 'stsz')
   const stsc = child(b, stbl, 'stsc')
   const stco = child(b, stbl, 'stco') || child(b, stbl, 'co64')
@@ -437,27 +491,29 @@ function sampleRanges(b, stbl) {
   const wide = stco.type === 'co64'
   const nChunks = u32be(b, stco.body + 4)
   if (stco.body + 8 + nChunks * (wide ? 8 : 4) > stco.end) throw new Error('mp4: chunk table')
-  const chunkAt = i => (wide ? u64be(b, stco.body + 8 + i * 8) : u32be(b, stco.body + 8 + i * 4))
+  const chunkAt = (i: number): number => (wide ? u64be(b, stco.body + 8 + i * 8) : u32be(b, stco.body + 8 + i * 4))
   const fixed = u32be(b, stsz.body + 4)
   const nSamples = u32be(b, stsz.body + 8)
   if (nSamples > MAX_SAMPLES) throw new Error('mp4: too many samples')
   if (!fixed && stsz.body + 12 + nSamples * 4 > stsz.end) throw new Error('mp4: size table')
-  const sizeOf = i => (fixed || u32be(b, stsz.body + 12 + i * 4))
+  const sizeOf = (i: number): number => (fixed || u32be(b, stsz.body + 12 + i * 4))
   const nRuns = u32be(b, stsc.body + 4)
   if (stsc.body + 8 + nRuns * 12 > stsc.end) throw new Error('mp4: chunk runs')
-  const runs = []
+  const runs: { first: number; per: number }[] = []
   for (let r = 0; r < nRuns; r++) {
     const o = stsc.body + 8 + r * 12
     runs.push({ first: u32be(b, o), per: u32be(b, o + 4) })
   }
-  const out = []
+  const out: [number, number][] = []
   let s = 0
   for (let r = 0; r < runs.length && s < nSamples; r++) {
-    const last = r + 1 < runs.length ? runs[r + 1].first - 1 : nChunks
-    if (runs[r].first < 1 || last > nChunks || runs[r].per > MAX_SAMPLES) throw new Error('mp4: chunk runs')
-    for (let c = runs[r].first; c <= last && s < nSamples; c++) {
+    const run = runs[r] ?? { first: 0, per: 0 }
+    const next = runs[r + 1]
+    const last = next ? next.first - 1 : nChunks
+    if (run.first < 1 || last > nChunks || run.per > MAX_SAMPLES) throw new Error('mp4: chunk runs')
+    for (let c = run.first; c <= last && s < nSamples; c++) {
       let off = chunkAt(c - 1)
-      for (let k = 0; k < runs[r].per && s < nSamples; k++) {
+      for (let k = 0; k < run.per && s < nSamples; k++) {
         const size = sizeOf(s++)
         if (off + size > b.length) throw new Error('mp4: sample outside the file')
         out.push([off, size])
@@ -486,17 +542,17 @@ const METADATA_BOXES = new Set(['udta', 'meta', 'uuid'])
  * such a track: its samples sit in fragments the sample table does not list, and the scrub does
  * not walk trun, so it refuses rather than keep them.
  */
-export function scrubMp4(bytes) {
+export function scrubMp4<B extends Uint8Array>(bytes: B): B {
   const b = bytes
   const top = topLevel(b)
-  if (!top.length || top[0].type !== 'ftyp') throw new Error('mp4: no ftyp')
-  const blank = box => {
+  if (top[0]?.type !== 'ftyp') throw new Error('mp4: no ftyp')
+  const blank = (box: Box) => {
     b[box.start + 4] = 0x66; b[box.start + 5] = 0x72; b[box.start + 6] = 0x65; b[box.start + 7] = 0x65   // 'free'
     b.fill(0, box.body, box.end)
   }
   // The direct children of a box, for moof and traf (not containers the inspector descends into).
-  const kids = box => {
-    const out = []
+  const kids = (box: Box): Box[] => {
+    const out: Box[] = []
     for (let pos = box.body; pos < box.end;) {
       const c = boxAt(b, pos, box.end)
       if (!c) throw new Error('mp4: box overruns its parent')
@@ -505,7 +561,7 @@ export function scrubMp4(bytes) {
     }
     return out
   }
-  const traks = []
+  const traks: Box[] = []
   const counter = { n: 0 }
   const fragmented = top.some(x => x.type === 'moof')
   for (const box of top) {
@@ -526,10 +582,10 @@ export function scrubMp4(bytes) {
   }
   // Sample ranges are read before anything is zeroed: blanking a box never touches a sample
   // table, but reading them all first means a table that fails halfway leaves no track zeroed.
-  const doomed = []
+  const doomed: [number, number][] = []
   for (const trak of traks) {
     const t = readTrak(b, trak)
-    if (KEEP_HANDLERS.has(t.handler)) continue
+    if (KEEP_HANDLERS.has(t.handler ?? '')) continue
     if (fragmented) throw new Error('mp4: fragmented file with a track that is neither picture nor sound')
     if (!t.stbl) continue
     doomed.push(...sampleRanges(b, t.stbl))
@@ -547,20 +603,27 @@ const EBML_WALK_MAX = 1 << 20   // the track headers sit before the first cluste
  * Tracks), read from at most the first MB, or null. A recording that never wrote its length
  * (MediaRecorder) gives durationSec null.
  */
-export function inspectWebm(bytes) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+export interface WebmInfo {
+  width: number
+  height: number
+  codec: string | null
+  durationSec: number | null
+}
+export function inspectWebm(bytes: BytesIn): WebmInfo | null {
+  const b = bytesOf(bytes)
   if (sniffKind(b)?.mime !== 'video/webm') return null
   const limit = Math.min(b.length, EBML_WALK_MAX)
-  const out = { width: 0, height: 0, codec: null, durationSec: null }
-  let scale = 1000000, dur = null
-  const readUint = (i, n) => { let v = 0; for (let k = 0; k < n; k++) v = v * 256 + b[i + k]; return v }
-  const readFloat = (i, n) => {
+  const out: WebmInfo = { width: 0, height: 0, codec: null, durationSec: null }
+  let scale = 1000000,
+    dur: number | null = null
+  const readUint = (i: number, n: number): number => { let v = 0; for (let k = 0; k < n; k++) v = v * 256 + byte(b, i + k); return v }
+  const readFloat = (i: number, n: number): number | null => {
     const dv = new DataView(b.buffer, b.byteOffset + i, n)
     return n === 4 ? dv.getFloat32(0) : n === 8 ? dv.getFloat64(0) : null
   }
   // Masters worth descending into: Segment, Info, Tracks, TrackEntry, Video.
   const MASTER = new Set([0x18538067, 0x1549a966, 0x1654ae6b, 0xae, 0xe0])
-  const walk = (start, end, depth) => {
+  const walk = (start: number, end: number, depth: number): void => {
     let i = start
     while (i < end && i < limit) {
       const id = vint(b, i, true)
