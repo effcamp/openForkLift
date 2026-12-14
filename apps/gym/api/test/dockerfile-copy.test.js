@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Type-only imports are erased when Node strips the types, so they need nothing in the image.
-const read = f => fs.readFileSync(path.join(API, f), 'utf8').replace(/^\s*(?:import|export)\s+type\b[\s\S]*?\bfrom\s+['"][^'"]+['"];?/gm, '');
+const read = f => fs.readFileSync(path.join(API, f), 'utf8').replace(/^\s*(?:import|export)\s+type\s+(?:\*\s+as\s+\w+|\{[^}]*\}|\w+)\s+from\s+['"][^'"]+['"];?/gm, '');
 
 // Every `./name.js` or `./name.ts` a file imports, statically or dynamically — root-level only; coach/ is
 // copied as a whole directory.

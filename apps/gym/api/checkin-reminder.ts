@@ -31,7 +31,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const dayNum = (iso: string) => Math.round(new Date(iso + 'T12:00:00Z').getTime() / 86400000)
 const num = (v: unknown) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
-const text = (v: unknown): string => (typeof v === 'string' ? v : '')
+// String(v || '') as the JavaScript had it: a number or any other value is read as its text.
+// oxlint-disable-next-line typescript/no-base-to-string -- profile data may hold any value
+const text = (v: unknown): string => String(v || '')
 const str = (v: unknown) => (typeof v === 'string' ? v : String(v))
 
 /** The settings with defaults: { on, time, tz?, items }. */

@@ -5,9 +5,14 @@ import dns from 'node:dns'
 import net from 'node:net'
 import type { LookupFunction } from 'node:net'
 
+// String(v || '') as the JavaScript had it: a number or any other value is read as its text.
+// oxlint-disable-next-line typescript/no-base-to-string -- profile data may hold any value
+const text = (v: unknown): string => String(v || '')
 export function parseAllowedPrivateIps(raw: unknown): net.BlockList {
   const list = new net.BlockList()
-  for (const entry of (typeof raw === 'string' ? raw : '').split(/[\s,]+/).filter(Boolean)) {
+  for (const entry of text(raw)
+    .split(/[\s,]+/)
+    .filter(Boolean)) {
     const [from = '', to] = entry.split('-')
     const [addr = '', prefix] = entry.split('/')
     const family = net.isIPv6(addr) || net.isIPv6(from) ? 'ipv6' : 'ipv4'

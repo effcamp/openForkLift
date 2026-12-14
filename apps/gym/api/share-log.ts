@@ -255,10 +255,9 @@ export function createShareLog({
               typeof who === 'object' &&
               'id' in who &&
               who.id === actorId &&
-              'kind' in who &&
-              who.kind !== 'self'
+              (who as { kind?: unknown }).kind !== 'self'
             ) {
-              e[k] = { kind: who.kind, id: null, name: '' }
+              e[k] = { kind: (who as { kind?: unknown }).kind, id: null, name: '' }
               changed = true
             }
           }

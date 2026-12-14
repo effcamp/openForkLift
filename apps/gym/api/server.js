@@ -355,7 +355,7 @@ function cancelRestTimer(userId, deviceId) {
 const deviceIdOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : undefined);
 
 // "Workout planned today" reminder — one per user per day, at their chosen time.
-// effectiveRoutineId (queue-aware) lives in ./queue.js — see there for the DONE RULE.
+// effectiveRoutineId (queue-aware) lives in ./queue.ts — see there for the DONE RULE.
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
 function userNow(tz) {
@@ -407,7 +407,7 @@ function stateSummary(uid) {
   const S = readState(uid);
   if (!S) { stateSummaries.delete(uid); return null; }
   const had = stateSummaries.get(uid);
-  if (had && had.S === S) return had;
+  if (had?.S === S) return had;
   const r = S?.reminder;
   const sum = {
     S,
@@ -1791,7 +1791,7 @@ const routes = {
   // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
   // the whole document, which can be megabytes, because iOS gives a background refresh some
   // seconds and the phone pays for every byte of it: `done` (a workout dated that day, or a day
-  // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.js, would still nudge
+  // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.ts, would still nudge
   // that day; a plan changed on another device moves it too) and the records' cursor it was read
   // at. Nothing of the workouts themselves.
   'GET /api/nudge-check': async (req, res) => {
@@ -2150,7 +2150,7 @@ const recordsStarted = startRecords({ file: ownerId() ? stateFile(ownerId()) : n
 // this process's user can open (admin-socket.ts explains why not by editing db.json). One
 // command: a new password for the owner.
 const CLI_REQ = { headers: {}, socket: {} };
-warmUp();
+void warmUp();
 startAdminSocket({
   handle: async msg => {
     if (!msg || msg.cmd !== 'password') return { error: 'unknown command' };

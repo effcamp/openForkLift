@@ -18,8 +18,11 @@ const EVENING = 20 * 60,
 
 export const toneOf = (r: { tone?: unknown } | null | undefined): NudgeTone => (isTone(r?.tone) ? r.tone : 'friendly')
 
+// String(v || '') as the JavaScript had it: a number or any other value is read as its text.
+// oxlint-disable-next-line typescript/no-base-to-string -- profile data may hold any value
+const text = (v: unknown): string => String(v || '')
 const hhmmToMin = (v: unknown) => {
-  const m = /^(\d{2}):(\d{2})$/.exec(typeof v === 'string' ? v : '')
+  const m = /^(\d{2}):(\d{2})$/.exec(text(v))
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
 }
 

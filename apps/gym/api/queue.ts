@@ -40,6 +40,9 @@ import { zoneOf } from './zone.ts'
 // The `?.` on each workout is this copy's own, like the one on each routine below: a record whose
 // data is null puts one in the list, and a throw here is
 // caught by the tick and logged, so that profile's day reminders stop with nothing to say why.
+// String(v || '') as the JavaScript had it: a number or any other value is read as its text.
+// oxlint-disable-next-line typescript/no-base-to-string -- profile data may hold any value
+const text = (v: unknown): string => String(v || '')
 function routineIdsOf(w: Workout | null | undefined): unknown[] {
   return Array.isArray(w?.routineIds) ? (w.routineIds as unknown[]) : w?.routineId ? [w.routineId] : []
 }
@@ -47,7 +50,7 @@ function routineIdsOf(w: Workout | null | undefined): unknown[] {
 // be named 'Push + Pull', so the name is looked for at a ' + ' boundary, never split out.
 function namesRoutine(w: Workout, name: string | undefined): boolean {
   if (!name) return false
-  const n = typeof w.name === 'string' ? w.name : ''
+  const n = text(w.name)
   return n === name || n.startsWith(name + ' + ') || n.endsWith(' + ' + name) || n.includes(' + ' + name + ' + ')
 }
 // The reminder tick runs everything below every ten seconds for each profile with a reminder on,
@@ -136,7 +139,7 @@ function doneIds(S: Profile, q: QueueView, today: string): Set<unknown> {
     if (done.size === want.size) break
     const ids = routineIdsOf(w)
     const byClock = since > 0 && (w?.start ?? 0) >= since
-    const byName = S.queue?.strict !== true && (w?.d || '') >= q.startsOn && (w?.d || '') <= today
+    const byName = S.queue?.strict !== true && text(w?.d) >= q.startsOn && text(w?.d) <= today
     if (!byClock && !byName) continue
     for (const id of ids) {
       if (!want.has(id) || done.has(id)) continue
@@ -209,7 +212,7 @@ export function pinState(
   if (!iso || iso < today) return 'done'
   const from = weekStartOn(iso, S.weekStart === 0 || S.weekStart === 6 ? S.weekStart : 1)
   for (const w of S.workouts ?? []) {
-    const d = w?.d || ''
+    const d = text(w?.d)
     if (d >= from && d <= iso && routineIdsOf(w).includes(id)) return 'done'
   }
   return 'open'

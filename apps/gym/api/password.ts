@@ -105,6 +105,9 @@ async function slot<T>(fn: () => Promise<T>): Promise<T> {
 // NFKC, so the same passphrase typed on two keyboards (a composed "é" on one, "e" plus a
 // combining accent on the other) is the same passphrase. Nothing else is changed: no trimming,
 // no case folding: every character someone chose is part of the secret.
+// String(v || '') as the JavaScript had it: a number or any other value is read as its text.
+// oxlint-disable-next-line typescript/no-base-to-string -- profile data may hold any value
+const text = (v: unknown): string => String(v || '')
 const normalize = (pw: unknown) => String(pw).normalize('NFKC')
 // In code points, on purpose: what a person would call characters, near enough.
 // oxlint-disable-next-line typescript/no-misused-spread -- code points are what is counted
@@ -126,7 +129,7 @@ const SCRYPT = /^\$scrypt\$v=1\$ln=(\d{1,2}),r=(\d{1,2}),p=(\d{1,2})\$([A-Za-z0-
 // Bounds on what a stored string may ask for, so a hand-edited row cannot make one sign-in
 // allocate more than 256 MiB or spin for minutes.
 function parse(stored: unknown): Parsed | null {
-  const s = typeof stored === 'string' ? stored : ''
+  const s = text(stored)
   const keys = (m: RegExpExecArray) => {
     const salt = Buffer.from(m[4] ?? '', 'base64')
     const key = Buffer.from(m[5] ?? '', 'base64')
@@ -197,8 +200,7 @@ export const needsRehash = (stored: unknown): boolean => {
 
 // How names compare for password sign-in: the same NFKC as above, then trimmed and case-folded,
 // so "Ana", "ana " and "ＡＮＡ" are one name. The stored display name is never changed.
-export const nameKey = (name: unknown): string =>
-  (typeof name === 'string' ? name : '').normalize('NFKC').trim().toLowerCase()
+export const nameKey = (name: unknown): string => text(name).normalize('NFKC').trim().toLowerCase()
 
 /* ------------------------------------------------------------------ e-mail ----------------
    An optional second name to sign in with. Nothing is ever sent to it — no verification, no
@@ -223,7 +225,7 @@ export function normalizeEmail(raw: unknown): string | null {
 /** What the audit log and the console may say about an address: its first character and its
  *  domain's, nothing that would let someone reading the log write to it. */
 export const maskEmail = (e: unknown): string => {
-  const [local = '', domain = ''] = (typeof e === 'string' ? e : '').split('@')
+  const [local = '', domain = ''] = text(e).split('@')
   return (local[0] || '?') + '…@' + (domain[0] || '?') + '…'
 }
 

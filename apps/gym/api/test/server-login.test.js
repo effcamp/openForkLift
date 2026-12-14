@@ -51,7 +51,7 @@ async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again
   h.db = () => readServerDb(dataDir);
   h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
   h.cli = input => new Promise(resolve => {
-    const c = execFile(process.execPath, ['recover.ts'], { cwd: API, env: childEnv }, (err, out, errOut) => resolve({ code: err ? err.code : 0, out, err: errOut }));
+    const c = execFile(process.execPath, ['recover.js'], { cwd: API, env: childEnv }, (err, out, errOut) => resolve({ code: err ? err.code : 0, out, err: errOut }));
     c.stdin.end(input);
   });
   return h;
