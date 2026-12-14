@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// Settings → Look & Home → Motion and Text size (lib/display-prefs.js).
+// Settings → Look & Home → Motion, and the text size that follows the phone (lib/display-prefs.js).
 import { afterEach, describe, expect, it } from 'vitest'
-import { readDisplay, applyDisplay, _resetDisplay, systemTextScale, textScaleFor, followsSystemText, TEXT_SIZES } from './display-prefs.js'
+import { readDisplay, applyDisplay, _resetDisplay, systemTextScale, followsSystemText, TEXT_SIZES } from './display-prefs.js'
 
 afterEach(() => { applyDisplay({ motion: 'system', text: 'default' }, { save: true }); localStorage.clear() })
 
@@ -15,17 +15,12 @@ describe('display prefs', () => {
     _resetDisplay()
     const real = { matches: false, addEventListener () {} }
     const win = { matchMedia: () => real, document }
-    applyDisplay({ motion: 'less', text: 'large' }, { save: true, win })
+    applyDisplay({ motion: 'less', text: 'default' }, { save: true, win })
     expect(win.matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true)
     expect(typeof win.matchMedia('(prefers-reduced-motion: reduce)').addEventListener).toBe('function')
     expect(win.matchMedia('(min-width: 600px)').matches).toBe(false)
     expect(document.documentElement.classList.contains('reduce-motion')).toBe(true)
-    expect(document.documentElement.style.fontSize).toBe('112%')
-    expect(readDisplay()).toEqual({ motion: 'less', text: 'large' })
-    expect(document.documentElement.classList.contains('text-big')).toBe(false)
-    // Larger and up: a row's value wraps instead of being cut ("Lineare P…", #1105 polish).
-    applyDisplay({ motion: 'less', text: 'larger' }, { win })
-    expect(document.documentElement.classList.contains('text-big')).toBe(true)
+    expect(readDisplay()).toEqual({ motion: 'less', text: 'default' })
     applyDisplay({ motion: 'system', text: 'default' }, { win })
     expect(win.matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(false)
     expect(document.documentElement.classList.contains('reduce-motion')).toBe(false)
@@ -44,8 +39,11 @@ describe('display prefs', () => {
     expect([...k].sort((a, b) => a - b)).toEqual(k)
     expect(TEXT_SIZES.smallest).toBeCloseTo(0.82)
     expect(TEXT_SIZES.largest).toBeCloseTo(1.4)
-    localStorage.setItem('gym_display', JSON.stringify({ motion: 'system', text: 'largest' }))
-    expect(readDisplay().text).toBe('largest')
+  })
+
+  it('a size picked in an older version is no longer honoured', () => {
+    localStorage.setItem('gym_display', JSON.stringify({ motion: 'less', text: 'largest' }))
+    expect(readDisplay()).toEqual({ motion: 'less', text: 'default' })
   })
 
   it('Default follows the phone: Android asks the bridge, iOS reads Dynamic Type', () => {
@@ -62,14 +60,6 @@ describe('display prefs', () => {
     expect(systemTextScale({ OpenGymText: { scale: () => { throw new Error('gone') } } })).toBe(1)
   })
 
-  it('a pick of its own replaces the phone size, it does not stack on it', () => {
-    const win = { OpenGymText: { scale: () => 1.3 } }
-    expect(textScaleFor('default', win)).toBe(1.3)
-    expect(textScaleFor('larger', win)).toBe(1.25)
-    expect(textScaleFor('smallest', win)).toBe(0.82)
-    expect(textScaleFor('nonsense', win)).toBe(1.3)
-  })
-
   it('applies the phone size to the root and follows a change', () => {
     _resetDisplay()
     let k = 1.2
@@ -81,11 +71,14 @@ describe('display prefs', () => {
     k = 0.9
     listeners['opengym:text-scale']()
     expect(document.documentElement.style.fontSize).toBe('90%')
-    // A pick of its own is not moved by the phone.
-    applyDisplay({ motion: 'system', text: 'largest' }, { save: true, win })
-    k = 1.1
+    // Larger and up: a row's value wraps instead of being cut ("Lineare P…", #1105 polish).
+    expect(document.documentElement.classList.contains('text-big')).toBe(false)
+    k = 1.3
     listeners['opengym:text-scale']()
-    expect(document.documentElement.style.fontSize).toBe('140%')
+    expect(document.documentElement.classList.contains('text-big')).toBe(true)
+    // A stale pick passed in is ignored: the phone's size stays.
+    applyDisplay({ motion: 'system', text: 'smallest' }, { save: true, win })
+    expect(document.documentElement.style.fontSize).toBe('130%')
     _resetDisplay()
   })
 })

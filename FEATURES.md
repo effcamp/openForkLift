@@ -330,7 +330,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, #45) | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.js`, `components/VoiceShortcuts.jsx` | cut | Low value |
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
-| App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look |
+| App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #PRNUM (one launcher icon, the logo green, text follows the phone's size); `nut/src/lib/accent.ts` goes with the nutrition cuts |
 | Dark/light theme | System, dark, light | both | keep | Expected |
 | Edge swipe back, page stack | Navigation feel | `lib/edge-swipe-back.js`; `nut/docs/architecture.md` | keep | Android back gesture must work properly |
 | Animation packs / APK sizes | Bigger exercise media per APK variant | `lib/anim-packs.js`, `lib/apk-variant.js` | cut | Licence and size; 180 px or nothing |
@@ -355,7 +355,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Units | kg/lb, cm/in, kcal/kJ, metric/imperial | `lib/units.js`; nutrition settings | keep | Needed whichever you use |
 | Tour, tutorials, What's new, getting-started card | Onboarding | `components/Tour.jsx`, `components/WhatsNew.jsx`; `nut/(onboard)/welcome` | cut | Single user. Gym tour, tutorials and What's new removed in #64; nutrition's welcome goes with Wave 3 |
 | Demo mode / demo seed | Example data | `lib/demo.js`, `lib/demoSeed.js`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only |
-| Seasonal themes, advent calendar | Halloween, Christmas | `lib/seasonal.js`, `lib/advent.js` | cut | Fluff. Removed in #59 with `lib/prizes.js`, the Christmas app icon and the snow globe; the all-year Halloween app icon stays with the other icon variants |
+| Seasonal themes, advent calendar | Halloween, Christmas | `lib/seasonal.js`, `lib/advent.js` | cut | Fluff. Removed in #59 with `lib/prizes.js`, the Christmas app icon and the snow globe; the Halloween app icon, the pumpkin, gift and Santa-hat glyphs and the last seasonal comments went in #PRNUM |
 | Bug report, sponsor links, sister-apps card | Community chrome | `lib/bug-report.js`, `components/SisterApps.jsx` | cut | Not ours. Bug report and the openRunning line removed in #64; `SisterApps.jsx` stays as the ForkLift Nutrition link |
 | Settings search | Search all settings | `views/settings-pages.js` | cut | Fewer settings, no need. Removed in #64 |
 

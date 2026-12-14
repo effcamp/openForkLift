@@ -22,7 +22,7 @@ export function prefsOf(S) {
   const p = S?.prefs
   if (!isMap(p)) return null
   const d = isMap(p.display) ? p.display : {}
-  return { display: { motion: d.motion === 'less' ? 'less' : 'system', text: typeof d.text === 'string' ? d.text : 'default' } }
+  return { display: { motion: d.motion === 'less' ? 'less' : 'system', text: 'default' } }
 }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -47,10 +47,8 @@ export function syncPrefs(S, update) {
 
 // readDisplay's own cleaning, for a value that came from the profile.
 function readDisplayLike(d) {
-  const now = readDisplay()
-  return { motion: d.motion === 'less' ? 'less' : 'system', text: d.text in TEXT_OK ? d.text : now.text }
+  return { motion: d.motion === 'less' ? 'less' : 'system', text: 'default' }
 }
-const TEXT_OK = { smallest: 1, small: 1, default: 1, large: 1, larger: 1, largest: 1 }
 
 /** After a change on this device: the profile gets this device's display. */
 export function savePrefs(update) {

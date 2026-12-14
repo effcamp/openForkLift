@@ -1,13 +1,11 @@
-/* The alternate home-screen icons: every file scripts/app-icons.mjs owns is there, the size each
- * platform wants, and drawn the way the script draws it today; and the native projects list the
- * same icons as src/lib/app-icon-variants.js, or the picker would offer one the phone has not got. */
+/* The app icon: every file scripts/app-icons.mjs owns is there, the size each platform wants, and
+ * drawn the way the script draws it today; and Android launches the app with it. */
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BG, DENSITIES, FG, PREVIEW, ROOT, brandBox, brandGlyph, draw, files, iconSvg, pngInfo, scene } from './app-icons.mjs'
+import { BG, DENSITIES, FG, ICON, ROOT, brandBox, brandGlyph, draw, files, iconSvg, pngInfo, scene } from './app-icons.mjs'
 import { BRAND_BOX, BRAND_GLYPH } from '../src/lib/brand-glyph.ts'
-import { APP_ICON_VARIANTS } from '../src/lib/app-icon-variants.js'
 
 const read = rel => readFileSync(join(ROOT, rel), 'utf8')
 const RES = 'android/app/src/main/res'
@@ -19,13 +17,8 @@ describe('generated icon files', () => {
   })
 
   it('have the sizes each platform wants', () => {
-    for (const v of APP_ICON_VARIANTS) {
-      const preview = join(ROOT, `public/app-icons/${v.id}.png`)
-      expect(pngInfo(readFileSync(preview))).toMatchObject({ width: PREVIEW, height: PREVIEW })
-      expect(statSync(preview).size, v.id).toBeLessThanOrEqual(30 * 1024)
-    }
-    for (const v of APP_ICON_VARIANTS) {
-      const id = v.id === 'default' ? 'ic_launcher' : `ic_launcher_${v.id}`
+    for (const v of [ICON]) {
+      const id = 'ic_launcher'
       for (const [dpi, f] of Object.entries(DENSITIES)) {
         const png = name => pngInfo(readFileSync(join(ROOT, `${RES}/mipmap-${dpi}/${name}.png`)))
         expect(png(id)).toMatchObject({ width: Math.round(48 * f), alpha: false })
@@ -38,14 +31,8 @@ describe('generated icon files', () => {
   })
 
   it('match a fresh draw (the small ones; --check compares them all)', () => {
-    for (const v of APP_ICON_VARIANTS) {
-      expect(readFileSync(join(ROOT, `public/app-icons/${v.id}.png`)).equals(draw(v, PREVIEW)), v.id).toBe(true)
-    }
-    const sky = APP_ICON_VARIANTS.find(v => v.id === 'sky')
-    expect(readFileSync(join(ROOT, `${RES}/mipmap-mdpi/ic_launcher_sky_round.png`)).equals(draw(sky, 48, { round: true }))).toBe(true)
-    // The hand-made one goes through its own renderer, round cut included.
-    const hw = APP_ICON_VARIANTS.find(v => v.id === 'halloween')
-    expect(readFileSync(join(ROOT, `${RES}/mipmap-mdpi/ic_launcher_halloween_round.png`)).equals(draw(hw, 48, { round: true }))).toBe(true)
+    expect(readFileSync(join(ROOT, `${RES}/mipmap-mdpi/ic_launcher_round.png`)).equals(draw(ICON, 48, { round: true }))).toBe(true)
+    expect(readFileSync(join(ROOT, `${RES}/mipmap-mdpi/ic_launcher.png`)).equals(draw(ICON, 48))).toBe(true)
   })
 })
 
@@ -79,11 +66,8 @@ describe('the ForkLift icon', () => {
     expect(BRAND_GLYPH.some(s => s.cut)).toBe(true)
   })
 
-  it('every launcher icon has the themed silhouette, the default included', () => {
-    for (const v of APP_ICON_VARIANTS) {
-      const id = v.id === 'default' ? 'ic_launcher' : `ic_launcher_${v.id}`
-      expect(read(`${RES}/mipmap-anydpi-v26/${id}.xml`)).toContain('@drawable/ic_launcher_monochrome')
-    }
+  it('has the themed silhouette', () => {
+    expect(read(`${RES}/mipmap-anydpi-v26/ic_launcher.xml`)).toContain('@drawable/ic_launcher_monochrome')
     for (const [dpi, f] of Object.entries(DENSITIES)) {
       expect(pngInfo(readFileSync(join(ROOT, `${RES}/drawable-${dpi}/ic_launcher_monochrome.png`)))).toMatchObject({ width: Math.round(108 * f), alpha: true })
     }
@@ -98,70 +82,16 @@ describe('node scripts/app-icons.mjs --check', () => {
   }, 120_000)
 })
 
-describe('the Halloween icon', () => {
-  const v = APP_ICON_VARIANTS.find(x => x.id === 'halloween')
-
-  it('is a hand-made SVG the renderer knows every piece of', () => {
-    expect(v).toMatchObject({ name: 'Halloween', ios: 'AppIcon-Halloween', art: 'resources/icons/halloween.svg' })
-    // scene() throws on any element it cannot draw.
-    expect(scene(read(v.art)).length).toBeGreaterThan(10)
-  })
-
-  it('is dark at the edges, orange on the dumbbell, pale on the moon', () => {
-    const shapes = scene(read(v.art))
-    const at = (x, y) => shapes.find(s => s.hit(x, y)).color(x, y).map(Math.round)
-    expect(at(256, 256)).toEqual([255, 122, 26])   // the bar
-    expect(at(90, 110)).toEqual([247, 232, 180])   // the moon's lit side
-    const corner = at(10, 500)
-    expect(Math.max(...corner)).toBeLessThan(40)
-  })
-
-  it('keeps the web and its spider inside the safe zone Android promises', () => {
-    // The round mask shows up to 256 from the centre but only guarantees 66 of 72 dp (about 234):
-    // in that rim only the two thin moorings may show, not the web itself.
-    const shapes = scene(read(v.art))
-    let lit = 0
-    for (let y = 0; y < 512; y += 2) for (let x = 0; x < 512; x += 2) {
-      const d = Math.hypot(x - 256, y - 256)
-      if (d >= 234 && d <= 256 && Math.max(...shapes.find(s => s.hit(x, y)).color(x, y)) > 120) lit++
-    }
-    expect(lit).toBeLessThan(80)
-    expect(shapes.find(s => s.hit(294, 178)).color(294, 178).map(Math.round)).toEqual([236, 223, 255])   // the spider
-  })
-})
-
-describe('Android launcher aliases', () => {
+describe('Android launcher', () => {
   const manifest = read('android/app/src/main/AndroidManifest.xml')
-  const main = manifest.match(/<activity\b[\s\S]*?android:name="\.MainActivity"[\s\S]*?(\/>|<\/activity>)/)[0]
-  const aliases = [...manifest.matchAll(/<activity-alias\b([\s\S]*?)<\/activity-alias>/g)].map(m => m[1])
-  const launchers = aliases.filter(a => /android\.intent\.category\.LAUNCHER/.test(a))
-  const attr = (a, name) => a.match(new RegExp(`android:${name}="([^"]*)"`))?.[1]
+  const main = manifest.match(/<activity\b[\s\S]*?android:name="\.MainActivity"[\s\S]*?<\/activity>/)[0]
 
-  it('MainActivity itself is no launcher entry, so switching never disables the activity', () => {
-    expect(main).not.toMatch(/LAUNCHER/)
+  it('is MainActivity itself, with the one icon, and no aliases to switch between', () => {
+    expect(main).toMatch(/android\.intent\.action\.MAIN/)
+    expect(main).toMatch(/android\.intent\.category\.LAUNCHER/)
     expect(main).not.toMatch(/android:enabled="false"/)
-  })
-
-  it('has one launcher alias per icon, only the original enabled', () => {
-    expect(launchers.map(a => attr(a, 'name'))).toEqual(APP_ICON_VARIANTS.map(v => '.' + v.android))
-    for (const a of launchers) {
-      const v = APP_ICON_VARIANTS.find(x => '.' + x.android === attr(a, 'name'))
-      expect(attr(a, 'targetActivity')).toBe('.MainActivity')
-      expect(attr(a, 'exported')).toBe('true')
-      expect(a).toMatch(/android\.intent\.action\.MAIN/)
-      expect(attr(a, 'enabled')).toBe(v.id === 'default' ? 'true' : 'false')
-      const icon = v.id === 'default' ? 'ic_launcher' : `ic_launcher_${v.id}`
-      expect(attr(a, 'icon')).toBe(`@mipmap/${icon}`)
-      expect(attr(a, 'roundIcon')).toBe(`@mipmap/${icon}_round`)
-    }
-  })
-
-  it('the plugin knows the same aliases and is registered', () => {
-    const java = read('android/app/src/main/java/io/github/effcamp/forklift/AppIcons.java')
-    const list = name => JSON.parse('[' + java.match(new RegExp(`${name} = \\{([^}]*)\\}`))[1] + ']')
-    expect(list('IDS')).toEqual(APP_ICON_VARIANTS.map(v => v.id))
-    expect(list('ALIASES')).toEqual(APP_ICON_VARIANTS.map(v => v.android))
-    // In main, not in FlavorPlugins: the sideload and the Play build both have it.
-    expect(read('android/app/src/main/java/io/github/effcamp/forklift/MainActivity.java')).toContain('registerPlugin(AppIconPlugin.class);')
+    expect(manifest).not.toMatch(/<activity-alias\b/)
+    expect(manifest).toContain('android:icon="@mipmap/ic_launcher"')
+    expect(manifest).toContain('android:roundIcon="@mipmap/ic_launcher_round"')
   })
 })

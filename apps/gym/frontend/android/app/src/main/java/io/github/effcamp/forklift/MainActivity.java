@@ -42,7 +42,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AnimationPacksPlugin.class);
         registerPlugin(NudgeCheckPlugin.class);
         registerPlugin(AppSettingsPlugin.class);
-        registerPlugin(AppIconPlugin.class);
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(OrientationPlugin.class);
         registerPlugin(ReminderSoundPlugin.class);

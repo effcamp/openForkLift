@@ -1,22 +1,18 @@
 #!/usr/bin/env node
 /* Every ForkLift icon, drawn from one picture: resources/icon.svg, the forklift pressing a barbell
- * in lime (#a3e635) on the app's near-black (#0c0e12). The alternate home-screen icons (Settings →
- * Look & Home → App icon, src/lib/app-icon-variants.js) are the same picture with those two colours
- * swapped for theirs; one with `art` (Halloween) is a hand-made SVG instead.
+ * in lime (#a3e635) on the app's near-black (#0c0e12). There is one icon: no alternates to pick.
  *
  * The renderer below knows the little SVG the pictures may use (rect, circle, line, polyline,
  * polygon, one radial gradient) and draws it itself, 4x4 samples per pixel, then writes the PNGs
  * with node:zlib: no sharp or resvg to install, and the same bytes on every machine, which the test
  * checks. Written:
- *   resources/icons/<id>.svg                                  the source of each recoloured icon
- *   public/app-icons/<id>.png                                 112 px preview for the settings row
  *   public/icon-512.png, icon-maskable-512.png, icon-192.png  the PWA manifest's icons
  *   public/icon-180.png, favicon-32.png                       apple-touch icon and favicon
  *   public/badge-96.png                                       the notification badge (white on clear)
  *   src/lib/brand-glyph.ts                                    the picture as data, for BrandLogo.jsx
- *   android/app/src/main/res/mipmap-<dpi>/ic_launcher{,_<id>}{,_round,_foreground}.png
- *   android/app/src/main/res/mipmap-anydpi-v26/ic_launcher{,_<id>}{,_round}.xml
- *   android/app/src/main/res/values/app_icons.xml             the adaptive icons' background colours
+ *   android/app/src/main/res/mipmap-<dpi>/ic_launcher{,_round,_foreground}.png
+ *   android/app/src/main/res/mipmap-anydpi-v26/ic_launcher{,_round}.xml
+ *   android/app/src/main/res/values/app_icons.xml             the adaptive icon's background colour
  *   android/app/src/main/res/drawable-<dpi>/ic_launcher_monochrome.png  the glyph alone, for
  *                                                             Android 13's themed icons (#311)
  *   android/app/src/main/res/drawable{,-port,-land}{,-night}{,-<dpi>}/splash.png
@@ -29,7 +25,6 @@ import { deflateSync } from 'node:zlib'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { APP_ICON_VARIANTS } from '../src/lib/app-icon-variants.js'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const RES = 'android/app/src/main/res'
@@ -37,16 +32,17 @@ const NUTRITION = '../../nutrition/public/icons'
 
 // Launcher icon in px per density (48 dp), and the adaptive layer (108 dp) beside it.
 export const DENSITIES = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
-export const PREVIEW = 112
-/** The two colours of resources/icon.svg, which every variant swaps for its own. */
+/** The two colours of resources/icon.svg. */
 export const BG = '#0c0e12', FG = '#a3e635'
+/** The launcher icon: the picture as it is. */
+export const ICON = { id: 'default', bg: BG, fg: FG }
 
 export const iconSvg = () => readFileSync(join(ROOT, 'resources/icon.svg'), 'utf8')
 
-/** The picture in a variant's colours. */
+/** The picture in other colours (the white silhouette below). */
 export const recolor = (svg, bg, fg) => svg.replaceAll(BG, '@bg@').replaceAll(FG, fg).replaceAll('@bg@', bg)
 
-const svgOf = v => v.art ? readFileSync(join(ROOT, v.art), 'utf8') : recolor(iconSvg(), v.bg, v.fg)
+const svgOf = v => recolor(iconSvg(), v.bg, v.fg)
 
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
 
@@ -217,14 +213,10 @@ export function pngInfo(buf) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), alpha: buf[25] === 6 || buf[25] === 4 }
 }
 
-// The variants' icons as SVG files, so each can be looked at: the picture in their colours.
-const variantSvg = v => recolor(iconSvg(), v.bg, v.fg)
-  .replace(/<!--[\s\S]*?-->\n?\s*/, `<!-- ForkLift app icon "${v.id}", written by scripts/app-icons.mjs: resources/icon.svg in its colours. -->\n  `)
-
-// The same layers for every icon: the whole square icon as the foreground, inset to the 72 dp the
+// The adaptive icon's layers: the whole square icon as the foreground, inset to the 72 dp the
 // launcher's mask shows, the colour behind it (only seen where a launcher moves the layers), and
 // the glyph alone for themed icons.
-const launcher = v => v.id === 'default' ? 'ic_launcher' : `ic_launcher_${v.id}`
+const launcher = () => 'ic_launcher'
 const adaptive = v => `<?xml version="1.0" encoding="utf-8"?>
 <!-- Written by scripts/app-icons.mjs. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -294,9 +286,7 @@ export function files() {
   const out = []
   const colors = []
   const icon = iconSvg()
-  for (const v of APP_ICON_VARIANTS) {
-    out.push([`public/app-icons/${v.id}.png`, () => draw(v, PREVIEW)])
-    if (!v.art && v.id !== 'default') out.push([`resources/icons/${v.id}.svg`, () => variantSvg(v)])
+  for (const v of [ICON]) {
     for (const [dpi, f] of Object.entries(DENSITIES)) {
       out.push([`${RES}/mipmap-${dpi}/${launcher(v)}.png`, () => draw(v, Math.round(48 * f))])
       out.push([`${RES}/mipmap-${dpi}/${launcher(v)}_round.png`, () => draw(v, Math.round(48 * f), { round: true })])
@@ -313,7 +303,7 @@ export function files() {
   }
   for (const [dir, [w, h]] of SPLASHES) out.push([`${RES}/${dir}/splash.png`, () => paint(icon, w, h, { glyph: Math.round(Math.min(w, h) / 4) })])
   out.push([`${RES}/values/app_icons.xml`, () => `<?xml version="1.0" encoding="utf-8"?>
-<!-- Written by scripts/app-icons.mjs: behind each launcher icon. -->
+<!-- Written by scripts/app-icons.mjs: behind the launcher icon. -->
 <resources>
 ${colors.join('\n')}
 </resources>
