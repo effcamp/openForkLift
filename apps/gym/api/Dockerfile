@@ -62,7 +62,7 @@ ENV FORKLIFT_NUTRITION_API=/opt/forklift-nutrition/api.mjs
 
 # Every module server.js imports from the api root has to be named here: the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.js push-messages.js nudge.js nudge-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js sessions.js rate-limit.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js share-log.js tokens.js oauth.js origin.js records.js nutrition.js ./
+COPY server.js push-messages.js nudge.js nudge-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js sessions.js rate-limit.js media.js queue.js durable.js admin-socket.js recover.js net-guard.js share-log.js tokens.js oauth.js origin.js records.js nutrition.js ./
 # coach/core is shared domain code (exercise library, routine validation), not the AI Coach.
 COPY coach ./coach
 # Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts

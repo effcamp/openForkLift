@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -28,7 +28,7 @@ async function startServer(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-bodyerr-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
-    users: [{ id: 'u_body_1', name: 'One', created: new Date().toISOString() }], creds: [], subs: []
+    users: [{ id: 'u_body_1', name: 'One', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: []
   })));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -44,6 +44,7 @@ async function startServer(t) {
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
   h.cookie = `gymsid=${mintSession('u_body_1')}`;
+  await recordsReady(h.api, { Cookie: h.cookie });
   return h;
 }
 
@@ -72,15 +73,14 @@ test('a client that hangs up mid-body costs one log line and no stack', async t 
   const h = await startServer(t);
   const aborts = 5;
   for (let i = 0; i < aborts; i++) {
-    await raw(h, 'PUT /api/data',
+    await raw(h, 'POST /api/gym/sync',
       `Cookie: ${h.cookie}\r\nContent-Type: application/json\r\nContent-Length: 5000\r\n`,
-      (s, done) => { s.write('{"state":{'); setTimeout(() => { s.destroy(); done(); }, 60); });
+      (s, done) => { s.write('{"changes":['); setTimeout(() => { s.destroy(); done(); }, 60); });
   }
   await new Promise(r => setTimeout(r, 300));
 
   assert.equal(h.exited, null);
   assert.deepEqual(stackLines(h.log), [], `nothing to trace:\n${h.log}`);
   assert.equal((h.log.match(/client went away mid-body/g) || []).length, aborts, `one line each:\n${h.log}`);
-  assert.equal(fs.existsSync(path.join(h.dataDir, 'state-u_body_1.json')), false, 'and nothing was written');
   assert.equal((await fetch(`${h.api}/api/health`)).status, 200);
 });

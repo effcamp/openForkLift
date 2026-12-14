@@ -34,8 +34,8 @@
 // still trains it. Pins change which session is NEXT, never what counts as DONE, so the tally a
 // planner reads is untouched.
 //
-// The `?.` on each workout is this copy's own, like the one on each routine below: a state file
-// written before PUT /api/data dropped null entries can still hold one, and a throw here is
+// The `?.` on each workout is this copy's own, like the one on each routine below: a record whose
+// data is null puts one in the list, and a throw here is
 // caught by the tick and logged, so that profile's day reminders stop with nothing to say why.
 function routineIdsOf(w) {
   return Array.isArray(w?.routineIds) ? w.routineIds : (w?.routineId ? [w.routineId] : []);
@@ -169,8 +169,8 @@ function weekStartOn(iso, ws) {
 }
 
 // A weekday can hold a routine-id list (combine routines); the reminder only needs the first.
-// The `?.` on each routine entry is this copy's own: it reads whatever is on disk, including a
-// file written before PUT /api/data dropped null entries.
+// The `?.` on each routine entry is this copy's own: it reads whatever the records hold, a null
+// entry included.
 // Per-date overrides: 'rest' -> null; a pin on an open queue session -> that session; a pin on a
 // done one is fulfilled and ignored once trained in its own week; an explicit routine id -> that id.
 // The pin is judged as of `today` (the user's date by default), as the phone judges it, so a past

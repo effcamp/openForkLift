@@ -1,6 +1,6 @@
-/* The gym's records in Postgres (records.js, docs/WAVE3.md): the owner's JSON document goes in
-   once at start, every save of it is written through, and a device reads and writes records one at
-   a time over /api/gym/sync. Real server.js in a child, a throwaway Postgres (Testcontainers). */
+/* The gym's records in Postgres (records.js, docs/WAVE3.md): the owner's JSON document from before
+   records goes in once at start and is kept aside, and a device reads and writes records one at a
+   time over /api/gym/sync, the only sync there is. Real server.js in a child, a throwaway Postgres (Testcontainers). */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -37,7 +37,7 @@ async function startServer(t, { env = {}, state = DOC } = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, TRUST_PROXY: '1', ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env },
   });
-  const h = { log: '' };
+  const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -90,53 +90,42 @@ test('the owner\'s document goes in once at start, without the server\'s own boo
   assert.equal((await h.req('GET', '/api/gym/sync')).status, 401);
 });
 
-test('a save of the document is written through as records', async t => {
-  const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
-  const { body: { cursor } } = await h.ready();
-  const { _rev, _wid, ...profile } = DOC;
-  const next = { ...profile, unit: 'lb', routines: [] };
-  const put = await h.req('PUT', '/api/data', { cookie: h.cookie, body: { state: next, baseRev: 4 } });
-  assert.equal(put.status, 200);
-  let changed;
-  for (let i = 0; i < 50; i++) {
-    changed = (await h.req('GET', `/api/gym/sync?since=${cursor}`, { cookie: h.cookie })).body.records;
-    if (changed.length >= 2) break;
-    await new Promise(res => setTimeout(res, 100));
-  }
-  assert.deepEqual(changed.map(x => [x.kind, x.id, x.deleted, x.data]).sort(),
-    [['routine', 'r1', true, { id: 'r1', name: 'Push' }], ['setting', 'unit', false, 'lb']]);
+test('the document is kept aside once imported; a second one finds the profile there and is only kept aside', async t => {
+  const url = await freshDb();
+  const h = await startServer(t, { env: { DATABASE_URL: url } });
+  await h.ready();
+  assert.equal(fs.existsSync(path.join(h.dataDir, 'state-o1.json')), false);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-o1.json.imported'), 'utf8')), DOC);
+  // Another server on the same database, with a document of its own: the records stay as they are.
+  const other = await startServer(t, { env: { DATABASE_URL: url }, state: { ...DOC, unit: 'lb', routines: [] } });
+  const r = await other.ready();
+  assert.deepEqual(r.body.records.map(x => `${x.kind}:${x.id}`).sort(), ['map_entry:exWeights:squat', 'routine:r1', 'setting:unit', 'workout:w1']);
+  assert.equal(r.body.records.find(x => x.kind === 'setting').data, 'kg');
+  for (let i = 0; i < 50 && fs.existsSync(path.join(other.dataDir, 'state-o1.json')); i++) await new Promise(res => setTimeout(res, 100));
+  assert.ok(fs.existsSync(path.join(other.dataDir, 'state-o1.json.imported')));
 });
 
-test('a device\'s records reach the document, one revision further; config says records are on', async t => {
+test('a device\'s records reach the server\'s own readers; the document routes are gone; config says records', async t => {
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
   await h.ready();
   assert.equal((await h.req('GET', '/api/config', { cookie: h.cookie })).body.records, true);
-  assert.equal((await h.req('GET', '/api/config')).body.records, undefined);
-  const changes = [
-    { opId: 'm1', kind: 'workout', id: 'w0', baseVersion: 0, at: Date.now(), ord: -1, data: { id: 'w0', d: '2026-11-30', entries: [] } },
-    { opId: 'm2', kind: 'setting', id: 'unit', baseVersion: 1, at: Date.now(), data: 'lb' },
-  ];
-  assert.deepEqual((await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes } })).body.results.map(r => r.status), ['ok', 'ok']);
-  let doc;
+  assert.equal((await h.req('GET', '/api/config')).body.records, true);
+  for (const [m, p] of [['GET', '/api/data'], ['GET', '/api/data/rev'], ['PUT', '/api/data']]) {
+    assert.equal((await h.req(m, p, { cookie: h.cookie, ...(m === 'PUT' ? { body: { state: { unit: 'kg' } } } : {}) })).status, 404, `${m} ${p}`);
+  }
+  const check = async () => (await h.req('GET', '/api/nudge-check?date=2026-11-30', { cookie: h.cookie })).body;
+  assert.equal((await check()).done, false);
+  const changes = [{ opId: 'm1', kind: 'workout', id: 'w0', baseVersion: 0, at: Date.now(), ord: -1, data: { id: 'w0', d: '2026-11-30', entries: [] } }];
+  const posted = await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes } });
+  assert.deepEqual(posted.body.results.map(r => r.status), ['ok']);
+  let got;
   for (let i = 0; i < 50; i++) {
-    doc = (await h.req('GET', '/api/data', { cookie: h.cookie })).body;
-    if (doc.rev > 4) break;
+    got = await check();
+    if (got.done) break;
     await new Promise(res => setTimeout(res, 100));
   }
-  assert.equal(doc.rev, 5);
-  assert.equal(doc.state.unit, 'lb');
-  assert.deepEqual(doc.state.workouts.map(w => w.id), ['w0', 'w1']);
-  assert.deepEqual(doc.state.exWeights, { squat: 100 });
-  // A save of that document by an app that still syncs it writes only what it changed.
-  const { body: { cursor } } = await h.req('GET', '/api/gym/sync?since=0&limit=5000', { cookie: h.cookie });
-  const next = { ...doc.state, routines: [...doc.state.routines, { id: 'r2', name: 'Pull' }] };
-  assert.equal((await h.req('PUT', '/api/data', { cookie: h.cookie, body: { state: next, baseRev: 5 } })).status, 200);
-  let changed = [];
-  for (let i = 0; i < 50 && !changed.length; i++) {
-    changed = (await h.req('GET', `/api/gym/sync?since=${cursor}`, { cookie: h.cookie })).body.records;
-    if (!changed.length) await new Promise(res => setTimeout(res, 100));
-  }
-  assert.deepEqual(changed.map(x => `${x.kind}:${x.id}`), ['routine:r2']);
+  assert.equal(got.done, true);
+  assert.equal(got.rev, posted.body.cursor);
 });
 
 test('a device writes records one change at a time; a retry is answered the same', async t => {

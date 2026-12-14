@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -31,7 +31,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [
       { id: 'u_victim', name: 'Victim', created: new Date().toISOString() },
-      { id: 'u_phone', name: 'Phone', created: new Date().toISOString() }
+      { id: 'u_phone', name: 'Phone', created: new Date().toISOString(), admin: true, owner: true }
     ], creds: [], subs: []
   })));
   const child = spawn(process.execPath, ['server.js'], {
@@ -42,7 +42,9 @@ async function startServer(t) {
   child.stdout.on('data', d => log += d);
   child.stderr.on('data', d => log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  return `http://127.0.0.1:${await boundPort(child, () => log)}`;
+  const api = `http://127.0.0.1:${await boundPort(child, () => log)}`;
+  await recordsReady(api, { Authorization: `Bearer ${mintSession('u_phone')}` });
+  return api;
 }
 const evil = { Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' };
 const victimCookie = { Cookie: `__Host-gymsid=${mintSession('u_victim')}` };
@@ -75,7 +77,7 @@ test('the paired app still gets through from its own origin', async t => {
   for (const Origin of ['capacitor://localhost', 'https://localhost']) {
     const phone = { ...evil, Origin, Authorization: `Bearer ${mintSession('u_phone')}` };
     assert.equal((await activity(api, phone)).status, 200, Origin);
-    const put = await fetch(`${api}/api/data`, { method: 'PUT', headers: phone, body: JSON.stringify({ state: { unit: 'kg', workouts: [], routines: [] } }) });
+    const put = await fetch(`${api}/api/gym/sync`, { method: 'POST', headers: phone, body: JSON.stringify({ changes: [] }) });
     assert.equal(put.status, 200, Origin);
   }
   // and the web app on its own origin needs no Bearer at all
@@ -88,9 +90,9 @@ test('a paired phone whose token is dead is told it is signed out, not that its 
     const payload = `u_phone:${Date.now() - 1000}:0`;
     return tokenFor(payload);
   })();
-  const r = await fetch(`${api}/api/data`, {
-    method: 'PUT', headers: { ...evil, Origin: 'capacitor://localhost', Authorization: `Bearer ${expired}` },
-    body: JSON.stringify({ state: { unit: 'kg', workouts: [], routines: [] } })
+  const r = await fetch(`${api}/api/gym/sync`, {
+    method: 'POST', headers: { ...evil, Origin: 'capacitor://localhost', Authorization: `Bearer ${expired}` },
+    body: JSON.stringify({ changes: [] })
   });
   assert.equal(r.status, 401);
   assert.deepEqual(await r.json(), { error: 'not signed in' });
