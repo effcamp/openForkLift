@@ -59,8 +59,6 @@ app, and the two can link up so the weekly check-in knows whether this cut is co
 | Barcode scanner | paid | free | paid app | **free** |
 | Adaptive expenditure + weekly check-in | no | no | yes (paid) | **yes** |
 | Vitamins and minerals report | partial | yes | yes (paid) | **yes, and says when data is missing** |
-| Import from other apps | | | | **MyFitnessPal, Cronometer, Lose It!, FatSecret, any CSV, with undo** |
-| Plan a day from your own meals | paid (Premium+) | no | no | **yes, scaled to your target** |
 | "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
 | Body measurements + tape body fat | yes | yes | yes | **yes, with waist-to-height** |
 | Calorie goals per meal | paid | – | – | **yes** |
@@ -166,7 +164,6 @@ read) and the two apps start talking about the same person:
 - **Day notes**: one line about the day ("dinner out"), on Today and in the export.
 - **Honest numbers**: unknown stays unknown, partial totals show as "≥ x", every entry keeps a snapshot.
 - **Passkeys, like openGym**: sign up and sign in with your face or fingerprint; passwords as a fallback.
-- **Import from MyFitnessPal, Cronometer, Lose It!, FatSecret** (food and weight CSVs; FatSecret's Detailed report in any app language), preview first, **undo** any import.
 - **openGym link**: weigh-ins, goal weight, workouts and the plan come over; openGym is only read.
 - **Works offline**: queued writes, cached screens, duplicates dropped by idempotency key.
 - **Private by default**: no ads, no tracking. Export everything as JSON or CSV, delete your account.

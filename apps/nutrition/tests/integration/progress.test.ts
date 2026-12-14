@@ -15,7 +15,7 @@ afterAll(() => h.close())
 
 describe('getting started', () => {
   it('ticks steps off from real data', async () => {
-    expect((await call(progress, 'GET', '/x', { cookie: alice.cookie })).json).toEqual({ logged: false, loggedDays: 0, weighedIn: false, passkey: false, reminder: false, imported: false, opengym: null })
+    expect((await call(progress, 'GET', '/x', { cookie: alice.cookie })).json).toEqual({ logged: false, loggedDays: 0, weighedIn: false, passkey: false, reminder: false, opengym: null })
     await call(add, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-17', mealSlot: 'lunch', custom: { name: 'x', nutrients: { energy: 100 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
     await call(weigh, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-17', weightKg: 80 } })
     await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { weeklySummary: true } } })

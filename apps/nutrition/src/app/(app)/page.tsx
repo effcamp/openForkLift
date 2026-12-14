@@ -273,7 +273,7 @@ export default function TodayPage() {
         </div>
         {day.data && day.data.meals.some((m) => m.entries.length > 0) && <Tip id="swipe-entry" icon="arrowsCycle">{t('tip.swipeEntry')}</Tip>}
         {day.data && day.data.totals.food.count === 0 && !day.data.meals.some((m) => openPlan(m.id).length) && (
-          <Empty icon="bowl" title={t('dash.emptyDay')} action={date === today ? <Link href="/settings/import" className="btn plain sm">{t('welcome.import')}</Link> : undefined}>
+          <Empty icon="bowl" title={t('dash.emptyDay')}>
             {t('dash.emptyDayHint')}
           </Empty>
         )}
