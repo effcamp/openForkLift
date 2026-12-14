@@ -37,10 +37,10 @@ const { pg_trgm } = await import('@electric-sql/pglite/contrib/pg_trgm')
 const pg = new PGlite({ dataDir: dir, extensions: { pg_trgm } })
 await pg.waitReady
 // nobody's account, session or setting may travel in the seed
-const users = await pg.query<{ n: number }>('select count(*)::int as n from users')
+const users = await pg.query<{ n: number }>('select count(*)::int as n from nutrition.users')
 if (users.rows[0].n !== 0) throw new Error('the seed database has users in it')
-const foods = await pg.query<{ n: number }>('select count(*)::int as n from foods')
-const supps = await pg.query<{ n: number }>('select count(*)::int as n from supplements')
+const foods = await pg.query<{ n: number }>('select count(*)::int as n from nutrition.foods')
+const supps = await pg.query<{ n: number }>('select count(*)::int as n from nutrition.supplements')
 // one statement per call: VACUUM refuses to share a transaction
 for (const sql of ['VACUUM FULL', 'ANALYZE', 'CHECKPOINT']) await pg.query(sql)
 const wal = (await pg.query<{ f: string }>('select pg_walfile_name(pg_current_wal_lsn()) as f')).rows[0].f
@@ -65,7 +65,7 @@ await rm(probe, { recursive: true, force: true })
 await cp(dir, probe, { recursive: true })
 const again = new PGlite({ dataDir: probe, extensions: { pg_trgm } })
 await again.waitReady
-const check = await again.query<{ n: number }>('select count(*)::int as n from foods')
+const check = await again.query<{ n: number }>('select count(*)::int as n from nutrition.foods')
 await again.close()
 await rm(probe, { recursive: true, force: true })
 if (check.rows[0].n !== foods.rows[0].n) throw new Error('the trimmed database lost foods')
