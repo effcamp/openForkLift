@@ -67,8 +67,4 @@ describe('no system emoji in the app\'s UI', () => {
     }
     expect(hits).toEqual([])
   })
-
-  it('the share card draws its trophy instead of typing one', () => {
-    expect(readFileSync(join(SRC, 'lib/workout-card.js'), 'utf8')).not.toMatch(/🏆/u)
-  })
 })

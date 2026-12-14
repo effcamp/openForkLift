@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from './history.js'
 import { totalsOf, reportData } from './report.js'
 import { exerciseHistory } from './exercise-history.js'
-import { workoutCardModel } from './workout-card.js'
 import { workoutText } from './workout-text.js'
 
 const BENCH = '0025'
@@ -74,11 +73,8 @@ describe('every reader follows it', () => {
     expect(on.sessions[0].sets).toEqual(off.sessions[0].sets)
   })
 
-  it('the share card and Copy as text', () => {
+  it('Copy as text', () => {
     const w = session('2026-10-01')
-    const vol = m => m.stats.find(s => s.label === 'Volume').value
-    expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => 'Bench' }))).toBe('600 kg')
-    expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true }))).toBe('1,000 kg')
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench' })).toContain('600 kg')
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true })).toContain('1,000 kg')
   })

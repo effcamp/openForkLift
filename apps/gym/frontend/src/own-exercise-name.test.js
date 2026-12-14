@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url'
 import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.js'
 import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.js'
 import { exerciseNameText } from './lib/format.js'
-import { shareCardModel } from './lib/share-card.js'
 import { workoutText } from './lib/workout-text.js'
 
 const read = f => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
@@ -35,15 +34,13 @@ describe('own exercise names are shown as typed', () => {
     expect(exerciseNameFor(BENCH)).toBe('barbell bench press')
   })
 
-  it('the share card and the workout as text write it as typed, next to a title-cased catalogue lift', () => {
+  it('the workout as text writes it as typed, next to a title-cased catalogue lift', () => {
     registerCustom([{ id: 'c-turm', n: 'am Turm', bp: 'back', eq: 'cable', custom: true }])
     const sets = [{ w: 40, r: 10, done: true }, { w: 40, r: 9, done: true }]
     const w = { id: 'w1', d: '2026-11-10', start: Date.parse('2026-11-10T18:00:00'), end: Date.parse('2026-11-10T19:00:00'), name: 'Pull',
       entries: [{ id: 'c-turm', target: { mode: 'reps', sets: 2, reps: 10, weight: 40 }, sets }, { id: BENCH.id, target: { mode: 'reps', sets: 2, reps: 10, weight: 40 }, sets }] }
     const S = { unit: 'kg', workouts: [w], routines: [], customEx: [EXIDX['c-turm']] }
     const nameOf = e => exerciseNameFor(EXIDX[e.id])
-    const card = shareCardModel(w, { state: S, unit: 'kg', nameOf })
-    expect(card.lifts.map(l => l.name)).toEqual(['am Turm', 'Barbell Bench Press'])
     const text = workoutText(w, { state: S, unit: 'kg', nameOf })
     expect(text).toContain('am Turm')
     expect(text).not.toContain('Am Turm')

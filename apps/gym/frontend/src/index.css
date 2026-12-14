@@ -999,9 +999,9 @@ h4.sec{
    rows before that). So a strip never scrolls vertically (overflow-y:hidden), keeps its sideways
    overscroll to itself, and leaves both pan axes to the browser: a sideways swipe scrolls the
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
-.chips,.seg.seg-scroll,.pc-picks,.sharew-pick,.ci-rail,.hm-wrap,.pcard-tabs,.chips-row{
+.chips,.seg.seg-scroll,.pc-picks,.ci-rail,.hm-wrap,.pcard-tabs,.chips-row{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
-:is(.chips,.seg.seg-scroll,.pc-picks,.sharew-pick,.ci-rail,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
+:is(.chips,.seg.seg-scroll,.pc-picks,.ci-rail,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
    overflow-x:auto makes overflow-y auto as well, and that 6px of positioned overflow gave
    the 32px row a 36px scroll height — a diagonal swipe, wheel or drag then scrolled the
@@ -2549,74 +2549,13 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 }
 .hm-legend .hm-c{width:10px;height:10px}
 
-/* "Share as image" (#453): the card as it will be sent, at the sheet's width. The placeholder
-   holds a portrait card's shape so nothing below it jumps when the picture lands. */
-.share-card{margin:0 auto 14px;max-width:420px}
-.share-card img{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
-.share-card-ph{aspect-ratio:4/5;max-height:56vh;margin:0 auto;border-radius:16px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;text-align:center;padding:16px}
-.share-card.share-story .share-card-ph{aspect-ratio:9/16;max-height:52vh}
-.share-card.share-square .share-card-ph{aspect-ratio:1/1;max-height:52vh}
-.share-card img{max-height:52vh}
-.share-opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.share-opts .seg{flex:1 1 140px;min-width:0}
-/* The workout share sheet (components/ShareWorkout.jsx, 1.4.5): the card is a live canvas, scaled
-   to the sheet. A sticker sits on a checkerboard, the usual way to say "this part is see-through".
-   With a photo behind it the canvas takes the finger (drag, pinch), so the sheet must not scroll. */
-.sharew-stage{display:flex;justify-content:center;margin:0 auto 14px;max-width:420px}
-.sharew-canvas{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;border-radius:18px;
-  box-shadow:0 10px 30px rgba(0,0,0,.30),0 0 0 .5px var(--sep);background:var(--surface-2)}
-.sharew-stage.is-sticker .sharew-canvas{width:100%;max-height:40vh;object-fit:contain;
-  background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/20px 20px}
-.sharew-stage.can-move .sharew-canvas{touch-action:none;cursor:grab}
-.sharew-stage.can-move .sharew-canvas:active{cursor:grabbing}
-.sharew-tpl{margin-bottom:10px}
-.sharew-hint{margin:2px 2px 12px;text-wrap:pretty}
-.sharew-photo{margin-bottom:4px}
-.sharew-pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
-.sharew-pick::-webkit-scrollbar{display:none}
-.sharew-thumb,.sharew-add{flex:none;width:72px;height:72px;border-radius:14px;overflow:hidden;background:var(--surface-2);
-  transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
-.sharew-thumb:active,.sharew-add:active{transform:scale(var(--press-scale-card))}
-.sharew-thumb .thumb{width:100%;height:100%;object-fit:cover;border-radius:0}
-.sharew-thumb.on{box-shadow:0 0 0 3px var(--acc) inset}
-.sharew-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;
-  font-size:var(--fs-caption2);color:var(--label-2);line-height:1.15;text-align:center}
-.sharew-add .icn{width:24px;height:24px;color:var(--acc-ink)}
-.sharew-add:disabled,.sharew-thumb:disabled{opacity:.5}
-.sharew-zoom{display:flex;align-items:center;gap:6px;margin:2px 0 0}
-.sharew-zoom .sld{flex:1;min-width:0}
-.sharew-zoom .btn{flex:none;width:44px;height:44px;padding:0;justify-content:center}
-.sharew .share-opts{flex-direction:column}
-.sharew .share-opts .seg{flex:none}
-.sharew-h{margin:2px 2px 8px}
-.sharew-actions{display:flex;gap:10px}
-.sharew-actions .btn{flex:1;min-width:0;justify-content:center}
-.sharew-colors{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px}
-.sharew-swatches{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px}
-.sharew-swatches::-webkit-scrollbar{display:none}
-.sharew-sw{flex:none;position:relative;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 8px;border-radius:999px;
-  background:var(--surface-2);color:var(--label-2);font-size:var(--fs-footnote);white-space:nowrap;
-  transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
-.sharew-sw:active{transform:scale(var(--press-scale-sm))}
-.sharew-sw.on{box-shadow:0 0 0 2px var(--acc) inset;color:var(--label);font-weight:500}
-.sharew-dot{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--raised-line) inset;background:var(--surface-3)}
-.sharew-dot.is-auto{background:linear-gradient(135deg,var(--label) 0 50%,var(--bg) 50% 100%)}
-.sharew-dot.is-clear{background:repeating-conic-gradient(#8e8e93 0 25%,#d1d1d6 0 50%) 0 0/10px 10px}
-.sharew-stage.is-clear .sharew-canvas{background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/20px 20px}
-.sharew-dot.is-custom:not([style]){background:conic-gradient(#ff453a,#ffd60a,#30d158,#64d2ff,#bf5af2,#ff453a)}
-.sharew-cpick{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
-.sharew-fit{margin-top:-8px}
-.sharew-fit.warn{color:var(--orange)}
-.sharew-els .chip.cut{display:inline-flex;align-items:center;box-shadow:0 0 0 1px var(--orange) inset;color:var(--orange);gap:6px}
-.sharew-els .chip.cut .icn{width:15px;height:15px}
-.sharew-els,.folder-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.folder-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .folder-chips{margin-top:10px}
 /* On reads as a quiet tint of the accent, off as plain and dimmed: eleven solid green pills
    shouted louder than the card they configure. */
-.sharew-els .chip,.folder-chips .chip{background:var(--surface-2);color:var(--label-2);text-transform:none;min-height:36px}
-.sharew-els .chip.on,.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
-@media (prefers-reduced-motion:reduce){.sharew-thumb,.sharew-add{transition:none}}
-/* The finish summary's way out and its Share, side by side right under the numbers. */
+.folder-chips .chip{background:var(--surface-2);color:var(--label-2);text-transform:none;min-height:36px}
+.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
+/* The finish summary's way out, right under the numbers. */
 .fin-actions{display:flex;gap:10px}
 .fin-actions .btn{width:auto;flex:none}
 .fin-actions .btn:first-child{flex:1 1 auto;min-width:0}
