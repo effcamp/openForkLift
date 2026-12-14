@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { canonicalBarcode, digitsOnly, expandUpcE, formatOf, isValidGtin, novaOf, nutriScoreOf } from './food-barcode.ts'
+import {
+  canonicalBarcode,
+  digitsOnly,
+  expandUpcE,
+  formatOf,
+  isValidGtin,
+  novaOf,
+  nutriScoreOf
+} from './food-barcode.ts'
 
 describe('barcodes', () => {
   it('checks the check digit', () => {

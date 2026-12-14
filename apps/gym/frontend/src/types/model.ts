@@ -18,9 +18,15 @@ export type SetShape = 'straight' | 'dropset' | 'restpause'
 export type SetMode = 'reps' | 'time' | 'cardio' | 'distance'
 
 /** A weight drop after a drop set's main set: extra work on top of the row's own w × r. */
-export interface Drop { w?: number | null; r?: number | null }
+export interface Drop {
+  w?: number | null
+  r?: number | null
+}
 /** A rest-pause burst: a breakdown of the row's own `r`, never extra on top of it. */
-export interface Cluster { r?: number | null; restSec?: number | null }
+export interface Cluster {
+  r?: number | null
+  restSec?: number | null
+}
 
 /** One set row in a workout entry. */
 export interface SetRow {

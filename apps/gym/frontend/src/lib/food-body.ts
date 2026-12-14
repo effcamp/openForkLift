@@ -7,7 +7,8 @@ export const LB_PER_KG = 2.2046226218
 export type WeightUnit = 'kg' | 'lb'
 export const weightUnitOf = (S: unknown): WeightUnit => ((S as { unit?: unknown } | null)?.unit === 'lb' ? 'lb' : 'kg')
 
-export const kgToUnit = (kg: number, unit: WeightUnit): number => Math.round((unit === 'lb' ? kg * LB_PER_KG : kg) * 10) / 10
+export const kgToUnit = (kg: number, unit: WeightUnit): number =>
+  Math.round((unit === 'lb' ? kg * LB_PER_KG : kg) * 10) / 10
 export const unitToKg = (v: number, unit: WeightUnit): number => (unit === 'lb' ? v / LB_PER_KG : v)
 
 /** The body weight now, in kg: the weigh-ins of the last 60 days (lib/bodyweight.js), else null. */

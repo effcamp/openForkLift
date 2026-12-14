@@ -1,0 +1,74 @@
+{
+  // Oxlint with type-aware rules (tsgolint on TypeScript 7). The rules are what the TypeScript
+  // conversion aims for; problems the code already had are counted in oxlint-baseline.json and
+  // shrink as files are converted and fixed. Run it with `pnpm lint` (docs/LINTING.md).
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "import", "jsx-a11y", "vitest", "promise", "node"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": { "browser": true, "node": true, "es2026": true },
+  "settings": { "react": { "version": "19.3" } },
+  "ignorePatterns": ["**/dist/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/drizzle/meta/**"],
+  "rules": {
+    // Off: the automatic JSX runtime needs no React in scope.
+    "react/react-in-jsx-scope": "off",
+    // Off: matters of taste more than of bugs, and noisy on this code.
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "eslint/no-underscore-dangle": "off",
+    "eslint/no-shadow": "off",
+    "import/no-unassigned-import": "off",
+    "import/no-named-as-default-member": "off",
+    // Off: flags every `as`, including the ones that narrow parsed JSON on purpose.
+    "typescript/no-unsafe-type-assertion": "off",
+    // Vitest's expect takes a message as its second argument.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+
+    // Strict TypeScript, close to typescript-eslint's strict-type-checked.
+    "typescript/no-explicit-any": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-invalid-void-type": "error",
+    "typescript/no-dynamic-delete": "error",
+    "typescript/return-await": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "typescript/prefer-optional-chain": "error",
+    "typescript/consistent-type-imports": "error"
+  },
+  "overrides": [
+    {
+      // JavaScript has no annotations, so every value it doesn't infer is `any`: the no-unsafe rules
+      // would flag nearly every line. They start to count once a file is TypeScript.
+      "files": ["**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
+    }
+  ]
+}

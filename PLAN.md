@@ -131,7 +131,7 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
   the GitHub app on the phone) on `main`. In order, and each step only if everything before it passed:
   1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
      the merge's files are exactly `main`'s. Nothing to release → stop.
-  2. **checks**: typecheck, lint and unit tests of every package; the gym frontend suite in 4 shards.
+  2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards.
      The full suite runs here and not on every PR.
   3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below).
   4. **publish**: create the merge commit on `release`, tag it `vX.Y.Z`, push both atomically, publish
@@ -386,13 +386,16 @@ The repo is meant to be public, and done properly:
   worktree gets its own app port and browser session, so agents can check in parallel. Android
   (the app's WebView through Playwright's `_android` API) comes after the APK pipeline. See issue 12.
 - **Tooling**: pnpm, enforced, with one workspace and one lockfile (decided 2026-12-13; see
-  docs/DEV_ENVIRONMENT.md#pnpm), TypeScript everywhere new, shared
-  ESLint/Prettier configs, `.editorconfig`. Dependabot for updates, weekly with a 7-day cooldown, and
-  pnpm's `minimumReleaseAge` holds hand installs to the same week (decided 2026-12-14, #99; see
-  docs/DEPENDENCIES.md).
-- **TypeScript 7** (`tsc`, the native compiler) type-checks everything, in dev and in CI. Tools that
-  still need the compiler's JavaScript API (typescript-eslint) get TypeScript 6 side by side through the
-  `typescript` → `@typescript/typescript6` package alias, until TypeScript 7.1 ships its new API.
+  docs/DEV_ENVIRONMENT.md#pnpm), TypeScript everywhere new. Dependabot for updates, weekly with a
+  7-day cooldown, and pnpm's `minimumReleaseAge` holds hand installs to the same week (decided
+  2026-12-14, #99; see docs/DEPENDENCIES.md). One root config each for linting and formatting
+  (decided 2026-12-14, [docs/LINTING.md](docs/LINTING.md)): **Oxlint** with type-aware rules
+  (tsgolint) and a baseline of the problems the code already had, which only shrinks; **Biome**
+  formats TypeScript files (JavaScript joins as it is converted). No ESLint or Prettier. `pnpm check`
+  runs the format check, lint and type checks, as the Release workflow does.
+- **TypeScript 7** (`tsc`, the native compiler, formerly tsgo) type-checks everything, in dev and in
+  CI; one version for the workspace in the pnpm catalog. Type-aware lint rules run on tsgolint, which
+  is built on the same TypeScript 7 release, so no TypeScript 6 is needed (no typescript-eslint).
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
   Roll forward only (decided 2026-12-14): no down migrations or rollbacks; a bad migration is fixed by
   a new one.

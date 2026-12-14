@@ -7,13 +7,33 @@ import { useFood } from './useFood.ts'
 import type { DiaryDay } from '../types/food.ts'
 
 const D = '2026-12-14'
-const day = (names: string[]): DiaryDay => ({
-  date: D,
-  meals: [{ id: 'breakfast', name: 'Breakfast', entries: names.map((n, i) => ({ id: `e${i}`, date: D, mealSlot: 'breakfast', name: n, amount: 1, unit: 'serving', nutrients: {}, snapshot: { basisUnit: 'serving', servings: [] } })) }],
-  drinks: { entries: [], ml: 0, mealMl: 0, subtotal: { totals: {}, flags: {} } },
-  totals: { food: { totals: {}, flags: {} }, supplements: { totals: {}, flags: {} }, combined: { totals: {}, flags: {} } },
-  note: null,
-} as unknown as DiaryDay)
+const day = (names: string[]): DiaryDay =>
+  ({
+    date: D,
+    meals: [
+      {
+        id: 'breakfast',
+        name: 'Breakfast',
+        entries: names.map((n, i) => ({
+          id: `e${i}`,
+          date: D,
+          mealSlot: 'breakfast',
+          name: n,
+          amount: 1,
+          unit: 'serving',
+          nutrients: {},
+          snapshot: { basisUnit: 'serving', servings: [] }
+        }))
+      }
+    ],
+    drinks: { entries: [], ml: 0, mealMl: 0, subtotal: { totals: {}, flags: {} } },
+    totals: {
+      food: { totals: {}, flags: {} },
+      supplements: { totals: {}, flags: {} },
+      combined: { totals: {}, flags: {} }
+    },
+    note: null
+  }) as unknown as DiaryDay
 
 type Opts = { method?: string; body?: string; headers?: Record<string, string> }
 function server() {
@@ -25,14 +45,21 @@ function server() {
     if (path.endsWith('/diary/entries') && opts?.method === 'POST') {
       s.posts.push(opts)
       const key = opts.headers?.['Idempotency-Key'] ?? ''
-      if (!s.keys.has(key)) { s.keys.add(key); s.logged.push('Egg') }
+      if (!s.keys.has(key)) {
+        s.keys.add(key)
+        s.logged.push('Egg')
+      }
       return { entry: { id: `e${s.logged.length - 1}`, date: D } }
     }
     return {}
   })
   return s
 }
-afterEach(() => { _setTransport(null); useFood.setState({ outbox: [], refused: [], days: {} }); localStorage.clear() })
+afterEach(() => {
+  _setTransport(null)
+  useFood.setState({ outbox: [], refused: [], days: {} })
+  localStorage.clear()
+})
 
 const names = () => useFood.getState().days[D]?.day?.meals[0]?.entries.map(e => e.name)
 
@@ -41,7 +68,9 @@ describe('logging food without a connection', () => {
     const s = server()
     await useFood.getState().load(D)
     s.online = false
-    const e = await useFood.getState().add({ date: D, mealSlot: 'breakfast', foodId: 'f1', amount: 1, unit: 'serving', sourceKind: 'search' }, 'Egg')
+    const e = await useFood
+      .getState()
+      .add({ date: D, mealSlot: 'breakfast', foodId: 'f1', amount: 1, unit: 'serving', sourceKind: 'search' }, 'Egg')
     expect(e.id).toMatch(/^pending:/)
     expect(useFood.getState().outbox).toHaveLength(1)
     expect(names()).toEqual(['Egg'])
@@ -67,7 +96,9 @@ describe('logging food without a connection', () => {
     const s = server()
     await useFood.getState().load(D)
     s.online = false
-    const e = await useFood.getState().add({ date: D, mealSlot: 'breakfast', foodId: 'f1', amount: 1, unit: 'serving', sourceKind: 'search' }, 'Egg')
+    const e = await useFood
+      .getState()
+      .add({ date: D, mealSlot: 'breakfast', foodId: 'f1', amount: 1, unit: 'serving', sourceKind: 'search' }, 'Egg')
     await useFood.getState().remove(e)
     expect(useFood.getState().outbox).toEqual([])
     s.online = true

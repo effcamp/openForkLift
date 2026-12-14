@@ -10,7 +10,9 @@ export const STATUS_ORDER: NutrientStatus[] = ['low', 'high', 'close', 'good', '
 
 /** The report's items in their groups, in STATUS_ORDER, leaving out the empty ones. */
 export function groupReport(items: NutrientReportItem[]): { status: NutrientStatus; items: NutrientReportItem[] }[] {
-  return STATUS_ORDER.map(status => ({ status, items: items.filter(i => i.status === status) })).filter(g => g.items.length > 0)
+  return STATUS_ORDER.map(status => ({ status, items: items.filter(i => i.status === status) })).filter(
+    g => g.items.length > 0
+  )
 }
 
 /**
@@ -23,16 +25,19 @@ export function reportRange(today: string, days: number): { from: string; to: st
 }
 
 /** The full length of the bar: the reference, or the average when it is past a reference that was reached. */
-export const barMax = (i: NutrientReportItem): number => (i.status === 'good' ? Math.max(i.reference, i.avg) : i.reference)
+export const barMax = (i: NutrientReportItem): number =>
+  i.status === 'good' ? Math.max(i.reference, i.avg) : i.reference
 
 /**
  * Whether the average means anything: with no food that states it and no supplement either, it
  * is unknown, not zero ("0 µg" reads like you ate none).
  */
-export const avgKnown = (i: NutrientReportItem): boolean => !(i.status === 'unknown' && i.coverage === 0 && i.avgSupp <= 0)
+export const avgKnown = (i: NutrientReportItem): boolean =>
+  !(i.status === 'unknown' && i.coverage === 0 && i.avgSupp <= 0)
 
 /** Whether "where to get more" makes sense: not for a ceiling (sodium), not when there is enough. */
-export const canFindSources = (i: NutrientReportItem): boolean => !i.limit && (i.status === 'low' || i.status === 'close' || i.status === 'unknown')
+export const canFindSources = (i: NutrientReportItem): boolean =>
+  !i.limit && (i.status === 'low' || i.status === 'close' || i.status === 'unknown')
 
 /** An amount the way the report shows it: one decimal under 10, whole numbers from there. */
 export const roundAmount = (v: number): number => (v < 10 ? Math.round(v * 10) / 10 : Math.round(v))
@@ -47,7 +52,11 @@ export const per100kcal = (amount: number, energy: number): number => (energy > 
  * Your own references after setting one: a number replaces the reference, nothing (or 0) takes it
  * back. The whole map goes to the server, which keeps it as one setting.
  */
-export function withOwnReference(refs: Partial<Record<string, number>> | undefined, code: string, value: number | null): Partial<Record<string, number>> {
+export function withOwnReference(
+  refs: Partial<Record<string, number>> | undefined,
+  code: string,
+  value: number | null
+): Partial<Record<string, number>> {
   const next = { ...(refs ?? {}) }
   if (value && value > 0) next[code] = value
   else delete next[code]

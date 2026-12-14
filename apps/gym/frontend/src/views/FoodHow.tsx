@@ -10,7 +10,17 @@ import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { latestWeightKg } from '../lib/food-body.ts'
-import { PROTEIN_PER_KG, activityFactor, ageIn, bodyProfile, carbsLeft, paceKcalPerDay, proteinGrams, restingKcal, sexTerm } from '../lib/food-how.ts'
+import {
+  PROTEIN_PER_KG,
+  activityFactor,
+  ageIn,
+  bodyProfile,
+  carbsLeft,
+  paceKcalPerDay,
+  proteinGrams,
+  restingKcal,
+  sexTerm
+} from '../lib/food-how.ts'
 import { getCheckIn, getTargetsInfo } from '../lib/food-api.ts'
 import { Icon, Row, Section } from '../components/typed.ts'
 import type { CheckInState, TargetsInfo } from '../types/food.ts'
@@ -21,19 +31,53 @@ import './food-numbers.css'
 type Src = 'rest' | 'kcalPerKg' | 'pace' | 'protein' | 'perMeal' | 'fibre' | 'water' | 'refs'
 // the papers and tables behind the numbers; citations stay as published
 const SOURCES: { what: Src; cite: string; href?: string }[] = [
-  { what: 'rest', cite: 'Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr. 1990;51(2):241-247.' },
-  { what: 'kcalPerKg', cite: 'Hall KD. What is the required energy deficit per unit weight loss? Int J Obes. 2008;32(3):573-576.' },
-  { what: 'pace', cite: 'Garthe I, Raastad T, et al. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab. 2011;21(2):97-104.' },
-  { what: 'pace', cite: 'Helms ER, Aragon AA, Fitschen PJ. Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. J Int Soc Sports Nutr. 2014;11:20.' },
-  { what: 'protein', cite: 'Morton RW, Murphy KT, et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. Br J Sports Med. 2018;52(6):376-384.' },
-  { what: 'perMeal', cite: 'Schoenfeld BJ, Aragon AA. How much protein can the body use in a single meal for muscle-building? J Int Soc Sports Nutr. 2018;15:10.' },
-  { what: 'fibre', cite: 'Institute of Medicine. Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids. National Academies Press; 2005.' },
-  { what: 'water', cite: 'EFSA Panel on Dietetic Products, Nutrition and Allergies. Scientific Opinion on Dietary Reference Values for water. EFSA Journal. 2010;8(3):1459.' },
-  { what: 'refs', cite: 'National Institutes of Health, Office of Dietary Supplements. Nutrient Recommendations and Databases (Dietary Reference Intakes).', href: 'https://ods.od.nih.gov/HealthInformation/nutrientrecommendations.aspx' },
+  {
+    what: 'rest',
+    cite: 'Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr. 1990;51(2):241-247.'
+  },
+  {
+    what: 'kcalPerKg',
+    cite: 'Hall KD. What is the required energy deficit per unit weight loss? Int J Obes. 2008;32(3):573-576.'
+  },
+  {
+    what: 'pace',
+    cite: 'Garthe I, Raastad T, et al. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab. 2011;21(2):97-104.'
+  },
+  {
+    what: 'pace',
+    cite: 'Helms ER, Aragon AA, Fitschen PJ. Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. J Int Soc Sports Nutr. 2014;11:20.'
+  },
+  {
+    what: 'protein',
+    cite: 'Morton RW, Murphy KT, et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. Br J Sports Med. 2018;52(6):376-384.'
+  },
+  {
+    what: 'perMeal',
+    cite: 'Schoenfeld BJ, Aragon AA. How much protein can the body use in a single meal for muscle-building? J Int Soc Sports Nutr. 2018;15:10.'
+  },
+  {
+    what: 'fibre',
+    cite: 'Institute of Medicine. Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids. National Academies Press; 2005.'
+  },
+  {
+    what: 'water',
+    cite: 'EFSA Panel on Dietetic Products, Nutrition and Allergies. Scientific Opinion on Dietary Reference Values for water. EFSA Journal. 2010;8(3):1459.'
+  },
+  {
+    what: 'refs',
+    cite: 'National Institutes of Health, Office of Dietary Supplements. Nutrient Recommendations and Databases (Dietary Reference Intakes).',
+    href: 'https://ods.od.nih.gov/HealthInformation/nutrientrecommendations.aspx'
+  }
 ]
 const SRC_TITLE: Record<Src, () => string> = {
-  rest: () => t('Resting energy'), kcalPerKg: () => t('Energy in a kg of body weight'), pace: () => t('How fast to lose'), protein: () => t('Protein per day'),
-  perMeal: () => t('Protein per meal'), fibre: () => t('Fibre'), water: () => t('Water'), refs: () => t('Vitamins and minerals'),
+  rest: () => t('Resting energy'),
+  kcalPerKg: () => t('Energy in a kg of body weight'),
+  pace: () => t('How fast to lose'),
+  protein: () => t('Protein per day'),
+  perMeal: () => t('Protein per meal'),
+  fibre: () => t('Fibre'),
+  water: () => t('Water'),
+  refs: () => t('Vitamins and minerals')
 }
 
 // The maths is shown in kcal whatever the setting: the formulas and their constants are in kcal.
@@ -43,16 +87,23 @@ const n1 = (v: number) => fmtNum(Math.round(v * 10) / 10)
 const signed = (v: number) => (v < 0 ? `− ${fmtNum(Math.abs(v))}` : `+ ${fmtNum(v)}`)
 
 function Block({ formula, children }: { formula?: ReactNode; children?: ReactNode }) {
-  return <div className="lrow fnum-how">
-    {formula && <p className="fnum-how-f">{formula}</p>}
-    {children}
-  </div>
+  return (
+    <div className="lrow fnum-how">
+      {formula && <p className="fnum-how-f">{formula}</p>}
+      {children}
+    </div>
+  )
 }
 
 export default function FoodHow() {
   const nav = useNavigate()
   const [params] = useSearchParams()
-  const back = params.get('from') === 'nutrients' ? '/food/nutrients' : params.get('from') === 'checkin' ? '/food/checkin' : '/food/targets'
+  const back =
+    params.get('from') === 'nutrients'
+      ? '/food/nutrients'
+      : params.get('from') === 'checkin'
+        ? '/food/checkin'
+        : '/food/targets'
   const food = useFood()
   const S = useStore(s => s.S) as { sex?: unknown; birthYear?: unknown; heightCm?: unknown }
   const today = foodToday()
@@ -76,76 +127,207 @@ export default function FoodHow() {
   const targets = tg?.base ?? tg?.current ?? null
   const proteinPerKg = perKg?.protein ?? (p ? PROTEIN_PER_KG[p.goal] : null)
 
-  return <div className="narrow food">
-    <div className="hdr">
-      <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('How your numbers are calculated')}</h1></div>
+  return (
+    <div className="narrow food">
+      <div className="hdr">
+        <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Back')}>
+          <Icon name="chevronLeft" />
+        </button>
+        <div style={{ flex: 1, marginInlineStart: 12 }}>
+          <h1>{t('How your numbers are calculated')}</h1>
+        </div>
+      </div>
+      <p className="muted fnum-intro">
+        {t('No black box. These are the rules behind your targets, filled in with your own numbers.')}
+      </p>
+      {food.prefs.energyUnit === 'kj' && (
+        <p className="muted small fnum-intro">
+          {t('The maths is in kcal, as the formulas are. One kcal is 4.184 kJ.')}
+        </p>
+      )}
+
+      <Section
+        title={t('Resting energy')}
+        footer={
+          p?.restingKcal
+            ? t(
+                'The resting energy you had measured, from the targets questions. Empty it there to go back to the formula.'
+              )
+            : t('What your body burns lying still for a day: the Mifflin-St Jeor equation, with your trend weight.')
+        }
+      >
+        {p?.restingKcal ? (
+          <Block>
+            <p className="fnum-how-v">
+              <b>{kcal(p.restingKcal)}</b>
+            </p>
+          </Block>
+        ) : (
+          <Block formula={`10 × kg + 6.25 × cm − 5 × ${t('age')} ${signed(term)}`}>
+            {p && kg && bmr ? (
+              <p className="fnum-how-v">
+                10 × {n1(kg)} + 6.25 × {fmtNum(p.heightCm)} − 5 × {ageIn(p.birthYear, year)} {signed(term)} ={' '}
+                <b>{kcal(bmr)}</b>
+              </p>
+            ) : (
+              <p className="muted small">
+                {t('Answer the targets questions and log a weigh-in to see this with your numbers.')}
+              </p>
+            )}
+          </Block>
+        )}
+      </Section>
+
+      <Section
+        title={t('A normal day')}
+        footer={t(
+          'The formula is only the first guess. The measured value replaces it as soon as there is enough data.'
+        )}
+      >
+        <Block
+          formula={t(
+            'Resting energy times an activity factor: 1.25 mostly sitting, 1.4 some moving, 1.6 on your feet, plus 0.05 for each training day a week.'
+          )}
+        >
+          {bmr && factor && (
+            <p className="fnum-how-v">
+              {kcal(bmr)} × {fmtNum(Math.round(factor * 100) / 100)} = <b>{kcal(bmr * factor)}</b>
+            </p>
+          )}
+        </Block>
+        <Block
+          formula={t(
+            'After about two weeks of logging and a few weigh-ins the app measures instead: what you ate, minus the energy your trend weight gained or lost. Workouts, steps and a fast metabolism are all inside that number already.'
+          )}
+        >
+          <p className="fnum-how-v">
+            {measured ? (
+              <>
+                {t('Measured right now:')} <b>{kcal(measured.tdee)}</b> ·{' '}
+                {t('{0} % sure', Math.round(measured.confidence * 100))}
+              </>
+            ) : (
+              <span className="muted">{t('Not measured yet. Keep logging and weighing in.')}</span>
+            )}
+          </p>
+        </Block>
+      </Section>
+
+      <Section
+        title={t('Your goal')}
+        footer={t(
+          'The target never goes under a safe floor (1,200 to 1,500 kcal), and each check-in moves only halfway to the new number, so one odd week cannot swing it.'
+        )}
+      >
+        <Block
+          formula={t(
+            'Your pace in kg a week times 7,700 kcal (roughly one kg of body weight), spread over seven days. A pace in % of body weight is turned into kg with your trend weight first.'
+          )}
+        >
+          {pace && pace.kgPerWeek !== 0 && (
+            <p className="fnum-how-v">
+              {fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100)} kg × 7,700 ÷ 7 ={' '}
+              <b>
+                {pace.kgPerWeek > 0 ? '+' : '−'}
+                {kcal(Math.abs(paceKcalPerDay(pace.kgPerWeek)))}
+              </b>{' '}
+              {t('a day')}
+            </p>
+          )}
+          {pace?.reached && <p className="fnum-how-v">{t('You have reached your goal weight.')}</p>}
+        </Block>
+        <Block
+          formula={t(
+            'Soft landing: over the last stretch before your goal weight (four weeks at your pace, at least 1 kg) the pace fades with the distance left, down to a quarter. No cliff at the end.'
+          )}
+        >
+          {pace?.taper !== undefined && pace.fullKgPerWeek !== undefined && (
+            <p className="fnum-how-v">
+              {t(
+                'You are in that stretch: {0} kg a week instead of {1}.',
+                fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100),
+                fmtNum(Math.round(Math.abs(pace.fullKgPerWeek) * 100) / 100)
+              )}
+            </p>
+          )}
+        </Block>
+      </Section>
+
+      <Section
+        title={t('Protein, fat and carbs')}
+        footer={t('Protein counts 4 kcal per gram, carbs 4, fat 9, alcohol 7.')}
+      >
+        <Block
+          formula={
+            perKg
+              ? t(
+                  'You set protein and fat per kg yourself. At each check-in the grams are worked out again from your trend weight, and carbs take what is left.'
+                )
+              : t(
+                  'Protein per kg of body weight: 2.0 g when losing or doing both, 1.8 g when building, 1.6 g when keeping. Fat is a quarter of your energy and at least 0.6 g per kg. Carbs take what is left.'
+                )
+          }
+        >
+          {kg && proteinPerKg !== null && (
+            <p className="fnum-how-v">
+              {t('Protein')}: {n1(proteinPerKg)} g × {n1(kg)} kg = <b>{fmtNum(proteinGrams(proteinPerKg, kg))} g</b>
+            </p>
+          )}
+          {targets?.energy !== undefined && targets.protein !== undefined && targets.fat !== undefined && (
+            <p className="fnum-how-v">
+              {t('Carbs')}: ({fmtNum(targets.energy)} kcal − {fmtNum(targets.protein)} × 4 − {fmtNum(targets.fat)} × 9)
+              ÷ 4 = <b>{fmtNum(carbsLeft(targets.energy, targets.protein, targets.fat))} g</b>
+            </p>
+          )}
+        </Block>
+        <Block
+          formula={t(
+            'Fibre: 14 g per 1,000 kcal, at least 25 g. Water: 35 ml per kg of body weight, a bit more with many training days, between 1.5 and 4 litres.'
+          )}
+        />
+      </Section>
+
+      <Section title={t('Training')}>
+        <Block
+          formula={t(
+            'Workout calories are never added to your target. Your measured burn already contains them, so eating them back would count them twice. Training days can get more and rest days less; the week stays the same.'
+          )}
+        />
+      </Section>
+
+      <Section title={t('Vitamins and minerals')}>
+        <Block
+          formula={t(
+            'Compared with the reference intakes for your sex and age (14 to 18, 19 to 50, 51 to 70, over 70). Under 70 % counts as low, and when too few of your foods state a nutrient the report says so instead of calling it low. You can set your own reference for any of them.'
+          )}
+        />
+        <Row
+          icon="chart"
+          title={t('Vitamins and minerals')}
+          accessory="chevron"
+          onClick={() => nav('/food/nutrients')}
+        />
+      </Section>
+
+      <Section
+        title={t('Sources')}
+        footer={t('Starting points from published research, not medical advice. You can change every target by hand.')}
+      >
+        {SOURCES.map((s, i) => (
+          <div key={i} className="lrow fnum-how">
+            <p className="muted small">{SRC_TITLE[s.what]()}</p>
+            <p className="small">
+              {s.href ? (
+                <a href={s.href} target="_blank" rel="noreferrer noopener">
+                  {s.cite}
+                </a>
+              ) : (
+                s.cite
+              )}
+            </p>
+          </div>
+        ))}
+      </Section>
     </div>
-    <p className="muted fnum-intro">{t('No black box. These are the rules behind your targets, filled in with your own numbers.')}</p>
-    {food.prefs.energyUnit === 'kj' && <p className="muted small fnum-intro">{t('The maths is in kcal, as the formulas are. One kcal is 4.184 kJ.')}</p>}
-
-    <Section title={t('Resting energy')} footer={p?.restingKcal ? t('The resting energy you had measured, from the targets questions. Empty it there to go back to the formula.')
-      : t('What your body burns lying still for a day: the Mifflin-St Jeor equation, with your trend weight.')}>
-      {p?.restingKcal ? <Block><p className="fnum-how-v"><b>{kcal(p.restingKcal)}</b></p></Block>
-        : <Block formula={`10 × kg + 6.25 × cm − 5 × ${t('age')} ${signed(term)}`}>
-          {p && kg && bmr
-            ? <p className="fnum-how-v">10 × {n1(kg)} + 6.25 × {fmtNum(p.heightCm)} − 5 × {ageIn(p.birthYear, year)} {signed(term)} = <b>{kcal(bmr)}</b></p>
-            : <p className="muted small">{t('Answer the targets questions and log a weigh-in to see this with your numbers.')}</p>}
-        </Block>}
-    </Section>
-
-    <Section title={t('A normal day')} footer={t('The formula is only the first guess. The measured value replaces it as soon as there is enough data.')}>
-      <Block formula={t('Resting energy times an activity factor: 1.25 mostly sitting, 1.4 some moving, 1.6 on your feet, plus 0.05 for each training day a week.')}>
-        {bmr && factor && <p className="fnum-how-v">{kcal(bmr)} × {fmtNum(Math.round(factor * 100) / 100)} = <b>{kcal(bmr * factor)}</b></p>}
-      </Block>
-      <Block formula={t('After about two weeks of logging and a few weigh-ins the app measures instead: what you ate, minus the energy your trend weight gained or lost. Workouts, steps and a fast metabolism are all inside that number already.')}>
-        <p className="fnum-how-v">{measured
-          ? <>{t('Measured right now:')} <b>{kcal(measured.tdee)}</b> · {t('{0} % sure', Math.round(measured.confidence * 100))}</>
-          : <span className="muted">{t('Not measured yet. Keep logging and weighing in.')}</span>}</p>
-      </Block>
-    </Section>
-
-    <Section title={t('Your goal')} footer={t('The target never goes under a safe floor (1,200 to 1,500 kcal), and each check-in moves only halfway to the new number, so one odd week cannot swing it.')}>
-      <Block formula={t('Your pace in kg a week times 7,700 kcal (roughly one kg of body weight), spread over seven days. A pace in % of body weight is turned into kg with your trend weight first.')}>
-        {pace && pace.kgPerWeek !== 0 && <p className="fnum-how-v">
-          {fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100)} kg × 7,700 ÷ 7 = <b>{pace.kgPerWeek > 0 ? '+' : '−'}{kcal(Math.abs(paceKcalPerDay(pace.kgPerWeek)))}</b> {t('a day')}
-        </p>}
-        {pace?.reached && <p className="fnum-how-v">{t('You have reached your goal weight.')}</p>}
-      </Block>
-      <Block formula={t('Soft landing: over the last stretch before your goal weight (four weeks at your pace, at least 1 kg) the pace fades with the distance left, down to a quarter. No cliff at the end.')}>
-        {pace?.taper !== undefined && pace.fullKgPerWeek !== undefined && <p className="fnum-how-v">
-          {t('You are in that stretch: {0} kg a week instead of {1}.', fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100), fmtNum(Math.round(Math.abs(pace.fullKgPerWeek) * 100) / 100))}
-        </p>}
-      </Block>
-    </Section>
-
-    <Section title={t('Protein, fat and carbs')} footer={t('Protein counts 4 kcal per gram, carbs 4, fat 9, alcohol 7.')}>
-      <Block formula={perKg ? t('You set protein and fat per kg yourself. At each check-in the grams are worked out again from your trend weight, and carbs take what is left.')
-        : t('Protein per kg of body weight: 2.0 g when losing or doing both, 1.8 g when building, 1.6 g when keeping. Fat is a quarter of your energy and at least 0.6 g per kg. Carbs take what is left.')}>
-        {kg && proteinPerKg !== null && <p className="fnum-how-v">
-          {t('Protein')}: {n1(proteinPerKg)} g × {n1(kg)} kg = <b>{fmtNum(proteinGrams(proteinPerKg, kg))} g</b>
-        </p>}
-        {targets?.energy !== undefined && targets.protein !== undefined && targets.fat !== undefined && <p className="fnum-how-v">
-          {t('Carbs')}: ({fmtNum(targets.energy)} kcal − {fmtNum(targets.protein)} × 4 − {fmtNum(targets.fat)} × 9) ÷ 4 = <b>{fmtNum(carbsLeft(targets.energy, targets.protein, targets.fat))} g</b>
-        </p>}
-      </Block>
-      <Block formula={t('Fibre: 14 g per 1,000 kcal, at least 25 g. Water: 35 ml per kg of body weight, a bit more with many training days, between 1.5 and 4 litres.')} />
-    </Section>
-
-    <Section title={t('Training')}>
-      <Block formula={t('Workout calories are never added to your target. Your measured burn already contains them, so eating them back would count them twice. Training days can get more and rest days less; the week stays the same.')} />
-    </Section>
-
-    <Section title={t('Vitamins and minerals')}>
-      <Block formula={t('Compared with the reference intakes for your sex and age (14 to 18, 19 to 50, 51 to 70, over 70). Under 70 % counts as low, and when too few of your foods state a nutrient the report says so instead of calling it low. You can set your own reference for any of them.')} />
-      <Row icon="chart" title={t('Vitamins and minerals')} accessory="chevron" onClick={() => nav('/food/nutrients')} />
-    </Section>
-
-    <Section title={t('Sources')} footer={t('Starting points from published research, not medical advice. You can change every target by hand.')}>
-      {SOURCES.map((s, i) => <div key={i} className="lrow fnum-how">
-        <p className="muted small">{SRC_TITLE[s.what]()}</p>
-        <p className="small">{s.href ? <a href={s.href} target="_blank" rel="noreferrer noopener">{s.cite}</a> : s.cite}</p>
-      </div>)}
-    </Section>
-  </div>
+  )
 }

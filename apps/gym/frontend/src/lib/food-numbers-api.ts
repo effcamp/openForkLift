@@ -7,7 +7,8 @@ import type { HistoryDay, NutrientReport, NutrientSources, ShoppingItem } from '
 const enc = encodeURIComponent
 
 /** Vitamins and minerals: a day's average over the range against the reference for your sex and age. */
-export const nutrientReport = (from: string, to: string) => req<NutrientReport>(`/analytics/nutrients?from=${enc(from)}&to=${enc(to)}`)
+export const nutrientReport = (from: string, to: string) =>
+  req<NutrientReport>(`/analytics/nutrients?from=${enc(from)}&to=${enc(to)}`)
 
 /** Where to get more of one nutrient: your usual portions first, then plain foods rich in it. */
 export const nutrientSources = (code: string, per: '100g' | '100kcal', today: string) =>

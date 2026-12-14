@@ -3,13 +3,29 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
-import { openDb, migrate, importProfile, foldNutritionBody, weightsKg, dayNoteText, loadProfile, changesSince } from '../src/index.ts'
+import {
+  openDb,
+  migrate,
+  importProfile,
+  foldNutritionBody,
+  weightsKg,
+  dayNoteText,
+  loadProfile,
+  changesSince
+} from '../src/index.ts'
 import type { Db } from '../src/index.ts'
 
 let pg: Awaited<ReturnType<typeof startPostgres>>
 let db: Db
-before(async () => { pg = await startPostgres(); db = openDb(pg.url); await migrate(db) })
-after(async () => { await db?.$client.end(); await pg?.stop() })
+before(async () => {
+  pg = await startPostgres()
+  db = openDb(pg.url)
+  await migrate(db)
+})
+after(async () => {
+  await db?.$client.end()
+  await pg?.stop()
+})
 
 // The few columns of nutrition's tables the fold reads (apps/nutrition/src/db/schema.ts).
 async function nutritionTables() {
@@ -35,14 +51,17 @@ test('nothing to fold while nutrition has no tables', async () => {
   assert.equal(await foldNutritionBody(db), 0)
 })
 
-test('nutrition\'s own weigh-ins, measurements and notes become records; a day the gym has keeps its own', async () => {
+test("nutrition's own weigh-ins, measurements and notes become records; a day the gym has keeps its own", async () => {
   await reset()
   await nutritionTables()
   await importProfile(db, {
     unit: 'lb',
-    bodyweight: [{ d: '2026-11-01', w: 180, t: 1 }, { d: '2026-11-10', w: 178, t: 2 }],
+    bodyweight: [
+      { d: '2026-11-01', w: 180, t: 1 },
+      { d: '2026-11-10', w: 178, t: 2 }
+    ],
     measurements: [{ d: '2026-11-01', t: 1, waist: 90 }],
-    dayNotes: { '2026-11-03': { tag: 'sick', _ts: 1 } },
+    dayNotes: { '2026-11-03': { tag: 'sick', _ts: 1 } }
   })
   await db.$client.unsafe(`
     insert into nutrition.body_weights (user_id, date, weight_kg, source) values
@@ -56,16 +75,35 @@ test('nutrition\'s own weigh-ins, measurements and notes become records; a day t
   const before = (await changesSince(db, 0)).cursor
   assert.equal(await foldNutritionBody(db), 3)
 
-  const S = await loadProfile(db) as { bodyweight: { d: string, w: number }[], measurements: Record<string, unknown>[], dayNotes: Record<string, { text?: string, tag?: string }> }
+  const S = (await loadProfile(db)) as {
+    bodyweight: { d: string; w: number }[]
+    measurements: Record<string, unknown>[]
+    dayNotes: Record<string, { text?: string; tag?: string }>
+  }
   // in pounds, as the profile keeps them, and in date order
-  assert.deepEqual(S.bodyweight.map(b => [b.d, b.w]), [['2026-11-01', 180], ['2026-11-05', 176.4], ['2026-11-10', 178]])
-  assert.deepEqual(S.measurements.map(m => [m.d, m.waist, m.upperArmRight]), [['2026-11-01', 90, undefined], ['2026-11-05', 88, 35.3]])
-  assert.deepEqual(S.dayNotes['2026-11-03'], { tag: 'sick', _ts: 1 }, 'the gym\'s note stays')
+  assert.deepEqual(
+    S.bodyweight.map(b => [b.d, b.w]),
+    [
+      ['2026-11-01', 180],
+      ['2026-11-05', 176.4],
+      ['2026-11-10', 178]
+    ]
+  )
+  assert.deepEqual(
+    S.measurements.map(m => [m.d, m.waist, m.upperArmRight]),
+    [
+      ['2026-11-01', 90, undefined],
+      ['2026-11-05', 88, 35.3]
+    ]
+  )
+  assert.deepEqual(S.dayNotes['2026-11-03'], { tag: 'sick', _ts: 1 }, "the gym's note stays")
   assert.equal(S.dayNotes['2026-11-04']!.text, 'dinner out')
   // devices hear of them
   assert.equal((await changesSince(db, before)).records.length, 3)
   // nutrition's rows are gone, so a second run does nothing
-  const [left] = await db.$client<{ n: number }[]>`select (select count(*) from nutrition.body_weights)::int + (select count(*) from nutrition.body_measurements)::int + (select count(*) from nutrition.day_notes)::int as n`
+  const [left] = await db.$client<
+    { n: number }[]
+  >`select (select count(*) from nutrition.body_weights)::int + (select count(*) from nutrition.body_measurements)::int + (select count(*) from nutrition.day_notes)::int as n`
   assert.equal(left!.n, 0)
   assert.equal(await foldNutritionBody(db), 0)
 })
@@ -74,10 +112,17 @@ test('nutrition reads the weights in kg and the day note as a line', async () =>
   await reset()
   await importProfile(db, {
     unit: 'lb',
-    bodyweight: [{ d: '2026-12-01', w: 200, t: 1 }, { d: '2026-12-02', w: 198, t: 2 }, { d: '2026-12-09', w: 190, t: 3 }],
-    dayNotes: { '2026-12-01': { tag: 'travel', _ts: 1 }, '2026-12-02': { tag: 'sick', text: ' Flu ', _ts: 1 } },
+    bodyweight: [
+      { d: '2026-12-01', w: 200, t: 1 },
+      { d: '2026-12-02', w: 198, t: 2 },
+      { d: '2026-12-09', w: 190, t: 3 }
+    ],
+    dayNotes: { '2026-12-01': { tag: 'travel', _ts: 1 }, '2026-12-02': { tag: 'sick', text: ' Flu ', _ts: 1 } }
   })
-  assert.deepEqual(await weightsKg(db, '2026-12-01', '2026-12-02'), [{ date: '2026-12-01', weightKg: 90.72 }, { date: '2026-12-02', weightKg: 89.81 }])
+  assert.deepEqual(await weightsKg(db, '2026-12-01', '2026-12-02'), [
+    { date: '2026-12-01', weightKg: 90.72 },
+    { date: '2026-12-02', weightKg: 89.81 }
+  ])
   assert.equal(await dayNoteText(db, '2026-12-01'), 'Travelling')
   assert.equal(await dayNoteText(db, '2026-12-02'), 'Flu')
   assert.equal(await dayNoteText(db, '2026-12-03'), null)

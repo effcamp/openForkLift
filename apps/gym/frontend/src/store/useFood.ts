@@ -8,8 +8,32 @@ import { useEffect } from 'react'
 import * as foodApi from '../lib/food-api.ts'
 import { DEFAULT_PREFS, prefsOf, setFoodPrefs, type FoodPrefs } from '../lib/food-prefs.ts'
 import { t } from '../lib/i18n-core.js'
-import { datesOf, enqueueAdd, enqueueDelete, enqueueUpdate, flush, isOffline, isPending, loadOutbox, pendingEntry, saveOutbox, withPending, type OutboxItem } from '../lib/food-outbox.ts'
-import type { SavedMeal, DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, MyServing, NewEntry } from '../types/food.ts'
+import {
+  datesOf,
+  enqueueAdd,
+  enqueueDelete,
+  enqueueUpdate,
+  flush,
+  isOffline,
+  isPending,
+  loadOutbox,
+  pendingEntry,
+  saveOutbox,
+  withPending,
+  type OutboxItem
+} from '../lib/food-outbox.ts'
+import type {
+  SavedMeal,
+  DayTargets,
+  DiaryDay,
+  DiaryEntry,
+  EntryPatch,
+  Food,
+  FoodSettings,
+  FoodUser,
+  MyServing,
+  NewEntry
+} from '../types/food.ts'
 
 interface DayState {
   day: DiaryDay | null
@@ -88,11 +112,20 @@ function rememberedPrefs(): FoodPrefs {
   try {
     const raw = globalThis.localStorage?.getItem(PREFS_KEY)
     if (raw) return prefsOf(JSON.parse(raw) as Parameters<typeof prefsOf>[0])
-  } catch { /* nothing usable remembered */ }
+  } catch {
+    /* nothing usable remembered */
+  }
   return DEFAULT_PREFS
 }
 function remember(p: FoodPrefs): void {
-  try { globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify({ energyUnit: p.energyUnit, unitSystem: p.unitSystem, settings: { dayStartHour: p.dayStartHour } })) } catch { /* private mode */ }
+  try {
+    globalThis.localStorage?.setItem(
+      PREFS_KEY,
+      JSON.stringify({ energyUnit: p.energyUnit, unitSystem: p.unitSystem, settings: { dayStartHour: p.dayStartHour } })
+    )
+  } catch {
+    /* private mode */
+  }
 }
 const startPrefs = rememberedPrefs()
 setFoodPrefs(startPrefs)
@@ -106,14 +139,22 @@ type Kept = { day: DiaryDay; targets: DayTargets | null; training: DayState['tra
 function keptDays(): Record<string, Kept> {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem(DAYS_KEY) ?? '{}')
-    return v && typeof v === 'object' ? v as Record<string, Kept> : {}
-  } catch { return {} }
+    return v && typeof v === 'object' ? (v as Record<string, Kept>) : {}
+  } catch {
+    return {}
+  }
 }
 function keepDays(all: Record<string, Kept>): void {
-  const recent = Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_DAYS)
-  try { globalThis.localStorage?.setItem(DAYS_KEY, JSON.stringify(Object.fromEntries(recent))) } catch { /* full or private */ }
+  const recent = Object.entries(all)
+    .sort((a, b) => b[1].at - a[1].at)
+    .slice(0, KEEP_DAYS)
+  try {
+    globalThis.localStorage?.setItem(DAYS_KEY, JSON.stringify(Object.fromEntries(recent)))
+  } catch {
+    /* full or private */
+  }
 }
-const newKey = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 const nameOf = (e: NewEntry) => e.custom?.name ?? e.snapshot?.name ?? t('Food')
 
 export const useFood = create<FoodState>((set, get) => {
@@ -122,7 +163,12 @@ export const useFood = create<FoodState>((set, get) => {
   const shown = (date: string, outbox = get().outbox) => withPending(server[date]?.day ?? null, outbox, date)
   const patchDay = (date: string, p: Partial<DayState>) => {
     if (p.day) {
-      server[date] = { day: p.day, targets: p.targets ?? get().days[date]?.targets ?? null, training: p.training ?? get().days[date]?.training ?? null, at: Date.now() }
+      server[date] = {
+        day: p.day,
+        targets: p.targets ?? get().days[date]?.targets ?? null,
+        training: p.training ?? get().days[date]?.training ?? null,
+        at: Date.now()
+      }
       keepDays(server)
       p = { ...p, day: shown(date) }
     }
@@ -130,12 +176,21 @@ export const useFood = create<FoodState>((set, get) => {
   }
   const setOutbox = (outbox: OutboxItem[]) => {
     saveOutbox(outbox)
-    set(s => ({ outbox, days: Object.fromEntries(Object.entries(s.days).map(([d, st]) => [d, { ...st, day: withPending(server[d]?.day ?? null, outbox, d) }])) }))
+    set(s => ({
+      outbox,
+      days: Object.fromEntries(
+        Object.entries(s.days).map(([d, st]) => [d, { ...st, day: withPending(server[d]?.day ?? null, outbox, d) }])
+      )
+    }))
   }
-  const wait = (fn: (list: OutboxItem[]) => OutboxItem[]) => { setOutbox(fn(get().outbox)); schedule() }
+  const wait = (fn: (list: OutboxItem[]) => OutboxItem[]) => {
+    setOutbox(fn(get().outbox))
+    schedule()
+  }
   // Totals and subtotals are the server's to work out (unknown stays unknown): after a write
   // the day is read again rather than summed here.
-  const reload = (...dates: string[]) => Promise.all([...new Set(dates)].filter(d => get().days[d]).map(d => get().load(d)))
+  const reload = (...dates: string[]) =>
+    Promise.all([...new Set(dates)].filter(d => get().days[d]).map(d => get().load(d)))
 
   let loadingUser: Promise<FoodUser> | null = null
   const takeUser = (user: FoodUser) => {
@@ -150,7 +205,10 @@ export const useFood = create<FoodState>((set, get) => {
   // while something waits, try again every half minute; going online or back to the app tries at once
   function schedule() {
     if (timer || !get().outbox.length) return
-    timer = setTimeout(() => { timer = null; void get().flushOutbox() }, 30_000)
+    timer = setTimeout(() => {
+      timer = null
+      void get().flushOutbox()
+    }, 30_000)
   }
   const send = async (x: OutboxItem) => {
     if (x.op === 'add') await foodApi.addEntry(x.body, x.key)
@@ -158,16 +216,24 @@ export const useFood = create<FoodState>((set, get) => {
     else await foodApi.deleteEntry(x.id)
   }
   if (typeof window !== 'undefined') {
-    window.addEventListener('online', () => { void get().flushOutbox() })
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void get().flushOutbox() })
+    window.addEventListener('online', () => {
+      void get().flushOutbox()
+    })
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void get().flushOutbox()
+    })
   }
-  queueMicrotask(() => { if (get().outbox.length) void get().flushOutbox() })
+  queueMicrotask(() => {
+    if (get().outbox.length) void get().flushOutbox()
+  })
 
   const startOutbox = loadOutbox()
   return {
     outbox: startOutbox,
     refused: [],
-    clearRefused() { set({ refused: [] }) },
+    clearRefused() {
+      set({ refused: [] })
+    },
     flushOutbox() {
       flushing ??= (async () => {
         const list = get().outbox
@@ -175,18 +241,34 @@ export const useFood = create<FoodState>((set, get) => {
         const r = await flush(list, send)
         const done = new Set([...r.sent, ...r.refused].map(x => x.key))
         setOutbox(get().outbox.filter(x => !done.has(x.key)))
-        if (r.refused.length) set(s => ({ refused: [...s.refused, ...r.refused.map(x => (x.op === 'add' ? x.name : t('A change')))] }))
+        if (r.refused.length)
+          set(s => ({ refused: [...s.refused, ...r.refused.map(x => (x.op === 'add' ? x.name : t('A change')))] }))
         await reload(...[...r.sent, ...r.refused].flatMap(datesOf))
         schedule()
-      })().finally(() => { flushing = null })
+      })().finally(() => {
+        flushing = null
+      })
       return flushing
     },
-    days: Object.fromEntries(Object.entries(server).map(([d, k]) => [d, { ...EMPTY, day: withPending(k.day, startOutbox, d), targets: k.targets, training: k.training }])),
+    days: Object.fromEntries(
+      Object.entries(server).map(([d, k]) => [
+        d,
+        { ...EMPTY, day: withPending(k.day, startOutbox, d), targets: k.targets, training: k.training }
+      ])
+    ),
     user: null,
     prefs: startPrefs,
     loadUser() {
       // several screens ask at once on a cold start: one request answers them all
-      loadingUser ??= foodApi.getMe().then(user => { takeUser(user); return user }).finally(() => { loadingUser = null })
+      loadingUser ??= foodApi
+        .getMe()
+        .then(user => {
+          takeUser(user)
+          return user
+        })
+        .finally(() => {
+          loadingUser = null
+        })
       return loadingUser
     },
     async patchSettings(settings) {
@@ -208,12 +290,24 @@ export const useFood = create<FoodState>((set, get) => {
       patchDay(date, { loading: true })
       try {
         const [day, info] = await Promise.all([foodApi.getDay(date), foodApi.getTargetsInfo(date).catch(() => null)])
-        patchDay(date, { day, targets: info?.current ?? null, training: info?.day ?? null, loading: false, error: null })
+        patchDay(date, {
+          day,
+          targets: info?.current ?? null,
+          training: info?.day ?? null,
+          loading: false,
+          error: null
+        })
         if (get().outbox.length) void get().flushOutbox()
       } catch (e) {
         const kept = server[date]
         if (kept && isOffline(e)) {
-          patchDay(date, { day: kept.day, targets: kept.targets, training: kept.training, loading: false, error: t('You are offline. This is the day as this device last saw it.') })
+          patchDay(date, {
+            day: kept.day,
+            targets: kept.targets,
+            training: kept.training,
+            loading: false,
+            error: t('You are offline. This is the day as this device last saw it.')
+          })
         } else patchDay(date, { loading: false, error: (e as Error).message })
       }
     },
@@ -231,7 +325,10 @@ export const useFood = create<FoodState>((set, get) => {
       }
     },
     async update(e, patch) {
-      if (isPending(e.id)) { wait(list => enqueueUpdate(list, e, patch, newKey())); return { ...e, ...patch } }
+      if (isPending(e.id)) {
+        wait(list => enqueueUpdate(list, e, patch, newKey()))
+        return { ...e, ...patch }
+      }
       try {
         const entry = await foodApi.updateEntry(e.id, patch)
         await reload(e.date, entry.date)
@@ -243,7 +340,10 @@ export const useFood = create<FoodState>((set, get) => {
       }
     },
     async remove(e) {
-      if (isPending(e.id)) { wait(list => enqueueDelete(list, e, newKey())); return }
+      if (isPending(e.id)) {
+        wait(list => enqueueDelete(list, e, newKey()))
+        return
+      }
       try {
         await foodApi.deleteEntry(e.id)
         await reload(e.date)
@@ -266,8 +366,11 @@ export const useFood = create<FoodState>((set, get) => {
       return out
     },
     async removeMany(list) {
-      try { for (const e of list) await foodApi.deleteEntry(e.id) }
-      finally { await reload(...list.map(e => e.date)) }
+      try {
+        for (const e of list) await foodApi.deleteEntry(e.id)
+      } finally {
+        await reload(...list.map(e => e.date))
+      }
     },
 
     savedMeals: null,
@@ -275,7 +378,10 @@ export const useFood = create<FoodState>((set, get) => {
       set({ savedMeals: await foodApi.savedMeals() })
     },
     async saveMeal(name, entries) {
-      const meal = await foodApi.saveMeal(name, entries.map(e => e.id))
+      const meal = await foodApi.saveMeal(
+        name,
+        entries.map(e => e.id)
+      )
       set({ savedMeals: await foodApi.savedMeals() })
       // the entries it was made from now count as that meal: read their days again
       await reload(...entries.map(e => e.date))
@@ -297,7 +403,10 @@ export const useFood = create<FoodState>((set, get) => {
     },
     async logLast(f, date, mealSlot) {
       if (!f.last) return null
-      return get().add({ date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' }, f.name)
+      return get().add(
+        { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' },
+        f.name
+      )
     },
 
     favourites: null,
@@ -306,9 +415,14 @@ export const useFood = create<FoodState>((set, get) => {
     },
     async setFavourite(f, on) {
       const before = get().favourites
-      if (before) set({ favourites: on ? [f, ...before.filter(x => x.id !== f.id)] : before.filter(x => x.id !== f.id) })
-      try { await foodApi.setFavourite(f.id, on) }
-      catch (e) { set({ favourites: before }); throw e }
+      if (before)
+        set({ favourites: on ? [f, ...before.filter(x => x.id !== f.id)] : before.filter(x => x.id !== f.id) })
+      try {
+        await foodApi.setFavourite(f.id, on)
+      } catch (e) {
+        set({ favourites: before })
+        throw e
+      }
     },
 
     servings: null,
@@ -324,12 +438,15 @@ export const useFood = create<FoodState>((set, get) => {
     async removeServing(id) {
       await foodApi.removeMyServing(id)
       set(st => ({ servings: (st.servings ?? []).filter(x => x.id !== id) }))
-    },
+    }
   }
 })
 
 /** One day's state, loaded the first time it is shown. */
-export const dayState = (date: string) => (s: FoodState): DayState => s.days[date] ?? EMPTY
+export const dayState =
+  (date: string) =>
+  (s: FoodState): DayState =>
+    s.days[date] ?? EMPTY
 
 /**
  * The person's food settings, for a screen that shows energy, amounts or "today": re-renders when
@@ -337,6 +454,12 @@ export const dayState = (date: string) => (s: FoodState): DayState => s.days[dat
  */
 export function useFoodPrefs(): FoodPrefs {
   const prefs = useFood(s => s.prefs)
-  useEffect(() => { if (!useFood.getState().user) useFood.getState().loadUser().catch(() => {}) }, [])
+  useEffect(() => {
+    if (!useFood.getState().user)
+      useFood
+        .getState()
+        .loadUser()
+        .catch(() => {})
+  }, [])
   return prefs
 }

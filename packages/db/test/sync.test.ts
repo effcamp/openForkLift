@@ -3,7 +3,17 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
-import { openDb, migrate, importProfile, loadProfile, applyChanges, changesSince, currentCursor, writeProfile, writeDiff } from '../src/index.ts'
+import {
+  openDb,
+  migrate,
+  importProfile,
+  loadProfile,
+  applyChanges,
+  changesSince,
+  currentCursor,
+  writeProfile,
+  writeDiff
+} from '../src/index.ts'
 import type { Db } from '../src/index.ts'
 import { SAMPLE } from './sample.ts'
 
@@ -25,19 +35,25 @@ const w3 = { id: 'w3', d: '2026-12-05', entries: [{ id: 'squat', sets: [] }] }
 
 test('a new record, then an edit on its version: each takes the next version and a later seq', async () => {
   const start = await currentCursor(db)
-  const [a] = await applyChanges(db, [{ opId: 'op1', kind: 'workout', id: 'w3', baseVersion: 0, at: 1000, ord: 2, data: w3 }])
+  const [a] = await applyChanges(db, [
+    { opId: 'op1', kind: 'workout', id: 'w3', baseVersion: 0, at: 1000, ord: 2, data: w3 }
+  ])
   assert.equal(a!.status, 'ok')
   assert.ok(a!.status === 'ok' && a!.version === 1 && a!.seq > start)
-  const [b] = await applyChanges(db, [{ opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Legs' } }])
+  const [b] = await applyChanges(db, [
+    { opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Legs' } }
+  ])
   assert.ok(b!.status === 'ok' && b!.version === 2)
   const S = await loadProfile(db)
-  assert.equal((S.workouts as { id: string, name?: string }[]).find(w => w.id === 'w3')?.name, 'Legs')
+  assert.equal((S.workouts as { id: string; name?: string }[]).find(w => w.id === 'w3')?.name, 'Legs')
   const [row] = await db.$client`select date, exercise_ids, ord from gym.workouts where id = 'w3'`
   assert.deepEqual([row!.date, row!.exercise_ids, row!.ord], ['2026-12-05', ['squat'], 2])
 })
 
 test('a retried change gets its first answer and changes nothing', async () => {
-  const [again] = await applyChanges(db, [{ opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Something else' } }])
+  const [again] = await applyChanges(db, [
+    { opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Something else' } }
+  ])
   assert.ok(again!.status === 'ok' && again!.version === 2)
   const [row] = await db.$client`select version, data->>'name' as name from gym.workouts where id = 'w3'`
   assert.deepEqual([row!.version, row!.name], [2, 'Legs'])
@@ -45,39 +61,65 @@ test('a retried change gets its first answer and changes nothing', async () => {
 
 test('a conflict: the later edit wins, the earlier one hears what the record is', async () => {
   // made on version 1, but the record is at 2 (edited at 2000)
-  const [older] = await applyChanges(db, [{ opId: 'op3', kind: 'workout', id: 'w3', baseVersion: 1, at: 1500, data: { ...w3, name: 'Old' } }])
+  const [older] = await applyChanges(db, [
+    { opId: 'op3', kind: 'workout', id: 'w3', baseVersion: 1, at: 1500, data: { ...w3, name: 'Old' } }
+  ])
   assert.equal(older!.status, 'kept')
-  assert.ok(older!.status === 'kept' && (older!.record.data as { name: string }).name === 'Legs' && older!.record.version === 2)
-  const [newer] = await applyChanges(db, [{ opId: 'op4', kind: 'workout', id: 'w3', baseVersion: 1, at: 3000, data: { ...w3, name: 'New' } }])
+  assert.ok(
+    older!.status === 'kept' && (older!.record.data as { name: string }).name === 'Legs' && older!.record.version === 2
+  )
+  const [newer] = await applyChanges(db, [
+    { opId: 'op4', kind: 'workout', id: 'w3', baseVersion: 1, at: 3000, data: { ...w3, name: 'New' } }
+  ])
   assert.ok(newer!.status === 'ok' && newer!.version === 3)
 })
 
 // A phone whose clock runs a day ahead must not win every conflict from then on (#92): an edit
 // cannot have been made after it reached the server, so its time is taken as the server's now.
-test('an edit stamped in the server\'s future counts as made now, and a later real edit still wins', async () => {
+test("an edit stamped in the server's future counts as made now, and a later real edit still wins", async () => {
   const w9 = { id: 'w9', d: '2026-12-06', entries: [] }
-  const [ahead] = await applyChanges(db, [{ opId: 'ahead-1', kind: 'workout', id: 'w9', baseVersion: 0, at: Date.now() + 86_400_000, ord: 3, data: { ...w9, name: 'Ahead' } }])
+  const [ahead] = await applyChanges(db, [
+    {
+      opId: 'ahead-1',
+      kind: 'workout',
+      id: 'w9',
+      baseVersion: 0,
+      at: Date.now() + 86_400_000,
+      ord: 3,
+      data: { ...w9, name: 'Ahead' }
+    }
+  ])
   assert.ok(ahead!.status === 'ok' && ahead!.version === 1)
   const [row] = await db.$client<{ edited_at: string }[]>`select edited_at from gym.workouts where id = 'w9'`
   assert.ok(Number(row!.edited_at) <= Date.now())
   await new Promise(r => setTimeout(r, 5))
   // made elsewhere on version 0 (it had not seen the first), a moment later on a right clock
-  const [later] = await applyChanges(db, [{ opId: 'ahead-2', kind: 'workout', id: 'w9', baseVersion: 0, at: Date.now(), data: { ...w9, name: 'Later' } }])
+  const [later] = await applyChanges(db, [
+    { opId: 'ahead-2', kind: 'workout', id: 'w9', baseVersion: 0, at: Date.now(), data: { ...w9, name: 'Later' } }
+  ])
   assert.ok(later!.status === 'ok' && later!.version === 2)
 })
 
 test('a deletion leaves a tombstone, beats an older edit and loses to a newer one', async () => {
-  const [del] = await applyChanges(db, [{ opId: 'op5', kind: 'workout', id: 'w3', baseVersion: 3, at: 4000, deleted: true }])
+  const [del] = await applyChanges(db, [
+    { opId: 'op5', kind: 'workout', id: 'w3', baseVersion: 3, at: 4000, deleted: true }
+  ])
   assert.ok(del!.status === 'ok' && del!.version === 4)
-  assert.ok(!(await loadProfile(db) as { workouts: { id: string }[] }).workouts.some(w => w.id === 'w3'))
-  const [stale] = await applyChanges(db, [{ opId: 'op6', kind: 'workout', id: 'w3', baseVersion: 3, at: 3500, data: w3 }])
+  assert.ok(!((await loadProfile(db)) as { workouts: { id: string }[] }).workouts.some(w => w.id === 'w3'))
+  const [stale] = await applyChanges(db, [
+    { opId: 'op6', kind: 'workout', id: 'w3', baseVersion: 3, at: 3500, data: w3 }
+  ])
   assert.ok(stale!.status === 'kept' && stale!.record.deleted)
-  const [back] = await applyChanges(db, [{ opId: 'op7', kind: 'workout', id: 'w3', baseVersion: 3, at: 5000, data: w3 }])
+  const [back] = await applyChanges(db, [
+    { opId: 'op7', kind: 'workout', id: 'w3', baseVersion: 3, at: 5000, data: w3 }
+  ])
   assert.ok(back!.status === 'ok' && back!.version === 5)
 })
 
 test('an imported record loses to any edit of it', async () => {
-  const [r] = await applyChanges(db, [{ opId: 'op8', kind: 'routine', id: 'r1', baseVersion: 0, at: 1, data: { id: 'r1', name: 'Push A' } }])
+  const [r] = await applyChanges(db, [
+    { opId: 'op8', kind: 'routine', id: 'r1', baseVersion: 0, at: 1, data: { id: 'r1', name: 'Push A' } }
+  ])
   assert.equal(r!.status, 'ok')
 })
 
@@ -85,10 +127,13 @@ test('a change that is not one is refused on its own, the rest of the batch goes
   const out = await applyChanges(db, [
     { opId: 'bad', kind: 'nope' as never, id: 'x', baseVersion: 0, at: 1, data: {} },
     { opId: 'op9', kind: 'map_entry', id: 'exWeights:squat', baseVersion: 0, at: 6000, data: { w: 120 } },
-    { opId: 'bad2', kind: 'map_entry', id: 'nocolon', baseVersion: 0, at: 1, data: {} },
+    { opId: 'bad2', kind: 'map_entry', id: 'nocolon', baseVersion: 0, at: 1, data: {} }
   ])
-  assert.deepEqual(out.map(r => r.status), ['invalid', 'ok', 'invalid'])
-  assert.deepEqual((await loadProfile(db) as { exWeights: Record<string, unknown> }).exWeights.squat, { w: 120 })
+  assert.deepEqual(
+    out.map(r => r.status),
+    ['invalid', 'ok', 'invalid']
+  )
+  assert.deepEqual(((await loadProfile(db)) as { exWeights: Record<string, unknown> }).exWeights.squat, { w: 120 })
 })
 
 test('changes since a cursor: oldest first, tombstones included, in pages', async () => {
@@ -96,7 +141,10 @@ test('changes since a cursor: oldest first, tombstones included, in pages', asyn
   assert.equal(all.more, false)
   assert.equal(all.cursor, await currentCursor(db))
   const seqs = all.records.map(r => r.seq)
-  assert.deepEqual(seqs, [...seqs].sort((a, b) => a - b))
+  assert.deepEqual(
+    seqs,
+    [...seqs].sort((a, b) => a - b)
+  )
   const page = await changesSince(db, 0, 3)
   assert.equal(page.records.length, 3)
   assert.equal(page.more, true)
@@ -115,26 +163,48 @@ test('writeProfile changes only what differs, and deletes what the document no l
   const next = { ...before, unit: 'lb', routines: (before.routines as unknown[]).slice(0, -1) }
   assert.equal(await writeProfile(db, next, 7000), 2)
   const changed = await changesSince(db, cursor)
-  assert.deepEqual(changed.records.map(r => [r.kind, r.id, r.deleted]).sort(), [['routine', 'r1', true], ['setting', 'unit', false]])
+  assert.deepEqual(changed.records.map(r => [r.kind, r.id, r.deleted]).sort(), [
+    ['routine', 'r1', true],
+    ['setting', 'unit', false]
+  ])
   assert.equal((await loadProfile(db)).unit, 'lb')
 })
 
 test('writeDiff writes only what the writer changed, and places a new item between its neighbours', async () => {
   const before = await loadProfile(db)
   // A device writes a record the document writer never saw.
-  const [dev] = await applyChanges(db, [{ opId: 'dev-x', kind: 'weigh_in', id: '2026-12-09', baseVersion: 0, at: 8000, ord: 10, data: { d: '2026-12-09', w: 80 } }])
+  const [dev] = await applyChanges(db, [
+    {
+      opId: 'dev-x',
+      kind: 'weigh_in',
+      id: '2026-12-09',
+      baseVersion: 0,
+      at: 8000,
+      ord: 10,
+      data: { d: '2026-12-09', w: 80 }
+    }
+  ])
   assert.equal(dev!.status, 'ok')
   const cursor = await currentCursor(db)
   const routines = before.routines as { id: string }[]
   const after = { ...before, theme: 'light', routines: [{ id: 'r9', name: 'Legs' }, ...routines] }
   assert.equal(await writeDiff(db, before, after, 9000), 2)
   const changed = (await changesSince(db, cursor)).records
-  assert.deepEqual(changed.map(r => [r.kind, r.id]).sort(), [['routine', 'r9'], ['setting', 'theme']])
+  assert.deepEqual(changed.map(r => [r.kind, r.id]).sort(), [
+    ['routine', 'r9'],
+    ['setting', 'theme']
+  ])
   const S = await loadProfile(db)
-  assert.deepEqual((S.routines as { id: string }[]).map(r => r.id), ['r9', ...routines.map(r => r.id)])
-  assert.ok((S.bodyweight as { d: string }[]).some(w => w.d === '2026-12-09'), 'the device\'s record stays')
+  assert.deepEqual(
+    (S.routines as { id: string }[]).map(r => r.id),
+    ['r9', ...routines.map(r => r.id)]
+  )
+  assert.ok(
+    (S.bodyweight as { d: string }[]).some(w => w.d === '2026-12-09'),
+    "the device's record stays"
+  )
   assert.equal(await writeDiff(db, S, S), 0)
   // A deletion by the writer
   assert.equal(await writeDiff(db, S, { ...S, routines: (S.routines as unknown[]).slice(1) }), 1)
-  assert.ok(!(await loadProfile(db) as { routines: { id: string }[] }).routines.some(r => r.id === 'r9'))
+  assert.ok(!((await loadProfile(db)) as { routines: { id: string }[] }).routines.some(r => r.id === 'r9'))
 })

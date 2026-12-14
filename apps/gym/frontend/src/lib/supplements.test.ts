@@ -1,25 +1,87 @@
 import { describe, expect, it } from 'vitest'
-import { addTime, doseCount, dosesByTime, dueDoses, elementalPreview, emptySupplementForm, formFromSupplement, formProblem, lineMeaning, nextTake, scheduleFrom, supplementBody, toggleDay } from './supplements.ts'
+import {
+  addTime,
+  doseCount,
+  dosesByTime,
+  dueDoses,
+  elementalPreview,
+  emptySupplementForm,
+  formFromSupplement,
+  formProblem,
+  lineMeaning,
+  nextTake,
+  scheduleFrom,
+  supplementBody,
+  toggleDay
+} from './supplements.ts'
 import type { StackItem, SupplementIngredient } from '../types/food.ts'
 
 function item(name: string, doses: { time: string; taken: boolean }[], servings = 1): StackItem {
   return {
-    id: 's-' + name, supplementId: 'p-' + name, schedule: { times: doses.map(d => d.time), days: [], servings },
-    favourite: false, countsTowardTotals: true, active: true,
-    supplement: { id: 'p-' + name, ownerId: null, source: 'dsld', brand: null, name, category: 'other', form: 'capsule', servingQuantity: 1, servingUnit: 'capsule', servingWeightG: null, barcode: null, license: 'pd', attribution: '', sourceUrl: null, ingredients: [] },
-    today: { doses: doses.map(d => ({ ...d, servings })), intakeCount: doses.filter(d => d.taken).length },
+    id: 's-' + name,
+    supplementId: 'p-' + name,
+    schedule: { times: doses.map(d => d.time), days: [], servings },
+    favourite: false,
+    countsTowardTotals: true,
+    active: true,
+    supplement: {
+      id: 'p-' + name,
+      ownerId: null,
+      source: 'dsld',
+      brand: null,
+      name,
+      category: 'other',
+      form: 'capsule',
+      servingQuantity: 1,
+      servingUnit: 'capsule',
+      servingWeightG: null,
+      barcode: null,
+      license: 'pd',
+      attribution: '',
+      sourceUrl: null,
+      ingredients: []
+    },
+    today: { doses: doses.map(d => ({ ...d, servings })), intakeCount: doses.filter(d => d.taken).length }
   }
 }
-const ing = (p: Partial<SupplementIngredient>): SupplementIngredient => ({ name: 'x', amount: 100, unit: 'mg', form: null, amountBasis: 'nutrient', nutrientCode: null, elementalAmount: null, elementalSource: null, ...p })
+const ing = (p: Partial<SupplementIngredient>): SupplementIngredient => ({
+  name: 'x',
+  amount: 100,
+  unit: 'mg',
+  form: null,
+  amountBasis: 'nutrient',
+  nutrientCode: null,
+  elementalAmount: null,
+  elementalSource: null,
+  ...p
+})
 
 describe('doses of the day', () => {
-  const stack = [item('Zinc', [{ time: '20:00', taken: false }]), item('Creatine', [{ time: '08:00', taken: true }, { time: '20:00', taken: false }], 2), item('D3', [])]
+  const stack = [
+    item('Zinc', [{ time: '20:00', taken: false }]),
+    item(
+      'Creatine',
+      [
+        { time: '08:00', taken: true },
+        { time: '20:00', taken: false }
+      ],
+      2
+    ),
+    item('D3', [])
+  ]
   it('lists every due dose by time, then name', () => {
-    expect(dueDoses(stack).map(d => `${d.time} ${d.item.supplement.name}`)).toEqual(['08:00 Creatine', '20:00 Creatine', '20:00 Zinc'])
+    expect(dueDoses(stack).map(d => `${d.time} ${d.item.supplement.name}`)).toEqual([
+      '08:00 Creatine',
+      '20:00 Creatine',
+      '20:00 Zinc'
+    ])
   })
   it('groups them by time with the ones still open', () => {
     const g = dosesByTime(dueDoses(stack))
-    expect(g.map(x => [x.time, x.doses.length, x.open.length])).toEqual([['08:00', 1, 0], ['20:00', 2, 2]])
+    expect(g.map(x => [x.time, x.doses.length, x.open.length])).toEqual([
+      ['08:00', 1, 0],
+      ['20:00', 2, 2]
+    ])
   })
   it('counts taken of due', () => {
     expect(doseCount(stack)).toEqual({ due: 3, taken: 1 })
@@ -33,7 +95,11 @@ describe('doses of the day', () => {
 
 describe('a schedule from the form', () => {
   it('sorts the times, keeps each once and drops what is not a time', () => {
-    expect(scheduleFrom(['20:00', '08:00', '08:00', '25:00'], [3, 1, 1], 2)).toEqual({ times: ['08:00', '20:00'], days: [1, 3], servings: 2 })
+    expect(scheduleFrom(['20:00', '08:00', '08:00', '25:00'], [3, 1, 1], 2)).toEqual({
+      times: ['08:00', '20:00'],
+      days: [1, 3],
+      servings: 2
+    })
   })
   it('has none without a time, and every day as no days', () => {
     expect(scheduleFrom([], [1], 1)).toBeNull()
@@ -50,11 +116,17 @@ describe('a schedule from the form', () => {
 
 describe('what a label line means', () => {
   it('counts a declared or exactly calculated nutrient', () => {
-    expect(lineMeaning(ing({ nutrientCode: 'magnesium', elementalAmount: 200, elementalSource: 'declared' }))).toBe('declared')
-    expect(lineMeaning(ing({ nutrientCode: 'magnesium', elementalAmount: 200, elementalSource: 'calculated' }))).toBe('calculated')
+    expect(lineMeaning(ing({ nutrientCode: 'magnesium', elementalAmount: 200, elementalSource: 'declared' }))).toBe(
+      'declared'
+    )
+    expect(lineMeaning(ing({ nutrientCode: 'magnesium', elementalAmount: 200, elementalSource: 'calculated' }))).toBe(
+      'calculated'
+    )
   })
   it('tells a compound weight with and without its elemental amount apart', () => {
-    expect(lineMeaning(ing({ amountBasis: 'compound', nutrientCode: 'magnesium', elementalAmount: 160 }))).toBe('compound-known')
+    expect(lineMeaning(ing({ amountBasis: 'compound', nutrientCode: 'magnesium', elementalAmount: 160 }))).toBe(
+      'compound-known'
+    )
     expect(lineMeaning(ing({ amountBasis: 'compound' }))).toBe('compound-unknown')
   })
   it('does not count other ingredients', () => {
@@ -80,24 +152,79 @@ describe('a product of your own', () => {
     const f = emptySupplementForm(' Magnesium ')
     f.barcode = '40 12345'
     f.ingredients = [
-      { key: 'a', name: 'Magnesium', amount: 200, unit: 'mg', amountBasis: 'nutrient', nutrientCode: 'magnesium', compoundId: 'x' },
-      { key: 'b', name: 'Magnesium citrate', amount: 1000, unit: 'mg', amountBasis: 'compound', nutrientCode: 'magnesium', compoundId: 'magnesium_citrate' },
-      { key: 'c', name: 'Rice flour', amount: null, unit: 'mg', amountBasis: 'ingredient', nutrientCode: '', compoundId: '' },
-      { key: 'd', name: ' ', amount: 5, unit: 'g', amountBasis: 'nutrient', nutrientCode: '', compoundId: '' },
+      {
+        key: 'a',
+        name: 'Magnesium',
+        amount: 200,
+        unit: 'mg',
+        amountBasis: 'nutrient',
+        nutrientCode: 'magnesium',
+        compoundId: 'x'
+      },
+      {
+        key: 'b',
+        name: 'Magnesium citrate',
+        amount: 1000,
+        unit: 'mg',
+        amountBasis: 'compound',
+        nutrientCode: 'magnesium',
+        compoundId: 'magnesium_citrate'
+      },
+      {
+        key: 'c',
+        name: 'Rice flour',
+        amount: null,
+        unit: 'mg',
+        amountBasis: 'ingredient',
+        nutrientCode: '',
+        compoundId: ''
+      },
+      { key: 'd', name: ' ', amount: 5, unit: 'g', amountBasis: 'nutrient', nutrientCode: '', compoundId: '' }
     ]
     const b = supplementBody(f)
-    expect(b).toMatchObject({ name: 'Magnesium', brand: null, barcode: '4012345', servingQuantity: 1, servingUnit: 'capsule', servingWeightG: null })
+    expect(b).toMatchObject({
+      name: 'Magnesium',
+      brand: null,
+      barcode: '4012345',
+      servingQuantity: 1,
+      servingUnit: 'capsule',
+      servingWeightG: null
+    })
     expect(b.ingredients).toEqual([
-      { name: 'Magnesium', amount: 200, unit: 'mg', amountBasis: 'nutrient', nutrientCode: 'magnesium', compoundId: null },
-      { name: 'Magnesium citrate', amount: 1000, unit: 'mg', amountBasis: 'compound', nutrientCode: null, compoundId: 'magnesium_citrate' },
-      { name: 'Rice flour', amount: null, unit: null, amountBasis: 'ingredient', nutrientCode: null, compoundId: null },
+      {
+        name: 'Magnesium',
+        amount: 200,
+        unit: 'mg',
+        amountBasis: 'nutrient',
+        nutrientCode: 'magnesium',
+        compoundId: null
+      },
+      {
+        name: 'Magnesium citrate',
+        amount: 1000,
+        unit: 'mg',
+        amountBasis: 'compound',
+        nutrientCode: null,
+        compoundId: 'magnesium_citrate'
+      },
+      { name: 'Rice flour', amount: null, unit: null, amountBasis: 'ingredient', nutrientCode: null, compoundId: null }
     ])
   })
   it('fills the form from a saved product, its chemical form found by name', () => {
-    const f = formFromSupplement({
-      brand: null, name: 'Mag', category: 'mineral', form: 'tablet', servingQuantity: 2, servingUnit: 'tablet', servingWeightG: null, barcode: null,
-      ingredients: [ing({ amountBasis: 'compound', form: 'Magnesium oxide', nutrientCode: 'magnesium' })],
-    }, [{ id: 'mgo', name: 'Magnesium oxide', formula: 'MgO', nutrient: 'magnesium', fraction: 0.6 }])
+    const f = formFromSupplement(
+      {
+        brand: null,
+        name: 'Mag',
+        category: 'mineral',
+        form: 'tablet',
+        servingQuantity: 2,
+        servingUnit: 'tablet',
+        servingWeightG: null,
+        barcode: null,
+        ingredients: [ing({ amountBasis: 'compound', form: 'Magnesium oxide', nutrientCode: 'magnesium' })]
+      },
+      [{ id: 'mgo', name: 'Magnesium oxide', formula: 'MgO', nutrient: 'magnesium', fraction: 0.6 }]
+    )
     expect(f.ingredients[0]).toMatchObject({ amountBasis: 'compound', compoundId: 'mgo', nutrientCode: '' })
     expect(supplementBody(f).ingredients[0]!.compoundId).toBe('mgo')
   })

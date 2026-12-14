@@ -16,7 +16,10 @@ const toast = (msg: string) => useUI.getState().toast(msg)
 
 /** The barcode: scanned in the app, typed on the web (views/FoodBarcode.tsx). */
 export async function startBarcode(nav: Nav, ctx: { date: string | null; meal: string | null }): Promise<void> {
-  if (!canScan()) { nav(barcodePath(null, ctx)); return }
+  if (!canScan()) {
+    nav(barcodePath(null, ctx))
+    return
+  }
   try {
     const s = await scanFoodBarcode()
     if (s) nav(barcodePath(s.code, { ...ctx, format: s.format }))
@@ -27,19 +30,48 @@ export async function startBarcode(nav: Nav, ctx: { date: string | null; meal: s
   }
 }
 
-export function trackSheet({ date, meals, nav, hour = new Date().getHours() }: { date: string; meals: { id: string; name: string }[]; nav: Nav; hour?: number }): void {
+export function trackSheet({
+  date,
+  meals,
+  nav,
+  hour = new Date().getHours()
+}: {
+  date: string
+  meals: { id: string; name: string }[]
+  nav: Nav
+  hour?: number
+}): void {
   const meal = mealFor(meals, null, hour)
   const name = mealLabel(meals.find(m => m.id === meal) ?? { id: meal, name: meal })
   const logged = (text: string) => toast(text)
   menuSheet({
     title: t('Track'),
     items: [
-      { icon: 'apple', label: t('Food'), sub: t('Into {0}', name), onClick: () => nav(`/food/add?date=${date}&meal=${encodeURIComponent(meal)}`) },
-      { icon: 'barcode', label: t('Scan a barcode'), onClick: () => { void startBarcode(nav, { date, meal }) } },
-      { icon: 'bolt', label: t('Quick entry'), onClick: () => quickEntrySheet({ date, meal, meals, onLogged: n => logged(t('Logged {0}', n)) }) },
-      { icon: 'chat', label: t('Describe your meal'), onClick: () => describeSheet({ date, meal, meals, onLogged: n => logged(t('Logged {0}', foodsCount(n))) }) },
+      {
+        icon: 'apple',
+        label: t('Food'),
+        sub: t('Into {0}', name),
+        onClick: () => nav(`/food/add?date=${date}&meal=${encodeURIComponent(meal)}`)
+      },
+      {
+        icon: 'barcode',
+        label: t('Scan a barcode'),
+        onClick: () => {
+          void startBarcode(nav, { date, meal })
+        }
+      },
+      {
+        icon: 'bolt',
+        label: t('Quick entry'),
+        onClick: () => quickEntrySheet({ date, meal, meals, onLogged: n => logged(t('Logged {0}', n)) })
+      },
+      {
+        icon: 'chat',
+        label: t('Describe your meal'),
+        onClick: () => describeSheet({ date, meal, meals, onLogged: n => logged(t('Logged {0}', foodsCount(n))) })
+      },
       { icon: 'glass', label: t('Drink'), onClick: () => drinkSheet(date) },
-      { icon: 'pill', label: t('Supplement'), onClick: () => nav('/food/supplements') },
-    ],
+      { icon: 'pill', label: t('Supplement'), onClick: () => nav('/food/supplements') }
+    ]
   })
 }

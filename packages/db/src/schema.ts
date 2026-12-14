@@ -36,7 +36,7 @@ const synced = () => ({
   editedAt: bigint('edited_at', { mode: 'number' }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   // JSON null is stored as SQL null: a setting such as targetW is often null.
-  data: jsonb('data'),
+  data: jsonb('data')
 })
 const bySeq = (name: string) => (t: { seq: AnyPgColumn }) => [index(name).on(t.seq)]
 
@@ -47,7 +47,7 @@ const bySeq = (name: string) => (t: { seq: AnyPgColumn }) => [index(name).on(t.s
 export const syncOps = core.table('sync_ops', {
   opId: text('op_id').primaryKey(),
   result: jsonb('result').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 })
 
 /** The profiles of the server: the owner (`data.owner`), and on a server from before the one
@@ -58,73 +58,101 @@ export const users = core.table('users', {
   ord: integer('ord').notNull(),
   name: text('name'),
   data: jsonb('data').notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
 /** Every browser and device signed in (apps/gym/api/sessions.js): only the token's hash. */
-export const sessions = core.table('sessions', {
-  id: text('id').primaryKey(),
-  ord: integer('ord').notNull(),
-  userId: text('user_id').notNull(),
-  tokenHash: text('token_hash').notNull().unique(),
-  data: jsonb('data').notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, t => [index('sessions_user').on(t.userId)])
+export const sessions = core.table(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    ord: integer('ord').notNull(),
+    userId: text('user_id').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    data: jsonb('data').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  t => [index('sessions_user').on(t.userId)]
+)
 
 /** The rest of the server's own state, one row per collection (push subscriptions, API tokens,
     OAuth clients, ...), as the gym API keeps it in memory. */
 export const serverState = core.table('server_state', {
   name: text('name').primaryKey(),
   data: jsonb('data').notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
 /** One note per date (docs/WAVE2_DESIGN.md, one day note). `id` is the date. */
-export const dayNotes = core.table('day_notes', {
-  ...synced(),
-  date: date('date'),
-  tag: text('tag'),
-}, bySeq('day_notes_seq'))
+export const dayNotes = core.table(
+  'day_notes',
+  {
+    ...synced(),
+    date: date('date'),
+    tag: text('tag')
+  },
+  bySeq('day_notes_seq')
+)
 
 /* ----------------------------------------------------------------- gym ---- */
 
-export const workouts = gym.table('workouts', {
-  ...synced(),
-  date: date('date'),
-  exerciseIds: text('exercise_ids').array(),
-}, t => [index('workouts_seq').on(t.seq), index('workouts_date').on(t.date)])
+export const workouts = gym.table(
+  'workouts',
+  {
+    ...synced(),
+    date: date('date'),
+    exerciseIds: text('exercise_ids').array()
+  },
+  t => [index('workouts_seq').on(t.seq), index('workouts_date').on(t.date)]
+)
 
 export const routines = gym.table('routines', synced(), bySeq('routines_seq'))
 /** The profile's own exercises (customEx). The catalogue's stay in the app. */
 export const exercises = gym.table('exercises', synced(), bySeq('exercises_seq'))
 export const programmes = gym.table('programmes', synced(), bySeq('programmes_seq'))
 
-export const weighIns = gym.table('weigh_ins', {
-  ...synced(),
-  date: date('date'),
-  weight: doublePrecision('weight'),
-}, t => [index('weigh_ins_seq').on(t.seq), index('weigh_ins_date').on(t.date)])
+export const weighIns = gym.table(
+  'weigh_ins',
+  {
+    ...synced(),
+    date: date('date'),
+    weight: doublePrecision('weight')
+  },
+  t => [index('weigh_ins_seq').on(t.seq), index('weigh_ins_date').on(t.date)]
+)
 
-export const measurements = gym.table('measurements', {
-  ...synced(),
-  date: date('date'),
-}, t => [index('measurements_seq').on(t.seq), index('measurements_date').on(t.date)])
+export const measurements = gym.table(
+  'measurements',
+  {
+    ...synced(),
+    date: date('date')
+  },
+  t => [index('measurements_seq').on(t.seq), index('measurements_date').on(t.date)]
+)
 
 /** The daily check-in before a workout, one per date. `id` is the date. */
-export const dayForms = gym.table('day_forms', {
-  ...synced(),
-  date: date('date'),
-}, bySeq('day_forms_seq'))
+export const dayForms = gym.table(
+  'day_forms',
+  {
+    ...synced(),
+    date: date('date')
+  },
+  bySeq('day_forms_seq')
+)
 
 export const gymCards = gym.table('gym_cards', synced(), bySeq('gym_cards_seq'))
 export const equipmentProfiles = gym.table('equipment_profiles', synced(), bySeq('equipment_profiles_seq'))
 
 /** One entry of a keyed map (exWeights, plates, loadKind, …): `id` is `<map>:<key>`. */
-export const mapEntries = gym.table('map_entries', {
-  ...synced(),
-  map: text('map').notNull(),
-  key: text('key').notNull(),
-}, t => [index('map_entries_seq').on(t.seq), index('map_entries_map').on(t.map)])
+export const mapEntries = gym.table(
+  'map_entries',
+  {
+    ...synced(),
+    map: text('map').notNull(),
+    key: text('key').notNull()
+  },
+  t => [index('map_entries_seq').on(t.seq), index('map_entries_map').on(t.map)]
+)
 
 /** Every other top-level setting of the profile, one row per key: `id` is the key. */
 export const settings = gym.table('settings', synced(), bySeq('settings_seq'))
