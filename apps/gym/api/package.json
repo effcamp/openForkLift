@@ -8,13 +8,16 @@
   "scripts": {
     "start": "node server.js",
     "test": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.js test/*.test.js",
-    "test:file": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.js"
+    "test:file": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.js",
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
     "web-push": "^4.0.0"
   },
   "devDependencies": {
-    "@forklift/test-postgres": "workspace:*"
+    "@forklift/test-postgres": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "devEngines": {
     "packageManager": {

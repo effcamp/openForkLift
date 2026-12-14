@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dueKeys, dueKind, itemDue, reminderOf, checkinPush } from '../checkin-reminder.js';
+import { dueKeys, dueKind, itemDue, reminderOf, checkinPush } from '../checkin-reminder.ts';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const photo = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/jpeg', size: 10, width: 10, height: 10 };
@@ -51,9 +51,9 @@ test('the push speaks the profile language, de-CH without ß', () => {
   assert.ok(!/ß/.test(checkinPush('de-CH', 'measure').body + checkinPush('de-CH', 'measure').title));
 });
 
-test('api/checkin-copy.js matches the frontend strings (node scripts/build-checkin-copy.mjs)', async t => {
-  if (!fs.existsSync(path.join(API, '..', 'frontend', 'src', 'lib', 'checkin-reminder.js'))) return t.skip('no frontend next to the api');
+test('api/checkin-copy.ts matches the frontend strings (node scripts/build-checkin-copy.mjs)', async t => {
+  if (!['checkin-reminder.js', 'checkin-reminder.ts'].some(f => fs.existsSync(path.join(API, '..', 'frontend', 'src', 'lib', f)))) { t.skip('no frontend next to the api'); return; }
   const { buildCheckinCopy } = await import('../scripts/build-checkin-copy.mjs');
-  assert.equal(fs.readFileSync(path.join(API, 'checkin-copy.js'), 'utf8'), await buildCheckinCopy(),
-    'api/checkin-copy.js is out of date: run node scripts/build-checkin-copy.mjs in api/');
+  assert.equal(fs.readFileSync(path.join(API, 'checkin-copy.ts'), 'utf8'), await buildCheckinCopy(),
+    'api/checkin-copy.ts is out of date: run node scripts/build-checkin-copy.mjs in api/');
 });

@@ -1,7 +1,7 @@
 // Settings → Look & Home → Motion (v1.4.5): the app's own switch, on top of the phone's; and the
 // text size, which follows the phone's (ForkLift cut the app's own text size picker). Kept per
 // device (localStorage), since a phone and a laptop want different sizes, and
-// applied before the first render (main.jsx), so nothing jumps.
+// applied before the first render (start.jsx), so nothing jumps.
 //
 // Motion 'less' does what the system's "Reduce motion" does: every CSS animation and transition
 // ends at once (the .reduce-motion rule in index.css), and every place in the app that asks
