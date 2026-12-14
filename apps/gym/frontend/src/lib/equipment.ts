@@ -3,7 +3,7 @@ import { EXDB } from './exercises-data.js'
 import { ownsNoDumbbells } from './dumbbells.ts'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'
 import { textOf } from './text.ts'
-import type { EquipProfile } from '../types/model.ts'
+import type { EquipProfile, State } from '../types/model.ts'
 
 /** What the equipment checks read of an exercise. */
 export interface KitEx {
@@ -21,7 +21,7 @@ export interface EquipState {
   equipProfiles?: EquipProfile[] | null
   activeEquipId?: string | null
   bench?: unknown
-  dumbbells?: unknown
+  dumbbells?: State['dumbbells']
   customEx?: readonly KitEx[] | null
 }
 /** The profile that filters: a saved one, or the stand-in for the profile-free switches. */

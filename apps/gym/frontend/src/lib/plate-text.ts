@@ -19,7 +19,7 @@ export function plateText(
   { unit, base = 0, first = false, bar = true }: { unit?: string; base?: number; first?: boolean; bar?: boolean } = {}
 ): string {
   if (!L) return ''
-  if (L.underBar && bar) return t('Lighter than the {0} bar', fmtPlate(L.bar) + ' ' + (unit ?? ''))
+  if (L.underBar && bar) return t('Lighter than the {0} bar', fmtPlate(L.bar ?? 0) + ' ' + (unit ?? ''))
   if (L.barOnly) return t('Bar only')
   const stack = L.plates.map(w => fmtPlate(w)).join(' + ') || '–'
   if (L.kind !== 'pairs') return t('Load {0}', stack)

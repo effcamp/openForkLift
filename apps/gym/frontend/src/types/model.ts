@@ -9,6 +9,8 @@ export type ISODate = string
 /** Milliseconds since the epoch. */
 export type Millis = number
 export type WeightUnit = 'kg' | 'lb'
+/** What a dumbbell weight means (lib/dumbbells.ts): as entered, one bell, or both together. */
+export type DbLoad = 'as' | 'each' | 'total'
 
 /** Prep or the real thing (lib/workout-model.ts phaseForSet). Legacy rows say `warmup: true`. */
 export type SetPhase = 'work' | 'warmup'
@@ -170,6 +172,12 @@ export interface State {
   restSoundByKind?: unknown
   /** The phone's notification sound for each kind of reminder (lib/reminder-sounds.ts). */
   reminderSounds?: unknown
+  /** Each exercise's own meaning of a dumbbell weight, stamped (lib/dumbbells.ts). */
+  dbLoad?: Record<string, { mode?: DbLoad | null; _ts?: number } | undefined>
+  /** The dumbbells owned per unit, and the "I own none" switch (lib/dumbbells.ts). */
+  dumbbells?: Partial<Record<WeightUnit, { weights?: number[]; _ts?: number }>> & { none?: { on?: boolean; _ts?: number } }
+  /** A machine's own weight stack, per exercise id (lib/dumbbells.ts). */
+  stackWeights?: Record<string, { unit?: WeightUnit; weights?: number[]; _ts?: number } | undefined>
   [key: string]: unknown
 }
 
