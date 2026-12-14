@@ -256,7 +256,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21 # Capacitor 8 compiles for Java 21 (docs/DEV_ENVIRONMENT.md)
+          java-version: 21 # Capacitor 9 compiles for Java 21 (docs/DEV_ENVIRONMENT.md)
           cache: gradle
       - name: Android SDK packages (compileSdk in apps/gym/frontend/android/variables.gradle)
         run: |
