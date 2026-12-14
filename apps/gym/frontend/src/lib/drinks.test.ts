@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DRINKS, drinkById, drinkEntry, drinkNutrients, isAlcoholic, isPlain, litres, presetOf, sizeFor, thirdOf, waterProgress } from './drinks.ts'
+import { DRINKS, drinkById, drinkEntry, drinkNutrients, isAlcoholic, isPlain, presetOf, sizeFor, thirdOf, waterProgress } from './drinks.ts'
 
 const water = drinkById('water')!
 const wine = drinkById('wine')!
@@ -50,10 +50,5 @@ describe('the water goal', () => {
   it('has no bar without a goal', () => {
     expect(waterProgress(800, null)).toEqual({ ml: 800, goal: null, share: null, left: null, done: false })
     expect(waterProgress(800, 0).goal).toBeNull()
-  })
-  it('writes litres with at most two decimals', () => {
-    expect(litres(1250)).toBe(1.25)
-    expect(litres(2000)).toBe(2)
-    expect(litres(333)).toBe(0.33)
   })
 })

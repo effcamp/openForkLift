@@ -113,6 +113,17 @@ numbers are FEATURES.md's.
    ported: it belongs with area 2's saved meals._
 5. **Drinks, water and supplements.** The water goal and quick drinks, the supplement stack,
    "Taken", label lookups (DSLD). §8, §12.
+   _Ported in #PRNUM: the water card on the diary day (progress toward the water target of the
+   targets screen, 250 and 500 ml in one tap, any other drink from a sheet of presets with their
+   typical values, logged as estimates into the day's Drinks), `components/FoodWater.tsx`,
+   `lib/drinks.ts`; the day's doses on the diary day with Take and "take all" for a time
+   (`components/FoodSupplements.tsx`); `views/Supplements.tsx` (due today, the stack with times,
+   weekdays, servings per dose, counting toward the totals, favourite; what was taken in the last
+   two weeks; finding a product in the catalogue or the NIH label database and importing its label),
+   `views/SupplementEdit.tsx` (a product of your own from its label, a compound weight turned into
+   the element only for an exact chemical form), `lib/supplements.ts`, `lib/supplement-api.ts`,
+   `store/useSupplements.ts`. Not ported: water and dose reminders (notifications), drinks to
+   Health Connect (§14), and a supplement's barcode lookup, which waits for area 3's scanner._
 6. **Targets and the weekly check-in.** Targets and presets, protein and fat per kg, the check-in
    with adaptive expenditure, pace and the soft landing, training-day targets and "strength on
    this diet" read straight from the gym's records, your own week. Nutrition's setup survey

@@ -111,10 +111,6 @@ export function waterProgress(ml: number, goal: number | null | undefined): Wate
   }
 }
 
-/** Litres for the water card: "1.25" from 1250 ml, at most two decimals, no trailing zeros. */
-export function litres(ml: number): number {
-  return Math.round(ml / 10) / 100
-}
 
 /** The preset a diary entry was logged from, if it was one. */
 export function presetOf(e: Pick<DiaryEntry, 'snapshot'>): DrinkKind | undefined {

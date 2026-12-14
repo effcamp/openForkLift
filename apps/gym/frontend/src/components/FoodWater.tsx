@@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { DRINKS, QUICK_WATER, drinkEntry, drinkNutrients, isPlain, litres, sizeFor, thirdOf, waterProgress, type DrinkKind } from '../lib/drinks.ts'
+import { DRINKS, QUICK_WATER, drinkEntry, drinkNutrients, isPlain, sizeFor, thirdOf, waterProgress, type DrinkKind } from '../lib/drinks.ts'
 import { drinkName } from '../lib/supplement-labels.ts'
 import { Button, Icon, NumberField } from './typed.ts'
 import type { DiaryDay, DiaryEntry } from '../types/food.ts'
@@ -85,7 +85,7 @@ export function WaterCard({ day, date, goal }: { day: DiaryDay; date: string; go
   return <section className="card food-water" aria-labelledby="food-water-h">
     <div className="pbar-t">
       <span id="food-water-h" className="food-water-t"><Icon name="glass" />{t('Water')}</span>
-      <span className="pbar-n">{fmtNum(litres(p.ml))}{p.goal != null ? ' / ' + fmtNum(litres(p.goal)) : ''} l</span>
+      <span className="pbar-n">{fmtNum(p.ml)}{p.goal != null ? ' / ' + fmtNum(p.goal) : ''} ml</span>
     </div>
     {p.share != null && <span className="pbar" role="progressbar" aria-label={t('Water')} aria-valuemin={0} aria-valuemax={p.goal!} aria-valuenow={Math.min(p.ml, p.goal!)}>
       <i style={{ '--p': p.share } as CSSProperties} />

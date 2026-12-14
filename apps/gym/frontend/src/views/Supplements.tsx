@@ -11,7 +11,7 @@ import { t } from '../lib/i18n.js'
 import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '../lib/format.js'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import { HISTORY_DAYS, WEEK, addTime, dueDoses, lineMeaning, nextTake, scheduleFrom, toggleDay } from '../lib/supplements.ts'
-import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel } from '../lib/supplement-labels.ts'
+import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
 import * as api from '../lib/supplement-api.ts'
 import { doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import { Button, EmptyState, Icon, SearchField, Stepper, Switch, TextField } from '../components/typed.ts'
@@ -43,7 +43,7 @@ function IngredientLine({ i }: { i: SupplementIngredient }) {
 
 function Label({ s }: { s: Supplement }) {
   return <>
-    <div className="muted small food-note">{t('Per serving: {0}', doseText(1, s))}{s.servingWeightG && s.servingUnit !== 'g' ? ` (${fmtNum(s.servingWeightG)} g)` : ''}</div>
+    <div className="muted small food-note">{t('Per serving: {0}', `${fmtNum(s.servingQuantity)} ${servingUnitLabel(s.servingUnit, s.servingQuantity)}`)}{s.servingWeightG && s.servingUnit !== 'g' ? ` (${fmtNum(s.servingWeightG)} g)` : ''}</div>
     {s.ingredients.length > 0 && <div className="sect-b">{s.ingredients.map((i, n) => <IngredientLine key={n} i={i} />)}</div>}
     <p className="muted small food-note">
       {s.attribution}{s.license ? ` · ${t('Licence')}: ${s.license}` : ''}
