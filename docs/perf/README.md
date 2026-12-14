@@ -1,0 +1,41 @@
+# Performance benchmarks
+
+`scripts/bench.mjs` times the developer loop (type checks, lint, format checks, builds, tests, the
+APK and the service images), measures the web bundle, the APK and the images, and reads the newest
+successful Release run's job times from GitHub. Each tooling change reruns it, so before and after
+numbers come from the same commands on the same machine.
+
+```sh
+ANDROID_HOME=/opt/android-sdk node scripts/bench.mjs --label <name>     # everything (~15 min)
+node scripts/bench.mjs --label <name> --only typecheck,lint --runs 5     # just some groups
+node scripts/bench.mjs --label <name> --skip apk,docker                  # leave out the heavy ones
+```
+
+`node scripts/bench-compare.mjs <before> <after>` prints a before/after table of two runs.
+`--root <dir>` measures another checkout (a worktree on an older commit, say) with this script.
+
+Groups: `typecheck`, `lint`, `build`, `test`, `apk`, `docker`, `ci`. Results go to
+`docs/perf/<label>.json` (all the numbers; `--label` is required) and `docs/perf/<label>.md` (a table). `--out <dir>`
+writes them elsewhere, for a run you don't mean to keep.
+
+How to read them:
+
+- Times are wall clock: the median of a few runs after one untimed warm-up (the slow tasks run once
+  or twice with no warm-up). Before each task the bench waits, up to 10 minutes, for the 1-minute
+  load average to fall below half the CPUs (`--settle`, `--settle-max`), and each row keeps the
+  load it started with: a row that started under load from other work is not comparable.
+- Type checks, lint and format checks run through the root or package `pnpm` scripts, so they
+  measure what a developer types. The `lint` group times the root `lint` and `format:check`
+  scripts and says "not set up" while there are none.
+- The APK row is the release path without signing: `build:mobile`, then Gradle from `clean` with
+  `--no-daemon`. Gradle's own caches stay warm, so it is not a first-ever build.
+- Image rows build with `--no-cache` and report the image size; the bench images are removed after.
+- The CI section is GitHub's timing of a successful manual Release run of the measured commit; with
+  none (most commits), the report says so. A test release of a branch gives one.
+- Rows that started above the load threshold anyway (the wait ran out) are marked noisy.
+
+## Runs
+
+| Label | Date | Commit | What it measures |
+|---|---|---|---|
+| [baseline](baseline.md) | 2026-12-14 | `a4ad09058` | `main` at the 0.1.0 release, before the dependency bumps (#119 to #129): TypeScript 7 (`tsc`) checks the `.ts` files only; no linter or formatter |
