@@ -51,7 +51,7 @@ import TimerFlash from './components/TimerFlash.tsx'
 import Login from './views/Login.tsx'
 import MobileOnboarding from './views/MobileOnboarding.tsx'
 import PermissionSteps from './views/PermissionSteps.tsx'
-import Home from './views/Home.jsx'
+import Home from './views/Home.tsx'
 import Plan from './views/Plan.jsx'
 import Workout from './views/Workout.jsx'
 

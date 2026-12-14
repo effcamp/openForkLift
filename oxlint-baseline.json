@@ -2652,17 +2652,21 @@
   "apps/gym/frontend/src/views/Home.done-today.test.jsx": {
    "typescript(no-floating-promises)": 4
   },
-  "apps/gym/frontend/src/views/Home.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "react(purity)": 1,
-   "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 6
-  },
   "apps/gym/frontend/src/views/Home.queue.test.jsx": {
    "typescript(no-floating-promises)": 35
   },
   "apps/gym/frontend/src/views/Home.startdoor.test.jsx": {
    "typescript(no-floating-promises)": 7
+  },
+  "apps/gym/frontend/src/views/Home.tsx": {
+   "react(purity)": 1,
+   "typescript(no-floating-promises)": 2,
+   "typescript(no-misused-promises)": 6,
+   "typescript(no-unsafe-argument)": 8,
+   "typescript(no-unsafe-assignment)": 37,
+   "typescript(no-unsafe-call)": 5,
+   "typescript(no-unsafe-member-access)": 80,
+   "typescript(no-unsafe-return)": 9
   },
   "apps/gym/frontend/src/views/Home.week-left.test.jsx": {
    "typescript(no-floating-promises)": 2,

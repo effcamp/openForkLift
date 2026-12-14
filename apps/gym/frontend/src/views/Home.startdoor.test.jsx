@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow } from '../sheets.jsx'
 import { startPickerSheet } from '../components/StartSheets.tsx'
-import Home from './Home.jsx'
+import Home from './Home.tsx'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))

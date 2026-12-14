@@ -167,7 +167,7 @@ describe('status colours as words use their ink shade (light theme, QA 1.4.5)', 
     expect(rule(read('index.css'), '#tabbar button.start.rec span')).toContain('color:var(--orange-ink)')
   })
   it('Home\'s Resume tag and the balance check\'s verdicts', () => {
-    expect(src('views/Home.jsx')).toMatch(/className="tag" style=\{\{ color: 'var\(--orange-ink\)'/)
+    expect(src('views/Home.tsx')).toMatch(/className="tag"\s+style=\{\{\s*color: 'var\(--orange-ink\)'/)
     const sb = src('views/StructuralBalance.tsx')
     for (const ink of ['--green-ink', '--gold-ink', '--red-ink']) expect(sb).toContain(`var(${ink})`)
     expect(sb).not.toMatch(/balanced: 'var\(--green\)'/)
