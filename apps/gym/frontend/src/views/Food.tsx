@@ -16,6 +16,8 @@ import { dayNoteOf } from '../lib/day-notes.js'
 import { DayNoteRow } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { getCheckIn } from '../lib/food-api.ts'
+import { WaterCard } from '../components/FoodWater.tsx'
+import { SupplementsToday } from '../components/FoodSupplements.tsx'
 import { Button, Icon } from '../components/typed.ts'
 import type { DayTargets, DiaryDay, DiaryEntry, NutrientTotals } from '../types/food.ts'
 import './food.css'
@@ -156,9 +158,11 @@ export default function Food() {
       <Totals totals={day.totals.combined} targets={targets} training={training} />
       {date === today && <CheckInDue />}
       {error && <div className="muted small food-note">{error}</div>}
+      <WaterCard day={day} date={date} goal={targets?.water} />
       <Meals day={day} date={date} />
       <div style={{ height: 8 }} />
       <Button icon="plus" onClick={() => nav(`/food/add?date=${date}`)}>{t('Add food')}</Button>
+      <SupplementsToday date={date} />
     </>}
 
     {note && <div className="food-daynote"><DayNoteRow iso={date} note={note} /></div>}

@@ -43,6 +43,9 @@ const P = {
   star: <path d="m12 3.9 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" />,
   starFill: <path d="m12 3.9 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" fill="currentColor" stroke="none" />,
   crown: <path d="M4.2 17.6h15.6M4.2 17.6 3.4 7.2l4.6 3.2L12 4.6l4 5.8 4.6-3.2-.8 10.4Z" />,
+  // food: a glass of water (drinks), a capsule (supplements)
+  glass: <path d="M6.2 3.8h11.6l-1.5 15.1a1.5 1.5 0 0 1-1.5 1.3H9.2a1.5 1.5 0 0 1-1.5-1.3ZM7 10.2c2.2-.9 3.8.9 5 0s2.8-.9 5 0" />,
+  pill: <><rect x="3.6" y="8.4" width="16.8" height="7.2" rx="3.6" transform="rotate(-45 12 12)" /><path d="m9.5 9.5 5 5" /></>,
   bolt: <path d="M13.4 3.4 5.6 13.6h5.2l-.2 7 7.8-10.2h-5.2Z" />,
   // A bed seen from the side.
   bed: <path d="M3.4 18.6V6.4M3.4 14.2h17.2v4.4M3.4 11.4h5.2a2 2 0 0 1 2 2v.8M10.6 10.4h7.4a2.6 2.6 0 0 1 2.6 2.6v1.2" />,

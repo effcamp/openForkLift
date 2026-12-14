@@ -142,6 +142,90 @@ export interface DiaryDay {
   note: string | null
 }
 
+// --- Supplements (apps/nutrition src/modules/supplements) -------------------------------------
+
+/** One line of a supplement's label. A compound weight is not the nutrient: `elementalAmount` is set only when declared or exactly calculated. */
+export interface SupplementIngredient {
+  name: string
+  amount: number | null
+  unit: string | null
+  /** the chemical form, as the label names it */
+  form: string | null
+  amountBasis: 'nutrient' | 'compound' | 'ingredient'
+  nutrientCode: string | null
+  elementalAmount: number | null
+  elementalSource: 'declared' | 'calculated' | null
+}
+
+export type SupplementCategory = 'creatine' | 'protein' | 'preworkout' | 'electrolyte' | 'vitamin' | 'mineral' | 'multivitamin' | 'omega3' | 'other'
+export type SupplementForm = 'powder' | 'capsule' | 'tablet' | 'softgel' | 'liquid' | 'gummy' | 'other'
+
+/** A product: from the NIH label database (DSLD) or entered by this person from its label. */
+export interface Supplement {
+  id: string
+  /** set on a product of your own */
+  ownerId: string | null
+  source: 'dsld' | 'user' | 'off'
+  brand: string | null
+  name: string
+  category: SupplementCategory
+  form: SupplementForm
+  servingQuantity: number
+  servingUnit: string
+  servingWeightG: number | null
+  barcode: string | null
+  license: string
+  attribution: string
+  sourceUrl: string | null
+  ingredients: SupplementIngredient[]
+}
+
+/** When a supplement is taken: times of day (HH:MM), weekdays (0 = Sunday; none = every day) and servings per dose. */
+export interface StackSchedule { times: string[]; days: number[]; servings: number }
+
+/** A supplement in the stack, with the doses due on the day asked for (GET /stack?date=). */
+export interface StackItem {
+  id: string
+  supplementId: string
+  schedule: StackSchedule | null
+  favourite: boolean
+  countsTowardTotals: boolean
+  active: boolean
+  supplement: Supplement
+  today: { doses: { time: string; servings: number; taken: boolean }[]; intakeCount: number }
+}
+
+/** A supplement taken: it keeps the label it was taken with. */
+export interface Intake {
+  id: string
+  supplementId: string | null
+  date: ISODate
+  takenAt: string
+  scheduledTime: string | null
+  servings: number
+  countsTowardTotals: boolean
+  snapshot: { name: string; brand: string | null; servingQuantity: number; servingUnit: string }
+}
+
+/** A chemical form the server can turn into an elemental amount (GET /supplements/compounds). */
+export interface Compound { id: string; name: string; formula: string; nutrient: string; fraction: number }
+
+/** A label found in the NIH database, not imported yet. */
+export interface DsldHit { id: string; brand: string; name: string; offMarket: boolean }
+
+/** A product of your own as the server takes it (POST /supplements, PUT /supplements/:id). */
+export interface SupplementBody {
+  brand: string | null
+  name: string
+  category: SupplementCategory
+  form: SupplementForm
+  servingQuantity: number
+  servingUnit: string
+  servingWeightG: number | null
+  barcode: string | null
+  ingredients: { name: string; amount: number | null; unit: string | null; amountBasis: SupplementIngredient['amountBasis']; nutrientCode: string | null; compoundId: string | null }[]
+}
+
 /** The day's targets (GET /me/targets): null until they are set. */
 export interface DayTargets {
   energy?: number
@@ -274,7 +358,7 @@ export interface NewEntry {
   mealSlot: string
   amount: number
   unit: string
-  sourceKind: 'search' | 'recent' | 'favourite' | 'custom' | 'copy' | 'recipe'
+  sourceKind: 'search' | 'recent' | 'favourite' | 'custom' | 'copy' | 'recipe' | 'drink'
   foodId?: string
   recipeId?: string
   /** a quick entry: a name and the numbers for the whole portion (amount 1, unit 'serving') */
@@ -282,7 +366,7 @@ export interface NewEntry {
   /** numbers someone guessed or read off a menu, not weighed */
   estimated?: boolean
   /** a food that is not in the catalogue (an entry logged again from its own snapshot) */
-  snapshot?: { name: string; brand: string | null; source: string; basisUnit: 'g' | 'ml' | 'serving'; nutrients: NutrientMap; servings: Serving[]; defaultServingId: string | null; license: string | null; attribution: string | null }
+  snapshot?: { name: string; brand: string | null; source: string; sourceId?: string; basisUnit: 'g' | 'ml' | 'serving'; nutrients: NutrientMap; servings: Serving[]; defaultServingId: string | null; license: string | null; attribution: string | null }
 }
 
 /** A change to an entry (PATCH /diary/entries/:id). */
