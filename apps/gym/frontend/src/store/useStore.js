@@ -20,7 +20,7 @@ import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
-import { loadRemote, chooseLocal, forgetRemote, connect, normalizeServerUrl } from '../lib/remote.js'
+import { loadRemote, forgetRemote, connect, normalizeServerUrl } from '../lib/remote.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
@@ -491,7 +491,7 @@ export const useStore = create((set, get) => {
   /* The connection as the screens show it (components/SyncBanner.jsx, Settings). The flags are set
      where each outcome is known; `status` is derived from them here, once, so no screen has to
      rank them:
-       'local'   no server: a phone in local mode, a guest, nobody signed in
+       'local'   no server: an unpaired phone, a guest, nobody signed in
        'auth'    the server refuses this device (a 401), or the phone has lost its pairing
        'offline' the server could not be reached at all (no network, DNS, a timeout)
        'error'   it answered with a failure: 5xx, 403, 413, a page that is not ForkLift's
@@ -1606,7 +1606,8 @@ export const useStore = create((set, get) => {
     sync: sync0,
     /* Instance capabilities from GET /api/config. */
     config: null,
-    needsMobileOnboarding: false,   // mobile build only — set true by boot() on a genuine first launch
+    needsMobileOnboarding: false,   // mobile build only: true while the phone is not paired (the connect screen)
+    onboardingAgain: false,         // that screen after Disconnect: no first-start permission steps after it
     // Mobile build only: the first-start permission steps (views/PermissionSteps.jsx) are due.
     // Set when that first launch's choice is made; never persisted, the steps keep their own
     // once-per-device record (lib/onboarding-perms.js).
@@ -2081,7 +2082,7 @@ export const useStore = create((set, get) => {
         const r = await get().adoptProfile(ask, { alwaysAsk: !!m.alwaysAsk })
         if (r?.stale) return null
         // A phone whose pairing ended here: what connectToServer does after its own adoption.
-        if (MOBILE) { await nativePersist(true); if (get().needsMobileOnboarding) set({ needsMobileOnboarding: false, permSteps: true }) }
+        if (MOBILE) { await nativePersist(true); if (get().needsMobileOnboarding) set(st => ({ needsMobileOnboarding: false, onboardingAgain: false, permSteps: st.permSteps || !st.onboardingAgain })) }
         return r
       } catch { return null }
     },
@@ -2109,13 +2110,6 @@ export const useStore = create((set, get) => {
       return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
     },
 
-    // Mobile-only ("connect to my server" onboarding, see App.jsx's needsMobileOnboarding).
-    // Picking local — even before there's any data — persists the choice so onboarding never
-    // asks again.
-    async chooseLocalMode() {
-      await chooseLocal()
-      set({ needsMobileOnboarding: false, permSteps: true })
-    },
     // Signs the phone in with the owner's password (or creates the server's profile, with
     // `name`) and switches this device over to that account, same as signing in on the web does:
     // the same account coming back merges what the phone kept (adoptProfile).
@@ -2135,11 +2129,11 @@ export const useStore = create((set, get) => {
       await nativePersist(true)   // the file holds this account's copy before anything else can happen
       // Paired from the first-launch screen: the permission steps come next. From Settings later
       // on, nothing new is asked here.
-      set(st => ({ needsMobileOnboarding: false, permSteps: st.permSteps || st.needsMobileOnboarding }))
+      set(st => ({ needsMobileOnboarding: false, onboardingAgain: false, permSteps: st.permSteps || (st.needsMobileOnboarding && !st.onboardingAgain) }))
     },
-    // Leaves remote mode and drops back to local-only, the way signOut does: never with changes
-    // the server has not seen, unless `force` keeps them aside first. Same result as signOut;
-    // the phone stays paired when that comes back owed and not stashed.
+    // Unpairs the phone the way signOut does: never with changes the server has not seen, unless
+    // `force` keeps them aside first. Same result as signOut; the phone stays paired when that
+    // comes back owed and not stashed. The connect screen comes next.
     async disconnectServer(opts) {
       const r = await get().signOut(opts)
       if (r.owed && !r.stashed) return r
@@ -2147,7 +2141,8 @@ export const useStore = create((set, get) => {
       setPairedBase(null)
       setSync({ server: null })
       get().setGuest(true)
-      set({ ready: true })
+      // The connect screen again, but not the first-start permission steps after it.
+      set({ ready: true, needsMobileOnboarding: true, onboardingAgain: true })
       return r
     },
 
@@ -2182,10 +2177,9 @@ export const useStore = create((set, get) => {
 
     // Boot: ask the server who we are, then pull.
     async boot() {
-      // Mobile build: no backend by default — restore from the file mirror (the durable copy;
-      // localStorage may have been evicted since the last run) and go straight in. Unless this
-      // device was paired to a server ("connect to my server" mode, lib/remote.js), in which
-      // case it behaves exactly like the signed-in web flow below, straight from here.
+      // Mobile build: paired to a server (lib/remote.js), it behaves like the signed-in web flow
+      // below, restoring from the file mirror first (the durable copy; localStorage may have been
+      // evicted since the last run). Not paired, it restores the mirror and shows the connect screen.
       if (MOBILE) {
         const remote = await loadRemote()
         // Before the first request: a server behind Cloudflare Access answers nothing without it.
@@ -2245,10 +2239,10 @@ export const useStore = create((set, get) => {
           failed({ status: 0, code: 'not-paired' }, { pending: true })
         } else get().setGuest(true)
         syncReminder(get().S)
-        // Only a genuinely first launch — nothing chosen yet and nothing to lose either — offers
-        // the choice. Picking local (even with no data yet) persists that choice below and this
-        // never asks again.
-        finishBoot({ needsMobileOnboarding: !remote && !hasData(get().S) })
+        // Not paired and no account: the connect screen. What this phone kept (a phone that was
+        // in the old local mode, or one disconnected with changes kept aside) stays, and
+        // connecting asks about it (adoptProfile).
+        finishBoot({ needsMobileOnboarding: !get().user })
         return
       }
       // Demo build (GitHub Pages): no backend at all — seed once, stay in guest mode.

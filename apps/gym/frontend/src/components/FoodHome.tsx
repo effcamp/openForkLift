@@ -10,7 +10,6 @@ import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { foodToday, volumeIn } from '../lib/food-prefs.ts'
 import { DEMO } from '../lib/demo.js'
-import { offlineBuild } from '../lib/build-caps.js'
 import { macroLines } from '../lib/food-day.ts'
 import { energyNum, energyText, macroLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import { waterProgress } from '../lib/drinks.ts'
@@ -23,7 +22,7 @@ import '../views/food.css'
 const CardHead = CardHeadJs as unknown as (p: { icon?: string; tint?: string; title: ReactNode; sub?: ReactNode; action?: ReactNode; open?: { onClick: () => void } }) => JSX.Element
 
 /** Whether this build and session can have the card at all. */
-export const foodOnHome = (): boolean => !DEMO && !offlineBuild()
+export const foodOnHome = (): boolean => !DEMO
 
 export default function FoodHome() {
   const nav = useNavigate()

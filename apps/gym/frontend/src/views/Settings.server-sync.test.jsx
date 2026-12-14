@@ -154,13 +154,12 @@ describe('Server & sync', () => {
     expect(rowByTitle(block(page), 'All synced').textContent).not.toContain('Not on your server yet')
   })
 
-  it('a phone kept local has no server block, and lists the changes a forced disconnect kept', async () => {
-    mocks.user = null
-    mocks.sync = sync('local', { server: null })
+  it('a phone signed in as another account lists the changes a forced disconnect kept', async () => {
+    mocks.user = { id: 'u2', name: 'bea' }
+    mocks.sync = sync('ok', { server: BASE })
     mocks.kept = [{ server: BASE, uid: 'u1', name: 'andi', at: 1 }]
     const page = mount(<Settings page="account" />)
     await settle()
-    expect(block(page)).toBeUndefined()
     const kept = rowByTitle(page, 'Changes kept for andi')
     expect(kept.textContent).toContain('gym.example.com')
     expect(kept.textContent).toContain('Added back when this device connects as that account again.')
@@ -168,8 +167,8 @@ describe('Server & sync', () => {
 
   // #1269: kept for a server that is never coming back, they can be removed, after a warning.
   it('the kept changes can be removed, after a warning, and only on confirm', async () => {
-    mocks.user = null
-    mocks.sync = sync('local', { server: null })
+    mocks.user = { id: 'u2', name: 'bea' }
+    mocks.sync = sync('ok', { server: BASE })
     mocks.kept = [{ server: BASE, uid: 'u1', name: 'andi', at: 1 }]
     const page = mount(<Settings page="account" />)
     await settle()
@@ -209,7 +208,7 @@ describe('leaving the server', () => {
     expect(mocks.disconnectServer).toHaveBeenCalledWith(undefined)
     expect(mocks.sheets).toHaveLength(0)
     expect(mocks.navs).toEqual(['/home'])
-    expect(mocks.toast).toHaveBeenCalledWith('Disconnected. Back to local-only')
+    expect(mocks.toast).toHaveBeenCalledWith('Disconnected. Connect again to keep using ForkLift.')
   })
 
   it('with changes waiting it asks: how many, try again, export, or disconnect anyway — which keeps them', async () => {

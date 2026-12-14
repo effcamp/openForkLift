@@ -315,7 +315,7 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
     expect(r).toEqual({ owed: true, count: 1, stashed: true })
     expect(useStore.getState().user).toBeNull()
     expect(useStore.getState().S.workouts).toEqual([])
-    expect(readFile('opengym-remote.json')).toEqual({ mode: 'local' })
+    expect(readFile('opengym-remote.json')).toEqual({ mode: 'unpaired' })
     expect(useStore.getState().sync).toMatchObject({ status: 'local', server: null })
     const stash = readFile('opengym-stash.json')
     expect(Object.keys(stash)).toEqual([BASE + '|u1'])
@@ -602,13 +602,16 @@ describe('the first-start permission steps (views/PermissionSteps.jsx)', () => {
     return useStore
   }
 
-  it('are due once "Use on this device" is picked', async () => {
-    const useStore = await firstLaunch()
-    await useStore.getState().chooseLocalMode()
-    expect(useStore.getState().needsMobileOnboarding).toBe(false)
-    expect(useStore.getState().permSteps).toBe(true)
-    useStore.getState().finishPermSteps()
-    expect(useStore.getState().permSteps).toBe(false)
+  it('a phone from the old local mode, with data, still gets the connect screen and keeps its data', async () => {
+    h.files.clear(); localStorage.clear()
+    const local = { _ts: 900, unit: 'kg', restSec: 90, workouts: [workout('w-local', '2026-01-02')], routines: [], bodyweight: [] }
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local' }))
+    h.files.set('DATA/opengym-state.json', JSON.stringify(local))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().needsMobileOnboarding).toBe(true)
+    expect(useStore.getState().chooseLocalMode).toBeUndefined()
+    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w-local'])
   })
 
   it('are due once pairing from the first-launch screen has finished', async () => {

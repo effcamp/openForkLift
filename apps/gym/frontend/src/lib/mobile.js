@@ -1,10 +1,9 @@
 // Mobile build (VITE_MOBILE=1) — the standalone app-store version (Capacitor native shell).
 //
-// There is no backend: nothing to sign in to, everything lives on the phone. Unlike guest
-// mode in a browser, this is the user's only copy of their training log, so it can't depend
-// on WebView localStorage alone (iOS evicts that under storage pressure). Every persist()
-// therefore also lands in a JSON file in the app's private data directory, and boot()
-// restores from it. The workout reminder uses native local notifications scheduled per future
+// The phone syncs with its server (lib/remote.js), but logs without a connection, so what it
+// holds is often the only copy of the newest changes: it can't depend on WebView localStorage
+// alone (evicted under storage pressure). Every persist() therefore also lands in a JSON file in
+// the app's private data directory, and boot() restores from it. The workout reminder uses native local notifications scheduled per future
 // calendar date — no server involved, unlike Web Push in the self-hosted version.
 //
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
