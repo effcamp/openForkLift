@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Settings from './Settings.jsx'
+import Settings from './Settings.tsx'
 import { syncPushSubscription } from '../lib/push.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

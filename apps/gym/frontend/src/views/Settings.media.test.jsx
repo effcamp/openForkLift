@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Settings from './Settings.jsx'
+import Settings from './Settings.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.js'
 import { _resetMediaOwed } from '../lib/media-owed.js'
 import { readZip, zipStore } from '../lib/zip.ts'

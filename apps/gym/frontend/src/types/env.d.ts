@@ -15,3 +15,11 @@ interface Window {
     getPlatform?: () => string
   }
 }
+
+// The app's version, which Vite writes into the bundle (vite.config.js `define`).
+declare const __APP_VERSION__: string
+
+// Safari on iPhone and iPad says here whether the page runs as a home-screen web app.
+interface Navigator {
+  standalone?: boolean
+}
