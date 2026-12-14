@@ -61,7 +61,7 @@ export function readingAt(d, at) {
   return new Date(y, (mo || 1) - 1, da || 1, h, mi, 0, 0).getTime()
 }
 
-/** A short id made from a string: the same on every device (an imported weigh-in's, lib/import-csv.js). */
+/** A short id made from a string: the same on every device (a weigh-in read from the health store). */
 export function hashId(str) {
   let h = 0x811c9dc5
   for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619)

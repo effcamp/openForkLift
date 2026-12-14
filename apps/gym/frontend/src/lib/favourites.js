@@ -2,8 +2,8 @@
 // the Library and the muscle explorer so building a routine takes fewer scrolls.
 //
 // Stored as a flat id list in synced state (S.favEx) — catalogue or custom ids alike. It is
-// personal, so it stays out of shared plan bundles (lib/plan-share.js) on purpose. Profiles
-// written before the field existed simply have no list, hence every reader tolerates undefined.
+// personal to this profile. Profiles written before the field existed simply have no list, hence
+// every reader tolerates undefined.
 
 export const favIds = S => (Array.isArray(S?.favEx) ? S.favEx : [])
 

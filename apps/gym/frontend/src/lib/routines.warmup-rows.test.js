@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { routineChangesFromEntry, updateRoutineFromEntry, ownWarmupsChange } from './routines.js'
-import { buildPlanBundle, parsePlan } from './plan-share.js'
 
 const BENCH = '0025'
 const warm = (w, r, extra = {}) => ({ w, r, done: true, phase: 'warmup', warmup: true, ...extra })
@@ -35,14 +34,3 @@ describe('keeping a session’s warm-ups in the routine (#525)', () => {
   })
 })
 
-describe('a shared routine carries its warm-ups', () => {
-  it('the choice and the rows travel, junk does not', () => {
-    const S = { unit: 'kg', routines: [routineWith({ warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 140, r: 3 }, { nope: 1 }] })], week: {} }
-    const file = buildPlanBundle(S, 'Push')
-    const ex = file.routines[0].ex[0]
-    expect(ex.warmup).toBe('own')
-    expect(ex.warmupRows).toEqual([{ wb: true, r: 10 }, { wp: 95, r: 3 }])
-    const back = parsePlan(JSON.stringify(file), 'kg')
-    expect(back.routines[0].ex[0].warmupRows).toEqual([{ wb: true, r: 10 }, { wp: 95, r: 3 }])
-  })
-})

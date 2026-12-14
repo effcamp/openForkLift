@@ -8,7 +8,6 @@ import { mergeStates } from './sync-merge.js'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.js'
 import { workoutText } from './workout-text.js'
 import { saveSessionAsRoutine } from './session-routines.js'
-import { buildPlanBundle } from './plan-share.js'
 
 const H = n => String(n).repeat(64).slice(0, 64)
 const photo = (h, poster) => ({ kind: 'image', hash: h, mime: 'image/webp', size: 1000, width: 800, height: 600, ...(poster ? { poster: { hash: poster, mime: 'image/webp', size: 100, width: 480, height: 360 } } : {}), at: 1 })
@@ -242,10 +241,4 @@ describe('workout media never leave through the side doors', () => {
     expect(txt).not.toMatch(/video|photo/i)
   })
 
-  it('a routine saved from the workout, and a plan file built from it', () => {
-    const st = structuredClone(S)
-    const id = saveSessionAsRoutine(st, st.workouts[0], 'From workout')
-    expect(leaks(st.routines.find(r => r.id === id))).toBe(false)
-    expect(leaks(buildPlanBundle(st, 'Mine'))).toBe(false)
-  })
 })

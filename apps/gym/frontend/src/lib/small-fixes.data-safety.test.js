@@ -6,7 +6,6 @@ import { exportBackupZip, readBackupFile } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { sha256Hex } from './sha256.js'
 import { png } from './media-samples.test-util.js'
-import { parsePlan, buildPlanBundle } from './plan-share.js'
 
 /* DATA SAFETY for the v1.4.2 small fixes ("don't fry our DB"). The new data is optional only:
    warmupRestOff and sideRestSec on a routine entry (rest for warm-ups and between sides), subs on
@@ -67,10 +66,6 @@ describe('a profile from before the new fields', () => {
     const out = await exportBackupZip(old, { media })
     const read = await readBackupFile(new File([out.blob], 'b.zip'))
     expect(read.state).toEqual(JSON.parse(JSON.stringify(old)))
-  })
-  it('a plan file of its routines carries nothing new', () => {
-    const plan = parsePlan(JSON.stringify(buildPlanBundle(OLD(), 'Plan')))
-    expect(JSON.stringify(plan)).not.toMatch(NEW_KEYS)
   })
 })
 

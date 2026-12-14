@@ -58,12 +58,7 @@ import { backupSuggestions } from './lib/backup-suggestions.js'
 import { refusalsFor, markUsed } from './lib/session-targets.js'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.js'
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.js'
-import { mergeImport, importHasWeighIn, measurementImportPlan } from './lib/import-csv.js'
 import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, DEFAULT_TIME } from './lib/weigh-ins.js'
-import { parseImportFile, mergeImportedRoutines, freshRoutines } from './lib/import-apps.js'
-import { aliasMatches, choiceOpts, combineNames, rememberPicks } from './lib/import-choices.js'
-import ImportChoices, { freshChoices, choicesChanged } from './components/ImportChoices.jsx'
-import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './lib/plan-share.js'
 import { printWorkout } from './lib/report-print.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.js'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
@@ -91,8 +86,7 @@ import { refillAfter, restartOnRedo } from './lib/rotation.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.js'
 import { ownExerciseRest } from './lib/supersetFlow.js'
 import { entryTimes } from './lib/exercise-time.js'
-import { saveSessionAsRoutine, routineFromSession, routineAdditions, addToRoutine } from './lib/session-routines.js'
-import { shareRoutineSheet } from './components/RoutineShare.jsx'
+import { saveSessionAsRoutine, routineAdditions, addToRoutine } from './lib/session-routines.js'
 import { openExternal } from './components/CustomMedia.jsx'
 import { repeatSessionEntries } from './lib/session-repeat.js'
 import { swapActiveExercise } from './lib/active-exercise-swap.js'
@@ -114,7 +108,7 @@ import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
-import { activityDays, activitiesOn, mergeImportedActivities } from './lib/activities.js'
+import { activityDays, activitiesOn } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
@@ -457,169 +451,6 @@ function WeighIns() {
 // The line over a day with several weigh-ins: which one the day's value is.
 const dailyLabel = (mode, w) => (mode === 'avg' ? t('Day average {0}', w) : mode === 'last' ? t('Last value {0}', w) : t('Morning value {0}', w))
 export const weighInsSheet = () => ui().openSheet(close => <WeighIns close={close} />)
-
-/* ============================ import from another app ============================ */
-// "12 sets bring an RPE with them": the file rated its sets. The column is off by default, so
-// with it off the line says where to switch it on.
-const effortLine = (effort, n, scale) => effort === 'none'
-  ? tn('{0} set brings an {1} with it. Switch on Effort per set in Settings to see it.', '{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.', n, scale)
-  : tn('{0} set brings an {1} with it.', '{0} sets bring an {1} with them.', n, scale)
-// Shows what a parsed export would actually do before anything is written. An import is
-// the one action where "just try it" is expensive — it's someone's entire training
-// history — so the numbers, the unit conversion and the exercises we couldn't recognise
-// are all on screen before the confirm button.
-function ImportSummary({ parsed: initial, text, close }) {
-  const st = useStore(s => s.S)
-  // What you chose under "Check and choose" (#931, #849): the file is read again with it, so the
-  // tiles and lines below show what Import will do. Nothing is written before Import.
-  const [choices, setChoices] = useState(freshChoices)
-  const parsed = useMemo(() => {
-    if (text == null || !choicesChanged(choices)) return initial
-    try {
-      const p = parseImportFile(text, choiceOpts(S(), choices))
-      return p && !p.error ? p : initial
-    } catch { return initial }
-  }, [text, choices, initial])
-  const isBW = parsed.kind === 'bodyweight'
-  // Our own body CSV brings measurement check-ins along (#718); a day that has one keeps its
-  // values, and only one the file cannot add anything to counts as already here (#1206).
-  const checkIns = isBW ? parsed.measurements || [] : []
-  const mPlan = isBW && checkIns.length ? measurementImportPlan(st, checkIns) : null
-  const haveM = mPlan ? [...mPlan].filter(([d, a]) => a === 'keep' && (st.measurements || []).some(x => x.d === d)).length : 0
-  const have = (isBW
-    ? parsed.bodyweight.filter(b => importHasWeighIn(st, b)).length
-    : parsed.workouts.filter(w => st.workouts.some(x => x.d === w.d)).length) + haveM
-  // Liftosaur and Liftoff bring plans as well (lib/import-apps.js); one already imported stays as it is.
-  const plans = !isBW && parsed.routines?.routines?.length ? parsed.routines : null
-  const newPlans = plans ? freshRoutines(st, plans) : 0
-  // Activities from an Apple Health export or a Strava archive (lib/activities.js). Counted by the
-  // merge itself on a copy, so a session already here from the health store is not "new" either.
-  const newActs = parsed.activities?.length ? mergeImportedActivities({ workouts: st.workouts, activities: { ...st.activities } }, parsed.activities) : 0
-  const fresh = (isBW ? parsed.bodyweight.length + checkIns.length : parsed.workouts.length) - have + newPlans + newActs
-  const hasWorkouts = isBW || parsed.workouts.length > 0
-  const unmatched = [...new Set([...(isBW ? [] : parsed.unmatchedNames), ...(plans?.unmatchedNames || [])])].sort()
-
-  const doImport = () => {
-    let res, planRes
-    update(s => {
-      res = mergeImport(s, parsed)
-      if (plans) planRes = mergeImportedRoutines(s, plans)
-      rememberPicks(s, choices.picks)
-    })
-    close()
-    const measured = res.measurements ? tn('{0} measurement check-in imported', '{0} measurement check-ins imported', res.measurements) : ''
-    const routinesLine = planRes?.added ? tn('{0} routine imported', '{0} routines imported', planRes.added) : ''
-    // Runs and matches (lib/activities.js): the export's workouts, or sessions that were only sport.
-    const sportLine = res.activities ? tn('{0} activity imported', '{0} activities imported', res.activities) : ''
-    toast(isBW
-      ? [res.added || (!measured && !sportLine) ? tn('{0} weigh-in imported', '{0} weigh-ins imported', res.added) : '', measured, sportLine].filter(Boolean).join(' · ')
-      : [res.added || (!routinesLine && !sportLine) ? tn('{0} workout imported', '{0} workouts imported', res.added) : '', routinesLine, sportLine].filter(Boolean).join(' · '))
-  }
-
-  return <>
-    <h3>{parsed.source ? t('Import from {0}', parsed.source) : t('Import history')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>
-      {hasWorkouts && fmtDateRange(parsed.from, parsed.to, true)}
-    </div>
-
-    <div className="tiles" style={{ textAlign: 'start' }}>
-      {isBW ? <>
-        {(parsed.bodyweight.length > 0 || !parsed.activities?.length) && <div className="tile"><div className="l">{t('Weigh-ins')}</div><div className="v v-sm">{parsed.bodyweight.length}</div></div>}
-        {parsed.activities?.length > 0 && <div className="tile"><div className="l">{t('Activities')}</div><div className="v v-sm">{parsed.activities.length}</div></div>}
-        {checkIns.length > 0 && <div className="tile"><div className="l">{t('Body measurements')}</div><div className="v v-sm">{checkIns.length}</div></div>}
-        <div className="tile"><div className="l">{t('New')}</div><div className="v v-sm">{fresh}</div></div>
-      </> : <>
-        {hasWorkouts && <>
-          <div className="tile"><div className="l">{t('Workouts')}</div><div className="v v-sm">{parsed.workouts.length}</div></div>
-          <div className="tile"><div className="l">{t('Sets')}</div><div className="v v-sm">{parsed.sets}</div></div>
-        </>}
-        {plans && <div className="tile"><div className="l">{t('Routines')}</div><div className="v v-sm">{plans.routines.length}</div></div>}
-        <div className="tile"><div className="l">{t('Exercises matched')}</div><div className="v v-sm">{plans ? new Set([...(parsed.matchedIds || []), ...plans.matchedIds]).size : parsed.matched}</div></div>
-        <div className="tile"><div className="l">{t('Added as your own')}</div><div className="v v-sm">{plans ? unmatched.length : parsed.created}</div></div>
-      </>}
-    </div>
-
-    {parsed.mixedUnits ? <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 10 }}>
-      {t('The file mixes kg and lb, so each set is converted to {0}.', st.unit)}
-    </div> : parsed.converted ? <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 10 }}>
-      {t('The file is in {0} and your profile is in {1}, so weights get converted.', parsed.fileUnit, st.unit)}
-    </div> : null}
-    {hasWorkouts && !isBW && !parsed.fileUnit && !parsed.mixedUnits && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('The file doesn’t say which unit it uses, so numbers are imported as they are.')}
-    </div>}
-    {have > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('{0} days already have data here and will be left alone.', have)}
-    </div>}
-    {/* The file rated its sets. Say so: the column is off by default, so the ratings would
-        otherwise arrive invisibly and look like they had been dropped. */}
-    {!isBW && (parsed.rirSets + parsed.rpeSets) > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {effortLine(effortOf(st), parsed.rirSets || parsed.rpeSets, parsed.rirSets ? 'RIR' : 'RPE')}
-    </div>}
-    {/* Rows the parser could not use (no date or name, nothing measured, impossible numbers)
-        are left out; say how many, so a short history does not look like a lost one. */}
-    {!isBW && parsed.skipped > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {tn('{0} row skipped (couldn’t read it)', '{0} rows skipped (couldn’t read them)', parsed.skipped)}
-    </div>}
-    {/* A Liftosaur plan's progression is a script; it arrives as a note on each exercise. */}
-    {plans?.scripted > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('Liftoscript progressions come along as notes on the exercises. ForkLift doesn’t run them.')}
-    </div>}
-    {plans && newPlans < plans.routines.length && <div className="small dim" style={{ marginBottom: 10 }}>
-      {tn('{0} routine is already here and will be left alone.', '{0} routines are already here and will be left alone.', plans.routines.length - newPlans)}
-    </div>}
-    {!isBW && unmatched.length > 0 && <>
-      <h4 className="sec">{t('Not in the library, so they’re added as your own exercises')}</h4>
-      <div className="mchips" style={{ marginBottom: 12 }}>
-        {unmatched.slice(0, 12).map(n => <span key={n} className="mchip capitalize">{n}</span>)}
-        {unmatched.length > 12 && <span className="mchip">+{unmatched.length - 12}</span>}
-      </div>
-    </>}
-    {!isBW && <ImportChoicesFor parsed={parsed} plans={plans} bounds={initial} choices={choices} setChoices={setChoices} st={st} />}
-
-    <Button variant="primary" onClick={doImport} disabled={!fresh}>
-      {fresh ? t('Import') : t('Nothing new to import')}
-    </Button>
-    <div style={{ height: 8 }} />
-    <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
-  </>
-}
-
-// The summaries' "Check and choose", for a parse: its names with the plans' beside them.
-function ImportChoicesFor({ parsed, plans, bounds, choices, setChoices, st, extraNames }) {
-  const names = combineNames(parsed.names, plans?.names, extraNames)
-  const remembered = useMemo(() => new Set(aliasMatches(st).keys()), [st.exAliases, st.customEx]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!names.length) return null
-  return <ImportChoices names={names} choices={choices} setChoices={setChoices}
-    remembered={new Set(names.filter(n => remembered.has(n.key)).map(n => n.key))}
-    bounds={{ from: bounds?.from || '', to: bounds?.to || '' }}
-    notesSeen={parsed.notesSeen || 0} effortSeen={parsed.effortSeen || 0}
-    onMenu={menuSheet}
-    onLibrary={cb => { const picker = exercisePicker(ex => { picker.close(); cb(ex) }, { title: t('Pick from the library'), actionIcon: 'check' }) }} />
-}
-
-/** Read a CSV/XML/JSON export, then show what it would do. */
-export function importFromApp(file, onDone) {
-  const rd = new FileReader()
-  rd.onload = () => {
-    let parsed
-    // Read with the names you already gave exercises, so a pick made on an earlier import holds.
-    try { parsed = parseImportFile(String(rd.result), choiceOpts(S(), freshChoices())) }
-    catch (e) { toast(t('Could not read that file')); return }
-    if (parsed.error === 'empty') { toast(t('That file is empty')); return }
-    // It looks like that app's export but does not read as one: say so rather than guess.
-    if (parsed.error === 'format') { toast(t('This looks like a {0} export, but we couldn’t read it. Nothing was imported.', parsed.app)); return }
-    if (parsed.error === 'opengym') { toast(t('That’s a ForkLift backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
-    if (parsed.error) { toast(t("We don't recognise that file's columns. Check the docs for supported apps.")); return }
-    if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length && !parsed.measurements?.length && !parsed.activities?.length : !parsed.workouts.length && !parsed.routines?.routines?.length) {
-      toast(t('Nothing to import from that file')); return
-    }
-    const text = String(rd.result)
-    ui().openSheet(close => <ImportSummary parsed={parsed} text={text} close={close} />)
-    onDone && onDone()
-  }
-  rd.onerror = () => toast(t('Could not read that file'))
-  rd.readAsText(file)
-}
 
 /* ============================ target weight ============================ */
 export function bwDeltaColor(delta, currentW) {
@@ -2996,80 +2827,6 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
 export const effortPickerSheet = (kind, value, onPick, { cardio = false } = {}) =>
   ui().openSheet(close => <EffortPicker kind={kind} value={value} onPick={onPick} close={close} cardio={cardio} />)
 
-/* ============================ share / print / import a plan ============================ */
-// What the Plan menu does with a plan: export it, print it, import a friend's.
-export const planHasRoutines = st => (st.routines || []).some(r => r.ex && r.ex.length)
-export async function exportPlanFile() {
-  const st = S(), user = useStore.getState().user
-  const bundle = buildPlanBundle(st, user?.name ? t('{0}’s plan', user.name) : '')
-  const json = JSON.stringify(bundle, null, 2)
-  const name = 'opengym-plan-' + todayISO() + '.json'
-  if (MOBILE) { try { await shareExport(json, name) } catch (e) { /* dismissed */ } return }
-  const blob = new Blob([json], { type: 'application/json' })
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
-  toast(t('Plan file saved. Send it to a friend!'))
-}
-// One programme as a plan file (lib/plan-share.js buildProgrammeBundle): its routines, its
-// weekdays and its weeks, the same kind of file the import below reads.
-export async function exportProgrammeFile(id) {
-  const bundle = buildProgrammeBundle(S(), id)
-  if (!bundle) return
-  const json = JSON.stringify(bundle, null, 2)
-  const name = 'opengym-programme-' + todayISO() + '.json'
-  if (MOBILE) { try { await shareExport(json, name) } catch (e) { /* dismissed */ } return }
-  const blob = new Blob([json], { type: 'application/json' })
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
-  toast(t('Programme file saved. Send it to a friend!'))
-}
-// A picked plan file → the import sheet, or a toast saying why not.
-export function importPlanFile(f, onRead) {
-  if (!f) return
-  const rd = new FileReader()
-  rd.onload = () => {
-    try { const bundle = parsePlan(rd.result, S().unit || 'kg'); onRead?.(); planImportSheet(bundle) }
-    // parsePlan's own refusal is written for people; anything else is not shown raw.
-    catch (e) { toast(e?.code === 'not-plan' ? t('Import failed: {0}', e.message) : t('Couldn’t read that file.')) }
-  }
-  rd.readAsText(f)
-}
-
-export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bundle={bundle} close={close} />)
-
-function PlanImport({ bundle, close }) {
-  const [schedule, setSchedule] = useState(false)
-  const apply = () => {
-    update(s => mergePlan(s, bundle, { schedule }))
-    close()
-    toast(tn('Added {0} routine to your plan', 'Added {0} routines to your plan', bundle.routineCount))
-    nav('/plan')
-  }
-  return <>
-    <h3>{bundle.name ? t('Import “{0}”', bundle.name) : t('Import this plan')}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>
-      {bundle.from ? t('From {0}', bundle.from) + ' · ' : ''}
-      {routineCount(bundle.routineCount)}
-      {' · ' + exCount(bundle.exerciseCount)}
-      {bundle.scheduledDays > 0
-        ? ' · ' + tn('scheduled on {0} day', 'scheduled on {0} days', bundle.scheduledDays)
-        : ''}
-      {bundle.programmes?.length > 0 ? ' · ' + tn('{0} programme', '{0} programmes', bundle.programmes.length) : ''}
-    </div>
-    <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('These are added as new routines. Nothing you already have is touched.')}</div>
-    {bundle.dropped > 0 && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 14, lineHeight: 1.4 }}>
-      {t(bundle.dropped === 1
-        ? '{0} exercise in the file isn’t in your library and was left out.'
-        : '{0} exercises in the file aren’t in your library and were left out.', bundle.dropped)}
-    </div>}
-    {bundle.scheduledDays > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', marginBottom: 16, gap: 12 }}>
-      <div><div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
-      <Switch checked={schedule} onChange={setSchedule} />
-    </div>}
-    <Button variant="primary" onClick={apply}>{t('Add to my plan')}</Button>
-    <div style={{ height: 8 }} />
-    <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
-  </>
-}
-
 /* ============================ day override / assign ============================ */
 function DayOverride({ iso, close }) {
   const st = useStore(s => s.S)
@@ -3435,13 +3192,6 @@ function WorkoutDetail({ w, close, again }) {
       nav('/plan/r/' + id)
     }
   })
-  // "Do the workout I just did": the session as a routine (the one Save as routine makes, never
-  // saved here) behind a link (components/RoutineShare.jsx).
-  const shareWithFriend = () => {
-    let routine
-    try { routine = routineFromSession(w, w.name, st.routines) } catch { toast(t('Nothing to share in this one.')); return }
-    shareRoutineSheet(routine)
-  }
   // Matched the way the edits above are, not by id: a workout from before ids has none, and
   // filtering on `x.id !== undefined` took every other one of them with it.
   const deleteWorkout = () => confirmSheet({ title: t('Delete workout?'), message: t('This removes it from your history for good.') + mediaGoesToo(S().workouts.find(x => sameWorkout(x, w))), confirmText: t('Delete'), danger: true, onConfirm: () => { update(s => { s.workouts = s.workouts.filter(x => !sameWorkout(x, w)) }); close(); toast(t('Workout deleted')) } })
@@ -3459,7 +3209,6 @@ function WorkoutDetail({ w, close, again }) {
           { icon: 'plus', label: t('Save as routine'), onClick: saveAsRoutine },
         ] },
         { title: t('Share'), items: [
-          { icon: 'person', label: t('Share with a friend'), sub: t('As a routine they can do too'), onClick: shareWithFriend },
           { icon: 'copy', label: t('Copy as text'), onClick: copyAsText },
           { icon: 'note', label: t('Save as PDF'), onClick: saveAsPdf },
         ] },

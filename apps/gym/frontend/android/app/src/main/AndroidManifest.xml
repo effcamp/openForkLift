@@ -24,8 +24,7 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
-            <!-- forklift://r#<routine>: a friend's routine (components/RoutineShare.jsx). Web links
-                 to a routine name your own server (<server>/#/r/...) and open in the browser. -->
+            <!-- forklift:// links from the widget and the notifications (lib/widget-links.js). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -29,14 +29,9 @@ export const CARDS = [
     syncs: ['Finished workouts and weigh-ins go to Health Connect.', 'Heart rate from your watch fills in each set.', 'Weigh-ins from your smart scale land here.'],
   },
   {
-    id: 'files', cat: 'training', name: 'Import a file', translate: true, icon: 'download', tint: 'var(--teal)',
-    desc: 'Strong, FitNotes, Hevy CSV, GymMane or an Apple Health export.',
-    syncs: ['Reads the export file of another app, once.', 'Exercises are matched to the library, you check the rest.'],
-  },
-  {
     id: 'csv', cat: 'training', name: 'Spreadsheet (CSV)', translate: true, icon: 'share', tint: 'var(--green)',
     desc: 'Every set, weigh-in and measurement, for Excel and friends.',
-    syncs: ['One row per set, plus body weight and measurements.', 'ForkLift can read it back in later.'],
+    syncs: ['One row per set, plus body weight and measurements.'],
   },
   {
     id: 'mcp', cat: 'ai', name: 'MCP server', translate: true, icon: 'plug', tint: 'var(--purple)',
@@ -83,7 +78,7 @@ const healthTrouble = h => !!(h && ((h.on && h.error === 'permission') || (healt
  *        health: { status, on, readHr, readWeight, error, readError } | null  (this phone's store)
  *        tokens: whether the server has scoped tokens,
  *        nutrition: this device's openNutrition link (lib/sister-nutrition.js loadLink) | null }
- * Answers { status: key of PILL | null, action: 'connect' | 'manage' | 'import' | 'export' | 'open' | null }.
+ * Answers { status: key of PILL | null, action: 'connect' | 'manage' | 'export' | 'open' | null }.
  */
 export function cardState(id, ctx) {
   const phone = ctx.mobile ? ctx.platform : null
@@ -100,8 +95,6 @@ export function cardState(id, ctx) {
       if (healthTrouble(h)) return { status: 'attention', action: 'manage' }
       return healthOn(h) ? { status: 'connected', action: 'manage' } : { status: 'off', action: 'connect' }
     }
-    case 'files':
-      return { status: null, action: 'import' }
     case 'csv':
       return { status: null, action: 'export' }
     case 'mcp':
@@ -125,7 +118,7 @@ export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health
 /** The directory for this device: categories with their visible cards, empty ones left out.
  *  `ctx.mod(id)` says whether a module is on (absent: all on). */
 export function directory(ctx) {
-  // openGym Offline (lib/build-caps.js): only what works without a network (the health store, files).
+  // openGym Offline (lib/build-caps.js): only what works without a network (the health store, CSV).
   const net = new Set(ctx.offline ? OFFLINE_OFF_CARDS : [])
   return CATEGORIES.map(cat => ({
     ...cat,

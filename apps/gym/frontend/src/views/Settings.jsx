@@ -58,7 +58,7 @@ import { BUILTIN_PX } from '../lib/anim-quality.js'
 import { getChannel } from '../lib/channel.js'
 import { bugReportUrl, environmentOf } from '../lib/bug-report.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
-import { confirmSheet, importFromApp, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
+import { confirmSheet, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
@@ -160,7 +160,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const { update, importConflict, importBackup, setUnit, resetEverything: resetAll, setUser, pullState, pushState, resetDemo } = useStore()
   const toast = useUI(s => s.toast)
   const fileRef = useRef(null)
-  const importRef = useRef(null)
   const body = useRef(null)
   const wakeOK = wakeLockSupported()
   // Per device (lib/orientation.js), so local state and not S.
@@ -1018,9 +1017,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       {MOBILE && on('health') && <HealthLinkRow android={android} nav={nav} />}
       <Section title={t('Bring data in')}>
         <Row icon="download" iconTint="var(--teal)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} tour="data-import" />
-        <Row icon="download" iconTint="var(--teal)" title={t('Import from another app')}
-          subtitle={t('Strong, Hevy, FitNotes, Liftosaur, Fitbod, StrongLifts, JEFIT and more, or body weight from Apple Health')}
-          accessory="chevron" onClick={() => importRef.current.click()} tour="data-apps" />
       </Section>
       {hasMedia && <Section><MediaRow /></Section>}
       <Section>
@@ -1030,9 +1026,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         <Row icon="trash" iconTint="var(--red)" title={t('Reset everything')} danger onClick={resetEverything} />
       </Section>
       <input ref={fileRef} type="file" accept=".json,.zip,application/json,application/zip" style={{ display: 'none' }} onChange={doImport} />
-      {/* Reset after reading so picking the same file twice still fires onChange. */}
-      <input ref={importRef} type="file" accept=".csv,.xml,.json,text/csv,text/xml,application/json" style={{ display: 'none' }}
-        onChange={ev => { const f = ev.target.files[0]; if (f) importFromApp(f); ev.target.value = '' }} />
     </>,
 
     about: () => <>

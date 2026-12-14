@@ -215,10 +215,4 @@ describe('triple progression in the plan around it', () => {
     expect(setsRepsOf({ ...cfg, setsMax: undefined })).toBe('3 × 8–12')
   })
 
-  it('travels with a shared plan', async () => {
-    const { buildPlanBundle, parsePlan } = await import('./plan-share.js')
-    const S = { unit: 'kg', week: {}, customEx: [], routines: [routine] }
-    const ex = parsePlan(JSON.stringify(buildPlanBundle(S, 'Plan'))).routines[0].ex[0]
-    expect(ex).toMatchObject({ prog: 'triple', sets: 3, setsMax: 5, reps: 12, repsMin: 8 })
-  })
 })

@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
   readActivity, activitiesOf, withActivity, activityTotals, activityStimuli, activityFromHealth, mergeHealthActivities,
-  sportOfName, activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities, isOwnRecord, hkSportName, activityLine,
-  activitiesFromStravaExport, isStravaExport, stravaStart,
+  isOwnRecord, activityLine,
 } from './activities.js'
 import { fatigueOf } from './recovery.js'
-import { parseImport, mergeImport, parseCSV } from './import-csv.js'
 
 const at = (iso, h = 18) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00`).getTime()
 
@@ -85,115 +83,5 @@ describe('activities: from the health store', () => {
     S.activities = withActivity(S.activities, id, null, now)
     expect(mergeHealthActivities(S, [rec], { src: 'hc', now })).toHaveLength(0)
     expect(activitiesOf(S)).toEqual([])
-  })
-})
-
-describe('activities: imports', () => {
-  it('names a sport, and leaves gym cardio alone', () => {
-    expect(sportOfName('Padel with Tom')).toBe('racket')
-    expect(sportOfName('Fußball')).toBe('football')
-    expect(sportOfName('Bouldering')).toBe('climb')
-    expect(sportOfName('Running')).toBe('run')
-    expect(sportOfName('Treadmill run')).toBe(null)
-    expect(sportOfName('Rowing machine')).toBe(null)
-    expect(sportOfName('Bench Press (Barbell)')).toBe(null)
-    expect(hkSportName('HKWorkoutActivityTypeSoccer')).toBe('football')
-    expect(hkSportName('HKWorkoutActivityTypeSomethingNew')).toBe('other')
-  })
-  it('reads the runs and matches of an Apple Health export, and skips openGym, strength and walks', () => {
-    const xml = `<?xml version="1.0"?><HealthData>
-      <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="42.5" durationUnit="min" totalDistance="8.2" totalDistanceUnit="km" sourceName="Strava" startDate="2026-10-05 07:00:00 +0200" endDate="2026-10-05 07:42:30 +0200"><MetadataEntry key="x" value="y"/></Workout>
-      <Workout workoutActivityType="HKWorkoutActivityTypeTennis" duration="1.5" durationUnit="hr" sourceName="Watch" startDate="2026-10-06 18:00:00 +0200" endDate="2026-10-06 19:30:00 +0200"/>
-      <Workout workoutActivityType="HKWorkoutActivityTypeTraditionalStrengthTraining" duration="60" durationUnit="min" sourceName="openGym" startDate="2026-10-07 18:00:00 +0200"/>
-      <Workout workoutActivityType="HKWorkoutActivityTypeWalking" duration="30" durationUnit="min" sourceName="Watch" startDate="2026-10-08 12:00:00 +0200"/>
-      <Workout workoutActivityType="HKWorkoutActivityTypeSoccer" duration="90" durationUnit="min" sourceName="openGym" startDate="2026-10-09 12:00:00 +0200"/>
-    </HealthData>`
-    const list = activitiesFromHealthExport(xml)
-    expect(list.map(a => [a.d, a.sport, a.min, a.km ?? null])).toEqual([['2026-10-05', 'run', 43, 8.2], ['2026-10-06', 'racket', 90, null]])
-    // through the import itself: an export with no weigh-in is still something to import
-    const parsed = parseImport(xml, { unit: 'kg' })
-    expect(parsed.kind).toBe('bodyweight')
-    expect(parsed.activities).toHaveLength(2)
-    const S = { workouts: [], bodyweight: [], customEx: [], exWeights: {} }
-    expect(mergeImport(S, parsed).activities).toBe(2)
-    expect(mergeImport(S, parsed).activities).toBe(0)
-    expect(activitiesOf(S)).toHaveLength(2)
-  })
-  it('turns a session that was only sport into an activity and keeps a real workout', () => {
-    const nameOf = e => ({ c1: 'Padel', c2: 'Bench Press', c3: 'Football' })[e.id] || ''
-    const workouts = [
-      { d: '2026-10-01', start: at('2026-10-01'), name: 'Padel night', entries: [{ id: 'c1', sets: [{ min: 75, done: true }] }] },
-      { d: '2026-10-02', name: 'Push', entries: [{ id: 'c2', sets: [{ w: 80, r: 5, done: true }] }, { id: 'c1', sets: [{ min: 10, done: true }] }] },
-      { d: '2026-10-03', name: 'Imported', entries: [{ id: 'c3', sets: [{ min: 45, done: true }, { min: 45, done: true }] }] },
-    ]
-    const { workouts: kept, activities } = splitSportWorkouts(workouts, nameOf)
-    expect(kept.map(w => w.d)).toEqual(['2026-10-02'])
-    expect(activities.map(a => [a.d, a.sport, a.min, a.title])).toEqual([['2026-10-01', 'racket', 75, 'Padel night'], ['2026-10-03', 'football', 90, 'Football']])
-    const S = {}
-    expect(mergeImportedActivities(S, activities)).toBe(2)
-    expect(mergeImportedActivities(S, activities)).toBe(0)
-  })
-})
-
-
-// Strava's account archive, activities.csv (#1313, idea by @christophercuongkim).
-describe('activities: a Strava archive', () => {
-  const HEAD = 'Activity ID,Activity Date,Activity Name,Activity Type,Activity Description,Elapsed Time,Distance,Max Heart Rate,Elapsed Time,Distance'
-  const rows = text => parseCSV(text)
-  const file = (...lines) => rows([HEAD, ...lines].join('\n'))
-
-  it('reads the header, the UTC date and the exact seconds and metres', () => {
-    expect(isStravaExport(rows(HEAD)[0])).toBe(true)
-    expect(isStravaExport(['Date', 'Exercise'])).toBe(false)
-    expect(stravaStart('Nov 14, 2026, 12:39:54 AM')).toBe(Date.UTC(2026, 10, 14, 0, 39, 54))
-    expect(stravaStart('Mar 3, 2025, 6:05:00 PM')).toBe(Date.UTC(2025, 2, 3, 18, 5, 0))
-    expect(stravaStart('14.11.2026 00:39')).toBeNaN()
-    const [a] = activitiesFromStravaExport(file('1,"Nov 14, 2026, 7:00:00 AM",Morning Run,Run,,"45:00",10.02,170,2712,10021.5'))
-    expect(a).toMatchObject({ sport: 'run', min: 45, at: Date.UTC(2026, 10, 14, 7), src: 'import', title: 'Morning Run' })
-    expect(a.km).toBeCloseTo(10.02, 2)
-    expect(a.id).toMatch(/^i/)
-  })
-
-  it('keeps sport, leaves gym sessions, walks, short ones and our own uploads out', () => {
-    const got = activitiesFromStravaExport(file(
-      '1,"Nov 1, 2026, 7:00:00 AM",Ride,Ride,,1,1,1,3600,30000',
-      '2,"Nov 2, 2026, 7:00:00 AM",Legs,Weight Training,,1,1,1,3600,0',
-      '3,"Nov 3, 2026, 7:00:00 AM",Stroll,Walk,,1,1,1,3600,3000',
-      '4,"Nov 4, 2026, 7:00:00 AM",Zwift,Virtual Ride,,1,1,1,3600,30000',
-      '5,"Nov 5, 2026, 7:00:00 AM",Padel with Tom,Workout,,1,1,1,3600,0',
-      '6,"Nov 6, 2026, 7:00:00 AM",Jog,Run,,1,1,1,120,400',
-      '7,"Nov 7, 2026, 7:00:00 AM",Push,Run,Logged with openGym,1,1,1,3600,0',
-      '8,"Nov 8, 2026, 7:00:00 AM",Crag day,Rock Climbing,,1,1,1,7200,0',
-    ))
-    expect(got.map(a => a.sport)).toEqual(['ride', 'racket', 'climb'])
-  })
-
-  it('comes in once, and not again when the health store already has the run', () => {
-    const at = Date.UTC(2026, 10, 14, 7)
-    const list = activitiesFromStravaExport(file('1,"Nov 14, 2026, 7:00:00 AM",Run,Run,,1,1,1,2700,10000'))
-    const S = { workouts: [], activities: {} }
-    expect(mergeImportedActivities(S, list)).toBe(1)
-    expect(mergeImportedActivities(S, list)).toBe(0)
-    // the same run read from Health Connect, two minutes off: not a second one
-    expect(mergeHealthActivities(S, [{ id: 'hc1', sport: 'run', start: at + 120e3, end: at + 47 * 60e3 }], { src: 'hc', now: at + 864e5 })).toEqual([])
-    // and the other way round
-    const H = { workouts: [], activities: {} }
-    mergeHealthActivities(H, [{ id: 'hc1', sport: 'run', start: at + 120e3, end: at + 47 * 60e3 }], { src: 'hc', now: at + 864e5 })
-    expect(mergeImportedActivities(H, list)).toBe(0)
-  })
-
-  it('skips a session over a workout logged here', () => {
-    const at = Date.UTC(2026, 10, 14, 7)
-    const list = activitiesFromStravaExport(file('1,"Nov 14, 2026, 7:00:00 AM",Run,Run,,1,1,1,2700,10000'))
-    expect(mergeImportedActivities({ workouts: [{ d: '2026-11-14', start: at - 60e3, end: at + 30 * 60e3 }], activities: {} }, list)).toBe(0)
-  })
-
-  it('parseImport tells the file by its header and brings activities only', () => {
-    const csv = [HEAD, '1,"Nov 14, 2026, 7:00:00 AM",Run,Run,,1,1,1,2700,10000'].join('\n')
-    const p = parseImport(csv, { unit: 'kg' })
-    expect(p).toMatchObject({ kind: 'bodyweight', source: 'Strava', bodyweight: [] })
-    expect(p.activities).toHaveLength(1)
-    expect(parseImport([HEAD, '2,"Nov 2, 2026, 7:00:00 AM",Legs,Weight Training,,1,1,1,3600,0'].join('\n'), { unit: 'kg' }))
-      .toEqual({ kind: 'bodyweight', source: 'Strava', bodyweight: [] })
   })
 })

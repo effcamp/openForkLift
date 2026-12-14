@@ -42,8 +42,8 @@ vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
-  confirmSheet: vi.fn(), importFromApp: vi.fn(),
-  importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(),
+  confirmSheet: vi.fn(),
+  equipmentProfileSheet: vi.fn(),
 }))
 // The real module decides "supported" from navigator.audioSession, which each test sets up;
 // unlock is spied on so the Sounds switch can be checked for its tap-time side effect.

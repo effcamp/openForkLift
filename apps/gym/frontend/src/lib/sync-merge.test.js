@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
-import { mergeImport } from './import-csv.js'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.js'
 import { retimeWorkout } from './workout-date.js'
 import { inventoryFor, loadKindFor, withLoadKind, withPlatePairs, withStandardPlates } from './plates.js'
@@ -609,14 +608,6 @@ describe('a reset names what it wiped', () => {
     }
   })
 
-  it('keeps a CSV import of old sessions and an old weigh-in history made on that device', () => {
-    const stale = clone(before)
-    mergeImport(stale, { kind: 'workouts', customEx: [], workouts: [{ ...w('iw1', Date.parse('2024-03-01')), d: '2024-03-01' }] })
-    mergeImport(stale, { kind: 'bodyweight', bodyweight: [{ d: '2024-03-01', w: 80, t: Date.parse('2024-03-01') }] })
-    const m = mergeStates(stale, reset)
-    expect(ids(m.workouts)).toEqual(['iw1'])
-    expect(m.bodyweight.map(e => e.d)).toEqual(['2024-03-01'])
-  })
 
   it('keeps a workout logged after the reset on a device whose clock runs behind', () => {
     const stale = { ...clone(before), workouts: [...before.workouts, w('after-but-skewed', R - 60000)] }

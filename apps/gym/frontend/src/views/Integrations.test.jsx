@@ -44,7 +44,7 @@ vi.mock('../lib/health-sync.js', () => ({
 }))
 vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.jsx', () => ({
-  importFromApp: vi.fn(),
+ 
   confirmSheet: o => { mocks.confirm = o },
   menuSheet: o => { mocks.menu = o },
 }))

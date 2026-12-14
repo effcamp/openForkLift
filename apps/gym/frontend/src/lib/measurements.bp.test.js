@@ -5,7 +5,6 @@ import {
   measurementEntryHasValues, bpOf, bpText, bpSeries, bpProblem, pairKeys, builtinUnit, MEASUREMENT_FIELDS, builtinCsvColumn,
 } from './measurements.js'
 import { bodyCSV } from './export-csv.js'
-import { parseBodyweight } from './import-csv.js'
 
 describe('blood pressure', () => {
   it('is three keys under one switch, in mmHg and bpm, never converted to inches', () => {
@@ -33,14 +32,6 @@ describe('blood pressure', () => {
     expect(bpProblem({ sys: 80, dia: 120 })).toBe('order')
     expect(bpProblem({ sys: 400, dia: 80 })).toBe('range')
     expect(bpProblem({ pulse: 400 })).toBe('pulse')
-  })
-  it('has CSV columns of its own that come back in', () => {
-    expect(MEASUREMENT_FIELDS.filter(f => f.pair).map(builtinCsvColumn)).toEqual(['bp_systolic_mmhg', 'bp_diastolic_mmhg', 'pulse_bpm'])
-    const S = { unit: 'kg', bodyweight: [], measurements: [normalizeMeasurementEntry({ d: '2026-11-01', bpSys: 120, bpDia: 80, pulse: 60 })] }
-    const csv = bodyCSV(S)
-    expect(csv.split('\n')[0]).toContain('bp_systolic_mmhg')
-    const back = parseBodyweight(csv, 'kg')
-    expect(back.measurements[0].values).toEqual({ bpSys: 120, bpDia: 80, pulse: 60 })
   })
 })
 

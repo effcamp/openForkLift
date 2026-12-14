@@ -11,7 +11,6 @@ import { DEF, useStore } from '../store/useStore.js'
 import { _setLangState } from '../lib/i18n-core.js'
 import { registerCustom } from '../lib/exercises.js'
 import de from '../locales/de.js'
-import { buildPlanBundle, parsePlan } from '../lib/plan-share.js'
 
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
@@ -269,22 +268,6 @@ describe('routine move controls', () => {
     expect(mocks.exConfigSheet).not.toHaveBeenCalled()
   })
 
-  it('retains reordered occurrence order and grouping through plan export and import', () => {
-    setRoutine([
-      entry('c1', 10, 'g'),
-      entry('c2', 20, 'g'),
-      entry('c3', 30)
-    ])
-    renderRoutine()
-    act(() => moveButton('setup-10', 'Move down').click())
-
-    const parsed = parsePlan(JSON.stringify(buildPlanBundle(useStore.getState().S, 'Move test')))
-    expect(parsed.routines[0].ex).toEqual([
-      entry('c2', 20, 'g'),
-      entry('c1', 10, 'g'),
-      entry('c3', 30)
-    ])
-  })
 })
 
 describe('routine move-control locale coverage', () => {

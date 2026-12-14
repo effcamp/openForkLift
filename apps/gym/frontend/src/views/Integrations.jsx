@@ -1,5 +1,5 @@
 import { offlineBuild } from '../lib/build-caps.js'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -10,7 +10,7 @@ import { fmtAgo } from '../lib/format.js'
 import { platformNow } from '../lib/platform-now.js'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.js'
 import { directory, cardState, CARD, PILL, WORKS_WITH } from '../lib/integrations.js'
-import { importFromApp, menuSheet } from '../sheets.jsx'
+import { menuSheet } from '../sheets.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
@@ -89,7 +89,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const toast = useUI(s => s.toast)
-  const fileRef = useRef(null)
   const health = useHealth()
   const platform = MOBILE ? (ios ? 'ios' : android ? 'android' : health?.platform || platformNow()) : null
   const S = useStore(s => s.S)
@@ -108,7 +107,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
       case 'apple-health': case 'health-connect':
         if (status === 'device') return infoSheet(card, t('This one lives in the ForkLift phone app: Apple Health on iPhone, Health Connect on Android.'))
         return nav('/settings/' + card.id)
-      case 'files': return fileRef.current?.click()
       case 'csv': return csvExportSheet()
       case 'opennutrition': return nutritionSheet()
       case 'mcp':
@@ -142,8 +140,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
     {tokens && <Section footer={t('For AI assistants over MCP, planners and scripts. Each sees only what you tick.')}>
       <Row icon="key" iconTint="var(--purple)" title={t('API tokens')} accessory="chevron" onClick={() => nav('/settings/api-tokens')} />
     </Section>}
-    <input ref={fileRef} type="file" accept=".csv,.xml,text/csv,text/xml" style={{ display: 'none' }}
-      onChange={ev => { const f = ev.target.files[0]; if (f) importFromApp(f); ev.target.value = '' }} />
   </>
 }
 

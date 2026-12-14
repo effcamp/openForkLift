@@ -4,10 +4,8 @@ import { describe, it, expect } from 'vitest'
 import { INCLINE_MAX, clampIncline, inclineFits, hasIncline, inclineFrom, LEVEL_MAX, clampLevel, levelFits, levelFrom, cardioCol } from './incline.js'
 import { EXIDX } from './exercises.js'
 import { setLabel, buildSets, insertWarmupRow, copyRowAt, exLine } from './history.js'
-import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { workoutText } from './workout-text.js'
 import { finishCardio } from './finish-compare.js'
-import { parseWorkoutCSV } from './import-csv.js'
 
 const TREADMILL = '2259'      // walking on treadmill
 const INCLINE_WALK = '3666'   // walking on incline treadmill
@@ -99,17 +97,6 @@ describe('a set with an incline', () => {
     expect(buildSets(last([{ min: 25, speed: 5, incline: 10, done: true }]), cfg)).toEqual([{ min: 25, speed: 5, incline: 10, done: false }])
   })
 
-  it('reads in the routine\'s line and travels in a shared plan, clamped', () => {
-    expect(exLine({ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }, 'kg')).toBe('1 × 30 min @ 5 km/h · 12% incline')
-    expect(exLine({ id: TREADMILL, sets: 1, min: 30, speed: 5 }, 'kg')).toBe('1 × 30 min @ 5 km/h')
-    const S = { unit: 'kg', customEx: [], routines: [{ id: 'r1', name: 'Walk', ex: [{ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }] }] }
-    const file = buildPlanBundle(S, 'Walk')
-    expect(file.routines[0].ex[0].incline).toBe(12)
-    file.routines[0].ex[0].incline = 90
-    expect(parsePlan(file, 'kg').routines[0].ex[0].incline).toBe(INCLINE_MAX)
-    delete file.routines[0].ex[0].incline
-    expect(parsePlan(file, 'kg').routines[0].ex[0]).not.toHaveProperty('incline')
-  })
 
   it('comes along on a warm-up added in front of it and on a copied row', () => {
     const rows = insertWarmupRow([{ min: 20, speed: 5, incline: 8, done: false }], 'cardio', { min: 20, speed: 5 })
@@ -138,27 +125,6 @@ describe('a set with an incline', () => {
   })
 })
 
-describe('importing an incline', () => {
-  // gravl writes the grade per set in an "Incline" column.
-  const head = 'Date,Start Date,Workout,Source,Workout Duration (min),Energy,Exercise,Superset,Set,Set Type,Reps,Weight (kg),Distance (km),Set Duration (sec),Incline,Steps,Effort,Workout Notes'
-  it('reads the column onto a cardio set, clamped, and leaves an empty one out', () => {
-    const csv = [head,
-      '2026/01/22,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,12,,,',
-      '2026/01/23,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,"8,5",,,',
-      '2026/01/24,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,90,,,',
-      '2026/01/25,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,,,,',
-    ].join('\n')
-    const sets = parseWorkoutCSV(csv, { unit: 'kg' }).workouts.map(w => w.entries[0].sets[0])
-    expect(sets[0]).toEqual({ min: 30, speed: 6, incline: 12, done: true })
-    expect(sets[1].incline).toBe(8.5)
-    expect(sets[2].incline).toBe(INCLINE_MAX)
-    expect(sets[3]).toEqual({ min: 30, speed: 6, done: true })
-  })
-  it('never puts a grade on a lifting set', () => {
-    const csv = [head, '2026/01/01,1:11 PM,Push Day,,11,11,Chin Up,No,1,Normal,11,11,0,,5,,,'].join('\n')
-    expect(parseWorkoutCSV(csv, { unit: 'kg' }).workouts[0].entries[0].sets[0]).toEqual({ w: 11, r: 11, done: true })
-  })
-})
 
 // Discord 2026-11-05: a resistance level for the machines that have a knob instead of a grade.
 describe('resistance level', () => {

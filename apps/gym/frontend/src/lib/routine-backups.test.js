@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './routine-backups.js'
 import { replaceSlotExercise } from './routines.js'
-import { parsePlan, buildPlanBundle } from './plan-share.js'
 
 /* Planned substitutes for an exercise in a routine (Discord): an optional list on the entry. */
 describe('cleanBackups', () => {
@@ -46,15 +45,6 @@ describe('a backup taking the slot in one tap (#649)', () => {
   })
 })
 
-describe('plan files', () => {
-  const S = ex => ({ unit: 'kg', week: {}, customEx: [{ id: 'cu1', n: 'mine', bp: 'back', custom: true }], routines: [{ id: 'r', name: 'R', ex: [ex] }] })
-  const roundTrip = ex => parsePlan(JSON.stringify(buildPlanBundle(S(ex), 'Plan'))).routines[0].ex[0]
-  it('carry the catalogue backups, not someone\'s own exercises, and nothing when there are none', () => {
-    expect(roundTrip({ id: '0025', sets: 3, reps: 8, subs: ['0047', 'cu1', 'nope', '0025'] }).subs).toEqual(['0047'])
-    expect('subs' in roundTrip({ id: '0025', sets: 3, reps: 8 })).toBe(false)
-  })
-})
-
 // #978: a backup in a routine could only be listed, never given its own weight, reps or rule.
 describe('a backup with its own plan (#978)', () => {
   const slot = {
@@ -88,11 +78,5 @@ describe('a backup with its own plan (#978)', () => {
     const out = replaceSlotExercise(slot, '0047', { workouts: [] }, 'r')
     expect(out.subs).toEqual(['0289'])
     expect('subCfg' in out).toBe(false)
-  })
-  it('plan files do not take a backup plan from someone else\'s file', () => {
-    const S = { unit: 'kg', week: {}, customEx: [], routines: [{ id: 'r', name: 'R', ex: [{ id: '0025', sets: 3, reps: 8, subs: ['0047'], subCfg: { '0047': { sets: 3, reps: 8 } } }] }] }
-    const bundle = buildPlanBundle(S, 'Plan')
-    bundle.routines[0].ex[0].subCfg = { '0047': { sets: 99, reps: 1 } }
-    expect('subCfg' in parsePlan(JSON.stringify(bundle)).routines[0].ex[0]).toBe(false)
   })
 })

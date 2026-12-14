@@ -7,14 +7,26 @@ import { EXIDX } from './exercises.js'
 import { setLabel, sessionSections, workoutVolume, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.js'
 import { isWarmupRow, hasCompletedWork } from './workout-model.js'
 import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.js'
-import { t, tn, dateLocale } from './i18n-core.js'
+import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n-core.js'
 import { speedUnitOf } from './speed.js'
-import { printedName } from './plan-share.js'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
 import { reportData, workSetsOf } from './report.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { SPORT_LABEL } from './activities.js'
 import { isoRun } from './bidi.js'
+
+/**
+ * An exercise's printed name: the display name, and on a line of its own the English title the
+ * app adds in parentheses to a translated one ("Bankdrücken mit Langhantel (barbell bench press)"),
+ * so a long German name wraps once instead of three times.
+ */
+export function printedName(ex, fallback) {
+  if (!ex) return { name: fallback || t('Unknown exercise'), en: '', cls: '' }
+  const full = exerciseNameFor(ex)
+  const suffix = ` (${ex.n})`
+  const split = ex.n && full !== ex.n && full.endsWith(suffix)
+  return { name: split ? full.slice(0, -suffix.length) : full, en: split ? ex.n : '', cls: exerciseNameClass(ex) }
+}
 
 /* ----------------------------------- pieces ----------------------------------- */
 

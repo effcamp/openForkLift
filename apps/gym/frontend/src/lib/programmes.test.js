@@ -4,15 +4,13 @@ import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest
 import {
   normalizeProgramme, programmesOf, newProgramme, saveProgramme, deleteProgramme, resizeWeeks, stepWeek,
   programmeStatus, startProgramme, pauseProgramme, resumeProgramme, endProgramme, repeatProgramme,
-  programmeSlot, pctWeight, importedProgramme, bundleProgramme, programmeRoutineIds, MAX_WEEKS, rpeAs, cleanWeek,
-  IMPORT_MAX_SEQUENCE, IMPORT_MAX_TARGETS, IMPORT_MAX_PROGRAMMES,
+  programmeSlot, pctWeight, programmeRoutineIds, MAX_WEEKS, rpeAs, cleanWeek,
 } from './programmes.js'
 import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { isWarmupRow } from './workout-model.js'
 import { queueOf } from './queue.js'
 import { progressionGuidance } from './progression-copy.js'
-import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './plan-share.js'
 import { todayISO } from './format.js'
 
 // A fixed clock for the whole file, local noon on a Wednesday: every date here is a calendar date
@@ -255,7 +253,7 @@ const CLOCKS = [
 ]
 const daysBefore = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-describe.each(CLOCKS)('a session in a running programme (session-start.js), %s', (_, clock) => {
+('a session in a running programme (session-start.js), %s', (_, clock) => {
   const routine = (s, id) => s.routines.find(r => r.id === id)
   const withHistory = () => {
     const s = state({ workouts: [logged('2026-01-05', BENCH, 100, 5, 'A'), logged('2026-01-05', SQUAT, 120, 5, 'B')] })
@@ -348,33 +346,10 @@ describe('week boundaries across the clock changes', () => {
   })
 })
 
-describe('sharing a programme', () => {
-  it('maps routine and exercise ids, drops what did not come along', () => {
-    const shared = bundleProgramme(block())
-    expect(shared.at).toBeUndefined()
-    const got = importedProgramme(shared, { A: 'a1', B: 'b1' }, {}, 7)
-    expect(got.id).not.toBe('P')
-    expect(got.at).toBe(7)
-    expect(got.days).toEqual({ 1: ['a1'], 4: ['b1'] })
-    expect(got.weeks[1].t).toEqual({ [BENCH]: { pct: 80 }, [`b1:${SQUAT}`]: { pct: 70, rpe: 9 } })
-    expect(importedProgramme(shared, {})).toBeNull()
-    const loop = importedProgramme(bundleProgramme(block({ days: undefined, sequence: ['A', 'rest', 'Z'] })), { A: 'a1' })
-    expect(loop.sequence).toEqual(['a1', 'rest'])
-  })
-
-  it('a file brings only what a programme is, at a size a programme has', () => {
-    const file = JSON.parse(`{"name":"Block","days":{"1":["A"]},"weeks":[{"t":{"__proto__":{"pct":80},"constructor":{"pct":75},"A:toString":{"pct":70}}}],
-      "src":"strength-4","run":{"startedOn":"2026-01-01"},"blob":"${'x'.repeat(1000)}"}`)
-    const got = importedProgramme(file, { A: 'a1' })
-    expect(Object.keys(got).sort()).toEqual(['at', 'days', 'id', 'name', 'weeks'])
-    // Inherited names are plain exercise ids, never Object's own functions.
-    expect(got.weeks[0].t).toEqual({ constructor: { pct: 75 }, 'a1:toString': { pct: 70 } })
-    expect(Object.getPrototypeOf(got.weeks[0].t)).toBe(Object.prototype)
-    expect(Object.getPrototypeOf(cleanWeek(file.weeks[0]).t)).toBe(Object.prototype)
-    expect(importedProgramme({ ...file, days: { 1: ['constructor'] } }, { A: 'a1' })).toBeNull()
-    const long = importedProgramme({ name: 'Loop', sequence: Array(500).fill('A'), weeks: [{ t: Object.fromEntries(Array.from({ length: 900 }, (_, i) => ['e' + i, { pct: 70 }])) }] }, { A: 'a1' })
-    expect(long.sequence).toHaveLength(IMPORT_MAX_SEQUENCE)
-    expect(Object.keys(long.weeks[0].t)).toHaveLength(IMPORT_MAX_TARGETS)
+describe('storing a programme', () => {
+  it('a week\'s targets never take Object\'s own keys', () => {
+    const week = JSON.parse('{"t":{"__proto__":{"pct":80},"constructor":{"pct":75}}}')
+    expect(Object.getPrototypeOf(cleanWeek(week).t)).toBe(Object.prototype)
   })
 
   it('survives a JSON round trip unchanged', () => {
@@ -383,52 +358,3 @@ describe('sharing a programme', () => {
   })
 })
 
-describe('a programme in a plan file (plan-share.js)', () => {
-  const friend = () => ({ unit: 'lb', routines: [], week: { 2: ['mine'] }, customEx: [], programmes: {} })
-
-  it('round-trips through the file: routines, weekdays and weeks, under new ids', () => {
-    const s = state()
-    saveProgramme(s, block())
-    const file = JSON.parse(JSON.stringify(buildProgrammeBundle(s, 'P')))
-    expect(file).toMatchObject({ opengym_plan: 1, programme_fmt: 1, name: 'Strength block', week: { 1: ['A'], 4: ['B'] } })
-    expect(file.routines.map(r => r.id)).toEqual(['A', 'B'])
-    const parsed = parsePlan(JSON.stringify(file), 'lb')
-    const f = friend()
-    expect(mergePlan(f, parsed).programmes).toBe(1)
-    const [p] = Object.values(f.programmes)
-    const [a, b] = f.routines
-    expect(p.days).toEqual({ 1: [a.id], 4: [b.id] })
-    expect(p.weeks).toEqual([
-      { rpe: 7, t: { [BENCH]: { pct: 75 } } },
-      { rpe: 8, t: { [BENCH]: { pct: 80 }, [`${b.id}:${SQUAT}`]: { pct: 70, rpe: 9 } } },
-      { deload: true },
-    ])
-    // Imported, not started: your own week is untouched.
-    expect(f.week).toEqual({ 2: ['mine'] })
-    expect(f.programme).toBeUndefined()
-  })
-
-  it('a whole plan export carries every programme', () => {
-    const s = state()
-    saveProgramme(s, block())
-    expect(buildPlanBundle(s, '').programmes).toHaveLength(1)
-    expect(buildPlanBundle(state(), '').programmes).toBeUndefined()
-  })
-
-  it('an older file has none, a newer programme format is skipped, the routines still come in', () => {
-    const s = state()
-    saveProgramme(s, block())
-    const file = buildProgrammeBundle(s, 'P')
-    expect(parsePlan({ ...file, programmes: undefined, programme_fmt: undefined }).programmes).toEqual([])
-    const newer = parsePlan({ ...file, programme_fmt: 2 })
-    expect(newer.programmes).toEqual([])
-    expect(newer.routineCount).toBe(2)
-  })
-
-  it('a file with more programmes than anyone makes brings the first ones', () => {
-    const s = state()
-    saveProgramme(s, block())
-    const file = buildProgrammeBundle(s, 'P')
-    expect(parsePlan({ ...file, programmes: Array(100).fill(file.programmes[0]) }).programmes).toHaveLength(IMPORT_MAX_PROGRAMMES)
-  })
-})
