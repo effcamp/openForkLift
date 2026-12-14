@@ -16,7 +16,7 @@ const tnKeys = () => {
   const keys = new Set()
   const re = /\btn\(\s*(['"`])((?:\\.|(?!\1).)*)\1\s*,\s*(['"`])((?:\\.|(?!\3).)*)\3/gs
   for (const f of walk(SRC)) {
-    if (!/\.(jsx?|mjs)$/.test(f) || /\.test\./.test(f) || /[\\/]locales[\\/]/.test(f)) continue
+    if (!/\.([jt]sx?|mjs)$/.test(f) || f.endsWith('.d.ts') || /\.test\./.test(f) || /[\\/]locales[\\/]/.test(f)) continue
     const s = readFileSync(f, 'utf8')
     let m
     while ((m = re.exec(s))) keys.add(m[4])

@@ -370,7 +370,7 @@ export function stackCountTo(first: unknown, step: unknown, top: unknown): numbe
  * typed along ("20 kg") are ignored. Returns the clean list: sorted, no duplicates, nothing <= 0.
  */
 export function parseWeightList(text: string | null | undefined, decimalComma = false): number[] {
-  let s = text || ''.replace(/(kg|lbs?)\b/gi, ' ').replace(/[،，、；]/g, ' ')
+  let s = (text || '').replace(/(kg|lbs?)\b/gi, ' ').replace(/[،，、；]/g, ' ')
   s = decimalComma ? s.replace(/,(?=\s|$)/g, ' ') : s.replace(/,/g, ' ')
   return cleanWeights(
     s
