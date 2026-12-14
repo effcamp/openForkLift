@@ -88,10 +88,10 @@ export const exerciseNameText = (ex: Parameters<typeof exerciseNameFor>[0]): str
 let decimals = 1
 export const setWeightDecimals = (n: unknown): void => { decimals = n === 2 ? 2 : 1 }
 export const weightDecimals = (): number => decimals
-export const fmtNum = (n: number): string => {
+export const fmtNum = (n: number | null | undefined): string => {
   const p = decimals === 2 ? 100 : 10
   // `+ 0` turns a -0 into 0: a change that rounds away ("-0.03") printed "-0".
-  return formatter(Intl.NumberFormat, dateLocale(), decimals === 2 ? NUM_2 : NUM_1).format(Math.round(n * p) / p + 0)
+  return formatter(Intl.NumberFormat, dateLocale(), decimals === 2 ? NUM_2 : NUM_1).format(Math.round((n ?? 0) * p) / p + 0)
 }
 const NUM_1: Intl.NumberFormatOptions = { maximumFractionDigits: 1 }
 const NUM_2: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
@@ -110,15 +110,16 @@ export function cleanNum<V>(v: V, step?: number | null): V | number {
   return Math.round(n * 100) / 100 + 0
 }
 // Plate sizes keep their quarter: 1.25 and 21.25 are real numbers on a plate and a bar.
-export const fmtPlate = (n: number): string => formatter(Intl.NumberFormat, dateLocale()).format(Math.round(n * 100) / 100)
+export const fmtPlate = (n: number | null | undefined): string =>
+  formatter(Intl.NumberFormat, dateLocale()).format(Math.round((n ?? 0) * 100) / 100)
 // Volume stays in the profile's unit throughout: the old shorthand turned anything over
 // 10 000 into "t", which is wrong for a pound profile and made one list mix "18.8t" with
 // "7'535 kg" — two numbers you can't compare at a glance.
 // "8,055 kg" stays one left-to-right run in Arabic and Persian (lib/bidi.ts), so a line of them
 // ("8,055 kg · 78.6 kg") does not run its numbers and units together into "kg · 78.6 kg 8,055".
-export const fmtVol = (v: number, unit: string): string => isoRun(fmtNum(v) + ' ' + unit)
+export const fmtVol = (v: number | null | undefined, unit: string): string => isoRun(fmtNum(v) + ' ' + unit)
 /** A weight with its unit, "78.6 kg", isolated the same way. */
-export const fmtWeight = (v: number, unit: string): string => isoRun(fmtNum(v) + ' ' + unit)
+export const fmtWeight = (v: number | null | undefined, unit: string): string => isoRun(fmtNum(v) + ' ' + unit)
 // Plural forms come from the pack via tn(): three forms in Russian, two in English.
 export const exCount = (n: number): string => tn('{0} exercise', '{0} exercises', n)
 export const routineCount = (n: number): string => tn('{0} routine', '{0} routines', n)

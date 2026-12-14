@@ -19,8 +19,17 @@ export interface AccentTheme {
   toward: string
   label2: string[]
 }
-/** The element the accent is put on (the page root). */
-type Root = HTMLElement
+/** The element the accent is put on (the page root): what of it this file touches, so the MCP's
+ * Node build, which has no DOM types, reads this file too. */
+interface Root {
+  dataset: Record<string, string | undefined>
+  style: { setProperty(k: string, v: string): void; removeProperty(k: string): unknown }
+}
+/** The browser globals read here, absent under Node. */
+const g = globalThis as {
+  CSS?: { supports?: (property: string, value: string) => boolean }
+  getComputedStyle?(el: object): { getPropertyValue(k: string): string }
+}
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and
@@ -248,14 +257,15 @@ export function applyAccent(el: Root, value: unknown, theme: string): void {
 const TINTS: [string, number][] = [['--acc-soft', 0.16], ['--acc-line', 0.38]]
 export function lacksColorMix(): boolean {
   try {
-    return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('color', 'color-mix(in srgb, red 50%, blue)')
+    const css = g.CSS
+    return !!css && typeof css.supports === 'function' && !css.supports('color', 'color-mix(in srgb, red 50%, blue)')
   } catch { return false }
 }
 export function applyTintFallback(el: Root, acc: string | null | undefined, lacks: boolean = lacksColorMix()): void {
   for (const [k] of TINTS) el.style.removeProperty(k)
   if (!lacks) return
   // A preset's accent is a token that depends on the theme: read what it came to.
-  const hex = cleanHex(acc ?? (typeof getComputedStyle === 'function' ? getComputedStyle(el).getPropertyValue('--acc') : ''))
+  const hex = cleanHex(acc ?? (typeof g.getComputedStyle === 'function' ? g.getComputedStyle(el).getPropertyValue('--acc') : ''))
   if (!hex) return
   const n = parseInt(hex.slice(1), 16)
   for (const [k, a] of TINTS) el.style.setProperty(k, `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`)

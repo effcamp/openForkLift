@@ -240,6 +240,8 @@ import type { Side } from '../lib/workout-model.ts'
 /** An exercise's plan as the session carries it (entry.target). */
 interface Target {
   tempo?: string
+  incline?: number | null
+  level?: number | null
   backoffStep?: number
   min?: number
   speed?: number
@@ -3408,7 +3410,7 @@ function ActiveWorkout() {
           onClick: () =>
             durationSheet({
               title: t('Rest for this exercise'),
-              value: restWheelValue(own, state.restSec),
+              value: restWheelValue(own ?? 0, state.restSec ?? 0),
               max: REST_MAX,
               off: t('No timer'),
               onDone: v => setRest(v > 0 ? v : 0)
@@ -3943,7 +3945,7 @@ function ActiveWorkout() {
       last: lastRowFor(last?.sets, e.sets, i, side)
     })
     if (!odd.length) return toggle(idx, i, side, opts)
-    const kg = (v: unknown) => fmtNum(v) + ' ' + st.unit
+    const kg = (v: unknown) => fmtNum(Number(v)) + ' ' + st.unit
     const say = ({ f, typed, ref, low }: { f: string; typed: number; ref: number; low?: boolean }) =>
       f === 'w'
         ? low

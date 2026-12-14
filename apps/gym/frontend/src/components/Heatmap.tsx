@@ -133,7 +133,7 @@ export default function Heatmap({
             (a && counts
               ? ` · ${countLabel ? countLabel(a.n) : a.n}`
               : a
-                ? ` · ${tn('{0} workout', '{0} workouts', a.n)} · ${t('{0} min', a.min)} · ${fmtVol(a.vol, S.unit)}`
+                ? ` · ${tn('{0} workout', '{0} workouts', a.n)} · ${t('{0} min', a.min)} · ${fmtVol(a.vol, S.unit || 'kg')}`
                 : note
                   ? ` · ${dayNoteLine(note, t)}`
                   : '')

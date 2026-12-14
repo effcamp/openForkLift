@@ -10,7 +10,7 @@ export default function GymHiddenLine({
   onShowAll
 }: {
   count: number
-  profile: { name: string } | null | undefined
+  profile: { name?: string } | null | undefined
   onShowAll: () => void
 }) {
   if (!(count > 0) || !profile) return null

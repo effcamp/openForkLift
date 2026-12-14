@@ -6,7 +6,15 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, dateLocale } from '../lib/i18n.ts'
-import { weightRate, rateCorridor, rateStatus } from '../lib/bodyweight.ts'
+import {
+  weightRate,
+  rateCorridor,
+  rateStatus,
+  type BwEntry,
+  type RateCorridor,
+  type RateGoal,
+  type WeightRate as Rate
+} from '../lib/bodyweight.ts'
 import Icon from './Icon.tsx'
 import { Button, NumberField, Segmented } from './ui.tsx'
 import type { State } from '../types/model.ts'
@@ -18,20 +26,9 @@ const signed = (v: number) =>
   )
 const size = (v: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(v)
 
-type RateDir = 'lose' | 'gain' | 'hold'
-/** S.rateGoal as rateCorridor reads it (lib/bodyweight.ts). */
-interface Corridor {
-  dir: RateDir
-  by: '%' | 'w'
-  min: number
-  max: number
-}
-interface Rate {
-  enough: boolean
-  perWeek: number
-  pct: number
-}
-const corridorOf = (goal: unknown) => rateCorridor(goal) as Corridor | null
+type RateDir = RateCorridor['dir']
+const corridorOf = (goal: unknown) => rateCorridor(goal as RateGoal | null | undefined)
+const rateOf = (S: State) => weightRate(S.bodyweight as BwEntry[] | undefined)
 
 const STATUS: Record<string, { text: (dir?: RateDir) => string; color: string } | undefined> = {
   in: { text: () => t('On pace'), color: 'var(--acc-ink)' },
@@ -43,14 +40,14 @@ const STATUS: Record<string, { text: (dir?: RateDir) => string; color: string } 
   off: { text: () => t('Outside your range'), color: 'var(--gold-ink)' }
 }
 
-export const rateText = (rate: Rate, unit: string | undefined): string =>
+export const rateText = (rate: Extract<Rate, { enough: true }>, unit: string | undefined): string =>
   t('Trend {0} a week ({1})', signed(rate.perWeek) + ' ' + unit, signed(rate.pct) + ' %')
 
 export default function WeightRate({ S }: { S: State }) {
-  const rate = useMemo(() => weightRate(S.bodyweight) as Rate, [S.bodyweight])
+  const rate = useMemo(() => rateOf(S), [S.bodyweight])
   const corridor = corridorOf(S.rateGoal)
   if (!rate.enough && !corridor) return null
-  const status = rateStatus(rate, S.rateGoal) as string | null
+  const status = rateStatus(rate, S.rateGoal as RateGoal | undefined)
   const shown = status ? STATUS[status] : undefined
   return (
     <button type="button" className="bw-rate small" onClick={rateGoalSheet} aria-label={t('Weekly rate')}>
@@ -68,7 +65,7 @@ export default function WeightRate({ S }: { S: State }) {
 
 function RateGoalSheet({ close }: { close: () => void }) {
   const S = useStore(s => s.S)
-  const rate = weightRate(S.bodyweight) as Rate
+  const rate = rateOf(S)
   const had = corridorOf(S.rateGoal)
   const [dir, setDir] = useState<RateDir>(had?.dir || 'lose')
   const [by, setBy] = useState<'%' | 'w'>(had?.by || '%')

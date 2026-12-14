@@ -528,7 +528,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
     units: () => (S.unit || 'kg') + ' · ' + ((LANGS as Record<string, string | undefined>)[lang] || lang),
     equipment: () =>
-      S.equipFilterOn && activeProfile ? activeProfile.name : activeEquipment(S)?.name || t('Everything'),
+      S.equipFilterOn && activeProfile ? (activeProfile.name ?? '') : activeEquipment(S)?.name || t('Everything'),
     look: () => themeLabel,
     food: () => foodPreview(foodPrefs),
     data: () => '',

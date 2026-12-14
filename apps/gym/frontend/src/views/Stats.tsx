@@ -103,7 +103,7 @@ import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.ts'
 import { activityStimuli } from '../lib/activities.js'
 import { isoRun } from '../lib/bidi.ts'
-import type { Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
+import type { DbLoad, Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
 
 /** An exercise's muscle snapshot, kept on an entry for exercises the catalogue no longer has. */
 interface Snapshot {
@@ -134,7 +134,7 @@ interface MetricData {
 interface Current {
   mx: number
   unit: string
-  shown?: unknown
+  shown?: number | null
 }
 /** One workout on the exercise chart. */
 interface ExPoint {
@@ -443,7 +443,10 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
   const weekly = win === 7
   const planned = mode === 'planned'
   const inWin = weekly
-    ? workouts.filter((workout: Workout) => workoutDay(workout) && weekKey(workoutDay(workout), ws) === selectedWeek)
+    ? workouts.filter((workout: Workout) => {
+        const day = workoutDay(workout)
+        return !!day && weekKey(day, ws) === selectedWeek
+      })
     : muscleBalanceWindow(workouts, win, now, todayISO(), ws)
   // Counting only the sets taken near failure turns the bars from "where did the volume go" into
   // "where did the stimulus go". Offered only when the window holds ratings at all, since with
@@ -1198,7 +1201,7 @@ export default function Stats() {
 
   // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.ts), so the
   // chart and its best compare like with like across a switch between per bell and total.
-  const meantIn: Record<string, unknown> = {}
+  const meantIn: Record<string, DbLoad> = {}
   const metricDataOf = (workout: Workout, id: string): MetricData => {
     const entries = metricEntriesForExercise(workoutAs(workout, id, (meantIn[id] ??= currentDbLoad(S, id))), id)
     const mode = entries.at(-1)?.mode || null

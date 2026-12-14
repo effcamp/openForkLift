@@ -11,7 +11,6 @@ export interface BwEntry {
   w?: unknown
   t?: unknown
   ins?: unknown
-  [key: string]: unknown
 }
 /** One week of weighInsByWeek. */
 export interface WeightWeek<E extends BwEntry = BwEntry> {

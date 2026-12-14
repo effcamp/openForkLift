@@ -178,6 +178,9 @@ export interface State {
   dumbbells?: Partial<Record<WeightUnit, { weights?: number[]; _ts?: number }>> & { none?: { on?: boolean; _ts?: number } }
   /** A machine's own weight stack, per exercise id (lib/dumbbells.ts). */
   stackWeights?: Record<string, { unit?: WeightUnit; weights?: number[]; _ts?: number } | undefined>
+  /** Your bands (lib/bands.ts) and ladders (lib/ladders.ts), read through their own helpers. */
+  bands?: unknown
+  ladders?: unknown
   /** The saved rotation (lib/rotation.ts); the live pass is S.queue (lib/queue.ts). */
   rotation?: Rotation | null
   /** Holds Rotation selected before it has a queue (lib/rotation.ts scheduleModeOf). */

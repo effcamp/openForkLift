@@ -492,7 +492,7 @@ export function SessionsSheet({ close }: { close: () => void }) {
             icon={s.kind === 'device' ? 'phoneScreen' : 'globe'}
             iconTint="var(--blue)"
             title={s.label || (s.kind === 'device' ? t('Phone') : t('Browser'))}
-            subtitle={s.current ? t('This device') : t('Last used {0}', fmtAgo(s.lastUsed || s.created))}
+            subtitle={s.current ? t('This device') : t('Last used {0}', fmtAgo(s.lastUsed || s.created || 0))}
             accessory={s.current ? 'none' : 'chevron'}
             onClick={s.current ? undefined : () => revoke(s)}
           />

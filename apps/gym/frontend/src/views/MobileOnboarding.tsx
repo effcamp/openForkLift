@@ -48,7 +48,7 @@ export function CfAccessSheet({ close, server = '' }: { close: () => void; serve
   const origin = normalizeServerUrl(addr)
   useEffect(() => {
     loadCfAccess().then(c => {
-      if (c && !c.unreadable) {
+      if (c && !('unreadable' in c)) {
         setClientId(c.clientId ?? '')
         setClientSecret(c.clientSecret ?? '')
         setHad(true)

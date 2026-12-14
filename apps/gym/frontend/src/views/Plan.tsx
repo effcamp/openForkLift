@@ -44,16 +44,8 @@ import { groupRoutines as groupRoutinesJs, folderOpen, setFolderOpen } from '../
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.js'
-import type { Routine, State } from '../types/model.ts'
+import type { Rotation, Routine, State } from '../types/model.ts'
 
-/** The loop as saved (S.rotation). */
-interface Rotation {
-  id?: string
-  sequence?: string[]
-  label?: string
-  at?: number
-  [key: string]: unknown
-}
 /** The pass that runs (lib/queue.ts queueOf). */
 interface Queue {
   ids: string[]
@@ -68,9 +60,7 @@ interface QueueItem {
 }
 /** The profile, with the schedule fields this screen reads and writes. */
 type PlanState = State & {
-  rotation?: Rotation | null
   queue?: Queue | null
-  scheduleMode?: string
   programmes?: Record<string, { name?: string } | undefined>
   programme?: { id: string } | null
   body?: string
@@ -223,7 +213,7 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }: TakeOut) {
       scheduleModeOf(s) === 'rotation' && (!s.queue || (!!q && !!s.rotation && q.rotationId === s.rotation.id))
     if (!ours) {
       const seq = Array.isArray(s.rotation?.sequence) ? s.rotation.sequence : null
-      if (seq && (id === REST || !isSimpleSequence(seq) || !seq.includes(id))) {
+      if (seq && s.rotation && (id === REST || !isSimpleSequence(seq) || !seq.includes(id))) {
         const next = seq.slice()
         next.splice(Math.min(at, next.length), 0, id)
         s.rotation = { ...s.rotation, sequence: next }
@@ -475,7 +465,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
           <div className="tt">{rs.length ? deriveSessionName(rs.map(r => r.name)) : t('Rest day')}</div>
           <div className="ss">
             {rs.length === 1
-              ? exCount(rs[0]?.ex.length)
+              ? exCount(rs[0]?.ex.length ?? 0)
               : rs.length
                 ? routineCount(rs.length)
                 : t('Tap to plan something')}

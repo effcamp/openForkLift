@@ -225,7 +225,7 @@ export function LadderEditor({ ladder, close }: { ladder: Ladder | null; close: 
       danger: true,
       onConfirm: () => {
         update((s: State) => {
-          deleteLadder(s, ladder?.id)
+          deleteLadder(s, ladder?.id ?? '')
         })
         close()
       }
