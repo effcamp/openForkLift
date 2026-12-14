@@ -53,7 +53,7 @@ import kotlinx.coroutines.BuildersKt;
 import org.json.JSONException;
 
 /**
- * Writes finished workouts and weigh-ins to Health Connect (#200), the phone's own store for
+ * Writes finished workouts to Health Connect (#200), the phone's own store for
  * health data, so other apps can read them. Write-only and off until the user turns it on in
  * Settings: no permission is asked for before that. What to write is worked out in JS
  * (lib/health-connect.js); this side only turns those plain objects into records.
@@ -73,8 +73,8 @@ import org.json.JSONException;
  *   const HC = registerPlugin('HealthConnect');
  *   await HC.status();              // { status: 'available' | 'update' | 'missing' | 'unsupported', granted }
  *   await HC.requestPermissions();  // { granted, calories } (calories optional, #724)
- *   await HC.write({ sessions: [...], weights: [...] });
- *   await HC.remove({ sessions: [ids], weights: [ids] });
+ *   await HC.write({ sessions: [...] });
+ *   await HC.remove({ sessions: [ids] });
  *   await HC.openSettings();        // Health Connect's data screen, or its store page
  *
  * Reading back (v1.4.3), each only after the user turned it on and granted that one permission:
@@ -95,7 +95,6 @@ public class HealthConnectPlugin extends Plugin {
     private static final String PROVIDER = "com.google.android.apps.healthdata";
     // The literal permission names, as declared in AndroidManifest.xml.
     private static final String WRITE_EXERCISE = "android.permission.health.WRITE_EXERCISE";
-    private static final String WRITE_WEIGHT = "android.permission.health.WRITE_WEIGHT";
     // Optional (#724): the estimated active energy of each workout, written beside its session.
     private static final String WRITE_CALORIES = "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED";
     private static final String READ_HEART_RATE = "android.permission.health.READ_HEART_RATE";
@@ -130,7 +129,6 @@ public class HealthConnectPlugin extends Plugin {
     private static Set<String> permissions() {
         Set<String> p = new HashSet<>();
         p.add(WRITE_EXERCISE);
-        p.add(WRITE_WEIGHT);
         return p;
     }
 
@@ -239,14 +237,13 @@ public class HealthConnectPlugin extends Plugin {
             return;
         }
         JSArray sessions = call.getArray("sessions", new JSArray());
-        JSArray weights = call.getArray("weights", new JSArray());
         worker.execute(() -> {
             try {
                 long version = System.currentTimeMillis();
                 boolean kcal = granted().contains(WRITE_CALORIES);
                 // Each record built and checked on its own (HealthWrite): one Health Connect would
                 // refuse is left out instead of failing the write of everything else.
-                HealthWrite.Batch batch = HealthWrite.build(sessions, weights, kcal, version, version);
+                HealthWrite.Batch batch = HealthWrite.build(sessions, kcal, version, version);
                 Set<String> failed = new HashSet<>();
                 for (int from = 0; from < batch.records.size(); from += CHUNK) {
                     int to = Math.min(batch.records.size(), from + CHUNK);
@@ -294,13 +291,11 @@ public class HealthConnectPlugin extends Plugin {
             return;
         }
         JSArray sessions = call.getArray("sessions", new JSArray());
-        JSArray weights = call.getArray("weights", new JSArray());
         worker.execute(() -> {
             try {
                 delete(ExerciseSessionRecord.class, ids(sessions));
                 // A session's calories go with it; without the permission there are none of ours.
                 if (granted().contains(WRITE_CALORIES)) delete(ActiveCaloriesBurnedRecord.class, kcalIds(sessions));
-                delete(WeightRecord.class, ids(weights));
                 call.resolve();
             } catch (SecurityException e) {
                 call.reject(e.getMessage(), "permission");

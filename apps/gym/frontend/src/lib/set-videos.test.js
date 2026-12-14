@@ -17,7 +17,6 @@ import { _resetMediaOwed, pendingRefCount, localOnlyRefCount } from './media-owe
 import { DEFAULT_LIMITS, limitsFrom } from './media-limits.js'
 import { workoutCardModel } from './workout-card.js'
 import { workoutPrintHTML, reportPrintHTML } from './report-print.js'
-import { yearStats } from './wrapped.js'
 
 const hex = c => c.repeat(64)
 const A = hex('a'), B = hex('b'), C = hex('c'), P = hex('d'), Q = hex('e')
@@ -235,7 +234,7 @@ describe('Your form videos', () => {
   })
 })
 
-describe('privacy: no share card, Wrapped, PDF or CSV reads a set video', () => {
+describe('privacy: no share card, PDF or CSV reads a set video', () => {
   const S = () => ({
     unit: 'kg', bodyweight: [], workouts: [
       saved('w1', '2026-10-20', new Date('2026-10-20T08:00:00').getTime(), [{ w: 100, r: 5, done: true, media: [video(A)] }, { w: 100, r: 5, done: true, media: [video(B, { local: true })] }])
@@ -249,8 +248,5 @@ describe('privacy: no share card, Wrapped, PDF or CSV reads a set video', () => 
     const st = S()
     expect(leaks(workoutPrintHTML(st, st.workouts[0], { owner: 'Ana' }))).toEqual([])
     expect(leaks(reportPrintHTML(st, { range: '4w', today: '2026-10-28' }))).toEqual([])
-  })
-  it('Wrapped', () => {
-    expect(leaks(JSON.stringify(yearStats(S(), 2026)))).toEqual([])
   })
 })

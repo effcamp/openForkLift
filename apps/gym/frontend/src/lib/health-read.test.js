@@ -147,8 +147,8 @@ describe('mergeWeighIns', () => {
     const S = { unit: 'kg', workouts: [], bodyweight: [{ d: '2026-10-14', w: 81, t: at(14, 7) }] }
     mergeWeighIns(S, [rec(15, 7, 80)], { src: 'hc' })
     const recs = healthRecords(S, { nameOf: e => e.id })
-    expect(recs.weights.map(w => w.id)).toEqual(['opengym-bw-2026-10-14'])
-    expect(planSync(recs, {}).weights.map(w => w.id)).toEqual(['opengym-bw-2026-10-14'])
+    expect(recs.weights).toEqual([])
+    expect(planSync(recs, {}).weights).toEqual([])
   })
 })
 

@@ -70,8 +70,8 @@ describe('imported weigh-ins never go back to the health hub', () => {
     expect(S.bodyweight.map(b => b.src || null)).toEqual([null, 'import', 'import'])
     // The writer both apps use (Apple Health on the iPhone, Health Connect on Android).
     const recs = healthRecords(S, { nameOf: () => '' })
-    expect(recs.weights.map(r => r.id)).toEqual(['opengym-bw-2026-09-01'])
-    expect(planSync(recs, {}).weights.map(r => r.id)).toEqual(['opengym-bw-2026-09-01'])
+    expect(recs.weights).toEqual([])
+    expect(planSync(recs, {}).weights).toEqual([])
   })
 
   it('a CSV of weights and a Hevy import count as imports too', async () => {

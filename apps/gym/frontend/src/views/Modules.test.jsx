@@ -74,7 +74,7 @@ describe('the Modules page', () => {
     mount()
     expect(sw('Seasonal themes').getAttribute('aria-checked')).toBe('false')
     expect(row('Start from').querySelector('.lrow-v').textContent).toBe('Custom')
-    expect(host.textContent).toContain('9 of 10 modules on.')
+    expect(host.textContent).toContain('8 of 9 modules on.')
     act(() => sw('Seasonal themes').click())
     expect(isOn(mocks.S, 'seasonal')).toBe(true)
   })
@@ -119,8 +119,8 @@ describe('Settings follows the modules', () => {
   it('the search drops the rows and pages of a module that is off, and finds them when on', () => {
     const has = (q, ctx, title) => searchSettings(q, ctx).some(h => h.title === title && h.page !== 'modules')
     for (const [q, title, mod] of [
-      ['rir', 'Effort per set', 'effort'], ['weigh', 'Weigh in before workouts', 'body'], ['recap', 'Week and month recap', 'motivation'],
-      ['challenges', 'Monthly challenges', 'motivation'], ['halloween', 'Halloween', 'seasonal'], ['recovery', 'Recovery tips', 'health'],
+      ['rir', 'Effort per set', 'effort'], ['weigh', 'Daily weigh-in value', 'body'],
+      ['halloween', 'Halloween', 'seasonal'], ['recovery', 'Recovery tips', 'health'],
       ['mcp', 'MCP server', 'integrations'], ['about you', 'About you', 'strength'],
       ['warm-up', 'Automatic warm-ups', 'plates'],
     ]) {
@@ -131,8 +131,8 @@ describe('Settings follows the modules', () => {
 
   it('every module is a hit of its own, on the Modules page', () => {
     for (const m of MODULES) expect(SEARCH.some(e => e.page === 'modules' && e.title === m.title), m.id).toBe(true)
-    const hits = searchSettings('streak', off('motivation'))
-    expect(hits.some(h => h.page === 'modules' && h.title === 'Motivation')).toBe(true)
+    const hits = searchSettings('halloween', off('seasonal'))
+    expect(hits.some(h => h.page === 'modules' && h.title === 'Seasonal themes')).toBe(true)
     expect(searchSettings('modules', web)[0].page).toBe('modules')
   })
 })

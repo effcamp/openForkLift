@@ -136,8 +136,8 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.js`, `lib/lifetime.js` | keep | Cheap |
 | Tools: calculators | %1RM, plate, body calculators | `views/Tools.jsx`, `lib/calculators.js` | keep | Pure, tested |
 | Daily form insights | Compare sleep/energy days with how workouts went | `lib/form-insights.js` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |
-| Week/month recap, month story, Wrapped (year) | Summaries and a yearly recap with share cards | `lib/recap.js`, `lib/month-story.js`, `lib/wrapped.js`, `gym/api/wrapped.js` | cut | Decided 2026-12-13: cut; Claude writes recaps via MCP. Charts and progress views (Stats page etc.) stay |
-| Streaks, monthly challenges, trophies | Motivation features | `lib/streak.js`, `lib/challenges.js`, `lib/prizes.js` | cut | Decided 2026-12-13: cut |
+| Week/month recap, month story, Wrapped (year) | Summaries and a yearly recap with share cards | `lib/recap.js`, `lib/month-story.js`, `lib/wrapped.js`, `gym/api/wrapped.js` | cut | Decided 2026-12-13: cut; Claude writes recaps via MCP. Charts and progress views (Stats page etc.) stay. Removed in Wave 1 |
+| Streaks, monthly challenges, trophies | Motivation features | `lib/streak.js`, `lib/challenges.js`, `lib/prizes.js` | cut | Decided 2026-12-13: cut. Removed in Wave 1 (`lib/prizes.js` stays for the advent calendar's presents until seasonal themes go) |
 | Share workout as image | Rendered share card | `lib/share-card.js`, `components/ShareWorkout.jsx` | cut | Single user, private |
 | Report (performance PDF) | Printable report | `lib/report.js`, `components/ReportSheet.jsx` | cut | Claude via MCP covers this |
 
@@ -149,12 +149,12 @@ Health Connect (openScale) and manual entry.
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Weigh-ins | Manual weight entries | `gym/lib/weigh-ins.js`, `gym/lib/bodyweight.js`; `nut/api/v1/body-weights` | rewrite | One store in health-api, deduped with Health Connect records |
-| Weigh-in before a workout | Prompt for weight when starting | `gym/lib/weigh-in-check.js` | cut | Decided 2026-12-13: cut; openScale feeds weight |
+| Weigh-in before a workout | Prompt for weight when starting | `gym/lib/weigh-in-check.js` | cut | Decided 2026-12-13: cut; openScale feeds weight. Removed in Wave 1 |
 | Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.jsx`, `views/Stats.jsx` | rewrite | Merge with nutrition's trend weight |
 | Trend weight, goal ETA | Smoothed trend over weigh-ins | `nut/src/lib/expenditure.ts`, `nut/src/app/(app)/stats` | keep | Drives the weekly check-in |
 | Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.js`, `views/Measurements.jsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate |
 | Body composition from the scale | Body fat, lean mass from Health Connect | `gym/components/HealthBodyCard.jsx` | rewrite | openScale → Health Connect → health-api (PLAN §Health Connect) |
-| Progress photos | Timeline, before/after slider, compare | `views/ProgressPhotos.jsx`, `lib/photo-compare.js` | cut | Decided 2026-12-13: cut, won't be used |
+| Progress photos | Timeline, before/after slider, compare | `views/ProgressPhotos.jsx`, `lib/photo-compare.js` | cut | Decided 2026-12-13: cut, won't be used. Removed in Wave 1 |
 
 ## 8. Food diary (openNutrition)
 
@@ -253,7 +253,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.js`, `lib/active-energy.js` | rewrite | Into the merged plugin (PLAN Phase 6) |
-| Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect |
+| Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect. Removed in Wave 1 |
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin |
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.js` | rewrite | Becomes the general reader (changes token, background) |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.js` | keep | Pure matching logic; data via the new reader |

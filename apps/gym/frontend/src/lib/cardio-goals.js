@@ -14,14 +14,28 @@
 // equipment, and an activity (lib/activities.js: Health, Strava through Health, an import, by hand)
 // by its sport. Everything that is cardio counts for "any". Pure, from the profile.
 import { isWarmupRow } from './workout-model.js'
-import { cardioMinOf } from './challenges.js'
 import { doneUnits, workoutDay } from './history.js'
-import { isCardio, exerciseOf } from './exercises.js'
+import { EXIDX, isCardio, exerciseOf } from './exercises.js'
 import { kindOfName } from './cardio-kind.js'
 export { kindOfName }
 import { activitiesOf } from './activities.js'
 import { distanceKmOf, distUnitOf } from './distance.js'
 import { weekKey, weekStartOf, todayISO, isoOf } from './format.js'
+
+const workRows = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => s && !isWarmupRow(s))
+const isRope = id => { const ex = EXIDX[id]; return !!ex && kindOfName(ex.n, ex.eq) === 'rope' }
+
+/** The minutes of cardio a logged exercise holds: timed work rows, or a cardio move's seconds. */
+export function cardioMinOf(e) {
+  const cardio = isCardio(e?.id) || isRope(e?.id)
+  let m = 0
+  for (const s of workRows(e)) {
+    if (!doneUnits(s)) continue
+    if (Number(s.min) > 0) m += Number(s.min)
+    else if (cardio && Number(s.sec) > 0) m += Number(s.sec) / 60
+  }
+  return m
+}
 
 export const CARDIO_KINDS = ['any', 'run', 'ride', 'swim', 'walk', 'hike', 'row', 'elliptical', 'stairs', 'rope', 'ski']
 export const KIND_LABEL = {

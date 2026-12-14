@@ -3,7 +3,6 @@ import { scrollToTop } from '../lib/scroll-top.js'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
-import { dayPhotosOf, serverTakesDayPhotos } from '../lib/day-photos.js'
 import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
 import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.js'
 import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.js'
@@ -22,13 +21,7 @@ import WeightRate from '../components/WeightRate.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import Icon from '../components/Icon.jsx'
-import { StreakCard } from '../components/Streak.jsx'
-import { ChallengesStatsCard } from '../components/Challenges.jsx'
-import { wrappedYears } from '../lib/wrapped.js'
-import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
 import DailyFormCard from '../components/DailyFormCard.jsx'
-import { offeredMonth, monthLabel } from '../lib/month-story.js'
-import { streakInfo } from '../lib/streak.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
 import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
@@ -594,8 +587,6 @@ export default function Stats() {
   const logS = useStore(s => s.S)
   const S = countedS(logS)
   const logged = logS.workouts || []
-  const photoUser = useStore(s => s.user)
-  const photoConfig = useStore(s => s.config)
   const [range, setRange] = useState(90)
   // Plan's "Weekly muscle volume" row lands here (/stats?focus=weekly-volume): the Muscles card
   // opens on Planned and scrolls into view. The router is a HashRouter, so the query sits in the
@@ -620,7 +611,7 @@ export default function Stats() {
   const hd = scaleName(kind)
   // Settings → Modules (lib/modules.js): a module switched off takes its parts of Stats with it.
   const on = id => isOn(S, id)
-  const effortOn = on('effort'), bodyOn = on('body'), motivationOn = on('motivation')
+  const effortOn = on('effort'), bodyOn = on('body')
 
   const bwPts = S.bodyweight.filter(b => range === 0 || weighInAt(b) > now - range * 86400000)
     .map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
@@ -631,8 +622,6 @@ export default function Stats() {
   const lifetime = lifetimeVolume(S)
   const totals = useMemo(() => lifetimeTotals(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
   const likeness = likenessOf(S.unit === 'lb' ? lifetime * LB_KG : lifetime)
-  // The streak with its best run, freezes and badges (lib/streak.js).
-  const streak = streakInfo(logS)
 
   // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.js), so the
   // chart and its best compare like with like across a switch between per bell and total.
@@ -903,10 +892,6 @@ export default function Stats() {
     ...(hasEffortSect ? [{ value: 'effort', label: t('Effort') }] : []),
   ]
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
-  const wrapped = motivationOn ? wrappedYears(S) : []
-  // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
-  const storyMonth = motivationOn ? offeredMonth(S, todayISO()) : null
-  const thisYear = new Date().getFullYear()
   const exLegend = onSets && !rangeTooShort && perSetChart.ns.length > 0
   // The pages behind Stats as one grouped list (stats redesign): they were four cards with a
   // paragraph and an Open button each, dressed as content. Under Body, where two of them live;
@@ -917,17 +902,10 @@ export default function Stats() {
     keep('measurements') && bodyOn && <Row key="m" title={t('Body measurements')} accessory="chevron" tour="stats-measure" className="stats-link"
       value={(S.measurements || []).length ? fmtDate(S.measurements[S.measurements.length - 1].d, true) : null}
       onClick={() => nav('/measurements')} />,
-    // Also before the first workout wherever a photo can be filed under a day: else the gallery,
-    // and its camera, could not be reached to add the very first one.
-    keep('photos') && bodyOn && (workouts.length > 0 || dayPhotosOf(S).length > 0 || serverTakesDayPhotos(photoUser, photoConfig)) && <Row key="p" title={t('Progress photos')} accessory="chevron" className="stats-link" onClick={() => nav('/progress-photos')} />,
     keep('balance') && workouts.length > 0 && <Row key="b" title={t('Structural balance')} subtitle={t('See which lift is holding back the rest.')} accessory="chevron" className="stats-link" onClick={() => nav('/structural-balance')} />,
     // Every note in one feed (views/Journal.jsx): workouts, sets, exercises, check-ins, days off.
     keep('journal') && <Row key="j" title={t('Journal')} subtitle={t('Every note you wrote, in one place.')} accessory="chevron" className="stats-link" onClick={() => nav('/journal')} />,
     keep('tools') && <Row key="t" title={t('Tools')} subtitle={t('1RM table, RPE load, DOTS, BMI, body fat, pace.')} accessory="chevron" className="stats-link" onClick={() => nav('/tools')} />,
-    keep('month') && storyMonth && <Row key="month" title={t('Your month')} value={storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)} accessory="chevron"
-      className="stats-link month-story" onClick={() => openMonthStory(storyMonth)} />,
-    ...(keep('year') ? wrapped : []).map(y => <Row key={y} title={t('Your year')} value={y === thisYear ? t('So far') : String(y)} accessory="chevron"
-      className="stats-link" onClick={() => openWrapped(y)} />),
   ].filter(Boolean)
   const statsLinks = linkRows.length > 0 && <div>
     <h4 className="sec">{t('More')}</h4>
@@ -948,8 +926,7 @@ export default function Stats() {
 
     {!gone('overview') && <section className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
-        full width (a few hundred sessions make a long number). The week streak is not a tile any
-        more: it is the card right below, once. */}
+        full width (a few hundred sessions make a long number). */}
     {/* The cards of each part are yours to arrange (Customize at the end of the page,
         components/PageLayout.jsx); a card stays in its own part. */}
     <Arranged page="stats" S={S} items={[
@@ -965,9 +942,6 @@ export default function Stats() {
         {likeness && <div className="small lifetime-like">{likeness}</div>}
       </div>}
     </div> },
-      { id: 'streak', node: logged.length > 0 && motivationOn && <StreakCard info={streak} onHelp={() => calendarSheet(undefined, { help: true })} /> },
-      // The month's challenges and the trophy shelf (lib/challenges.js), folded to one line.
-      { id: 'challenges', node: workouts.length > 0 && motivationOn && <ChallengesStatsCard S={S} /> },
       // Daily form (v1.4.5): vitals from the phone's health store and what the check-ins say.
       { id: 'dailyform', node: on('health') && <DailyFormCard S={S} /> },
       // Cardio minutes a week, with a goal if you set one (D#84).

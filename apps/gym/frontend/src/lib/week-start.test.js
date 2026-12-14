@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
 import { MONDAY, SUNDAY, SATURDAY, weekStartOf, weekOrder, weekDayOffset, startOfWeek, weekKey, isoOf } from './format.js'
-import { streakWeeks } from './history.js'
 import { muscleBalanceWindow } from './muscles.js'
 import { effortWeeks } from './effort.js'
 
@@ -112,13 +111,8 @@ describe('the week streak counts the profile’s own weeks', () => {
     const workouts = [{ d: isoOf(sun) }, { d: isoOf(mon) }]
     expect(weekKey(isoOf(sun), MONDAY)).not.toBe(weekKey(isoOf(mon), MONDAY))
     expect(weekKey(isoOf(sun), SUNDAY)).toBe(weekKey(isoOf(mon), SUNDAY))
-    expect(streakWeeks({ workouts, weekStart: SUNDAY })).toBe(1)
   })
 
-  it('is zero without workouts whatever the week start', () => {
-    expect(streakWeeks({ workouts: [], weekStart: SUNDAY })).toBe(0)
-    expect(iso(0)).toBe(isoOf(new Date()))
-  })
 })
 
 describe('“this week” ranges follow the setting', () => {

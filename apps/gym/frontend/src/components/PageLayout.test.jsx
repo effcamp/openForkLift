@@ -23,14 +23,14 @@ const render = el => {
 }
 const Card = ({ text }) => <div className="card">{text}</div>
 const Nothing = () => null
-// Home as the page draws it: Your week has nothing this week, the others something.
+// Home as the page draws it: Recovery tips have nothing today, the others something.
 function Page() {
   const S = useStore(s => s.S)
   return <Arranged page="home" S={S} items={[
-    { id: 'recap', node: <Nothing /> },
+    { id: 'recovery', node: <Nothing /> },
     { id: 'deload', node: <Card text="Deload" /> },
-    { id: 'challenges', node: <Card text="Challenges" /> },
-    { id: 'streak', node: <Card text="Streak" /> },
+    { id: 'checkin', node: <Card text="Check in" /> },
+    { id: 'week', node: <Card text="This week" /> },
   ]} />
 }
 const openSheet = () => {
@@ -52,17 +52,17 @@ describe('the Customize sheet', () => {
   it('leaves out a card that has nothing to show today, and keeps a hidden one', () => {
     render(<Page />)
     let sh = openSheet()
-    expect(rows(sh)).not.toContain('recap')
-    expect(rows(sh)).toEqual(expect.arrayContaining(['deload', 'challenges', 'streak']))
+    expect(rows(sh)).not.toContain('recovery')
+    expect(rows(sh)).toEqual(expect.arrayContaining(['deload', 'checkin', 'week']))
     act(() => { mounted.pop().unmount() })
     // hidden: still offered, so it can be shown again, and then it says it has nothing yet
-    act(() => useStore.getState().update(s => { s.layout = { home: { hidden: ['recap'] } } }))
+    act(() => useStore.getState().update(s => { s.layout = { home: { hidden: ['recovery'] } } }))
     sh = openSheet()
-    expect(rows(sh)).toContain('recap')
-    const row = sh.querySelector('[data-lay="recap"]')
+    expect(rows(sh)).toContain('recovery')
+    const row = sh.querySelector('[data-lay="recovery"]')
     expect(row.querySelector('.lay-hint')).toBeNull()
     act(() => [...row.querySelectorAll('.seg button')].find(b => b.textContent === 'Show').click())
-    expect(sh.querySelector('[data-lay="recap"] .lay-hint').textContent).toBe('Shows up when there is something to show')
+    expect(sh.querySelector('[data-lay="recovery"] .lay-hint').textContent).toBe('Shows up when there is something to show')
   })
 
   it('moves a card by its grip: down two places, the order the page draws follows', () => {

@@ -27,8 +27,8 @@ import org.json.JSONObject;
 /**
  * openGym's Home Screen widget on Android: a row when it is one cell tall, one thing big at 2x2,
  * two side by side at 4x2 (Shape),
- * each picked when the widget is placed (OpenGymWidgetConfigure): the streak, the weight goal, this
- * week, the next workout, records or volume (WidgetContent). What it shows is the snapshot the app
+ * each picked when the widget is placed (OpenGymWidgetConfigure): this week, the weight goal, the
+ * next workout, records or volume (WidgetContent). What it shows is the snapshot the app
  * wrote (WidgetBridgePlugin, lib/widgets.js), in the app's language and accent; light or dark with
  * the phone (values-night). A tap opens the screen it is about through the app's own links.
  */
@@ -198,17 +198,8 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
     private static void fill(Context context, RemoteViews v, WidgetContent c, int accent, boolean row,
                              int icon, int title, int value, int caption, int trend) {
         v.setImageViewResource(icon, iconRes(c.icon));
-        // The flame is orange, as in the app; the rest takes the accent.
-        int tint = c.icon == WidgetContent.Icon.FLAME ? context.getColor(R.color.widget_flame) : accent;
-        v.setInt(icon, "setColorFilter", tint);
-        String val = c.value;
-        // Freezes as snowflakes beside the streak (❄ in text style, not the emoji).
-        if (c.freezes > 0) {
-            StringBuilder b = new StringBuilder(val).append(' ');
-            for (int i = 0; i < Math.min(2, c.freezes); i++) b.append(" \u2744\uFE0E");
-            val = b.toString();
-        }
-        v.setTextViewText(value, val);
+        v.setInt(icon, "setColorFilter", accent);
+        v.setTextViewText(value, c.value);
         v.setTextViewText(caption, row && !c.title.isEmpty() ? c.title + (c.caption.isEmpty() ? "" : " · " + c.caption) : c.caption);
         v.setViewVisibility(caption, row && c.title.isEmpty() && c.caption.isEmpty() ? View.GONE : View.VISIBLE);
         v.setContentDescription(value, c.title + ": " + c.value + ". " + c.caption);
@@ -227,12 +218,10 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
     private static int iconRes(WidgetContent.Icon icon) {
         switch (icon) {
             case SCALE: return R.drawable.ic_widget_scale;
-            case CALENDAR: return R.drawable.ic_widget_calendar;
             case DUMBBELL: return R.drawable.ic_widget_dumbbell;
             case TROPHY: return R.drawable.ic_widget_trophy;
             case CHART: return R.drawable.ic_widget_chart;
-            case MEDAL: return R.drawable.ic_widget_medal;
-            default: return R.drawable.ic_widget_flame;
+            default: return R.drawable.ic_widget_calendar;
         }
     }
 

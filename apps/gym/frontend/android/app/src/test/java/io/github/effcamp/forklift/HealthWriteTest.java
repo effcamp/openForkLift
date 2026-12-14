@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
-import androidx.health.connect.client.records.WeightRecord;
 import java.util.Arrays;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -29,16 +28,8 @@ public class HealthWriteTest {
         return s;
     }
 
-    private static JSONObject weighIn(Object id, Object time, Object kg) throws Exception {
-        JSONObject w = new JSONObject();
-        if (id != null) w.put("id", id);
-        if (time != null) w.put("time", time);
-        if (kg != null) w.put("kg", kg);
-        return w;
-    }
-
     private static HealthWrite.Batch build(boolean kcal, JSONObject... sessions) {
-        return HealthWrite.build(new JSONArray(Arrays.asList(sessions)), new JSONArray(), kcal, 1, NOW);
+        return HealthWrite.build(new JSONArray(Arrays.asList(sessions)), kcal, 1, NOW);
     }
 
     @Test
@@ -172,26 +163,11 @@ public class HealthWriteTest {
     }
 
     @Test
-    public void weighIns() throws Exception {
-        JSONArray ws = new JSONArray()
-                .put(weighIn("ok", NOW, 81.4))
-                .put(weighIn("zero", NOW, 0)).put(weighIn("neg", NOW, -1)).put(weighIn("ton", NOW, 1000)).put(weighIn("more", NOW, 1500))
-                .put(weighIn("text", NOW, "heavy")).put(weighIn(null, NOW, 80)).put(weighIn("", NOW, 80))
-                .put(weighIn("old", 0, 80)).put(weighIn("y2000", HealthWrite.EPOCH_MS - HOUR, 80)).put(weighIn("ahead", NOW + 48 * HOUR, 80))
-                .put(weighIn("notime", null, 80)).put(weighIn("nokg", NOW, null))
-                .put(weighIn("almost", NOW, 999.9));
-        HealthWrite.Batch b = HealthWrite.build(new JSONArray(), ws, false, 1, NOW);
-        assertEquals(Arrays.asList("ok", "almost"), b.owners);
-        assertEquals(81.4, ((WeightRecord) b.records.get(0)).getWeight().getKilograms(), 1e-9);
-        assertEquals(12, b.skipped.size());
-    }
-
-    @Test
     public void notAnObjectIsSkippedNotACrash() {
         JSONArray odd = new JSONArray().put("text").put(5).put(JSONObject.NULL);
-        HealthWrite.Batch b = HealthWrite.build(odd, odd, true, 1, NOW);
+        HealthWrite.Batch b = HealthWrite.build(odd, true, 1, NOW);
         assertTrue(b.records.isEmpty());
-        assertEquals(6, b.skipped.size());
-        assertNotNull(HealthWrite.build(null, null, true, 1, NOW));
+        assertEquals(3, b.skipped.size());
+        assertNotNull(HealthWrite.build(null, true, 1, NOW));
     }
 }

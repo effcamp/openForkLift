@@ -43,8 +43,8 @@ COPY --from=deps /out/default/node_modules ./node_modules
 
 # Every module server.js imports from the api root has to be named here: the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js share-log.js tokens.js oauth.js origin.js ./
-# coach/core is shared domain code (exercise library, streaks, routine validation), not the AI Coach.
+COPY server.js push-messages.js nudge.js nudge-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js share-log.js tokens.js oauth.js origin.js ./
+# coach/core is shared domain code (exercise library, routine validation), not the AI Coach.
 COPY coach ./coach
 # Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts
 # the data folder; on the host it must be writable by uid 1000 (server.js says so and stops if not).

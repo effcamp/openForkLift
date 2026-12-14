@@ -8,13 +8,11 @@
 import { workoutText } from './workout-text.js'
 import { modeForEntry, hasCompletedWork } from './workout-model.js'
 import { isoOf, weightDecimals } from './format.js'
-import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
 import { EXIDX } from './exercises.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
 import { workoutSegments } from './health-segments.js'
 import { getVersion } from './i18n-core.js'
 
-const LB_PER_KG = 2.2046226218
 // Health Connect refuses a title or notes over 1000 characters (ExerciseSessionRecord).
 export const TEXT_MAX = 1000
 
@@ -30,13 +28,11 @@ export const TEXT_MAX = 1000
 //   calories      and the sets as segments, only for a workout of at most ENERGY_SPAN_MS: a longer
 //                 one (forgotten, left running overnight) is written with its real start and end,
 //                 as the log has it, but without them, the same on both phones
-//   a weigh-in    a time from 2001 on (at most a day ahead) and 0 < kg < MAX_KG
 export const EPOCH_MS = 978307200000
 export const DAY_MS = 24 * 3600e3
 export const MAX_SESSION_MS = 7 * DAY_MS
 export const ENERGY_SPAN_MS = DAY_MS
 export const MAX_KCAL = 20000
-export const MAX_KG = 1000
 export const FUTURE_SLACK_MS = DAY_MS
 
 /** Whether a time (ms) is one both health stores take: finite, 2001 or later, not far ahead. */
@@ -164,34 +160,9 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
   return rec
 }
 
-/**
- * One weight record per weigh-in. A day from before has one, without a time: `t` is when it was
- * typed, which for a weigh-in added to an earlier day is not on that day; then it is put at 08:00
- * local time on the day it belongs to. A weigh-in with a time (#859, lib/weigh-ins.js) goes in at
- * that time. The record of a day's reading '0' (every day from before) keeps the day's old id, so
- * nothing written earlier is written twice; the others are named by day and reading.
- */
-export function weightRecord(b, unit, r = null, now = Date.now()) {
-  const w = Number(r ? r.w : b?.w)
-  if (!b?.d || !(w > 0) || !Number.isFinite(w)) return null
-  const typed = Number(r ? r.t : b.t)
-  const at = r && cleanTime(r.at)
-  const time = at ? readingAt(b.d, at) : typed > 0 && isoOf(new Date(typed)) === b.d ? typed : localMorning(b.d)
-  if (!healthTime(time, now)) return null
-  const kg = Math.round((unit === 'lb' ? w / LB_PER_KG : w) * 1000) / 1000
-  // A typo (8000 kg) is the user's to fix in the log; the stores take none of it.
-  if (!(kg > 0 && kg < MAX_KG)) return null
-  return { id: weightRecordId(b.d, r?.id), time, kg }
-}
-
-/** The hub's id of one weigh-in openGym wrote: its day, and its reading unless that is '0'. */
+/** The hub's id of a weigh-in openGym wrote before weigh-ins stopped being written: its day, and
+ *  its reading unless that is '0'. */
 export const weightRecordId = (d, rid) => 'opengym-bw-' + d + (rid != null && String(rid) !== '0' ? '-' + rid : '')
-
-function localMorning(iso) {
-  const [y, m, d] = String(iso).split('-').map(Number)
-  if (!y || !m || !d) return NaN
-  return new Date(y, m - 1, d, 8, 0, 0, 0).getTime()
-}
 
 // A workout brought in from another app's export (lib/import-csv.js and lib/import-hevy.js name
 // every one 'iw' + a hash of its content; the app's own ids are a timestamp, which has not begun
@@ -208,11 +179,9 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = f
   const o = { unit, nameOf, speedUnit, kcal, segments, customEx: S?.customEx, bw: kcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
   return {
     sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
-    // A weigh-in read from the hub (`src`, lib/health-read.js) is already there: never written back.
-    // Every weigh-in of a day with several (lib/weigh-ins.js), each at its own time.
-    weights: (S?.bodyweight || []).flatMap(b => (Array.isArray(b?.ins)
-      ? readingsOf(b).filter(r => !r.src).map(r => weightRecord(b, unit, r, now))
-      : b?.src ? [] : [weightRecord(b, unit, null, now)])).filter(Boolean),
+    // No weigh-ins: the scale's own app (openScale) owns body weight in Health Connect, and
+    // openGym only reads it (lib/health-read.js).
+    weights: [],
   }
 }
 
@@ -304,8 +273,9 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
   for (const [id, was] of Object.entries(written || {})) {
     if (next[id]) continue
     if (gone && !isGone(gone, id)) { next[id] = was; continue }
+    // A weigh-in written before weigh-ins stopped being written is forgotten, not taken out:
+    // it is the user's own record of that day now, and the app no longer asks to write weight.
     if (was?.k === 'session') out.remove.sessions.push(id)
-    else if (was?.k === 'weight') out.remove.weights.push(id)
   }
   out.written = next
   return out
@@ -320,7 +290,6 @@ export function writtenIds(written = {}) {
   const out = { sessions: [], weights: [] }
   for (const [id, was] of Object.entries(written || {})) {
     if (was?.k === 'session') out.sessions.push(id)
-    else if (was?.k === 'weight') out.weights.push(id)
   }
   return out
 }
