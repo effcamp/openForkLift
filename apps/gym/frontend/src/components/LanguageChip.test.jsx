@@ -22,7 +22,7 @@ vi.mock('../lib/i18n.js', async orig => {
   const real = await orig()
   return { ...real, setLang: (...a) => m.setLang(...a) }
 })
-import LanguageChip, { languageOptions } from './LanguageChip.jsx'
+import LanguageChip, { languageOptions } from './LanguageChip.tsx'
 import { bindUI } from './ui.tsx'
 import { useUI } from '../store/useUI.js'
 

@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Login from './Login.jsx'
-import { LostAccessSheet } from '../components/LostAccess.jsx'
+import { LostAccessSheet } from '../components/LostAccess.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

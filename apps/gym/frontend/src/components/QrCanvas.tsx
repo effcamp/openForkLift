@@ -11,8 +11,19 @@ import { t } from '../lib/i18n.js'
 // The QR lib loads via dynamic import, so the first paint is a frame behind; a plain box holds
 // the space until then. A render failure (empty value, lib load error) shows nothing rather than
 // a broken canvas — the caller decides what an unusable card looks like.
-export default function QrCanvas({ value, fmt, size = 240, className = '' }) {
-  const ref = useRef(null)
+export default function QrCanvas({
+  value,
+  fmt,
+  size = 240,
+  className = ''
+}: {
+  value: string
+  /** A barcode format ('qrcode' or none for a QR code). */
+  fmt?: string | null
+  size?: number
+  className?: string
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
   const [ok, setOk] = useState(false)
   const [barsW, setBarsW] = useState(size)
   // cards saved before 1D support carry 'qrcode' (or nothing): both draw as QR
@@ -21,6 +32,7 @@ export default function QrCanvas({ value, fmt, size = 240, className = '' }) {
 
   useEffect(() => {
     let alive = true
+    // oxlint-disable-next-line react/set-state-in-effect -- hidden while the new code draws
     setOk(false)
     if (bars) {
       // Shown at exactly the canvas's device pixels, so every bar keeps its drawn width. A long
@@ -28,14 +40,21 @@ export default function QrCanvas({ value, fmt, size = 240, className = '' }) {
       // a reader cannot tell apart.
       const dpr = window.devicePixelRatio || 1
       const mods = drawBarsToCanvas(ref.current, value, f, Math.floor(size * dpr))
-      setBarsW(mods ? ref.current.width / dpr : size)
+      setBarsW(mods && ref.current ? ref.current.width / dpr : size)
       setOk(mods > 0)
-      return
+      return undefined
     }
     renderQrToCanvas(ref.current, value)
-      .then(mods => { if (alive) setOk(mods > 0) })
-      .catch(() => { if (alive) setOk(false) })
-    return () => { alive = false }
+      .then(mods => {
+        if (alive) setOk(mods > 0)
+        return undefined
+      })
+      .catch(() => {
+        if (alive) setOk(false)
+      })
+    return () => {
+      alive = false
+    }
   }, [value, f, bars, size])
 
   return (

@@ -11,7 +11,7 @@ import {
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button, Row, Section, Segmented } from '../components/ui.tsx'
-import SwipeRow from '../components/SwipeRow.jsx'
+import SwipeRow from '../components/SwipeRow.tsx'
 import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.js'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -29,7 +29,7 @@ import {
 import { isOn } from '../lib/modules.js'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
-import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
+import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.js'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you

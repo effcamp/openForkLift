@@ -8,23 +8,37 @@ import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, useLang } from '../l
 import { rememberLangPick } from '../lib/default-lang.js'
 import { openSelectSheet, Button } from './ui.tsx'
 
+const NAMES: Record<string, string | undefined> = LANGS
+
 /** Settings → Language's choices: every pack by its own name, and a note where instructions stay English. */
-export const languageOptions = () => Object.entries(LANGS).map(([k, name]) => ({
-  value: k, label: name,
-  subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't translated into this language yet, so they stay in English."),
-}))
+export const languageOptions = () =>
+  Object.entries(LANGS).map(([k, name]) => ({
+    value: k,
+    label: name,
+    subtitle: INSTR_LANGS.includes(k)
+      ? undefined
+      : t("Exercise instructions aren't translated into this language yet, so they stay in English.")
+  }))
 
 export default function LanguageChip() {
   useLang()
   const S = useStore(s => s.S)
   const cur = getLang()
-  const pick = v => {
+  const pick = (v: string) => {
     rememberLangPick(v)
-    setLang(v, S?.enParens?.[baseLang(v)] ?? true, S?.enOnly?.[baseLang(v)] === true)
+    void setLang(v, S?.enParens?.[baseLang(v)] ?? true, S?.enOnly?.[baseLang(v)] === true)
   }
-  return <Button size="sm" icon="globe" trailingIcon="chevronDown" className="lang-chip"
-    aria-haspopup="dialog" aria-label={t('Language') + ': ' + (LANGS[cur] || cur)}
-    onClick={() => openSelectSheet({ title: t('Language'), value: cur, options: languageOptions(), onChange: pick })}>
-    {LANGS[cur] || cur}
-  </Button>
+  return (
+    <Button
+      size="sm"
+      icon="globe"
+      trailingIcon="chevronDown"
+      className="lang-chip"
+      aria-haspopup="dialog"
+      aria-label={t('Language') + ': ' + (NAMES[cur] || cur)}
+      onClick={() => openSelectSheet({ title: t('Language'), value: cur, options: languageOptions(), onChange: pick })}
+    >
+      {NAMES[cur] || cur}
+    </Button>
+  )
 }

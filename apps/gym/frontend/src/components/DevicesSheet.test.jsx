@@ -15,7 +15,7 @@ vi.mock('./ServerSync.jsx', () => ({
   actionLabel: v => ({ retry: 'Try again', pair: 'Pair again', signin: 'Sign in', connect: 'Connect' })[v.action] || null,
 }))
 
-import { DevicesSheet } from './DevicesSheet.jsx'
+import { DevicesSheet } from './DevicesSheet.tsx'
 
 const row = (id, kind, state, over = {}) => ({ id, kind, state, speed: null, lastHeard: null, warn: false, fix: null, ...over })
 let host, root

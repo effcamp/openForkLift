@@ -18,23 +18,52 @@ export const TOGGLE_FROM = 3 * 21 + 22
  * The box's height in px: what the text needs, between one line and 40% of the free screen; or
  * 70% of it when expanded. `visible` is the height left above the keyboard.
  */
-export function composerHeight({ scrollHeight = 0, visible = 0, expanded = false }) {
+export function composerHeight({
+  scrollHeight = 0,
+  visible = 0,
+  expanded = false
+}: {
+  scrollHeight?: number
+  visible?: number
+  expanded?: boolean
+}): number {
   const room = Math.max(MIN_HEIGHT, Math.round(visible || 0))
   if (expanded) return Math.max(MIN_HEIGHT, Math.round(room * TALL_SHARE))
   return Math.max(MIN_HEIGHT, Math.min(Math.ceil(scrollHeight || 0), Math.round(room * GROW_SHARE)))
 }
 
-export default function ChatInput({ value, onChange, onSend, placeholder, disabled, maxLength, expanded, setExpanded }) {
-  const ref = useRef(null)
-  const [tall, setTall] = useState(false)   // whether the text needs more than a few lines
+export default function ChatInput({
+  value,
+  onChange,
+  onSend,
+  placeholder,
+  disabled,
+  maxLength,
+  expanded,
+  setExpanded
+}: {
+  value: string
+  onChange: (v: string) => void
+  onSend: () => void
+  placeholder?: string
+  disabled?: boolean
+  maxLength?: number
+  expanded: boolean
+  setExpanded: (v: boolean) => void
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const [tall, setTall] = useState(false) // whether the text needs more than a few lines
   // The keyboard coming up or going down changes the room: measured again then.
   const [room, setRoom] = useState(0)
   useEffect(() => {
     const again = () => setRoom(r => r + 1)
     const vv = window.visualViewport
-    vv?.addEventListener?.('resize', again)
+    vv?.addEventListener('resize', again)
     window.addEventListener(NATIVE_KEYBOARD_EVENT, again)
-    return () => { vv?.removeEventListener?.('resize', again); window.removeEventListener(NATIVE_KEYBOARD_EVENT, again) }
+    return () => {
+      vv?.removeEventListener('resize', again)
+      window.removeEventListener(NATIVE_KEYBOARD_EVENT, again)
+    }
   }, [])
   useLayoutEffect(() => {
     const el = ref.current
@@ -45,18 +74,40 @@ export default function ChatInput({ value, onChange, onSend, placeholder, disabl
     const h = composerHeight({ scrollHeight: need, visible: visibleBottom(), expanded })
     el.style.height = h + 'px'
     // The chat leaves room for what the box grew by, so the last message is never under it.
-    el.closest('.chat')?.style.setProperty('--composer-extra', Math.max(0, h - MIN_HEIGHT) + 'px')
+    el.closest<HTMLElement>('.chat')?.style.setProperty('--composer-extra', Math.max(0, h - MIN_HEIGHT) + 'px')
     setTall(need > TOGGLE_FROM)
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- value and room re-measure the box
   }, [value, expanded, room])
-  return <>
-    {(tall || expanded) && <button type="button" className="composer-grow" onClick={() => setExpanded(!expanded)}
-      aria-label={expanded ? t('Make the box smaller') : t('Make the box bigger')} aria-pressed={expanded}>
-      <Icon name={expanded ? 'minimize' : 'expand'} />
-    </button>}
-    <textarea ref={ref} rows={1} value={value} maxLength={maxLength} placeholder={placeholder} disabled={disabled}
-      onChange={e => onChange(e.target.value)}
-      // Enter sends; Shift+Enter makes a new line. In the tall editor Enter is a new line too:
-      // that is what it is opened for.
-      onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !expanded) { e.preventDefault(); onSend() } }} />
-  </>
+  return (
+    <>
+      {(tall || expanded) && (
+        <button
+          type="button"
+          className="composer-grow"
+          onClick={() => setExpanded(!expanded)}
+          aria-label={expanded ? t('Make the box smaller') : t('Make the box bigger')}
+          aria-pressed={expanded}
+        >
+          <Icon name={expanded ? 'minimize' : 'expand'} />
+        </button>
+      )}
+      <textarea
+        ref={ref}
+        rows={1}
+        value={value}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        disabled={disabled}
+        onChange={e => onChange(e.target.value)}
+        // Enter sends; Shift+Enter makes a new line. In the tall editor Enter is a new line too:
+        // that is what it is opened for.
+        onKeyDown={e => {
+          if (e.key === 'Enter' && !e.shiftKey && !expanded) {
+            e.preventDefault()
+            onSend()
+          }
+        }}
+      />
+    </>
+  )
 }

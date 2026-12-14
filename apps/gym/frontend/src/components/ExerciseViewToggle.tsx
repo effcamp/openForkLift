@@ -1,6 +1,7 @@
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.tsx'
+import type { State } from '../types/model.ts'
 
 // The button beside the search field that switches the exercise lists (Library, picker, muscle
 // explorer) between rows and picture cards. Not in the header: on a phone the Library header
@@ -9,6 +10,18 @@ import Icon from './Icon.tsx'
 export default function ExerciseViewToggle() {
   const cards = useStore(s => s.S.exerciseView === 'cards')
   const update = useStore(s => s.update)
-  return <button className={'iconbtn ex-view-btn' + (cards ? ' on' : '')} aria-label={t('Cards')} aria-pressed={cards}
-    onClick={() => update(s => { s.exerciseView = cards ? 'list' : 'cards' })}><Icon name="grid" /></button>
+  return (
+    <button
+      className={'iconbtn ex-view-btn' + (cards ? ' on' : '')}
+      aria-label={t('Cards')}
+      aria-pressed={cards}
+      onClick={() =>
+        update((s: State) => {
+          s.exerciseView = cards ? 'list' : 'cards'
+        })
+      }
+    >
+      <Icon name="grid" />
+    </button>
+  )
 }
