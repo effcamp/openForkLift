@@ -2,7 +2,7 @@
  * metadata document: a name that resolves to a private address is refused (DNS rebinding). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { outboundLookup } from '../net-guard.js';
+import { outboundLookup } from '../net-guard.ts';
 
 test('the lookup refuses a name that resolves to a private address', async () => {
   const lookup = outboundLookup();

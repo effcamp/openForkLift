@@ -55,7 +55,7 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 | `frontend/src/locales/` | One pack per language. The key is the English text, English itself has no pack |
 | `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
 | `frontend/android/`, `frontend/ios/` | The Capacitor shells and the native plugins (rest alarm, Health Connect, Apple Health, watch, widgets, animation packs) |
-| `api/` | `server.js` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.js`, `records.js`, `queue.js`, `nudge.js`, `rate-limit.js`, `durable.js`, `password.js`, `passkeys-store.js`, `device-link.js` |
+| `api/` | `server.js` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.ts`, `records.ts`, `queue.ts`, `nudge.ts`, `rate-limit.ts`, `durable.ts`, `password.ts`, `sessions.ts`, `tokens.ts` |
 | `api/coach/` | The optional AI Coach. `core/` has no server state and is shared with the phone apps |
 | `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
 | `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
@@ -100,8 +100,8 @@ imported. When you change one side, change the other in the same pull request:
 | Frontend | Server | Held together by |
 |---|---|---|
 | `lib/glyphs.js` | `api/coach/core/glyphs.js` | `lib/coach-parity.test.js` |
-| `lib/nudge.js` | `api/nudge.js` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
-| `lib/queue.js` | `api/queue.js` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
+| `lib/nudge.js` | `api/nudge.ts` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
+| `lib/queue.js` | `api/queue.ts` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
 
 The last two have no test that compares the code itself, so a change on one side only is not
 caught automatically.

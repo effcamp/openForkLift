@@ -80,7 +80,7 @@ describe('1.4.5 features pass', () => {
   it('no separate insights stylesheet any more', async () => {
     const { existsSync } = await import('node:fs')
     expect(existsSync(resolve(process.cwd(), 'src/insights.css'))).toBe(false)
-    expect(readFileSync(resolve(process.cwd(), 'src/main.jsx'), 'utf8')).not.toMatch(/insights\.css/)
+    expect(readFileSync(resolve(process.cwd(), 'src/main.jsx'), 'utf8') + readFileSync(resolve(process.cwd(), 'src/start.jsx'), 'utf8')).not.toMatch(/insights\.css/)
   })
   it('set trends, weekly sets and levels colour text with the inks, never the bare system colours', () => {
     expect(rule('.settrend.up')).toMatch(/var\(--green-ink\)/)

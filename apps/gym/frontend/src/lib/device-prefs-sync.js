@@ -5,7 +5,7 @@
 //   S.prefs = { display: { motion, text } }
 //
 // Each stays cached in localStorage as before (display prefs must apply before the first render,
-// main.jsx), and the profile is the one truth across devices: a change here writes both, and a
+// start.jsx), and the profile is the one truth across devices: a change here writes both, and a
 // profile that arrives with other values (synced from another device) is applied here.
 // Left on the device on purpose: the Live Activity master switch ("Off on this phone", one
 // phone can have it off while the others keep it), what was read from Health Connect or Apple Health (it never

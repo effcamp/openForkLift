@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   createToken, findToken, listTokens, revokeTokens, touchToken, scopedState, mergeScoped, cleanTokenScopes,
   sameHash, ScopeError, TOKENS_MAX, readCategories,
-} from '../tokens.js';
+} from '../tokens.ts';
 
 const user = (over = {}) => ({ id: 'u1', name: 'Ana', sv: 0, ...over });
 const ownerOf = users => uid => users.find(u => u.id === uid) || null;
@@ -66,7 +66,7 @@ test('findToken: right token only, and every way a token ends', () => {
 });
 
 test('the compare is constant time: crypto.timingSafeEqual over digests, never ===', () => {
-  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tokens.js'), 'utf8');
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tokens.ts'), 'utf8');
   assert.match(src, /timingSafeEqual/);
   const body = src.slice(src.indexOf('export function findToken'), src.indexOf('export function touchToken'));
   assert.ok(!/\.h\s*===|===\s*h\b/.test(body), 'findToken never compares hashes with ===');
@@ -169,7 +169,7 @@ test('mergeScoped: writes what it may, ignores what it read back unchanged, refu
 });
 
 test('at the limit an evictable token makes room (the least recently used), others never', async () => {
-  const { createToken, TOKENS_MAX } = await import('../tokens.js');
+  const { createToken, TOKENS_MAX } = await import('../tokens.ts');
   const db = { apiTokens: [] };
   const user = { id: 'u1', sv: 0 };
   for (let i = 0; i < TOKENS_MAX; i++) {
@@ -183,7 +183,7 @@ test('at the limit an evictable token makes room (the least recently used), othe
 });
 
 test('a connector access token past aexp is not found; rotateToken changes the value on the same row', async () => {
-  const { createToken, findToken, rotateToken } = await import('../tokens.js');
+  const { createToken, findToken, rotateToken } = await import('../tokens.ts');
   const db = { apiTokens: [] };
   const user = { id: 'u1', sv: 0 };
   const { token, row } = createToken(db, user, { name: 'c', scopes: { workouts: 'view' } }, 1000);

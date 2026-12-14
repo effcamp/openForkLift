@@ -2,9 +2,9 @@
 // in server.js is covered end to end in server-nudge.test.js; the rules themselves are here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, toneOf, lineIndex } from '../nudge.js';
-import { nudgePush } from '../push-messages.js';
-import { NUDGE_COPY } from '../nudge-copy.js';
+import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, toneOf, lineIndex } from '../nudge.ts';
+import { nudgePush } from '../push-messages.ts';
+import { NUDGE_COPY } from '../nudge-copy.ts';
 
 const routines = [{ id: 'push', name: 'Push Day' }, { id: 'pull', name: 'Pull Day' }];
 // 2026-09-07 is a Monday. Push on Mon/Wed/Fri, nothing else.

@@ -1,4 +1,4 @@
-/* Nutrition's route handlers served by this API (nutrition.js, docs/WAVE3.md step 2.4): the owner
+/* Nutrition's route handlers served by this API (nutrition.ts, docs/WAVE3.md step 2.4): the owner
    signs in here once and reaches /api/nutrition/v1/* on the same database; nobody else does, and
    nutrition's own sign-in is not there. Real server.js in a child, the run's shared Postgres. */
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { hashPassword } from '../password.js';
+import { hashPassword } from '../password.ts';
 import { boundPort } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
