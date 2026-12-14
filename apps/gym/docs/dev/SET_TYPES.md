@@ -156,7 +156,7 @@ reading one row:
 
 - `workoutVolume` (`history.ts`) — adds `extraVolumeOf(s)` on top of `w×r` per row. Drop-set
   drops count; rest-pause clusters don't (see above — they're already inside the row's own `r`).
-- `sessionEffSets` (`recovery.js`) — same split: each drop-set drop counts as an extra
+- `sessionEffSets` (`recovery.ts`) — same split: each drop-set drop counts as an extra
   set at its own RIR weight against the 90-day anchor, and rest-pause is a no-op
   for the same double-counting reason.
 - `applyPrescription` (`progression.ts`) — when a policy grows the set count (bodyweight double
@@ -195,7 +195,7 @@ failure. It is not a `type`, because a drop-set or a rest-pause set can be taken
 - `isFailureSet(set)` / `toggleFailure(set)` in `workout-model.js`. A warm-up is never one, even
   if it carries the key.
 - Effort: `effort.ts rirOf` reads a failure set as RIR 0 when nothing was rated by hand, so the
-  effort stats, the "hard sets" filter and the fatigue model (`recovery.js resolveSetRir`, which
+  effort stats, the "hard sets" filter and the fatigue model (`recovery.ts resolveSetRir`, which
   calls `rirOf` first) all agree. A logged RIR/RPE wins.
 - Everything that reads `w`/`r` is unchanged: volume, records, 1RM and progression treat it as the
   work set it is.

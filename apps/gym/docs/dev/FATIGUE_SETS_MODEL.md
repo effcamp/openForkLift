@@ -23,7 +23,7 @@ green.
 3. **Saturation `1-exp(-v)` compresses the top.** Daily training drives raw
    stimulus to 5-13, everything above ~3 maps to >0.95. "Legs yesterday" and
    "chest 2 days ago, light dumbbells" become indistinguishable.
-4. **Downward-only reference never adapts up** (`recovery.js:264-265`). A
+4. **Downward-only reference never adapts up** (`recovery.ts`, `estimateSetRir`). A
    trained lifter (repeated-bout effect: faster recovery, strength back in
    ~3d vs −40% in untrained) scores ever-more fatigue at constant training.
    MPS in trained lifters is lower and shorter (peak ~5h, tail 24-48h; Damas /
@@ -128,7 +128,7 @@ on the same day; the direction is the same, the magnitudes now respect quality.
 `EffortCard` only rendered on logged ratings, so import histories saw nothing.
 It now falls back to estimates with the same precedence fatigue uses (logged >
 Epley-inverse vs 90-day anchor > nothing), sharing `anchorsByWorkout` /
-`resolveSetRir` from `recovery.js` (no import cycle: the view wires both,
+`resolveSetRir` from `recovery.ts` (no import cycle: the view wires both,
 `effort.ts` takes an injected resolver defaulting to logged-only, so default-path
 numbers are byte-identical). Well-rated windows (`rated >= MIN_RATED`) keep
 logged numbers; the badge `· estimated` plus the `{rated} · {estimated} of

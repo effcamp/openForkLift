@@ -31,10 +31,10 @@ import java.util.regex.Pattern;
  * write one file into it by name, and prune the dated copies. Plain DocumentsContract, no
  * androidx.documentfile.
  *
- * The folder is a fact of this phone (lib/mobile.js keeps it in a private file, never in the
+ * The folder is a fact of this phone (lib/mobile.ts keeps it in a private file, never in the
  * synced state): a content:// address means nothing on another device.
  *
- * Usage from JS (lib/mobile.js):
+ * Usage from JS (lib/mobile.ts):
  *   const BackupFolder = registerPlugin('BackupFolder');
  *   const { uri, label } = await BackupFolder.pick();          // {} when cancelled
  *   const { ok } = await BackupFolder.check({ uri });          // still allowed to write there?
@@ -44,7 +44,7 @@ import java.util.regex.Pattern;
  *
  * write and prune act only on a folder this app still holds a persisted write grant for (the
  * one the person picked), and only on the app's own dated file names (BACKUP_NAME, the same
- * rule as lib/mobile.js AUTO_BACKUP_NAME): `pattern` from JS is no longer compiled, so nothing
+ * rule as lib/mobile.ts AUTO_BACKUP_NAME): `pattern` from JS is no longer compiled, so nothing
  * the WebView sends can widen what is written or deleted there.
  */
 @CapacitorPlugin(name = "BackupFolder")

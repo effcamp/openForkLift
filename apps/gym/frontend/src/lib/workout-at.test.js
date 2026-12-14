@@ -58,7 +58,7 @@ describe('muscleBalanceWindow dates its cutoff the same way', () => {
   })
 })
 
-/* Several call sites had their own copy of the rule: Stats.jsx twice, recovery.js, effort.ts,
+/* Several call sites had their own copy of the rule: Stats.jsx twice, recovery.ts, effort.ts,
    coach-demo.js, coach-insights.js, muscles.js, strength-exercises.js and the MCP server's
    muscle_balance. A grep is the only guard that would have caught that, so here it is. */
 describe('nothing re-implements the rule', () => {

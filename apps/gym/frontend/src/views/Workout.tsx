@@ -1368,7 +1368,7 @@ function ExerciseBlock({
               },
             // Cardio's effort lives here, not in a column (the third one is the incline): RPE only,
             // whatever the profile logs, since reps in reserve mean nothing on a treadmill. Stored as
-            // `rpe` on the set, which the fatigue model already reads (recovery.js via rirOf).
+            // `rpe` on the set, which the fatigue model already reads (recovery.ts via rirOf).
             !warm &&
               cardio && {
                 icon: 'gauge',

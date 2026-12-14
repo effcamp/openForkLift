@@ -299,7 +299,6 @@ export interface State {
   recoveryHint?: boolean
   recoveryHintDay?: string | null
   /** The standing note per exercise id. */
-
   exNotes?: Record<string, string | undefined>
   /** Exercises logged with bands (lib/bands.ts usesBands). */
   bandEx?: unknown
