@@ -19,8 +19,9 @@ WORKDIR /ws
 COPY --from=workspace package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY --from=workspace scripts/only-pnpm.mjs ./scripts/
 COPY frontend/package.json ./apps/gym/frontend/
-# The frontend sits at /app/frontend, not /app: frontend/src imports packages/db/src/records.ts by a
-# relative path, so the two keep the same relative position they have in the repository (below).
+# The frontend sits at /app/frontend. frontend/src imports packages/db/src/records.ts by a relative
+# path that, from there, climbs to / (`..` stops at the root), so the file is copied to /packages/db
+# (below).
 # `pnpm deploy` writes the frontend's own node_modules (dev dependencies included: vite builds it)
 # from the lockfile. --ignore-scripts: the web image only needs `vite build`, and no postinstall
 # should be able to break it (@capacitor/assets' sharp download once timed out on the shared
