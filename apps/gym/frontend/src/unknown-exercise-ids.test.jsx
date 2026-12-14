@@ -19,7 +19,7 @@ import { beginWorkout, exerciseDetailSheet, exerciseHistorySheet, workoutDetailS
 import Home from './views/Home.tsx'
 import Plan from './views/Plan.tsx'
 import RoutineEdit from './views/RoutineEdit.tsx'
-import Workout from './views/Workout.jsx'
+import Workout from './views/Workout.tsx'
 import History from './views/History.tsx'
 import Stats from './views/Stats.tsx'
 import Library from './views/Library.tsx'

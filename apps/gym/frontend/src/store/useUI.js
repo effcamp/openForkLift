@@ -15,7 +15,7 @@ import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } f
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
-// next and how to start it (bindAuto, views/Workout.jsx), this store runs the clocks. Without the
+// next and how to start it (bindAuto, views/Workout.tsx), this store runs the clocks. Without the
 // workout screen nothing starts by itself: a rest ends the way it always did.
 //   peek()                   the next hold that starts by itself, { idx, i, id, plan, label }, or null
 //   focus(owner)             makes its exercise the current one, when the chain moves on to it

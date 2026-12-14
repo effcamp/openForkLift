@@ -17,7 +17,7 @@ const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })
 const sets = () => useStore.getState().S.active.entries[0].sets
 const isTimed = idx => useStore.getState().S.active.entries[idx]?.target?.mode === 'time'
 
-// The workout screen's tick, cut down to what the chain leans on (views/Workout.jsx holdDone and
+// The workout screen's tick, cut down to what the chain leans on (views/Workout.tsx holdDone and
 // toggle): the set is logged, its rest starts (a switch pause between two sides), a rest heard of
 // late is moved back to when the hold ended, and with no rest the next hold counts in at once.
 const logs = []
