@@ -39,12 +39,17 @@ export interface MediaBackend {
 const DB = 'opengym-media'
 const STORE = 'blobs'
 
-const req = <T>(r: IDBRequest<T>): Promise<T> => new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
-const done = (tx: IDBTransaction): Promise<void> => new Promise<void>((resolve, reject) => {
-  tx.oncomplete = () => resolve()
-  tx.onerror = () => reject(tx.error)
-  tx.onabort = () => reject(tx.error || new Error('aborted'))
-})
+const req = <T>(r: IDBRequest<T>): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    r.addEventListener('success', () => resolve(r.result))
+    r.addEventListener('error', () => reject(r.error ?? new Error('indexedDB request failed')))
+  })
+const done = (tx: IDBTransaction): Promise<void> =>
+  new Promise<void>((resolve, reject) => {
+    tx.addEventListener('complete', () => resolve())
+    tx.addEventListener('error', () => reject(tx.error ?? new Error('indexedDB transaction failed')))
+    tx.addEventListener('abort', () => reject(tx.error ?? new Error('aborted')))
+  })
 const meta = (r: MediaRecord): MediaMeta => {
   const { blob: _blob, data: _data, ...rest } = r
   return rest
@@ -64,14 +69,22 @@ export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | 
       try {
         const opened = await new Promise<IDBDatabase>((resolve, reject) => {
           const r = idb.open(DB, 1)
-          r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'hash' }) }
-          r.onsuccess = () => resolve(r.result)
-          r.onerror = () => reject(r.error)
-          r.onblocked = () => reject(new Error('blocked'))
+          r.onupgradeneeded = () => {
+            if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'hash' })
+          }
+          r.addEventListener('success', () => resolve(r.result))
+          r.addEventListener('error', () => reject(r.error ?? new Error('indexedDB request failed')))
+          r.addEventListener('blocked', () => reject(new Error('blocked')))
         })
         // Another tab upgrading a later version asks this one to let go.
         db = opened
-        opened.onversionchange = () => { try { opened.close() } catch { /* already closed */ } }
+        opened.onversionchange = () => {
+          try {
+            opened.close()
+          } catch {
+            /* already closed */
+          }
+        }
         // A write test: some browsers open the database and then refuse every Blob put into it.
         const t = tx('readwrite')
         t.objectStore(STORE).put({ hash: '.probe', data: new Uint8Array([120]).buffer, mime: '', size: 1 })
@@ -79,7 +92,11 @@ export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | 
         await done(t)
         return true
       } catch {
-        try { db?.close() } catch { /* nothing to close */ }
+        try {
+          db?.close()
+        } catch {
+          /* nothing to close */
+        }
         db = null
         return false
       }
@@ -95,7 +112,7 @@ export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | 
           if (typeof v?.hash === 'string' && !v.hash.startsWith('.')) out.push(meta(v))
           c.continue()
         }
-        r.onerror = () => reject(r.error)
+        r.addEventListener('error', () => reject(r.error ?? new Error('indexedDB request failed')))
       })
       return out
     },
@@ -108,14 +125,20 @@ export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | 
       // readable — then it is missing (the caller fetches it again or shows the fallback tile)
       // rather than a video that never plays. A readable one is rewritten in the new shape.
       let buf
-      try { buf = await r.blob.arrayBuffer() } catch { return null }
+      try {
+        buf = await r.blob.arrayBuffer()
+      } catch {
+        return null
+      }
       if (typeof r.size === 'number' && buf.byteLength !== r.size) return null
       try {
         const t = tx('readwrite')
         const { blob: _old, ...rest } = r
         t.objectStore(STORE).put({ ...rest, data: buf })
         await done(t)
-      } catch { /* still readable this time; the next read tries again */ }
+      } catch {
+        /* still readable this time; the next read tries again */
+      }
       return new Blob([buf], { type: r.mime || '' })
     },
     async put(rec, blob) {
@@ -129,7 +152,9 @@ export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | 
       const t = tx('readwrite')
       const s = t.objectStore(STORE)
       const r = s.get(hash)
-      r.onsuccess = () => { if (r.result) s.put({ ...(r.result as MediaRecord), ...fields }) }
+      r.onsuccess = () => {
+        if (r.result) s.put({ ...(r.result as MediaRecord), ...fields })
+      }
       await done(t)
     },
     async remove(hash) {

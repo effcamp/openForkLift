@@ -32,7 +32,7 @@ export function visibleBottom(win: Window | null = typeof window !== 'undefined'
 }
 
 function scrollsVertically(el: Element | null, win: Window): boolean {
-  if (!el || el.nodeType !== 1) return false
+  if (el?.nodeType !== 1) return false
   if (el.classList?.contains('sheet')) return true
   const oy = win.getComputedStyle?.(el)?.overflowY
   return (oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight
@@ -42,7 +42,10 @@ function scrollsVertically(el: Element | null, win: Window): boolean {
    enough that `el` sits above the keyboard. Only that one scroller moves: scrollIntoView would
    walk every ancestor and, with the layout viewport still full height, think the field visible.
    Returns the distance scrolled, 0 when the field was already clear. */
-export function revealAboveKeyboard(el: Element | null, win: Window | null = typeof window !== 'undefined' ? window : null): number {
+export function revealAboveKeyboard(
+  el: Element | null,
+  win: Window | null = typeof window !== 'undefined' ? window : null
+): number {
   if (!el || !win || typeof el.getBoundingClientRect !== 'function') return 0
   const doc = win.document
   let scroller = el.parentElement
@@ -65,7 +68,7 @@ export function revealAboveKeyboard(el: Element | null, win: Window | null = typ
   if (r.top - delta < top) delta = r.top - top
   if (!delta) return 0
   if (!box) {
-    const se = doc.scrollingElement || doc.documentElement
+    const se = doc.scrollingElement ?? doc.documentElement
     const before = se.scrollTop
     win.scrollTo?.(0, before + delta)
     return (se.scrollTop || 0) - before || delta
@@ -75,7 +78,8 @@ export function revealAboveKeyboard(el: Element | null, win: Window | null = typ
   return (box.scrollTop || 0) - before
 }
 
-const isField = (el: Element | EventTarget | null): el is HTMLElement => !!el && ((el as HTMLElement).isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test((el as HTMLElement).tagName || ''))
+const isField = (el: Element | EventTarget | null): el is HTMLElement =>
+  !!el && ((el as HTMLElement).isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test((el as HTMLElement).tagName || ''))
 
 /* Installed once at start-up. Does anything only while --native-kb is above 0, so where the
    system resizes the window (Android 14 and older, iOS, browsers) the WebView's own
@@ -92,7 +96,9 @@ export function startNativeKeyboard(win: Window | null = typeof window !== 'unde
       if (nativeKeyboardHeight(win.document) > 0 && isField(el)) revealAboveKeyboard(el, win)
     })
   }
-  const onFocus = (e: Event) => { if (isField(e.target)) reveal() }
+  const onFocus = (e: Event) => {
+    if (isField(e.target)) reveal()
+  }
   win.addEventListener(NATIVE_KEYBOARD_EVENT, reveal)
   win.document.addEventListener('focusin', onFocus)
   return () => {

@@ -199,7 +199,7 @@ export const useCircuit = create((set, get) => ({
   adjust(m, patch) {
     const run = get().run
     if (!run) return
-    const cur = stationNow(run, m) || {}
+    const cur = stationNow(run, m) ?? {}
     const next = { ...run, adj: { ...run.adj, [m]: { ...(run.adj?.[m] || {}), ...patch } } }
     if (patch.reps != null) next.adj[m].reps = Math.max(0, Math.min(999, Math.round(patch.reps)))
     if (patch.w != null) next.adj[m].w = Math.max(0, Math.round(patch.w * 100) / 100)

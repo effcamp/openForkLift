@@ -28,15 +28,35 @@ let startedAt = 0
 let started = false
 const subs = new Set<() => void>()
 
-const notify = (): void => subs.forEach(fn => { try { fn() } catch { /* a listener's own trouble */ } })
+const notify = (): void =>
+  subs.forEach(fn => {
+    try {
+      fn()
+    } catch {
+      /* a listener's own trouble */
+    }
+  })
 
 /** The page's own origin: what the app serves itself (https://localhost, capacitor://localhost). */
-const ownOrigin = () => { try { return globalThis.location?.origin || '' } catch { return '' } }
+const ownOrigin = () => {
+  try {
+    return globalThis.location?.origin || ''
+  } catch {
+    return ''
+  }
+}
 
 /** `raw` as { origin, host, path } for the log, or null for the app's own files. */
-export function addressOf(raw: unknown, own: string = ownOrigin()): { origin: string; host: string; path: string } | null {
+export function addressOf(
+  raw: unknown,
+  own: string = ownOrigin()
+): { origin: string; host: string; path: string } | null {
   let u
-  try { u = new URL(textOf(raw), own && own !== 'null' ? own : undefined) } catch { return null }
+  try {
+    u = new URL(textOf(raw), own && own !== 'null' ? own : undefined)
+  } catch {
+    return null
+  }
   if (!/^(https?|wss?):$/.test(u.protocol)) return null
   if (own && u.origin === own) return null
   return { origin: u.origin, host: u.host, path: u.pathname || '/' }
@@ -69,8 +89,8 @@ export function subscribeNetLog(fn: () => void): () => boolean {
 /** The log by host, most requests first: [{ host, count, last }]. */
 export function hostsOf(list: readonly NetEntry[] | null | undefined): { host: string; count: number; last: number }[] {
   const m = new Map<string, { host: string; count: number; last: number }>()
-  for (const e of list || []) {
-    const h = m.get(e.host) || { host: e.host, count: 0, last: 0 }
+  for (const e of list ?? []) {
+    const h = m.get(e.host) ?? { host: e.host, count: 0, last: 0 }
     h.count++
     if (e.at > h.last) h.last = e.at
     m.set(e.host, h)
@@ -176,4 +196,10 @@ export function startNetLog(win: NetWindow | null | undefined = globalThis as Ne
 }
 
 /** For the tests. */
-export function _resetNetLog(): void { entries = []; total = 0; startedAt = 0; started = false; subs.clear() }
+export function _resetNetLog(): void {
+  entries = []
+  total = 0
+  startedAt = 0
+  started = false
+  subs.clear()
+}

@@ -27,4 +27,7 @@ export function subscribeLive(f: () => void): () => boolean {
   return () => subs.delete(f)
 }
 /** Tests: forget everything. */
-export function resetLive(): void { for (const m of Object.values(live)) m.clear(); version++ }
+export function resetLive(): void {
+  for (const m of Object.values(live)) m.clear()
+  version++
+}

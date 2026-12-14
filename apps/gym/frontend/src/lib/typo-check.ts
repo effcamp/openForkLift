@@ -15,14 +15,17 @@ export interface Bests {
   r: number
 }
 export function bestsFor(workouts: readonly LoggedWorkout[] | null | undefined, exId: string): Bests {
-  let w = 0, r = 0
-  for (const wk of workouts || []) for (const e of wk?.entries || []) {
-    if (e?.id !== exId) continue
-    for (const s of e.sets || []) for (const x of rowsOf(s)) {
-      w = Math.max(w, numOf(x, 'w'))
-      r = Math.max(r, numOf(x, 'r'))
+  let w = 0,
+    r = 0
+  for (const wk of workouts ?? [])
+    for (const e of wk?.entries ?? []) {
+      if (e?.id !== exId) continue
+      for (const s of e.sets ?? [])
+        for (const x of rowsOf(s)) {
+          w = Math.max(w, numOf(x, 'w'))
+          r = Math.max(r, numOf(x, 'r'))
+        }
     }
-  }
   return { w, r }
 }
 
@@ -43,7 +46,7 @@ export function lastRowFor(
   const n = sets.slice(0, i).filter(x => isWarmupRow(x) === warm).length
   const prev = lastSets.filter(x => isWarmupRow(x) === warm)[n]
   if (!prev || !!side !== isSideSet(prev)) return null
-  return side ? (isSideSet(prev) ? prev.sides[side] : null) || null : prev
+  return side ? ((isSideSet(prev) ? prev.sides[side] : null) ?? null) : prev
 }
 
 /**
@@ -63,11 +66,17 @@ export interface OddValue {
 export function oddValues(
   row: Partial<SetRow> | null | undefined,
   best: Bests,
-  { unit = 'kg', assisted = false, last = null }: { unit?: string; assisted?: boolean; last?: Partial<SetRow> | null } = {}
+  {
+    unit = 'kg',
+    assisted = false,
+    last = null
+  }: { unit?: string; assisted?: boolean; last?: Partial<SetRow> | null } = {}
 ): OddValue[] {
   const out: OddValue[] = []
-  const w = Number(row?.w) || 0, r = Number(row?.r) || 0
-  const lw = Number(last?.w) || 0, lr = Number(last?.r) || 0
+  const w = Number(row?.w) || 0,
+    r = Number(row?.r) || 0
+  const lw = Number(last?.w) || 0,
+    lr = Number(last?.r) || 0
   const gap = unit === 'lb' ? 20 : 10
   if (!assisted && best.w > 0 && w > 2 * best.w && w - best.w >= gap) out.push({ f: 'w', typed: w, ref: best.w })
   else if (!assisted && lw > 0 && w < lw / 3 && lw - w >= gap) out.push({ f: 'w', typed: w, ref: lw, low: true })

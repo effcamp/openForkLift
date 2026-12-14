@@ -31,33 +31,34 @@ const SPLIT: Record<string, Record<string, Rules>> = {
   male: {
     front: {
       deltoids: { 'front-delts': [0, 1] },
-      obliques: { obliques: [6, 7, 14, 15], serratus: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13] },
+      obliques: { obliques: [6, 7, 14, 15], serratus: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13] }
     },
-    back: { deltoids: { 'rear-delts': [0, 1] }, 'upper-back': { lats: [1, 5], 'upper-back': [0, 2, 3, 4] } },
+    back: { deltoids: { 'rear-delts': [0, 1] }, 'upper-back': { lats: [1, 5], 'upper-back': [0, 2, 3, 4] } }
   },
   female: {
     front: {
       deltoids: { 'side-delts': [0, 2], 'front-delts': [1, 3] },
-      obliques: { obliques: [4, 8], serratus: [0, 1, 2, 3, 5, 6, 7, 9, 10, 11] },
+      obliques: { obliques: [4, 8], serratus: [0, 1, 2, 3, 5, 6, 7, 9, 10, 11] }
     },
-    back: { deltoids: { 'rear-delts': [0, 1] }, 'upper-back': { lats: [1, 3], 'upper-back': [0, 2] } },
-  },
+    back: { deltoids: { 'rear-delts': [0, 1] }, 'upper-back': { lats: [1, 3], 'upper-back': [0, 2] } }
+  }
 }
 export { SPLIT as BODY_SPLIT }
 
 function splitView(view: BodyView, rules: Rules | undefined): BodyView & { blend: Record<string, string[]> } {
   const p = { ...view.p }
-  for (const [from, to] of Object.entries(rules || {})) {
-    const list = view.p[from] || []
+  for (const [from, to] of Object.entries(rules ?? {})) {
+    const list = view.p[from] ?? []
     Reflect.deleteProperty(p, from)
-    for (const [slug, idx] of Object.entries(to)) p[slug] = [...(p[slug] || []), ...idx.map(i => list[i]).filter((d): d is string => !!d)]
+    for (const [slug, idx] of Object.entries(to))
+      p[slug] = [...(p[slug] ?? []), ...idx.map(i => list[i]).filter((d): d is string => !!d)]
   }
   const blend: Record<string, string[]> = {}
   if (!p['side-delts']) for (const head of ['front-delts', 'rear-delts']) if (p[head]) blend[head] = ['side-delts']
   return { ...view, p, blend }
 }
 
-export function splitBody(paths: Paths = PATHS as Paths): Paths {
+export function splitBody(paths: Paths = PATHS): Paths {
   const out: Paths = {}
   for (const [body, views] of Object.entries(paths)) {
     const mine: Record<string, BodyView> = (out[body] = {})

@@ -35,25 +35,42 @@ export interface SignFace {
 }
 
 const row = (id: string, kind: string, state: string, over: Partial<DeviceRow> = {}): DeviceRow => ({
-  id, kind, state, speed: null, lastHeard: null, warn: false, fix: null, ...over,
+  id,
+  kind,
+  state,
+  speed: null,
+  lastHeard: null,
+  warn: false,
+  fix: null,
+  ...over
 })
-const down = (id: string, kind: string, over: Partial<DeviceRow>): DeviceRow => row(id, kind, 'offline', { warn: true, ...over })
+const down = (id: string, kind: string, over: Partial<DeviceRow>): DeviceRow =>
+  row(id, kind, 'offline', { warn: true, ...over })
 
 // server: connectionView plus `waited` (a wait past its grace turns amber) and `pending` (changes not yet synced)
 // input: { server }
 export function deviceRows(input: { server?: ServerStatus | null } | null | undefined): DeviceStatus {
-  const { server } = input || {}
+  const { server } = input ?? {}
   const rows: DeviceRow[] = []
   if (server?.tone === 'ok') rows.push(row('server', 'server', 'ok'))
-  else if (server?.tone === 'wait') rows.push(row('server', 'server', 'wait', server.waited ? { warn: true, fix: 'server', action: server.action } : {}))
-  else if (server?.tone === 'off' || server?.tone === 'bad') rows.push(down('server', 'server', { fix: 'server', action: server.action, pending: server.pending }))
+  else if (server?.tone === 'wait')
+    rows.push(
+      row('server', 'server', 'wait', server.waited ? { warn: true, fix: 'server', action: server.action } : {})
+    )
+  else if (server?.tone === 'off' || server?.tone === 'bad')
+    rows.push(down('server', 'server', { fix: 'server', action: server.action, pending: server.pending }))
   const overall = rows.some(r => r.warn) ? 'warn' : rows.length ? 'ok' : 'none'
   return { rows, overall, checking: false }
 }
 
 // The top bar shows one symbol: the server's cloud (lit when synced, unlit while changes wait,
 // trouble when it is down), else a dim phone.
-const face = (row: DeviceRow, state: SignFace['state']): SignFace => ({ device: 'cloud', state, kind: row?.kind ?? null, row })
+const face = (row: DeviceRow, state: SignFace['state']): SignFace => ({
+  device: 'cloud',
+  state,
+  kind: row?.kind ?? null,
+  row
+})
 export function signFace({ rows }: { rows: DeviceRow[] }): SignFace {
   const server = rows.find(r => r.kind === 'server')
   if (!server) return { device: 'phone', state: 'none', kind: null, row: null }

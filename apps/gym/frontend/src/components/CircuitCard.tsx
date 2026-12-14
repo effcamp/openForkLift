@@ -5,21 +5,12 @@
 import { useStore } from '../store/useStore.js'
 import { useCircuit } from '../store/useCircuit.js'
 import { t } from '../lib/i18n.js'
-import { circuitOf, previousResult, compareResult } from '../lib/circuit.ts'
+import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
 import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.js'
 import { runStep } from '../lib/circuit.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import type { Workout } from '../types/model.ts'
-
-/** A finished circuit's result as the workout keeps it (lib/circuit.ts). */
-interface CircuitResult {
-  sg?: string
-  name?: string
-  cfg?: unknown
-  roundTimes?: number[]
-  [key: string]: unknown
-}
 
 export default function CircuitCard({ unit }: { unit: readonly number[] | null | undefined }) {
   const A = useStore(s => s.S.active)

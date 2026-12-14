@@ -22,8 +22,10 @@ export function backupSuggestions<T extends Substitutable & { eq?: string }>(
   }: { taken?: readonly string[]; available?: (e: T) => boolean; n?: number } = {}
 ): T[] {
   if (!ex || !Array.isArray(list)) return []
+  // Array.isArray widens the list to any[]: back to what it is.
+  const items: readonly (T | null)[] = list
   const skip = new Set([ex.id, ...taken])
-  const pool = list.filter((e): e is T => !!e && !e.custom && !skip.has(e.id) && available(e))
+  const pool = items.filter((e): e is T => !!e && !e.custom && !skip.has(e.id) && available(e))
   // Other kit first, the list's own order kept within each half (Array#sort is stable).
   const eq = ex.eq || ''
   const ordered = eq ? [...pool].sort((a, b) => Number(a.eq === eq) - Number(b.eq === eq)) : pool

@@ -8,9 +8,13 @@ import { BALANCE_STATUSES } from './structuralBalanceTemplates.ts'
 export function balanceStatusView(status: unknown, needsAnchor: boolean = false): { label: string; severity: number } {
   if (needsAnchor && status === BALANCE_STATUSES.NO_DATA) return { label: 'Not scored', severity: 3 }
   switch (status) {
-    case BALANCE_STATUSES.BALANCED: return { label: 'Balanced', severity: 0 }
-    case BALANCE_STATUSES.BORDERLINE: return { label: 'Borderline', severity: 1 }
-    case BALANCE_STATUSES.WEAK: return { label: 'Weak', severity: 2 }
-    default: return { label: 'No data', severity: 3 }
+    case BALANCE_STATUSES.BALANCED:
+      return { label: 'Balanced', severity: 0 }
+    case BALANCE_STATUSES.BORDERLINE:
+      return { label: 'Borderline', severity: 1 }
+    case BALANCE_STATUSES.WEAK:
+      return { label: 'Weak', severity: 2 }
+    default:
+      return { label: 'No data', severity: 3 }
   }
 }

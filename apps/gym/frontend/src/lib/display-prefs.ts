@@ -44,19 +44,21 @@ export const TEXT_SCALE_EVENT = 'opengym:text-scale'
  * Android: window.OpenGymText.scale(), live (TextScalePlugin.java). iOS: window.__ogTextScale, set
  * before the page runs and again when Dynamic Type changes (MainViewController.swift).
  */
-export function systemTextScale(win: DisplayWindow | null | undefined = globalThis as DisplayWindow): number {
+export function systemTextScale(win: DisplayWindow | null | undefined = globalThis): number {
   let k: number | null = null
   try {
     const a = win?.OpenGymText
     if (a && typeof a.scale === 'function') k = Number(a.scale())
-  } catch { /* the bridge went away */ }
+  } catch {
+    /* the bridge went away */
+  }
   if (!(k !== null && k > 0)) k = Number(win?.__ogTextScale)
   if (!(k > 0) || !Number.isFinite(k)) return 1
   return Math.min(SYSTEM_MAX, Math.max(SYSTEM_MIN, Math.round(k * 100) / 100))
 }
 
 /** Whether the shell tells us the phone's text size (then "Default" reads "Like the phone"). */
-export function followsSystemText(win: DisplayWindow | null | undefined = globalThis as DisplayWindow): boolean {
+export function followsSystemText(win: DisplayWindow | null | undefined = globalThis): boolean {
   return typeof win?.OpenGymText?.scale === 'function' || Number(win?.__ogTextScale) > 0
 }
 const MOTIONS: readonly DisplayPrefs['motion'][] = ['system', 'less']
@@ -64,12 +66,16 @@ const QUERY = /prefers-reduced-motion\s*:\s*reduce/
 
 export function readDisplay(): DisplayPrefs {
   let v: { motion?: unknown } | null = null
-  try { v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { motion?: unknown } | null } catch { /* nothing saved, or no storage */ }
+  try {
+    v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { motion?: unknown } | null
+  } catch {
+    /* nothing saved, or no storage */
+  }
   return {
     motion: MOTIONS.find(m => m === v?.motion) ?? 'system',
     // Always the phone's: Settings no longer offers a size of its own, so an old pick would be
     // one nobody could undo.
-    text: 'default',
+    text: 'default'
   }
 }
 
@@ -96,7 +102,7 @@ function patchMatchMedia(win: DisplayWindow | null | undefined): void {
 /** Applies a display choice to the page (and remembers it when `save`). */
 export function applyDisplay(
   d: DisplayPrefs = readDisplay(),
-  { save = false, win = globalThis as DisplayWindow }: { save?: boolean; win?: DisplayWindow } = {}
+  { save = false, win = globalThis }: { save?: boolean; win?: DisplayWindow } = {}
 ): DisplayPrefs {
   less = d.motion === 'less'
   patchMatchMedia(win)
@@ -104,14 +110,21 @@ export function applyDisplay(
   if (root) {
     root.classList.toggle('reduce-motion', less)
     const k = systemTextScale(win)
-    if (k === 1) root.style.removeProperty('font-size'); else root.style.fontSize = Math.round(k * 100) + '%'
+    if (k === 1) root.style.removeProperty('font-size')
+    else root.style.fontSize = Math.round(k * 100) + '%'
     // Larger and up, a row's worded value wraps instead of being cut off (index.css .text-big).
     root.classList.toggle('text-big', k >= TEXT_SIZES.larger)
     // For the few things that size themselves in px from JS (canvas charts): the same factor.
     root.style.setProperty('--text-k', String(k))
   }
   listenForSystem(win)
-  if (save) { try { localStorage.setItem(KEY, JSON.stringify({ motion: d.motion, text: 'default' })) } catch { /* private mode */ } }
+  if (save) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ motion: d.motion, text: 'default' }))
+    } catch {
+      /* private mode */
+    }
+  }
   return d
 }
 
@@ -123,8 +136,14 @@ function listenForSystem(win: DisplayWindow): void {
   listening = true
   const again = () => applyDisplay(readDisplay(), { win })
   win.addEventListener(TEXT_SCALE_EVENT, again)
-  win.document?.addEventListener?.('visibilitychange', () => { if (win.document?.visibilityState === 'visible') again() })
+  win.document?.addEventListener?.('visibilitychange', () => {
+    if (win.document?.visibilityState === 'visible') again()
+  })
 }
 
 /** For the tests. */
-export function _resetDisplay(): void { less = false; patched = false; listening = false }
+export function _resetDisplay(): void {
+  less = false
+  patched = false
+  listening = false
+}

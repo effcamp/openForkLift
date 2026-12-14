@@ -11,19 +11,60 @@ export interface RestSound {
   timbre?: 'bright' | 'bell'
 }
 export const CHIME_PEAK = 0.9
-const CHIME: Note[] = [[1319, 0.16, 0], [988, 0.16, 0.22], [1319, 0.5, 0.44]]
-const CLASSIC: Note[] = [[880, 0.15, 0], [880, 0.15, 0.25], [1320, 0.4, 0.5]]
+const CHIME: Note[] = [
+  [1319, 0.16, 0],
+  [988, 0.16, 0.22],
+  [1319, 0.5, 0.44]
+]
+const CLASSIC: Note[] = [
+  [880, 0.15, 0],
+  [880, 0.15, 0.25],
+  [1320, 0.4, 0.5]
+]
 export const REST_SOUNDS: Record<string, RestSound> = {
   chime: { notes: CHIME, peak: CHIME_PEAK, hold: 0.6, timbre: 'bright' },
   classic: { notes: CLASSIC },
   // ding-dong: two strikes a major third apart, left to ring out
-  bell: { notes: [[1319, 0.9, 0], [1047, 1.3, 0.4]], peak: 0.55, hold: 0, timbre: 'bell' },
+  bell: {
+    notes: [
+      [1319, 0.9, 0],
+      [1047, 1.3, 0.4]
+    ],
+    peak: 0.55,
+    hold: 0,
+    timbre: 'bell'
+  },
   // a sports watch: two pairs of short, square-cut beeps
-  beep: { notes: [[1760, 0.08, 0], [1760, 0.08, 0.13], [1760, 0.08, 0.4], [1760, 0.08, 0.53]], peak: 0.8, hold: 0.8, timbre: 'bright' },
+  beep: {
+    notes: [
+      [1760, 0.08, 0],
+      [1760, 0.08, 0.13],
+      [1760, 0.08, 0.4],
+      [1760, 0.08, 0.53]
+    ],
+    peak: 0.8,
+    hold: 0.8,
+    timbre: 'bright'
+  },
   // a coach's "wheet-wheeet", up both times
-  whistle: { notes: [[1300, 0.16, 0, 2100], [1500, 0.42, 0.22, 2500]], peak: 0.7, hold: 0.55 },
+  whistle: {
+    notes: [
+      [1300, 0.16, 0, 2100],
+      [1500, 0.42, 0.22, 2500]
+    ],
+    peak: 0.7,
+    hold: 0.55
+  },
   // three low, rising notes that melt into each other, for a quiet room or headphones
-  soft: { notes: [[659, 0.4, 0], [784, 0.4, 0.2], [988, 0.8, 0.4]], peak: 0.3, hold: 0 },
+  soft: {
+    notes: [
+      [659, 0.4, 0],
+      [784, 0.4, 0.2],
+      [988, 0.8, 0.4]
+    ],
+    peak: 0.3,
+    hold: 0
+  }
 }
 export const REST_SOUND_IDS = Object.keys(REST_SOUNDS)
 
@@ -39,4 +80,3 @@ export function restSoundOf(S: { classicChime?: unknown; restSound?: unknown } |
   const k = S?.restSound
   return typeof k === 'string' && Object.hasOwn(REST_SOUNDS, k) && k !== 'classic' ? k : 'chime'
 }
-

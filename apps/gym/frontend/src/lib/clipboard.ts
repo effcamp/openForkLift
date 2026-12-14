@@ -7,7 +7,9 @@ export async function copyText(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text)
       return true
     }
-  } catch { /* refused (no permission, page not focused): the selection copy may still work */ }
+  } catch {
+    /* refused (no permission, page not focused): the selection copy may still work */
+  }
   try {
     const area = document.createElement('textarea')
     area.value = text
@@ -18,6 +20,7 @@ export async function copyText(text: string): Promise<boolean> {
     area.select()
     // iOS selects nothing on select() alone.
     area.setSelectionRange(0, text.length)
+    // oxlint-disable-next-line typescript/no-deprecated -- the one copy that works over plain http
     const ok = document.execCommand('copy')
     area.remove()
     return ok

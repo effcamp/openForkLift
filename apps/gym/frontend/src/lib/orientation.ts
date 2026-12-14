@@ -16,7 +16,9 @@ export function readOrientation(storage: Storage | undefined = globalThis.localS
   try {
     const v = storage?.getItem(KEY)
     return isOrientation(v) ? v : 'auto'
-  } catch { return 'auto' }
+  } catch {
+    return 'auto'
+  }
 }
 
 export const orientationSupported = () => platformNow() === 'android'
@@ -25,10 +27,11 @@ export const orientationSupported = () => platformNow() === 'android'
 // that never settles, so a promise resolved with the bare proxy would hang (#42).
 type OrientationPlugin = { lock: (o: { mode: Orientation }) => Promise<void> }
 let pluginP: Promise<{ p: OrientationPlugin } | null> | null = null
-const plugin = (): Promise<{ p: OrientationPlugin } | null> => pluginP || (pluginP = (async () => {
-  const { registerPlugin } = await import('@capacitor/core')
-  return { p: registerPlugin<OrientationPlugin>('Orientation') }
-})().catch(() => null))
+const plugin = (): Promise<{ p: OrientationPlugin } | null> =>
+  (pluginP ??= (async () => {
+    const { registerPlugin } = await import('@capacitor/core')
+    return { p: registerPlugin<OrientationPlugin>('Orientation') }
+  })().catch(() => null))
 
 export async function applyOrientation(mode: unknown = readOrientation()): Promise<void> {
   if (!orientationSupported()) return
@@ -45,6 +48,8 @@ export function setOrientation(want: unknown, storage: Storage | undefined = glo
   try {
     if (mode === 'auto') storage?.removeItem(KEY)
     else storage?.setItem(KEY, mode)
-  } catch { /* private mode: still applied for this run */ }
+  } catch {
+    /* private mode: still applied for this run */
+  }
   return applyOrientation(mode)
 }

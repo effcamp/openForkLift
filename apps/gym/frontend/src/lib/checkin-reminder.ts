@@ -47,20 +47,23 @@ export interface CheckinReminder {
 }
 type Translate = (s: string) => string
 // What the reminder reads of the profile; stored data, so every field is checked.
-type CheckinState = {
-  checkinReminder?: unknown
-  bodyweight?: unknown
-  dayPhotos?: unknown
-  workouts?: unknown
-  measurements?: unknown
-  customMeasurements?: unknown
-} | null | undefined
+type CheckinState =
+  | {
+      checkinReminder?: unknown
+      bodyweight?: unknown
+      dayPhotos?: unknown
+      workouts?: unknown
+      measurements?: unknown
+      customMeasurements?: unknown
+    }
+  | null
+  | undefined
 
 export const CHECKIN_PUSH: Record<'title' | DueKind, string> = {
   title: 'Check-in time',
   measure: 'Your check-in is due. A few numbers, two minutes, then on with your day.',
   photos: 'Progress photo day. Same spot, same light, same proud face.',
-  both: 'Check-in and progress photo are due. Five minutes, tops.',
+  both: 'Check-in and progress photo are due. Five minutes, tops.'
 }
 
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -79,7 +82,12 @@ export function reminderOf(S: CheckinState): CheckinReminder {
     if (!k || !(every >= 1)) continue
     items[k] = { every: Math.min(EVERY_MAX, every), ...(isISO(it.since) ? { since: it.since } : {}) }
   }
-  return { on: r.on === true, time: typeof r.time === 'string' && TIME.test(r.time) ? r.time : DEFAULT_TIME, ...(typeof r.tz === 'string' && r.tz ? { tz: r.tz } : {}), items }
+  return {
+    on: r.on === true,
+    time: typeof r.time === 'string' && TIME.test(r.time) ? r.time : DEFAULT_TIME,
+    ...(typeof r.tz === 'string' && r.tz ? { tz: r.tz } : {}),
+    items
+  }
 }
 
 /** The last day `key` was logged on or before `iso`, or null. */
@@ -92,8 +100,10 @@ export function lastLogged(S: CheckinState, key: string, iso: ISODate = '9999-12
     for (const b of list(S?.bodyweight)) if (isMap(b) && Number(b.w) > 0) see(b.d)
   } else if (key === 'photos') {
     // Read straight from S.dayPhotos (lib/day-photos.js), a cleared entry has no `m`.
-    for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {})) if (isMap(p) && normalizeMediaRef(p.m)) see(p.d)
-    for (const w of list(S?.workouts)) if (workoutMediaOf(w, Infinity).some(m => m.kind === 'image')) see(isMap(w) ? w.d : undefined)
+    for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {}))
+      if (isMap(p) && normalizeMediaRef(p.m)) see(p.d)
+    for (const w of list(S?.workouts))
+      if (workoutMediaOf(w, Infinity).some(m => m.kind === 'image')) see(isMap(w) ? w.d : undefined)
   } else {
     const k = key === BP_KEY ? 'bpSys' : key
     for (const e of list(S?.measurements)) if (isMap(e) && measurementValue(e as MeasurementEntry, k) != null) see(e.d)
@@ -103,7 +113,7 @@ export function lastLogged(S: CheckinState, key: string, iso: ISODate = '9999-12
 
 /** Whether one item is due on `iso`, given when it was last logged. */
 export function itemDue(item: CheckinItem, last: ISODate | null, iso: ISODate): boolean {
-  const anchor = last && (!item.since || last > item.since) ? last : (item.since || last)
+  const anchor = last && (!item.since || last > item.since) ? last : item.since || last
   if (!anchor) return true
   const days = daysBetween(anchor, iso)
   if (days < item.every) return false
@@ -114,12 +124,15 @@ export function itemDue(item: CheckinItem, last: ISODate | null, iso: ISODate): 
 export function dueKeys(S: CheckinState, iso: ISODate): string[] {
   const r = reminderOf(S)
   if (!r.on) return []
-  return Object.entries(r.items).filter(([k, item]) => itemDue(item, lastLogged(S, k, iso), iso)).map(([k]) => k)
+  return Object.entries(r.items)
+    .filter(([k, item]) => itemDue(item, lastLogged(S, k, iso), iso))
+    .map(([k]) => k)
 }
 
 /** What the day's one notification is about: 'measure', 'photos', 'both' or null. */
 export function dueKind(keys: readonly string[]): DueKind | null {
-  const photos = keys.includes('photos'), measure = keys.some(k => k !== 'photos')
+  const photos = keys.includes('photos'),
+    measure = keys.some(k => k !== 'photos')
   return photos && measure ? 'both' : photos ? 'photos' : measure ? 'measure' : null
 }
 
@@ -136,7 +149,11 @@ export interface CheckinNotification {
 }
 export function buildCheckinNotifications(
   S: CheckinState,
-  { now = new Date(), t = s => s, names = null }: { now?: Date; t?: Translate; names?: ((keys: string[]) => string) | null } = {}
+  {
+    now = new Date(),
+    t = s => s,
+    names = null
+  }: { now?: Date; t?: Translate; names?: ((keys: string[]) => string) | null } = {}
 ): CheckinNotification[] {
   const r = reminderOf(S)
   if (!r.on || !Object.keys(r.items).length) return []
@@ -158,7 +175,7 @@ export function buildCheckinNotifications(
       id: CHECKIN_ID_BASE + offset,
       title: t(CHECKIN_PUSH.title),
       body: what ? t(CHECKIN_PUSH[kind]) + ' ' + what : t(CHECKIN_PUSH[kind]),
-      schedule: { at, allowWhileIdle: true },
+      schedule: { at, allowWhileIdle: true }
     })
   }
   return out
@@ -167,7 +184,7 @@ export function buildCheckinNotifications(
 /** S.checkinReminder with `patch` merged in (items replaced whole when given). */
 export function withReminder(S: CheckinState, patch: Partial<CheckinReminder>): CheckinReminder {
   const cur = reminderOf(S)
-  return { ...cur, ...patch, items: patch.items ? patch.items : cur.items }
+  return { ...cur, ...patch, items: patch.items ?? cur.items }
 }
 
 /** What a key reads as, in the app's language: 'Waist', 'Blood pressure', 'Progress photo'. */

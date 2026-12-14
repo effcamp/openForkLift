@@ -24,7 +24,8 @@ const sum = (a: readonly number[]): number => a.reduce((x, y) => x + y, 0)
 /* ------------------------------------------------------------------ tables -- */
 
 // Code 128 symbols 0..106, as bar/space widths in modules (106 is the 7-element stop).
-export const C128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 ' +
+export const C128 = (
+  '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 ' +
   '221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 ' +
   '312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 ' +
   '112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 ' +
@@ -32,17 +33,32 @@ export const C128 = ('212222 222122 222221 121223 121322 131222 122213 122312 13
   '431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 ' +
   '241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 ' +
   '421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 ' +
-  '311141 411131 211412 211214 211232 2331112').split(' ')
-const START_A = 103, START_B = 104, START_C = 105, STOP = 106
+  '311141 411131 211412 211214 211232 2331112'
+).split(' ')
+const START_A = 103,
+  START_B = 104,
+  START_C = 105,
+  STOP = 106
 
 // Code 39: the 43 characters plus the * delimiter. Each is 5 bars and 4 spaces, three of them
 // wide; the table is built from the symbology's own regular layout rather than typed out.
 const C39_CHARS = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ-. *'
-const C39_BARS = [[0, 4], [1, 4], [0, 1], [2, 4], [0, 2], [1, 2], [3, 4], [0, 3], [1, 3], [2, 3]]
+const C39_BARS = [
+  [0, 4],
+  [1, 4],
+  [0, 1],
+  [2, 4],
+  [0, 2],
+  [1, 2],
+  [3, 4],
+  [0, 3],
+  [1, 3],
+  [2, 3]
+]
 export const C39: Record<string, number[]> = {}
 C39_CHARS.split('').forEach((ch, i) => {
   const wide = [...(C39_BARS[i % 10] ?? []).map(b => b * 2), [3, 5, 7, 1][Math.floor(i / 10)]]
-  C39[ch] = Array.from({ length: 9 }, (_, k) => wide.includes(k) ? 3 : 1)
+  C39[ch] = Array.from({ length: 9 }, (_, k) => (wide.includes(k) ? 3 : 1))
 })
 const C39_EXTRA: [string, number[]][] = [
   ['$', [1, 3, 5]],
@@ -51,7 +67,7 @@ const C39_EXTRA: [string, number[]][] = [
   ['%', [3, 5, 7]]
 ]
 for (const [ch, sp] of C39_EXTRA) {
-  C39[ch] = Array.from({ length: 9 }, (_, k) => sp.includes(k) ? 3 : 1)
+  C39[ch] = Array.from({ length: 9 }, (_, k) => (sp.includes(k) ? 3 : 1))
 }
 
 // EAN/UPC digits as widths. L (space first) reads the same as R (bar first); G is L reversed.
@@ -74,9 +90,11 @@ export const eanValid = (v: string): boolean => eanCheck(v.slice(0, -1)) === Num
 // Widths (alternating bar, space, starting with a bar) → modules, with a 10-module quiet zone
 // either side, which readers need to find the code.
 function toModules(ws: readonly number[]): number[] {
-  const out: number[] = new Array<number>(10).fill(0)
-  ws.forEach((w, i) => { for (let k = 0; k < w; k++) out.push(i % 2 ? 0 : 1) })
-  return out.concat(new Array<number>(10).fill(0))
+  const out: number[] = Array.from({ length: 10 }, () => 0)
+  ws.forEach((w, i) => {
+    for (let k = 0; k < w; k++) out.push(i % 2 ? 0 : 1)
+  })
+  return out.concat(Array.from({ length: 10 }, () => 0))
 }
 
 function code128Widths(value: string): number[] | null {
@@ -94,9 +112,9 @@ function code128Widths(value: string): number[] | null {
 
 function code39Widths(value: string): number[] | null {
   const s = '*' + value + '*'
-  if (!value || s.slice(1, -1).includes('*') || [...s].some(c => !C39[c])) return null
+  if (!value || s.slice(1, -1).includes('*') || Array.from(s).some(c => !C39[c])) return null
   // one narrow space between characters
-  return [...s].flatMap((c, i) => (i ? [1, ...(C39[c] ?? [])] : (C39[c] ?? [])))
+  return Array.from(s).flatMap((c, i) => (i ? [1, ...(C39[c] ?? [])] : (C39[c] ?? [])))
 }
 
 function eanWidths(value: string): number[] {
@@ -136,16 +154,25 @@ export function encodeBars(value: unknown, fmt: string): number[] | null {
 // a Code 128 drawn that way. The caller sizes the canvas to canvas.width device pixels (QrCanvas).
 // Black on white for the same reason as the QR: readers want contrast, not theme colours.
 // Returns the module count, 0 when the value is not drawable.
-export function drawBarsToCanvas(canvas: HTMLCanvasElement | null | undefined, value: unknown, fmt: string, maxPx: number = 0): number {
+export function drawBarsToCanvas(
+  canvas: HTMLCanvasElement | null | undefined,
+  value: unknown,
+  fmt: string,
+  maxPx: number = 0
+): number {
   const mods = canvas && encodeBars(value, fmt)
   if (!mods) return 0
   const k = Math.max(1, Math.floor(maxPx / mods.length))
-  canvas.width = mods.length * k; canvas.height = 1
+  canvas.width = mods.length * k
+  canvas.height = 1
   const ctx = canvas.getContext('2d')
   if (!ctx) return 0
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, 1)
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, canvas.width, 1)
   ctx.fillStyle = '#000000'
-  mods.forEach((m, x) => { if (m) ctx.fillRect(x * k, 0, k, 1) })
+  mods.forEach((m, x) => {
+    if (m) ctx.fillRect(x * k, 0, k, 1)
+  })
   return mods.length
 }
 
@@ -155,22 +182,28 @@ export function drawBarsToCanvas(canvas: HTMLCanvasElement | null | undefined, v
 // Returns the index, or -1 when even the best match is off by more than about a module.
 function nearest(runs: readonly number[], table: readonly (readonly number[])[], total: number): number {
   const k = total / sum(runs)
-  let best = -1, bestErr = Infinity
+  let best = -1,
+    bestErr = Infinity
   for (let i = 0; i < table.length; i++) {
     const t = table[i] ?? []
     let err = 0
     for (let j = 0; j < runs.length; j++) err += Math.abs(at(runs, j) * k - at(t, j))
-    if (err < bestErr) { bestErr = err; best = i }
+    if (err < bestErr) {
+      bestErr = err
+      best = i
+    }
   }
   return bestErr < 1.5 ? best : -1
 }
 
 const C128_W = C128.slice(0, STOP).map(widths)
 const EAN_LW = EAN_L.map(widths)
-const EAN_LGW = [...EAN_LW, ...EAN_L.map(s => widths(rev(s)))]   // index 10+ is the G form
+const EAN_LGW = [...EAN_LW, ...EAN_L.map(s => widths(rev(s)))] // index 10+ is the G form
 
 // runs[0] is light; odd indices are dark. A code must start on a dark run with room before it.
-function quietBefore(runs: readonly number[], i: number, moduleW: number): boolean { return i === 1 || at(runs, i - 1) >= 5 * moduleW }
+function quietBefore(runs: readonly number[], i: number, moduleW: number): boolean {
+  return i === 1 || at(runs, i - 1) >= 5 * moduleW
+}
 
 function decode128(runs: readonly number[]): BarHit | null {
   for (let i = 1; i + 6 * 3 + 7 <= runs.length; i += 2) {
@@ -178,13 +211,18 @@ function decode128(runs: readonly number[]): BarHit | null {
     if (start < START_A) continue
     if (!quietBefore(runs, i, sum(runs.slice(i, i + 6)) / 11)) continue
     const syms = [start]
-    let j = i + 6, ok = false
+    let j = i + 6,
+      ok = false
     while (j + 6 <= runs.length) {
       const seg = runs.slice(j, j + 6)
-      if (nearest(seg, [widths('233111')], 11) === 0) { ok = true; break }
+      if (nearest(seg, [widths('233111')], 11) === 0) {
+        ok = true
+        break
+      }
       const s = nearest(seg, C128_W, 11)
       if (s < 0) break
-      syms.push(s); j += 6
+      syms.push(s)
+      j += 6
     }
     if (!ok || syms.length < 3) continue
     const check = syms.pop() ?? -1
@@ -199,13 +237,17 @@ function decode128(runs: readonly number[]): BarHit | null {
 // are not something we could draw back faithfully, so such a code reads as nothing.
 function read128(syms: readonly number[]): string | null {
   let set = at(syms, 0) - START_A,
-    out = ''   // 0 = A, 1 = B, 2 = C
+    out = '' // 0 = A, 1 = B, 2 = C
   for (let k = 1; k < syms.length; k++) {
     const s = at(syms, k)
     if (set === 2) {
-      if (s < 100) { out += String(s).padStart(2, '0'); continue }
+      if (s < 100) {
+        out += String(s).padStart(2, '0')
+        continue
+      }
     } else if (s < 96) {
-      out += String.fromCharCode(set === 1 ? s + 32 : s < 64 ? s + 32 : s - 64); continue
+      out += String.fromCharCode(set === 1 ? s + 32 : s < 64 ? s + 32 : s - 64)
+      continue
     }
     if (s === 99 && set !== 2) set = 2
     else if (s === 100 && set !== 1) set = 1
@@ -219,20 +261,24 @@ function read128(syms: readonly number[]): string | null {
 }
 
 function decodeEan(runs: readonly number[]): BarHit | null {
-  for (const n of [6, 4]) {                       // EAN-13 first, then EAN-8
+  for (const n of [6, 4]) {
+    // EAN-13 first, then EAN-8
     const len = 3 + n * 4 + 5 + n * 4 + 3
     for (let i = 1; i + len <= runs.length; i += 2) {
       const guard = runs.slice(i, i + 3)
       const m = sum(guard) / 3
       if (guard.some(g => g > m * 1.8 || g < m * 0.5) || !quietBefore(runs, i, m)) continue
-      let j = i + 3, parity = '', digits = ''
+      let j = i + 3,
+        parity = '',
+        digits = ''
       for (let d = 0; d < n; d++, j += 4) {
         const d = nearest(runs.slice(j, j + 4), n === 6 ? EAN_LGW : EAN_LW, 7)
         if (d < 0) break
-        digits += d % 10; parity += d < 10 ? 'L' : 'G'
+        digits += d % 10
+        parity += d < 10 ? 'L' : 'G'
       }
       if (digits.length !== n) continue
-      j += 5                                        // middle guard
+      j += 5 // middle guard
       for (let d = 0; d < n; d++, j += 4) {
         const r = nearest(runs.slice(j, j + 4), EAN_LW, 7)
         if (r < 0) break
@@ -267,9 +313,13 @@ function decode39(runs: readonly number[]): BarHit | null {
       j = i + 10
     for (;;) {
       const c = char(runs.slice(j, j + 9))
-      if (!c) { out = null; break }
+      if (!c) {
+        out = null
+        break
+      }
       if (c === '*') break
-      out += c; j += 10
+      out += c
+      j += 10
     }
     if (out) return { value: out, fmt: 'code39' }
   }
@@ -281,20 +331,27 @@ function decode39(runs: readonly number[]): BarHit | null {
 // shortcut: one threshold per row (midpoint of its min and max), so a row with a strong light
 // gradient across it fails; a per-run local threshold is the upgrade if photos keep failing.
 export function decodeBarsRow(lum: ArrayLike<number> & Iterable<number>): BarHit | null {
-  let lo = 255, hi = 0
-  for (const v of lum) { if (v < lo) lo = v; if (v > hi) hi = v }
+  let lo = 255,
+    hi = 0
+  for (const v of lum) {
+    if (v < lo) lo = v
+    if (v > hi) hi = v
+  }
   if (hi - lo < 40) return null
   const mid = (lo + hi) / 2
   const runs = [0]
   let dark = false
   for (const v of lum) {
     const d = v < mid
-    if (d !== dark) { runs.push(0); dark = d }
+    if (d !== dark) {
+      runs.push(0)
+      dark = d
+    }
     runs[runs.length - 1] = at(runs, runs.length - 1) + 1
   }
   if (dark) runs.push(0)
   for (const r of [runs, [...runs].reverse()]) {
-    const hit = decode128(r) || decodeEan(r) || decode39(r)
+    const hit = decode128(r) ?? decodeEan(r) ?? decode39(r)
     if (hit) return hit
   }
   return null
@@ -305,14 +362,14 @@ export function decodeBarsRow(lum: ArrayLike<number> & Iterable<number>): BarHit
 export function decodeBarcodeImage(
   img: { data?: ArrayLike<number> | null; width?: number; height?: number } | null | undefined
 ): BarHit | null {
-  if (!img || !img.data || !img.width || !img.height) return null
+  if (!img?.data || !img.width || !img.height) return null
   const { data, width, height } = img
   const ROWS = 15
   const seen: Record<string, true> = {}
   for (let r = 0; r < ROWS; r++) {
     // middle row first, then fanning out: the code is usually near the centre of the frame
     const off = Math.ceil(r / 2) * (r % 2 ? 1 : -1)
-    const y = Math.min(height - 1, Math.max(0, Math.round(height / 2 + off * height / (ROWS + 1))))
+    const y = Math.min(height - 1, Math.max(0, Math.round(height / 2 + (off * height) / (ROWS + 1))))
     const lum = new Uint8Array(width)
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4

@@ -9,7 +9,7 @@
 // Anything else springs back.
 
 // Apple's projection from the Designing Fluid Interfaces sample: px/ms in, px out.
-export const projectPx = (vyPxPerMs: number, rate: number = 0.998): number => vyPxPerMs * rate / (1 - rate)
+export const projectPx = (vyPxPerMs: number, rate: number = 0.998): number => (vyPxPerMs * rate) / (1 - rate)
 
 // The least the finger has to travel before a release can close the sheet at all.
 export const MIN_PULL = 48

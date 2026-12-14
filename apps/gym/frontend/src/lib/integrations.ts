@@ -50,31 +50,60 @@ export interface CardContext {
 export const CATEGORIES: { id: string; title: string }[] = [
   { id: 'health', title: 'Health & devices' },
   { id: 'training', title: 'Training apps' },
-  { id: 'ai', title: 'AI & API' },
+  { id: 'ai', title: 'AI & API' }
 ]
 
 // `syncs`: the lines of "What it does" in the detail sheet.
 export const CARDS: Card[] = [
   {
-    id: 'apple-health', cat: 'health', name: 'Apple Health', icon: 'heart', tint: 'var(--red)',
+    id: 'apple-health',
+    cat: 'health',
+    name: 'Apple Health',
+    icon: 'heart',
+    tint: 'var(--red)',
     desc: 'Workouts and weigh-ins out, heart rate and scale readings in.',
-    syncs: ['Finished workouts and weigh-ins go to Apple Health.', 'Heart rate from your watch fills in each set.', 'Weigh-ins from your smart scale land here.'],
+    syncs: [
+      'Finished workouts and weigh-ins go to Apple Health.',
+      'Heart rate from your watch fills in each set.',
+      'Weigh-ins from your smart scale land here.'
+    ]
   },
   {
-    id: 'health-connect', cat: 'health', name: 'Health Connect', icon: 'heart', tint: 'var(--red)',
+    id: 'health-connect',
+    cat: 'health',
+    name: 'Health Connect',
+    icon: 'heart',
+    tint: 'var(--red)',
     desc: 'Workouts and weigh-ins out, heart rate and scale readings in.',
-    syncs: ['Finished workouts and weigh-ins go to Health Connect.', 'Heart rate from your watch fills in each set.', 'Weigh-ins from your smart scale land here.'],
+    syncs: [
+      'Finished workouts and weigh-ins go to Health Connect.',
+      'Heart rate from your watch fills in each set.',
+      'Weigh-ins from your smart scale land here.'
+    ]
   },
   {
-    id: 'csv', cat: 'training', name: 'Spreadsheet (CSV)', translate: true, icon: 'share', tint: 'var(--green)',
+    id: 'csv',
+    cat: 'training',
+    name: 'Spreadsheet (CSV)',
+    translate: true,
+    icon: 'share',
+    tint: 'var(--green)',
     desc: 'Every set, weigh-in and measurement, for Excel and friends.',
-    syncs: ['One row per set, plus body weight and measurements.'],
+    syncs: ['One row per set, plus body weight and measurements.']
   },
   {
-    id: 'mcp', cat: 'ai', name: 'MCP server', translate: true, icon: 'plug', tint: 'var(--purple)',
+    id: 'mcp',
+    cat: 'ai',
+    name: 'MCP server',
+    translate: true,
+    icon: 'plug',
+    tint: 'var(--purple)',
     desc: 'Let Claude Desktop, Cursor and friends read your training log.',
-    syncs: ['Runs next to your server, or over HTTPS with a token from Settings.', 'Sees and changes only what the token was given.'],
-  },
+    syncs: [
+      'Runs next to your server, or over HTTPS with a token from Settings.',
+      'Sees and changes only what the token was given.'
+    ]
+  }
 ]
 export const CARD: Record<string, Card> = Object.fromEntries(CARDS.map(c => [c.id, c]))
 
@@ -88,7 +117,7 @@ export const WORKS_WITH: { name: string; glyph: string; reads: 'hr' | 'weight' |
   { name: 'Samsung Health', glyph: 'watch', reads: 'both' },
   { name: 'Oura', glyph: 'ring', reads: 'hr' },
   { name: 'Withings', glyph: 'scale', reads: 'weight' },
-  { name: 'Renpho', glyph: 'scale', reads: 'weight' },
+  { name: 'Renpho', glyph: 'scale', reads: 'weight' }
 ]
 
 // The status pill, in the words the card shows.
@@ -97,12 +126,14 @@ export const PILL: Record<Pill, string> = {
   off: 'Off',
   attention: 'Needs attention',
   device: 'Not available on this device',
-  server: 'Needs your server',
+  server: 'Needs your server'
 }
 
 // Every read counts: a phone that only reads vitals or sport is connected too.
-const healthOn = (h: HealthLink | null | undefined): boolean => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
-const healthTrouble = (h: HealthLink | null | undefined): boolean => !!(h && ((h.on && h.error === 'permission') || (healthOn(h) && h.readError === 'permission')))
+const healthOn = (h: HealthLink | null | undefined): boolean =>
+  !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
+const healthTrouble = (h: HealthLink | null | undefined): boolean =>
+  !!(h && ((h.on && h.error === 'permission') || (healthOn(h) && h.readError === 'permission')))
 
 /**
  * What a card shows here, or null when it does not show at all.
@@ -137,7 +168,11 @@ export function cardState(id: string, ctx: CardContext): CardState | null {
 }
 
 // The area (lib/modules.ts) a card belongs to: in a build without it, the card is not in the directory.
-export const CARD_MODULE: Record<string, string> = { 'apple-health': 'health', 'health-connect': 'health', mcp: 'integrations' }
+export const CARD_MODULE: Record<string, string> = {
+  'apple-health': 'health',
+  'health-connect': 'health',
+  mcp: 'integrations'
+}
 
 /** The directory for this device: categories with their visible cards, empty ones left out.
  *  `ctx.mod(id)` says whether a module is on (absent: all on). */

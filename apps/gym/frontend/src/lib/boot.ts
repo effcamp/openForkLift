@@ -4,7 +4,9 @@ import { registerPlugin } from '@capacitor/core'
 // It goes once the app can draw, or on a script error before that, so it never lifts forever.
 // Never mid-move: the logo first finishes building (about 0.7 s), and once the bar is going up
 // and down it leaves when the bar is back on the floor, not halfway through a rep.
-const BUILT_MS = 700, REP_DELAY_MS = 750, REP_MS = 1250
+const BUILT_MS = 700,
+  REP_DELAY_MS = 750,
+  REP_MS = 1250
 
 export function bootWait(t: number, reduced?: boolean): number {
   if (reduced || !Number.isFinite(t)) return 0
@@ -21,7 +23,9 @@ export function hideBoot(e?: unknown): void {
     try {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       wait = bootWait(Number(b.querySelector('.db')?.getAnimations?.()[0]?.currentTime), reduced)
-    } catch { wait = 0 }
+    } catch {
+      wait = 0
+    }
   }
   setTimeout(() => {
     b.className = 'out'
@@ -35,6 +39,10 @@ export function hideBoot(e?: unknown): void {
 export function handOverFromLaunchScreen(): void {
   try {
     if (!window.Capacitor?.isNativePlatform?.()) return
-    registerPlugin<{ hide: (o: { fadeOutDuration: number }) => Promise<void> }>('SplashScreen').hide({ fadeOutDuration: 180 }).catch(() => {})
-  } catch { /* no plugin in this build: the launch screen goes on its own */ }
+    registerPlugin<{ hide: (o: { fadeOutDuration: number }) => Promise<void> }>('SplashScreen')
+      .hide({ fadeOutDuration: 180 })
+      .catch(() => {})
+  } catch {
+    /* no plugin in this build: the launch screen goes on its own */
+  }
 }

@@ -15,9 +15,13 @@
  * on every other platform it is a no-op.
  */
 const KEYBOARD_MIN_PX = 100
-const SETTLE_MS = 350   // the keyboard's dismiss animation; the offset is only wrong after it
+const SETTLE_MS = 350 // the keyboard's dismiss animation; the offset is only wrong after it
 
-const isText = (el: unknown): boolean => !!el && ((el as HTMLElement).tagName === 'INPUT' || (el as HTMLElement).tagName === 'TEXTAREA' || !!(el as HTMLElement).isContentEditable)
+const isText = (el: unknown): boolean =>
+  !!el &&
+  ((el as HTMLElement).tagName === 'INPUT' ||
+    (el as HTMLElement).tagName === 'TEXTAREA' ||
+    (el as HTMLElement).isContentEditable)
 
 export function viewportDisplacement(win: Window = window): number {
   const vv = win.visualViewport
@@ -30,7 +34,7 @@ export function viewportDisplacement(win: Window = window): number {
 export function keyboardOpen(win: Window = window): boolean {
   const vv = win.visualViewport
   if (!vv) return false
-  return (win.innerHeight - vv.height) > KEYBOARD_MIN_PX
+  return win.innerHeight - vv.height > KEYBOARD_MIN_PX
 }
 
 /** Realign the viewports if iOS left them apart. Returns true when a correction was issued. */
@@ -64,7 +68,7 @@ const bodyPinned = (win: Window): boolean => win.document.body?.style?.position 
  *  for one call, land it where the pin says it was, and pin it again. */
 export function realignPinned(win: Window = window): boolean {
   const b = win.document.body?.style
-  if (!b || b.position !== 'fixed') return false
+  if (b?.position !== 'fixed') return false
   const top = b.top
   const y = Math.max(0, -parseFloat(top || '0') || 0)
   b.position = ''
@@ -79,16 +83,29 @@ export function installViewportGuard(win: Window = window): () => void {
   if (!vv) return () => {}
   let wasOpen = keyboardOpen(win)
   const timers = new Set<number>()
-  const later = (fn: () => void, ms: number) => { const t = win.setTimeout(() => { timers.delete(t); fn() }, ms); timers.add(t) }
-  const settle = () => { realign(win); later(() => realign(win), SETTLE_MS) }
+  const later = (fn: () => void, ms: number) => {
+    const t = win.setTimeout(() => {
+      timers.delete(t)
+      fn()
+    }, ms)
+    timers.add(t)
+  }
+  const settle = () => {
+    realign(win)
+    later(() => realign(win), SETTLE_MS)
+  }
 
   const onResize = () => {
     const open = keyboardOpen(win)
     if (wasOpen && !open) settle()
     wasOpen = open
   }
-  const onScroll = () => { if (!wasOpen) realign(win) }
-  const onFocusOut = (e: Event) => { if (isText(e.target)) settle() }
+  const onScroll = () => {
+    if (!wasOpen) realign(win)
+  }
+  const onFocusOut = (e: Event) => {
+    if (isText(e.target)) settle()
+  }
 
   vv.addEventListener('resize', onResize)
   vv.addEventListener('scroll', onScroll)

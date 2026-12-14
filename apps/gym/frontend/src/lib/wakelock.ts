@@ -13,25 +13,32 @@ import { useEffect } from 'react'
 
 export const wakeLockSupported = () => 'wakeLock' in navigator
 
-let sentinel: WakeLockSentinel | null = null       // the live WakeLockSentinel, null when we hold nothing
-let holders = 0           // how many holds want the screen on right now
-let pending = false       // a request() is in flight — don't stack a second one
+let sentinel: WakeLockSentinel | null = null // the live WakeLockSentinel, null when we hold nothing
+let holders = 0 // how many holds want the screen on right now
+let pending = false // a request() is in flight — don't stack a second one
 
 async function acquire(): Promise<void> {
   if (!holders || sentinel || pending || !wakeLockSupported()) return
-  if (document.visibilityState !== 'visible') return   // request() rejects on a hidden document
+  if (document.visibilityState !== 'visible') return // request() rejects on a hidden document
   pending = true
   try {
     const s = await navigator.wakeLock.request('screen')
-    if (!holders) { s.release().catch(() => {}); return }   // released while we were awaiting
+    if (!holders) {
+      s.release().catch(() => {})
+      return
+    } // released while we were awaiting
     sentinel = s
-    s.addEventListener('release', () => { if (sentinel === s) sentinel = null })
+    s.addEventListener('release', () => {
+      if (sentinel === s) sentinel = null
+    })
   } catch {
     // iOS refuses in Low Power Mode, and some browsers refuse on low battery. Nothing to
     // do about it and nothing the user could act on — stay quiet and try again next time
     // the document becomes visible.
     sentinel = null
-  } finally { pending = false }
+  } finally {
+    pending = false
+  }
 }
 
 const onVisible = () => {
@@ -40,7 +47,7 @@ const onVisible = () => {
 
 export function requestWakeLock(): void {
   if (!holders++) document.addEventListener('visibilitychange', onVisible)
-  void acquire()   // a new hold tries again even when the browser refused the last request
+  void acquire() // a new hold tries again even when the browser refused the last request
 }
 
 export function releaseWakeLock(): void {
@@ -54,7 +61,7 @@ export function releaseWakeLock(): void {
 // Holds the lock for as long as `enabled` stays true.
 export function useWakeLock(enabled: boolean): void {
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled) return undefined
     requestWakeLock()
     return releaseWakeLock
   }, [enabled])

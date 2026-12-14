@@ -18,17 +18,20 @@ export function autoScrollStep(host: HTMLElement | Window, clientY: number): num
   const maxStep = 14
   let top: number, bottom: number, scrollTop: number, maxScroll: number
   if (isWindow(host)) {
-    const root = document.scrollingElement || document.documentElement
+    const root = document.scrollingElement ?? document.documentElement
     top = window.visualViewport?.offsetTop || 0
     bottom = top + (window.visualViewport?.height || window.innerHeight || root.clientHeight)
     scrollTop = window.scrollY || root.scrollTop || 0
     maxScroll = Math.max(root.scrollHeight, document.body?.scrollHeight || 0) - (bottom - top)
   } else {
     const rect = host.getBoundingClientRect()
-    top = rect.top; bottom = rect.bottom
-    scrollTop = host.scrollTop; maxScroll = host.scrollHeight - host.clientHeight
+    top = rect.top
+    bottom = rect.bottom
+    scrollTop = host.scrollTop
+    maxScroll = host.scrollHeight - host.clientHeight
   }
   if (clientY < top + edge && scrollTop > 0) return -Math.ceil(maxStep * clamp((top + edge - clientY) / edge, 0, 1))
-  if (clientY > bottom - edge && scrollTop < maxScroll) return Math.ceil(maxStep * clamp((clientY - bottom + edge) / edge, 0, 1))
+  if (clientY > bottom - edge && scrollTop < maxScroll)
+    return Math.ceil(maxStep * clamp((clientY - bottom + edge) / edge, 0, 1))
   return 0
 }

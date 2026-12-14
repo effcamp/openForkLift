@@ -21,7 +21,9 @@ export function mobileViewport(html: string): string {
 }
 
 /** iPhone and iPad Safari, iPadOS included (it reports itself as a Mac with touch). */
-export function isIosSafari(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> | undefined = globalThis.navigator): boolean {
+export function isIosSafari(
+  nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> | undefined = globalThis.navigator
+): boolean {
   if (!nav) return false
   const ua = nav.userAgent || ''
   return /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1)

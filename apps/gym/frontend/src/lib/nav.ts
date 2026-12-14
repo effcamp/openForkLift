@@ -1,13 +1,17 @@
 // Lets non-component modules (sheet flows) navigate. App registers the router's navigate.
 /** The router's navigate, as far as these flows use it. */
 export type NavOpts = { replace?: boolean; state?: unknown }
-type Navigate = (to: string, opts?: NavOpts) => void
+// React Router's navigate may hand back a promise; nothing here waits on it.
+type Navigate = (to: string, opts?: NavOpts) => unknown
 let _nav: Navigate = () => {}
 export const setNav = (fn: Navigate): void => {
   _nav = fn
 }
 // `opts` goes to the router as is ({ replace: true }).
-export const nav = (to: string, opts?: NavOpts): void => (opts ? _nav(to, opts) : _nav(to))
+export const nav = (to: string, opts?: NavOpts): void => {
+  if (opts) _nav(to, opts)
+  else _nav(to)
+}
 
 // The route each history entry showed, by the router's index for it (App.jsx notes every one), so a
 // back button that walks history (Settings) can say where it goes: the edge swipe back shows that
@@ -31,7 +35,7 @@ export const pathBefore = (): string | null => (idxNow() > 0 ? pathAt.get(idxNow
  *  edge swipe back is that entry's page, and a view keyed on its entry (Settings' search) reads it. */
 export const keyBefore = (path: string): string | null => {
   const e = idxNow() > 0 ? pathAt.get(idxNow() - 1) : null
-  return e && e.path === path ? e.key : null
+  return e?.path === path ? e.key : null
 }
 
 // Every open sheet sits on a history entry of its own (Modals.jsx), and closing it walks back

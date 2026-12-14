@@ -15,12 +15,13 @@
 
 // "2026:09:14 07:31:02" as EXIF writes it; some tools write dashes or slashes instead.
 const DATE = /^(\d{4})[:\-/](\d{2})[:\-/](\d{2})/
-const EXIF_MARK = [0x45, 0x78, 0x69, 0x66, 0, 0]   // "Exif\0\0"
+const EXIF_MARK = [0x45, 0x78, 0x69, 0x66, 0, 0] // "Exif\0\0"
 
 type Bytes = Uint8Array
 const at = (b: Bytes, p: number, bytes: readonly number[]): boolean => bytes.every((x, i) => b[p + i] === x)
-const ascii = (b: Bytes, p: number, s: string): boolean => [...s].every((c, i) => b[p + i] === c.charCodeAt(0))
-const isTiff = (b: Bytes, p: number): boolean => (b[p] === 0x49 && b[p + 1] === 0x49 && b[p + 2] === 0x2a && b[p + 3] === 0) ||
+const ascii = (b: Bytes, p: number, s: string): boolean => Array.from(s).every((c, i) => b[p + i] === c.charCodeAt(0))
+const isTiff = (b: Bytes, p: number): boolean =>
+  (b[p] === 0x49 && b[p + 1] === 0x49 && b[p + 2] === 0x2a && b[p + 3] === 0) ||
   (b[p] === 0x4d && b[p + 1] === 0x4d && b[p + 2] === 0 && b[p + 3] === 0x2a)
 
 /** A real calendar day as 'YYYY-MM-DD', or null. */
@@ -30,14 +31,18 @@ export function isoDay(year: unknown, month: unknown, day: unknown): string | nu
     d = Number(day)
   if (!(y >= 1900 && y <= 9999) || !(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) return null
   const dt = new Date(Date.UTC(y, mo - 1, d))
-  if (dt.getUTCMonth() !== mo - 1) return null                       // 31 February
+  if (dt.getUTCMonth() !== mo - 1) return null // 31 February
   return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 
 /** 'YYYY-MM-DD' from a photo's bytes (ArrayBuffer or Uint8Array), or null. */
 export function exifDateOf(input: ArrayBuffer | Uint8Array | null | undefined): string | null {
   let b: Bytes
-  try { b = input instanceof Uint8Array ? input : new Uint8Array(input || []) } catch { return null }
+  try {
+    b = input instanceof Uint8Array ? input : new Uint8Array(input ?? [])
+  } catch {
+    return null
+  }
   if (b.length < 12) return null
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
   let tiff = -1
@@ -58,10 +63,13 @@ function jpegTiff(b: Bytes, v: DataView): number {
   let p = 2
   while (p + 4 <= b.length) {
     if (b[p] !== 0xff) return -1
-    while (b[p + 1] === 0xff && p + 2 < b.length) p++                 // fill bytes
+    while (b[p + 1] === 0xff && p + 2 < b.length) p++ // fill bytes
     const marker = b[p + 1] ?? 0
-    if (marker === 0xda || marker === 0xd9) return -1                // the image data: no EXIF
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { p += 2; continue }  // no length
+    if (marker === 0xda || marker === 0xd9) return -1 // the image data: no EXIF
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      p += 2
+      continue
+    } // no length
     if (p + 4 > b.length) return -1
     const len = v.getUint16(p + 2)
     if (len < 2) return -1
@@ -126,7 +134,7 @@ function fromTiff(b: Bytes, v: DataView, start: number, end: number): string | n
     return null
   }
   const dateOf = (entry: Tag | null): string | null => {
-    if (!entry || entry.type !== 2 || !(entry.count !== null && entry.count >= 10)) return null
+    if (entry?.type !== 2 || !(entry.count !== null && entry.count >= 10)) return null
     // A missing offset counts as 0, as `start + null` did.
     const ptr = u32(entry.value)
     const off = entry.count > 4 ? (ptr === null ? start : start + ptr) : entry.value
@@ -149,5 +157,7 @@ export async function exifDateOfFile(file: Blob | null | undefined): Promise<str
     if (!file || typeof file.slice !== 'function') return null
     const head = await file.slice(0, 512 * 1024).arrayBuffer()
     return exifDateOf(head)
-  } catch { return null }
+  } catch {
+    return null
+  }
 }

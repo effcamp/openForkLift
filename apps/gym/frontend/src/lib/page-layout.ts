@@ -50,7 +50,7 @@ export const PAGES: Record<Page, PageCard[]> = {
     { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body' },
     // Today's food from the diary (components/FoodHome.tsx), beside the body weight.
     { id: 'food', label: 'Food today' },
-    { id: 'week', label: 'This week' },
+    { id: 'week', label: 'This week' }
   ],
   stats: [
     { id: 'totals', label: 'Totals', group: 'overview' },
@@ -66,8 +66,8 @@ export const PAGES: Record<Page, PageCard[]> = {
     { id: 'time', label: 'Time per exercise', group: 'effort' },
     // The list of pages behind Stats (Journal, Tools, …): under Body, or at the end of Lifts when
     // the Body module is off. Its rows can be switched off one by one too (STATS_LINKS).
-    { id: 'links', label: 'More', group: S => (isOn(S, 'body') ? 'body' : 'lifts') },
-  ],
+    { id: 'links', label: 'More', group: S => (isOn(S, 'body') ? 'body' : 'lifts') }
+  ]
 }
 
 const cardsOf = (page: string): PageCard[] => (Object.hasOwn(PAGES, page) ? PAGES[page as Page] : [])
@@ -75,7 +75,8 @@ const objectOf = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
 
 /** The part of the page a card sits in; a few follow the profile (the More list follows Body). */
-export const groupOf = (c: PageCard | null | undefined, S: unknown): string | undefined => (typeof c?.group === 'function' ? c.group(S) : c?.group)
+export const groupOf = (c: PageCard | null | undefined, S: unknown): string | undefined =>
+  typeof c?.group === 'function' ? c.group(S) : c?.group
 
 // The rows of Stats' More list, each one yours to keep or drop (owner 2026-11-24). Stored as the
 // ids switched off, S.statsLinksOff, so a row new in a later version shows up on its own.
@@ -83,7 +84,7 @@ export const STATS_LINKS: { id: string; label: string; needs?: string }[] = [
   { id: 'measurements', label: 'Body measurements', needs: 'body' },
   { id: 'balance', label: 'Structural balance' },
   { id: 'journal', label: 'Journal' },
-  { id: 'tools', label: 'Tools' },
+  { id: 'tools', label: 'Tools' }
 ]
 const linksOff = (S: S): string[] => list(S?.statsLinksOff)
 /** Whether a row of the More list is kept. */
@@ -94,7 +95,12 @@ export function setLinkShown(s: LayoutState, id: string, on: boolean): void {
   s.statsLinksOff = on ? off : [...off, id]
 }
 
-export const GROUP_LABELS: Record<string, string> = { overview: 'Overview', body: 'Body', lifts: 'Lifts', effort: 'Effort' }
+export const GROUP_LABELS: Record<string, string> = {
+  overview: 'Overview',
+  body: 'Body',
+  lifts: 'Lifts',
+  effort: 'Effort'
+}
 
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 
@@ -104,7 +110,7 @@ export function layoutOf(S: S, page: string): PageLayout {
   const raw = objectOf(objectOf(S?.layout)[page])
   const only = (v: unknown): string[] => [...new Set(list(v).filter(id => known.has(id)))]
   const hidden = only(raw.hidden)
-  for (const c of cardsOf(page)) if (c.legacy && S && S[c.legacy] === false && !hidden.includes(c.id)) hidden.push(c.id)
+  for (const c of cardsOf(page)) if (c.legacy && S?.[c.legacy] === false && !hidden.includes(c.id)) hidden.push(c.id)
   return { order: only(raw.order), hidden, folded: only(raw.folded).filter(id => !hidden.includes(id)) }
 }
 
@@ -130,7 +136,10 @@ export function orderedCards(S: S, page: string): PageCard[] {
     let at = 0
     for (let j = i - 1; j >= 0; j--) {
       const k = out.findIndex(o => o === cards[j])
-      if (k >= 0) { at = k + 1; break }
+      if (k >= 0) {
+        at = k + 1
+        break
+      }
     }
     out.splice(at, 0, c)
   })
@@ -141,7 +150,9 @@ export function orderedCards(S: S, page: string): PageCard[] {
 export function arrange(S: S, page: string, ids: Iterable<string>): string[] {
   const have = new Set(ids)
   const { hidden } = layoutOf(S, page)
-  return orderedCards(S, page).map(c => c.id).filter(id => have.has(id) && !hidden.includes(id))
+  return orderedCards(S, page)
+    .map(c => c.id)
+    .filter(id => have.has(id) && !hidden.includes(id))
 }
 
 /** True when every card of this part of the page is hidden: the part and its index entry go too. */
@@ -154,7 +165,9 @@ export function groupHidden(S: S, page: string, group: string): boolean {
 /** True when the person changed anything on this page. */
 export function isCustom(S: S, page: string): boolean {
   const l = layoutOf(S, page)
-  return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && linksOff(S).length > 0)
+  return (
+    l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && linksOff(S).length > 0)
+  )
 }
 
 // The writers below change the draft `s` in place (useStore's update(s => …)).
@@ -171,10 +184,19 @@ function slot(s: LayoutState, page: string): PageLayout {
 const pad2 = (n: number): string => String(n).padStart(2, '0')
 const monthOf = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`
 const dayOf = (d: Date): string => `${monthOf(d)}-${pad2(d.getDate())}`
-const DISMISS: Record<string, Record<string, { on: (S: LayoutState, now: Date) => boolean; clear: (s: LayoutState) => void; note: string }>> = {
+const DISMISS: Record<
+  string,
+  Record<string, { on: (S: LayoutState, now: Date) => boolean; clear: (s: LayoutState) => void; note: string }>
+> = {
   home: {
-    recovery: { on: (S, now) => S.recoveryHintDay === dayOf(now), clear: s => { s.recoveryHintDay = null }, note: 'Hidden for today. Back tomorrow.' },
-  },
+    recovery: {
+      on: (S, now) => S.recoveryHintDay === dayOf(now),
+      clear: s => {
+        s.recoveryHintDay = null
+      },
+      note: 'Hidden for today. Back tomorrow.'
+    }
+  }
 }
 
 /** The note (an English string, t() it) for a card put away with its own ×, or null. */
@@ -185,7 +207,7 @@ export function dismissedNote(S: S, page: string, id: string, now: Date = new Da
 
 /** Brings back every card of the page that its own × put away. Mutates the draft `s`. */
 export function clearDismissed(s: LayoutState, page: string, id?: string | null): void {
-  for (const [k, d] of Object.entries(DISMISS[page] || {})) if (id == null || id === k) d.clear(s)
+  for (const [k, d] of Object.entries(DISMISS[page] ?? {})) if (id == null || id === k) d.clear(s)
 }
 
 export function setCardState(s: LayoutState, page: string, id: string, state: CardShown): void {
@@ -208,11 +230,14 @@ export function moveCard(s: LayoutState, page: string, id: string, dir: number):
   const me = all.find(c => c.id === id)
   if (!me) return false
   const peers = all.filter(c => groupOf(c, s) === groupOf(me, s))
-  const i = peers.indexOf(me), other = peers[i + dir]
+  const i = peers.indexOf(me),
+    other = peers[i + dir]
   if (!other) return false
   const ids = all.map(c => c.id)
-  const a = ids.indexOf(id), b = ids.indexOf(other.id)
-  ids[a] = other.id; ids[b] = id
+  const a = ids.indexOf(id),
+    b = ids.indexOf(other.id)
+  ids[a] = other.id
+  ids[b] = id
   slot(s, page).order = ids
   return true
 }
@@ -224,7 +249,8 @@ export function moveCard(s: LayoutState, page: string, id: string, dir: number):
  */
 export function placeCard(s: LayoutState, page: string, id: string, targetId: string): boolean {
   const ids = orderedCards(s, page).map(c => c.id)
-  const a = ids.indexOf(id), b = ids.indexOf(targetId)
+  const a = ids.indexOf(id),
+    b = ids.indexOf(targetId)
   if (a < 0 || b < 0 || a === b) return false
   ids.splice(a, 1)
   ids.splice(b, 0, id)

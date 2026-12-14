@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 
 /* Long lists that page with a "Show more" button (the Library, the exercise picker, the muscle
    explorer) load their next page by themselves: the button fires once it comes within about a
@@ -10,15 +10,20 @@ import { useCallback, useRef } from 'react'
    render; the latest one is called. */
 export function useAutoMore(onMore: () => void): (el: Element | null) => void {
   const more = useRef(onMore)
-  more.current = onMore
+  useLayoutEffect(() => {
+    more.current = onMore
+  })
   const observer = useRef<IntersectionObserver | null>(null)
   return useCallback((el: Element | null) => {
     observer.current?.disconnect()
     observer.current = null
     if (!el || typeof IntersectionObserver !== 'function') return
-    observer.current = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) more.current()
-    }, { rootMargin: '0px 0px 100% 0px' })
+    observer.current = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) more.current()
+      },
+      { rootMargin: '0px 0px 100% 0px' }
+    )
     observer.current.observe(el)
   }, [])
 }

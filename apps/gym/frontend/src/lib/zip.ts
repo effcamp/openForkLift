@@ -44,7 +44,8 @@ export function crc32(bytes: Uint8Array, crc: number = 0): number {
 const SLICE = 4 * 1024 * 1024
 async function crcOfBlob(blob: Blob): Promise<number> {
   let crc = 0
-  for (let o = 0; o < blob.size; o += SLICE) crc = crc32(new Uint8Array(await blob.slice(o, o + SLICE).arrayBuffer()), crc)
+  for (let o = 0; o < blob.size; o += SLICE)
+    crc = crc32(new Uint8Array(await blob.slice(o, o + SLICE).arrayBuffer()), crc)
   return crc
 }
 
@@ -84,9 +85,9 @@ export async function zipStore(
     const crc = await crcOfBlob(blob)
     const local = new DataView(new ArrayBuffer(30))
     local.setUint32(0, 0x04034b50, true)
-    local.setUint16(4, 20, true)         // version needed: 2.0
-    local.setUint16(6, 0x0800, true)     // UTF-8 names
-    local.setUint16(8, 0, true)          // stored
+    local.setUint16(4, 20, true) // version needed: 2.0
+    local.setUint16(6, 0x0800, true) // UTF-8 names
+    local.setUint16(8, 0, true) // stored
     local.setUint16(10, time, true)
     local.setUint16(12, date, true)
     local.setUint32(14, crc, true)
@@ -107,7 +108,7 @@ export async function zipStore(
     cd.setUint32(20, size, true)
     cd.setUint32(24, size, true)
     cd.setUint16(28, nameBytes.length, true)
-    cd.setUint32(42, offset, true)       // the rest (extra, comment, disk, attributes) stays 0
+    cd.setUint32(42, offset, true) // the rest (extra, comment, disk, attributes) stays 0
     central.push(cd.buffer, nameBytes)
     offset += 30 + nameBytes.length + size
     if (offset > LIMIT_32) throw new ZipError('too-large')
@@ -122,9 +123,10 @@ export async function zipStore(
   return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' })
 }
 
-const EOCD_SEARCH = 65557   // 22-byte record + the largest possible comment
+const EOCD_SEARCH = 65557 // 22-byte record + the largest possible comment
 
-const readBytes = async (file: Blob, start: number, end: number): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await file.slice(start, end).arrayBuffer())
+const readBytes = async (file: Blob, start: number, end: number): Promise<Uint8Array<ArrayBuffer>> =>
+  new Uint8Array(await file.slice(start, end).arrayBuffer())
 
 /** Whether a file starts like a zip (PK\x03\x04). */
 export async function looksLikeZip(file: Blob): Promise<boolean> {
@@ -148,14 +150,17 @@ export async function readZip(file: Blob): Promise<ZipEntry[]> {
   const tail = await readBytes(file, tailStart, size)
   let eocd = -1
   for (let i = tail.length - 22; i >= 0; i--) {
-    if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) { eocd = i; break }
+    if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) {
+      eocd = i
+      break
+    }
   }
   if (eocd < 0) throw new ZipError('not-zip')
   const e = new DataView(tail.buffer, tail.byteOffset + eocd, 22)
   const count = e.getUint16(10, true)
   const cdSize = e.getUint32(12, true)
   const cdOffset = e.getUint32(16, true)
-  if (count === 0xffff || cdOffset === LIMIT_32) throw new ZipError('too-large')   // ZIP64
+  if (count === 0xffff || cdOffset === LIMIT_32) throw new ZipError('too-large') // ZIP64
   if (count > MAX_ENTRIES) throw new ZipError('too-many')
   if (cdOffset + cdSize > size) throw new ZipError('not-zip')
   const cd = await readBytes(file, cdOffset, cdOffset + cdSize)
@@ -183,7 +188,7 @@ export async function readZip(file: Blob): Promise<ZipEntry[]> {
     if (name.startsWith('/') || name.includes('\\') || name.split('/').includes('..')) throw new ZipError('bad-name')
     total += usize
     if (total > MAX_TOTAL) throw new ZipError('too-large')
-    if (name.endsWith('/')) continue   // a folder entry holds nothing
+    if (name.endsWith('/')) continue // a folder entry holds nothing
     const lh = await readBytes(file, localOffset, localOffset + 30)
     const lv = new DataView(lh.buffer, lh.byteOffset, lh.byteLength)
     if (lh.length < 30 || lv.getUint32(0, true) !== 0x04034b50) throw new ZipError('not-zip')

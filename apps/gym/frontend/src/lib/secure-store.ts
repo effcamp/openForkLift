@@ -27,29 +27,33 @@ const memory = new Map<string, string>()
 // never settles. That one await once hung every caller on the phone (upstream issues #42, #58).
 let pluginPromise: Promise<{ store: SecurePlugin | null }> | null = null
 function plugin(): Promise<{ store: SecurePlugin | null }> {
-  if (!pluginPromise) {
-    pluginPromise = import('@aparajita/capacitor-secure-storage')
-      .then(m => ({
-        store: typeof m.SecureStorage?.get === 'function' ? (m.SecureStorage as unknown as SecurePlugin) : null
-      }))
-      .catch(() => ({ store: null }))
-  }
+  pluginPromise ??= import('@aparajita/capacitor-secure-storage')
+    .then(m => ({
+      store: typeof m.SecureStorage?.get === 'function' ? (m.SecureStorage as unknown as SecurePlugin) : null
+    }))
+    .catch(() => ({ store: null }))
   return pluginPromise
 }
 
 // A native call that never answers must not hang a screen behind a greyed-out button (upstream
 // issue #42, one Android 16 phone). After this long the platform store is treated as unavailable and the process-local map takes over.
 const NATIVE_TIMEOUT_MS = 4000
-export const withTimeout = <T>(promise: Promise<T>, ms: number = NATIVE_TIMEOUT_MS): Promise<T> => new Promise<T>((resolve, reject) => {
-  const tm = setTimeout(() => reject(new Error('secure storage timed out')), ms)
-  promise.then(v => { clearTimeout(tm); resolve(v) }, e => { clearTimeout(tm); reject(e) })
-})
+export const withTimeout = <T>(promise: Promise<T>, ms: number = NATIVE_TIMEOUT_MS): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const tm = setTimeout(() => reject(new Error('secure storage timed out')), ms)
+    void promise.then(resolve, reject).finally(() => clearTimeout(tm))
+  })
 
 // Any small secret under a key of its own.
 export async function secureGet(key: string): Promise<string | null> {
   const { store: p } = await plugin()
   if (p) {
-    try { const v = await withTimeout(p.get(key)); return typeof v === 'string' && v ? v : null } catch { /* fall through */ }
+    try {
+      const v = await withTimeout(p.get(key))
+      return typeof v === 'string' && v ? v : null
+    } catch {
+      /* fall through */
+    }
   }
   return memory.get(key) || null
 }
@@ -61,7 +65,10 @@ export class SecureReadError extends Error {}
 export async function secureRead(key: string): Promise<string | null> {
   const { store: p } = await plugin()
   if (!p) return memory.get(key) || null
-  try { const v = await withTimeout(p.get(key)); if (typeof v === 'string' && v) return v } catch (e) {
+  try {
+    const v = await withTimeout(p.get(key))
+    if (typeof v === 'string' && v) return v
+  } catch (e) {
     if (memory.has(key)) return memory.get(key) ?? null
     throw new SecureReadError((e instanceof Error && e.message) || 'secure storage unreadable')
   }
@@ -75,7 +82,13 @@ export async function secureSet(key: string, value: unknown, { access }: { acces
   if (!v) return secureRemove(key)
   const { store: p } = await plugin()
   if (p) {
-    try { await withTimeout(access != null ? p.set(key, v, false, undefined, access) : p.set(key, v)); memory.delete(key); return } catch { /* fall through */ }
+    try {
+      await withTimeout(access != null ? p.set(key, v, false, undefined, access) : p.set(key, v))
+      memory.delete(key)
+      return
+    } catch {
+      /* fall through */
+    }
   }
   memory.set(key, v)
 }
@@ -84,10 +97,21 @@ export async function secureSet(key: string, value: unknown, { access }: { acces
 export async function securePersisted(key: string): Promise<boolean> {
   const { store: p } = await plugin()
   if (!p) return false
-  try { const v = await withTimeout(p.get(key)); return typeof v === 'string' && !!v } catch { return false }
+  try {
+    const v = await withTimeout(p.get(key))
+    return typeof v === 'string' && !!v
+  } catch {
+    return false
+  }
 }
 export async function secureRemove(key: string): Promise<void> {
   const { store: p } = await plugin()
-  if (p) { try { await withTimeout(p.remove(key)) } catch { /* nothing to clear */ } }
+  if (p) {
+    try {
+      await withTimeout(p.remove(key))
+    } catch {
+      /* nothing to clear */
+    }
+  }
   memory.delete(key)
 }
