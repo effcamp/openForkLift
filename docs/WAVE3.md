@@ -54,10 +54,52 @@ the old document sync. Every table has the same bookkeeping: `version` (the reco
 count, which a device sends back as the version it last saw), `seq` (from `core.change_seq`, so a
 device asks for everything past the `seq` it has), `ord` (the item's place in its list),
 `updated_at`, `deleted_at` (a tombstone, kept so the deletion reaches every device) and `data`
-(the record as the app knows it). The lifted columns are rewritten from `data` on every write.
+(the record as the app knows it), and `edited_at` (when the device made the last edit, ms; empty for
+a record from the import). The lifted columns are rewritten from `data` on every write.
 
 ### The one-time import
 
 `importProfile(db, S)` writes a profile document as records, in one transaction, and only into
-an empty profile, so running it twice is harmless. The gym API runs it on start-up from its
-`state-<uid>.json`, and a device whose server has no records yet sends its own copy.
+an empty profile, so running it twice is harmless. The gym API runs it on start-up from the
+owner's `state-<uid>.json`, without the server's bookkeeping (`_rev`, `_wid`, ...) and document
+sync's (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`).
+
+### Per-record sync (`packages/db/src/sync.ts`)
+
+A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted? }`, each made
+on the version of the record it last saw (0 for a new one) at time `at`. Each change is its own
+transaction:
+
+- **On the current version** (or a record the server does not have): written. The record takes
+  the next `version` and a new `seq`.
+- **On an older version**: the later edit wins. A change made after the record's last edit
+  (`at >= edited_at`, the incoming one on a tie) is written; an older one comes back `kept` with the
+  record as the server has it, and the device takes that. A record from the import has no edit
+  time and loses to any edit. This is whole-record last-writer-wins; merging field by field, as
+  document sync does with `_f`, can come later if it is missed.
+- **A deletion** leaves a tombstone. Deleting what is already deleted, or was never there, is a
+  no-op.
+- **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,
+  so a device that lost the response can send its outbox again.
+- **Not a change** (unknown kind, no id, a `map_entry` id without `<map>:`) comes back `invalid`,
+  and the rest of the batch goes ahead.
+
+A device **pulls** with `changesSince(since)`: every record with `seq > since`, tombstones
+included, oldest first, in pages (`more`), and the `cursor` to ask from next time.
+
+### The gym API on Postgres
+
+`DATABASE_URL` (a `postgres://` URL) turns it on (`apps/gym/api/records.js`); without it the API
+keeps only its JSON files, as before. On start the API migrates the database and imports the
+owner's document once, retrying every 10 s until the database answers. While document sync is
+still how the app saves, every save of the owner's document is written through as records
+(`writeProfile`: a record that differs is rewritten, one the document no longer has is deleted),
+so the records always match the document. Devices use:
+
+- `GET /api/gym/sync?since=<cursor>&limit=` the records written after a cursor;
+- `POST /api/gym/sync` `{ changes }` one result per change and the newest cursor.
+
+Both are the owner's alone, and answer 503 while records are off or not ready. packages/db is
+TypeScript that Node runs as it is, which Node does only outside `node_modules`, so the API loads it
+from its folder in the repo and from `/opt/forklift-db` in the image (`FORKLIFT_DB_MODULE`). The
+compose stack gets its Postgres with the app's cut-over to records, the next step.

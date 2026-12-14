@@ -12,6 +12,9 @@
   "dependencies": {
     "web-push": "^3.6.7"
   },
+  "devDependencies": {
+    "@forklift/test-postgres": "workspace:*"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
