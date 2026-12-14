@@ -15,28 +15,28 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
 function mintSession(uid) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
-  return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  return tokenFor(payload);
 }
 
 async function startServer(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-csrfbearer-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [
       { id: 'u_victim', name: 'Victim', created: new Date().toISOString() },
       { id: 'u_phone', name: 'Phone', created: new Date().toISOString() }
     ], creds: [], subs: []
-  }));
+  })));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'https://gym.test', RP_ID: 'gym.test' }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'https://gym.test' }
   });
   let log = '';
   child.stdout.on('data', d => log += d);
@@ -56,10 +56,10 @@ test('a Bearer header that authenticates nothing does not switch the origin chec
   assert.equal(r.status, 403);
   assert.deepEqual(await r.json(), { error: 'cross-origin request refused', code: 'origin-mismatch', expected: 'https://gym.test' });
   // With no cookie, nothing ambient is in play: that caller is not signed in, and is told so
-  // with the 401 the paired app acts on, before any handler runs. login/options answers anybody
-  // with a 200, so the 401 there is the proof the handler was never reached.
+  // with the 401 the phone app acts on, before any handler runs. login/password answers a body
+  // with no password with a 400, so the 401 there is the proof the handler was never reached.
   assert.equal((await activity(api, { ...evil, ...bogus })).status, 401);
-  const opts = await fetch(`${api}/api/login/options`, { method: 'POST', headers: { ...evil, ...bogus } });
+  const opts = await fetch(`${api}/api/login/password`, { method: 'POST', headers: { ...evil, ...bogus } });
   assert.equal(opts.status, 401);
   assert.deepEqual(await opts.json(), { error: 'not signed in' });
   // An empty "Bearer " arrives trimmed to "Bearer", which is no Bearer at all: the origin check.
@@ -86,7 +86,7 @@ test('a paired phone whose token is dead is told it is signed out, not that its 
   const api = await startServer(t);
   const expired = (() => {
     const payload = `u_phone:${Date.now() - 1000}:0`;
-    return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+    return tokenFor(payload);
   })();
   const r = await fetch(`${api}/api/data`, {
     method: 'PUT', headers: { ...evil, Origin: 'capacitor://localhost', Authorization: `Bearer ${expired}` },

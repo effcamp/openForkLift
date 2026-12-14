@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -16,19 +16,19 @@ const UID = 'u_cfg_1';
 
 const mint = uid => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
-  return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  return tokenFor(payload);
 };
 
 async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-config-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: UID, name: 'C', created: new Date().toISOString() }], creds: [], subs: []
-  }));
+  })));
   // MEDIA_UPLOADS=0: the answers below are compared whole, and they are about the login flags. The public media block has its own tests in server-media.test.js.
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', MEDIA_UPLOADS: '0', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MEDIA_UPLOADS: '0', ...env }
   });
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   let log = '';
@@ -68,7 +68,7 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
   };
   const expired = (() => {   // a correctly signed cookie whose time is up
     const payload = `${UID}:${Date.now() - 1000}:0`;
-    return `${payload}.${crypto.createHmac('sha256', SECRET).update(payload).digest('base64url')}`;
+    return tokenFor(payload);
   })();
   const cases = [
     ['nobody', undefined, false],

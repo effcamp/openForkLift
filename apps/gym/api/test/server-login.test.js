@@ -1,0 +1,210 @@
+/* One owner, one password (docs/WAVE2_DESIGN.md): sign-up while the server has none, sign-in for
+   a browser (a cookie) and for the phone app (a device token), the sessions list, the password
+   change, the throttle, the origin rules for each way in, and recover.js. Real server.js in a
+   child. */
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { hashPassword } from '../password.js';
+import { boundPort } from './helpers.mjs';
+
+const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ORIGIN = 'http://localhost:8080';
+const GOOD = 'correct horse battery 1';
+const NEXT = 'another long passphrase 2';
+let pwHash;
+before(async () => { pwHash = await hashPassword(GOOD); });
+
+async function startServer(t, { users = [], extra = {}, env = {} } = {}) {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-login-'));
+  fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, subs: [], ...extra }));
+  const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, TRUST_PROXY: '1', AUDIT_LOG: '1', ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env };
+  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
+  const h = { log: '', dataDir };
+  child.stdout.on('data', d => h.log += d);
+  child.stderr.on('data', d => h.log += d);
+  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
+  // Same-origin unless a test says otherwise: the app talking to its own backend.
+  h.req = async (method, p, { body, cookie, bearer, ip = '198.51.100.1', headers = {} } = {}) => {
+    const r = await fetch(`${h.api}${p}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': ip,
+        ...(cookie ? { Cookie: cookie } : {}), ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}), ...headers
+      },
+      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body)
+    });
+    const set = r.headers.getSetCookie().find(c => c.startsWith('gymsid=') && !c.startsWith('gymsid=;'));
+    return { status: r.status, body: await r.json(), cookie: set ? set.split(';')[0] : null, setCookie: r.headers.getSetCookie() };
+  };
+  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
+  h.cli = input => new Promise(resolve => {
+    const c = execFile(process.execPath, ['recover.js'], { cwd: API, env: childEnv }, (err, out, errOut) => resolve({ code: err ? err.code : 0, out, err: errOut }));
+    c.stdin.end(input);
+  });
+  return h;
+}
+const owner = () => ({ id: 'o1', name: 'Olga', created: new Date().toISOString(), admin: true, owner: true, pw: { h: pwHash, set: new Date().toISOString() } });
+
+test('the first sign-up is the owner and closes sign-up; a browser gets a cookie, the app a token', async t => {
+  const h = await startServer(t);
+  assert.equal((await h.req('GET', '/api/config')).body.signup_open, true);
+  assert.equal((await h.req('POST', '/api/register/password', { body: { name: 'Olga', password: 'short' } })).body.code, 'too-short');
+  const made = await h.req('POST', '/api/register/password', { body: { name: 'Olga', password: GOOD } });
+  assert.equal(made.status, 200);
+  assert.equal(made.body.user.owner, true);
+  assert.ok(made.cookie, 'the browser is signed in');
+  assert.equal((await h.req('GET', '/api/me', { cookie: made.cookie })).body.user.name, 'Olga');
+  assert.equal((await h.req('GET', '/api/config')).body.signup_open, false);
+  for (const p of ['/api/register/password', '/api/register/device']) {
+    const again = await h.req('POST', p, { body: { name: 'Mallory', password: GOOD } });
+    assert.equal(again.status, 403);
+    assert.equal(again.body.code, 'closed');
+  }
+  assert.equal(h.db().users.length, 1);
+  // Only the hash of a token is kept.
+  const raw = fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8');
+  assert.ok(!raw.includes(made.cookie.slice('gymsid='.length)));
+});
+
+test('the phone app signs up from its own origin and gets a device token, never a cookie', async t => {
+  const h = await startServer(t);
+  const r = await h.req('POST', '/api/register/device', { body: { name: 'Olga', password: GOOD, label: 'Pixel 9' }, headers: { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://localhost' } });
+  assert.equal(r.status, 200);
+  assert.match(r.body.token, /^fls_/);
+  assert.equal(r.setCookie.length, 0);
+  assert.equal((await h.req('GET', '/api/me', { bearer: r.body.token })).body.user.name, 'Olga');
+});
+
+test('sign-in takes only the password; a wrong one and a server with no owner get the same answer', async t => {
+  const empty = await startServer(t);
+  const none = await empty.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.deepEqual([none.status, none.body.code], [401, 'bad-credentials']);
+  const h = await startServer(t, { users: [owner()] });
+  const wrong = await h.req('POST', '/api/login/password', { body: { password: 'wrong wrong wrong' } });
+  assert.deepEqual([wrong.status, wrong.body], [401, none.body]);
+  assert.equal((await h.req('POST', '/api/login/password', { body: {} })).body.code, 'missing');
+  // An older app still sends a name: it is ignored.
+  const ok = await h.req('POST', '/api/login/password', { body: { name: 'whoever', password: GOOD } });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.cookie);
+  // The app's own request carries a charset: still JSON.
+  const cs = await h.req('POST', '/api/login/password', { body: { password: GOOD }, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+  assert.equal(cs.status, 200);
+});
+
+test('device tokens are listed with their label, and one can be signed out without the others', async t => {
+  const h = await startServer(t, { users: [owner()] });
+  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD }, headers: { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0 Safari/537.36' } });
+  const phone = (await h.req('POST', '/api/login/device', { body: { password: GOOD, label: 'Pixel 9' } })).body.token;
+  const tablet = (await h.req('POST', '/api/login/device', { body: { password: GOOD, label: 'Tab\u0007let' } })).body.token;
+  const list = (await h.req('GET', '/api/sessions', { cookie: web.cookie })).body.sessions;
+  assert.equal(list.length, 3);
+  assert.deepEqual(list.map(s => s.label).sort(), ['Chrome · Linux', 'Pixel 9', 'Tab let']);
+  assert.equal(list.filter(s => s.current).length, 1);
+  assert.equal(list.find(s => s.current).kind, 'browser');
+  assert.ok(list.every(s => !('h' in s)), 'no hash is ever listed');
+  const pixel = list.find(s => s.label === 'Pixel 9');
+  assert.equal((await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } })).status, 200);
+  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401);
+  assert.equal((await h.req('GET', '/api/me', { bearer: tablet })).status, 200);
+  assert.equal((await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } })).status, 404);
+  // Signing out ends only the caller's own session.
+  assert.equal((await h.req('POST', '/api/logout', { bearer: tablet })).status, 200);
+  assert.equal((await h.req('GET', '/api/me', { bearer: tablet })).status, 401);
+  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).status, 200);
+});
+
+test('sign out everywhere ends every session and device token', async t => {
+  const h = await startServer(t, { users: [owner()] });
+  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  const phone = (await h.req('POST', '/api/login/device', { body: { password: GOOD } })).body.token;
+  assert.equal((await h.req('POST', '/api/logout/all', { bearer: phone })).status, 200);
+  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401);
+  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).status, 401);
+  assert.equal(h.db().sessions.length, 0);
+  // The password still works.
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD } })).status, 200);
+});
+
+test('a password change takes the current one, and ends every other session but this one', async t => {
+  const h = await startServer(t, { users: [owner()] });
+  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  const phone = (await h.req('POST', '/api/login/device', { body: { password: GOOD } })).body.token;
+  assert.equal((await h.req('POST', '/api/account/password', { cookie: web.cookie, body: { next: NEXT } })).body.code, 'current-required');
+  assert.equal((await h.req('POST', '/api/account/password', { cookie: web.cookie, body: { next: NEXT, current: 'not it at all' } })).body.code, 'current-wrong');
+  assert.equal((await h.req('POST', '/api/account/password', { cookie: web.cookie, body: { next: 'password', current: GOOD } })).status, 400);
+  const ok = await h.req('POST', '/api/account/password', { cookie: web.cookie, body: { next: NEXT, current: GOOD } });
+  assert.equal(ok.status, 200);
+  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).status, 200, 'this session carries on');
+  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401, 'the others end');
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD } })).status, 401);
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: NEXT } })).status, 200);
+});
+
+test('five wrong passwords are free; the sixth pauses the account, whichever address sends them', async t => {
+  const h = await startServer(t, { users: [owner()] });
+  for (let i = 0; i < 6; i++) {
+    assert.equal((await h.req('POST', '/api/login/password', { body: { password: 'nope nope ' + i }, ip: `203.0.113.${i + 1}` })).status, 401);
+  }
+  const paused = await h.req('POST', '/api/login/device', { body: { password: GOOD }, ip: '203.0.113.99' });
+  assert.equal(paused.status, 429);
+  assert.equal(paused.body.code, 'locked');
+  assert.ok(h.audit().some(r => r.ev === 'auth.password.locked'));
+});
+
+test('the browser routes are origin-checked; the app routes answer from any origin and set no cookie', async t => {
+  const h = await startServer(t, { users: [owner()] });
+  const cross = { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://evil.test' };
+  for (const p of ['/api/login/password', '/api/register/password', '/api/account/password']) {
+    const r = await h.req('POST', p, { body: { password: GOOD, name: 'x' }, headers: cross });
+    assert.equal(r.status, 403, p);
+    assert.equal(r.body.code, 'origin-mismatch');
+  }
+  const app = await h.req('POST', '/api/login/device', { body: { password: GOOD }, headers: { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://localhost' } });
+  assert.equal(app.status, 200);
+  assert.equal(app.setCookie.length, 0);
+  // A form cannot post JSON: a body not declared as JSON is refused before anything reads it.
+  const form = await fetch(`${h.api}/api/login/device`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ password: GOOD }) });
+  assert.equal(form.status, 415);
+});
+
+test('passkeys, device links and e-mail sign-in left in an older db.json are dropped at boot', async t => {
+  const h = await startServer(t, {
+    users: [{ ...owner(), email: 'olga@example.com', pwReset: { h: 'x' } }],
+    extra: { creds: [{ id: 'c1', userId: 'o1', publicKey: 'x', counter: 0 }], deviceLinks: [{ h: 'x', userId: 'o1' }] }
+  });
+  for (const p of ['/api/login/options', '/api/register/options', '/api/pair/redeem', '/api/device-link/verify', '/api/account/email', '/api/account/delete']) {
+    assert.equal((await h.req('POST', p, { body: {} })).status, 404, p);
+  }
+  // The next save writes the cleaned copy.
+  await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  const db = h.db();
+  assert.equal(db.creds, undefined);
+  assert.equal(db.deviceLinks, undefined);
+  assert.equal(db.users[0].email, undefined);
+  assert.equal(db.users[0].pwReset, undefined);
+});
+
+test('recover.js sets a new password from the server itself and signs everything out', async t => {
+  const h = await startServer(t, { users: [owner()] });
+  const phone = (await h.req('POST', '/api/login/device', { body: { password: GOOD } })).body.token;
+  const weak = await h.cli('short\n');
+  assert.notEqual(weak.code, 0);
+  assert.match(weak.err, /at least 10 characters/);
+  const r = await h.cli(NEXT + '\n');
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /New password set for "Olga"/);
+  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401);
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD } })).status, 401);
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: NEXT } })).status, 200);
+  assert.ok(h.audit().some(x => x.ev === 'server.password.reset'));
+});

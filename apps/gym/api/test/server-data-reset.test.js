@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -19,19 +19,19 @@ const UID = 'u_reset_1';
 
 function mintSession(uid, sv = 0) {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}`;
-  return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  return tokenFor(payload);
 }
 const headers = () => ({ Cookie: `gymsid=${mintSession(UID)}`, 'Content-Type': 'application/json' });
 
 async function startServer(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-reset-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: UID, name: 'One', created: new Date().toISOString() }], creds: [], subs: []
-  }));
+  })));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' }
   });
   const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);

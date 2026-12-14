@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -26,7 +26,7 @@ const FILLERS = Array.from({ length: 64 }, (_, i) => `u_cache_${i}`);
 
 const mint = uid => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
-  return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  return tokenFor(payload);
 };
 const headers = uid => ({ Cookie: `gymsid=${mint(uid)}` });
 
@@ -34,12 +34,12 @@ async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-cachebound-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   const users = [PROBE, ...FILLERS].map(id => ({ id, name: id, created: new Date().toISOString() }));
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds: [], subs: [] }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users, creds: [], subs: [] })));
   // Every filler needs a file of its own: a uid with no state file is never cached at all.
   for (const uid of FILLERS) fs.writeFileSync(path.join(dataDir, `state-${uid}.json`), JSON.stringify({ _rev: 1, workouts: [], routines: [] }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ...env }
   });
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   let log = '';

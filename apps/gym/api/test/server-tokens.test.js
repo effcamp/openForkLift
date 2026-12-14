@@ -10,13 +10,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 function mintSession(uid, sv = 0) {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}:c`;
-  return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  return tokenFor(payload);
 }
 const USERS = [
   { id: 'u_t_1', name: 'One', created: new Date().toISOString() },
@@ -35,11 +35,11 @@ const STATE = uid => ({
 async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-tokens-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [] }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: USERS, creds: [], subs: [] })));
   for (const u of USERS) fs.writeFileSync(path.join(dataDir, `state-${u.id}.json`), JSON.stringify(STATE(u.id)));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_UIDS: 'u_t_1', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ADMIN_UIDS: 'u_t_1', ...env }
   });
   const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
@@ -169,7 +169,10 @@ test('revoke and sign out everywhere end a token', async t => {
   // Sign out everywhere ends the rest.
   assert.equal((await h.call('POST', '/api/logout/all', { headers: page('u_t_1') })).status, 200);
   assert.equal(await ok(b.token), 401);
-  assert.equal((await h.call('GET', '/api/tokens', { headers: page('u_t_1', 1) })).body.tokens.length, 0);
+  // Every session went with it, so the list is read off the disk.
+  const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  assert.equal((db.apiTokens || []).filter(r => r.userId === 'u_t_1').length, 0);
+  assert.equal(db.sessions.filter(r => r.userId === 'u_t_1').length, 0);
 });
 
 test('rate limited per token, and API_TOKENS=off takes the routes away', async t => {

@@ -53,14 +53,14 @@ test('every tag the spec uses is declared', () => {
 
 });
 
-/* The e-mail routes answer with codes a client switches on. /api/register/password answered
-   `400 email-invalid` for a while with the spec listing only the password policy under 400. */
-test('every error code the e-mail and password signup routes return is in their spec entry', () => {
+/* The password routes answer with codes a client switches on, and the spec has to list them:
+   /api/register/password once answered a code the spec never mentioned. */
+test('every error code the sign-up and password routes return is in their spec entry', () => {
   const server = read(path.join(API, 'server.js'));
   const handler = key => {
     const start = server.indexOf(`  '${key}': async`);
     assert.ok(start >= 0, key);
-    const next = server.slice(start + 1).search(/\n {2}'(GET|POST|PUT|DELETE) \//);
+    const next = server.slice(start + 1).search(/\n {2}\}/);
     return server.slice(start, next < 0 ? undefined : start + 1 + next);
   };
   const emailCodes = Object.fromEntries([...server.matchAll(/^\s{2}(\w+): \{ error: '[^']*', code: '([^']+)' \}/gm)].map(m => [m[1], m[2]]));
@@ -81,8 +81,7 @@ test('every error code the e-mail and password signup routes return is in their 
     return [text, ...refs].join('\n');
   };
   for (const [key, p, method] of [
-    ['POST /api/register/password', '/api/register/password', 'post'],
-    ['POST /api/account/email', '/api/account/email', 'post']
+    ['POST /api/account/password', '/api/account/password', 'post']
   ]) {
     const src = handler(key);
     const codes = new Set([

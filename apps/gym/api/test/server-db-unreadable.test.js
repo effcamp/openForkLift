@@ -10,23 +10,23 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-const cookie = uid => { const p = `${uid}:${Date.now() + 86400000}:0`; return `gymsid=${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`; };
+const cookie = uid => { const p = `${uid}:${Date.now() + 86400000}:0`; return `gymsid=${tokenFor(p)}`; };
 const USERS = [{ id: 'u_a', name: 'Anna', created: new Date().toISOString() }, { id: 'u_b', name: 'Bruno', created: new Date().toISOString() }];
 
 function dataDir(t, users = USERS) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-dbx-'));
   t.after(() => fs.rmSync(d, { recursive: true, force: true }));
   fs.writeFileSync(path.join(d, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify({ users, creds: [], subs: [] }));
+  fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify(withSessions({ users, creds: [], subs: [] })));
   return d;
 }
 function start(t, d, env = {}) {
   const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: d, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ...env } });
+    env: { ...process.env, PORT: '0', DATA_DIR: d, ORIGIN: 'http://localhost:8080', ...env } });
   const h = { log: '', child };
   child.stdout.on('data', x => h.log += x); child.stderr.on('data', x => h.log += x);
   h.exit = new Promise(r => child.on('exit', code => r(code)));
@@ -64,23 +64,23 @@ test('db.json cut short after a save: the copy kept with it is used, and every a
 // lost whatever that save wrote, such as the profile just created.
 test('db.json unreadable after a sign-up: the copy kept is the last save, so the new profile is still there', async t => {
   const d = dataDir(t, []);   // sign-up is open only on a server with no profile
-  let h = start(t, d, { PASSWORD_LOGIN: '1' });
+  let h = start(t, d);
   const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
   const r = await fetch(`${base}/api/register/password`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:8080' },
     body: JSON.stringify({ name: 'Carla', password: 'correct horse battery 1' }) });
   assert.equal(r.status, 200, await r.clone().text());
   const carla = (await r.json()).user?.id;
   assert.ok(carla);
+  // The session the sign-up made: a row in db.json, so it has to survive the fallback too.
+  const own = /gymsid=([^;]+)/.exec(r.headers.get('set-cookie'))[1];
   h.child.kill('SIGKILL'); await h.exit;
   assert.equal(fs.readFileSync(path.join(d, 'db.json.bak'), 'utf8'), fs.readFileSync(path.join(d, 'db.json'), 'utf8'));
   assert.equal((fs.statSync(path.join(d, 'db.json.bak')).mode & 0o777), 0o600);
   fs.writeFileSync(path.join(d, 'db.json'), '{"users":[{"id"');
-  h = start(t, d, { PASSWORD_LOGIN: '1' });
+  h = start(t, d);
   const base2 = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
-  for (const uid of [carla]) {
-    const me = await (await fetch(`${base2}/api/me`, { headers: { Cookie: cookie(uid) } })).json();
-    assert.equal(me.user?.id, uid);
-  }
+  const me = await (await fetch(`${base2}/api/me`, { headers: { Cookie: `gymsid=${own}` } })).json();
+  assert.equal(me.user?.id, carla);
 });
 
 test('an unreadable state file is a 503 on GET and PUT, and is not replaced', async t => {
