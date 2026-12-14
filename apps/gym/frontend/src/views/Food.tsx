@@ -22,7 +22,7 @@ import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
 import { WaterCard } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
-import { Button, Icon, TextField } from '../components/typed.ts'
+import { Button, Icon, Row, Section, TextField } from '../components/typed.ts'
 import type { Companion, DayTargets, DiaryDay, DiaryEntry, DiaryMeal, NutrientTotals } from '../types/food.ts'
 import './food.css'
 
@@ -276,6 +276,10 @@ export default function Food() {
       <Button icon="plus" onClick={() => nav(`/food/add?date=${date}`)}>{t('Add food')}</Button>
       <SupplementsToday date={date} />
     </>}
+
+    {day && <div className="food-daynote"><Section>
+      <Row icon="chart" title={t('Vitamins and minerals')} subtitle={t('What you get enough of, and what you do not')} accessory="chevron" onClick={() => nav('/food/nutrients')} />
+    </Section></div>}
 
     {note && <div className="food-daynote"><DayNoteRow iso={date} note={note} /></div>}
   </div>

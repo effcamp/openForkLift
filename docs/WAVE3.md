@@ -146,6 +146,11 @@ numbers are FEATURES.md's.
 7. **What the numbers say.** What fits now, vitamins and minerals, good sources, own references,
    how your numbers are calculated, this week so far, plan ahead and the shopping list. §8, §10.
    History charts wait for in-app charts (Phase 7).
+   _Ported in #98: vitamins and minerals (`views/FoodNutrients.tsx`, from a row under the day),
+   your own references in it, good sources (`views/FoodSources.tsx`, tap logs today), and how your
+   numbers are calculated (`views/FoodHow.tsx`, from Targets, the check-in and the report);
+   `lib/food-numbers.ts`, `lib/food-how.ts`, `lib/food-numbers-api.ts`. Nutrition's report and
+   sources now take sex and birth year from the gym's profile (`referenceBody`)._
 8. **Food on Home.** Today's food on the gym's Home from the diary, protein meals per day and
    training times; the sister-app link (`lib/sister-nutrition.js`, `SisterApps.jsx`, the gym
    API's nutrition source) goes. §11.

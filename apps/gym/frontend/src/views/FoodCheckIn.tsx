@@ -198,5 +198,8 @@ export default function FoodCheckIn() {
         subtitle={`${h.status === 'skipped' ? t('Skipped') : h.status === 'edited' ? t('Edited') : t('Accepted')} · ${t('burned {0}', kcal(h.tdee))}`}
         value={h.applied?.energy ? kcal(h.applied.energy) : '–'} />)}
     </Section>}
+    {s && <Section>
+      <Row icon="calculator" title={t('How your numbers are calculated')} accessory="chevron" onClick={() => nav('/food/how?from=checkin')} />
+    </Section>}
   </div>
 }

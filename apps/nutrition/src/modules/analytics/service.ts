@@ -14,7 +14,7 @@ import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
 import { clientToday } from '@/server/today'
-import { DRI_CODES, driStatus, referenceFor, referencePerson } from '@/lib/nutrients/dri'
+import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */
@@ -305,6 +305,12 @@ export function parseRange(params: URLSearchParams) {
   return r.data
 }
 
+/** Sex and age for the reference values: the gym's profile first, when it is plugged in. */
+async function whoFor(db: Db, user: User) {
+  const src = body()
+  return referencePerson(referenceBody(user.settings.profile, src.profile ? await src.profile(db, user.id) : null))
+}
+
 /**
  * Vitamins and minerals over a range against the reference values for this person. Honest about
  * gaps: `coverage` is the share of eaten energy whose food states this nutrient, and below 60 % the
@@ -320,7 +326,7 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     .from(supplementIntakes)
     .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
   const days = new Set(entries.map((e) => e.date)).size
-  const { sex, age } = referencePerson(user.settings.profile)
+  const { sex, age } = await whoFor(db, user)
   const totalEnergy = entries.reduce((a, e) => a + (e.nutrients.energy ?? 0), 0)
   const items = DRI_CODES.map((code) => {
     const base = referenceFor(code, sex, age)!
@@ -375,7 +381,7 @@ const sourcesCache = new Map<string, { at: number; rows: SourceRow[] }>()
  * kind of food, so the list is not ten cuts of liver.
  */
 export async function nutrientSources(db: Db, user: User, code: NutrientCode, per: '100g' | '100kcal', today: string) {
-  const who = referencePerson(user.settings.profile)
+  const who = await whoFor(db, user)
   const base = referenceFor(code, who.sex, who.age)
   const own = user.settings.nutrientRefs?.[code]
   const ref = base && own ? { ...base, value: own } : base
