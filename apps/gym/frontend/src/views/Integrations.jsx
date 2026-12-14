@@ -1,4 +1,3 @@
-import { offlineBuild } from '../lib/build-caps.js'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -93,7 +92,7 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const S = useStore(s => s.S)
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
   const ctx = {
-    offline: offlineBuild(), tokens,
+    tokens,
     mobile: MOBILE, platform, user, demo: DEMO, admin: !!user?.admin, health,
     mod: id => isOn(S, id),
   }

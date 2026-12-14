@@ -1,6 +1,5 @@
-// Mobile build only: "connect to my server" mode (see mobile.js's header comment for why the
-// mobile flavor has no backend at all by default). This is the alternative: signing the app in to
-// your own ForkLift server instead of keeping data device-local.
+// Mobile build only: the phone signed in to your own ForkLift server. There is no phone-only mode
+// any more (the food screens need the server): an unpaired phone shows the connect screen.
 //
 // The app signs in with the owner's password and gets a device token, which it sends as a
 // Bearer from then on (api/server.js POST /api/login/device, docs/WAVE2_DESIGN.md). The token
@@ -75,15 +74,12 @@ export async function loadRemote() {
   return { ...data, token: await readToken() }
 }
 
-export async function chooseLocal() {
-  await secureRemove(TOKEN_KEY)
-  await saveRemoteFile({ mode: 'local' })
-}
-
-// The server's Cloudflare Access token goes with it (lib/cf-access.js).
+// Unpairs the phone (Disconnect): the connect screen comes next. The server's Cloudflare Access
+// token goes with it (lib/cf-access.js). A file from before the local mode was cut says
+// { mode: 'local' }; boot() treats it the same: not paired.
 export async function forgetRemote() {
   await secureRemove(TOKEN_KEY)
-  await saveRemoteFile({ mode: 'local' })
+  await saveRemoteFile({ mode: 'unpaired' })
   setRemoteAuth('', null)
   await clearCfAccess()
 }
