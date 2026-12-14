@@ -259,7 +259,7 @@ export const listRoutines = defineTool({
 export const getRoutine = defineTool({
   name: 'get_routine',
   description: t('tool_get_routine'),
-  schema: { routine_id: z.string().min(1) },
+  schema: { routine_id: z.string().min(1).describe(t('arg_routine_id')) },
   handler: ({ routine_id }) => {
     const S = stateOf()
     if (!S) return noState()
@@ -1113,9 +1113,9 @@ export const searchExercises = defineTool({
   ].join(' '),
   schema: {
     query: z.string().max(80).optional().describe('Words to look for. Omit to list by the filters alone.'),
-    body_part: z.enum(BODY_PARTS).optional(),
-    equipment: z.string().max(40).optional(),
-    category: z.enum(CATEGORIES).optional(),
+    body_part: z.enum(BODY_PARTS).optional().describe('Only exercises for this body part.'),
+    equipment: z.string().max(40).optional().describe('Only exercises with this equipment, e.g. "dumbbell".'),
+    category: z.enum(CATEGORIES).optional().describe('Only exercises of this kind.'),
     limit: z.number().int().min(1).max(50).optional().describe('How many to return, 15 by default.')
   },
   handler: p => {

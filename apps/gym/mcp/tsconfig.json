@@ -22,5 +22,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"]
+  // The api's router types reach api/server.ts, which needs its declaration of web-push.
+  "include": ["src/**/*.ts", "../api/types/*.d.ts"]
 }

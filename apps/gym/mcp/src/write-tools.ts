@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate, entryView, withCustomsIndexed, type ProfileState } from './tools.ts'
 import { localUid, invalidate, useZoneOf } from './state.ts'
-import { apiConfig, apiFetch, profilePaths, McpError, type ApiAnswer } from './api-client.ts'
+import { apiConfig, apiCall, callName, McpError, type CallAnswer } from './api-client.ts'
 import * as logLib from '../../frontend/src/lib/log-workout.js'
 import { friendlyDuration } from './labels.ts'
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../frontend/src/lib/speed.ts'
@@ -292,11 +292,12 @@ const logSchema = {
           .optional()
           .describe('Body part of a new custom exercise, when its name does not say.'),
         note: z.string().max(280).optional().describe('A note on this exercise today.'),
-        sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets)
+        sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets).describe('The sets done, in order.')
       })
     )
     .min(1)
-    .max(LOG_LIMITS.maxExercises),
+    .max(LOG_LIMITS.maxExercises)
+    .describe('The exercises done, in order, each with its sets.'),
   dry_run: z.boolean().optional().describe('Build and return the preview without saving anything.'),
   allow_duplicate: z
     .boolean()
@@ -325,7 +326,6 @@ export const logWorkout = defineTool({
     const opts = fetchImpl ? { fetchImpl } : {}
     // One clock for every attempt: a retry after a conflict files the same workout, not a later one.
     const now = Date.now()
-    const paths = profilePaths(cfg)
     const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
     if (!params.dry_run && saves.length >= WRITE_LIMIT) {
       throw fail(
@@ -333,13 +333,13 @@ export const logWorkout = defineTool({
         `log_workout already saved ${WRITE_LIMIT} workouts in the last hour, the most it takes in one go; nothing was saved. Wait a bit, or log the rest in the app.`
       )
     }
-    const me = await apiFetch(cfg, paths.me, opts)
-    const uid = me.body?.user?.id
+    const me = await apiCall(cfg, 'me', opts)
+    const uid = me.status === 200 ? me.body?.user?.id : undefined
     // A guard that cannot read whose token this is refuses rather than steps aside.
     if (typeof uid !== 'string' || !uid)
       throw fail(
         'EAPI',
-        `the ForkLift server did not say which profile the token belongs to (GET ${paths.me}); nothing was saved`
+        `the ForkLift server did not say which profile the token belongs to (${callName('me')}); nothing was saved`
       )
     const local = localUid()
     if (local && local !== uid) {
@@ -351,7 +351,7 @@ export const logWorkout = defineTool({
       )
     }
 
-    let got: ApiAnswer = await apiFetch(cfg, paths.data, opts)
+    let got: CallAnswer<'data'> = await apiCall(cfg, 'data', opts)
     // Today, and a start time the user said ("18:00"), are theirs: on the profile's clock, not on
     // this process's, which in a container is UTC (state.ts useZoneOf, #92).
     useZoneOf(got.body?.state)
@@ -422,11 +422,7 @@ export const logWorkout = defineTool({
             'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.'
         }
       }
-      const put = await apiFetch(cfg, paths.data, {
-        ...opts,
-        method: 'PUT',
-        body: { state: S, baseRev: got.body?.rev ?? 0 }
-      })
+      const put = await apiCall(cfg, 'put', { ...opts, input: { state: S, baseRev: got.body?.rev ?? 0 } })
       if (put.status !== 409) {
         invalidate()
         saves.push(now)
@@ -434,7 +430,6 @@ export const logWorkout = defineTool({
         // day and at which revision. Never the token, and nothing the model sees.
         const sets = added.workout.entries.reduce((n, e) => n + e.sets.length, 0)
         console.error(
-          // oxlint-disable-next-line typescript/no-base-to-string, typescript/restrict-template-expressions -- the server's revision, a number
           `[forklift-mcp] log_workout saved ${added.workout.id} for ${added.workout.d} (${added.workout.entries.length} exercises, ${sets} sets), rev ${put.body?.rev ?? '?'}`
         )
         return { logged: true, ...viewOf(added.workout, S, built, su), revision: put.body?.rev ?? null }
