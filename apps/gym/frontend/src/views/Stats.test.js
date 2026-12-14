@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '../lib/history.js'
 
-const source = readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8')
+// Whitespace-normalised: the formatter wraps the TypeScript source freely.
+const source = readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8').replace(/\s+/g, ' ')
 const uiSource = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8')
 const cssSource = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 
@@ -18,7 +19,7 @@ describe('Stats mixed-entry metric contract', () => {
   })
 
   it('renders one clickable muscle exercise list rather than a duplicate non-clickable copy', () => {
-    expect((source.match(/muscleExercises\.length \? <div className="sbar-list">\{muscleExercises\.map\(row =>/g) || []).length).toBe(1)
+    expect((source.match(/muscleExercises\.length \? \(? ?<div className="sbar-list"> ?\{muscleExercises\.map\(row =>/g) || []).length).toBe(1)
     // The handler must be one that exists: the previous `onExercise` was never defined and
     // every tap threw (QA C13), so the row opens the exercise history sheet instead.
     expect(source).toContain('onClick={() => exerciseHistorySheet(row.id)}')
@@ -35,7 +36,7 @@ describe('Stats mixed-entry metric contract', () => {
   })
 
   it('stacks the Stats exercise selector value without changing shared SelectRow defaults', () => {
-    expect(source).toContain("onChange={setExId} stackedValue")
+    expect(source).toMatch(/onChange=\{[^}]*setExId[^}]*\} stackedValue/)
     expect(uiSource).toContain('stackedValue = false')
     expect(uiSource).toContain("className={stackedValue ? 'lrow-stack-value' : ''}")
     expect(cssSource).toContain('.lrow.lrow-stack-value .lrow-m{grid-column:1;grid-row:1}')
