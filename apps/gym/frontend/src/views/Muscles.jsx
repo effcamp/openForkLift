@@ -4,7 +4,7 @@ import { t } from '../lib/i18n.js'
 import MuscleExplorer from '../components/MuscleExplorer.jsx'
 import { exerciseDetailSheet, addToRoutineSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
-import { sessionBuilderSheet } from '../components/SessionBuilder.jsx'
+import { sessionBuilderSheet } from '../components/SessionBuilder.tsx'
 
 // `?m=<muscle>` opens on that muscle (Stats' untrained muscles, #553), and back goes where it came from.
 export default function Muscles() {

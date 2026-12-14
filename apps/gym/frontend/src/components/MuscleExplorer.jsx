@@ -115,7 +115,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         <Segmented value={match} onChange={v => { setMatch(v); setShown(40) }}
           options={[{ value: 'all', label: t('All of them') }, { value: 'any', label: t('Any of them') }]} />
       </div>}
-      {/* Tap muscles, get a session (components/SessionBuilder.jsx), on the Library's explorer only. */}
+      {/* Tap muscles, get a session (components/SessionBuilder.tsx), on the Library's explorer only. */}
       {onBuild && selected && <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
         {t('Build a session')}</Button>}
     </div>

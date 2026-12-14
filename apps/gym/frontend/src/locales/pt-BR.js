@@ -1960,7 +1960,7 @@ export const PT_BR_OVERRIDES = {
   'The Coach isn’t set up on this phone. Check Settings → AI Coach.': 'O Treinador não está configurado neste celular. Verifique Configurações → Treinador IA.',
   'Your AI provider couldn’t answer.': 'Seu provedor de IA não conseguiu responder.',
   'Something went wrong on this phone.': 'Algo deu errado neste celular.',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': 'Próximo: {0}, hoje',
   'Next: {0}': 'Próximo: {0}',
   'Next week starts {0}': 'A próxima semana começa em {0}',

@@ -5,7 +5,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import TabBar from './TabBar.jsx'
+import TabBar from './TabBar.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 
 const where = vi.hoisted(() => ({ loc: { pathname: '/home' } }))

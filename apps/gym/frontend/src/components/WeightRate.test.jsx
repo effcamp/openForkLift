@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { isoOf } from '../lib/format.js'
-import WeightRate, { rateGoalSheet } from './WeightRate.jsx'
+import WeightRate, { rateGoalSheet } from './WeightRate.tsx'
 
 const mounted = []
 function render(node) {

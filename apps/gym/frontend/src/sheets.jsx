@@ -31,14 +31,14 @@ import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedi
 import { cleanUrl, workoutMediaOf } from './lib/media-refs.js'
 import LineChart from './components/LineChart.jsx'
 import Stepper from './components/Stepper.ts'
-import DateField from './components/DateField.jsx'
+import DateField from './components/DateField.tsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.jsx'
 import { durationSheet } from './components/DurationWheel.jsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.js'
 import { replaceSlotExercise } from './lib/routines.js'
 import KitChips from './components/KitChips.tsx'
 import { normalizeAliases } from './lib/exercise-aliases.js'
-import ExerciseAliasesEditor, { ExerciseAliasesField, ExerciseAliasesLink } from './components/ExerciseAliases.jsx'
+import ExerciseAliasesEditor, { ExerciseAliasesField, ExerciseAliasesLink } from './components/ExerciseAliases.tsx'
 import { SG_NAME_MAX } from './lib/superset-meta.js'
 import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
@@ -109,14 +109,14 @@ import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
 import { activityDays, activitiesOn } from './lib/activities.js'
-import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
+import { activitySheet, ActivityRow } from './components/ActivitySheet.tsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, canTagDay, withDayNote } from './lib/day-notes.js'
 import { isOn } from './lib/modules.js'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.js'
-import DailyCheckin from './components/DailyCheckin.jsx'
+import DailyCheckin from './components/DailyCheckin.tsx'
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -3482,7 +3482,7 @@ export function repeatWorkout(w, close) {
   go(null)
 }
 
-// A built session (components/SessionBuilder.jsx, lib/session-builder.js) as a freestyle workout
+// A built session (components/SessionBuilder.tsx, lib/session-builder.js) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
 export function startBuiltSession(cfgs, name, close) {

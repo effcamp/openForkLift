@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import DateField from '../components/DateField.jsx'
+import DateField from '../components/DateField.tsx'
 import {
   MEASUREMENT_FIELDS, MEASUREMENT_KEYS, emptyMeasurement, enabledMeasurementFields,
   fromMeasurementDisplay, latestMeasurement, measurementEntryHasValues,
@@ -11,7 +11,7 @@ import {
   measurementUnitLabel, zeroIsReading, lengthUnitOf, BP_KEY, pairKeys, bpOf, bpText, bpSeries, bpProblem,
   MEASUREMENT_NOTE_MAX,
 } from '../lib/measurements.js'
-import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
+import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
@@ -335,7 +335,7 @@ export default function Measurements() {
 
     <HealthBodyCard unit={S.unit} bodyComp={S.bodyComp} />
 
-    {/* Check-in reminders (components/CheckinReminder.jsx): how often, bundled into one notification. */}
+    {/* Check-in reminders (components/CheckinReminder.tsx): how often, bundled into one notification. */}
     {S.checkinShortcut !== false && <div className="sect-b" style={{ marginBottom: 14 }}><CheckinReminderRow page /></div>}
 
     {!available.length && <div className="card">

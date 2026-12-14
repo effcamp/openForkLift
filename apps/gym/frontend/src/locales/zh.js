@@ -1687,7 +1687,7 @@ export default {
   '{0} %': '{0}%',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': '校验和不可用，所以不安装',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': '下一个：{0}，今天',
   'Next: {0}': '下一个：{0}',
   'Next week starts {0}': '下周于 {0} 开始',

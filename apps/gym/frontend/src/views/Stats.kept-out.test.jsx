@@ -18,7 +18,7 @@ vi.mock('../sheets.jsx', async () => {
   }
 })
 vi.mock('../components/LineChart.jsx', () => ({ default: () => null }))
-vi.mock('../components/Heatmap.jsx', () => ({ default: ({ S, metric }) => { mocks.heat.push({ metric, ids: S.workouts.map(w => w.id) }); return null } }))
+vi.mock('../components/Heatmap.tsx', () => ({ default: ({ S, metric }) => { mocks.heat.push({ metric, ids: S.workouts.map(w => w.id) }); return null } }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

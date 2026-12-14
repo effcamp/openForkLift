@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { dayOverrideSheet, dayNoteSheet, calendarSheet } from './sheets.jsx'
-import Heatmap from './components/Heatmap.jsx'
+import Heatmap from './components/Heatmap.tsx'
 import History, { historyRows } from './views/History.jsx'
 import { withDayNote, dayNoteOf } from './lib/day-notes.js'
 

@@ -20,7 +20,7 @@ import { readTypedWorkout, typedWorkoutInput, TYPED_MAX_CHARS } from '../lib/typ
 import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '../lib/log-workout.js'
 import { MAX_DURATION_MIN, endsInFuture } from '../lib/workout-date.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
-import DateField from './DateField.jsx'
+import DateField from './DateField.tsx'
 import { Button, Row, Stepper } from './ui.tsx'
 
 const PROBLEM = {
