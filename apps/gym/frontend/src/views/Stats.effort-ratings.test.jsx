@@ -14,7 +14,7 @@ vi.mock('../sheets.jsx', () => ({
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},
   WorkoutRow: () => null, bwDeltaColor: () => 'inherit', weighInsSheet: () => {}, dayOverrideSheet: () => {},
 }))
-vi.mock('../components/LineChart.jsx', () => ({ default: () => null }))
+vi.mock('../components/LineChart.tsx', () => ({ default: () => null }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

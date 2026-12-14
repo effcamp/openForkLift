@@ -12,7 +12,7 @@ vi.mock('../sheets.jsx', () => ({
   exerciseHistorySheet: mocks.history, WorkoutRow: () => React.createElement('div'), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
 }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => React.createElement('div') }))
-vi.mock('../components/LineChart.jsx', () => ({ default: () => React.createElement('div') }))
+vi.mock('../components/LineChart.tsx', () => ({ default: () => React.createElement('div') }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => React.createElement('div'), BodyMapLegend: () => null }))
 
 import { ExerciseTimeCard } from './Stats.jsx'

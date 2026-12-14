@@ -16,7 +16,7 @@ import { setOverlayBack } from '../lib/back.js'
 import { circuitUnitAt } from '../store/useCircuit.js'
 import { stationsOf } from '../lib/circuit.js'
 import { modeOf, fmtMetres } from '../lib/history.js'
-import Media, { Thumb } from './Media.jsx'
+import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 

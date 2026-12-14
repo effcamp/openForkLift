@@ -25,11 +25,11 @@ import { beep, vibrate } from './lib/sound.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
 import { nameIn, said } from './lib/a11y-name.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
-import Media, { Thumb } from './components/Media.jsx'
-import CustomMediaField from './components/CustomMediaField.jsx'
-import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
+import Media, { Thumb } from './components/Media.tsx'
+import CustomMediaField from './components/CustomMediaField.tsx'
+import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.tsx'
 import { cleanUrl, workoutMediaOf } from './lib/media-refs.ts'
-import LineChart from './components/LineChart.jsx'
+import LineChart from './components/LineChart.tsx'
 import Stepper from './components/Stepper.ts'
 import DateField from './components/DateField.tsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.tsx'
@@ -1322,7 +1322,7 @@ export const addToRoutineSheet = ex => ui().openSheet(close => <AddToRoutine ex=
 /* ============================ custom exercises (issue #11) ============================ */
 // Name + body part is all it takes — the exercise then behaves like any built-in one
 // (planning, logging, PRs, stats). A link to a video or guide is optional
-// (components/CustomMediaField.jsx), cleaned on save and again whenever it is opened. Its own
+// (components/CustomMediaField.tsx), cleaned on save and again whenever it is opened. Its own
 // photo, GIF or video is cut (FEATURES.md #32); a file an older version kept is left as it is.
 function CustomExForm({ existing, prefill, onDone, close }) {
   const nameRef = useRef(null)

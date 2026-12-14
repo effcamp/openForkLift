@@ -23,7 +23,7 @@ import {
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import BodyMap from './BodyMap.tsx'
-import { Thumb } from './Media.jsx'
+import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import ExerciseViewToggle from './ExerciseViewToggle.tsx'
 import { Button, Segmented } from './ui.tsx'
