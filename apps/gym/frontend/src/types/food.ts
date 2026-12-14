@@ -51,7 +51,19 @@ export interface Food {
   duplicateOf?: string | null
   /** who added it: your own foods carry your id, the catalogue's none */
   createdBy?: string | null
+  /** Open Food Facts' Nutri-Score (a to e) and NOVA group (1 to 4), when it has them */
+  scores?: { nutriscore?: string; nova?: number }
+  license?: string | null
+  attribution?: string | null
 }
+
+/** GET /barcode/:code: the catalogue (or a provider, which stores it there) knew the code, or not. */
+export type BarcodeLookup =
+  | { status: 'found'; origin: 'local' | 'provider'; provider: string | null; food: Food }
+  /** a provider that may not be stored: the food has no id and is logged from its own values */
+  | { status: 'found_transient'; provider: string; food: Food }
+  | { status: 'not_found'; barcode: string; providerErrors: string[] }
+  | { status: 'invalid' }
 
 /** A catalogue group and how many foods are in it (GET /foods/categories). */
 export interface FoodCategory { name: string; count: number }
@@ -105,7 +117,6 @@ export interface SavedMeal {
 
 /** An online source the server can search on request: Open Food Facts or USDA. */
 export type ExternalProvider = 'off' | 'usda'
-
 /** The food data an entry was logged with: it keeps it, whatever happens to the food later. */
 export interface EntrySnapshot {
   source: string
@@ -296,7 +307,7 @@ export interface NewEntry {
   mealSlot: string
   amount: number
   unit: string
-  sourceKind: 'search' | 'recent' | 'favourite' | 'custom' | 'copy' | 'recipe'
+  sourceKind: 'search' | 'recent' | 'favourite' | 'custom' | 'copy' | 'recipe' | 'barcode'
   foodId?: string
   recipeId?: string
   /** a quick entry: a name and the numbers for the whole portion (amount 1, unit 'serving') */

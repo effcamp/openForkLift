@@ -29,7 +29,7 @@ export interface OwnFoodForm {
   servingLabel: string
   servingSize: number | null
   packageSize: number | null
-  /** kept as it was: barcodes are added with a scan (area 3), not here */
+  /** digits as typed; a scan of an unknown code fills it in (views/FoodBarcode.tsx) */
   barcode: string | null
 }
 

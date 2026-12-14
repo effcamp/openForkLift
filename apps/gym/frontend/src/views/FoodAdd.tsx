@@ -23,6 +23,7 @@ import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
 import { describeSheet } from '../components/DescribeSheet.tsx'
 import { Button, EmptyState, Icon, SearchField, Segmented } from '../components/typed.ts'
 import type { ExternalProvider, Food, NewEntry } from '../types/food.ts'
+import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
 import './food.css'
 
 // Typing pauses this long before the search goes out.
@@ -235,10 +236,25 @@ export default function FoodAdd() {
 
   const searching = !!q.trim()
   const list = view === 'favourites' ? favs : recent
+  // The barcode: scanned in the app, typed on the web (views/FoodBarcode.tsx).
+  const barcode = async () => {
+    const ctx = { date: params.get('date'), meal: params.get('meal') }
+    if (!canScan()) { nav(barcodePath(null, ctx)); return }
+    try {
+      const s = await scanFoodBarcode()
+      if (s) nav(barcodePath(s.code, { ...ctx, format: s.format }))
+    } catch (e) {
+      // a scanner that will not start still leaves typing the code
+      useUI.getState().toast((e as Error).message)
+      nav(barcodePath(null, ctx))
+    }
+  }
+
   return <div className="narrow food">
     <div className="hdr">
       <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Food')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Add food')}</h1></div>
+      <button type="button" className="iconbtn" onClick={barcode} aria-label={t('Scan a barcode')}><Icon name="barcode" /></button>
     </div>
     <SearchField value={q} onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)} onClear={() => setQ('')}
       placeholder={t('Search foods')} aria-label={t('Search foods')} autoFocus enterKeyHint="search" />
