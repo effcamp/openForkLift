@@ -5,6 +5,7 @@ afterEach(() => vi.unstubAllEnvs())
 
 async function load(locale) {
   vi.resetModules()
+  vi.stubEnv('FORKLIFT_LOCALE', '')
   if (locale !== undefined) vi.stubEnv('OPENGYM_LOCALE', locale)
   else vi.stubEnv('OPENGYM_LOCALE', '')
   return Promise.all([

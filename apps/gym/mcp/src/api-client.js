@@ -46,8 +46,9 @@ export const profilePaths = () => ({ me: '/api/token/me', data: '/api/token/data
 export function apiConfig(env = process.env) {
   const ctx = currentProfile()
   if (ctx?.api) return ctx.api
-  const url = (env.FORKLIFT_URL || env.OPENGYM_URL || '').trim()   // OPENGYM_*: the 0.1.0 names, still read
-  const token = (env.FORKLIFT_TOKEN || env.OPENGYM_TOKEN || '').trim()
+  // OPENGYM_*: the 0.1.0 names, still read when the new ones are unset or blank.
+  const url = env.FORKLIFT_URL?.trim() || env.OPENGYM_URL?.trim() || ''
+  const token = env.FORKLIFT_TOKEN?.trim() || env.OPENGYM_TOKEN?.trim() || ''
   if (!url || !token) {
     throw fail('ENOCONFIG', 'this MCP server reads and writes through your ForkLift server: set FORKLIFT_URL and FORKLIFT_TOKEN (an API token from Settings → API tokens) in its config (mcp/README.md)')
   }

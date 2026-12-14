@@ -433,7 +433,7 @@ async function pruneAutoBackups({ Filesystem, Directory }, written) {
     .filter(n => AUTO_BACKUP_NAME.test(n || '') && n !== written)
     // Newest first by the date in the name, which a sync app or a copy cannot disturb the way
     // it can a modification time.
-    .sort((a, b) => backupDate(b).localeCompare(backupDate(a)))
+    .sort((a, b) => (backupDate(a) < backupDate(b) ? 1 : backupDate(a) > backupDate(b) ? -1 : 0))
   for (const n of older.slice(AUTO_BACKUP_KEEP - 1)) {
     try { await Filesystem.deleteFile({ path: `${AUTO_BACKUP_DIR}/${n}`, directory: Directory.Documents }) } catch (e) { /* one stuck file does not stop the rest */ }
   }

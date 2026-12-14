@@ -20,7 +20,7 @@ let remote = null, scopes = null
 try {
   remote = createRemoteProfile(apiConfig(env))
   const me = await remote.me()
-  scopes = isScoped(env.FORKLIFT_TOKEN || env.OPENGYM_TOKEN) ? me.scopes : null
+  scopes = isScoped(apiConfig(env).token) ? me.scopes : null
   console.error(`[forklift-mcp] serving profile ${me.user.name} (${me.user.id}) through ${apiConfig(env).base}`)
 } catch (e) {
   // Every tool stays listed, so the user sees the reason on the first call after fixing it.
