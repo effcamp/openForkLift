@@ -838,6 +838,7 @@ if (AUDIT_ON) {
 //                that doubles up to 15 min.
 //   ACCOUNT_FAILS  wrong passwords per *account*, whoever sends them: 5 free, then 1 min
 //                doubling up to 1 h, forgotten after a day without one or on the next success.
+//                Kept in Postgres, so a restart does not lift it (keepLockout below).
 //                This is the one that protects the password: an address is cheap to change, an
 //                account is not.
 //
@@ -854,8 +855,19 @@ const ADDR_FAILS = createBackoff({ free: 20, baseMs: 30000, maxMs: 15 * 60000, f
 const ACCOUNT_FAILS = createBackoff({
   free: 5, baseMs: 60000, maxMs: 3600000, forgetMs: 24 * 3600000,
   // At most one per profile with a password, so this cannot grow without bound.
-  keep: k => k.startsWith('acct:') && hasPassword(db.users.find(u => u.id === k.slice(5)))
+  keep: k => k.startsWith('acct:') && hasPassword(db.users.find(u => u.id === k.slice(5))),
+  onChange: () => keepLockout()
 });
+// The account's count and pause outlive a restart (#100): they are kept in core.server_state as
+// `throttle`, written when they change and read back here. One owner, so one small row.
+function keepLockout() {
+  const snap = ACCOUNT_FAILS.snapshot(k => k.startsWith('acct:'));
+  const next = Object.keys(snap).length ? snap : undefined;
+  if (JSON.stringify(next) === JSON.stringify(db.throttle)) return;
+  if (next) db.throttle = next; else delete db.throttle;
+  saveDb();
+}
+ACCOUNT_FAILS.load(db.throttle);
 setInterval(() => { AUTH_BURST.sweep(); ADDR_FAILS.sweep(); ACCOUNT_FAILS.sweep(); }, 60000).unref();
 
 const THROTTLED = {
@@ -1039,6 +1051,7 @@ function passwordAttempt(req, res, k) {
       catch (e) { settle(); throw e; }
     },
     failed(user, msg, { ev = 'auth.password.fail', act } = {}) {
+      byName.keep(); byAddr.keep();
       audit(req, ev, user ? { ok: false, user, msg, act } : { ok: false, msg: 'no-owner', act });
       if (byName.lock) audit(req, 'auth.password.locked', user ? { ok: false, user } : { ok: false });
       if (byAddr.lock) audit(req, 'auth.throttled', { ok: false, msg: 'password' });
