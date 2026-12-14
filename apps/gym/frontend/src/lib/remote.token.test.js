@@ -10,7 +10,7 @@ vi.mock('./mobile.js', () => ({
   loadRemoteFile: async () => (file ? JSON.parse(JSON.stringify(file)) : null),
   saveRemoteFile: async d => { file = JSON.parse(JSON.stringify(d)) }
 }))
-vi.mock('./secure-store.js', () => ({
+vi.mock('./secure-store.ts', () => ({
   AFTER_FIRST_UNLOCK: 2,
   secureSet: async (k, v) => { if (v) store.set(k, v); else store.delete(k) },
   secureRemove: async k => { store.delete(k) },

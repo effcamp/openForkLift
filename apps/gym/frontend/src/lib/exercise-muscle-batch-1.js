@@ -1,6 +1,6 @@
 import batch from './exercise-muscle-batch-1.json' with { type: 'json' }
 import olympic from './exercise-muscle-olympic.json' with { type: 'json' }
-import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.js'
+import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.ts'
 
 /**
  * ExRx-informed metadata for the first compound-lift batch. The raw generated catalogue remains

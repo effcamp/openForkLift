@@ -7,7 +7,7 @@ import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnec
 import { workoutControls } from '../lib/workout-controls.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.js'
-import { copyText } from '../lib/clipboard.js'
+import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.js'
 import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.js'
@@ -21,7 +21,7 @@ import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
 import { languageOptions } from '../components/LanguageChip.tsx'
 import { figureOf } from '../lib/exercises.js'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.js'
-import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.js'
+import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
 import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.js'
 import { confirmBackupImport } from '../components/backup-restore.js'
 import { DeloadRows } from '../components/DeloadCard.tsx'
@@ -36,7 +36,7 @@ import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { api, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.js'
-import { wakeLockSupported } from '../lib/wakelock.js'
+import { wakeLockSupported } from '../lib/wakelock.ts'
 import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
@@ -71,13 +71,13 @@ import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/prog
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.js'
 import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.ts'
-import { pathBefore } from '../lib/nav.js'
+import { pathBefore } from '../lib/nav.ts'
 import IntegrationsPage from './Integrations.jsx'
 import ApiTokensPage from './ApiTokens.jsx'
 import { isOn } from '../lib/modules.ts'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.ts'
-import { readOrientation, setOrientation } from '../lib/orientation.js'
+import { readOrientation, setOrientation } from '../lib/orientation.ts'
 import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
@@ -134,7 +134,7 @@ export default function Settings({ page = null }) {
   const fileRef = useRef(null)
   const body = useRef(null)
   const wakeOK = wakeLockSupported()
-  // Per device (lib/orientation.js), so local state and not S.
+  // Per device (lib/orientation.ts), so local state and not S.
   const [orient, setOrient] = useState(readOrientation)
 
   // A planner's own queue (no rotationId, or one that doesn't match the saved rotation here) is
@@ -374,7 +374,7 @@ export default function Settings({ page = null }) {
     })} />
 
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
-  // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.js warmupRestSecFor).
+  // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.ts warmupRestSecFor).
   const warmAll = typeof S.warmupRestSec === 'number' ? S.warmupRestSec : null
   const setWarm = v => update(s => { if (v === null) delete s.warmupRestSec; else s.warmupRestSec = v })
   const warmupRestRow = <Row icon="timer" iconTint="var(--yellow)" title={t('Rest between warm-ups')} accessory="chevron"
@@ -393,7 +393,7 @@ export default function Settings({ page = null }) {
     })} />
 
   // The rest into the next exercise for every exercise without its own (D#487). Absent is like
-  // the work sets, 0 no timer (lib/supersetFlow.js transitionRestFor).
+  // the work sets, 0 no timer (lib/supersetFlow.ts transitionRestFor).
   const nextAll = typeof S.nextRestSec === 'number' ? S.nextRestSec : null
   const setNext = v => update(s => { if (v === null) delete s.nextRestSec; else s.nextRestSec = v })
   const nextRestRow = <Row icon="timer" iconTint="var(--teal)" title={t('Rest before the next exercise')} accessory="chevron"
@@ -875,7 +875,7 @@ export default function Settings({ page = null }) {
             value={S.icons === 'emoji' ? 'emoji' : 'opengym'}
             onChange={v => update(s => { if (v === 'emoji') s.icons = 'emoji'; else delete s.icons })} />
         </Row>
-        {/* Motion and text size (lib/display-prefs.js): this device only, like the app icon. */}
+        {/* Motion and text size (lib/display-prefs.ts): this device only, like the app icon. */}
         <DisplayRows />
         {/* How the muscle map is drawn. The exercise drawings follow it until they are set below. */}
         <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')}>
@@ -965,7 +965,7 @@ export default function Settings({ page = null }) {
       <Section footer={MOBILE ? (fdroid ? t('F-Droid installs the updates for this build.') : null) : t('The web app updates together with your server.')}>
         <Row icon="info" iconTint="var(--grey)" title={t('Version')} value={'v' + __APP_VERSION__} />
       </Section>
-      {/* What this copy of the app sent where since it started (lib/net-log.js), phone app only. */}
+      {/* What this copy of the app sent where since it started (lib/net-log.ts), phone app only. */}
       {MOBILE && <Section>
         <NetworkLogRow />
       </Section>}
@@ -1111,7 +1111,7 @@ const EFFORT_TYPICAL = 2
 
 // Settings → Sound (#306): every end-of-rest sound, each played as it is picked so you hear it
 // before the next rest does. The sheet stays open for the next one; Done closes it. Stored as
-// S.restSound, with S.classicChime kept for an app from before (lib/rest-sounds.js restSoundOf).
+// S.restSound, with S.classicChime kept for an app from before (lib/rest-sounds.ts restSoundOf).
 const REST_SOUND_LABEL = { chime: 'Chime (louder)', classic: 'Classic beeps', bell: 'Bell', beep: 'Beep-beep', whistle: 'Whistle', soft: 'Soft' }
 const REST_SOUND_HINT = {
   classic: 'The quieter three-beep sound from before 1.3.9, instead of the louder chime.',

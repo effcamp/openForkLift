@@ -3,7 +3,7 @@
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtAgo } from '../lib/format.js'
-import { closeThenNav } from '../lib/nav.js'
+import { closeThenNav } from '../lib/nav.ts'
 import Icon from './Icon.tsx'
 import { Button, Section, Row } from './ui.tsx'
 import { actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain } from './ServerSync.jsx'

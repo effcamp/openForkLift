@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe('screen orientation (#821)', () => {
   it('follows the phone until told otherwise, and remembers the choice on this device', async () => {
-    const { readOrientation, setOrientation } = await import('./orientation.js')
+    const { readOrientation, setOrientation } = await import('./orientation.ts')
     const st = memory()
     expect(readOrientation(st)).toBe('auto')
     await setOrientation('portrait', st)
@@ -45,13 +45,13 @@ describe('screen orientation (#821)', () => {
 
   it('does nothing off Android, and an APK without the plugin is no error', async () => {
     globalThis.Capacitor = { getPlatform: () => 'ios' }
-    let m = await import('./orientation.js')
+    let m = await import('./orientation.ts')
     await m.applyOrientation('portrait')
     expect(h.calls).toEqual([])
     vi.resetModules()
     globalThis.Capacitor = { getPlatform: () => 'android' }
     h.fail = true
-    m = await import('./orientation.js')
+    m = await import('./orientation.ts')
     await expect(m.applyOrientation('landscape')).resolves.toBeUndefined()
   })
 

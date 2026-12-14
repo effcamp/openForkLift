@@ -19,8 +19,8 @@
  * of time (startCustomMediaPrefetch), so a workout opened without a network still shows them.
  */
 import { keptHashes, referencedFiles, uploadableFiles, MEDIA_MIMES } from './media-refs.ts'
-import { sniffKind } from './media-sniff.js'
-import { sha256Hex } from './sha256.js'
+import { sniffKind } from './media-sniff.ts'
+import { sha256Hex } from './sha256.ts'
 import { mediaStore as sharedStore } from './media-store.js'
 import { api, apiBlob, apiUpload } from './api.js'
 import { prefetchAllowed } from './media-prefetch.js'

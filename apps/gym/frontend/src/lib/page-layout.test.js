@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGES, arrange, cardState, groupHidden, isCustom, layoutOf, moveCard, orderedCards, placeCard, resetLayout, setCardState, dismissedNote } from './page-layout.js'
+import { PAGES, arrange, cardState, groupHidden, isCustom, layoutOf, moveCard, orderedCards, placeCard, resetLayout, setCardState, dismissedNote } from './page-layout.ts'
 
 const ids = page => PAGES[page].map(c => c.id)
 

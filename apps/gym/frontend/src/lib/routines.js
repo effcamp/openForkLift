@@ -3,7 +3,7 @@ import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './hi
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.js'
 import { sessionsFor } from './progression.js'
 import { isWarmupRow } from './workout-model.ts'
-import { ownExerciseRest } from './supersetFlow.js'
+import { ownExerciseRest } from './supersetFlow.ts'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.js'
 import { isRungRow } from './warmup-snap.js'
 

@@ -1,9 +1,9 @@
-// The circuit player's clock (lib/circuit.js decides, this runs it): one run at a time, for one
+// The circuit player's clock (lib/circuit.ts decides, this runs it): one run at a time, for one
 // group of the workout in progress. Kept in its own store, beside useUI's rest and hold timers,
 // which it stops while it runs (they must never run together). The run is plain data and lives
 // on in localStorage, so a reload or the app being killed comes back to where the clock is.
 //
-// Every finished station is written into the session at once (lib/circuit.js logStation), so
+// Every finished station is written into the session at once (lib/circuit.ts logStation), so
 // the history, the stats, the watch, the Lock Screen and a sync see the real sets as they happen.
 // The phone asleep: each step books the next boundaries with the native alarm (rest-alert cues),
 // the same path a rest or a hold that runs itself uses, so a locked phone still beeps "Go".
@@ -13,7 +13,7 @@ import { useUI } from './useUI.js'
 import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,
   logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,
-} from '../lib/circuit.js'
+} from '../lib/circuit.ts'
 import { cueWords } from '../lib/circuit-copy.js'
 import { supersetMeta } from '../lib/superset-meta.ts'
 import { modeOf, supersetUnits } from '../lib/history.js'
@@ -99,7 +99,7 @@ function bookLock(run) {
 }
 
 export const useCircuit = create((set, get) => ({
-  run: null,          // lib/circuit.js run, or null
+  run: null,          // lib/circuit.ts run, or null
   open: false,        // the full-screen player is up
   ask: null,          // { m } the station the cap caught you in: how many reps did you get?
   result: null,       // the saved result of the run that just ended, for the player's last screen
@@ -199,7 +199,7 @@ export const useCircuit = create((set, get) => ({
   adjust(m, patch) {
     const run = get().run
     if (!run) return
-    const cur = stationNow(run, m) || {}
+    const cur = stationNow(run, m) ?? {}
     const next = { ...run, adj: { ...run.adj, [m]: { ...(run.adj?.[m] || {}), ...patch } } }
     if (patch.reps != null) next.adj[m].reps = Math.max(0, Math.min(999, Math.round(patch.reps)))
     if (patch.w != null) next.adj[m].w = Math.max(0, Math.round(patch.w * 100) / 100)

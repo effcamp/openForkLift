@@ -1,6 +1,6 @@
-// Settings → About & updates → Network log (lib/net-log.js): what left the phone this session.
+// Settings → About & updates → Network log (lib/net-log.ts): what left the phone this session.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addressOf, logRequest, netLog, hostsOf, startNetLog, subscribeNetLog, _resetNetLog } from './net-log.js'
+import { addressOf, logRequest, netLog, hostsOf, startNetLog, subscribeNetLog, _resetNetLog } from './net-log.ts'
 
 beforeEach(() => _resetNetLog())
 

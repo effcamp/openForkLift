@@ -6,13 +6,13 @@
 // signs a device out after 180 days unused and replaces its token once a month (adoptDeviceToken);
 // Settings lists it and can sign it out.
 //
-// The token lives in the platform's secure storage (lib/secure-store.js: the Keystore on Android),
+// The token lives in the platform's secure storage (lib/secure-store.ts: the Keystore on Android),
 // not in the pairing file, which keeps only the server and the account. Only when the secure store
 // will not hold it (a plain web run, or a phone whose Keystore refuses) does the file keep it, so a
 // paired phone is never unpaired by a failed write. A pairing made before this moves on the next
 // start (loadRemote).
 import { deviceSignIn, setRemoteAuth } from './api.js'
-import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.js'
+import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
 import { clearCfAccess } from './cf-access.js'
 import { httpsOnlyBuild } from './channel.js'

@@ -13,11 +13,11 @@ import { regionLevel } from '../lib/body-geometry-level.ts'
 // render instead of riding along in the main bundle. Until it lands the component
 // renders nothing but keeps its height, so nothing below it jumps on arrival.
 
-/** One view of the body: its viewBox and each region's SVG paths (lib/body-geometry.js). */
+/** One view of the body: its viewBox and each region's SVG paths (lib/body-geometry.ts). */
 interface BodyView {
   vb: string
   p: Record<string, string[] | undefined>
-  /** Heads that light up with a neighbour (lib/body-geometry.js, regionLevel). */
+  /** Heads that light up with a neighbour (lib/body-geometry.ts, regionLevel). */
   blend?: Record<string, string[]>
 }
 type BodyPaths = Record<string, { front: BodyView; back: BodyView } | undefined>
@@ -30,7 +30,7 @@ function useBodyPaths() {
   useEffect(() => {
     if (CACHE) return undefined
     let alive = true
-    PENDING = PENDING ?? import('../lib/body-geometry.js').then(m => (CACHE = m.default as BodyPaths))
+    PENDING = PENDING ?? import('../lib/body-geometry.ts').then(m => (CACHE = m.default as BodyPaths))
     PENDING.then(p => {
       if (alive) setPaths(p)
       return undefined

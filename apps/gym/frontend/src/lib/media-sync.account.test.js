@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createMediaSync } from './media-sync.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
-import { sha256Hex } from './sha256.js'
+import { sha256Hex } from './sha256.ts'
 import { _resetMediaOwed } from './media-owed.js'
 import { jpeg } from './media-samples.test-util.js'
 

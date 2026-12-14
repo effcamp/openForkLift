@@ -5,7 +5,7 @@ import { joinProfile, splitProfile } from './profile-records.ts'
 import { mergeStates } from './sync-merge.js'
 import { exportBackupZip, readBackupFile } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
-import { sha256Hex } from './sha256.js'
+import { sha256Hex } from './sha256.ts'
 import { png } from './media-samples.test-util.js'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))

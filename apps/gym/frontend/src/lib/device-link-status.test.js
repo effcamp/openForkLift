@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deviceRows, signFace } from './device-link-status.js'
+import { deviceRows, signFace } from './device-link-status.ts'
 
 const run = over => deviceRows({ server: null, ...over })
 const face = over => signFace(run(over))

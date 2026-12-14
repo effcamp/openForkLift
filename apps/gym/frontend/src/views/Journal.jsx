@@ -12,7 +12,7 @@ import {
 } from '../lib/journal.js'
 import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
-import { copyText } from '../lib/clipboard.js'
+import { copyText } from '../lib/clipboard.ts'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import DateField from '../components/DateField.tsx'

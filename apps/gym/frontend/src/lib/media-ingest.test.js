@@ -3,7 +3,7 @@
 // says, and that what goes into the store is the scrubbed file under its own hash.
 import { describe, it, expect, vi } from 'vitest'
 import { ingestMediaFile } from './media-ingest.js'
-import { sha256Hex } from './sha256.js'
+import { sha256Hex } from './sha256.ts'
 import { bytes, latin1, fill, jpeg, png, gif, gce, frame, comment, appExt, box, mp4, webm } from './media-samples.test-util.js'
 
 const MB = 1024 * 1024

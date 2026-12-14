@@ -24,7 +24,7 @@ import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.js'
 import { beep, vibrate } from './lib/sound.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
 import { nameIn, said } from './lib/a11y-name.js'
-import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
+import { nav, closeThenNav, navToWorkout } from './lib/nav.ts'
 import Media, { Thumb } from './components/Media.tsx'
 import CustomMediaField from './components/CustomMediaField.tsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.tsx'
@@ -40,21 +40,21 @@ import KitChips from './components/KitChips.tsx'
 import { normalizeAliases } from './lib/exercise-aliases.ts'
 import ExerciseAliasesEditor, { ExerciseAliasesField, ExerciseAliasesLink } from './components/ExerciseAliases.tsx'
 import { SG_NAME_MAX } from './lib/superset-meta.ts'
-import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.js'
+import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvances, withoutAdvances } from './lib/circuit.ts'
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
 import Icon from './components/Icon.tsx'
 import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText } from './lib/bands.js'
 import { BandChips } from './components/Bands.tsx'
 import { Button, Slider, Switch, Segmented, SelectRow, Row, TextField, NumberField, MultiSelectRow } from './components/ui.tsx'
-import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.js'
+import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.ts'
 import BodyMap from './components/BodyMap.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import GymHiddenLine from './components/GymHiddenLine.tsx'
 import ExerciseViewToggle from './components/ExerciseViewToggle.tsx'
 import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.ts'
 import { suggestedSubstitutes, relatedSubstitutes } from './lib/exercise-substitutes.ts'
-import { backupSuggestions } from './lib/backup-suggestions.js'
+import { backupSuggestions } from './lib/backup-suggestions.ts'
 import { refusalsFor, markUsed } from './lib/session-targets.js'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.ts'
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.js'
@@ -84,7 +84,7 @@ import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-work
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter, restartOnRedo } from './lib/rotation.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
-import { ownExerciseRest } from './lib/supersetFlow.js'
+import { ownExerciseRest } from './lib/supersetFlow.ts'
 import { entryTimes } from './lib/exercise-time.js'
 import { saveSessionAsRoutine, routineAdditions, addToRoutine } from './lib/session-routines.js'
 import { openExternal } from './components/CustomMedia.jsx'
@@ -93,7 +93,7 @@ import { swapActiveExercise } from './lib/active-exercise-swap.js'
 import WarmupConfig from './components/WarmupConfig.tsx'
 import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.js'
-import { useAutoMore } from './lib/use-auto-more.js'
+import { useAutoMore } from './lib/use-auto-more.ts'
 import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.ts'
 import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfigOf } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
@@ -110,7 +110,7 @@ import { workoutText } from './lib/workout-text.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
 import { activityDays, activitiesOn } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.tsx'
-import { copyText } from './lib/clipboard.js'
+import { copyText } from './lib/clipboard.ts'
 import { queueRemaining, pinState } from './lib/queue.js'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, canTagDay, withDayNote } from './lib/day-notes.js'
 import { isOn } from './lib/modules.ts'
@@ -2159,7 +2159,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const bandsOn = mode === 'reps' && usesBands(live, ex.id)
   const setBandsOn = on => update(s => { s.bandEx = withBandEx(s.bandEx, ex.id, on, bandsByEq) })
   // What a warm-up rests without one of its own, for its wheel to open on (#735): the profile's,
-  // else the work sets' (lib/supersetFlow.js warmupRestSecFor).
+  // else the work sets' (lib/supersetFlow.ts warmupRestSecFor).
   const warmApplies = warmAll !== null ? warmAll : ownExerciseRest(c) ?? st.restSec
   // Pyramid sets: one rep target per set, in place of the flat Sets × Reps (CONTEXT.md).
   const pyramid = mode === 'reps' && isPyramid({ ...c, mode })
@@ -2244,7 +2244,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     const withFailure = c.lastToFailure === true ? { lastToFailure: true } : {}
     // The warm-ups' own rest and the break between sides (Discord "set-specific rest timers"):
     // optional fields, written only when chosen, so a config that never touched them keeps its
-    // exact shape and rests as it always did (lib/supersetFlow.js warmupRestSecFor, sideRestFor).
+    // exact shape and rests as it always did (lib/supersetFlow.ts warmupRestSecFor, sideRestFor).
     // Planned substitutes (lib/routine-backups.js): kept whenever the slot has them, whichever
     // sheet saves it, so an edit here never drops them; only real exercises, never itself.
     const withSubs = withBackups(c.subs, ex.id, id => !!EXIDX[id], c.subCfg)
@@ -3231,7 +3231,7 @@ function WorkoutDetail({ w, close, again }) {
     <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []), ...(kcal ? [kcal.fromWorkout ? t('≈ {0} kcal', fmtNum(kcal.kcal)) : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))] : [])].join(' · ')}</div>
     {/* Ended by itself (lib/forgotten-workout.js): said so, with Reopen for 24 hours. */}
     <AutoEndedNote w={w} close={close} />
-    {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.js). */}
+    {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.ts). */}
     <CircuitResults w={w} />
     {grouped ? groups.map(g => {
       const r = g.rid ? st.routines.find(x => x.id === g.rid) : null
@@ -3850,7 +3850,7 @@ function RenameWorkout({ close }) {
 export const renameWorkoutSheet = () => ui().openSheet(close => <RenameWorkout close={close} />)
 
 // A superset's own name and rest between rounds (#292), from the routine editor.
-// A group's settings: its name, and how it is done (lib/circuit.js). A superset at your own pace,
+// A group's settings: its name, and how it is done (lib/circuit.ts). A superset at your own pace,
 // or on the clock: a circuit, an AMRAP, an EMOM, intervals or the run/walk program. Each type shows
 // only what it needs, so an EMOM asks for two numbers and nothing else.
 const CIRCUIT_TYPES = ['superset', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk']
@@ -4202,7 +4202,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
       })
       s.workouts.push(w)
     }
-    // The run/walk ladder moves up now that the session is saved (lib/circuit.js).
+    // The run/walk ladder moves up now that the session is saved (lib/circuit.ts).
     applyProgramAdvances(s.routines, A.circuits)
     // A session target (#972) is for one workout: this one, now saved, has used it.
     if (!past) s.sessionTargets = markUsed(s.sessionTargets, A.entries, w.id)

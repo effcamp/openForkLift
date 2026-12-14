@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// The tab you are on, tapped again: to the top of its page (lib/scroll-top.js), and from the top of
+// The tab you are on, tapped again: to the top of its page (lib/scroll-top.ts), and from the top of
 // Exercises into its search field. A tap on another tab still just switches.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cancelGlideCheck } from '../lib/scroll-top.js'
+import { cancelGlideCheck } from '../lib/scroll-top.ts'
 import TabBar from './TabBar.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 

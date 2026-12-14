@@ -3,7 +3,7 @@
 // EAN-13, EAN-8 and UPC-A carry their own check digit and must pass it; Code 128, Code 39 and a
 // QR text have none, so they are typed twice and both have to match. The result is drawn big for
 // a side-by-side look against the card before it is saved.
-import { encodeBars, eanValid } from './barcode.js'
+import { encodeBars, eanValid } from './barcode.ts'
 
 export const TYPED_FMTS = ['ean13', 'upca', 'ean8', 'code128', 'code39', 'qrcode']
 const DIGITS = { ean13: 13, upca: 12, ean8: 8 }

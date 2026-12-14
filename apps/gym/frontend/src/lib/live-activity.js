@@ -41,12 +41,12 @@ import { exerciseNameText, fmtNum } from './format.js'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.ts'
-import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
+import { nextUnfinishedUnit, restSecFor } from './supersetFlow.ts'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
 import { accentPair, accentValue } from './accent.js'
-import { circuitClock } from './circuit.js'
+import { circuitClock } from './circuit.ts'
 import { ACTIONS, REST_ADD_SEC } from './live-layout.ts'
 import { setBandsOf, bandText, bandsOf } from './bands.js'
 import { glanceOf, kindOf, plainLift, detailsFor, workButtons, restButtons, sessionDetails, detailRoom, bodyweightOf, KINDS } from './live-glance.js'
@@ -307,7 +307,7 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
   const next = upcomingSets(S)
   let done = 0, total = 0
   for (const e of A.entries) for (const s of e?.sets || []) { total++; if (s?.done) done++ }
-  // A circuit's clock (lib/circuit.js circuitClock) stands in for the rest and the hold it
+  // A circuit's clock (lib/circuit.ts circuitClock) stands in for the rest and the hold it
   // replaces while it runs: its rests and get ready count down as a rest, its timed work as a hold.
   const cc = circuitClock(hold && hold.circuit)
   const rest = cc ? (cc.kind === 'rest' ? cc : null) : timer && !timer.ready && timer.kind !== 'switch' ? timer : null
@@ -762,7 +762,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
     const same = a && b && !a.paused && !b.paused && a.endsAt === b.endsAt && !!a.ready === !!b.ready
     if (!same && restOf(a) !== restOf(b)) schedule()
   })
-  // A circuit's step starting, pausing or ending (lib/circuit.js), not its every second.
+  // A circuit's step starting, pausing or ending (lib/circuit.ts), not its every second.
   const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}` : '')
   const offCircuit = useCircuit ? useCircuit.subscribe((s, prev) => { if (stepOf(s.run) !== stepOf(prev.run)) schedule() }) : () => {}
   const sub = await p.LiveActivity.addListener('liveActivityEvent', () => { heard = true; drainLiveEvents() }).catch(() => null)

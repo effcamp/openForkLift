@@ -115,7 +115,7 @@ added by importing a photo or scanning with the camera) uses three third-party p
 permissively licensed and compatible with openGym's AGPL, and all load on demand: the QR renderer
 and the browser decoder only when a card is shown or scanned, the native scanner only in the
 Android app. Barcodes (Code 128, Code 39, EAN-13, EAN-8, UPC-A) are drawn, and read in
-browsers without a native `BarcodeDetector`, by openGym's own code (`frontend/src/lib/barcode.js`),
+browsers without a native `BarcodeDetector`, by openGym's own code (`frontend/src/lib/barcode.ts`),
 under openGym's license.
 
 ### QR rendering — `lean-qr`
