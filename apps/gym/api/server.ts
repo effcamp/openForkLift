@@ -1039,8 +1039,9 @@ function readBody(req: Req, { gzip = false } = {}): Promise<Body> {
 }
 // A caller-supplied field that is meant to be text. String() alone is not safe on a parsed body:
 // `{"code":{"toString":1}}` is valid JSON and String() throws on it.
-// A number field of a body, read as `+v` reads it.
-const num = (v: unknown): number => Number(v)
+// A number field of a body, read as `+v` reads it. Not an object: `{"toString":1}` is valid JSON and
+// Number() throws on it, so an object or a list reads as NaN.
+const num = (v: unknown): number => (v !== null && typeof v === 'object' ? NaN : Number(v))
 const text = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
 
 /* ---------- live presence (in-memory) ---------- */

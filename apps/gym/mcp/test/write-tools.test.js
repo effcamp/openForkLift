@@ -1,5 +1,5 @@
 // log_workout against a stand-in for the api: a node:http server that answers /api/token/me and
-// /api/token/data the way api/server.js does, and records what it is sent. What the real server does
+// /api/token/data the way api/server.ts does, and records what it is sent. What the real server does
 // with the write is log-workout.e2e.test.js; the arithmetic is frontend/src/lib/log-workout.test.js.
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
