@@ -30,7 +30,7 @@ COPY --from=workspace apps/nutrition/scripts ./apps/nutrition/scripts
 COPY --from=workspace apps/nutrition/seed ./apps/nutrition/seed
 RUN node apps/nutrition/scripts/build-api.mjs --out /out/nutrition
 
-FROM node:26-alpine
+FROM node:26-alpine AS default
 
 ARG VERSION=dev
 ARG VCS_REF=dev
