@@ -99,7 +99,7 @@ android {
     // "offline" is openGym Offline: the F-Droid build with the INTERNET permission taken out
     // (src/offline/AndroidManifest.xml), so the phone itself guarantees it never talks to anyone.
     // Its own applicationId and name, so it sits next to the normal app; the page hides everything
-    // that needs a network (lib/build-caps.js: sync, the Coach, YouTube, webhooks, WebDAV...).
+    // that needs a network (lib/build-caps.js: sync, YouTube, WebDAV...).
     // Same code as F-Droid otherwise: no Play services, no ML Kit, 180 px animations.
     flavorDimensions = ["channel"]
     productFlavors {

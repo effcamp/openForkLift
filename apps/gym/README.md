@@ -132,9 +132,9 @@ if you want to try it before installing anything.
 
 - An [MCP server](mcp/README.md) so an assistant like Claude Desktop can answer questions about your
   training history, and log a workout you describe to it. Local; not part of the Docker build.
-- [Integrations](docs/INTEGRATIONS.md) in one place: Apple Health, Health Connect (Garmin, Fitbit,
-  Withings and friends come in through them), imports, and signed webhooks to Home Assistant, n8n or
-  ntfy when you finish a workout, set a record or weigh in.
+- Integrations in one place (Settings → Integrations): Health Connect (Garmin, Fitbit, Withings and
+  friends come in through it), imports, the CSV export, WebDAV backup and the MCP server. Webhooks,
+  Strava and the calendar feed were removed.
 
 The full list of what changed release by release is in the [changelog](CHANGELOG.md).
 
@@ -185,8 +185,6 @@ Traefik and nginx, and there is a separate guide for
 | `AUDIT_DAYS` | Days kept in the activity log; `0` keeps until `AUDIT_MAX` | `90` |
 | `AUDIT_IP` | Record the caller's address: `off`, `net` (network only) or `full` | `off` |
 | `ALLOWED_PRIVATE_IPS` | Private addresses push endpoints may resolve to (FakeDNS, split-horizon DNS): comma-separated IPs, `a-b` ranges or CIDR blocks | *(none)* |
-| `INTEGRATIONS` | Server integrations to offer, comma-separated: `webhook` ([integrations](docs/INTEGRATIONS.md)) | *(none)* |
-| `INTEGRATIONS_ALLOW_LAN` | `1`: webhooks may reach your home network (Home Assistant), http included; never loopback | *(off)* |
 | `VAPID_SUBJECT` | Contact URL sent with push notifications | your `ORIGIN` |
 
 Push-notification keys are generated on first run into `./data/vapid.json`. `DATA_DIR` is pinned to

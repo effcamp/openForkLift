@@ -3968,6 +3968,7 @@ export default {
   'Training and body': 'Tập luyện và cơ thể',
   'Watch': 'Đồng hồ',
   'Webhooks for Home Assistant and friends, and the MCP server.': 'Webhook cho Home Assistant và các bạn, và máy chủ MCP.',
+  'The MCP server, API tokens and the openNutrition link.': 'Máy chủ MCP, token API và liên kết openNutrition.',
   'Weigh-ins, measurements, progress photos and your weight goal.': 'Lần cân, số đo, ảnh tiến độ và mục tiêu thể trọng.',
   'Your membership codes on Home, and NFC stickers that start a workout.': 'Mã thẻ hội viên ở Trang chủ, và sticker NFC để bắt đầu buổi tập.',
   'Your own mix. Flip the switches below.': 'Kết hợp của riêng bạn. Gạt các công tắc bên dưới.',

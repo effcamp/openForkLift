@@ -4004,6 +4004,7 @@ export default {
   "Training and body": "Entraînement et corps",
   "Watch": "Montre",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Des webhooks pour Home Assistant et compagnie, et le serveur MCP.",
+  "The MCP server, API tokens and the openNutrition link.": "Le serveur MCP, les jetons d’API et le lien avec openNutrition.",
   "Weigh-ins, measurements, progress photos and your weight goal.": "Pesées, mesures, photos de progression et ton objectif de poids.",
   "Your membership codes on Home, and NFC stickers that start a workout.": "Tes codes d’abonné sur l’Accueil et des autocollants NFC qui lancent une séance.",
   "Your own mix. Flip the switches below.": "Ton propre mélange. Actionne les interrupteurs ci-dessous.",

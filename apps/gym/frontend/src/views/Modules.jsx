@@ -2,15 +2,14 @@
 //
 // A preset row on top (Just training, Training and body, Everything, or Custom once the switches
 // below make a mix of their own), then one row per module in three groups, each with its switch.
-// Off hides; it never deletes. A module that is connected to something (the phone's health app,
-// webhooks) says what pauses and asks once before it goes off.
+// Off hides; it never deletes. A module that is connected to something (the phone's health app)
+// says what pauses and asks once before it goes off.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { MOBILE } from '../lib/mobile.js'
 import { DEMO } from '../lib/demo.js'
 import { platformNow } from '../lib/platform-now.js'
-import { api } from '../lib/api.js'
 import { MODULES, GROUPS, PRESETS, isOn, presetOf, presetModules, applyPreset, setModule, turnedOff, moduleBuilt } from '../lib/modules.js'
 import { moduleCopy, groupCopy, presetCopy } from '../lib/modules-copy.js'
 import { confirmSheet } from '../sheets.jsx'
@@ -30,14 +29,6 @@ function useConnections() {
         if (h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals)) put({ health: platformNow() === 'android' ? 'Health Connect' : 'Apple Health' })
       }).catch(() => {})
     }
-    if (user && !DEMO) {
-      if ((config?.integrations?.providers || []).includes('webhook')) {
-        api('/api/integrations').then(d => {
-          const n = (d?.connections || []).filter(c => c.provider === 'webhook' && !c.paused).length
-          if (n) put({ webhooks: n })
-        }).catch(() => {})
-      }
-    }
     return () => { gone = true }
   }, [user, config]) // eslint-disable-line react-hooks/exhaustive-deps
   return found
@@ -48,7 +39,6 @@ export function connectionNotes(ids, conn) {
   const out = []
   for (const id of ids) {
     if (id === 'health' && conn.health) out.push(t('{0} stops syncing while Health is off. Nothing is disconnected, and it catches up once Health is back.', conn.health))
-    if (id === 'integrations' && conn.webhooks) out.push(t('Your webhooks stop sending while Integrations is off. They stay set up.'))
   }
   return out
 }
