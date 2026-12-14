@@ -4271,7 +4271,7 @@ export default {
   "{0} per side on a {1} bar": "{1} barda taraf başına {0}",
   "Lighter than the {0} bar": "Bardan hafif ({0})",
   "Hidden for today. Back tomorrow.": "Bugünlük gizlendi. Yarın geri gelir.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "Eski bir antrenör",
   "Add a trainer": "Antrenör ekle",
   "An admin opened your training data": "Bir yönetici antrenman verilerini açtı",

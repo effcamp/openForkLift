@@ -4268,7 +4268,7 @@ export default {
   "{0} per side on a {1} bar": "{0} на сторону на грифі {1}",
   "Lighter than the {0} bar": "Легше за гриф ({0})",
   "Hidden for today. Back tomorrow.": "Сховано на сьогодні. Повернеться завтра.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "Колишній тренер",
   "Add a trainer": "Додати тренера",
   "An admin opened your training data": "Адміністратор переглянув твої дані тренувань",

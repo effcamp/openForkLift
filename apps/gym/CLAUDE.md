@@ -120,12 +120,12 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
 Plain `node:http`, no framework. Requests are dispatched through a `routes` object keyed by
 `'METHOD /path'` (e.g. `routes['GET /api/health']`); add an endpoint by adding a key and its entry
 in `openapi.yaml` (`openapi-routes.test.js` compares them). State is JSON under `DATA_DIR`:
-`db.json` (users, credentials, push subscriptions, invites) and `state-<uid>.json` per user,
+`db.json` (users, credentials, push subscriptions) and `state-<uid>.json` per user,
 written temp-then-rename (`durable.js`). Custom-exercise photos and videos live in
 `DATA_DIR/uploads` (`media.js`). Auth is WebAuthn passkeys (`@simplewebauthn/server`), an optional
 password, and a signed session cookie (HMAC with `DATA_DIR/secret`); paired phones get the same
-session as a bearer token. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
-`ALLOW_GUEST`, `PASSWORD_LOGIN`, `AUDIT_*`, `API_TOKENS` (scoped `ogt_` tokens, `tokens.js`,
+session as a bearer token. One profile per server: the first sign-up is the owner and sign-up then
+closes. Optional pieces are gated by env vars: `ADMIN_UIDS`, `PASSWORD_LOGIN`, `AUDIT_*`, `API_TOKENS` (scoped `ogt_` tokens, `tokens.js`,
 docs/API_TOKENS.md: never a session, only `/api/token/*`), `INTEGRATIONS` (`api/integrations/`: providers, sealed
 connections in `DATA_DIR/integrations/`, the outbound webhook; docs/INTEGRATIONS.md). Web Push (`web-push`, VAPID keys in `data/vapid.json`)
 drives rest-timer and reminder notifications.
@@ -160,7 +160,7 @@ Stdio MCP bridge (`@modelcontextprotocol/sdk`) that reads one user's data straig
 WebAuthn passkeys are bound to an exact hostname (`RP_ID`) and need HTTPS (localhost excepted).
 Read `docs/SELF_HOSTING.md` before touching auth, session or notification code; it documents the
 env-var contract (`RP_ID`, `ORIGIN`, `PORT`, `WEB_PORT`, `NGINX_PORT`, `BACKEND`, `SESSION_DAYS`,
-`ADMIN_UIDS`, `INVITE_ONLY`, `ALLOW_GUEST`, `AUDIT_*`, `VAPID_SUBJECT`) that real deployments
+`ADMIN_UIDS`, `AUDIT_*`, `VAPID_SUBJECT`) that real deployments
 depend on.
 
 ### Docker / deploy

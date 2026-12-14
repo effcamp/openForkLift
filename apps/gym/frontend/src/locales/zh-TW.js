@@ -4264,7 +4264,7 @@ export default {
   "{0} per side on a {1} bar": "{1} 槓鈴桿上單側 {0}",
   "Lighter than the {0} bar": "比槓鈴桿還輕（{0}）",
   "Hidden for today. Back tomorrow.": "今天先隱藏，明天再回來。",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "前任教練",
   "Add a trainer": "新增教練",
   "An admin opened your training data": "管理員查看了你的訓練資料",

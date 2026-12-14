@@ -4237,7 +4237,7 @@ export default {
   "{0} per side on a {1} bar": "{0} na stranu na {1} tyči",
   "Lighter than the {0} bar": "Lehčí než tyč ({0})",
   "Hidden for today. Back tomorrow.": "Pro dnešek schováno. Zítra zpátky.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "Bývalý trenér",
   "Add a trainer": "Přidat trenéra",
   "An admin opened your training data": "Admin otevřel tvoje tréninková data",

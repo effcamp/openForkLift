@@ -4237,7 +4237,7 @@ export default {
   "{0} per side on a {1} bar": "{0} در هر طرف روی میله‌ی {1}",
   "Lighter than the {0} bar": "سبک‌تر از میله ({0})",
   "Hidden for today. Back tomorrow.": "برای امروز پنهان شد. فردا برمی‌گردد.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "یک ترینر قبلی",
   "Add a trainer": "افزودن ترینر",
   "An admin opened your training data": "یک ادمین داده‌های تمرینت را باز کرد",
