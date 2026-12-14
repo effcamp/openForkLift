@@ -158,6 +158,8 @@ const P = {
   // Three position-detection squares plus a scatter of modules — reads as "QR / scan this"
   // at tab-bar size without trying to draw a real (unscannable) code.
   qr: <><rect x="3.6" y="3.6" width="6" height="6" rx="1.2" /><rect x="14.4" y="3.6" width="6" height="6" rx="1.2" /><rect x="3.6" y="14.4" width="6" height="6" rx="1.2" /><path d="M14.4 14.4h2.4v2.4M20.4 14.4v.01M14.4 20.4h.01M17.4 17.4h3M17.4 20.4h3" /></>,
+  // A product barcode in scan corners: the food barcode scanner (views/FoodAdd.tsx, FoodBarcode.tsx).
+  barcode: <path d="M3.6 7.4V5a1.4 1.4 0 0 1 1.4-1.4h2.4M16.6 3.6H19A1.4 1.4 0 0 1 20.4 5v2.4M20.4 16.6V19a1.4 1.4 0 0 1-1.4 1.4h-2.4M7.4 20.4H5A1.4 1.4 0 0 1 3.6 19v-2.4M7.5 8v8M10 8v8M12.5 8v8M16.5 8v8M14.5 8v5" />,
   // NFC sticker: a rounded tag with the contactless waves
   nfc: <><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4" /><path d="M9 9.2a4 4 0 0 1 0 5.6M11.8 7.4a6.6 6.6 0 0 1 0 9.2M14.6 5.8a9 9 0 0 1 0 12.4" /></>,
   camera: <><path d="M3.6 8.8a2 2 0 0 1 2-2h1.9l1.3-2.1h6.4l1.3 2.1h1.9a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2Z" /><circle cx="12" cy="12.8" r="3.3" /></>,

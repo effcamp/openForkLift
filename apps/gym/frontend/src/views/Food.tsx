@@ -2,6 +2,9 @@
 // numbers against its targets, then each meal with what was logged in it. Tap an entry to change
 // its amount or meal or delete it; + on a meal searches for a food to add there. The day comes
 // from nutrition's handlers in the one API (lib/food-api.ts), kept in store/useFood.ts.
+// Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
+// meal of the day before; ⋯ on a meal copies it from the day before or to the next days, or saves
+// it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -11,15 +14,16 @@ import { t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
-import { macroLabel, mealLabel } from '../lib/food-labels.ts'
+import { daysCount, foodsCount, macroLabel, mealLabel } from '../lib/food-labels.ts'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { DayNoteRow } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
-import { getCheckIn } from '../lib/food-api.ts'
+import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
+import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
 import { WaterCard } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
-import { Button, Icon } from '../components/typed.ts'
-import type { DayTargets, DiaryDay, DiaryEntry, NutrientTotals } from '../types/food.ts'
+import { Button, Icon, TextField } from '../components/typed.ts'
+import type { Companion, DayTargets, DiaryDay, DiaryEntry, DiaryMeal, NutrientTotals } from '../types/food.ts'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -85,19 +89,110 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
   </button>
 }
 
-function Meals({ day, date }: { day: DiaryDay; date: string }) {
+const errText = (e: unknown) => (e as Error).message
+
+/** Copies a meal or a day into `date`, says how many, and offers Undo for all of them. */
+async function copyInto(c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }) {
+  const food = useFood.getState()
+  try {
+    const copied = await food.copy(c)
+    if (!copied.length) { toast(t('Nothing to copy from that day.')); return }
+    toast(t('Copied {0}', foodsCount(copied.length)), { action: t('Undo'), onAction: () => { food.removeMany(copied).catch(e => toast(errText(e))) } })
+  } catch (e) { toast(errText(e)) }
+}
+
+/** ⋯ on a meal: copy it from the day before or to the next days, or save it as a meal. */
+function MealMenu({ meal, date, close }: { meal: DiaryMeal; date: string; close: () => void }) {
+  const [days, setDays] = useState<string[]>([])
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const name0 = mealLabel(meal)
+  const copyTo = async () => {
+    setBusy(true)
+    try {
+      for (const d of days) await useFood.getState().copy({ fromDate: date, toDate: d, fromMeal: meal.id, toMeal: meal.id })
+      toast(t('Copied to {0}', daysCount(days.length)))
+      close()
+    } catch (e) { toast(errText(e)) }
+    finally { setBusy(false) }
+  }
+  const save = async () => {
+    setBusy(true)
+    try {
+      // no name typed: it takes the meal's name, as the placeholder says
+      await useFood.getState().saveMeal(name.trim() || name0, meal.entries)
+      toast(t('Saved {0}', name.trim() || name0))
+      close()
+    } catch (e) { toast(errText(e)) }
+    finally { setBusy(false) }
+  }
+  return <div className="food-mealmenu">
+    <h3>{name0}</h3>
+    <Button icon="copy" onClick={() => { close(); copyInto({ fromDate: shiftDay(date, -1), toDate: date, fromMeal: meal.id, toMeal: meal.id }) }}>{t('Copy from the day before')}</Button>
+    {meal.entries.length > 0 && <>
+      <div className="muted small food-amount-h">{t('Copy to')}</div>
+      <div className="chips" role="group" aria-label={t('Copy to')}>
+        {nextDays(date).map(d => <button key={d} type="button" className={'chip nocap' + (days.includes(d) ? ' on' : '')} aria-pressed={days.includes(d)}
+          onClick={() => setDays(s => (s.includes(d) ? s.filter(x => x !== d) : [...s, d]))}>{fmtDate(d)}</button>)}
+      </div>
+      <Button variant="tinted" icon="calendar" disabled={busy || !days.length} onClick={copyTo}>{days.length ? t('Copy to {0}', daysCount(days.length)) : t('Pick the days')}</Button>
+      <div className="muted small food-amount-h">{t('Save as a meal')}</div>
+      <div className="food-portion">
+        <TextField value={name} onChange={e => setName(e.target.value)} placeholder={name0} maxLength={80} aria-label={t('Name of the saved meal')} />
+        <Button size="sm" variant="tinted" disabled={busy} onClick={save}>{t('Save')}</Button>
+      </div>
+      <div className="muted small">{t('Log these {0} again in one tap, from Saved meals when you add food.', foodsCount(meal.entries.length))}</div>
+    </>}
+  </div>
+}
+
+/** A food that usually comes with one in the meal: + logs it at its usual portion. */
+function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: string }) {
+  const amount = c.unit === 'g' || c.unit === 'ml' ? `${fmtNum(Math.round(c.amount))} ${c.unit}` : `${fmtNum(c.amount)} ×`
+  const add = async () => {
+    try {
+      const e = await useFood.getState().add({ date, mealSlot: meal, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' })
+      toast(t('Logged {0}', c.name), { action: t('Undo'), onAction: () => { useFood.getState().remove(e).catch(err => toast(errText(err))) } })
+    } catch (e) { toast(errText(e)) }
+  }
+  return <button type="button" className="lrow tap food-entry food-offer" onClick={add} aria-label={t('Log {0} again, {1}', c.name, amount)}>
+    <span className="food-offer-i" aria-hidden="true"><Icon name="plus" /></span>
+    <span className="lrow-m">
+      <span className="lrow-t">{c.name}</span>
+      <span className="lrow-s">{t('Usually with {0} · {1}', c.with.split(',')[0]!, amount)}</span>
+    </span>
+    <span className="lrow-v muted">{c.energy == null ? '' : fmtNum(Math.round(c.energy))}</span>
+  </button>
+}
+
+function Meals({ day, date, before, comp }: { day: DiaryDay; date: string; before: DiaryDay | null; comp: Record<string, Companion[]> }) {
   const nav = useNavigate()
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
+  const prev = shiftDay(date, -1)
+  const again = date === todayISO() ? t('Same as yesterday') : t('Same as the day before')
   return <>
     {day.meals.map(m => {
       const kcal = kcalOf(m.subtotal.totals)
+      const was = mealBefore(m, before)
+      const wasKcal = was ? kcalOf(was.subtotal.totals) : null
+      const usual = comp[m.id] ?? []
       return <section key={m.id} className="sect food-meal" aria-label={mealLabel(m)}>
         <div className="food-meal-h">
           <h2 className="sect-t">{mealLabel(m)}</h2>
           {m.entries.length > 0 && <span className="muted small">{(m.subtotal.flags.energy === 'partial' ? '≥ ' : '') + (kcal == null ? '–' : fmtNum(kcal))} {t('kcal')}</span>}
+          <button type="button" className="iconbtn" aria-label={t('More for {0}', mealLabel(m))}
+            onClick={() => useUI.getState().openSheet((close: () => void) => <MealMenu meal={m} date={date} close={close} />)}><Icon name="more" /></button>
           <button type="button" className="iconbtn" aria-label={t('Add to {0}', mealLabel(m))} onClick={() => nav(`/food/add?date=${date}&meal=${encodeURIComponent(m.id)}`)}><Icon name="plus" /></button>
         </div>
-        {m.entries.length > 0 && <div className="sect-b">{m.entries.map(e => <EntryRow key={e.id} e={e} meals={meals} />)}</div>}
+        {(m.entries.length > 0 || was || usual.length > 0) && <div className="sect-b">
+          {was && <button type="button" className="lrow tap food-entry food-offer" onClick={() => copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })}>
+            <span className="food-offer-i" aria-hidden="true"><Icon name="repeat" /></span>
+            <span className="lrow-m"><span className="lrow-t">{again}</span><span className="lrow-s">{shortNames(was.entries)}</span></span>
+            <span className="lrow-v muted">{wasKcal == null ? '' : fmtNum(wasKcal)}</span>
+          </button>}
+          {m.entries.map(e => <EntryRow key={e.id} e={e} meals={meals} />)}
+          {usual.map(c => <CompanionRow key={c.foodId} c={c} date={date} meal={m.id} />)}
+        </div>}
       </section>
     })}
     {day.drinks.entries.length > 0 && <section className="sect food-meal" aria-label={t('Drinks')}>
@@ -133,7 +228,21 @@ export default function Food() {
   const load = useFood(s => s.load)
   const S = useStore(s => s.S)
   const note = dayNoteOf(S, date)
+  const prev = shiftDay(date, -1)
+  const { day: before } = useFood(dayState(prev))
+  const [comp, setComp] = useState<Record<string, Companion[]>>({})
   useEffect(() => { load(date) }, [date, load])
+  // the day before, for "Repeat yesterday" and an empty meal's "Same as yesterday"
+  useEffect(() => { if (!useFood.getState().days[prev]?.day) load(prev) }, [prev, load])
+  // "usually with": asked again whenever the day changes, since it follows what is in each meal
+  const withFood = !!day?.meals.some(m => m.entries.some(e => e.foodId))
+  useEffect(() => {
+    if (!withFood) { setComp({}); return }
+    let live = true
+    getCompanions(date).then(c => { if (live) setComp(c) }, () => {})
+    return () => { live = false }
+  }, [date, day, withFood])
+  const repeat = repeatCount(day, before)
   const go = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
 
   return <div className="narrow food">
@@ -158,8 +267,11 @@ export default function Food() {
       <Totals totals={day.totals.combined} targets={targets} training={training} />
       {date === today && <CheckInDue />}
       {error && <div className="muted small food-note">{error}</div>}
+      {repeat > 0 && <Button variant="tinted" icon="repeat" className="food-repeat" onClick={() => copyInto({ fromDate: prev, toDate: date })}>
+        {date === today ? t('Repeat yesterday · {0}', foodsCount(repeat)) : t('Repeat the day before · {0}', foodsCount(repeat))}
+      </Button>}
       <WaterCard day={day} date={date} goal={targets?.water} />
-      <Meals day={day} date={date} />
+      <Meals day={day} date={date} before={before} comp={comp} />
       <div style={{ height: 8 }} />
       <Button icon="plus" onClick={() => nav(`/food/add?date=${date}`)}>{t('Add food')}</Button>
       <SupplementsToday date={date} />

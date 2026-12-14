@@ -9,7 +9,7 @@ vi.mock('@capacitor/core', () => ({
     cs.calls.push('register:' + name)
     return {
       isSupported: async () => ({ supported: cs.supported }),
-      scan: async () => { cs.calls.push('scan'); if (cs.error) throw cs.error; return cs.answer },
+      scan: async opts => { cs.calls.push('scan'); cs.opts = opts; if (cs.error) throw cs.error; return cs.answer },
     }
   },
 }))
@@ -25,6 +25,13 @@ describe('scanCode in the app', () => {
     expect(cs.calls).toContain('register:CodeScanner')
     cs.answer = { barcodes: [{ rawValue: '5901234123457', format: 'EAN_13' }] }
     expect(await scanCode()).toEqual({ value: '5901234123457', fmt: 'ean13' })
+  })
+  it('asks only for the formats given (food barcodes), else for every check-in kind', async () => {
+    cs.answer = { barcodes: [{ rawValue: '0042100005264', format: 'UPC_E' }] }
+    expect(await scanCode({ formats: ['EAN_13', 'UPC_E'] })).toEqual({ value: '0042100005264', fmt: 'upce' })
+    expect(cs.opts).toEqual({ formats: ['EAN_13', 'UPC_E'] })
+    await scanCode()
+    expect(cs.opts).toBeUndefined()
   })
   it('a closed scanner is null, not an error', async () => {
     cs.error = new Error('scan canceled.')

@@ -98,6 +98,7 @@ const FoodSetup = lazyView(() => import('./views/FoodSetup.tsx'))
 const FoodCheckIn = lazyView(() => import('./views/FoodCheckIn.tsx'))
 const Supplements = lazyView(() => import('./views/Supplements.tsx'))
 const SupplementEdit = lazyView(() => import('./views/SupplementEdit.tsx'))
+const FoodBarcode = lazyView(() => import('./views/FoodBarcode.tsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
 let viewsPrefetched = false
 const prefetchViews = () => {
@@ -335,6 +336,8 @@ function Shell() {
       <Route path="/food/checkin" element={<FoodCheckIn />} />
       <Route path="/food/supplements" element={<Supplements />} />
       <Route path="/food/supplements/:id" element={<SupplementEdit />} />
+      <Route path="/food/barcode" element={<FoodBarcode />} />
+      <Route path="/food/barcode/:code" element={<FoodBarcode />} />
       <Route path="/stats" element={<Stats />} />
       <Route path="/history" element={<History />} />
       <Route path="/library" element={<Library />} />

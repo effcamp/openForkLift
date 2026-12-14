@@ -3,7 +3,7 @@
 // (lib/api.js): the browser's session cookie, or the phone's device token.
 import { api } from './api.js'
 import { t } from './i18n-core.js'
-import type { CheckInRow, CheckInState, DayTargets, DescribedLine, DiaryDay, DiaryEntry, EntryPatch, ExternalProvider, Food, FoodSettings, FoodUser, Macros, MyServing, NewEntry, TargetsInfo } from '../types/food.ts'
+import type { BarcodeLookup, Companion, SavedMeal, CheckInRow, CheckInState, DayTargets, DescribedLine, DiaryDay, DiaryEntry, EntryPatch, ExternalProvider, Food, FoodSettings, FoodUser, Macros, MyServing, NewEntry, TargetsInfo } from '../types/food.ts'
 
 export const FOOD_API = '/api/nutrition/v1'
 
@@ -166,4 +166,56 @@ export async function deleteEntry(id: string): Promise<void> {
 /** The same entry again, next to it (same food, amount, meal and day). */
 export async function duplicateEntry(id: string, key: string = newKey()): Promise<DiaryEntry> {
   return (await req<{ entry: DiaryEntry }>(`/diary/entries/${enc(id)}/duplicate`, { method: 'POST', body: {}, headers: { 'Idempotency-Key': key } })).entry
+}
+
+/**
+ * Copies a day's entries into another day: one meal (into the same or another meal), or the whole
+ * day when no meal is given. The copies keep their snapshots.
+ */
+export async function copyEntries(c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }, key: string = newKey()): Promise<DiaryEntry[]> {
+  return (await req<{ entries?: DiaryEntry[] }>('/diary/copy', { method: 'POST', body: c, headers: { 'Idempotency-Key': key } })).entries ?? []
+}
+
+/** Per meal of a day: foods that usually come with what is already in it. */
+export async function companions(date: string): Promise<Record<string, Companion[]>> {
+  return (await req<{ meals?: Record<string, Companion[]> }>(`/diary/companions?date=${enc(date)}`)).meals ?? {}
+}
+
+export async function savedMeals(): Promise<SavedMeal[]> {
+  return (await req<{ items: SavedMeal[] }>('/saved-meals')).items ?? []
+}
+
+/** Saves the entries of a meal as a meal to log again later. */
+export async function saveMeal(name: string, entryIds: string[]): Promise<void> {
+  await req('/saved-meals', { method: 'POST', body: { name, entryIds } })
+}
+
+export async function deleteSavedMeal(id: string): Promise<void> {
+  await req(`/saved-meals/${enc(id)}`, { method: 'DELETE' })
+}
+
+/** Logs every food of a saved meal into a meal of a day. */
+export async function logSavedMeal(id: string, date: string, mealSlot: string): Promise<DiaryEntry[]> {
+  return (await req<{ entries?: DiaryEntry[] }>(`/saved-meals/${enc(id)}/log`, { method: 'POST', body: { date, mealSlot } })).entries ?? []
+}
+
+/**
+ * Looks a barcode up: nutrition's own catalogue, then Open Food Facts (the server's lookup chain,
+ * nutrition's lookupBarcode). A miss and a code that is not one are answers, not errors.
+ */
+export async function lookupBarcode(code: string, format?: string): Promise<BarcodeLookup> {
+  const q = format && format !== 'unknown' ? `?format=${enc(format)}` : ''
+  try {
+    const r = await call(`${FOOD_API}/barcode/${enc(code)}${q}`) as BarcodeLookup & { food?: Food & { id: string | null } }
+    if (r.status === 'found_transient') return { ...r, food: { ...r.food, id: '' } }
+    return r
+  } catch (e) {
+    const err = (e && typeof e === 'object' ? e : {}) as { status?: number; data?: { status?: string; barcode?: string; providerErrors?: unknown } }
+    if (err.status === 404 && err.data?.status === 'not_found') {
+      const errors = Array.isArray(err.data.providerErrors) ? err.data.providerErrors.map(String) : []
+      return { status: 'not_found', barcode: err.data.barcode ?? code, providerErrors: errors }
+    }
+    if (err.status === 400 && err.data?.status === 'invalid') return { status: 'invalid' }
+    throw foodError(e)
+  }
 }
