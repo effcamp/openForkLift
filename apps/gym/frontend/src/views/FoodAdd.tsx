@@ -12,6 +12,7 @@ import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-a
 import { mealLabel } from '../lib/food-labels.ts'
 import { recentFoods, searchFoods } from '../lib/food-api.ts'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
+import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
 import { EmptyState, Icon, SearchField } from '../components/typed.ts'
 import type { Food } from '../types/food.ts'
 import './food.css'
@@ -78,11 +79,26 @@ export default function FoodAdd() {
     })
   }
 
+  // The barcode: scanned in the app, typed on the web (views/FoodBarcode.tsx).
+  const barcode = async () => {
+    const ctx = { date: params.get('date'), meal: params.get('meal') }
+    if (!canScan()) { nav(barcodePath(null, ctx)); return }
+    try {
+      const s = await scanFoodBarcode()
+      if (s) nav(barcodePath(s.code, { ...ctx, format: s.format }))
+    } catch (e) {
+      // a scanner that will not start still leaves typing the code
+      useUI.getState().toast((e as Error).message)
+      nav(barcodePath(null, ctx))
+    }
+  }
+
   const list = q.trim() ? results : recent
   return <div className="narrow food">
     <div className="hdr">
       <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Food')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Add food')}</h1></div>
+      <button type="button" className="iconbtn" onClick={barcode} aria-label={t('Scan a barcode')}><Icon name="barcode" /></button>
     </div>
     <SearchField value={q} onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)} onClear={() => setQ('')}
       placeholder={t('Search foods')} aria-label={t('Search foods')} autoFocus enterKeyHint="search" />

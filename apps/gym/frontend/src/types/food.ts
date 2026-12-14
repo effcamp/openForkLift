@@ -42,7 +42,20 @@ export interface Food {
   packageUnit: 'g' | 'ml' | null
   /** recent foods: the portion logged last time */
   last?: { amount: number; unit: string; mealSlot?: string } | null
+  barcode?: string | null
+  /** Open Food Facts' Nutri-Score (a to e) and NOVA group (1 to 4), when it has them */
+  scores?: { nutriscore?: string; nova?: number }
+  license?: string | null
+  attribution?: string | null
 }
+
+/** GET /barcode/:code: the catalogue (or a provider, which stores it there) knew the code, or not. */
+export type BarcodeLookup =
+  | { status: 'found'; origin: 'local' | 'provider'; provider: string | null; food: Food }
+  /** a provider that may not be stored: the food has no id and is logged from its own values */
+  | { status: 'found_transient'; provider: string; food: Food }
+  | { status: 'not_found'; barcode: string; providerErrors: string[] }
+  | { status: 'invalid' }
 
 /** The food data an entry was logged with: it keeps it, whatever happens to the food later. */
 export interface EntrySnapshot {
@@ -232,7 +245,7 @@ export interface NewEntry {
   mealSlot: string
   amount: number
   unit: string
-  sourceKind: 'search' | 'recent' | 'copy'
+  sourceKind: 'search' | 'recent' | 'copy' | 'barcode'
   foodId?: string
   recipeId?: string
   /** a food that is not in the catalogue (an entry logged again from its own snapshot) */

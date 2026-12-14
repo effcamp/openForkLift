@@ -3,7 +3,8 @@
 // (lib/api.js): the browser's session cookie, or the phone's device token.
 import { api } from './api.js'
 import { t } from './i18n-core.js'
-import type { CheckInRow, CheckInState, DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, Macros, NewEntry, TargetsInfo } from '../types/food.ts'
+import type { NewProduct } from './food-barcode.ts'
+import type { BarcodeLookup, CheckInRow, CheckInState, DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, Macros, NewEntry, TargetsInfo } from '../types/food.ts'
 
 export const FOOD_API = '/api/nutrition/v1'
 
@@ -111,4 +112,33 @@ export async function updateEntry(id: string, patch: EntryPatch): Promise<DiaryE
 
 export async function deleteEntry(id: string): Promise<void> {
   await req(`/diary/entries/${enc(id)}`, { method: 'DELETE' })
+}
+
+/**
+ * Looks a barcode up: nutrition's own catalogue, then Open Food Facts (the server's lookup chain,
+ * nutrition's lookupBarcode). A miss and a code that is not one are answers, not errors.
+ */
+export async function lookupBarcode(code: string, format?: string): Promise<BarcodeLookup> {
+  const q = format && format !== 'unknown' ? `?format=${enc(format)}` : ''
+  try {
+    const r = await call(`${FOOD_API}/barcode/${enc(code)}${q}`) as BarcodeLookup & { food?: Food & { id: string | null } }
+    if (r.status === 'found_transient') return { ...r, food: { ...r.food, id: '' } }
+    return r
+  } catch (e) {
+    const err = (e && typeof e === 'object' ? e : {}) as { status?: number; data?: { status?: string; barcode?: string; providerErrors?: unknown } }
+    if (err.status === 404 && err.data?.status === 'not_found') {
+      const errors = Array.isArray(err.data.providerErrors) ? err.data.providerErrors.map(String) : []
+      return { status: 'not_found', barcode: err.data.barcode ?? code, providerErrors: errors }
+    }
+    if (err.status === 400 && err.data?.status === 'invalid') return { status: 'invalid' }
+    throw foodError(e)
+  }
+}
+
+/**
+ * Adds a product from its label (nutrition's POST /foods). The one local user is nutrition's
+ * admin, so it is in the catalogue at once: there is no review queue.
+ */
+export async function addProduct(p: NewProduct): Promise<Food> {
+  return (await req<{ food: Food }>('/foods', { method: 'POST', body: p })).food
 }

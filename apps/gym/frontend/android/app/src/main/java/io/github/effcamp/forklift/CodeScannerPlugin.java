@@ -37,8 +37,11 @@ public class CodeScannerPlugin extends Plugin {
     /** QR and the 1D codes the app can redraw (lib/qr.js canRenderFmt), the only ones it looks for. */
     static final String[] ALL = { "QR_CODE", "CODE_128", "CODE_39", "EAN_13", "EAN_8", "UPC_A" };
 
+    /** What a caller may ask for: the above, and UPC-E for the small codes on food (lib/food-barcode.ts). */
+    static final String[] KNOWN = { "QR_CODE", "CODE_128", "CODE_39", "EAN_13", "EAN_8", "UPC_A", "UPC_E" };
+
     static boolean known(String name) {
-        for (String f : ALL) if (f.equals(name)) return true;
+        for (String f : KNOWN) if (f.equals(name)) return true;
         return false;
     }
 

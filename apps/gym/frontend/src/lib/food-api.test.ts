@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setTransport, addEntry, againOf, decideCheckIn, deleteEntry, foodError, getCheckIn, getDay, getTargets, getTargetsInfo, patchSettings, putTargets, searchFoods, updateEntry } from './food-api.ts'
+import { _setTransport, addEntry, addProduct, lookupBarcode, againOf, decideCheckIn, deleteEntry, foodError, getCheckIn, getDay, getTargets, getTargetsInfo, patchSettings, putTargets, searchFoods, updateEntry } from './food-api.ts'
 import type { DiaryEntry } from '../types/food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
@@ -97,5 +97,35 @@ describe('againOf', () => {
     const a = againOf({ ...entry, foodId: null })
     expect(a.foodId).toBeUndefined()
     expect(a.snapshot).toMatchObject({ name: 'Egg', source: 'usda', basisUnit: 'g', nutrients: { energy: 143 }, license: 'CC0-1.0' })
+  })
+})
+
+describe('barcodes and new products', () => {
+  it('looks a code up with the scanner format as a hint', async () => {
+    const calls = record({ status: 'found', origin: 'local', provider: null, food: { id: 'f1', name: 'Spread' } })
+    const r = await lookupBarcode('3017620422003', 'ean_13')
+    expect(r).toMatchObject({ status: 'found', food: { id: 'f1' } })
+    await lookupBarcode('3017620422003', 'unknown')
+    expect(calls.map(c => c.path)).toEqual(['/api/nutrition/v1/barcode/3017620422003?format=ean_13', '/api/nutrition/v1/barcode/3017620422003'])
+  })
+  it('answers a miss and a bad code instead of failing', async () => {
+    _setTransport(async () => { throw httpError(404, { status: 'not_found', barcode: '3017620422003', providerErrors: ['off: timeout'] }) })
+    expect(await lookupBarcode('3017620422003')).toEqual({ status: 'not_found', barcode: '3017620422003', providerErrors: ['off: timeout'] })
+    _setTransport(async () => { throw httpError(400, { status: 'invalid' }) })
+    expect(await lookupBarcode('123')).toEqual({ status: 'invalid' })
+    _setTransport(async () => { throw httpError(500, {}) })
+    await expect(lookupBarcode('3017620422003')).rejects.toThrow('Something went wrong. Try again.')
+  })
+  it('gives a food a provider may not store an empty id', async () => {
+    record({ status: 'found_transient', provider: 'x', food: { id: null, name: 'Bar' } })
+    expect(await lookupBarcode('3017620422003')).toMatchObject({ status: 'found_transient', food: { id: '', name: 'Bar' } })
+  })
+  it('adds a product with POST /foods and says when the barcode is taken', async () => {
+    const calls = record({ food: { id: 'f2', name: 'Oat drink' } })
+    const p = { name: 'Oat drink', brand: null, barcode: null, basisUnit: 'ml' as const, nutrients: { energy: 48 }, servings: [], packageQuantity: null }
+    expect(await addProduct(p)).toMatchObject({ id: 'f2' })
+    expect(calls[0]).toMatchObject({ path: '/api/nutrition/v1/foods', opts: { method: 'POST', body: JSON.stringify(p) } })
+    _setTransport(async () => { throw httpError(409, { error: { code: 'barcode_exists', message: 'x' } }) })
+    await expect(addProduct(p)).rejects.toMatchObject({ status: 409, code: 'barcode_exists' })
   })
 })
