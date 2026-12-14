@@ -27,7 +27,7 @@ export interface Profile {
 
 export const PACE_KG_PER_WEEK: Record<'lose' | 'gain', Record<Pace, number>> = {
   lose: { easy: 0.25, normal: 0.5, fast: 0.75 },
-  gain: { easy: 0.1, normal: 0.25, fast: 0.4 },
+  gain: { easy: 0.1, normal: 0.25, fast: 0.4 }
 }
 const EVERYDAY_FACTOR: Record<Everyday, number> = { sitting: 1.25, mixed: 1.4, active: 1.6 }
 const PROTEIN_PER_KG: Record<Goal, number> = { lose: 2.0, maintain: 1.6, gain: 1.8, recomp: 2.0 }
@@ -54,7 +54,8 @@ export function suggestTargets(p: Profile, year = new Date().getFullYear()): Sug
   const age = Math.min(100, Math.max(14, year - p.birthYear))
   const sex = p.sex === 'other' && p.calcAs ? p.calcAs : p.sex
   const sexTerm = sex === 'male' ? 5 : sex === 'female' ? -161 : -78
-  const bmr = p.restingKcal && p.restingKcal > 0 ? p.restingKcal : 10 * p.weightKg + 6.25 * p.heightCm - 5 * age + sexTerm
+  const bmr =
+    p.restingKcal && p.restingKcal > 0 ? p.restingKcal : 10 * p.weightKg + 6.25 * p.heightCm - 5 * age + sexTerm
   const factor = Math.min(2.1, EVERYDAY_FACTOR[p.everyday] + 0.05 * Math.min(7, Math.max(0, p.trainingDays)))
   const tdee = bmr * factor
   let adjustment = 0
@@ -70,5 +71,16 @@ export function suggestTargets(p: Profile, year = new Date().getFullYear()): Sug
   const carbohydrate = round(Math.max(0, (energy - protein * 4 - fat * 9) / 4), 5)
   const fibre = round(Math.max(25, (energy / 1000) * 14), 1)
   const water = Math.min(4000, Math.max(1500, round(35 * p.weightKg + Math.max(0, p.trainingDays - 3) * 100, 100)))
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), adjustment: Math.round(adjustment), floored: raw < floor, energy, protein, carbohydrate, fat, fibre, water }
+  return {
+    bmr: Math.round(bmr),
+    tdee: Math.round(tdee),
+    adjustment: Math.round(adjustment),
+    floored: raw < floor,
+    energy,
+    protein,
+    carbohydrate,
+    fat,
+    fibre,
+    water
+  }
 }

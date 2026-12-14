@@ -63,10 +63,22 @@ const FDC_MAP: Record<number, NutrientCode> = {
   1185: 'vitamin_k',
   1051: 'water',
   1018: 'alcohol',
-  1057: 'caffeine',
+  1057: 'caffeine'
 }
 /** Lower = preferred when several FDC ids map to the same code. */
-const PREFERENCE: Record<number, number> = { 1008: 0, 2048: 1, 2047: 2, 1005: 0, 1050: 1, 1004: 0, 1085: 1, 2000: 0, 1063: 1, 1190: 0, 1177: 1 }
+const PREFERENCE: Record<number, number> = {
+  1008: 0,
+  2048: 1,
+  2047: 2,
+  1005: 0,
+  1050: 1,
+  1004: 0,
+  1085: 1,
+  2000: 0,
+  1063: 1,
+  1190: 0,
+  1177: 1
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface RawNutrient {
@@ -129,14 +141,33 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
     const modifier = p.modifier && !/^\d+$/.test(String(p.modifier).trim()) ? String(p.modifier) : ''
     const desc = String(p.portionDescription ?? '').trim()
     if (!modifier && /^quantity not specified$/i.test(desc)) continue
-    const label = (modifier || !desc ? [p.amount ?? p.value ?? '', unitName, modifier] : /^\d/.test(desc) ? [desc] : [p.amount ?? p.value ?? '', unitName, desc]).join(' ').replace(/\s+/g, ' ').trim()
-    servings.push({ id: `p${p.id ?? servings.length}`, label: (label || `${p.gramWeight} g`).slice(0, 80), quantity: p.gramWeight, unit: 'g' })
+    const label = (
+      modifier || !desc
+        ? [p.amount ?? p.value ?? '', unitName, modifier]
+        : /^\d/.test(desc)
+          ? [desc]
+          : [p.amount ?? p.value ?? '', unitName, desc]
+    )
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    servings.push({
+      id: `p${p.id ?? servings.length}`,
+      label: (label || `${p.gramWeight} g`).slice(0, 80),
+      quantity: p.gramWeight,
+      unit: 'g'
+    })
   }
   // Branded foods: a label serving in g or ml
   const su = String(food.servingSizeUnit ?? '').toLowerCase()
   const liquid = su === 'ml' || su === 'mlt'
   if (food.servingSize > 0 && (su === 'g' || su === 'grm' || liquid)) {
-    servings.unshift({ id: 'label', label: String(food.householdServingFullText || `${food.servingSize} ${liquid ? 'ml' : 'g'}`).slice(0, 80), quantity: food.servingSize, unit: liquid ? 'ml' : 'g' })
+    servings.unshift({
+      id: 'label',
+      label: String(food.householdServingFullText || `${food.servingSize} ${liquid ? 'ml' : 'g'}`).slice(0, 80),
+      quantity: food.servingSize,
+      unit: liquid ? 'ml' : 'g'
+    })
   }
   const density = densityFromPortions(food.foodPortions)
   const bc = food.gtinUpc ? normalizeBarcode(String(food.gtinUpc)) : null
@@ -148,7 +179,11 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
     sourceId: String(food.fdcId),
     name: String(food.description).slice(0, 200),
     brand: (food.brandName || food.brandOwner || null)?.slice(0, 120) ?? null,
-    category: food.foodCategory?.description ?? (typeof food.foodCategory === 'string' ? food.foodCategory : null) ?? food.brandedFoodCategory ?? null,
+    category:
+      food.foodCategory?.description ??
+      (typeof food.foodCategory === 'string' ? food.foodCategory : null) ??
+      food.brandedFoodCategory ??
+      null,
     barcode: bc?.canonical ?? null,
     barcodeAliases: bc ? allBarcodeKeys(bc) : [],
     basisUnit: liquid ? 'ml' : 'g',
@@ -167,12 +202,23 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
     sourceUrl: `https://fdc.nal.usda.gov/food-details/${food.fdcId}/nutrients`,
     language: 'en',
     qualityFlags: quality,
-    sourceUpdatedAt: food.publicationDate ? new Date(food.publicationDate) : null,
+    sourceUpdatedAt: food.publicationDate ? new Date(food.publicationDate) : null
   }
 }
 
 /** ml per household volume unit used in FDC portions */
-const VOLUME_ML: Record<string, number> = { cup: 236.5882365, tablespoon: 14.78676478125, tbsp: 14.78676478125, teaspoon: 4.92892159375, tsp: 4.92892159375, 'fl oz': 29.5735295625, milliliter: 1, ml: 1, liter: 1000, l: 1000 }
+const VOLUME_ML: Record<string, number> = {
+  cup: 236.5882365,
+  tablespoon: 14.78676478125,
+  tbsp: 14.78676478125,
+  teaspoon: 4.92892159375,
+  tsp: 4.92892159375,
+  'fl oz': 29.5735295625,
+  milliliter: 1,
+  ml: 1,
+  liter: 1000,
+  l: 1000
+}
 
 /**
  * g per ml from a measured portion ("1 cup = 244 g"). USDA weighs these portions, so the
@@ -208,10 +254,14 @@ export function usdaAdapter(): FoodSourceAdapter {
       u.searchParams.set('pageNumber', String(opts.page ?? 1))
       u.searchParams.set('dataType', 'Foundation,SR Legacy,Survey (FNDDS)')
       u.searchParams.set('api_key', c.USDA_API_KEY)
-      const r = await fetchJson('USDA FoodData Central', u.toString(), { signal: opts.signal, timeoutMs: c.OFF_TIMEOUT_MS * 2 })
+      const r = await fetchJson('USDA FoodData Central', u.toString(), {
+        signal: opts.signal,
+        timeoutMs: c.OFF_TIMEOUT_MS * 2
+      })
       const data = r.data as any
-      if (!data || !Array.isArray(data.foods)) throw new ProviderError('USDA FoodData Central', 'invalid_response', 'Unexpected search response')
+      if (!data || !Array.isArray(data.foods))
+        throw new ProviderError('USDA FoodData Central', 'invalid_response', 'Unexpected search response')
       return data.foods.map(normalizeFdcFood).filter((x: NormalizedFood | null): x is NormalizedFood => x !== null)
-    },
+    }
   }
 }

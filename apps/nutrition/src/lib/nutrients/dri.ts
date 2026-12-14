@@ -28,11 +28,24 @@ const DRI: Partial<Record<NutrientCode, Dri>> = {
   vitamin_b2: { value: [1.3, 1.1], teen: { value: [1.3, 1.0] } },
   vitamin_b3: { value: [16, 14] },
   vitamin_b5: { value: [5, 5] },
-  vitamin_b6: { value: [1.3, 1.3], older: [{ from: 51, value: [1.7, 1.5] }], ul: 100, teen: { value: [1.3, 1.2], ul: 80 } },
+  vitamin_b6: {
+    value: [1.3, 1.3],
+    older: [{ from: 51, value: [1.7, 1.5] }],
+    ul: 100,
+    teen: { value: [1.3, 1.2], ul: 80 }
+  },
   vitamin_b7: { value: [30, 30], teen: { value: [25, 25] } },
   vitamin_b9: { value: [400, 400] },
   vitamin_b12: { value: [2.4, 2.4] },
-  calcium: { value: [1000, 1000], older: [{ from: 51, value: [1000, 1200] }, { from: 71, value: [1200, 1200] }], ul: 2500, teen: { value: [1300, 1300], ul: 3000 } },
+  calcium: {
+    value: [1000, 1000],
+    older: [
+      { from: 51, value: [1000, 1200] },
+      { from: 71, value: [1200, 1200] }
+    ],
+    ul: 2500,
+    teen: { value: [1300, 1300], ul: 3000 }
+  },
   iron: { value: [8, 18], older: [{ from: 51, value: [8, 8] }], ul: 45, teen: { value: [11, 15] } },
   magnesium: { value: [400, 310], older: [{ from: 31, value: [420, 320] }], teen: { value: [410, 360] } },
   phosphorus: { value: [700, 700], ul: 4000, teen: { value: [1250, 1250] } },
@@ -44,13 +57,17 @@ const DRI: Partial<Record<NutrientCode, Dri>> = {
   iodine: { value: [150, 150], ul: 1100, teen: { ul: 900 } },
   omega3_ala: { value: [1.6, 1.1] },
   sodium: { value: [2300, 2300], limit: true },
-  caffeine: { value: [400, 400], limit: true, teen: { value: [100, 100] } },
+  caffeine: { value: [400, 400], limit: true, teen: { value: [100, 100] } }
 }
 
 export const DRI_CODES = Object.keys(DRI) as NutrientCode[]
 
 /** The reference value for this person, or null when we have none for the nutrient. */
-export function referenceFor(code: NutrientCode, sex: DriSex, age: number): { value: number; ul: number | null; limit: boolean } | null {
+export function referenceFor(
+  code: NutrientCode,
+  sex: DriSex,
+  age: number
+): { value: number; ul: number | null; limit: boolean } | null {
   const d = DRI[code]
   if (!d) return null
   const teen = age < 19 ? d.teen : undefined
@@ -65,7 +82,10 @@ export function referenceFor(code: NutrientCode, sex: DriSex, age: number): { va
  * their call); without a pick it is the average of both. Reference values start at 14 years.
  * What is not known yet counts as an adult average: both sexes, 30 years.
  */
-export function referencePerson(p: { sex?: DriSex | null; calcAs?: 'male' | 'female'; birthYear?: number | null } | undefined, year = new Date().getFullYear()): { sex: DriSex; age: number } {
+export function referencePerson(
+  p: { sex?: DriSex | null; calcAs?: 'male' | 'female'; birthYear?: number | null } | undefined,
+  year = new Date().getFullYear()
+): { sex: DriSex; age: number } {
   const sex = !p?.sex ? 'other' : p.sex === 'other' && p.calcAs ? p.calcAs : p.sex
   return { sex, age: p?.birthYear ? Math.min(100, Math.max(14, year - p.birthYear)) : 30 }
 }
@@ -77,7 +97,7 @@ export function referencePerson(p: { sex?: DriSex | null; calcAs?: 'male' | 'fem
  */
 export function referenceBody<P extends { sex?: DriSex | null; calcAs?: 'male' | 'female'; birthYear?: number | null }>(
   p: P | undefined,
-  gym: { sex: 'male' | 'female' | null; birthYear: number | null } | null,
+  gym: { sex: 'male' | 'female' | null; birthYear: number | null } | null
 ): { sex?: DriSex | null; calcAs?: 'male' | 'female'; birthYear?: number | null } | undefined {
   if (!gym || (!gym.sex && !gym.birthYear)) return p
   return { sex: gym.sex ?? p?.sex, calcAs: gym.sex ? undefined : p?.calcAs, birthYear: gym.birthYear ?? p?.birthYear }
@@ -89,7 +109,11 @@ export type DriStatus = 'low' | 'close' | 'good' | 'high' | 'unknown'
  * How an average compares: below 70 % is low, below 100 % close, then good; above the upper limit
  * (or above a ceiling like sodium) is high. Too little data to say is "unknown", never "low".
  */
-export function driStatus(avg: number, ref: { value: number; ul: number | null; limit: boolean }, coverage: number): DriStatus {
+export function driStatus(
+  avg: number,
+  ref: { value: number; ul: number | null; limit: boolean },
+  coverage: number
+): DriStatus {
   if (coverage < 0.6) return 'unknown'
   if (ref.limit) return avg > ref.value ? 'high' : 'good'
   if (ref.ul !== null && avg > ref.ul) return 'high'

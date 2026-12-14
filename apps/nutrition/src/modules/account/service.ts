@@ -29,7 +29,7 @@ import {
   type UserSettings,
   userServings,
   checkIns,
-  userImports,
+  userImports
 } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
@@ -41,11 +41,11 @@ export const DEFAULT_SETTINGS: UserSettings = {
     { id: 'breakfast', name: 'Breakfast' },
     { id: 'lunch', name: 'Lunch' },
     { id: 'dinner', name: 'Dinner' },
-    { id: 'snacks', name: 'Snacks' },
+    { id: 'snacks', name: 'Snacks' }
   ],
   photoRetentionDays: 0,
   aiPhotoConsent: false,
-  showMicronutrients: ['sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d'],
+  showMicronutrients: ['sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d']
 }
 
 const DEFAULT_MEAL_NAMES: Record<string, Record<string, string>> = {
@@ -57,14 +57,14 @@ const DEFAULT_MEAL_NAMES: Record<string, Record<string, string>> = {
   pt: { breakfast: 'Pequeno-almoço', lunch: 'Almoço', dinner: 'Jantar', snacks: 'Lanches' },
   vi: { breakfast: 'Bữa sáng', lunch: 'Bữa trưa', dinner: 'Bữa tối', snacks: 'Ăn vặt' },
   'zh-Hans': { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snacks: '加餐' },
-  'zh-Hant': { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snacks: '點心' },
+  'zh-Hant': { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snacks: '點心' }
 }
 
 /** Default meal names follow the language as long as the user has not renamed them. */
 function localizeSlots(slots: UserSettings['mealSlots'], from: string, to: string): UserSettings['mealSlots'] {
   const a = DEFAULT_MEAL_NAMES[from] ?? DEFAULT_MEAL_NAMES.en
   const b = DEFAULT_MEAL_NAMES[to] ?? DEFAULT_MEAL_NAMES.en
-  return slots.map((s) => (a[s.id] && a[s.id] === s.name && b[s.id] ? { ...s, name: b[s.id] } : s))
+  return slots.map(s => (a[s.id] && a[s.id] === s.name && b[s.id] ? { ...s, name: b[s.id] } : s))
 }
 
 /**
@@ -72,7 +72,10 @@ function localizeSlots(slots: UserSettings['mealSlots'], from: string, to: strin
  * own sign-up and sign-in went with its Next.js app (docs/WAVE3.md, step 3), so this is what the
  * tests use to make the people they sign in as (tests/helpers.ts).
  */
-export async function createUser(db: Db, input: { email: string; displayName: string; locale?: Locale }): Promise<User> {
+export async function createUser(
+  db: Db,
+  input: { email: string; displayName: string; locale?: Locale }
+): Promise<User> {
   const [{ n }] = await db.select({ n: count() }).from(users)
   const locale = input.locale ?? 'en'
   const [u] = await db
@@ -83,7 +86,7 @@ export async function createUser(db: Db, input: { email: string; displayName: st
       displayName: input.displayName,
       role: n === 0 ? 'admin' : 'user',
       locale,
-      settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', locale) },
+      settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', locale) }
     })
     .returning()
   return u
@@ -113,7 +116,7 @@ export const updateMeSchema = z.object({
           enabled: z.boolean(),
           from: z.string().regex(/^\d{2}:\d{2}$/),
           to: z.string().regex(/^\d{2}:\d{2}$/),
-          everyMin: z.number().int().min(30).max(360),
+          everyMin: z.number().int().min(30).max(360)
         })
         .optional(),
       supplementReminders: z.boolean().optional(),
@@ -122,29 +125,66 @@ export const updateMeSchema = z.object({
       logReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
       proteinNudge: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
       weighInReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
-      dayTargets: z.object({ enabled: z.boolean(), source: z.enum(['weekdays', 'gym', 'opengym', 'custom']), weekdays: z.array(z.number().int().min(0).max(6)).max(7).transform((w) => [...new Set(w)]), extraKcal: z.number().int().min(50).max(1000), perDay: z.array(z.number().int().min(-1500).max(1500)).length(7).optional() }).optional(),
-      checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), pctPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional(), taper: z.boolean().optional() }).optional(),
+      dayTargets: z
+        .object({
+          enabled: z.boolean(),
+          source: z.enum(['weekdays', 'gym', 'opengym', 'custom']),
+          weekdays: z
+            .array(z.number().int().min(0).max(6))
+            .max(7)
+            .transform(w => [...new Set(w)]),
+          extraKcal: z.number().int().min(50).max(1000),
+          perDay: z.array(z.number().int().min(-1500).max(1500)).length(7).optional()
+        })
+        .optional(),
+      checkIn: z
+        .object({
+          kgPerWeek: z.number().min(-1.5).max(1).optional(),
+          pctPerWeek: z.number().min(-1.5).max(1).optional(),
+          paused: z.boolean().optional(),
+          taper: z.boolean().optional()
+        })
+        .optional(),
       dayStartHour: z.number().int().min(0).max(6).optional(),
-      macroPerKg: z.object({ protein: z.number().min(0.5).max(4).optional(), fat: z.number().min(0.3).max(2.5).optional() }).nullable().optional(),
+      macroPerKg: z
+        .object({ protein: z.number().min(0.5).max(4).optional(), fat: z.number().min(0.3).max(2.5).optional() })
+        .nullable()
+        .optional(),
       /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
-      nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
+      nutrientRefs: z
+        .partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000))
+        .optional(),
       seenNews: z.string().max(20).optional(),
       /** Stats cards (#47): order and what is switched off; unknown ids are dropped, null goes back to the default */
       stats: z
         .object({ order: z.array(z.string().max(24)).max(24), hidden: z.array(z.string().max(24)).max(24) })
-        .transform((v) => cleanStats(v))
+        .transform(v => cleanStats(v))
         .nullable()
         .optional(),
       /** Open Food Facts searches can ask for products sold in this country (ISO code), null = everywhere */
-      offCountry: z.string().regex(/^[A-Z]{2}$/).refine((c) => offCountryTag(c) !== null, 'Unknown country').nullable().optional(),
+      offCountry: z
+        .string()
+        .regex(/^[A-Z]{2}$/)
+        .refine(c => offCountryTag(c) !== null, 'Unknown country')
+        .nullable()
+        .optional(),
       /** saved meals on certain weekdays, shown on Today until eaten (lib/mealPlan.ts) */
       mealPlan: z
-        .array(z.object({ id: z.string().regex(/^[a-z0-9]{1,12}$/), mealId: z.uuid(), slot: z.string().regex(/^[a-z0-9_-]{1,32}$/), days: z.array(z.number().int().min(0).max(6)).max(7) }))
+        .array(
+          z.object({
+            id: z.string().regex(/^[a-z0-9]{1,12}$/),
+            mealId: z.uuid(),
+            slot: z.string().regex(/^[a-z0-9_-]{1,32}$/),
+            days: z.array(z.number().int().min(0).max(6)).max(7)
+          })
+        )
         .max(MAX_PLAN * 2)
-        .transform((p) => cleanPlan(p))
+        .transform(p => cleanPlan(p))
         .optional(),
       /** no push inside this window, in the person's own time zone */
-      quietHours: z.object({ enabled: z.boolean(), from: z.string().regex(CLOCK), to: z.string().regex(CLOCK) }).optional(),
+      quietHours: z
+        .object({ enabled: z.boolean(), from: z.string().regex(CLOCK), to: z.string().regex(CLOCK) })
+        .optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z
@@ -152,14 +192,32 @@ export const updateMeSchema = z.object({
           z.object({
             metric: z.enum(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water', 'supplements']),
             color: z.union([
-              z.enum(['pearl', 'coral', 'amber', 'lime', 'jade', 'sky', 'violet', 'rose', 'slate', 'cherry', 'tangerine', 'lemon', 'leaf', 'aqua', 'cobalt', 'grape', 'fuchsia']),
-              z.string().regex(/^#[0-9a-fA-F]{6}$/),
-            ]),
-          }),
+              z.enum([
+                'pearl',
+                'coral',
+                'amber',
+                'lime',
+                'jade',
+                'sky',
+                'violet',
+                'rose',
+                'slate',
+                'cherry',
+                'tangerine',
+                'lemon',
+                'leaf',
+                'aqua',
+                'cobalt',
+                'grape',
+                'fuchsia'
+              ]),
+              z.string().regex(/^#[0-9a-fA-F]{6}$/)
+            ])
+          })
         )
         .min(1)
         .max(4)
-        .refine((r) => new Set(r.map((x) => x.metric)).size === r.length, 'Each goal can have one ring')
+        .refine(r => new Set(r.map(x => x.metric)).size === r.length, 'Each goal can have one ring')
         .optional(),
       profile: z
         .object({
@@ -171,16 +229,17 @@ export const updateMeSchema = z.object({
           heightCm: z.number().min(50).max(260),
           everyday: z.enum(['sitting', 'mixed', 'active']),
           trainingDays: z.number().int().min(0).max(7),
-          restingKcal: z.number().min(600).max(5000).optional(),
+          restingKcal: z.number().min(600).max(5000).optional()
         })
-        .optional(),
+        .optional()
     })
-    .optional(),
+    .optional()
 })
 
 export async function updateMe(db: Db, user: User, input: z.infer<typeof updateMeSchema>): Promise<User> {
-  const ids = input.settings?.mealSlots?.map((s) => s.id)
-  if (ids && new Set(ids).size !== ids.length) throw new HttpError(400, 'duplicate_slot', 'Meal slot ids must be unique')
+  const ids = input.settings?.mealSlots?.map(s => s.id)
+  if (ids && new Set(ids).size !== ids.length)
+    throw new HttpError(400, 'duplicate_slot', 'Meal slot ids must be unique')
   let settings = input.settings ? { ...user.settings, ...input.settings } : user.settings
   if (input.locale && input.locale !== user.locale && !input.settings?.mealSlots)
     settings = { ...settings, mealSlots: localizeSlots(settings.mealSlots, user.locale, input.locale) }
@@ -203,21 +262,28 @@ export const targetsSchema = z.object({
     fibre: z.number().min(0).max(300).optional(),
     sugars: z.number().min(0).max(1000).optional(),
     sodium: z.number().min(0).max(20000).optional(),
-    water: z.number().min(0).max(10000).optional(),
-  }),
+    water: z.number().min(0).max(10000).optional()
+  })
 })
 
 export async function setTargets(db: Db, userId: string, input: z.infer<typeof targetsSchema>) {
   const [row] = await db
     .insert(nutritionTargets)
     .values({ userId, effectiveFrom: input.effectiveFrom, targets: input.targets })
-    .onConflictDoUpdate({ target: [nutritionTargets.userId, nutritionTargets.effectiveFrom], set: { targets: input.targets } })
+    .onConflictDoUpdate({
+      target: [nutritionTargets.userId, nutritionTargets.effectiveFrom],
+      set: { targets: input.targets }
+    })
     .returning()
   return row
 }
 
 export async function targetHistory(db: Db, userId: string) {
-  return db.select().from(nutritionTargets).where(eq(nutritionTargets.userId, userId)).orderBy(nutritionTargets.effectiveFrom)
+  return db
+    .select()
+    .from(nutritionTargets)
+    .where(eq(nutritionTargets.userId, userId))
+    .orderBy(nutritionTargets.effectiveFrom)
 }
 
 /**
@@ -225,7 +291,10 @@ export async function targetHistory(db: Db, userId: string) {
  * the very first targets use those first ones, so history logged before setting goals still
  * has something to be measured against.
  */
-export function targetsOn(history: { effectiveFrom: string; targets: MacroTargets }[], date: string): MacroTargets | null {
+export function targetsOn(
+  history: { effectiveFrom: string; targets: MacroTargets }[],
+  date: string
+): MacroTargets | null {
   let cur: MacroTargets | null = history[0]?.targets ?? null
   for (const h of history) if (h.effectiveFrom <= date) cur = h.targets
   return cur
@@ -238,11 +307,27 @@ export async function exportUserData(db: Db, user: User) {
   const uid = user.id
   const myRecipes = await db.select().from(recipes).where(eq(recipes.userId, uid))
   const ingredients = myRecipes.length
-    ? await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, myRecipes.map((r) => r.id)))
+    ? await db
+        .select()
+        .from(recipeIngredients)
+        .where(
+          inArray(
+            recipeIngredients.recipeId,
+            myRecipes.map(r => r.id)
+          )
+        )
     : []
   const mySupps = await db.select().from(supplements).where(eq(supplements.ownerId, uid))
   const suppIngr = mySupps.length
-    ? await db.select().from(supplementIngredients).where(inArray(supplementIngredients.supplementId, mySupps.map((s) => s.id)))
+    ? await db
+        .select()
+        .from(supplementIngredients)
+        .where(
+          inArray(
+            supplementIngredients.supplementId,
+            mySupps.map(s => s.id)
+          )
+        )
     : []
   return {
     format: 'opennutrition-export',
@@ -256,23 +341,29 @@ export async function exportUserData(db: Db, user: User) {
       unitSystem: user.unitSystem,
       energyUnit: user.energyUnit,
       settings: user.settings,
-      createdAt: user.createdAt,
+      createdAt: user.createdAt
     },
     targets: await db.select().from(nutritionTargets).where(eq(nutritionTargets.userId, uid)),
     diary: await db.select().from(diaryEntries).where(eq(diaryEntries.userId, uid)).orderBy(diaryEntries.date),
-    recipes: myRecipes.map((r) => ({ ...r, ingredients: ingredients.filter((i) => i.recipeId === r.id) })),
+    recipes: myRecipes.map(r => ({ ...r, ingredients: ingredients.filter(i => i.recipeId === r.id) })),
     savedMeals: await db.select().from(savedMeals).where(eq(savedMeals.userId, uid)),
     favouriteFoods: await db.select().from(favouriteFoods).where(eq(favouriteFoods.userId, uid)),
     servings: await db.select().from(userServings).where(eq(userServings.userId, uid)),
     checkIns: await db.select().from(checkIns).where(eq(checkIns.userId, uid)).orderBy(checkIns.date),
     imports: await db.select().from(userImports).where(eq(userImports.userId, uid)),
     contributedFoods: await db.select().from(foods).where(eq(foods.createdBy, uid)),
-    supplements: mySupps.map((s) => ({ ...s, ingredients: suppIngr.filter((i) => i.supplementId === s.id) })),
+    supplements: mySupps.map(s => ({ ...s, ingredients: suppIngr.filter(i => i.supplementId === s.id) })),
     supplementStack: await db.select().from(userSupplements).where(eq(userSupplements.userId, uid)),
-    supplementIntakes: await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(supplementIntakes.date),
+    supplementIntakes: await db
+      .select()
+      .from(supplementIntakes)
+      .where(eq(supplementIntakes.userId, uid))
+      .orderBy(supplementIntakes.date),
     // weigh-ins, measurements and day notes are the gym's records, in the gym app's backup
-    aiAnalyses: (await db.select().from(aiAnalyses).where(eq(aiAnalyses.userId, uid))).map(({ imagePath: _p, ...a }) => a),
+    aiAnalyses: (await db.select().from(aiAnalyses).where(eq(aiAnalyses.userId, uid))).map(
+      ({ imagePath: _p, ...a }) => a
+    ),
     recentSearches: await db.select().from(recentSearches).where(eq(recentSearches.userId, uid)),
-    apiTokens: (await db.select().from(apiTokens).where(eq(apiTokens.userId, uid))).map(({ tokenHash: _h, ...t }) => t),
+    apiTokens: (await db.select().from(apiTokens).where(eq(apiTokens.userId, uid))).map(({ tokenHash: _h, ...t }) => t)
   }
 }

@@ -5,7 +5,7 @@ const bool = (def: boolean) =>
   z
     .string()
     .optional()
-    .transform((v) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())))
+    .transform(v => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())))
 
 const schema = z.object({
   APP_URL: z.string().default('http://localhost:3000'),
@@ -35,8 +35,7 @@ const schema = z.object({
 
   /** Optional commercial barcode provider slot (see src/modules/sources/commercial.ts). */
   COMMERCIAL_BARCODE_PROVIDER: z.string().optional(),
-  COMMERCIAL_BARCODE_API_KEY: z.string().optional(),
-
+  COMMERCIAL_BARCODE_API_KEY: z.string().optional()
 })
 
 export type Config = z.infer<typeof schema>

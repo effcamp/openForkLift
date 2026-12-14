@@ -21,12 +21,24 @@ export function isOffline(e: unknown): boolean {
   return !err.status || err.status === 502 || err.status === 503 || err.status === 504
 }
 
-export function enqueueAdd(list: OutboxItem[], body: NewEntry, name: string, key: string, at = Date.now()): OutboxItem[] {
+export function enqueueAdd(
+  list: OutboxItem[],
+  body: NewEntry,
+  name: string,
+  key: string,
+  at = Date.now()
+): OutboxItem[] {
   return [...list, { op: 'add', key, body, name, at }]
 }
 
 /** A change to an entry. One still waiting to be sent is changed where it waits. */
-export function enqueueUpdate(list: OutboxItem[], e: Pick<DiaryEntry, 'id' | 'date'>, patch: EntryPatch, key: string, at = Date.now()): OutboxItem[] {
+export function enqueueUpdate(
+  list: OutboxItem[],
+  e: Pick<DiaryEntry, 'id' | 'date'>,
+  patch: EntryPatch,
+  key: string,
+  at = Date.now()
+): OutboxItem[] {
   if (isPending(e.id)) {
     const k = keyOf(e.id)
     return list.map(x => (x.op === 'add' && x.key === k ? { ...x, body: { ...x.body, ...patch } } : x))
@@ -35,7 +47,12 @@ export function enqueueUpdate(list: OutboxItem[], e: Pick<DiaryEntry, 'id' | 'da
 }
 
 /** A delete. An entry still waiting is simply not sent; the server's own changes to it before the delete are dropped. */
-export function enqueueDelete(list: OutboxItem[], e: Pick<DiaryEntry, 'id' | 'date'>, key: string, at = Date.now()): OutboxItem[] {
+export function enqueueDelete(
+  list: OutboxItem[],
+  e: Pick<DiaryEntry, 'id' | 'date'>,
+  key: string,
+  at = Date.now()
+): OutboxItem[] {
   if (isPending(e.id)) return list.filter(x => !(x.op === 'add' && x.key === keyOf(e.id)))
   return [...list.filter(x => !(x.op === 'update' && x.id === e.id)), { op: 'delete', key, id: e.id, date: e.date, at }]
 }
@@ -51,11 +68,30 @@ export function datesOf(x: OutboxItem): string[] {
 export function pendingEntry(x: Extract<OutboxItem, { op: 'add' }>): DiaryEntry & { pending: true } {
   const b = x.body
   return {
-    id: PENDING + x.key, date: b.date, mealSlot: b.mealSlot, position: Number.MAX_SAFE_INTEGER, foodId: b.foodId ?? null,
-    recipeId: b.recipeId ?? null, name: x.name, brand: null, amount: b.amount, unit: b.unit, equivalentQuantity: null,
-    equivalentUnit: null, nutrients: {}, nutrientFlags: {},
-    snapshot: { name: x.name, brand: null, source: 'pending', basisUnit: 'serving', nutrients: {}, servings: [], defaultServingId: null } as unknown as DiaryEntry['snapshot'],
-    pending: true,
+    id: PENDING + x.key,
+    date: b.date,
+    mealSlot: b.mealSlot,
+    position: Number.MAX_SAFE_INTEGER,
+    foodId: b.foodId ?? null,
+    recipeId: b.recipeId ?? null,
+    name: x.name,
+    brand: null,
+    amount: b.amount,
+    unit: b.unit,
+    equivalentQuantity: null,
+    equivalentUnit: null,
+    nutrients: {},
+    nutrientFlags: {},
+    snapshot: {
+      name: x.name,
+      brand: null,
+      source: 'pending',
+      basisUnit: 'serving',
+      nutrients: {},
+      servings: [],
+      defaultServingId: null
+    } as unknown as DiaryEntry['snapshot'],
+    pending: true
   }
 }
 
@@ -71,7 +107,9 @@ export function withPending(day: DiaryDay | null, list: OutboxItem[], date: stri
     if (x.op === 'delete') gone.add(x.id)
     else if (x.op === 'update') patched.set(x.id, { ...patched.get(x.id), ...x.patch })
   }
-  const adds = list.filter((x): x is Extract<OutboxItem, { op: 'add' }> => x.op === 'add' && x.body.date === date).map(pendingEntry)
+  const adds = list
+    .filter((x): x is Extract<OutboxItem, { op: 'add' }> => x.op === 'add' && x.body.date === date)
+    .map(pendingEntry)
   const moved: DiaryEntry[] = []
   const meals = day.meals.map(m => ({
     ...m,
@@ -81,15 +119,22 @@ export function withPending(day: DiaryDay | null, list: OutboxItem[], date: stri
       if (!p) return [e]
       const next = { ...e, ...p }
       if (next.date !== date) return []
-      if (next.mealSlot !== m.id) { moved.push(next); return [] }
+      if (next.mealSlot !== m.id) {
+        moved.push(next)
+        return []
+      }
       return [next]
-    }),
+    })
   }))
   for (const e of [...moved, ...adds]) meals.find(m => m.id === e.mealSlot)?.entries.push(e)
   return { ...day, meals }
 }
 
-export interface FlushResult { left: OutboxItem[]; sent: OutboxItem[]; refused: OutboxItem[] }
+export interface FlushResult {
+  left: OutboxItem[]
+  sent: OutboxItem[]
+  refused: OutboxItem[]
+}
 
 /**
  * Sends what waits, oldest first. It stops at the first item the server cannot be reached for
@@ -102,11 +147,16 @@ export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise
   let i = 0
   for (; i < list.length; i++) {
     const x = list[i]!
-    try { await send(x); sent.push(x) }
-    catch (e) {
+    try {
+      await send(x)
+      sent.push(x)
+    } catch (e) {
       if (isOffline(e)) break
       // a change or delete of an entry the server no longer has is already as good as done
-      if ((e as { status?: number }).status === 404 && x.op !== 'add') { sent.push(x); continue }
+      if ((e as { status?: number }).status === 404 && x.op !== 'add') {
+        sent.push(x)
+        continue
+      }
       refused.push(x)
     }
   }
@@ -119,13 +169,17 @@ export function loadOutbox(): OutboxItem[] {
   try {
     const raw = globalThis.localStorage?.getItem(KEY)
     const v = raw ? JSON.parse(raw) : []
-    return Array.isArray(v) ? v as OutboxItem[] : []
-  } catch { return [] }
+    return Array.isArray(v) ? (v as OutboxItem[]) : []
+  } catch {
+    return []
+  }
 }
 
 export function saveOutbox(list: OutboxItem[]): void {
   try {
     if (list.length) globalThis.localStorage?.setItem(KEY, JSON.stringify(list))
     else globalThis.localStorage?.removeItem(KEY)
-  } catch { /* private mode: it waits in memory only */ }
+  } catch {
+    /* private mode: it waits in memory only */
+  }
 }

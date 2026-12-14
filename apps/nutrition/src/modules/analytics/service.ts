@@ -22,14 +22,34 @@ const SERVING_LABELS = sql<string>`coalesce((select string_agg(s->>'label', ' ')
 
 export const rangeSchema = z
   .object({ from: z.iso.date(), to: z.iso.date() })
-  .refine((r) => r.from <= r.to, 'from must be before to')
-  .refine((r) => (Date.parse(r.to) - Date.parse(r.from)) / 86_400_000 <= 731, 'Range is limited to two years')
+  .refine(r => r.from <= r.to, 'from must be before to')
+  .refine(r => (Date.parse(r.to) - Date.parse(r.from)) / 86_400_000 <= 731, 'Range is limited to two years')
 
-const TRACKED: NutrientCode[] = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'sugars', 'saturated_fat', 'sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d', 'vitamin_b12', 'caffeine', 'alcohol']
+const TRACKED: NutrientCode[] = [
+  'energy',
+  'protein',
+  'carbohydrate',
+  'fat',
+  'fibre',
+  'sugars',
+  'saturated_fat',
+  'sodium',
+  'potassium',
+  'calcium',
+  'magnesium',
+  'iron',
+  'zinc',
+  'vitamin_c',
+  'vitamin_d',
+  'vitamin_b12',
+  'caffeine',
+  'alcohol'
+]
 
 function eachDate(from: string, to: string): string[] {
   const out: string[] = []
-  for (let t = Date.parse(from + 'T00:00:00Z'); t <= Date.parse(to + 'T00:00:00Z'); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10))
+  for (let t = Date.parse(from + 'T00:00:00Z'); t <= Date.parse(to + 'T00:00:00Z'); t += 86_400_000)
+    out.push(new Date(t).toISOString().slice(0, 10))
   return out
 }
 
@@ -39,7 +59,9 @@ export function isoWeek(date: string): string {
   const day = (d.getUTCDay() + 6) % 7
   d.setUTCDate(d.getUTCDate() - day + 3)
   const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4))
-  const week = 1 + Math.round(((d.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7)
+  const week =
+    1 +
+    Math.round(((d.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7)
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`
 }
 
@@ -73,13 +95,19 @@ function averages(days: DayRow[], key: (d: DayRow) => string) {
     groups.get(k)!.push(d)
   }
   return [...groups.entries()].map(([period, list]) => {
-    const logged = list.filter((d) => d.logged)
+    const logged = list.filter(d => d.logged)
     const avg: NutrientMap = {}
     for (const c of TRACKED) {
-      const vals = logged.map((d) => d.food[c]).filter((v): v is number => v !== undefined)
+      const vals = logged.map(d => d.food[c]).filter((v): v is number => v !== undefined)
       if (vals.length) avg[c] = vals.reduce((a, b) => a + b, 0) / vals.length
     }
-    return { period, days: list.length, loggedDays: logged.length, incompleteDays: logged.filter((d) => d.incomplete).length, average: avg }
+    return {
+      period,
+      days: list.length,
+      loggedDays: logged.length,
+      incompleteDays: logged.filter(d => d.incomplete).length,
+      average: avg
+    }
   })
 }
 
@@ -96,36 +124,54 @@ function byDate<T extends { date: string }>(rows: T[]) {
 
 export async function history(db: Db, user: User, from: string, to: string) {
   const entries = await db
-    .select({ date: diaryEntries.date, name: diaryEntries.name, servingLabels: SERVING_LABELS, mealSlot: diaryEntries.mealSlot, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags, estimated: diaryEntries.estimated, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
+    .select({
+      date: diaryEntries.date,
+      name: diaryEntries.name,
+      servingLabels: SERVING_LABELS,
+      mealSlot: diaryEntries.mealSlot,
+      nutrients: diaryEntries.nutrients,
+      flags: diaryEntries.nutrientFlags,
+      estimated: diaryEntries.estimated,
+      amount: diaryEntries.amount,
+      unit: diaryEntries.unit,
+      equivalentQuantity: diaryEntries.equivalentQuantity,
+      equivalentUnit: diaryEntries.equivalentUnit
+    })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
   const intakes = await db
     .select()
     .from(supplementIntakes)
-    .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
+    .where(
+      and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to))
+    )
   const targets = await targetHistory(db, user.id)
   // a range that ends today ends on the person's today (server/today.ts)
   const forDay = await dayTargetsResolver(db, user, clientToday(to))
 
   const entriesBy = byDate(entries)
   const intakesBy = byDate(intakes)
-  const days: DayRow[] = eachDate(from, to).map((date) => {
+  const days: DayRow[] = eachDate(from, to).map(date => {
     const list = entriesBy.get(date) ?? []
-    const t = sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
-    const supp = sumNutrients((intakesBy.get(date) ?? []).filter((i) => i.countsTowardTotals).map((i) => ({ nutrients: i.nutrients })))
-    const partial = (Object.keys(t.flags) as NutrientCode[]).filter((c) => t.flags[c] === 'partial' && TRACKED.includes(c))
+    const t = sumNutrients(list.map(e => ({ nutrients: e.nutrients, flags: e.flags })))
+    const supp = sumNutrients(
+      (intakesBy.get(date) ?? []).filter(i => i.countsTowardTotals).map(i => ({ nutrients: i.nutrients }))
+    )
+    const partial = (Object.keys(t.flags) as NutrientCode[]).filter(
+      c => t.flags[c] === 'partial' && TRACKED.includes(c)
+    )
     return {
       date,
       logged: list.length > 0,
       entries: list.length,
-      meals: new Set(list.filter((e) => e.mealSlot !== DRINKS_SLOT).map((e) => e.mealSlot)).size,
+      meals: new Set(list.filter(e => e.mealSlot !== DRINKS_SLOT).map(e => e.mealSlot)).size,
       water: Math.round(list.reduce((a, e) => a + waterMl(e), 0)),
       food: pick(t.totals),
       supplements: pick(supp.totals),
       partial,
       incomplete: list.length > 0 && (t.totals.energy === undefined || partial.includes('energy')),
-      estimatedShare: list.length ? list.filter((e) => e.estimated).length / list.length : 0,
-      targets: (forDay(targetsOn(targets, date), date).targets as Record<string, number> | null) ?? null,
+      estimatedShare: list.length ? list.filter(e => e.estimated).length / list.length : 0,
+      targets: (forDay(targetsOn(targets, date), date).targets as Record<string, number> | null) ?? null
     }
   })
 
@@ -133,7 +179,13 @@ export async function history(db: Db, user: User, from: string, to: string) {
   const suppSeries = new Map<string, { unit: string; byDate: Record<string, number> }>()
   for (const i of intakes) {
     for (const ing of i.snapshot.ingredients) {
-      if (ing.amount === null || !ing.unit || ing.amountBasis === 'nutrient' && ['energy', 'carbohydrate', 'fat', 'sugars', 'cholesterol'].includes(ing.nutrientCode ?? '')) continue
+      if (
+        ing.amount === null ||
+        !ing.unit ||
+        (ing.amountBasis === 'nutrient' &&
+          ['energy', 'carbohydrate', 'fat', 'sugars', 'cholesterol'].includes(ing.nutrientCode ?? ''))
+      )
+        continue
       const key = `${ing.name}|${ing.unit}`
       if (!suppSeries.has(key)) suppSeries.set(key, { unit: ing.unit, byDate: {} })
       const s = suppSeries.get(key)!
@@ -141,7 +193,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
     }
   }
 
-  const logged = days.filter((d) => d.logged)
+  const logged = days.filter(d => d.logged)
   // The range usually ends today, and an empty today is still open, not a broken streak:
   // count back from yesterday until something is logged.
   let streak = 0
@@ -153,18 +205,22 @@ export async function history(db: Db, user: User, from: string, to: string) {
     from,
     to,
     days,
-    weeks: averages(days, (d) => isoWeek(d.date)),
-    months: averages(days, (d) => d.date.slice(0, 7)),
+    weeks: averages(days, d => isoWeek(d.date)),
+    months: averages(days, d => d.date.slice(0, 7)),
     consistency: {
       days: days.length,
       loggedDays: logged.length,
       share: days.length ? logged.length / days.length : 0,
       averageMealsPerLoggedDay: logged.length ? logged.reduce((a, d) => a + d.meals, 0) / logged.length : 0,
       currentStreak: streak,
-      incompleteDays: logged.filter((d) => d.incomplete).length,
+      incompleteDays: logged.filter(d => d.incomplete).length
     },
-    supplements: [...suppSeries.entries()].map(([key, v]) => ({ name: key.split('|')[0], unit: v.unit, byDate: v.byDate })),
-    bodyWeights: weights,
+    supplements: [...suppSeries.entries()].map(([key, v]) => ({
+      name: key.split('|')[0],
+      unit: v.unit,
+      byDate: v.byDate
+    })),
+    bodyWeights: weights
   }
 }
 
@@ -191,15 +247,38 @@ export interface RingDay {
  */
 export async function rings(db: Db, user: User, from: string, to: string): Promise<RingDay[]> {
   const entries = await db
-    .select({ date: diaryEntries.date, name: diaryEntries.name, servingLabels: SERVING_LABELS, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags, mealSlot: diaryEntries.mealSlot, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
+    .select({
+      date: diaryEntries.date,
+      name: diaryEntries.name,
+      servingLabels: SERVING_LABELS,
+      nutrients: diaryEntries.nutrients,
+      flags: diaryEntries.nutrientFlags,
+      mealSlot: diaryEntries.mealSlot,
+      amount: diaryEntries.amount,
+      unit: diaryEntries.unit,
+      equivalentQuantity: diaryEntries.equivalentQuantity,
+      equivalentUnit: diaryEntries.equivalentUnit
+    })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
   const intakes = await db
-    .select({ date: supplementIntakes.date, nutrients: supplementIntakes.nutrients, counts: supplementIntakes.countsTowardTotals, supplementId: supplementIntakes.supplementId })
+    .select({
+      date: supplementIntakes.date,
+      nutrients: supplementIntakes.nutrients,
+      counts: supplementIntakes.countsTowardTotals,
+      supplementId: supplementIntakes.supplementId
+    })
     .from(supplementIntakes)
-    .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
+    .where(
+      and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to))
+    )
   const stack = await db
-    .select({ supplementId: userSupplements.supplementId, schedule: userSupplements.schedule, active: userSupplements.active, createdAt: userSupplements.createdAt })
+    .select({
+      supplementId: userSupplements.supplementId,
+      schedule: userSupplements.schedule,
+      active: userSupplements.active,
+      createdAt: userSupplements.createdAt
+    })
     .from(userSupplements)
     .where(eq(userSupplements.userId, user.id))
   const targets = await targetHistory(db, user.id)
@@ -207,7 +286,7 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
   const suppBy = byDate(intakes)
   // a range that ends today ends on the person's today (server/today.ts)
   const forDay = await dayTargetsResolver(db, user, clientToday(to))
-  return eachDate(from, to).map((date) => {
+  return eachDate(from, to).map(date => {
     const food = foodBy.get(date) ?? []
     const supp = suppBy.get(date) ?? []
     const tg = forDay(targetsOn(targets, date), date).targets as Partial<Record<string, number>> | null
@@ -216,9 +295,12 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
     const partial: RingMetric[] = []
     // supplements add what their labels state; a label that does not mention a nutrient says
     // nothing about it, so it never turns a food total into a lower bound
-    const sum = sumNutrients(food.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
+    const sum = sumNutrients(food.map(e => ({ nutrients: e.nutrients, flags: e.flags })))
     for (const c of RING_NUTRIENTS) {
-      const extra = supp.filter((x) => x.counts).map((x) => x.nutrients[c]).filter((v): v is number => v !== undefined)
+      const extra = supp
+        .filter(x => x.counts)
+        .map(x => x.nutrients[c])
+        .filter((v): v is number => v !== undefined)
       const base = food.length ? sum.totals[c] : undefined
       if (base !== undefined || extra.length) values[c] = (base ?? 0) + extra.reduce((a, v) => a + v, 0)
       if (sum.flags[c] === 'partial') partial.push(c)
@@ -235,7 +317,7 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
       if (!s.active || !sch || !sch.times.length || s.createdAt.toISOString().slice(0, 10) > date) continue
       if (sch.days.length && !sch.days.includes(weekday)) continue
       due += sch.times.length
-      taken += Math.min(sch.times.length, supp.filter((x) => x.supplementId === s.supplementId).length)
+      taken += Math.min(sch.times.length, supp.filter(x => x.supplementId === s.supplementId).length)
     }
     if (due) {
       target.supplements = due
@@ -247,20 +329,33 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
 
 // ---------------------------------------------------------------- body weight --
 
-export const weightSchema = z.object({ date: z.iso.date(), weightKg: z.number().min(20).max(400), note: z.string().max(200).nullish() })
+export const weightSchema = z.object({
+  date: z.iso.date(),
+  weightKg: z.number().min(20).max(400),
+  note: z.string().max(200).nullish()
+})
 
 export async function upsertWeight(db: Db, userId: string, input: z.infer<typeof weightSchema>) {
   const [row] = await db
     .insert(bodyWeights)
     .values({ userId, date: input.date, weightKg: input.weightKg, note: input.note ?? null })
-    .onConflictDoUpdate({ target: [bodyWeights.userId, bodyWeights.date], set: { weightKg: input.weightKg, note: input.note ?? null, source: 'manual' } })
+    .onConflictDoUpdate({
+      target: [bodyWeights.userId, bodyWeights.date],
+      set: { weightKg: input.weightKg, note: input.note ?? null, source: 'manual' }
+    })
     .returning()
   return row
 }
 
 export async function listWeights(db: Db, userId: string, from: string, to: string) {
   return db
-    .select({ id: bodyWeights.id, date: bodyWeights.date, weightKg: bodyWeights.weightKg, note: bodyWeights.note, source: bodyWeights.source })
+    .select({
+      id: bodyWeights.id,
+      date: bodyWeights.date,
+      weightKg: bodyWeights.weightKg,
+      note: bodyWeights.note,
+      source: bodyWeights.source
+    })
     .from(bodyWeights)
     .where(and(eq(bodyWeights.userId, userId), gte(bodyWeights.date, from), lte(bodyWeights.date, to)))
     .orderBy(asc(bodyWeights.date))
@@ -268,26 +363,42 @@ export async function listWeights(db: Db, userId: string, from: string, to: stri
 
 export async function deleteWeight(db: Db, userId: string, id: string) {
   if (!z.uuid().safeParse(id).success) throw notFound('weight')
-  const r = await db.delete(bodyWeights).where(and(eq(bodyWeights.id, id), eq(bodyWeights.userId, userId))).returning({ id: bodyWeights.id })
+  const r = await db
+    .delete(bodyWeights)
+    .where(and(eq(bodyWeights.id, id), eq(bodyWeights.userId, userId)))
+    .returning({ id: bodyWeights.id })
   if (!r.length) throw notFound('weight')
 }
 
 export const measurementSchema = z
   .object({ date: z.iso.date(), kind: z.enum(MEASURE_KINDS), value: z.number().positive().max(400) })
-  .refine((m) => m.kind !== 'bodyFat' || m.value <= 75, { message: 'Body fat is a percentage', path: ['value'] })
+  .refine(m => m.kind !== 'bodyFat' || m.value <= 75, { message: 'Body fat is a percentage', path: ['value'] })
 
 export async function upsertMeasurement(db: Db, userId: string, input: z.infer<typeof measurementSchema>) {
   const [row] = await db
     .insert(bodyMeasurements)
     .values({ userId, ...input })
-    .onConflictDoUpdate({ target: [bodyMeasurements.userId, bodyMeasurements.date, bodyMeasurements.kind], set: { value: input.value } })
-    .returning({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
+    .onConflictDoUpdate({
+      target: [bodyMeasurements.userId, bodyMeasurements.date, bodyMeasurements.kind],
+      set: { value: input.value }
+    })
+    .returning({
+      id: bodyMeasurements.id,
+      date: bodyMeasurements.date,
+      kind: bodyMeasurements.kind,
+      value: bodyMeasurements.value
+    })
   return row
 }
 
 export async function listMeasurements(db: Db, userId: string, from: string, to: string) {
   return db
-    .select({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
+    .select({
+      id: bodyMeasurements.id,
+      date: bodyMeasurements.date,
+      kind: bodyMeasurements.kind,
+      value: bodyMeasurements.value
+    })
     .from(bodyMeasurements)
     .where(and(eq(bodyMeasurements.userId, userId), gte(bodyMeasurements.date, from), lte(bodyMeasurements.date, to)))
     .orderBy(asc(bodyMeasurements.date), asc(bodyMeasurements.kind))
@@ -295,7 +406,10 @@ export async function listMeasurements(db: Db, userId: string, from: string, to:
 
 export async function deleteMeasurement(db: Db, userId: string, id: string) {
   if (!z.uuid().safeParse(id).success) throw notFound('measurement')
-  const r = await db.delete(bodyMeasurements).where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId))).returning({ id: bodyMeasurements.id })
+  const r = await db
+    .delete(bodyMeasurements)
+    .where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId)))
+    .returning({ id: bodyMeasurements.id })
   if (!r.length) throw notFound('measurement')
 }
 
@@ -322,13 +436,20 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
   const intakes = await db
-    .select({ date: supplementIntakes.date, nutrients: supplementIntakes.nutrients, counts: supplementIntakes.countsTowardTotals, name: supplementIntakes.snapshot })
+    .select({
+      date: supplementIntakes.date,
+      nutrients: supplementIntakes.nutrients,
+      counts: supplementIntakes.countsTowardTotals,
+      name: supplementIntakes.snapshot
+    })
     .from(supplementIntakes)
-    .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
-  const days = new Set(entries.map((e) => e.date)).size
+    .where(
+      and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to))
+    )
+  const days = new Set(entries.map(e => e.date)).size
   const { sex, age } = await whoFor(db, user)
   const totalEnergy = entries.reduce((a, e) => a + (e.nutrients.energy ?? 0), 0)
-  const items = DRI_CODES.map((code) => {
+  const items = DRI_CODES.map(code => {
     const base = referenceFor(code, sex, age)!
     const own = user.settings.nutrientRefs?.[code]
     const ref = own ? { ...base, value: own } : base
@@ -355,9 +476,28 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     const avg = avgFood + avgSupp
     // a supplement that alone covers the reference settles it, whatever the food data says
     let status = driStatus(avg, ref, coverage)
-    if (status === 'unknown' && !ref.limit && avgSupp >= ref.value && (ref.ul === null || avg <= ref.ul)) status = 'good'
-    const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, v]) => ({ name, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
-    return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, standard: base.value, own: !!own, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources }
+    if (status === 'unknown' && !ref.limit && avgSupp >= ref.value && (ref.ul === null || avg <= ref.ul))
+      status = 'good'
+    const sources = [...bySource.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name, v]) => ({ name, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
+    return {
+      code,
+      unit: NUTRIENT_BY_CODE[code].unit,
+      avg: Math.round(avg * 100) / 100,
+      avgFood: Math.round(avgFood * 100) / 100,
+      avgSupp: Math.round(avgSupp * 100) / 100,
+      reference: ref.value,
+      standard: base.value,
+      own: !!own,
+      ul: ref.ul,
+      limit: ref.limit,
+      pct: Math.round((avg / ref.value) * 100),
+      coverage: Math.round(coverage * 100) / 100,
+      status,
+      sources
+    }
   })
   return { from, to, days, sex, age, items }
 }
@@ -370,9 +510,18 @@ const EVERYDAY = sql`(
 )`
 // a smaller catalogue (the bundled USDA Foundation foods) has no survey foods: then plain food groups
 const WHOLE_FOOD_GROUPS = sql`(${foods.source} = 'usda' and ${foods.category} ~ '^(Vegetables|Fruits|Beef|Lamb|Poultry|Pork|Dairy and Egg|Legumes|Finfish|Cereal Grains|Nut and Seed)')`
-const NOT_A_SOURCE = '\\m(dried|dehydrated|dry|powder|powdered|juice|baby|toddler|infant|formula|fortified|enriched|cereals?|bars?|shake|smoothie|supplement|extract|isolate|concentrate|bran|germ|spread|sweetened|flour|meal|oil|sauce|seasoning|nfs|ns as to|cookies?|cakes?|chips?|candy|chocolate|coffee|tea|instant|molasses|syrup|sandwich|ingredient|dressing|stew|stewed|style|pie|pizza|burger|jerky|sticks?|snacks?|crackers?|caviar|bear|beaver|escargot|yeast|soup|basil|parsley|cilantro)\\M|pulver|getrocknet|gedorrt|mehl|kleie|saft|thymian|minze|petersilie|basilikum|texturiert'
+const NOT_A_SOURCE =
+  '\\m(dried|dehydrated|dry|powder|powdered|juice|baby|toddler|infant|formula|fortified|enriched|cereals?|bars?|shake|smoothie|supplement|extract|isolate|concentrate|bran|germ|spread|sweetened|flour|meal|oil|sauce|seasoning|nfs|ns as to|cookies?|cakes?|chips?|candy|chocolate|coffee|tea|instant|molasses|syrup|sandwich|ingredient|dressing|stew|stewed|style|pie|pizza|burger|jerky|sticks?|snacks?|crackers?|caviar|bear|beaver|escargot|yeast|soup|basil|parsley|cilantro)\\M|pulver|getrocknet|gedorrt|mehl|kleie|saft|thymian|minze|petersilie|basilikum|texturiert'
 
-type SourceRow = { id: string; name: string; names: Partial<Record<string, string>>; source: string; basisUnit: string; amount: number; energy: number }
+type SourceRow = {
+  id: string
+  name: string
+  names: Partial<Record<string, string>>
+  source: string
+  basisUnit: string
+  amount: number
+  energy: number
+}
 const sourcesCache = new Map<string, { at: number; rows: SourceRow[] }>()
 
 /**
@@ -402,8 +551,8 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
     by.set(k, g)
   }
   const mine = [...by.values()]
-    .map((g) => ({ name: g.name, foodId: g.foodId, perPortion: g.total / g.times, times: g.times }))
-    .filter((g) => g.perPortion > 0)
+    .map(g => ({ name: g.name, foodId: g.foodId, perPortion: g.total / g.times, times: g.times }))
+    .filter(g => g.perPortion > 0)
     .sort((a, b) => b.perPortion - a.perPortion)
     .slice(0, 6)
 
@@ -412,29 +561,31 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
   const score = per === '100kcal' ? sql`${v} / ${kcal} * 100` : v
   const rankedIn = (groups: SQL) =>
     db
-    .select({
-      id: foods.id,
-      name: foods.name,
-      names: foods.names,
-      source: foods.source,
-      basisUnit: foods.basisUnit,
-      amount: sql<number>`${v}`.as('amount'),
-      energy: sql<number>`${kcal}`.as('energy'),
-      score: sql<number>`${score}`.as('score'),
-      pick: sql<number>`row_number() over (partition by split_part(${foods.searchText}, ',', 1) order by ${score} desc)`.as('pick'),
-    })
-    .from(foods)
-    .where(
-      and(
-        eq(foods.status, 'active'),
-        sql`${foods.duplicateOf} is null`,
-        groups,
-        sql`${foods.nutrients} ? ${code}`,
-        sql`${kcal} >= 15`,
-        sql`${v} > 0`,
-        sql`${foods.searchText} !~ ${NOT_A_SOURCE}`,
-      ),
-    )
+      .select({
+        id: foods.id,
+        name: foods.name,
+        names: foods.names,
+        source: foods.source,
+        basisUnit: foods.basisUnit,
+        amount: sql<number>`${v}`.as('amount'),
+        energy: sql<number>`${kcal}`.as('energy'),
+        score: sql<number>`${score}`.as('score'),
+        pick: sql<number>`row_number() over (partition by split_part(${foods.searchText}, ',', 1) order by ${score} desc)`.as(
+          'pick'
+        )
+      })
+      .from(foods)
+      .where(
+        and(
+          eq(foods.status, 'active'),
+          sql`${foods.duplicateOf} is null`,
+          groups,
+          sql`${foods.nutrients} ? ${code}`,
+          sql`${kcal} >= 15`,
+          sql`${v} > 0`,
+          sql`${foods.searchText} !~ ${NOT_A_SOURCE}`
+        )
+      )
       .as('ranked')
   // the same for everyone and slow-ish (every food with this nutrient), so kept for an hour
   const key = `${code}:${per}`
@@ -442,7 +593,9 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
   if (!catalogue || catalogue.at < Date.now() - 3_600_000) {
     const top = async (groups: SQL) => {
       const ranked = rankedIn(groups)
-      return (await db.select().from(ranked).where(sql`${ranked.pick} = 1`).orderBy(sql`${ranked.score} desc`).limit(12)).map(({ pick: _p, score: _s, ...f }) => f)
+      return (
+        await db.select().from(ranked).where(sql`${ranked.pick} = 1`).orderBy(sql`${ranked.score} desc`).limit(12)
+      ).map(({ pick: _p, score: _s, ...f }) => f)
     }
     let rows = await top(EVERYDAY)
     if (rows.length < 5) rows = await top(sql`(${EVERYDAY} or ${WHOLE_FOOD_GROUPS})`)
@@ -454,6 +607,6 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
     unit: NUTRIENT_BY_CODE[code].unit,
     reference: ref.value,
     mine,
-    catalogue: catalogue.rows,
+    catalogue: catalogue.rows
   }
 }

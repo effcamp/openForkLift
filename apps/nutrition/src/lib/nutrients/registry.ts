@@ -65,14 +65,14 @@ const defs = [
   { code: 'water', unit: 'g', group: 'other', label: 'water' },
   { code: 'alcohol', unit: 'g', group: 'other', label: 'alcohol' },
   { code: 'caffeine', unit: 'mg', group: 'other', label: 'caffeine' },
-  { code: 'creatine', unit: 'g', group: 'other', label: 'creatine' },
+  { code: 'creatine', unit: 'g', group: 'other', label: 'creatine' }
 ] as const satisfies readonly NutrientDef[]
 
 export type NutrientCode = (typeof defs)[number]['code']
 
 export const NUTRIENTS: readonly NutrientDef[] = defs
-export const NUTRIENT_CODES = defs.map((d) => d.code) as NutrientCode[]
-export const NUTRIENT_BY_CODE = Object.fromEntries(defs.map((d) => [d.code, d])) as Record<NutrientCode, NutrientDef>
+export const NUTRIENT_CODES = defs.map(d => d.code) as NutrientCode[]
+export const NUTRIENT_BY_CODE = Object.fromEntries(defs.map(d => [d.code, d])) as Record<NutrientCode, NutrientDef>
 
 /** Values per basis amount, canonical units. Absent key = unknown. */
 export type NutrientMap = Partial<Record<NutrientCode, number>>
@@ -88,7 +88,7 @@ export type NutrientMap = Partial<Record<NutrientCode, number>>
 export type NutrientFlag = 'trace' | 'estimated' | 'derived' | 'calculated' | 'partial'
 export type NutrientFlags = Partial<Record<NutrientCode, NutrientFlag>>
 
-export const CORE_CODES = defs.filter((d) => 'core' in d && d.core).map((d) => d.code) as NutrientCode[]
+export const CORE_CODES = defs.filter(d => 'core' in d && d.core).map(d => d.code) as NutrientCode[]
 
 export function isNutrientCode(code: string): code is NutrientCode {
   return code in NUTRIENT_BY_CODE
@@ -107,6 +107,6 @@ export function cleanNutrients(input: Record<string, unknown>): NutrientMap {
 
 /** Share of the core nutrients a record knows, 0..1. Used as a completeness indicator. */
 export function completeness(n: NutrientMap): number {
-  const known = CORE_CODES.filter((c) => n[c] !== undefined).length
+  const known = CORE_CODES.filter(c => n[c] !== undefined).length
   return Math.round((known / CORE_CODES.length) * 100) / 100
 }

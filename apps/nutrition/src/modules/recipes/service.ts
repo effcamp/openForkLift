@@ -23,10 +23,15 @@ export const recipeSchema = z.object({
   ingredients: z
     .array(z.object({ foodId: z.uuid(), amount: z.number().positive().max(100000), unit: z.string().min(1).max(40) }))
     .min(1)
-    .max(60),
+    .max(60)
 })
 
-async function buildIngredients(db: Db, userId: string, recipeId: string, list: z.infer<typeof recipeSchema>['ingredients']) {
+async function buildIngredients(
+  db: Db,
+  userId: string,
+  recipeId: string,
+  list: z.infer<typeof recipeSchema>['ingredients']
+) {
   const rows = []
   for (const [i, ing] of list.entries()) {
     const food = await getFood(db, userId, ing.foodId)
@@ -40,20 +45,26 @@ async function buildIngredients(db: Db, userId: string, recipeId: string, list: 
 
 export function recipeNutrition(r: Recipe, ings: RecipeIngredient[]): RecipeResult {
   return computeRecipe(
-    ings.map((i) => ({ food: basisFromSnapshot(i.snapshot), quantity: { amount: i.amount, unit: i.unit } })),
-    { servings: r.servings, cookedWeightG: r.cookedWeightG },
+    ings.map(i => ({ food: basisFromSnapshot(i.snapshot), quantity: { amount: i.amount, unit: i.unit } })),
+    { servings: r.servings, cookedWeightG: r.cookedWeightG }
   )
 }
 
 export async function createRecipe(db: Db, userId: string, input: z.infer<typeof recipeSchema>) {
-  return db.transaction(async (tx) => insertRecipe(tx as unknown as Db, userId, input))
+  return db.transaction(async tx => insertRecipe(tx as unknown as Db, userId, input))
 }
 
 /** The recipe and its ingredients, inside a transaction the caller holds. */
 export async function insertRecipe(tx: Db, userId: string, input: z.infer<typeof recipeSchema>) {
   const [r] = await tx
     .insert(recipes)
-    .values({ userId, name: input.name, servings: input.servings, cookedWeightG: input.cookedWeightG ?? null, notes: input.notes ?? null })
+    .values({
+      userId,
+      name: input.name,
+      servings: input.servings,
+      cookedWeightG: input.cookedWeightG ?? null,
+      notes: input.notes ?? null
+    })
     .returning()
   await tx.insert(recipeIngredients).values(await buildIngredients(tx, userId, r.id, input.ingredients))
   return r
@@ -61,32 +72,60 @@ export async function insertRecipe(tx: Db, userId: string, input: z.infer<typeof
 
 export async function updateRecipe(db: Db, userId: string, id: string, input: z.infer<typeof recipeSchema>) {
   await getOwnRecipe(db, userId, id)
-  return db.transaction(async (tx) => {
+  return db.transaction(async tx => {
     const [r] = await tx
       .update(recipes)
-      .set({ name: input.name, servings: input.servings, cookedWeightG: input.cookedWeightG ?? null, notes: input.notes ?? null, updatedAt: new Date() })
+      .set({
+        name: input.name,
+        servings: input.servings,
+        cookedWeightG: input.cookedWeightG ?? null,
+        notes: input.notes ?? null,
+        updatedAt: new Date()
+      })
       .where(and(eq(recipes.id, id), eq(recipes.userId, userId)))
       .returning()
     await tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id))
-    await tx.insert(recipeIngredients).values(await buildIngredients(tx as unknown as Db, userId, id, input.ingredients))
+    await tx
+      .insert(recipeIngredients)
+      .values(await buildIngredients(tx as unknown as Db, userId, id, input.ingredients))
     return r
   })
 }
 
-export async function getOwnRecipe(db: Db, userId: string, id: string): Promise<{ recipe: Recipe; ingredients: RecipeIngredient[] }> {
+export async function getOwnRecipe(
+  db: Db,
+  userId: string,
+  id: string
+): Promise<{ recipe: Recipe; ingredients: RecipeIngredient[] }> {
   if (!z.uuid().safeParse(id).success) throw notFound('recipe')
-  const [recipe] = await db.select().from(recipes).where(and(eq(recipes.id, id), eq(recipes.userId, userId))).limit(1)
+  const [recipe] = await db
+    .select()
+    .from(recipes)
+    .where(and(eq(recipes.id, id), eq(recipes.userId, userId)))
+    .limit(1)
   if (!recipe) throw notFound('recipe')
-  const ingredients = await db.select().from(recipeIngredients).where(eq(recipeIngredients.recipeId, id)).orderBy(asc(recipeIngredients.position))
+  const ingredients = await db
+    .select()
+    .from(recipeIngredients)
+    .where(eq(recipeIngredients.recipeId, id))
+    .orderBy(asc(recipeIngredients.position))
   return { recipe, ingredients }
 }
 
 export async function listRecipes(db: Db, userId: string) {
   const rs = await db.select().from(recipes).where(eq(recipes.userId, userId)).orderBy(desc(recipes.updatedAt))
   if (!rs.length) return []
-  const ings = await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, rs.map((r) => r.id)))
-  return rs.map((r) => {
-    const own = ings.filter((i) => i.recipeId === r.id).sort((a, b) => a.position - b.position)
+  const ings = await db
+    .select()
+    .from(recipeIngredients)
+    .where(
+      inArray(
+        recipeIngredients.recipeId,
+        rs.map(r => r.id)
+      )
+    )
+  return rs.map(r => {
+    const own = ings.filter(i => i.recipeId === r.id).sort((a, b) => a.position - b.position)
     return recipeDto(r, own)
   })
 }
@@ -100,8 +139,23 @@ export function recipeDto(r: Recipe, ings: RecipeIngredient[]) {
   const n = recipeNutrition(r, ings)
   return {
     ...r,
-    ingredients: ings.map((i) => ({ id: i.id, foodId: i.foodId, amount: i.amount, unit: i.unit, name: i.snapshot.name, brand: i.snapshot.brand, snapshot: i.snapshot })),
-    nutrition: { total: n.total, perServing: n.perServing, flags: n.flags, missing: n.missing, rawWeightG: n.rawWeightG, weightG: n.weightG },
+    ingredients: ings.map(i => ({
+      id: i.id,
+      foodId: i.foodId,
+      amount: i.amount,
+      unit: i.unit,
+      name: i.snapshot.name,
+      brand: i.snapshot.brand,
+      snapshot: i.snapshot
+    })),
+    nutrition: {
+      total: n.total,
+      perServing: n.perServing,
+      flags: n.flags,
+      missing: n.missing,
+      rawWeightG: n.rawWeightG,
+      weightG: n.weightG
+    }
   }
 }
 
@@ -124,7 +178,7 @@ export function snapshotFromRecipe(r: Recipe, ings: RecipeIngredient[]): FoodSna
     packageQuantity: null,
     license: null,
     attribution: 'Recipe calculated from its ingredients',
-    capturedFrom: r.updatedAt.toISOString(),
+    capturedFrom: r.updatedAt.toISOString()
   }
 }
 
@@ -146,12 +200,14 @@ export async function importRecipeFromUrl(db: Db, userId: string, url: string, l
 
 /** Lines out of a pasted list: bullets, numbering and headings like "For the sauce:" dropped. */
 export function pastedLines(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*(?:[-–•*·▢□☐]|\d+[.)、．）])\s*/, '').trim())
-    // A single Han character is a whole ingredient (盐, 油, 糖); headings with either colon are not.
-    .filter((l) => (l.length > 1 || /^[㐀-鿿豈-﫿]$/.test(l)) && l.length <= 200 && !/[：:]$/.test(l))
-    .slice(0, 60)
+  return (
+    text
+      .split(/\r?\n/)
+      .map(l => l.replace(/^\s*(?:[-–•*·▢□☐]|\d+[.)、．）])\s*/, '').trim())
+      // A single Han character is a whole ingredient (盐, 油, 糖); headings with either colon are not.
+      .filter(l => (l.length > 1 || /^[㐀-鿿豈-﫿]$/.test(l)) && l.length <= 200 && !/[：:]$/.test(l))
+      .slice(0, 60)
+  )
 }
 
 /** A pasted ingredient list in, the same draft as from a link (no name, no servings). */

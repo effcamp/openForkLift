@@ -5,7 +5,18 @@ const NOW = Date.parse('2026-12-14T12:00:00')
 
 describe('the body numbers for the food screens', () => {
   it('takes the latest weigh-in in kg, in either unit', () => {
-    expect(latestWeightKg({ unit: 'kg', bodyweight: [{ d: '2026-12-01', w: 82, t: 1 }, { d: '2026-12-14', w: 80.5, t: NOW }] }, NOW)).toBe(80.5)
+    expect(
+      latestWeightKg(
+        {
+          unit: 'kg',
+          bodyweight: [
+            { d: '2026-12-01', w: 82, t: 1 },
+            { d: '2026-12-14', w: 80.5, t: NOW }
+          ]
+        },
+        NOW
+      )
+    ).toBe(80.5)
     expect(latestWeightKg({ unit: 'lb', bodyweight: [{ d: '2026-12-14', w: 176.4, t: NOW }] }, NOW)).toBe(80)
   })
   it('says nothing without a recent weigh-in', () => {

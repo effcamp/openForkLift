@@ -12,9 +12,14 @@ const PAGE = 50
 const listeners = new Set<() => void>()
 export function onLibraryChange(fn: () => void): () => void {
   listeners.add(fn)
-  return () => { listeners.delete(fn) }
+  return () => {
+    listeners.delete(fn)
+  }
 }
-function changed<T>(v: T): T { for (const fn of listeners) fn(); return v }
+function changed<T>(v: T): T {
+  for (const fn of listeners) fn()
+  return v
+}
 
 /** The foods you added, newest change first as the server ranks them. */
 export async function myFoods(page = 1): Promise<{ items: Food[]; hasMore: boolean }> {
@@ -62,7 +67,9 @@ export async function duplicatesOf(id: string): Promise<Food[]> {
 
 /** Marks a food as a copy of another (it leaves search and lists), or clears that with null. */
 export async function markDuplicate(id: string, of: string | null): Promise<Food> {
-  return changed((await req<{ food: Food }>(`/foods/${enc(id)}/duplicate`, { method: 'POST', body: { duplicateOf: of } })).food)
+  return changed(
+    (await req<{ food: Food }>(`/foods/${enc(id)}/duplicate`, { method: 'POST', body: { duplicateOf: of } })).food
+  )
 }
 
 // ------------------------------------------------------------------ recipes --

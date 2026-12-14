@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { e1rm, liftTrends, proteinFeedings, sessionKcal, strengthVerdict, usualStartMinutes, type WorkoutLike } from '@/lib/training'
+import {
+  e1rm,
+  liftTrends,
+  proteinFeedings,
+  sessionKcal,
+  strengthVerdict,
+  usualStartMinutes,
+  type WorkoutLike
+} from '@/lib/training'
 
 describe('training maths', () => {
   it('estimates a one-rep max like openGym and refuses high reps', () => {
@@ -23,7 +31,7 @@ describe('training maths', () => {
       { d: '2026-10-08', lifts: [lift('a', 102)] },
       { d: '2026-10-25', lifts: [lift('a', 97), lift('c', 50)] },
       { d: '2026-10-29', lifts: [lift('a', 98)] },
-      { d: '2026-08-01', lifts: [lift('b', 200)] },
+      { d: '2026-08-01', lifts: [lift('b', 200)] }
     ]
     const t = liftTrends(ws, '2026-10-31')
     expect(t).toHaveLength(1)

@@ -15,9 +15,9 @@ export interface GymTraining {
   /** Finished workouts in the range, oldest first. Without `entries`, only the day and the clock times. */
   workouts: Record<string, unknown>[]
   /** The gym's own exercises: their ids and names. */
-  customEx: { id: unknown, name: unknown }[]
+  customEx: { id: unknown; name: unknown }[]
   /** Routines: ids and names, for the plan. */
-  routines: { id: unknown, name: unknown }[]
+  routines: { id: unknown; name: unknown }[]
   /** The weekly plan ({ '0'..'6': routine ids or 'rest' }) and the day overrides ({ date: ... }). */
   week: Record<string, unknown>
   dayPlan: Record<string, unknown>
@@ -27,13 +27,18 @@ const parse = (v: unknown): unknown => (typeof v === 'string' ? JSON.parse(v) : 
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 async function settings(db: Db, ids: string[]): Promise<Record<string, unknown>> {
-  const rows = await db.$client<{ id: string, data: string | null }[]>`
+  const rows = await db.$client<{ id: string; data: string | null }[]>`
     select id, data::text as data from gym.settings where id = any(${ids}) and deleted_at is null`
   return Object.fromEntries(rows.map(r => [r.id, r.data == null ? null : parse(r.data)]))
 }
 
 /** The gym's workouts from `from` to `to` (YYYY-MM-DD, both included) and its plan. */
-export async function gymTraining(db: Db, from: string, to: string, { entries = true }: { entries?: boolean } = {}): Promise<GymTraining> {
+export async function gymTraining(
+  db: Db,
+  from: string,
+  to: string,
+  { entries = true }: { entries?: boolean } = {}
+): Promise<GymTraining> {
   const workouts = entries
     ? await db.$client<{ data: string }[]>`
         select data::text as data from gym.workouts
@@ -41,16 +46,22 @@ export async function gymTraining(db: Db, from: string, to: string, { entries = 
     : await db.$client<{ data: string }[]>`
         select jsonb_build_object('d', data->'d', 'start', data->'start', 'end', data->'end')::text as data
           from gym.workouts where deleted_at is null and date between ${from} and ${to} order by date, seq`
-  const named = (table: string) => db.$client.unsafe<{ data: string }[]>(
-    `select jsonb_build_object('id', data->'id', 'name', data->'name')::text as data from ${table} where deleted_at is null`)
-  const [customEx, routines, s] = await Promise.all([named('gym.exercises'), named('gym.routines'), settings(db, ['unit', 'week', 'dayPlan'])])
+  const named = (table: string) =>
+    db.$client.unsafe<{ data: string }[]>(
+      `select jsonb_build_object('id', data->'id', 'name', data->'name')::text as data from ${table} where deleted_at is null`
+    )
+  const [customEx, routines, s] = await Promise.all([
+    named('gym.exercises'),
+    named('gym.routines'),
+    settings(db, ['unit', 'week', 'dayPlan'])
+  ])
   return {
     unit: s.unit === 'lb' ? 'lb' : 'kg',
     workouts: workouts.map(r => parse(r.data)).filter(isMap),
-    customEx: customEx.map(r => parse(r.data) as { id: unknown, name: unknown }),
-    routines: routines.map(r => parse(r.data) as { id: unknown, name: unknown }),
+    customEx: customEx.map(r => parse(r.data) as { id: unknown; name: unknown }),
+    routines: routines.map(r => parse(r.data) as { id: unknown; name: unknown }),
     week: isMap(s.week) ? s.week : {},
-    dayPlan: isMap(s.dayPlan) ? s.dayPlan : {},
+    dayPlan: isMap(s.dayPlan) ? s.dayPlan : {}
   }
 }
 
@@ -74,6 +85,6 @@ export async function gymBody(db: Db): Promise<GymBody> {
     sex: s.sex === 'male' || s.sex === 'female' ? s.sex : null,
     birthYear: year == null ? null : Math.round(year),
     heightCm: positive(s.heightCm),
-    goalKg: goalKg != null && goalKg >= 20 && goalKg <= 400 ? goalKg : null,
+    goalKg: goalKg != null && goalKg >= 20 && goalKg <= 400 ? goalKg : null
   }
 }

@@ -11,7 +11,7 @@ export const canScan = (): boolean => MOBILE
 /** Scans one food barcode. Null when the scanner was closed; throws a message a person can read. */
 export async function scanFoodBarcode(): Promise<{ code: string; format: BarcodeFormat } | null> {
   try {
-    const found = await scanCode({ formats: FOOD_SCAN_FORMATS }) as { value: string; fmt: string } | null
+    const found = (await scanCode({ formats: FOOD_SCAN_FORMATS })) as { value: string; fmt: string } | null
     return found ? { code: found.value, format: formatOf(found.fmt) } : null
   } catch (e) {
     const m = String((e as Error)?.message)
@@ -22,7 +22,10 @@ export async function scanFoodBarcode(): Promise<{ code: string; format: Barcode
 }
 
 /** Where a barcode's screen is, keeping the day and meal the add flow was opened for. */
-export function barcodePath(code: string | null, ctx: { date?: string | null; meal?: string | null; format?: string | null }): string {
+export function barcodePath(
+  code: string | null,
+  ctx: { date?: string | null; meal?: string | null; format?: string | null }
+): string {
   const q = new URLSearchParams()
   if (ctx.date) q.set('date', ctx.date)
   if (ctx.meal) q.set('meal', ctx.meal)

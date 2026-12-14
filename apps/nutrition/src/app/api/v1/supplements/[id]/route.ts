@@ -1,4 +1,10 @@
-import { deleteUserSupplement, getSupplement, supplementDto, updateUserSupplement, userSupplementSchema } from '@/modules/supplements/service'
+import {
+  deleteUserSupplement,
+  getSupplement,
+  supplementDto,
+  updateUserSupplement,
+  userSupplementSchema
+} from '@/modules/supplements/service'
 import { withUser, type Params } from '@/server/api'
 import { body, json, route } from '@/server/http'
 

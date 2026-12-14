@@ -18,7 +18,7 @@ const STALE_MS = 3 * 60 * 60 * 1000
 
 export const connectSchema = z.object({
   baseUrl: z.string().trim().max(300),
-  code: z.string().trim().min(6).max(16),
+  code: z.string().trim().min(6).max(16)
 })
 
 export function normalizeBase(raw: string): string {
@@ -30,10 +30,12 @@ export function normalizeBase(raw: string): string {
   } catch {
     throw new HttpError(400, 'invalid_url', 'That does not look like a web address')
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new HttpError(400, 'invalid_url', 'Use an http(s) address')
+  if (u.protocol !== 'https:' && u.protocol !== 'http:')
+    throw new HttpError(400, 'invalid_url', 'Use an http(s) address')
   // in production only https (an openGym server is public or behind TLS anyway), so the
   // server cannot be pointed at plain-http services on its own network
-  if (u.protocol !== 'https:' && process.env.NODE_ENV === 'production' && u.origin !== safeConfigured()) throw new HttpError(400, 'invalid_url', 'Use an https address')
+  if (u.protocol !== 'https:' && process.env.NODE_ENV === 'production' && u.origin !== safeConfigured())
+    throw new HttpError(400, 'invalid_url', 'Use an https address')
   return u.origin
 }
 
@@ -48,7 +50,10 @@ async function get(url: string, init: RequestInit = {}): Promise<Response> {
 /** True when the server at `base` answers like an openGym API (public health + config shape). */
 function safeConfigured(): string | null {
   try {
-    return config().OPENGYM_URL ? new URL(config().OPENGYM_URL!.includes('://') ? config().OPENGYM_URL! : 'https://' + config().OPENGYM_URL).origin : null
+    return config().OPENGYM_URL
+      ? new URL(config().OPENGYM_URL!.includes('://') ? config().OPENGYM_URL! : 'https://' + config().OPENGYM_URL)
+          .origin
+      : null
   } catch {
     return null
   }
@@ -60,7 +65,12 @@ export async function isOpenGym(base: string): Promise<boolean> {
     if (!h.ok || !c.ok) return false
     const health = (await h.json()) as Record<string, unknown>
     const cfg = (await c.json()) as Record<string, unknown>
-    return health.ok === true && typeof health.users === 'number' && 'writable' in health && typeof cfg.invite_only === 'boolean'
+    return (
+      health.ok === true &&
+      typeof health.users === 'number' &&
+      'writable' in health &&
+      typeof cfg.invite_only === 'boolean'
+    )
   } catch {
     return false
   }
@@ -76,7 +86,8 @@ export function candidates(appUrl = config().APP_URL, configured = config().OPEN
     const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':') || host.startsWith('[')
     const parts = host.split('.')
     const domain = parts.length > 2 ? parts.slice(1).join('.') : host
-    if (!isIp && domain.includes('.')) out.push(`https://gym.${domain}`, `https://opengym.${domain}`, `https://app.opengym.ch`)
+    if (!isIp && domain.includes('.'))
+      out.push(`https://gym.${domain}`, `https://opengym.${domain}`, `https://app.opengym.ch`)
   } catch {}
   // a guess that is no valid address is left out, never an error for the whole request
   const ok: string[] = []
@@ -96,24 +107,45 @@ export async function discover(): Promise<string | null> {
 export async function status(db: Db, userId: string) {
   const [link] = await db.select().from(opengymLinks).where(eq(opengymLinks.userId, userId))
   if (!link) return { linked: false as const, suggestion: candidates()[0] ?? null }
-  return { linked: true as const, baseUrl: link.baseUrl, remoteName: link.remoteName, lastSyncAt: link.lastSyncAt, lastError: link.lastError, imported: link.imported }
+  return {
+    linked: true as const,
+    baseUrl: link.baseUrl,
+    remoteName: link.remoteName,
+    lastSyncAt: link.lastSyncAt,
+    lastError: link.lastError,
+    imported: link.imported
+  }
 }
 
 export async function connect(db: Db, userId: string, input: z.infer<typeof connectSchema>) {
   const base = normalizeBase(input.baseUrl)
   if (!(await isOpenGym(base))) throw new HttpError(400, 'not_opengym', 'No openGym server found at this address')
-  const r = await get(base + '/api/pair/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: input.code.toUpperCase().replace(/\s+/g, '') }) })
-  if (!r.ok) throw new HttpError(400, 'pair_invalid', 'openGym did not accept this code. Codes work once and for 5 minutes.')
+  const r = await get(base + '/api/pair/redeem', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code: input.code.toUpperCase().replace(/\s+/g, '') })
+  })
+  if (!r.ok)
+    throw new HttpError(400, 'pair_invalid', 'openGym did not accept this code. Codes work once and for 5 minutes.')
   const body = (await r.json()) as { token?: string; user?: { name?: string } }
   if (!body.token) throw new HttpError(502, 'pair_invalid', 'openGym sent no token')
-  const values = { userId, baseUrl: base, token: body.token, remoteName: body.user?.name ?? null, lastError: null, lastSyncAt: null, imported: 0 }
+  const values = {
+    userId,
+    baseUrl: base,
+    token: body.token,
+    remoteName: body.user?.name ?? null,
+    lastError: null,
+    lastSyncAt: null,
+    imported: 0
+  }
   await db.insert(opengymLinks).values(values).onConflictDoUpdate({ target: opengymLinks.userId, set: values })
   return sync(db, userId)
 }
 
 export async function disconnect(db: Db, userId: string, removeImported: boolean) {
   await db.delete(opengymLinks).where(eq(opengymLinks.userId, userId))
-  if (removeImported) await db.delete(bodyWeights).where(and(eq(bodyWeights.userId, userId), eq(bodyWeights.source, 'opengym')))
+  if (removeImported)
+    await db.delete(bodyWeights).where(and(eq(bodyWeights.userId, userId), eq(bodyWeights.source, 'opengym')))
 }
 
 interface Remote {
@@ -121,7 +153,14 @@ interface Remote {
     bodyweight?: { d?: unknown; w?: unknown }[]
     unit?: unknown
     targetW?: unknown
-    workouts?: { d?: unknown; name?: unknown; start?: unknown; end?: unknown; prs?: unknown; entries?: { id?: unknown; sets?: { done?: unknown; w?: unknown; r?: unknown; phase?: unknown }[] }[] }[]
+    workouts?: {
+      d?: unknown
+      name?: unknown
+      start?: unknown
+      end?: unknown
+      prs?: unknown
+      entries?: { id?: unknown; sets?: { done?: unknown; w?: unknown; r?: unknown; phase?: unknown }[] }[]
+    }[]
     customEx?: { id?: unknown; name?: unknown }[]
     routines?: { id?: unknown; name?: unknown }[]
     week?: Record<string, unknown>
@@ -135,10 +174,15 @@ export function remoteWorkouts(data: Remote, today = new Date().toISOString().sl
   const out: OpenGymWorkout[] = []
   const lb = data.state?.unit === 'lb'
   const own = new Map<string, string>()
-  for (const c of data.state?.customEx ?? []) if (typeof c?.id === 'string' && typeof c.name === 'string' && c.name.trim()) own.set(c.id, c.name.trim().slice(0, 60))
+  for (const c of data.state?.customEx ?? [])
+    if (typeof c?.id === 'string' && typeof c.name === 'string' && c.name.trim())
+      own.set(c.id, c.name.trim().slice(0, 60))
   for (const w of data.state?.workouts ?? []) {
     if (typeof w?.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d) || w.d < cutoff) continue
-    const minutes = typeof w.start === 'number' && typeof w.end === 'number' && w.end > w.start ? Math.round((w.end - w.start) / 60_000) : null
+    const minutes =
+      typeof w.start === 'number' && typeof w.end === 'number' && w.end > w.start
+        ? Math.round((w.end - w.start) / 60_000)
+        : null
     let sets = 0
     let volume = 0
     const best = new Map<string, LiftBest>()
@@ -155,7 +199,8 @@ export function remoteWorkouts(data: Remote, today = new Date().toISOString().sl
         if (!(kg > 0) || !(x.r > 0) || kg > 1000 || x.r > 100) continue
         volume += kg * x.r
         const est = id && (key || name) ? e1rm(kg, x.r) : null
-        if (est && id && est > (best.get(id)?.e1rm ?? 0)) best.set(id, { id, key, name, e1rm: Math.round(est * 10) / 10 })
+        if (est && id && est > (best.get(id)?.e1rm ?? 0))
+          best.set(id, { id, key, name, e1rm: Math.round(est * 10) / 10 })
       }
     }
     out.push({
@@ -166,7 +211,7 @@ export function remoteWorkouts(data: Remote, today = new Date().toISOString().sl
       prs: Array.isArray(w.prs) ? w.prs.length : 0,
       ...(volume > 0 ? { volumeKg: Math.round(volume) } : {}),
       ...(best.size ? { lifts: [...best.values()] } : {}),
-      ...(typeof w.end === 'number' && w.end > 0 ? { endMs: w.end } : {}),
+      ...(typeof w.end === 'number' && w.end > 0 ? { endMs: w.end } : {})
     })
   }
   return out.sort((a, b) => a.d.localeCompare(b.d))
@@ -174,16 +219,21 @@ export function remoteWorkouts(data: Remote, today = new Date().toISOString().sl
 
 /** What openGym plans for the next two weeks: a day override, else the weekly plan. */
 export function remotePlan(data: Remote, today = new Date().toISOString().slice(0, 10)): Record<string, string> {
-  const names = new Map((data.state?.routines ?? []).filter((r) => typeof r?.id === 'string').map((r) => [r.id as string, typeof r.name === 'string' ? r.name.slice(0, 60) : 'Workout']))
+  const names = new Map(
+    (data.state?.routines ?? [])
+      .filter(r => typeof r?.id === 'string')
+      .map(r => [r.id as string, typeof r.name === 'string' ? r.name.slice(0, 60) : 'Workout'])
+  )
   const plan: Record<string, string> = {}
   for (let i = 0; i < 14; i++) {
     const date = new Date(Date.parse(today + 'T12:00:00Z') + i * 86_400_000)
     const iso = date.toISOString().slice(0, 10)
     // openGym keeps one routine id per day in old states and a list of them since 1.3.6
-    const ids = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+    const ids = (v: unknown): string[] =>
+      typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
     const over = ids(data.state?.dayPlan?.[iso])
     const day = over.length ? over : ids(data.state?.week?.[String(date.getUTCDay())])
-    const known = day.filter((id) => names.has(id)).map((id) => names.get(id)!)
+    const known = day.filter(id => names.has(id)).map(id => names.get(id)!)
     if (known.length) plan[iso] = known.join(' + ').slice(0, 80)
     else if (day.includes('rest')) plan[iso] = 'rest'
   }
@@ -240,26 +290,39 @@ async function runSync(db: Db, userId: string) {
     const body = (await r.json()) as Remote
     const remote = remoteWeights(body)
     await syncGoal(db, userId, remoteGoal(body))
-    await db.update(opengymLinks).set({ workouts: remoteWorkouts(body), plan: remotePlan(body) }).where(eq(opengymLinks.userId, userId))
+    await db
+      .update(opengymLinks)
+      .set({ workouts: remoteWorkouts(body), plan: remotePlan(body) })
+      .where(eq(opengymLinks.userId, userId))
 
     const local = await db.select().from(bodyWeights).where(eq(bodyWeights.userId, userId))
-    const byDate = new Map(local.map((w) => [w.date, w]))
+    const byDate = new Map(local.map(w => [w.date, w]))
     let changed = 0
     for (const [date, kg] of remote) {
       const cur = byDate.get(date)
       if (!cur) {
-        const ins = await db.insert(bodyWeights).values({ userId, date, weightKg: kg, source: 'opengym' }).onConflictDoNothing().returning({ id: bodyWeights.id })
+        const ins = await db
+          .insert(bodyWeights)
+          .values({ userId, date, weightKg: kg, source: 'opengym' })
+          .onConflictDoNothing()
+          .returning({ id: bodyWeights.id })
         if (ins.length) changed++
       } else if (cur.source === 'opengym' && Math.abs(cur.weightKg - kg) > 0.001) {
         await db.update(bodyWeights).set({ weightKg: kg }).where(eq(bodyWeights.id, cur.id))
         changed++
       }
     }
-    const gone = local.filter((w) => w.source === 'opengym' && !remote.has(w.date)).map((w) => w.id)
+    const gone = local.filter(w => w.source === 'opengym' && !remote.has(w.date)).map(w => w.id)
     if (gone.length) await db.delete(bodyWeights).where(inArray(bodyWeights.id, gone))
     await db
       .update(opengymLinks)
-      .set({ token, remoteName: meBody.user?.name ?? link.remoteName, lastSyncAt: new Date(), lastError: null, imported: [...remote.keys()].filter((d) => byDate.get(d)?.source !== 'manual').length })
+      .set({
+        token,
+        remoteName: meBody.user?.name ?? link.remoteName,
+        lastSyncAt: new Date(),
+        lastError: null,
+        imported: [...remote.keys()].filter(d => byDate.get(d)?.source !== 'manual').length
+      })
       .where(eq(opengymLinks.userId, userId))
     return { ...(await status(db, userId)), changed, removed: gone.length }
   } catch (e) {
@@ -278,21 +341,33 @@ async function syncGoal(db: Db, userId: string, goalKg: number | null) {
   if (!u) return
   const s = u.settings
   if (goalKg !== null && (s.targetWeightKg !== goalKg || s.targetWeightSource !== 'opengym'))
-    await db.update(users).set({ settings: { ...s, targetWeightKg: goalKg, targetWeightSource: 'opengym' } }).where(eq(users.id, userId))
+    await db
+      .update(users)
+      .set({ settings: { ...s, targetWeightKg: goalKg, targetWeightSource: 'opengym' } })
+      .where(eq(users.id, userId))
   else if (goalKg === null && s.targetWeightSource === 'opengym')
-    await db.update(users).set({ settings: { ...s, targetWeightKg: null, targetWeightSource: undefined } }).where(eq(users.id, userId))
+    await db
+      .update(users)
+      .set({ settings: { ...s, targetWeightKg: null, targetWeightSource: undefined } })
+      .where(eq(users.id, userId))
 }
 
 /** Training days for the diary: completed workouts in a range and the plan from today on. */
 export async function training(db: Db, userId: string, from: string, to: string) {
-  const [link] = await db.select({ workouts: opengymLinks.workouts, plan: opengymLinks.plan }).from(opengymLinks).where(eq(opengymLinks.userId, userId))
+  const [link] = await db
+    .select({ workouts: opengymLinks.workouts, plan: opengymLinks.plan })
+    .from(opengymLinks)
+    .where(eq(opengymLinks.userId, userId))
   if (!link) return { linked: false, workouts: [], plan: {} }
-  return { linked: true, workouts: link.workouts.filter((w) => w.d >= from && w.d <= to), plan: link.plan }
+  return { linked: true, workouts: link.workouts.filter(w => w.d >= from && w.d <= to), plan: link.plan }
 }
 
 /** Sync quietly when the last one is older than a few hours (used when charts are opened). */
 export async function syncIfStale(db: Db, userId: string): Promise<void> {
-  const [link] = await db.select({ lastSyncAt: opengymLinks.lastSyncAt, lastError: opengymLinks.lastError }).from(opengymLinks).where(eq(opengymLinks.userId, userId))
+  const [link] = await db
+    .select({ lastSyncAt: opengymLinks.lastSyncAt, lastError: opengymLinks.lastError })
+    .from(opengymLinks)
+    .where(eq(opengymLinks.userId, userId))
   if (!link) return
   if (link.lastSyncAt && Date.now() - link.lastSyncAt.getTime() < STALE_MS) return
   // after a failed try, wait before the next one, so pages do not stall while openGym is down

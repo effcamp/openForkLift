@@ -25,7 +25,10 @@ export function mealBefore(meal: DiaryMeal, before: DiaryDay | null): DiaryMeal 
 
 /** "Eggs, Bananas +2": the first words of the first names, and how many more. */
 export function shortNames(items: readonly { name: string }[], n = 2): string {
-  const head = items.slice(0, n).map(i => i.name.split(',')[0]!.trim()).join(', ')
+  const head = items
+    .slice(0, n)
+    .map(i => i.name.split(',')[0]!.trim())
+    .join(', ')
   return items.length > n ? `${head} +${items.length - n}` : head
 }
 

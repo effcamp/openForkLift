@@ -24,26 +24,66 @@ export function TrainingChips({ date }: { date: string }) {
   const S = useStore(s => s.S) as State
   const planned = (effectiveRoutines(S, date) as { name: string }[]).map(r => r.name)
   const d = trainingDay({
-    workouts: (S.workouts ?? []) as WorkoutTimes[], date, today: todayISO(), planned,
-    hasPlan: (S.routines ?? []).length > 0, weightKg: latestWeightKg(S),
+    workouts: (S.workouts ?? []) as WorkoutTimes[],
+    date,
+    today: todayISO(),
+    planned,
+    hasPlan: (S.routines ?? []).length > 0,
+    weightKg: latestWeightKg(S)
   })
   if (!d.done.length && !d.planned.length && !d.rest) return null
   const name = d.planned.join(' + ')
-  return <div className="food-train" role="group" aria-label={t('Training')}>
-    {d.done.map((w, i) => {
-      const parts = [w.name ?? t('Workout'), w.minutes ? t('{0} min', fmtNum(w.minutes)) : '', w.kcal ? t('about {0}', energyText(w.kcal)) : '', w.prs ? t('{0} PR', fmtNum(w.prs)) : ''].filter(Boolean)
-      // a tap explains the number (a tooltip never reaches a phone)
-      return <button key={w.id ?? i} type="button" className="food-train-chip done" disabled={!w.kcal}
-        onClick={() => useUI.getState().toast(t('Rough cost of the session. It is already part of what you burn, so it is not added to your target.'))}>
-        <Icon name="dumbbell" />{parts.join(' · ')}
-      </button>
-    })}
-    {d.planned.length > 0 && <span className="food-train-chip">
-      <Icon name="dumbbell" />{d.usual != null ? t('{0} today, usually around {1}', name, clockOf(d.usual)) : t('Planned: {0}', name)}
-    </span>}
-    {d.rest && <span className="food-train-chip rest"><Icon name="moon" />{t('Rest day')}</span>}
-    {d.fuel && <span className="food-train-chip"><Icon name="clock" />{t('Carbs 1 to 2 hours before help the session')}</span>}
-  </div>
+  return (
+    <div className="food-train" role="group" aria-label={t('Training')}>
+      {d.done.map((w, i) => {
+        const parts = [
+          w.name ?? t('Workout'),
+          w.minutes ? t('{0} min', fmtNum(w.minutes)) : '',
+          w.kcal ? t('about {0}', energyText(w.kcal)) : '',
+          w.prs ? t('{0} PR', fmtNum(w.prs)) : ''
+        ].filter(Boolean)
+        // a tap explains the number (a tooltip never reaches a phone)
+        return (
+          <button
+            key={w.id ?? i}
+            type="button"
+            className="food-train-chip done"
+            disabled={!w.kcal}
+            onClick={() =>
+              useUI
+                .getState()
+                .toast(
+                  t(
+                    'Rough cost of the session. It is already part of what you burn, so it is not added to your target.'
+                  )
+                )
+            }
+          >
+            <Icon name="dumbbell" />
+            {parts.join(' · ')}
+          </button>
+        )
+      })}
+      {d.planned.length > 0 && (
+        <span className="food-train-chip">
+          <Icon name="dumbbell" />
+          {d.usual != null ? t('{0} today, usually around {1}', name, clockOf(d.usual)) : t('Planned: {0}', name)}
+        </span>
+      )}
+      {d.rest && (
+        <span className="food-train-chip rest">
+          <Icon name="moon" />
+          {t('Rest day')}
+        </span>
+      )}
+      {d.fuel && (
+        <span className="food-train-chip">
+          <Icon name="clock" />
+          {t('Carbs 1 to 2 hours before help the session')}
+        </span>
+      )}
+    </div>
+  )
 }
 
 /** Whether `date` has a logged workout. */
@@ -54,28 +94,54 @@ const liftedOn = (S: State, date: string) => (S.workouts ?? []).some(w => w.d ==
  * meals, at most four. Spreading protein beats one big dinner for people who train (Schoenfeld &
  * Aragon 2018). A nudge, not a rule; `compact` is the line on Home.
  */
-export function ProteinMeals({ day, targets, compact = false }: { day: DiaryDay; targets: DayTargets | null; compact?: boolean }) {
+export function ProteinMeals({
+  day,
+  targets,
+  compact = false
+}: {
+  day: DiaryDay
+  targets: DayTargets | null
+  compact?: boolean
+}) {
   const S = useStore(s => s.S) as State
   const f = proteinMealsOf(day.meals, latestWeightKg(S), targets?.protein)
   if (!f) return null
   const count = t('{0} of {1}', fmtNum(f.count), fmtNum(f.goal))
-  return <div className={'food-pmeals' + (compact ? ' compact' : '')} role="group" aria-label={`${t('Protein meals')}: ${count}`}>
-    <div className="food-pmeals-h">
-      <span>{t('Protein meals')}</span>
-      <span className="food-pmeals-dots" aria-hidden="true">
-        {Array.from({ length: f.goal }, (_, i) => <i key={i} className={i < f.count ? 'on' : undefined} />)}
-      </span>
-      <span className="muted">{count}</span>
+  return (
+    <div
+      className={'food-pmeals' + (compact ? ' compact' : '')}
+      role="group"
+      aria-label={`${t('Protein meals')}: ${count}`}
+    >
+      <div className="food-pmeals-h">
+        <span>{t('Protein meals')}</span>
+        <span className="food-pmeals-dots" aria-hidden="true">
+          {Array.from({ length: f.goal }, (_, i) => (
+            <i key={i} className={i < f.count ? 'on' : undefined} />
+          ))}
+        </span>
+        <span className="muted">{count}</span>
+      </div>
+      {!compact && (
+        <p className="muted small">
+          {t('A meal counts from {0} g. Spread over the day, protein builds more than one big dinner.', fmtNum(f.per))}
+          {liftedOn(S, day.date) && f.count < f.goal ? ' ' + t('Lift day: make one of them soon after training.') : ''}
+        </p>
+      )}
     </div>
-    {!compact && <p className="muted small">
-      {t('A meal counts from {0} g. Spread over the day, protein builds more than one big dinner.', fmtNum(f.per))}
-      {liftedOn(S, day.date) && f.count < f.goal ? ' ' + t('Lift day: make one of them soon after training.') : ''}
-    </p>}
-  </div>
+  )
 }
 
 /** A thin bar for a share of a target (0 to 1). */
-export const Bar = ({ share, label, max, now }: { share: number; label: string; max: number; now: number }) =>
-  <span className="pbar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={Math.round(max)} aria-valuenow={Math.round(Math.min(now, max))}>
+export const Bar = ({ share, label, max, now }: { share: number; label: string; max: number; now: number }) => (
+  <span
+    className="pbar"
+    role="progressbar"
+    aria-label={label}
+    aria-valuemin={0}
+    aria-valuemax={Math.round(max)}
+    aria-valuenow={Math.round(Math.min(now, max))}
+  >
     <i style={{ '--p': share } as CSSProperties} />
   </span>
+)

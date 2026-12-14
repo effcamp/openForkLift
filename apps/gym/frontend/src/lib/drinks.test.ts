@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { DRINKS, drinkById, drinkEntry, drinkNutrients, isAlcoholic, isPlain, presetOf, sizeFor, thirdOf, waterProgress } from './drinks.ts'
+import {
+  DRINKS,
+  drinkById,
+  drinkEntry,
+  drinkNutrients,
+  isAlcoholic,
+  isPlain,
+  presetOf,
+  sizeFor,
+  thirdOf,
+  waterProgress
+} from './drinks.ts'
 
 const water = drinkById('water')!
 const wine = drinkById('wine')!
@@ -8,13 +19,21 @@ const coffee = drinkById('coffee')!
 describe('drink presets', () => {
   it('logs plain water as a measured zero, not an estimate', () => {
     const e = drinkEntry(water, 250, '2026-12-14', 'Water', 'Typical values')
-    expect(e).toMatchObject({ date: '2026-12-14', mealSlot: 'drinks', amount: 250, unit: 'ml', sourceKind: 'drink', estimated: false })
+    expect(e).toMatchObject({
+      date: '2026-12-14',
+      mealSlot: 'drinks',
+      amount: 250,
+      unit: 'ml',
+      sourceKind: 'drink',
+      estimated: false
+    })
     expect(e.snapshot).toMatchObject({ name: 'Water', source: 'drink', sourceId: 'water', basisUnit: 'ml' })
     expect(e.snapshot!.nutrients.energy).toBe(0)
     expect(e.snapshot!.nutrients.alcohol).toBe(0)
   })
   it('logs a drink with sugar, caffeine or alcohol as an estimate', () => {
-    for (const d of DRINKS.filter(x => !isPlain(x))) expect(drinkEntry(d, 100, '2026-12-14', d.id, '').estimated).toBe(true)
+    for (const d of DRINKS.filter(x => !isPlain(x)))
+      expect(drinkEntry(d, 100, '2026-12-14', d.id, '').estimated).toBe(true)
   })
   it('works out what an amount holds, per 100 ml', () => {
     const n = drinkNutrients(wine, 150)
@@ -35,7 +54,9 @@ describe('drink presets', () => {
     expect(isAlcoholic(water)).toBe(false)
   })
   it('finds the preset an entry was logged from', () => {
-    expect(presetOf({ snapshot: { source: 'drink', sourceId: 'tea', basisUnit: 'ml', nutrients: {} } as never })?.id).toBe('tea')
+    expect(
+      presetOf({ snapshot: { source: 'drink', sourceId: 'tea', basisUnit: 'ml', nutrients: {} } as never })?.id
+    ).toBe('tea')
     expect(presetOf({ snapshot: { source: 'off', basisUnit: 'ml', nutrients: {} } })).toBeUndefined()
   })
 })

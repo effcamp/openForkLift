@@ -26,7 +26,7 @@ const OFF_NAME: Record<string, string> = {
   MF: 'saint-martin',
   ST: 'sao-tome-and-principe',
   CW: 'curacao',
-  AX: 'aland-islands',
+  AX: 'aland-islands'
 }
 
 /** EU, UN, EZ and the like are not countries; neither are the private-use and "unknown region" codes */
@@ -58,5 +58,12 @@ export function offCountryTag(code: string): string | null {
   if (!/^[A-Z]{2}$/.test(code) || NOT_COUNTRY.has(code)) return null
   if (OFF_NAME[code]) return `en:${OFF_NAME[code]}`
   const name = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' }).of(code)
-  return name ? `en:${slug(name.replace(/ SAR China$/, '').replace(/ \(.*\)$/, '').replace(/^St\. /, 'Saint '))}` : null
+  return name
+    ? `en:${slug(
+        name
+          .replace(/ SAR China$/, '')
+          .replace(/ \(.*\)$/, '')
+          .replace(/^St\. /, 'Saint ')
+      )}`
+    : null
 }

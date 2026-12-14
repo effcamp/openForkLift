@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { delimiterOf, key, mapHeader, normalizeCsvRow, splitLine, type CsvDataset } from '@/modules/sources/csv'
 
-const ds: CsvDataset = { id: 'ifct', name: 'Indian Food Composition Tables', license: 'CC-BY-4.0', attribution: 'NIN Hyderabad', per: 'g' }
+const ds: CsvDataset = {
+  id: 'ifct',
+  name: 'Indian Food Composition Tables',
+  license: 'CC-BY-4.0',
+  attribution: 'NIN Hyderabad',
+  per: 'g'
+}
 const rows = (csv: string, d = ds) => {
   const [head, ...rest] = csv.trim().split('\n')
   const sep = delimiterOf(head)
   const map = mapHeader(splitLine(head, sep))
-  return rest.map((l) => normalizeCsvRow(splitLine(l, sep), map, d, sep !== ','))
+  return rest.map(l => normalizeCsvRow(splitLine(l, sep), map, d, sep !== ','))
 }
 
 describe('CSV food tables (#64)', () => {
@@ -17,7 +23,13 @@ describe('CSV food tables (#64)', () => {
     expect(key('﻿Food name')).toBe('food_name')
     expect(key('Sodium (mg)')).toBe('sodium')
     expect(key('kcal')).toBe('energy')
-    expect([...mapHeader(['Name', 'Calories', 'Carbs (g)', 'Fiber', 'vitamin_c', 'Colour']).values()]).toEqual(['name', 'energy', 'carbohydrate', 'fibre', 'vitamin_c'])
+    expect([...mapHeader(['Name', 'Calories', 'Carbs (g)', 'Fiber', 'vitamin_c', 'Colour']).values()]).toEqual([
+      'name',
+      'energy',
+      'carbohydrate',
+      'fibre',
+      'vitamin_c'
+    ])
     expect(() => mapHeader(['kcal', 'protein'])).toThrow(/name/)
   })
 
@@ -29,7 +41,15 @@ A2,"Masala dosa, plain",Home,,4,30,7,,,
 A3,Water,,,,,,,,
 ,,,100,1,1,1,,,
 `)
-    expect(idli).toMatchObject({ source: 'csv', sourceId: 'ifct:A1', name: 'Idli', brand: null, basisUnit: 'g', license: 'CC-BY-4.0', attribution: 'Indian Food Composition Tables: NIN Hyderabad' })
+    expect(idli).toMatchObject({
+      source: 'csv',
+      sourceId: 'ifct:A1',
+      name: 'Idli',
+      brand: null,
+      basisUnit: 'g',
+      license: 'CC-BY-4.0',
+      attribution: 'Indian Food Composition Tables: NIN Hyderabad'
+    })
     expect(idli!.nutrients).toMatchObject({ energy: 132, protein: 4.5, carbohydrate: 27, fat: 0.4, sodium: 240 })
     expect(idli!.nutrientFlags.sodium).toBe('derived')
     expect(idli!.servings).toEqual([{ id: 'csv', label: '1 idli', quantity: 40, unit: 'g' }])

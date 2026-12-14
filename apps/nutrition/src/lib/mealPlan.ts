@@ -21,20 +21,22 @@ export const weekdayOf = (date: string) => new Date(Date.parse(date + 'T12:00:00
 /** What the plan puts on this date, in plan order. */
 export function plannedOn(plan: MealPlanItem[] | null | undefined, date: string): MealPlanItem[] {
   const d = weekdayOf(date)
-  return (plan ?? []).filter((p) => p.days.includes(d))
+  return (plan ?? []).filter(p => p.days.includes(d))
 }
 
 /** Logged already: an entry from that saved meal sits in that meal on that day. */
-export const isLogged = (item: Pick<MealPlanItem, 'mealId' | 'slot'>, entries: { savedMealId?: string | null; mealSlot: string }[]) =>
-  entries.some((e) => e.savedMealId === item.mealId && e.mealSlot === item.slot)
+export const isLogged = (
+  item: Pick<MealPlanItem, 'mealId' | 'slot'>,
+  entries: { savedMealId?: string | null; mealSlot: string }[]
+) => entries.some(e => e.savedMealId === item.mealId && e.mealSlot === item.slot)
 
 /** Tidy a plan: known weekdays once each and sorted, no line without a day, no repeats of the same meal in the same slot. */
 export function cleanPlan(plan: MealPlanItem[]): MealPlanItem[] {
   const out: MealPlanItem[] = []
   for (const p of plan) {
-    const days = [...new Set(p.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
+    const days = [...new Set(p.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
     if (!days.length) continue
-    const same = out.find((o) => o.mealId === p.mealId && o.slot === p.slot)
+    const same = out.find(o => o.mealId === p.mealId && o.slot === p.slot)
     if (same) same.days = [...new Set([...same.days, ...days])].sort((a, b) => a - b)
     else out.push({ ...p, days })
   }

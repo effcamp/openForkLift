@@ -8,8 +8,16 @@ const user = {
   id: 'u',
   settings: {
     targetWeightKg: 70,
-    profile: { goal: 'lose', sex: 'other', calcAs: 'male', birthYear: 1990, heightCm: 170, everyday: 'mixed', trainingDays: 3 },
-  },
+    profile: {
+      goal: 'lose',
+      sex: 'other',
+      calcAs: 'male',
+      birthYear: 1990,
+      heightCm: 170,
+      everyday: 'mixed',
+      trainingDays: 3
+    }
+  }
 } as unknown as User
 
 describe('withGymBody', () => {
@@ -19,9 +27,17 @@ describe('withGymBody', () => {
   it('takes what the gym knows, and only that', () => {
     const u = withGymBody(user, { sex: 'female', birthYear: null, heightCm: 165, goalKg: 62 })
     expect(u.settings.targetWeightKg).toBe(62)
-    expect(u.settings.profile).toMatchObject({ sex: 'female', calcAs: undefined, birthYear: 1990, heightCm: 165, goal: 'lose' })
+    expect(u.settings.profile).toMatchObject({
+      sex: 'female',
+      calcAs: undefined,
+      birthYear: 1990,
+      heightCm: 165,
+      goal: 'lose'
+    })
   })
   it('no goal in the gym means no goal', () => {
-    expect(withGymBody(user, { sex: null, birthYear: null, heightCm: null, goalKg: null }).settings.targetWeightKg).toBeNull()
+    expect(
+      withGymBody(user, { sex: null, birthYear: null, heightCm: null, goalKg: null }).settings.targetWeightKg
+    ).toBeNull()
   })
 })

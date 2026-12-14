@@ -18,16 +18,25 @@ import { args, FoodBatcher, finishRun, openDb, readLines, startRun } from './lib
 
 const { positional, flags } = args()
 const dry = flags['dry-run'] === 'true'
-const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24)
+const slug = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 24)
 
 function usage(msg: string): never {
-  console.error(`${msg}\n\nusage: npm run import:csv -- <file.csv> --name="Table name" --license=<licence> [--id=short-id] [--attribution=...] [--url=...] [--per=g|ml|serving] [--lang=en] [--dry-run]\n       npm run import:csv -- --delete --id=<short-id> [--dry-run]`)
+  console.error(
+    `${msg}\n\nusage: npm run import:csv -- <file.csv> --name="Table name" --license=<licence> [--id=short-id] [--attribution=...] [--url=...] [--per=g|ml|serving] [--lang=en] [--dry-run]\n       npm run import:csv -- --delete --id=<short-id> [--dry-run]`
+  )
   process.exit(1)
 }
 
 if (flags.delete === 'true') {
   const id = flags.id
-  if (!id || !/^[a-z0-9-]{1,24}$/.test(id)) usage('--delete needs the table\'s --id')
+  if (!id || !/^[a-z0-9-]{1,24}$/.test(id)) usage("--delete needs the table's --id")
   const { db, close } = await openDb()
   try {
     const where = and(eq(foods.source, 'csv'), like(foods.sourceId, `${id}:%`))
@@ -42,8 +51,11 @@ if (flags.delete === 'true') {
 
 const file = positional[0]
 if (!file) usage('Which file?')
-if (!flags.name) usage('--name is required: the table\'s name, shown with every food')
-if (!flags.license) usage('--license is required: under which licence the table may be used (CC-BY-4.0, CC0-1.0, ...). Only import tables you may share with the people on this server.')
+if (!flags.name) usage("--name is required: the table's name, shown with every food")
+if (!flags.license)
+  usage(
+    '--license is required: under which licence the table may be used (CC-BY-4.0, CC0-1.0, ...). Only import tables you may share with the people on this server.'
+  )
 const per = (flags.per ?? 'g') as CsvDataset['per']
 if (!['g', 'ml', 'serving'].includes(per)) usage('--per is g, ml or serving')
 const ds: CsvDataset = {
@@ -53,7 +65,7 @@ const ds: CsvDataset = {
   attribution: flags.attribution ?? '',
   url: flags.url ?? null,
   per,
-  language: flags.lang ?? null,
+  language: flags.lang ?? null
 }
 if (!/^[a-z0-9-]{1,24}$/.test(ds.id)) usage('--id: lower-case letters, digits and dashes, at most 24')
 
@@ -88,7 +100,9 @@ try {
   for (const f of rows) await batch.add(f)
   await batch.flush()
   await finishRun(db, runId, batch.stats)
-  console.log(`\n"${ds.name}" imported as table "${ds.id}": ${JSON.stringify(batch.stats)}. Remove it again with: npm run import:csv -- --delete --id=${ds.id}`)
+  console.log(
+    `\n"${ds.name}" imported as table "${ds.id}": ${JSON.stringify(batch.stats)}. Remove it again with: npm run import:csv -- --delete --id=${ds.id}`
+  )
 } catch (e) {
   await finishRun(db, runId, batch.stats, (e as Error).message)
   throw e

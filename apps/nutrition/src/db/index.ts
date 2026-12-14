@@ -49,7 +49,7 @@ export async function createDb(url: string, opts: { migrate?: boolean } = {}): P
   const client = postgres(safeDatabaseUrl(url), {
     max: Number(process.env.DATABASE_POOL_MAX ?? 10),
     onnotice: () => {},
-    connection: { search_path: SEARCH_PATH },
+    connection: { search_path: SEARCH_PATH }
   })
   const db = drizzlePostgres(client, { schema })
   if (opts.migrate) {
@@ -67,12 +67,12 @@ export function getDb(): Promise<Db> {
     const url = process.env.DATABASE_URL
     if (!url) throw new Error('DATABASE_URL is not set (see .env.example)')
     const auto = url.startsWith('pglite:') || process.env.AUTO_MIGRATE === 'true'
-    g.__onDb = createDb(url, { migrate: auto }).catch((e) => {
+    g.__onDb = createDb(url, { migrate: auto }).catch(e => {
       g.__onDb = undefined
       throw e
     })
   }
-  return g.__onDb.then((h) => h.db)
+  return g.__onDb.then(h => h.db)
 }
 
 /** Test helper: swap the process database. */

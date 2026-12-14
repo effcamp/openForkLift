@@ -1,15 +1,43 @@
 import { describe, expect, it } from 'vitest'
-import { avgKnown, barMax, canFindSources, groupReport, pctOf, per100kcal, reportRange, roundAmount, withOwnReference } from './food-numbers.ts'
+import {
+  avgKnown,
+  barMax,
+  canFindSources,
+  groupReport,
+  pctOf,
+  per100kcal,
+  reportRange,
+  roundAmount,
+  withOwnReference
+} from './food-numbers.ts'
 import type { NutrientReportItem } from '../types/food.ts'
 
 const item = (code: string, p: Partial<NutrientReportItem> = {}): NutrientReportItem => ({
-  code, unit: 'mg', avg: 10, avgFood: 10, avgSupp: 0, reference: 18, standard: 18, own: false, ul: null, limit: false,
-  pct: 56, coverage: 1, status: 'low', sources: [], ...p,
+  code,
+  unit: 'mg',
+  avg: 10,
+  avgFood: 10,
+  avgSupp: 0,
+  reference: 18,
+  standard: 18,
+  own: false,
+  ul: null,
+  limit: false,
+  pct: 56,
+  coverage: 1,
+  status: 'low',
+  sources: [],
+  ...p
 })
 
 describe('the vitamins and minerals report', () => {
   it('groups what needs a look first and leaves out empty groups', () => {
-    const g = groupReport([item('zinc', { status: 'good' }), item('iron'), item('sodium', { status: 'high', limit: true }), item('iodine', { status: 'unknown' })])
+    const g = groupReport([
+      item('zinc', { status: 'good' }),
+      item('iron'),
+      item('sodium', { status: 'high', limit: true }),
+      item('iodine', { status: 'unknown' })
+    ])
     expect(g.map(x => x.status)).toEqual(['low', 'high', 'good', 'unknown'])
     expect(g[0]!.items.map(i => i.code)).toEqual(['iron'])
   })

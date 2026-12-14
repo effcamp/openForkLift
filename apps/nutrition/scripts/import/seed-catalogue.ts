@@ -12,7 +12,7 @@ import { upsertSupplements } from '../../src/modules/supplements/service'
 import { FoodBatcher, finishRun, startRun, streamJsonArray } from './lib'
 
 export async function seedCatalogue(db: Db, dir: string, log: (line: string) => void = console.log) {
-  const usdaFile = (await readdir(dir)).find((f) => f.startsWith('usda-foundation-'))
+  const usdaFile = (await readdir(dir)).find(f => f.startsWith('usda-foundation-'))
   if (usdaFile) {
     const runId = await startRun(db, 'usda', usdaFile, /(\d{4}-\d{2}-\d{2})/.exec(usdaFile)?.[1] ?? null)
     const batch = new FoodBatcher(db, runId)
@@ -23,7 +23,7 @@ export async function seedCatalogue(db: Db, dir: string, log: (line: string) => 
   }
   const dsld = path.join(dir, 'dsld')
   const labels: NormalizedSupplement[] = []
-  for (const f of (await readdir(dsld)).filter((f) => f.endsWith('.json'))) {
+  for (const f of (await readdir(dsld)).filter(f => f.endsWith('.json'))) {
     const n = normalizeDsldLabel(JSON.parse(await readFile(path.join(dsld, f), 'utf8')))
     if (n) labels.push(n)
   }

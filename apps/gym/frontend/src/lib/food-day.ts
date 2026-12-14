@@ -4,7 +4,7 @@ import type { DayTargets, NutrientMap, NutrientTotals } from '../types/food.ts'
 
 /** The four numbers the day view leads with, in this order. */
 export const MACROS = ['energy', 'protein', 'carbohydrate', 'fat'] as const
-export type Macro = typeof MACROS[number]
+export type Macro = (typeof MACROS)[number]
 
 export interface MacroLine {
   code: Macro
@@ -26,10 +26,12 @@ export function macroLines(t: NutrientTotals, targets: DayTargets | null): Macro
     const value = typeof v === 'number' ? v : null
     const target = targets && typeof targets[code] === 'number' && targets[code]! > 0 ? targets[code]! : null
     return {
-      code, value, target,
+      code,
+      value,
+      target,
       atLeast: value != null && t.flags[code] === 'partial',
       share: target != null ? Math.min(1, (value ?? 0) / target) : null,
-      over: target != null && value != null && value > target,
+      over: target != null && value != null && value > target
     }
   })
 }

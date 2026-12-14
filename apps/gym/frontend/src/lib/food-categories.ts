@@ -16,12 +16,12 @@ const USDA: Record<string, () => string> = {
   'Pork Products': () => t('Pork'),
   'Sausages and Luncheon Meats': () => t('Sausages and cold cuts'),
   'Restaurant Foods': () => t('Restaurant foods'),
-  'Beverages': () => t('Drinks'),
+  Beverages: () => t('Drinks'),
   'Soups, Sauces, and Gravies': () => t('Soups and sauces'),
   'Spices and Herbs': () => t('Spices and herbs'),
   'Lamb, Veal, and Game Products': () => t('Lamb, veal and game'),
-  'Sweets': () => t('Sweets'),
-  'Baked Products': () => t('Baked goods'),
+  Sweets: () => t('Sweets'),
+  'Baked Products': () => t('Baked goods')
 }
 
 export function categoryLabel(name: string): string {

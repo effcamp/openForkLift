@@ -12,20 +12,53 @@ const TO = '2026-10-31'
 const FROM = '2025-11-01'
 
 const food = (o: Partial<NormalizedFood>): NormalizedFood => ({
-  source: 'usda', sourceId: '1', name: 'X', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g',
-  nutrients: {}, nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null,
-  ingredientsText: null, imageUrl: null, imageLicense: null, license: 'CC0-1.0', attribution: 'USDA', sourceUrl: null, language: 'en',
-  qualityFlags: [], sourceUpdatedAt: null, ...o,
+  source: 'usda',
+  sourceId: '1',
+  name: 'X',
+  brand: null,
+  category: null,
+  barcode: null,
+  barcodeAliases: [],
+  basisUnit: 'g',
+  nutrients: {},
+  nutrientFlags: {},
+  density: null,
+  servings: [],
+  defaultServingId: null,
+  packageQuantity: null,
+  packageUnit: null,
+  ingredientsText: null,
+  imageUrl: null,
+  imageLicense: null,
+  license: 'CC0-1.0',
+  attribution: 'USDA',
+  sourceUrl: null,
+  language: 'en',
+  qualityFlags: [],
+  sourceUpdatedAt: null,
+  ...o
 })
 
 beforeAll(async () => {
   h = await freshDb()
   u = await signUp('year')
-  const [oats] = await upsertFoods(h.db, [food({ sourceId: 'oats', name: 'Oats', nutrients: { energy: 379, protein: 13.2, carbohydrate: 67.7, fat: 6.5, fibre: 10.1, iron: 4.3, magnesium: 138 } })])
+  const [oats] = await upsertFoods(h.db, [
+    food({
+      sourceId: 'oats',
+      name: 'Oats',
+      nutrients: { energy: 379, protein: 13.2, carbohydrate: 67.7, fat: 6.5, fibre: 10.1, iron: 4.3, magnesium: 138 }
+    })
+  ])
   const { PUT: putTargets } = await import('@/app/api/v1/me/targets/route')
-  await call(putTargets, 'PUT', '/x', { cookie: u.cookie, body: { effectiveFrom: FROM, targets: { energy: 2400, protein: 160, water: 2500 } } })
+  await call(putTargets, 'PUT', '/x', {
+    cookie: u.cookie,
+    body: { effectiveFrom: FROM, targets: { energy: 2400, protein: 160, water: 2500 } }
+  })
   const { POST: add } = await import('@/app/api/v1/diary/entries/route')
-  const first = await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: FROM, mealSlot: 'breakfast', foodId: oats.id, amount: 80, unit: 'g' } })
+  const first = await call(add, 'POST', '/x', {
+    cookie: u.cookie,
+    body: { date: FROM, mealSlot: 'breakfast', foodId: oats.id, amount: 80, unit: 'g' }
+  })
   expect(first.status).toBe(201)
   // copy that entry onto every day of the year, nine times a day over the four meals
   await h.db.execute(sql`
@@ -33,9 +66,13 @@ beforeAll(async () => {
     select e.user_id, (${FROM}::date + d), (array['breakfast','lunch','dinner','snacks'])[1 + (n % 4)], n, e.food_id, e.source_kind, e.name, e.amount, e.unit, e.equivalent_quantity, e.equivalent_unit, e.nutrients, e.nutrient_flags, e.snapshot
     from diary_entries e, generate_series(0, 364) d, generate_series(1, 9) n
     where e.id = ${first.json.entry.id}`)
-  await h.db.execute(sql`insert into body_weights (user_id, date, weight_kg, source) select ${u.id}::uuid, (${FROM}::date + d), 80 - d * 0.01, 'manual' from generate_series(0, 364) d`)
+  await h.db.execute(
+    sql`insert into body_weights (user_id, date, weight_kg, source) select ${u.id}::uuid, (${FROM}::date + d), 80 - d * 0.01, 'manual' from generate_series(0, 364) d`
+  )
   const n = await h.db.execute(sql`select count(*)::int as n from diary_entries where user_id = ${u.id}`)
-  expect((((n as unknown as { rows?: { n: number }[] }).rows ?? (n as unknown as { n: number }[]))[0]).n).toBeGreaterThan(3000)
+  expect(((n as unknown as { rows?: { n: number }[] }).rows ?? (n as unknown as { n: number }[]))[0].n).toBeGreaterThan(
+    3000
+  )
 }, 120_000)
 afterAll(() => h.close())
 
@@ -54,7 +91,7 @@ describe('a year of entries', () => {
     ['analytics/nutrients?from=2026-10-01&to=' + TO, 3000],
     ['checkin?date=' + TO, 4000],
     ['foods/recent', 2000],
-    ['me/export', 8000],
+    ['me/export', 8000]
   ])('%s', async (path, ceiling) => {
     const r = await timed(path)
     expect(r.status, JSON.stringify(r.json).slice(0, 200)).toBe(200)

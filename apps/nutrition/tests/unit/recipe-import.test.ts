@@ -6,13 +6,32 @@ const PAGE = `<html><head><script type="application/ld+json">{"@context":"https:
 
 describe('recipe pages', () => {
   it('reads a schema.org Recipe out of the page, even inside @graph', () => {
-    expect(recipeFromHtml(PAGE, 'https://x.example/r')).toEqual({ name: 'Chicken & rice bowl', servings: 4, url: 'https://x.example/r', ingredients: ['500 g chicken breast, diced', '2 cups rice', '1 ½ tbsp olive oil', '3 eggs', 'Salt and pepper to taste'] })
+    expect(recipeFromHtml(PAGE, 'https://x.example/r')).toEqual({
+      name: 'Chicken & rice bowl',
+      servings: 4,
+      url: 'https://x.example/r',
+      ingredients: [
+        '500 g chicken breast, diced',
+        '2 cups rice',
+        '1 ½ tbsp olive oil',
+        '3 eggs',
+        'Salt and pepper to taste'
+      ]
+    })
     expect(recipeFromHtml('<html>no recipe</html>')).toBeNull()
   })
   it('splits lines into amount, unit and food, in English and German', () => {
-    expect(parseIngredientLine('500 g chicken breast, diced')).toMatchObject({ amount: 500, unit: 'g', food: 'chicken breast' })
+    expect(parseIngredientLine('500 g chicken breast, diced')).toMatchObject({
+      amount: 500,
+      unit: 'g',
+      food: 'chicken breast'
+    })
     expect(parseIngredientLine('1 ½ tbsp olive oil')).toMatchObject({ amount: 1.5, unit: 'tbsp', food: 'olive oil' })
-    expect(parseIngredientLine('1 1/2 cups rolled oats')).toMatchObject({ amount: 1.5, unit: 'cup', food: 'rolled oats' })
+    expect(parseIngredientLine('1 1/2 cups rolled oats')).toMatchObject({
+      amount: 1.5,
+      unit: 'cup',
+      food: 'rolled oats'
+    })
     expect(parseIngredientLine('3 eggs')).toMatchObject({ amount: 3, unit: null, food: 'eggs' })
     expect(parseIngredientLine('0,5 kg Kartoffeln')).toMatchObject({ amount: 500, unit: 'g', food: 'Kartoffeln' })
     expect(parseIngredientLine('2 EL Olivenöl')).toMatchObject({ amount: 2, unit: 'tbsp', food: 'Olivenöl' })
@@ -22,7 +41,11 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('une banane')).toMatchObject({ amount: 1, food: 'banane' })
     expect(parseIngredientLine('dos huevos')).toMatchObject({ amount: 2, food: 'huevos' })
     expect(parseIngredientLine('200 g de arroz')).toMatchObject({ amount: 200, unit: 'g', food: 'de arroz' })
-    expect(parseIngredientLine('Salt and pepper to taste')).toMatchObject({ amount: null, unit: null, food: 'Salt and pepper' })
+    expect(parseIngredientLine('Salt and pepper to taste')).toMatchObject({
+      amount: null,
+      unit: null,
+      food: 'Salt and pepper'
+    })
   })
   it('understands Vietnamese units, classifiers and number words', () => {
     // the classifier (quả, tô, ...) is not part of the food's name: the count stays a count
@@ -124,14 +147,43 @@ describe('recipe pages', () => {
 
 describe('public fetch guard', () => {
   it('refuses private, loopback and link-local addresses, including IPv4 hidden in IPv6', () => {
-    for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.1.159', '172.20.0.5', '169.254.169.254', '100.64.0.1', '::1', '::', 'fd12::1', 'fe80::1', 'fec0::1', '::ffff:192.168.0.1', '0.0.0.0',
-      '::ffff:7f00:1', '::ffff:a00:1', '::7f00:1', '64:ff9b::7f00:1', '2002:7f00:1::1', '2002:c0a8:101::1', '::ffff:c0a8:101', 'not-an-ip'])
+    for (const ip of [
+      '127.0.0.1',
+      '10.1.2.3',
+      '192.168.1.159',
+      '172.20.0.5',
+      '169.254.169.254',
+      '100.64.0.1',
+      '::1',
+      '::',
+      'fd12::1',
+      'fe80::1',
+      'fec0::1',
+      '::ffff:192.168.0.1',
+      '0.0.0.0',
+      '::ffff:7f00:1',
+      '::ffff:a00:1',
+      '::7f00:1',
+      '64:ff9b::7f00:1',
+      '2002:7f00:1::1',
+      '2002:c0a8:101::1',
+      '::ffff:c0a8:101',
+      'not-an-ip'
+    ])
       expect(isPrivateAddress(ip), ip).toBe(true)
-    for (const ip of ['93.184.216.34', '1.1.1.1', '2606:4700::1111', '::ffff:5db8:d822', '2002:5db8:d822::1']) expect(isPrivateAddress(ip), ip).toBe(false)
+    for (const ip of ['93.184.216.34', '1.1.1.1', '2606:4700::1111', '::ffff:5db8:d822', '2002:5db8:d822::1'])
+      expect(isPrivateAddress(ip), ip).toBe(false)
   })
   it('refuses private hosts in links before any connection', async () => {
     const { fetchPublicText } = await import('@/server/publicFetch')
-    for (const u of ['http://[::ffff:127.0.0.1]/', 'http://[::ffff:7f00:1]:3000/', 'http://localhost:3000/', 'http://router.home/', 'file:///etc/passwd', 'http://user:pw@example.com/'])
+    for (const u of [
+      'http://[::ffff:127.0.0.1]/',
+      'http://[::ffff:7f00:1]:3000/',
+      'http://localhost:3000/',
+      'http://router.home/',
+      'file:///etc/passwd',
+      'http://user:pw@example.com/'
+    ])
       await expect(fetchPublicText(u), u).rejects.toMatchObject({ status: 400 })
   })
 })

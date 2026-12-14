@@ -7,8 +7,18 @@
    No dependencies: the app's outbox imports this file too. */
 
 export type Kind =
-  | 'workout' | 'routine' | 'exercise' | 'programme' | 'weigh_in' | 'measurement'
-  | 'day_form' | 'day_note' | 'gym_card' | 'equipment_profile' | 'map_entry' | 'setting'
+  | 'workout'
+  | 'routine'
+  | 'exercise'
+  | 'programme'
+  | 'weigh_in'
+  | 'measurement'
+  | 'day_form'
+  | 'day_note'
+  | 'gym_card'
+  | 'equipment_profile'
+  | 'map_entry'
+  | 'setting'
 
 export interface ProfileRecord {
   kind: Kind
@@ -28,23 +38,41 @@ export const LIST_KINDS = {
   weigh_in: 'bodyweight',
   measurement: 'measurements',
   gym_card: 'gymCards',
-  equipment_profile: 'equipProfiles',
+  equipment_profile: 'equipProfiles'
 } as const satisfies Partial<Record<Kind, string>>
 
 /** Maps of the document with a table of their own, each key one record (the key is the id). */
 export const MAP_KINDS = {
   programme: 'programmes',
   day_form: 'dayForm',
-  day_note: 'dayNotes',
+  day_note: 'dayNotes'
 } as const satisfies Partial<Record<Kind, string>>
 
 /** Maps whose every key is one `map_entry` record, `<map>:<key>`: the stamped maps of
     lib/sync-merge.js (STAMPED_MAPS) and the per-exercise maps. */
 export const ENTRY_MAPS = [
-  'exWeights', 'exNotes', 'exAliases', 'exShownName', 'barWeights',
-  'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit',
-  'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes',
-  'journalFolders', 'activities', 'bodyComp',
+  'exWeights',
+  'exNotes',
+  'exAliases',
+  'exShownName',
+  'barWeights',
+  'balanceOverrides',
+  'loadKind',
+  'plates',
+  'dbLoad',
+  'dumbbells',
+  'stackWeights',
+  'exUnit',
+  'dayPhotos',
+  'exMerged',
+  'exGym',
+  'sessionTargets',
+  'exMedia',
+  'recoverySessions',
+  'gymNotes',
+  'journalFolders',
+  'activities',
+  'bodyComp'
 ] as const
 
 /** Never leaves the device: the running workout. */
@@ -104,7 +132,8 @@ export function splitProfile(S: Doc): ProfileRecord[] {
       continue
     }
     if (entryMaps.has(field) && isMap(value)) {
-      for (const [key, v] of Object.entries(value)) out.push({ kind: 'map_entry', id: field + ':' + key, ord: null, data: v })
+      for (const [key, v] of Object.entries(value))
+        out.push({ kind: 'map_entry', id: field + ':' + key, ord: null, data: v })
       continue
     }
     out.push({ kind: 'setting', id: field, ord: null, data: value })
@@ -115,12 +144,15 @@ export function splitProfile(S: Doc): ProfileRecord[] {
 /** Records back into the document. Every list and map kind is there, empty when it has no records. */
 export function joinProfile(records: Iterable<ProfileRecord>): Doc {
   const S: Doc = {}
-  const lists: Record<string, { ord: number, id: string, data: unknown }[]> = {}
+  const lists: Record<string, { ord: number; id: string; data: unknown }[]> = {}
   for (const f of Object.values(LIST_KINDS)) lists[f] = []
   for (const f of Object.values(MAP_KINDS)) S[f] = {}
   for (const f of ENTRY_MAPS) S[f] = {}
   for (const r of records) {
-    if (r.kind === 'setting') { S[r.id] = r.data; continue }
+    if (r.kind === 'setting') {
+      S[r.id] = r.data
+      continue
+    }
     if (r.kind === 'map_entry') {
       const at = r.id.indexOf(':')
       if (at < 0) continue
@@ -129,8 +161,12 @@ export function joinProfile(records: Iterable<ProfileRecord>): Doc {
       into[r.id.slice(at + 1)] = r.data
       continue
     }
-    if (r.kind in MAP_KINDS) { (S[MAP_KINDS[r.kind as keyof typeof MAP_KINDS]] as Doc)[r.id] = r.data; continue }
-    if (r.kind in LIST_KINDS) lists[LIST_KINDS[r.kind as keyof typeof LIST_KINDS]]!.push({ ord: r.ord ?? Infinity, id: r.id, data: r.data })
+    if (r.kind in MAP_KINDS) {
+      ;(S[MAP_KINDS[r.kind as keyof typeof MAP_KINDS]] as Doc)[r.id] = r.data
+      continue
+    }
+    if (r.kind in LIST_KINDS)
+      lists[LIST_KINDS[r.kind as keyof typeof LIST_KINDS]]!.push({ ord: r.ord ?? Infinity, id: r.id, data: r.data })
   }
   for (const [f, items] of Object.entries(lists)) {
     items.sort((a, b) => a.ord - b.ord || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -148,15 +184,25 @@ export function liftColumns(kind: Kind, id: string, data: unknown): Record<strin
   const d = isMap(data) ? data : {}
   switch (kind) {
     case 'workout': {
-      const ids = Array.isArray(d.entries) ? d.entries.map(e => (isMap(e) && typeof e.id === 'string' ? e.id : null)).filter((x): x is string => !!x) : []
+      const ids = Array.isArray(d.entries)
+        ? d.entries.map(e => (isMap(e) && typeof e.id === 'string' ? e.id : null)).filter((x): x is string => !!x)
+        : []
       return { date: day(d.d), exerciseIds: [...new Set(ids)] }
     }
-    case 'weigh_in': return { date: day(d.d), weight: num(d.w) }
-    case 'measurement': return { date: day(d.d) }
-    case 'day_form': return { date: day(id) }
-    case 'day_note': return { date: day(id), tag: typeof d.tag === 'string' ? d.tag : null }
-    case 'map_entry': { const at = id.indexOf(':'); return { map: id.slice(0, at), key: id.slice(at + 1) } }
-    default: return {}
+    case 'weigh_in':
+      return { date: day(d.d), weight: num(d.w) }
+    case 'measurement':
+      return { date: day(d.d) }
+    case 'day_form':
+      return { date: day(id) }
+    case 'day_note':
+      return { date: day(id), tag: typeof d.tag === 'string' ? d.tag : null }
+    case 'map_entry': {
+      const at = id.indexOf(':')
+      return { map: id.slice(0, at), key: id.slice(at + 1) }
+    }
+    default:
+      return {}
   }
 }
 
@@ -173,29 +219,47 @@ export interface RecordPatch {
     running workout, the bookkeeping) stays as it was, and so does every list's order but for the
     items written with a new `ord`, which go before the first item placed after them. `ordOf`
     gives an item's place as the server has it (default: its index in the list). */
-export function patchProfile(S: Doc, patches: Iterable<RecordPatch>, ordOf?: (kind: Kind, id: string) => number | null | undefined): Doc {
+export function patchProfile(
+  S: Doc,
+  patches: Iterable<RecordPatch>,
+  ordOf?: (kind: Kind, id: string) => number | null | undefined
+): Doc {
   const out: Doc = { ...S }
   const lists = new Map<Kind, RecordPatch[]>()
   const copied = new Set<string>()
   const mapOf = (field: string): Doc => {
-    if (!copied.has(field)) { out[field] = isMap(out[field]) ? { ...(out[field] as Doc) } : {}; copied.add(field) }
+    if (!copied.has(field)) {
+      out[field] = isMap(out[field]) ? { ...(out[field] as Doc) } : {}
+      copied.add(field)
+    }
     return out[field] as Doc
   }
   for (const p of patches) {
-    if (p.kind === 'setting') { if (p.deleted) delete out[p.id]; else out[p.id] = p.data ?? null; continue }
+    if (p.kind === 'setting') {
+      if (p.deleted) delete out[p.id]
+      else out[p.id] = p.data ?? null
+      continue
+    }
     if (p.kind === 'map_entry') {
       const at = p.id.indexOf(':')
       if (at < 0) continue
-      const m = mapOf(p.id.slice(0, at)), key = p.id.slice(at + 1)
-      if (p.deleted) delete m[key]; else m[key] = p.data ?? null
+      const m = mapOf(p.id.slice(0, at)),
+        key = p.id.slice(at + 1)
+      if (p.deleted) delete m[key]
+      else m[key] = p.data ?? null
       continue
     }
     if (p.kind in MAP_KINDS) {
       const m = mapOf(MAP_KINDS[p.kind as keyof typeof MAP_KINDS])
-      if (p.deleted) delete m[p.id]; else m[p.id] = p.data ?? null
+      if (p.deleted) delete m[p.id]
+      else m[p.id] = p.data ?? null
       continue
     }
-    if (p.kind in LIST_KINDS) { const l = lists.get(p.kind) || []; l.push(p); lists.set(p.kind, l) }
+    if (p.kind in LIST_KINDS) {
+      const l = lists.get(p.kind) || []
+      l.push(p)
+      lists.set(p.kind, l)
+    }
   }
   for (const [kind, ps] of lists) {
     const field = LIST_KINDS[kind as keyof typeof LIST_KINDS]
@@ -203,15 +267,31 @@ export function patchProfile(S: Doc, patches: Iterable<RecordPatch>, ordOf?: (ki
     const ids = listIds(list)
     const items = list.map((data, i) => ({ id: ids[i]!, data }))
     const ord = new Map<string, number | null>()
-    items.forEach((x, i) => { const o = ordOf ? ordOf(kind, x.id) : i; ord.set(x.id, o ?? null) })
+    items.forEach((x, i) => {
+      const o = ordOf ? ordOf(kind, x.id) : i
+      ord.set(x.id, o ?? null)
+    })
     for (const p of ps) {
       const at = items.findIndex(x => x.id === p.id)
-      if (p.deleted) { if (at >= 0) items.splice(at, 1); ord.delete(p.id); continue }
+      if (p.deleted) {
+        if (at >= 0) items.splice(at, 1)
+        ord.delete(p.id)
+        continue
+      }
       const want = p.ord ?? null
-      if (at >= 0 && (p.ord === undefined || want === ord.get(p.id))) { items[at] = { id: p.id, data: p.data ?? null }; continue }
+      if (at >= 0 && (p.ord === undefined || want === ord.get(p.id))) {
+        items[at] = { id: p.id, data: p.data ?? null }
+        continue
+      }
       if (at >= 0) items.splice(at, 1)
       ord.set(p.id, want)
-      const before = want == null ? -1 : items.findIndex(x => { const o = ord.get(x.id); return o != null && o > want })
+      const before =
+        want == null
+          ? -1
+          : items.findIndex(x => {
+              const o = ord.get(x.id)
+              return o != null && o > want
+            })
       items.splice(before < 0 ? items.length : before, 0, { id: p.id, data: p.data ?? null })
     }
     out[field] = items.map(x => x.data)
@@ -228,13 +308,20 @@ export function placeList(ids: string[], known: (id: string) => number | null | 
   let last = -Infinity
   for (let i = 0; i < ids.length; i++) {
     const k = known(ids[i]!)
-    if (k != null && k > last) { last = k; continue }
+    if (k != null && k > last) {
+      last = k
+      continue
+    }
     let next: number | undefined
     for (let j = i + 1; j < ids.length; j++) {
       const kj = known(ids[j]!)
-      if (kj != null && kj > last) { next = kj; break }
+      if (kj != null && kj > last) {
+        next = kj
+        break
+      }
     }
-    const o = last === -Infinity ? (next === undefined ? i : next - 1) : next === undefined ? last + 1 : (last + next) / 2
+    const o =
+      last === -Infinity ? (next === undefined ? i : next - 1) : next === undefined ? last + 1 : (last + next) / 2
     out.set(ids[i]!, o)
     last = o
   }

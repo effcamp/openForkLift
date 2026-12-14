@@ -15,7 +15,7 @@ export interface Limit {
 export const LIMITS = {
   externalLookup: { max: 60, windowMs: 60_000 },
   externalSearch: { max: 10, windowMs: 60_000 },
-  export: { max: 10, windowMs: 60 * 60_000 },
+  export: { max: 10, windowMs: 60 * 60_000 }
 } satisfies Record<string, Limit>
 
 /** Returns seconds until retry when the limit is exceeded, else 0. */

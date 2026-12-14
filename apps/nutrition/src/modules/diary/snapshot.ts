@@ -20,7 +20,7 @@ export function snapshotFromFood(f: Food): FoodSnapshot {
     packageQuantity: f.packageQuantity && f.packageUnit ? { quantity: f.packageQuantity, unit: f.packageUnit } : null,
     license: f.license,
     attribution: f.attribution,
-    capturedFrom: f.updatedAt.toISOString(),
+    capturedFrom: f.updatedAt.toISOString()
   }
 }
 
@@ -32,6 +32,6 @@ export function basisFromSnapshot(s: FoodSnapshot): NutritionBasis {
     density: s.density,
     servings: s.servings,
     defaultServingId: s.defaultServingId,
-    packageQuantity: s.packageQuantity,
+    packageQuantity: s.packageQuantity
   }
 }

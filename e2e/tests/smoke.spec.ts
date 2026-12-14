@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 
 test('the app loads on a phone without errors', async ({ page }) => {
   const errors: string[] = []
-  page.on('pageerror', (err) => errors.push(err.message))
-  page.on('console', (msg) => {
+  page.on('pageerror', err => errors.push(err.message))
+  page.on('console', msg => {
     if (msg.type() === 'error') errors.push(msg.text())
   })
 
@@ -16,6 +16,6 @@ test('the app loads on a phone without errors', async ({ page }) => {
 
   // No API is running in this smoke test, so failed requests to /api are expected; anything
   // else in the console is a real problem.
-  const unexpected = errors.filter((e) => !/\/api\/|Failed to load resource/.test(e))
+  const unexpected = errors.filter(e => !/\/api\/|Failed to load resource/.test(e))
   expect(unexpected).toEqual([])
 })

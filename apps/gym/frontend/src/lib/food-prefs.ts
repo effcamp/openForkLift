@@ -32,11 +32,13 @@ export const CM_PER_IN = 2.54
 export const cleanDayStart = (h: unknown): number => (typeof h === 'number' && h > 0 && h <= 6 ? Math.floor(h) : 0)
 
 /** The settings out of nutrition's user, with the defaults where it says nothing. */
-export function prefsOf(user: { energyUnit?: unknown; unitSystem?: unknown; settings?: { dayStartHour?: unknown } } | null | undefined): FoodPrefs {
+export function prefsOf(
+  user: { energyUnit?: unknown; unitSystem?: unknown; settings?: { dayStartHour?: unknown } } | null | undefined
+): FoodPrefs {
   return {
     energyUnit: user?.energyUnit === 'kj' ? 'kj' : 'kcal',
     unitSystem: user?.unitSystem === 'imperial' ? 'imperial' : 'metric',
-    dayStartHour: cleanDayStart(user?.settings?.dayStartHour),
+    dayStartHour: cleanDayStart(user?.settings?.dayStartHour)
   }
 }
 
@@ -56,21 +58,24 @@ export const kcalFrom = (v: number, unit: EnergyUnit): number => Math.round(unit
 export const energyStep = (unit: EnergyUnit): number => (unit === 'kj' ? 200 : 50)
 
 /** ml as typed with the setting: fl oz with imperial, whole. */
-export const volumeIn = (ml: number, system: UnitSystem): number => (system === 'imperial' ? Math.round(ml / FL_OZ_ML) : Math.round(ml))
+export const volumeIn = (ml: number, system: UnitSystem): number =>
+  system === 'imperial' ? Math.round(ml / FL_OZ_ML) : Math.round(ml)
 
 /** A volume typed with the setting, back in ml. */
-export const mlFrom = (v: number, system: UnitSystem): number => (system === 'imperial' ? Math.round(v * FL_OZ_ML) : Math.round(v))
+export const mlFrom = (v: number, system: UnitSystem): number =>
+  system === 'imperial' ? Math.round(v * FL_OZ_ML) : Math.round(v)
 
 /** The two one-tap glasses in ml: 250 and 500 ml, or 8 and 16 fl oz. */
 export const glassesMl = (system: UnitSystem): [number, number] =>
-  (system === 'imperial' ? [Math.round(8 * FL_OZ_ML), Math.round(16 * FL_OZ_ML)] : [250, 500])
+  system === 'imperial' ? [Math.round(8 * FL_OZ_ML), Math.round(16 * FL_OZ_ML)] : [250, 500]
 
 /**
  * A weight or volume as it reads: `{ value, unit }`, so the caller formats the number. Metric stays
  * as given (one decimal under 10); imperial is oz or fl oz with one decimal.
  */
 export function amountIn(q: number, unit: 'g' | 'ml', system: UnitSystem): { value: number; unit: string } {
-  if (system === 'imperial') return { value: Math.round((q / (unit === 'g' ? OZ_G : FL_OZ_ML)) * 10) / 10, unit: unit === 'g' ? 'oz' : 'fl oz' }
+  if (system === 'imperial')
+    return { value: Math.round((q / (unit === 'g' ? OZ_G : FL_OZ_ML)) * 10) / 10, unit: unit === 'g' ? 'oz' : 'fl oz' }
   return { value: q < 10 ? Math.round(q * 10) / 10 : Math.round(q), unit }
 }
 
@@ -87,7 +92,10 @@ export function drinkIn(ml: number, system: UnitSystem): { value: number; unit: 
 export function feetInches(cm: number): { ft: number; inch: number } {
   let ft = Math.floor(cm / CM_PER_IN / 12)
   let inch = Math.round(cm / CM_PER_IN - ft * 12)
-  if (inch === 12) { ft += 1; inch = 0 }
+  if (inch === 12) {
+    ft += 1
+    inch = 0
+  }
   return { ft, inch }
 }
 
@@ -96,7 +104,10 @@ export const cmFrom = (ft: number, inch: number): number => Math.round((ft * 12 
 
 // ---------------------------------------------------------------------------------------- meals --
 
-export interface MealSlot { id: string; name: string }
+export interface MealSlot {
+  id: string
+  name: string
+}
 
 /** Nutrition keeps from one to ten meals, each named in up to 40 characters. */
 export const MAX_MEALS = 10
@@ -116,7 +127,11 @@ export function newMealId(taken: readonly MealSlot[], now: number = Date.now()):
  * the language. Names are trimmed; null when something cannot be saved (no meal, too many, an empty
  * or too long name).
  */
-export function mealsToSave(edited: readonly MealSlot[], before: readonly MealSlot[], label: (m: MealSlot) => string): MealSlot[] | null {
+export function mealsToSave(
+  edited: readonly MealSlot[],
+  before: readonly MealSlot[],
+  label: (m: MealSlot) => string
+): MealSlot[] | null {
   if (edited.length < 1 || edited.length > MAX_MEALS) return null
   const out: MealSlot[] = []
   for (const s of edited) {
@@ -129,9 +144,17 @@ export function mealsToSave(edited: readonly MealSlot[], before: readonly MealSl
 }
 
 /** Whether the meals on screen differ from the saved ones (order, names, added or removed). */
-export function mealsChanged(edited: readonly MealSlot[], before: readonly MealSlot[], label: (m: MealSlot) => string): boolean {
+export function mealsChanged(
+  edited: readonly MealSlot[],
+  before: readonly MealSlot[],
+  label: (m: MealSlot) => string
+): boolean {
   const next = mealsToSave(edited, before, label)
-  if (!next) return edited.length !== before.length || edited.some((s, i) => s.id !== before[i]?.id || s.name.trim() !== label(before[i]!))
+  if (!next)
+    return (
+      edited.length !== before.length ||
+      edited.some((s, i) => s.id !== before[i]?.id || s.name.trim() !== label(before[i]!))
+    )
   return JSON.stringify(next) !== JSON.stringify(before)
 }
 
@@ -143,7 +166,9 @@ let current: FoodPrefs = DEFAULT_PREFS
 export const foodPrefs = (): FoodPrefs => current
 
 /** store/useFood.ts sets them when nutrition's user is read or changed. */
-export function setFoodPrefs(p: FoodPrefs): void { current = p }
+export function setFoodPrefs(p: FoodPrefs): void {
+  current = p
+}
 
 /** Today, for the food screens: the person's day start applied. */
 export const foodToday = (now: Date = new Date()): string => foodDay(now, current.dayStartHour)

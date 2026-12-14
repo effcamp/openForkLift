@@ -35,14 +35,15 @@ export const basisAmount = (u: BasisUnit) => (u === 'serving' ? 1 : 100)
 
 function findServing(food: NutritionBasis, id?: string): Serving {
   const list = food.servings ?? []
-  const s = id ? list.find((x) => x.id === id) : (list.find((x) => x.id === food.defaultServingId) ?? list[0])
+  const s = id ? list.find(x => x.id === id) : (list.find(x => x.id === food.defaultServingId) ?? list[0])
   if (!s) throw new ConversionError('This food has no serving size defined', 'no_serving')
   return s
 }
 
 /** Resolve an amount in any supported unit to an amount in the food's basis unit. */
 export function resolveToBasis(food: NutritionBasis, q: QuantityInput): number {
-  if (!Number.isFinite(q.amount) || q.amount <= 0) throw new ConversionError('Amount must be a positive number', 'invalid_amount')
+  if (!Number.isFinite(q.amount) || q.amount <= 0)
+    throw new ConversionError('Amount must be a positive number', 'invalid_amount')
   const { unit } = q
 
   if (unit === 'serving' || unit.startsWith('serving:')) {
@@ -76,7 +77,7 @@ export function resolveToBasis(food: NutritionBasis, q: QuantityInput): number {
     return grams! / d
   }
   // basis "serving": convert through a serving that states a weight or volume
-  const sv = (food.servings ?? []).find((s) => (grams !== null ? s.unit === 'g' : s.unit === 'ml') && s.quantity > 0)
+  const sv = (food.servings ?? []).find(s => (grams !== null ? s.unit === 'g' : s.unit === 'ml') && s.quantity > 0)
   if (!sv) throw new ConversionError('Label states nutrients per serving only: log servings', 'serving_basis')
   return (grams ?? ml!) / sv.quantity
 }
@@ -92,12 +93,15 @@ export function scaleNutrients(n: NutrientMap, factor: number): NutrientMap {
 }
 
 /** Grams (or ml) this quantity corresponds to, when that is knowable. */
-export function equivalentAmount(food: NutritionBasis, q: QuantityInput): { quantity: number; unit: 'g' | 'ml' } | null {
+export function equivalentAmount(
+  food: NutritionBasis,
+  q: QuantityInput
+): { quantity: number; unit: 'g' | 'ml' } | null {
   try {
     const b = resolveToBasis(food, q)
     if (food.basisUnit === 'g') return { quantity: b, unit: 'g' }
     if (food.basisUnit === 'ml') return { quantity: b, unit: 'ml' }
-    const sv = (food.servings ?? []).find((s) => s.unit === 'g' || s.unit === 'ml')
+    const sv = (food.servings ?? []).find(s => s.unit === 'g' || s.unit === 'ml')
     return sv ? { quantity: b * sv.quantity, unit: sv.unit as 'g' | 'ml' } : null
   } catch {
     return null
@@ -124,7 +128,7 @@ export function nutrientsFor(food: NutritionBasis, q: QuantityInput): ScaledNutr
     nutrients: scaleNutrients(food.nutrients, basisQuantity / basisAmount(food.basisUnit)),
     flags: { ...(food.flags ?? {}) },
     basisQuantity,
-    equivalent: equivalentAmount(food, q),
+    equivalent: equivalentAmount(food, q)
   }
 }
 
@@ -185,12 +189,16 @@ export interface RecipeResult {
   basis: NutritionBasis
 }
 
-export function computeRecipe(ingredients: RecipeIngredientInput[], opts: { servings: number; cookedWeightG?: number | null }): RecipeResult {
+export function computeRecipe(
+  ingredients: RecipeIngredientInput[],
+  opts: { servings: number; cookedWeightG?: number | null }
+): RecipeResult {
   if (!(opts.servings > 0)) throw new ConversionError('Servings must be positive', 'invalid_amount')
-  const scaled = ingredients.map((i) => nutrientsFor(i.food, i.quantity))
+  const scaled = ingredients.map(i => nutrientsFor(i.food, i.quantity))
   const sum = sumNutrients(scaled)
   const flags: NutrientFlags = {}
-  for (const code of Object.keys(sum.totals) as NutrientCode[]) flags[code] = sum.flags[code] === 'partial' ? 'partial' : 'calculated'
+  for (const code of Object.keys(sum.totals) as NutrientCode[])
+    flags[code] = sum.flags[code] === 'partial' ? 'partial' : 'calculated'
 
   let rawWeightG: number | null = 0
   for (const i of ingredients) {
@@ -211,14 +219,14 @@ export function computeRecipe(ingredients: RecipeIngredientInput[], opts: { serv
           nutrients: scaleNutrients(sum.totals, 100 / weightG),
           flags,
           servings: [{ id: 'portion', label: 'portion', quantity: weightG / opts.servings, unit: 'g' }],
-          defaultServingId: 'portion',
+          defaultServingId: 'portion'
         }
       : {
           basisUnit: 'serving',
           nutrients: perServing,
           flags,
           servings: [{ id: 'portion', label: 'portion', quantity: 1, unit: 'serving' }],
-          defaultServingId: 'portion',
+          defaultServingId: 'portion'
         }
   return { total: sum.totals, flags, missing: sum.missing, rawWeightG, weightG, perServing, basis }
 }
