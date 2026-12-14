@@ -11,12 +11,12 @@
 // will not hold it (a plain web run, or a phone whose Keystore refuses) does the file keep it, so a
 // paired phone is never unpaired by a failed write. A pairing made before this moves on the next
 // start (loadRemote).
-import { deviceSignIn, setRemoteAuth } from './api.js'
+import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
 import { clearCfAccess } from './cf-access.js'
 import { httpsOnlyBuild } from './channel.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 // A release APK talks to its server over https only: Android refuses cleartext for it
 // (res/xml/network_security_config.xml) and the WebView refuses mixed content (MainActivity).

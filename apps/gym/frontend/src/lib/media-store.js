@@ -26,7 +26,7 @@
 import { MEDIA_MIMES } from './media-refs.ts'
 import { MOBILE } from './mobile.js'
 import { idbBackend } from './media-store-idb.ts'
-import { fsBackend } from './media-store-fs.js'
+import { fsBackend } from './media-store-fs.ts'
 
 const HOUR = 3600000
 

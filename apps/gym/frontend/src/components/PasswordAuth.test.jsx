@@ -41,7 +41,7 @@ vi.mock('../store/useUI.js', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/api.js', () => ({
+vi.mock('../lib/api.ts', () => ({
   api: (...a) => mocks.api(...a),
   passwordLogin: (...a) => mocks.passwordLogin(...a),
   passwordRegister: (...a) => mocks.passwordRegister(...a),

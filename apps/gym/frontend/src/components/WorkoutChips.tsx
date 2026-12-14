@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import type { Entry } from '../types/model.ts'
 import Icon from './Icon.tsx'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.js'
 import { exerciseChips } from '../lib/exercise-chips.js'
-import { revealChip } from '../lib/use-sheet-keyboard.js'
-import { t } from '../lib/i18n.js'
+import { revealChip } from '../lib/use-sheet-keyboard.ts'
+import { t } from '../lib/i18n.ts'
 
 // The chip row at the top of a running workout (#323, the "coloured dots" of #163): one numbered
 // chip per exercise, a superset as one chip, filled in as far as its work sets are ticked (the fill

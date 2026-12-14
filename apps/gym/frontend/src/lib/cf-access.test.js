@@ -15,7 +15,7 @@ vi.mock('@aparajita/capacitor-secure-storage', () => ({
   }
 }))
 
-import { api, deviceSignIn, setRemoteAuth, cfAccessRefusal } from './api.js'
+import { api, deviceSignIn, setRemoteAuth, cfAccessRefusal } from './api.ts'
 import { accessHeaders, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.js'
 import { forgetRemote } from './remote.js'
 
@@ -143,7 +143,7 @@ describe('a Cloudflare Access token that could not be read', () => {
   it('is read again on its own, and on resume or Try again', async () => {
     await saveCfAccess({ clientId: 'id', clientSecret: 'secret', server: GYM })
     // a fresh start: nothing in use yet, and the first read fails
-    const { setAccessHeaders } = await import('./api.js')
+    const { setAccessHeaders } = await import('./api.ts')
     setAccessHeaders({}, '')
     vi.useFakeTimers()
     plug.failGet = 1

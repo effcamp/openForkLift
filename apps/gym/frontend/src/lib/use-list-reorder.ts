@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { vibrate } from './sound.js'
+import { vibrate } from './sound.ts'
 import { scrollHostFor, autoScrollStep } from './drag-scroll.ts'
 
 // Moving a row in a list, the same way everywhere in the app (owner, 2026-11-23: "these little

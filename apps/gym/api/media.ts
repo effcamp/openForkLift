@@ -450,7 +450,7 @@ export function referencedHashes(input: unknown): Set<string> {
   // Progress photos filed under a day rather than a workout (frontend lib/day-photos.js):
   // dayPhotos[<hash>] = { d, m, _ts }, a cleared one only { _ts }.
   if (isObj(state.dayPhotos)) for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) ref(e.m)
-  // Sounds of one's own (frontend lib/user-sounds.js): sounds[] = { id, name, m, _ts }.
+  // Sounds of one's own (frontend lib/user-sounds.ts): sounds[] = { id, name, m, _ts }.
   for (const e of Array.isArray(state.sounds) ? state.sounds : []) if (isObj(e) && isObj(e.m)) ref(e.m)
   // Your own photo or video on a built-in exercise (frontend lib/ex-media.js, v1.4.5):
   // exMedia[<exercise id>] = { m, show, _ts }, a removed one only { _ts }.

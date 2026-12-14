@@ -1,5 +1,5 @@
 import Icon from './Icon.tsx'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { recordHintText } from '../lib/set-records.js'
 
 // The record marks of lib/set-records.js, in the workout, in History and on the day's workout.

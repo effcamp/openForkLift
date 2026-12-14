@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
 import { normalizeAliases, registerExerciseAliases } from './exercise-aliases.ts'
-import { CATALOGUE, searchExercises, searchScore } from './exercises.js'
+import { CATALOGUE, searchExercises, searchScore } from './exercises.ts'
 import { stampEdits, mergeStates, sinceReset } from './sync-merge.js'
 
 afterEach(() => registerExerciseAliases({}))

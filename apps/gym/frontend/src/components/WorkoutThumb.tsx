@@ -1,6 +1,6 @@
-import { isCustomEx } from '../lib/exercises.js'
+import { isCustomEx } from '../lib/exercises.ts'
 import { mediaOf, cleanUrl } from '../lib/media-refs.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
 import { Thumb } from './Media.tsx'

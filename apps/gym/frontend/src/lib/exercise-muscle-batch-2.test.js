@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BODYPARTS, EXDB, EXIDX, registerCustom } from './exercises.js'
+import { BODYPARTS, EXDB, EXIDX, registerCustom } from './exercises.ts'
 import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.ts'
 import { MUSCLES, musclesOf, muscleWeightsOf } from './muscles.js'
 

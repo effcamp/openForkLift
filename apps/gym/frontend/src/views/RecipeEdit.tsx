@@ -6,7 +6,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum, uid } from '../lib/format.js'
 import { unitName, unitOptions } from '../lib/food-amount.ts'
 import { MACROS } from '../lib/food-day.ts'

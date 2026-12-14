@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { uid } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { canRenderFmt, normalizeFmt } from '../lib/qr.js'
+import { canRenderFmt, normalizeFmt } from '../lib/qr.ts'
 import { encodeBars } from '../lib/barcode.ts'
-import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.js'
+import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.ts'
 import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.js'
 import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.tsx'
@@ -31,7 +31,7 @@ export function moveGymCard(cards, from, to) {
 // Gym check-in (reached from the Home "Check in" card; app and PWA alike). Shows each saved
 // membership code as a QR or barcode the turnstile can read, swiped through horizontally, with a
 // trailing "+" to add another. We only ever store the code's value + symbology; the picture is
-// regenerated from it here every time (see lib/qr.js, lib/barcode.ts), so nothing sensitive is
+// regenerated from it here every time (see lib/qr.ts, lib/barcode.ts), so nothing sensitive is
 // kept as an image.
 //
 // The rail reopens on the card you used last (lastGymCardId) and remembers the one you settle on,
@@ -290,7 +290,7 @@ function CardSheet({ close, card }) {
 const FMT_LABEL = { ean13: 'EAN-13', upca: 'UPC-A', ean8: 'EAN-8', code128: 'Code 128', code39: 'Code 39' }
 const fmtLabel = f => FMT_LABEL[f] || t('QR code')
 
-// What a typed code still needs, in words (lib/checkin-typed.js checkTyped's `why`).
+// What a typed code still needs, in words (lib/checkin-typed.ts checkTyped's `why`).
 function typedHint(r) {
   switch (r.why) {
     case 'digits': return t('Digits only for this one.')

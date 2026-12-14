@@ -163,18 +163,18 @@ export interface State {
   [key: string]: unknown
 }
 
-/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.js). */
+/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.ts). */
 export interface EquipProfile {
   id: string
   name?: string
   /** Equipment values it has. */
   equipment?: string[]
-  /** Machine kinds it has (lib/machine-kinds.js); missing: no refinement. */
+  /** Machine kinds it has (lib/machine-kinds.ts); missing: no refinement. */
   machines?: string[]
   [key: string]: unknown
 }
 
-/** A catalogue or custom exercise (lib/exercises.js EXIDX, S.customEx). */
+/** A catalogue or custom exercise (lib/exercises.ts EXIDX, S.customEx). */
 export interface Exercise {
   id: string
   /** Name, in English; shown through the exercise-name lookups (lib/format.js). */

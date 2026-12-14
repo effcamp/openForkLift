@@ -19,7 +19,7 @@
 // The card can be put away for the day (S.recoveryHintDay) and switched off (S.recoveryHint).
 import { loadOfWorkouts, loadOfRoutine } from './muscles.js'
 import { workoutAt, effectiveRoutines } from './history.js'
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 import { DAYN, fmtDate, todayISO } from './format.js'
 import { activityStimuli } from './activities.js'
 

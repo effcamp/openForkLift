@@ -1,10 +1,10 @@
 // "Which machines does your gym have?" (#923): the machine cards of an equipment profile, and the
 // one-tap "Not at my gym" that builds the same list while you use the app. The rules live in
-// lib/machine-kinds.js; this is only how they are shown.
+// lib/machine-kinds.ts; this is only how they are shown.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, tn } from '../lib/i18n.js'
+import { t, tn } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
 import {
@@ -16,12 +16,12 @@ import {
   searchKinds,
   withoutKind,
   removableKind
-} from '../lib/machine-kinds.js'
+} from '../lib/machine-kinds.ts'
 import type { EquipProfile, Exercise, State } from '../types/model.ts'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
 
-/** One machine card (lib/machine-kinds.js MACHINE_KINDS). */
+/** One machine card (lib/machine-kinds.ts MACHINE_KINDS). */
 interface MachineKind {
   id: string
   group: string
@@ -29,7 +29,7 @@ interface MachineKind {
   label: () => string
 }
 
-// Typed views, until lib/machine-kinds.js is TypeScript.
+// Typed views, until lib/machine-kinds.ts is TypeScript.
 const KINDS = KIND_BY_ID as Record<string, MachineKind | undefined>
 const COUNT: Record<string, number | undefined> = KIND_COUNT
 const kindName = (kind: string) => KINDS[kind]?.label() ?? kind

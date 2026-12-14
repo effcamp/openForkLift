@@ -7,7 +7,7 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useSupplements, stackState } from '../store/useSupplements.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.js'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import {

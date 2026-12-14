@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { uid } from '../lib/format.js'
-import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
+import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 import { restSoundOf } from '../lib/rest-sounds.ts'
-import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
-import { api } from '../lib/api.js'
-import { t } from '../lib/i18n.js'
+import { toneFor, REST_KINDS } from '../lib/user-sounds.ts'
+import { api } from '../lib/api.ts'
+import { t } from '../lib/i18n.ts'
 import { deviceId } from '../lib/push.js'
 import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
@@ -74,7 +74,7 @@ const bookRestEnd = (endsAt, totalSec, kind) => {
     })
 }
 
-// `tone`: the rest's sound, a built-in one or one of one's own (lib/user-sounds.js toneFor).
+// `tone`: the rest's sound, a built-in one or one of one's own (lib/user-sounds.ts toneFor).
 // `rk`: the kind of rest (#165), whose own sound the native alarm plays when it was given one.
 const alertPrefs = (S, rk = null) => ({ accent: accentValue(S), sound: !!S.sound, classic: restSoundOf(S) === 'classic', tone: toneFor(S, 'rest', rk), vibrate: S.vibrate !== false, alarmBuzz: S.vibrate !== false && !!S.vibrateOnSilent, lightScreen: S.restLightScreen !== false })
 const autoForecast = owner => { try { return autoHooks?.forecast?.(owner) || [] } catch { return [] } }
@@ -176,7 +176,7 @@ const runWork = (set, get) => {
     if (!document.hidden) pageHiddenAt = null
     if (left === wk.left) return
     const { S: st } = useStore.getState()
-    const snd = st.sound, endSound = toneFor(st, 'hold')   // a timed hold's own slot (lib/user-sounds.js)
+    const snd = st.sound, endSound = toneFor(st, 'hold')   // a timed hold's own slot (lib/user-sounds.ts)
     if (left <= 0) {
       if (seenLive && !wk.alerted) {
         endTone(snd, endSound, wk.endsAt)

@@ -4,7 +4,7 @@
 // S.bodyComp, which syncs, so every device signed in to the account shows it. Read-only.
 import { bodyCompSummary, bodyCompLists, LB_PER_KG } from '../lib/health-read.js'
 import { fmtDate, fmtNum, isoOf } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import type { BodyCompRecord, WeightUnit } from '../types/model.ts'
 
 const LABEL: Record<string, string> = {

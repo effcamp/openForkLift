@@ -283,7 +283,7 @@ export const exerciseNameClass = ex => (shownNameOf(ex) ? '' : exerciseOwnNameCl
 // this build does not know) keeps the catalogue's rule: it is most likely a catalogue name.
 export const exerciseOwnNameClass = ex => (isOwnExercise(ex) ? '' : !enOnly && exerciseNames && ex && exerciseNames[ex.id]
   && ownCasedNameLang(lang) ? '' : 'capitalize')
-// lib/exercises.js knows which exercises are your own (isCustomEx, by where they live) and says
+// lib/exercises.ts knows which exercises are your own (isCustomEx, by where they live) and says
 // so here once it has loaded; this module stays free of the catalogue. Until then the flag decides.
 let isOwnExercise = ex => ex?.custom === true
 export const bindOwnExercise = fn => { isOwnExercise = fn }

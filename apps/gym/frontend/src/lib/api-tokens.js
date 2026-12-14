@@ -1,7 +1,7 @@
 // Settings → API tokens (docs/API_TOKENS.md): the profile's side of /api/tokens, plus the pure
 // helpers the page renders with. The categories mirror api/tokens.js TOKEN_CATEGORIES.
-import { api, appBase, remoteAuth } from './api.js'
-import { t } from './i18n.js'
+import { api, appBase, remoteAuth } from './api.ts'
+import { t } from './i18n.ts'
 import { fmtDate } from './format.js'
 import { categoryLabel } from './scope-labels.js'
 

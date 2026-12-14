@@ -1,11 +1,11 @@
 import { create } from 'zustand'
-import { api, setRemoteAuth } from '../lib/api.js'
+import { api, setRemoteAuth } from '../lib/api.ts'
 import { localTZ } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
-import { registerCustom, healCustomEx } from '../lib/exercises.js'
+import { t } from '../lib/i18n.ts'
+import { registerCustom, healCustomEx } from '../lib/exercises.ts'
 import { syncGymInventory } from '../lib/gym-inventory.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
-import { rememberDefaultLang } from '../lib/default-lang.js'
+import { rememberDefaultLang } from '../lib/default-lang.ts'
 import { stateJson } from '../lib/state-json.ts'
 import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.js'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
@@ -22,7 +22,7 @@ import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.ts'
 import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
-import { RTL_LANGS } from '../lib/i18n-core.js'
+import { RTL_LANGS } from '../lib/i18n-core.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
 import { WC_DEFAULT } from '../lib/workout-controls.ts'
@@ -211,7 +211,7 @@ export const DEF = {
   // Gym check-in cards (see views/CheckIn.jsx). Each is a membership
   // code shown as a QR/barcode at the gym's turnstile — added by typing it, importing a photo
   // of the card, or scanning it. We only ever keep the code's VALUE, never a photo: the image
-  // is regenerated from `value` every time it's shown (lib/qr.js). `fmt` is the barcode symbology
+  // is regenerated from `value` every time it's shown (lib/qr.ts). `fmt` is the barcode symbology
   // ('qrcode' | 'ean13' | 'code128' | … — lower-cased BarcodeFormat) so it renders as the same
   // kind of code the gym issued. Just data, so it syncs and backs up like everything else.
   //   [{ id, label, value, fmt }]
@@ -319,7 +319,7 @@ const detectedLang = () => {
 
 // A copy started from nothing on this device. `langAuto` marks its language as one nobody has
 // picked yet, so the instance's DEFAULT_LANG or the browser's language may set it
-// (lib/default-lang.js, #303); picking one in Settings clears it. DEF does not carry the mark:
+// (lib/default-lang.ts, #303); picking one in Settings clears it. DEF does not carry the mark:
 // merged under a saved copy it would claim that every existing profile never chose.
 export function freshState() {
   const s = clone(DEF)
@@ -2215,7 +2215,7 @@ export const useStore = create((set, get) => {
             // accepts — the pairing, this copy and the account all stay, and what is owed stays
             // owed. A refused token used to unpair the phone on the spot while it went on showing
             // the account: every change after that "synced" into the app's own files (see
-            // lib/api.js) and was gone on the next Disconnect. Now the screens say the server
+            // lib/api.ts) and was gone on the next Disconnect. Now the screens say the server
             // refuses this phone, and pairing it again merges what it kept.
             get().setUser(remote.user || get().user)
             failed(e, { pending: owes() })

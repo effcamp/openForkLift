@@ -1,6 +1,6 @@
 import Icon from './Icon.tsx'
 import { BrandMark } from './BrandLogo.tsx'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { islandChips as islandChipsJs } from '../lib/live-glance.js'
 import { useState, type SyntheticEvent } from 'react'
 

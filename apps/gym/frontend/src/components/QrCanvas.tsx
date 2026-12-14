@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { renderQrToCanvas, normalizeFmt } from '../lib/qr.js'
+import { renderQrToCanvas, normalizeFmt } from '../lib/qr.ts'
 import { drawBarsToCanvas } from '../lib/barcode.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 // Renders a gym check-in code on a <canvas>: a QR by default, or a 1D barcode when `fmt` names
 // one (lib/barcode.ts). Both draw one module per pixel; CSS (.qr-canvas) scales it up with
 // image-rendering: pixelated so it stays razor-sharp at any display size without re-generating.
-// Regenerated from `value` on every change — we never store the picture (see lib/qr.js).
+// Regenerated from `value` on every change — we never store the picture (see lib/qr.ts).
 //
 // The QR lib loads via dynamic import, so the first paint is a frame behind; a plain box holds
 // the space until then. A render failure (empty value, lib load error) shows nothing rather than

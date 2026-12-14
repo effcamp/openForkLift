@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
 import {
   dayAssignSheet, confirmSheet, menuSheet,
@@ -15,8 +15,8 @@ import SwipeRow from '../components/SwipeRow.tsx'
 import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.js'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
-import { tappable } from '../lib/use-sheet-keyboard.js'
-import { useListReorder, moved } from '../lib/use-list-reorder.js'
+import { tappable } from '../lib/use-sheet-keyboard.ts'
+import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
 import { queueOf, queueView } from '../lib/queue.js'
 import { deriveSessionName } from '../lib/session-merge.js'
@@ -27,7 +27,7 @@ import {
   chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.ts'
-import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.js'
@@ -406,7 +406,7 @@ function Schedule({ S, update, nav, mode }) {
 
 /**
  * One list of Plan's routines (all of them, the Favourites, or one folder) that a hold reorders
- * (lib/use-list-reorder.js), the way every list in the app moves. A move puts the routine where
+ * (lib/use-list-reorder.ts), the way every list in the app moves. A move puts the routine where
  * the one it was dropped on sits in S.routines, so the routines of other folders keep their place.
  */
 function HeldRoutines({ list, className, data, update, children }) {
@@ -443,7 +443,7 @@ function EditRoutines({ list, update, sub, remove, folder }) {
 function Routines({ S, update, nav }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState(null)
-  // Which folders are open on this device (lib/routine-folders.js), keyed by lower-case name.
+  // Which folders are open on this device (lib/routine-folders.ts), keyed by lower-case name.
   const [openFolders, setOpenFolders] = useState({})
   const toggleFolder = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
   const swipe = workoutControls(S).swipeSets

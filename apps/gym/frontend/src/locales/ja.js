@@ -1,4 +1,4 @@
-// Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
+// Japanese UI strings. Keys are the English source strings (see lib/i18n.ts).
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",

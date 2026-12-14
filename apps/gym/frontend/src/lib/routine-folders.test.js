@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { cleanFolder, foldersOf, groupRoutines, isArchive, folderOpen, setFolderOpen } from './routine-folders.js'
+import { cleanFolder, foldersOf, groupRoutines, isArchive, folderOpen, setFolderOpen } from './routine-folders.ts'
 
 const r = (id, folder) => ({ id, name: id, ex: [], ...(folder !== undefined ? { folder } : {}) })
 

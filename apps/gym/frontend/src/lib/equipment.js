@@ -1,7 +1,7 @@
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { EXDB } from './exercises-data.js'
 import { ownsNoDumbbells } from './dumbbells.js'
-import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.js'
+import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'
 
 // Pieces of kit the catalogue never names as an exercise's equipment — "dumbbell bench press" is
 // tagged `dumbbell`, yet it needs a bench; "chin-up" is tagged `body weight`, yet it needs a bar.
@@ -159,7 +159,7 @@ export function profileEquipment(p) {
 }
 
 // The same test against a bare equipment list, for callers that hold a profile rather than S.
-// `machines` is the profile's machine kinds (lib/machine-kinds.js): empty or left out, the four
+// `machines` is the profile's machine kinds (lib/machine-kinds.ts): empty or left out, the four
 // machine equipment values decide as they always did; with kinds, they decide every catalogue
 // machine exercise instead, whatever its equipment value, and an "assisted" row that needs no
 // machine at all (a partner, a band) stays like body weight.

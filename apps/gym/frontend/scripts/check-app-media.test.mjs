@@ -1,6 +1,6 @@
 /* check-app-media.mjs: the guard behind #962, where the App Store build had every still and not a
  * single animation, and the file count passed. Fixtures: a three-exercise catalogue, a bundle
- * chunk with the env object Vite leaves in lib/exercises.js, and empty files by name (plus a
+ * chunk with the env object Vite leaves in lib/exercises.ts, and empty files by name (plus a
  * synthetic 30-byte WebP header, never a real picture). */
 import { describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -91,8 +91,8 @@ describe('check-app-media', () => {
     expect(webpWidth(Buffer.from('not a webp at all, honestly, no'))).toBe(null)
   })
 
-  it('agrees with lib/exercises.js on the file names of the real catalogue', async () => {
-    const { gifSrc, imgSrc } = await import('../src/lib/exercises.js')
+  it('agrees with lib/exercises.ts on the file names of the real catalogue', async () => {
+    const { gifSrc, imgSrc } = await import('../src/lib/exercises.ts')
     const { clips, stills } = wantedMedia(EXDB, '.mp4')
     const fromApp = new Set(), stillsApp = new Set()
     for (const ex of EXDB) for (const fig of ['male', 'female']) {

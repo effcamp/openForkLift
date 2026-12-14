@@ -18,7 +18,7 @@ vi.mock('./secure-store.ts', () => ({
   secureRead: async k => { if (readFails > 0) { readFails--; throw new Error('keystore busy') } return store.get(k) || null }
 }))
 const auth = vi.fn()
-vi.mock('./api.js', () => ({
+vi.mock('./api.ts', () => ({
   deviceSignIn: async () => ({ token: 'fls_new', user: { id: 'u1', name: 'Olga' } }),
   setRemoteAuth: (...a) => auth(...a)
 }))

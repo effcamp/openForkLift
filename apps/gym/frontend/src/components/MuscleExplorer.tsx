@@ -6,7 +6,7 @@ import {
   allExercises as allExercisesJs,
   byEquipment as byEquipmentJs,
   togglePick
-} from '../lib/exercises.js'
+} from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { bestWeightFor } from '../lib/history.js'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.js'
@@ -20,7 +20,7 @@ import {
   shownMuscles,
   termsWeight
 } from '../lib/muscle-filter.js'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import BodyMap from './BodyMap.tsx'
 import { Thumb } from './Media.tsx'

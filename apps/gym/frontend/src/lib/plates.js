@@ -9,7 +9,7 @@
 //
 // Logged weights stay the total on the bar (or the added load). Everything here is display.
 
-import { exerciseOf as exOf } from './exercises.js'
+import { exerciseOf as exOf } from './exercises.ts'
 import { usesBar, barTypeWeight } from './bar.js'
 import { isBw } from './history.js'
 import { weightIncrement } from './progression.js'

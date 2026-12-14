@@ -5,10 +5,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, hasData } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { dateLocale } from '../lib/i18n-core.js'
+import { t } from '../lib/i18n.ts'
+import { dateLocale } from '../lib/i18n-core.ts'
 import { fmtAgo } from '../lib/format.js'
-import { api, passwordLogin, passwordRegister } from '../lib/api.js'
+import { api, passwordLogin, passwordRegister } from '../lib/api.ts'
 import { askAddDeviceData, confirmSheet } from '../sheets.jsx'
 import { Row, Button } from './ui.tsx'
 

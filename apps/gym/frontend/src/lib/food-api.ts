@@ -1,8 +1,8 @@
 // The food diary's calls to nutrition's handlers, which the one API serves at /api/nutrition/v1
 // behind the gym's own sign-in (apps/gym/api/nutrition.js). Same transport as everything else
-// (lib/api.js): the browser's session cookie, or the phone's device token.
-import { api } from './api.js'
-import { t } from './i18n-core.js'
+// (lib/api.ts): the browser's session cookie, or the phone's device token.
+import { api } from './api.ts'
+import { t } from './i18n-core.ts'
 import type {
   BarcodeLookup,
   Companion,
@@ -37,7 +37,7 @@ export function _setTransport(fn: Fetch | null): void {
 }
 
 /**
- * An error a person can read. Nutrition answers `{ error: { code, message } }`, which lib/api.js
+ * An error a person can read. Nutrition answers `{ error: { code, message } }`, which lib/api.ts
  * reads as a plain string and so turns into "[object Object]"; its message is English and meant
  * for developers, so the app says what happened in its own words.
  */

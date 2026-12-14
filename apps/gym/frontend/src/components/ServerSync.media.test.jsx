@@ -26,7 +26,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../lib/media-sync.js', () => ({ syncMedia: (...a) => mocks.syncMedia(...a) }))
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
-vi.mock('../lib/api.js', () => ({ passwordLogin: vi.fn(), api: vi.fn() }))
+vi.mock('../lib/api.ts', () => ({ passwordLogin: vi.fn(), api: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
 vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 

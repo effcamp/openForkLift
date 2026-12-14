@@ -8,7 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { REST_MAX } from '../lib/duration.js'
 import { durationSheet } from './DurationWheel.jsx'
 import { Button } from './ui.tsx'

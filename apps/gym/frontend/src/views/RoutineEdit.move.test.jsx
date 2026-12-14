@@ -2,20 +2,20 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import React, { act } from 'react'
-import { LANGS, DERIVED_LOCALES } from '../lib/i18n-core.js'
+import { LANGS, DERIVED_LOCALES } from '../lib/i18n-core.ts'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.jsx'
 import { DEF, useStore } from '../store/useStore.js'
-import { _setLangState } from '../lib/i18n-core.js'
-import { registerCustom } from '../lib/exercises.js'
+import { _setLangState } from '../lib/i18n-core.ts'
+import { registerCustom } from '../lib/exercises.ts'
 import de from '../locales/de.js'
 
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
 const mocks = vi.hoisted(() => ({ exConfigSheet: vi.fn() }))
-vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 vi.mock('../sheets.jsx', () => ({
   glyphPicker: vi.fn(), exercisePicker: vi.fn(), exConfigSheet: mocks.exConfigSheet, confirmSheet: vi.fn()
 }))

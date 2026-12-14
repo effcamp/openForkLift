@@ -19,10 +19,10 @@ import { effortOf, warmupEffortOn } from '../lib/history.js'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
 import { languageOptions } from '../components/LanguageChip.tsx'
-import { figureOf } from '../lib/exercises.js'
-import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.js'
+import { figureOf } from '../lib/exercises.ts'
+import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
-import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.js'
+import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.ts'
 import { confirmBackupImport } from '../components/backup-restore.js'
 import { DeloadRows } from '../components/DeloadCard.tsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx'
@@ -34,12 +34,12 @@ import { bandsSheet } from '../components/Bands.tsx'
 import { bandsOf } from '../lib/bands.js'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
-import { api, IS_ANDROID } from '../lib/api.js'
+import { api, IS_ANDROID } from '../lib/api.ts'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.ts'
-import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.js'
+import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { effectiveLang } from '../lib/default-lang.js'
+import { effectiveLang } from '../lib/default-lang.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
@@ -47,7 +47,7 @@ import { referencedFiles } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.js'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
-import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
+import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
@@ -62,7 +62,7 @@ import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
 import { foodExport, withFood } from '../lib/backup-food.ts'
 import { warmupAutoOf } from '../lib/warmup-ramp.js'
-import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.js'
+import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.tsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.jsx'
 import { liveOff } from '../lib/live-activity.js'
@@ -115,7 +115,7 @@ const standalone = () => {
 }
 
 // Apple devices, the iPad included (it says Macintosh): the install tip's Safari wording. Read here
-// rather than from lib/api.js, whose test mocks across the Settings suites only carry IS_ANDROID.
+// rather than from lib/api.ts, whose test mocks across the Settings suites only carry IS_ANDROID.
 const APPLE_UA = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 
 export default function Settings({ page = null }) {
@@ -660,7 +660,7 @@ export default function Settings({ page = null }) {
               mutes the timer. On, in Safari the phone treats the timer like a music player
               (exclusive, and the music app is not told it may resume), so it is a choice, off by
               default. In the iPhone app only the native end tone rings through, and music keeps
-              playing (lib/sound.js setPlayOnSilent). */}
+              playing (lib/sound.ts setPlayOnSilent). */}
           {S.sound && playOnSilentSupported() && (
             <Row icon="speaker" iconTint="var(--orange)" title={t('Play even on silent')}
               subtitle={<>{MOBILE ? t('The end of a rest rings through silent. Music turns down for it and keeps playing.') : t('Music playing on this phone stops during a workout and does not resume by itself.')}<br />{t('iPhone only')}</>}>
@@ -1126,7 +1126,7 @@ export function pickRestSound(id, slot = 'rest') {
   chime(true, id)
 }
 // Two slots (v1.4.5): the end of a rest, and the end of a timed hold, which follows the rest until
-// it is given a sound of its own (lib/user-sounds.js).
+// it is given a sound of its own (lib/user-sounds.ts).
 export function RestSoundSheet({ close }) {
   const S = useStore(s => s.S)
   const [slot, setSlotShown] = useState('rest')
@@ -1155,7 +1155,7 @@ const restSoundSheet = () => useUI.getState().openSheet(close => <RestSoundSheet
 
 // A sound for each kind of rest (#165, idea by @kurktchiev): the end of a rest says what comes
 // next without a look. Each kind follows the rest's sound until it is given one of its own
-// (lib/user-sounds.js kindChoice, S.restSoundByKind).
+// (lib/user-sounds.ts kindChoice, S.restSoundByKind).
 const REST_KIND_COPY = {
   warmup: ['After a warm-up set', 'The ramp is still going.'],
   work: ['Between working sets', 'Same exercise, next set.'],

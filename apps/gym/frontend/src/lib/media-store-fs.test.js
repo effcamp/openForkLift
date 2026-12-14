@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fsBackend, toBase64 } from './media-store-fs.js'
+import { fsBackend, toBase64 } from './media-store-fs.ts'
 import { sha256Hex } from './sha256.ts'
 import { jpeg, mp4 } from './media-samples.test-util.js'
 

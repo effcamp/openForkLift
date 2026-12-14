@@ -5,16 +5,16 @@
 //   layoutSheet()   the sheet: Show / Collapsed / Hide per card, and its place among its neighbours
 //
 // Moving (1.4.6, owner 2026-11-23): hold a row and drag it, or drag it by its grip at once; the
-// rows make room as it passes and it glides into its slot (lib/use-list-reorder.js). The two
+// rows make room as it passes and it glides into its slot (lib/use-list-reorder.ts). The two
 // arrow buttons are still there for a keyboard and a screen reader, out of sight. The sheet only
 // lists the cards that have something to show today, plus the hidden ones (so they can come
 // back); a card turned on that has nothing yet says when it will show up.
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { isOn } from '../lib/modules.ts'
-import { useListReorder } from '../lib/use-list-reorder.js'
+import { useListReorder } from '../lib/use-list-reorder.ts'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.ts'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Switch } from './ui.tsx'

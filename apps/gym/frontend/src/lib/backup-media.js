@@ -23,8 +23,8 @@ import { referencedFiles, normalizeMediaRef, workoutMediaOf, cleanUrl, MEDIA_MIM
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import { mediaStore } from './media-store.js'
-import { DEFAULT_LIMITS, MB } from './media-limits.js'
-import { t } from './i18n-core.js'
+import { DEFAULT_LIMITS, MB } from './media-limits.ts'
+import { t } from './i18n-core.ts'
 import { sanitizeAvatar } from './avatar.js'
 import { withoutFood } from './backup-food.ts'
 
@@ -34,7 +34,7 @@ const AUDIO_MB = 2
 export const BACKUP_JSON = 'forklift-backup.json'
 // What the 0.1.0 app called it inside the zip: still read.
 const OLD_BACKUP_JSON = 'opengym-backup.json'
-// .wav: a sound of one's own (lib/user-sounds.js), exported since v1.4.5 but read back only now.
+// .wav: a sound of one's own (lib/user-sounds.ts), exported since v1.4.5 but read back only now.
 const MEDIA_ENTRY = /^media\/([0-9a-f]{64})\.(jpg|png|webp|gif|mp4|mov|webm|wav)$/
 
 const README = `ForkLift backup with photos and videos

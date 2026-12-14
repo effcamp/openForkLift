@@ -11,7 +11,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({}),
 }))
 
-const { deviceSignIn, looksLocal } = await import('./api.js')
+const { deviceSignIn, looksLocal } = await import('./api.ts')
 
 afterEach(() => { vi.unstubAllGlobals(); h.native = true })
 const failed = () => Promise.reject(new TypeError('Failed to fetch'))
@@ -73,7 +73,7 @@ describe('looksLocal', () => {
 // phone's browser opened fine: pairing said "Could not reach" over https and over http alike.
 describe('a server only the app itself can reach (#870)', () => {
   it('signs in through the native network stack, and keeps talking to it that way', async () => {
-    const { _viaNativeForTests, api, setRemoteAuth } = await import('./api.js')
+    const { _viaNativeForTests, api, setRemoteAuth } = await import('./api.ts')
     const core = await import('@capacitor/core')
     const native = vi.fn(async ({ url }) => ({ status: 200, data: url.endsWith('/api/login/device') ? JSON.stringify({ token: 'T', user: { id: 'u1' } }) : JSON.stringify({ rev: 7 }) }))
     core.CapacitorHttp.request = native

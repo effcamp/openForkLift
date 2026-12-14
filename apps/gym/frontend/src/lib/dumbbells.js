@@ -30,10 +30,10 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.js is imported, so history.js, progression.js and plates.js can all use
+// Only lib/exercises.ts is imported, so history.js, progression.js and plates.js can all use
 // this file without a cycle.
 
-import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.js'
+import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
 
 const unitOf = S => (S?.unit === 'lb' ? 'lb' : 'kg')
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)

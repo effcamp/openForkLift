@@ -7,7 +7,7 @@ import { create } from 'zustand'
 import { useEffect } from 'react'
 import * as foodApi from '../lib/food-api.ts'
 import { DEFAULT_PREFS, prefsOf, setFoodPrefs, type FoodPrefs } from '../lib/food-prefs.ts'
-import { t } from '../lib/i18n-core.js'
+import { t } from '../lib/i18n-core.ts'
 import {
   datesOf,
   enqueueAdd,

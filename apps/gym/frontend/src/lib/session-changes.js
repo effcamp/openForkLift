@@ -21,7 +21,7 @@ import { swapActiveExercise } from './active-exercise-swap.js'
 import { dropGrid } from './plates.js'
 import { snapDown } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
-import { isAssisted, EXIDX } from './exercises.js'
+import { isAssisted, EXIDX } from './exercises.ts'
 import { joinSessionNoProg } from './session-noprog.ts'
 
 export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'move', 'rest']

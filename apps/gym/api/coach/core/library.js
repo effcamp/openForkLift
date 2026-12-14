@@ -28,7 +28,7 @@ export function equipmentAllows(equipment, id) {
   return !eq || eq === ALWAYS_AVAILABLE || wanted.includes(eq);
 }
 
-/* The machines the gym has (#923, frontend lib/machine-kinds.js): an equipment profile may list
+/* The machines the gym has (#923, frontend lib/machine-kinds.ts): an equipment profile may list
    the machine kinds it has ("leg press yes, leg extension no"). The active one's list, when the
    app filters by it, keeps a catalogue machine exercise of any other kind out; no list (or no
    filter) means the equipment alone decides, as before. A row without a kind is not a machine. */

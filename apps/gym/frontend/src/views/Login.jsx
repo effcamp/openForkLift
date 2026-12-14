@@ -2,7 +2,7 @@
 // no profile yet, creating it (docs/WAVE2_DESIGN.md, one login).
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { useState, useEffect } from 'react'
 import BrandLogo from '../components/BrandLogo.tsx'

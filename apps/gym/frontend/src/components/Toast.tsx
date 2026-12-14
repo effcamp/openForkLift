@@ -1,6 +1,6 @@
 import { useUI } from '../store/useUI.js'
 import Icon from './Icon.tsx'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 // The one toast. Mostly text; with an action (the Undo after a set is removed) it carries a button
 // at its end, stays longer and holds still while a finger or the mouse rests on it. Its × sends it

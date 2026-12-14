@@ -1,11 +1,11 @@
-// 1D barcodes for the gym check-in cards (issue #550), next to lib/qr.js's QR path. Hand-written
+// 1D barcodes for the gym check-in cards (issue #550), next to lib/qr.ts's QR path. Hand-written
 // on purpose: the app stays dependency-light, and five symbologies cover the membership cards we
 // hear about. Both directions share the tables below:
 //   - encodeBars(value, fmt): what the card view draws (drawBarsToCanvas), one entry per module
 //   - decodeBarcodeImage(img): what the browser uses where it has no BarcodeDetector (iOS Safari),
-//     after jsQR found no QR (lib/scan-web.js), and for a photo imported in the app too.
+//     after jsQR found no QR (lib/scan-web.ts), and for a photo imported in the app too.
 //
-// fmt tokens are lib/qr.js normalizeFmt's: code128, code39, ean13, ean8, upca.
+// fmt tokens are lib/qr.ts normalizeFmt's: code128, code39, ean13, ean8, upca.
 
 import { textOf } from './text.ts'
 

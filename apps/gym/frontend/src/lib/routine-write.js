@@ -12,7 +12,7 @@
 import { resolveExercise } from './log-workout.js'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
-import { exerciseOf, isCardio } from './exercises.js'
+import { exerciseOf, isCardio } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'

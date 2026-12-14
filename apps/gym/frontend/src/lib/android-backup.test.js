@@ -1,5 +1,5 @@
 // Android's cloud backup (Auto Backup) skips an app's whole backup once it passes 25 MB. The
-// local copies of the photos and videos of custom exercises (lib/media-store-fs.js, the files
+// local copies of the photos and videos of custom exercises (lib/media-store-fs.ts, the files
 // directory's opengym-media/) would take the state mirror down with them, so both rule files
 // leave that folder out of the cloud backup — and the manifest has to point at them, or neither
 // applies. A device-to-device transfer keeps it. The pairing (opengym-remote.json, the session

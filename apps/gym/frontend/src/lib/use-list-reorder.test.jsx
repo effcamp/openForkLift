@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useListReorder, HOLD_MS } from './use-list-reorder.js'
+import { useListReorder, HOLD_MS } from './use-list-reorder.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

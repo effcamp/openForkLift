@@ -6,7 +6,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFood, useFoodPrefs, dayState } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.js'
 import { foodToday, volumeIn } from '../lib/food-prefs.ts'
 import { DEMO } from '../lib/demo.ts'

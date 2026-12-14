@@ -3,7 +3,7 @@
 // for, then back to the day.
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { mealFor } from '../lib/food-day.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'

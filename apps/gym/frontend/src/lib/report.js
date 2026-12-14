@@ -14,7 +14,7 @@ import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits } from
 import { isWarmupRow } from './workout-model.ts'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.js'
 import { e1rmSeries, bestSetOf, formulaOf } from './onerm.js'
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 import { weighInAt } from './bodyweight.js'
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.js'
 import { activityTotals } from './activities.js'

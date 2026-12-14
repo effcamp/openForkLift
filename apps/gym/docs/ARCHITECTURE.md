@@ -70,7 +70,7 @@ flowchart TB
   V --> U["store/useUI.js<br/>modals, toasts, timers"]
   V --> L["lib/ (pure logic)"]
   S --> L
-  S -- "debounced push, pull, merge" --> API["lib/api.js<br/>the only fetch wrapper"]
+  S -- "debounced push, pull, merge" --> API["lib/api.ts<br/>the only fetch wrapper"]
   S -- "file mirror" --> M["lib/mobile.js<br/>Capacitor Filesystem"]
   L -. "native bridges" .-> P["Capacitor plugins<br/>android/ and ios/"]
 ```

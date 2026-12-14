@@ -9,7 +9,7 @@
 //   recovery   lib/recovery.js fatigueOf: a picked muscle still above FATIGUE_RECOVERING_BELOW is
 //              left out and said so; if every picked muscle is tired, they stay and a line says so
 //   history    exercises you logged come first (how often, and not the very same as two days
-//              ago), your favourites before them, then the everyday staples (lib/exercises.js)
+//              ago), your favourites before them, then the everyday staples (lib/exercises.ts)
 //   sets/reps  a compound lift 3 × 8 with 2 minutes rest, isolation work 3 × 12 with 75 s, a hold
 //              3 × 30 s; the count of exercises grows until the estimate fills the minutes asked
 //
@@ -20,7 +20,7 @@
 // of your favourites", "Fits Home gym" in the reader's language (components/SessionBuilder.tsx).
 // `cfg` is a routine entry ({ id, sets, reps | sec, weight, mode, restSec }), so the session can
 // be started at once or saved as a routine.
-import { allExercises, everydayScore, isClassicEx, isCardio, isHold, isBodyweightEq, isLoadedEq, isCustomEx } from './exercises.js'
+import { allExercises, everydayScore, isClassicEx, isCardio, isHold, isBodyweightEq, isLoadedEq, isCustomEx } from './exercises.ts'
 import { musclesOf, MUSCLE_NAME } from './muscles.js'
 import { shownMuscles } from './muscle-filter.js'
 import { activeProfile, exAvailable } from './equipment.js'

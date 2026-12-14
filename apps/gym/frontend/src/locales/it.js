@@ -1,4 +1,4 @@
-// Italian UI strings. Keys are the English source strings (see lib/i18n.js).
+// Italian UI strings. Keys are the English source strings (see lib/i18n.ts).
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {

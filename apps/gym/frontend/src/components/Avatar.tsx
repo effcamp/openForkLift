@@ -15,7 +15,7 @@ import {
 } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { mediaStore as mediaStoreJs } from '../lib/media-store.js'
 import {
   avatarOf as avatarOfJs,

@@ -3,7 +3,7 @@ import {
   PYRAMID_MAX, MAX_PYRAMID_SETS, isPyramid, normalizePyramid, pyramidFromFlat,
   flatFromPyramid, pyramidLabel, pyramidTargetAt, PYRAMID_PRESETS, normalizePyramidRest, pyramidRestFor,
   normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries,
-} from './pyramid.js'
+} from './pyramid.ts'
 import { buildSets, setsRepsOf } from './history.js'
 import { policyFor } from './progression.js'
 import { convertWeight } from './units.js'

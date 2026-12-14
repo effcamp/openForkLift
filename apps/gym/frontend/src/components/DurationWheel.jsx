@@ -17,8 +17,8 @@
 //   <DurationWheel value={sec} onChange={setSec} max={900} off={t('Off')} />
 //   durationSheet({ title, value, max, off, onDone: sec => … })   // the sheet with a Done button
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { t } from '../lib/i18n.js'
-import { vibrate } from '../lib/sound.js'
+import { t } from '../lib/i18n.ts'
+import { vibrate } from '../lib/sound.ts'
 import { useUI } from '../store/useUI.js'
 import { REST_MAX, clampDuration, splitDuration, joinDuration, fmtDuration, durationText } from '../lib/duration.js'
 import { Button } from './ui.tsx'

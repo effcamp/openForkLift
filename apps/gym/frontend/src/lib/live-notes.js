@@ -2,7 +2,7 @@
 // and the moment the preview jumps to when a switch is flipped. Both come from the real thing:
 // the sample moments run through glanceView for the surfaces this phone has, so a note is never a
 // guess from a formula (the old "No room" notes counted buttons that were not even drawn).
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 import { glanceView, islandChips, workButtons } from './live-glance.js'
 import { sampleLive } from './live-samples.js'
 import { recordHintsOn } from './set-records.js'

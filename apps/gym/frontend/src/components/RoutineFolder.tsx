@@ -1,11 +1,11 @@
-// A routine's folder (lib/routine-folders.js): the row in the routine editor and the sheet it
+// A routine's folder (lib/routine-folders.ts): the row in the routine editor and the sheet it
 // opens, one field with the folders already in use as chips to tap, and No folder.
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.js'
-import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
+import { t } from '../lib/i18n.ts'
+import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.ts'
+import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { Button, Row } from './ui.tsx'
 import type { Routine, State } from '../types/model.ts'
 

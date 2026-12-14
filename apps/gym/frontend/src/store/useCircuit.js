@@ -14,12 +14,12 @@ import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,
   logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,
 } from '../lib/circuit.ts'
-import { cueWords } from '../lib/circuit-copy.js'
+import { cueWords } from '../lib/circuit-copy.ts'
 import { supersetMeta } from '../lib/superset-meta.ts'
 import { modeOf, supersetUnits } from '../lib/history.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.js'
-import { beep, chime, vibrate, unlock } from '../lib/sound.js'
+import { beep, chime, vibrate, unlock } from '../lib/sound.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
 import { accentValue } from '../lib/accent.js'

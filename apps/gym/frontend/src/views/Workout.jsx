@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import SwipeRow from '../components/SwipeRow.tsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
-import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
+import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
@@ -16,19 +16,19 @@ import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDat
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
-import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
+import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.ts'
 import { pinState } from '../lib/queue.js'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { api, beacon } from '../lib/api.js'
-import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
+import { api, beacon } from '../lib/api.ts'
+import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
 import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, transitionRestFor, restKindAfter } from '../lib/supersetFlow.ts'
 import Media from '../components/Media.tsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.tsx'
 import WorkoutChips from '../components/WorkoutChips.tsx'
 import { supersetMeta } from '../lib/superset-meta.ts'
 import { circuitOf } from '../lib/circuit.ts'
-import { circuitLine } from '../lib/circuit-copy.js'
+import { circuitLine } from '../lib/circuit-copy.ts'
 import CircuitCard from '../components/CircuitCard.tsx'
 import { useCircuit } from '../store/useCircuit.js'
 import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.tsx'
@@ -62,7 +62,7 @@ import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
 import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.ts'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
-import { useListReorder } from '../lib/use-list-reorder.js'
+import { useListReorder } from '../lib/use-list-reorder.ts'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { startOrPreview } from '../components/StartSheets.tsx'
@@ -76,14 +76,14 @@ import { formulaOf } from '../lib/onerm.js'
 import { recordBaseline, entryRecords, recordHint, liveRecordsOn, recordHintsOn, recordSoundOn } from '../lib/set-records.js'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.tsx'
 import { setNoteOf } from '../lib/set-notes.ts'
-import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.js'
+import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.ts'
 import { isOn } from '../lib/modules.ts'
 import CardioEffortChip from '../components/CardioEffortChip.tsx'
 import { tempoSheet, tempoGuideSheet, TempoTag } from '../components/Tempo.tsx'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.tsx'
-import { isoDir } from '../lib/bidi.js'
+import { isoDir } from '../lib/bidi.ts'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
@@ -93,7 +93,7 @@ const HOLD_KEY_GRACE_MS = 1500
 /* ---------- start chooser (no active workout) ---------- */
 // The routines not on today, under their folders the way Plan shows them (#1347): two "Leg Day"s
 // in different blocks are told apart, and a folder folds away here as it does on Plan (the same
-// remembered state, lib/routine-folders.js, so the Archive starts folded on both).
+// remembered state, lib/routine-folders.ts, so the Archive starts folded on both).
 function OtherRoutines({ routines }) {
   const [openFolders, setOpenFolders] = useState({})
   const toggle = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
@@ -418,7 +418,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
     onClick={() => update(s => { s.logRef = refBest ? 'last' : 'best' })}>
     {/* Each set on its own left-to-right island. In Arabic the first one followed the label's
         direction and read 8×60, while those after a Latin "RIR" read 60×8. A set that carries
-        words of a right-to-left script keeps its own direction, still isolated (lib/bidi.js). */}
+        words of a right-to-left script keeps its own direction, still isolated (lib/bidi.ts). */}
     <span>{ref ? <>{refLabel} (<time dateTime={ref.d} title={fmtDate(ref.d, true, true)}>{refAgo}</time>): {refSets.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi dir={isoDir(l)}>{l}</bdi></Fragment>)}</> : refText}</span>
     <Icon name="history" />
   </button> : null
@@ -721,7 +721,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
           onCopySetAt && { icon: 'copy', label: t('Copy this set'), onClick: () => onCopySetAt(i) },
           // A word about this one set (lib/set-notes.ts), kept with the workout.
           { icon: 'note', label: noteHere ? t('Edit note') : t('Note'), sub: noteHere || t('A word about this set'), onClick: () => setNoteSheet(entryIdx, spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i))) },
-          // A colour of your own for this set (lib/set-tags.js): up here once the set has one, under
+          // A colour of your own for this set (lib/set-tags.ts): up here once the set has one, under
           // More until then, so the menu stays as it was for everyone who never uses it.
           tagHere && tagItem,
         ] },
@@ -1588,7 +1588,7 @@ function ActiveWorkout() {
       if (forIdx >= 0) useUI.setState({ timer: { ...rest, forIdx } })
     }
   }
-  // The list layout's hold-to-move (lib/use-list-reorder.js, the same gesture as Plan, the
+  // The list layout's hold-to-move (lib/use-list-reorder.ts, the same gesture as Plan, the
   // rotation and Customize): hold an exercise's header line, or press its grip, and drag the
   // whole exercise or superset to its new place (Discord 2026-11-21). `to` is the unit's index
   // after the move. Not while a timed set runs: it writes by index.

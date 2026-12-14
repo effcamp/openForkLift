@@ -9,7 +9,7 @@
 // existed) so the date arithmetic and the badge surgery are testable without the UI.
 import { insertChronological, backfillStart } from './backfill.js'
 import { bestWeightForEntry } from './history.js'
-import { beatsWeight } from './exercises.js'
+import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.js'
 
 // Before ids existed a workout was keyed for sync by its day and start time

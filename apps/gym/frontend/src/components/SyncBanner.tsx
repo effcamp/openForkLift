@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { DEMO } from '../lib/demo.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import {
   connectionView,
   actionLabel,

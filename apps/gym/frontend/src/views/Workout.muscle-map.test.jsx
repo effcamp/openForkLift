@@ -7,7 +7,7 @@ import Workout from './Workout.jsx'
 import { SessionMuscles } from '../components/SessionMuscles.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 import { musclesOf } from '../lib/muscles.js'
 
 // #670: the workout header carries a tiny body of what the session hits, brighter where sets are
@@ -18,8 +18,8 @@ vi.mock('../components/BodyMap.tsx', () => ({
   default: props => { maps.push(props); return React.createElement('div', { 'data-body-map': props.className || '' }) },
   BodyMapLegend: () => null,
 }))
-vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
-vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
+vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const BENCH = '0289'

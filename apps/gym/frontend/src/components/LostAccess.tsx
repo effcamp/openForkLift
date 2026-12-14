@@ -3,7 +3,7 @@
 // run by whoever runs the server (api/recover.js). It sets a new password and signs out every
 // browser and phone.
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { Button } from './ui.tsx'
 
 export function LostAccessSheet({ close }: { close: () => void }) {

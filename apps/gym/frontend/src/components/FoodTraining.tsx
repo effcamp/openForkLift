@@ -6,7 +6,7 @@
 import type { CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtClock, fmtNum, todayISO } from '../lib/format.js'
 import { effectiveRoutines } from '../lib/history.js'
 import { latestWeightKg } from '../lib/food-body.ts'

@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { getState, getRevision } from './state.ts'
 import { setNoteOf } from '../../frontend/src/lib/set-notes.ts'
-import { setTagCell } from '../../frontend/src/lib/set-tags.js'
+import { setTagCell } from '../../frontend/src/lib/set-tags.ts'
 import { speedUnitOf } from '../../frontend/src/lib/speed.js'
 import { fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder } from './labels.ts'
 import {
@@ -19,7 +19,7 @@ import {
   workoutAt
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
-import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
+import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../frontend/src/lib/onerm.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'

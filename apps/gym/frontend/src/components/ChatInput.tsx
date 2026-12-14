@@ -4,7 +4,7 @@
 // keyboard (lib/native-keyboard.ts visibleBottom: the visual viewport on iOS, the layout viewport
 // less the keyboard the Android app reports), so it never grows under the keyboard.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { visibleBottom, NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
 import Icon from './Icon.tsx'
 

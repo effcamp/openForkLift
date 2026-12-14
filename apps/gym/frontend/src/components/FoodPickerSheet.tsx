@@ -2,7 +2,7 @@
 // words of a recipe line that found no food, so a tap or two places it.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.js'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { findIngredient } from '../lib/food-library-api.ts'

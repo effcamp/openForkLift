@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.js'
 import { listTokens, createToken, revokeToken, mcpAddress, tokenLine, TOKEN_CATEGORIES, TOKEN_DAYS, endsLabel } from '../lib/api-tokens.js'

@@ -6,7 +6,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.js'
 import { convertAmount, equivalentOf, nutrientsFor, unitName, unitOptions } from '../lib/food-amount.ts'
 import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'

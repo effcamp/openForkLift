@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { todayISO, fmtDate, weekKey, weekStartOf } from '../lib/format.js'
 import { programmeStatus } from '../lib/programmes.js'
 import {

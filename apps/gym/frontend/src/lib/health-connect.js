@@ -8,10 +8,10 @@
 import { workoutText } from './workout-text.js'
 import { modeForEntry, hasCompletedWork } from './workout-model.ts'
 import { isoOf, weightDecimals } from './format.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { activeKcal, bodyKgFor } from './active-energy.js'
 import { workoutSegments } from './health-segments.js'
-import { getVersion } from './i18n-core.js'
+import { getVersion } from './i18n-core.ts'
 
 // Health Connect refuses a title or notes over 1000 characters (ExerciseSessionRecord).
 export const TEXT_MAX = 1000

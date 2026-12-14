@@ -4,7 +4,7 @@
 // (rest-day override, missing routine, zero-workout history, no synced state, superset links).
 import { describe, beforeAll, afterAll, beforeEach, test, expect, vi } from 'vitest'
 import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
-import { EXDB, exOr } from '../../frontend/src/lib/exercises.js'
+import { EXDB, exOr } from '../../frontend/src/lib/exercises.ts'
 import { _seedStateForTests } from '../src/state.ts'
 import { TOOLS } from '../src/tools.ts'
 import { bestSetOf } from '../../frontend/src/lib/onerm.js'

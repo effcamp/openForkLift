@@ -17,7 +17,7 @@
 // the other phone falls back to its default (the address does not resolve there).
 // The iPhone keeps its default sound for now: iOS only plays sounds shipped inside the app.
 import { REST_SOUNDS } from './rest-sounds.ts'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 export const REMINDER_KINDS = ['workout', 'checkin', 'gym']
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)

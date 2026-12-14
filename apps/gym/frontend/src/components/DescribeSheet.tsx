@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.js'
 import { describeMeal } from '../lib/food-api.ts'
 import { energyNum, energyText, foodsCount } from '../lib/food-labels.ts'

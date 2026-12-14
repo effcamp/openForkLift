@@ -1,10 +1,10 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { uid, exerciseNameText } from '../lib/format.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import {
   allLadders as allLaddersJs,
   reachedRung,
@@ -15,7 +15,7 @@ import {
 } from '../lib/ladders.js'
 import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.js'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
-import { useListReorder, moved } from '../lib/use-list-reorder.js'
+import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.ts'
 import Icon from './Icon.tsx'
 import { Button, TextField } from './ui.tsx'

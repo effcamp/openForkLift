@@ -18,12 +18,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { mediaOf, cleanUrl, linkKind } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.js'
 import { fetchToStore, mayFetch } from '../lib/media-sync.js'
 import { prefetchAllowed } from '../lib/media-prefetch.js'
-import { LOOP_MAX_SEC } from '../lib/media-limits.js'
+import { LOOP_MAX_SEC } from '../lib/media-limits.ts'
 import Icon from './Icon.tsx'
 
 /** Opens a link after a tap: sanitised again here, since plan files and backups can bring any

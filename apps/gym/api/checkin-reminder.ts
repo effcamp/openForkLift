@@ -119,7 +119,7 @@ export function dueKind(keys: string[]): CheckinKind | null {
   return photos && measure ? 'both' : photos ? 'photos' : measure ? 'measure' : null
 }
 
-// de-CH is de with ß written ss, as in the frontend (lib/i18n-core.js DERIVED_LOCALES).
+// de-CH is de with ß written ss, as in the frontend (lib/i18n-core.ts DERIVED_LOCALES).
 function copyFor(lang: unknown): CheckinCopy {
   if (lang === 'de-CH') {
     const de = CHECKIN_COPY.de ?? CHECKIN_COPY.en

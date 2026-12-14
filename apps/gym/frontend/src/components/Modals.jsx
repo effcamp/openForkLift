@@ -70,7 +70,7 @@ function Sheet({ sheet }) {
   const move = (e, x, y) => {
     const el = ref.current, d = drag.current
     if (d.startY === null) return
-    // A row lifted for reordering (lib/use-list-reorder.js) owns the finger from then on.
+    // A row lifted for reordering (lib/use-list-reorder.ts) owns the finger from then on.
     if (e.target?.closest?.('[data-reordering]')) {
       if (d.delta > 0) { el.style.transition = 'transform .2s'; el.style.transform = '' }
       drag.current = idle()

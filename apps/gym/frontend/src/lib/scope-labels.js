@@ -1,4 +1,4 @@
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
 // The words for each scoped-token category and level (Settings → API tokens, the assistant's
 // consent screen). Keys are English source strings, like every t().

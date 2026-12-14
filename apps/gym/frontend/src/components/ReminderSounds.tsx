@@ -1,11 +1,11 @@
 // Settings → Reminders → Sounds (Android app, v1.4.5): which sound each kind of reminder rings
-// with (lib/reminder-sounds.js). The phone's default, silence, one of the phone's own sounds from
+// with (lib/reminder-sounds.ts). The phone's default, silence, one of the phone's own sounds from
 // the system picker or the timer's built-in tones. Tap one to hear it.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { unlock, chime } from '../lib/sound.js'
+import { t } from '../lib/i18n.ts'
+import { unlock, chime } from '../lib/sound.ts'
 import { REST_SOUND_IDS } from '../lib/rest-sounds.ts'
 import {
   reminderSoundOf,
@@ -13,20 +13,20 @@ import {
   reminderSoundsBuilt,
   pickPhoneSound,
   previewPhoneSound
-} from '../lib/reminder-sounds.js'
+} from '../lib/reminder-sounds.ts'
 import { Section, Row, Button } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
 // The same English keys as Settings → Timer alerts → Sound, so they are translated already.
 type ReminderKind = 'workout' | 'checkin'
-/** A reminder's sound (lib/reminder-sounds.js); null is the phone's default. */
+/** A reminder's sound (lib/reminder-sounds.ts); null is the phone's default. */
 interface SoundChoice {
   tone: string
   uri?: string
   name?: string
 }
 
-// lib/reminder-sounds.js's phone-sound calls, with the uri its defaults hide from the types.
+// lib/reminder-sounds.ts's phone-sound calls, with the uri its defaults hide from the types.
 const previewSound = previewPhoneSound as (uri: string | null) => void
 const pickSound = pickPhoneSound as (uri: string | null | undefined) => Promise<{ uri: string; name: string } | null>
 

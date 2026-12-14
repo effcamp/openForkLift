@@ -5,14 +5,14 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { openLostAccess } from '../components/LostAccess.tsx'
 import { MIN_PASSWORD, passwordError } from '../components/PasswordAuth.jsx'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import BrandLogo from '../components/BrandLogo.tsx'
 import LanguageChip from '../components/LanguageChip.tsx'
 import { Button } from '../components/ui.tsx'
 import { askAddDeviceData } from '../sheets.jsx'
 import { normalizeServerUrl } from '../lib/remote.js'
 import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
-import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
+import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 
 // A plain http:// server works only in a debug APK (a release APK is https only: lib/remote.js
 // httpsRequired). There, whatever the app sends, the password and then its token, crosses the

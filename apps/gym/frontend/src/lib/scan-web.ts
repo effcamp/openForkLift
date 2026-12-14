@@ -13,7 +13,7 @@
 //
 // decodeImageData is the pure core (pixels in, string out) and is what the unit test exercises;
 // decodeSource wraps it with the canvas plumbing the browser paths need.
-import { normalizeFmt } from './qr.js'
+import { normalizeFmt } from './qr.ts'
 import { decodeBarcodeImage } from './barcode.ts'
 
 let _jsqr = null

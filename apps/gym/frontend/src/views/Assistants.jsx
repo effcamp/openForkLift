@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.js'
@@ -161,6 +161,6 @@ function Unavailable({ user, config, nav }) {
 // cameras read that best, whatever the app's theme.
 function QrCode({ value }) {
   const ref = useRef(null)
-  useEffect(() => { import('../lib/qr.js').then(m => m.renderQrToCanvas(ref.current, value)).catch(() => {}) }, [value])
+  useEffect(() => { import('../lib/qr.ts').then(m => m.renderQrToCanvas(ref.current, value)).catch(() => {}) }, [value])
   return <div className="as-qr"><canvas ref={ref} className="qr-canvas" role="img" aria-label={t('QR code of the server address')} /></div>
 }

@@ -71,7 +71,7 @@ export const MEDIA_MIMES: Record<string, MediaType> = {
   'video/mp4': { kind: 'video', category: 'video', ext: 'mp4', playExt: 'mp4' },
   'video/quicktime': { kind: 'video', category: 'video', ext: 'mov', playExt: 'mp4' },
   'video/webm': { kind: 'video', category: 'video', ext: 'webm', playExt: 'webm' },
-  // A sound of one's own for the rest timer (lib/user-sounds.js): always the WAV this app wrote
+  // A sound of one's own for the rest timer (lib/user-sounds.ts): always the WAV this app wrote
   // (lib/sound-ingest.js). Its width and height are 1: it has none, and the shape stays the same.
   'audio/wav': { kind: 'audio', category: 'audio', ext: 'wav', playExt: 'wav' }
 }
@@ -192,7 +192,7 @@ export function stateMediaRefs(state: unknown): RawRef[] {
   if (isObj(state.dayPhotos)) {
     for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) out.push(e.m)
   }
-  // Sounds of one's own (lib/user-sounds.js): sounds[] = { id, name, m, _ts }.
+  // Sounds of one's own (lib/user-sounds.ts): sounds[] = { id, name, m, _ts }.
   for (const e of arr(state.sounds)) if (isObj(e) && isObj(e.m)) out.push(e.m)
   // Your own photo or video on a built-in exercise (lib/ex-media.js): exMedia[<id>] = { m, show, _ts }.
   if (isObj(state.exMedia)) {

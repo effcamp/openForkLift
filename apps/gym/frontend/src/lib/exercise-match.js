@@ -3,7 +3,7 @@
 // file importers' matcher (upstream lib/import-csv.js), which ForkLift cut; the curated names
 // below still come from those apps' exports, because they are the names people type.
 
-import { EXDB, EXIDX, canonicalExId } from './exercises.js'
+import { EXDB, EXIDX, canonicalExId } from './exercises.ts'
 import { normalizeAliases } from './exercise-aliases.ts'
 
 // Other apps bolt qualifiers onto names — Hevy writes "Leg Press (Machine)", Strong
