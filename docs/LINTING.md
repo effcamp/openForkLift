@@ -4,7 +4,7 @@ Three tools, one root config each, all run from the repo root:
 
 | What | Tool | Config | Command |
 |---|---|---|---|
-| Type checks | TypeScript 7 (`tsc`, the native compiler once called tsgo) | each package's `tsconfig.json` (gym frontend, gym API, nutrition, db, e2e) | `pnpm typecheck` |
+| Type checks | TypeScript 7 (`tsc`, the native compiler once called tsgo) | each package's `tsconfig.json` (gym frontend, gym API, gym MCP, nutrition, db, test-postgres, e2e) | `pnpm typecheck` |
 | Lint | [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) with type-aware rules ([tsgolint](https://github.com/oxc-project/tsgolint)) | `.oxlintrc.json`, `oxlint-baseline.json` | `pnpm lint` |
 | Format | [Biome](https://biomejs.dev/formatter/) (formatter only) | `biome.json` | `pnpm format`, `pnpm format:check` |
 

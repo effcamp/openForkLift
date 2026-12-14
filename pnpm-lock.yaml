@@ -436,6 +436,13 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
 
 packages:
 

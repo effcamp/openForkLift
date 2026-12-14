@@ -11,7 +11,28 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql'
 // Match the version the stacks run (apps/gym/docker-compose.yml).
 export const POSTGRES_IMAGE = process.env.TEST_POSTGRES_IMAGE ?? 'postgres:19-alpine'
 
-export async function startPostgres({ image = POSTGRES_IMAGE, database = 'test', username = 'test', password = 'test' } = {}) {
+export interface TestPostgres {
+  url: string
+  host: string
+  port: number
+  database: string
+  username: string
+  password: string
+  stop: () => Promise<unknown>
+}
+export interface StartOptions {
+  image?: string
+  database?: string
+  username?: string
+  password?: string
+}
+
+export async function startPostgres({
+  image = POSTGRES_IMAGE,
+  database = 'test',
+  username = 'test',
+  password = 'test'
+}: StartOptions = {}): Promise<TestPostgres> {
   const container = await new PostgreSqlContainer(image)
     .withDatabase(database)
     .withUsername(username)
@@ -23,7 +44,9 @@ export async function startPostgres({ image = POSTGRES_IMAGE, database = 'test',
     url: container.getConnectionUri(),
     host: container.getHost(),
     port: container.getPort(),
-    database, username, password,
-    stop: () => container.stop(),
+    database,
+    username,
+    password,
+    stop: () => container.stop()
   }
 }
