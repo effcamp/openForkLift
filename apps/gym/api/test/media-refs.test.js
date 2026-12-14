@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { referencedHashes } from '../media.js';
+import { referencedHashes } from '../media.ts';
 
 const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'media-refs.json');
 const { referencedHashes: cases } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));

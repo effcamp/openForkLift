@@ -48,7 +48,7 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
   server that already has one (sign-up closes after the first). With
   `PASSWORD_LOGIN=1`: getting a password checked past the sign-in throttle, telling which names
   have a password, setting a password on someone else's profile, or using a recovery code twice or
-  after it expired (`api/password.js`, `api/rate-limit.js`); reading another profile's sign-in
+  after it expired (`api/password.ts`, `api/rate-limit.ts`); reading another profile's sign-in
   e-mail without being its owner, setting one without the owner's proof, or dodging the account
   pause by switching between name and e-mail. Adding a passkey to a profile that
   is not yours, removing a profile's last way in, or redeeming a device code twice, after it
@@ -137,7 +137,7 @@ Read this before hosting openGym for anyone other than yourself.
   redemption only. Passkey sign-in, passkey signup and pairing are not throttled at all, so nobody
   can pause them, not even behind a proxy that shows the API one address for every visitor. The address is the socket peer unless
   `TRUST_PROXY=1` (set by the bundled compose file, where only the web container reaches the
-  API), and IPv6 is counted per /64 (`api/rate-limit.js`).
+  API), and IPv6 is counted per /64 (`api/rate-limit.ts`).
 - **A sign-in e-mail is an identifier, never a channel.** With `PASSWORD_LOGIN=1` a profile may add
   an e-mail address to type at the password sign-in instead of its name. Nothing is ever sent to it
   (there is no mail server): no verification, no reset mail, so it is not proven to be anyone's
@@ -202,7 +202,7 @@ Read this before hosting openGym for anyone other than yourself.
   need the same session and origin check as every other write, are capped per file, per profile
   (`MEDIA_QUOTA_MB`), to 600 an hour and two at a time per profile, streamed to disk rather than
   held in memory, cut off after 60 s without a byte, and refused when the disk runs low
-  (`api/media.js`). The server never fetches anything a user supplies here: an exercise's link
+  (`api/media.ts`). The server never fetches anything a user supplies here: an exercise's link
   is only ever opened by its owner's own tap, in a new browsing context with
   `noopener,noreferrer`, and the Coach cannot write one.
 - **There is an activity log.** Sign-ins, sign-outs, failed and refused attempts, and every admin
@@ -214,7 +214,7 @@ Read this before hosting openGym for anyone other than yourself.
   The log is on by default (`AUDIT_LOG=0` disables it) and capped at `AUDIT_MAX` events /
   `AUDIT_DAYS` days. Clearing it from the dashboard is itself recorded and the event ids keep
   counting, so an erased stretch always leaves a visible gap.
-- **Scoped tokens reach one profile, and only what they were given** (`api/tokens.js`,
+- **Scoped tokens reach one profile, and only what they were given** (`api/tokens.ts`,
   docs/API_TOKENS.md). A token (`ogt_` and 256 random bits) is stored only as a SHA-256 and found
   with a constant-time compare over every stored row. It is never a session: only the
   `/api/token/*` routes accept it, so no admin, trainer, account or sync route answers to it.

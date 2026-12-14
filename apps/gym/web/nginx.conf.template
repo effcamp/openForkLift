@@ -104,7 +104,7 @@ server {
         # container itself sends pass through as they are (no proxy_intercept_errors).
         error_page 502 504 = @mcp_off;
     }
-    # The MCP connector's OAuth discovery (api/oauth.js): Claude and ChatGPT look for these at the
+    # The MCP connector's OAuth discovery (api/oauth.ts): Claude and ChatGPT look for these at the
     # host's root, under BASE_PATH also with the prefix inserted after the document's name
     # (/.well-known/oauth-authorization-server/gym) or below the prefix (/gym/.well-known/...,
     # which the map takes the prefix off). Only these documents, proxied to the api, which answers

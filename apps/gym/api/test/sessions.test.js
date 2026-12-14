@@ -1,7 +1,7 @@
 /* sessions.js on its own: device idle expiry and token rotation (#100 item 3). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GRACE_MS, createSession, findSession, matchSession, rotateDevice, sweepSessions, touchSession } from '../sessions.js';
+import { GRACE_MS, createSession, findSession, matchSession, rotateDevice, sweepSessions, touchSession } from '../sessions.ts';
 
 const DAY = 86400000;
 const owner = { id: 'o1' };

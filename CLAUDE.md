@@ -39,6 +39,11 @@ number.
   `pnpm test:related <files>`, `pnpm test:watch`) instead of the full 3 to 4 minute suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
+- **Dates and times** (issue #92): go through `apps/gym/frontend/src/lib/time.ts` (Temporal; Node-loadable,
+  so the API and MCP use it too). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
+  decided once on the device and never re-derived from an instant; a wall-clock time is `HH:MM` plus its
+  zone. Never `new Date('YYYY-MM-DD')`, `toISOString().slice(0, 10)` for a local day, or ± 86 400 000 ms
+  for "tomorrow". `pnpm test:tz [files]` (gym frontend) runs tests in UTC, Halifax and Lord Howe.
 - **Node 26** everywhere (`.nvmrc`, `engines`), including Dockerfiles.
 - **Android builds** (JDK, SDK, debug APKs, installing on a phone):
   [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#building-the-android-app).
