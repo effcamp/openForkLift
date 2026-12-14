@@ -23,7 +23,7 @@
 // that has a meaning now. normalizeGlance is the one way in, so anything stored, synced or
 // imported comes out valid.
 import { modeOf, isBw } from './history.js'
-import { setBandsOf } from './bands.js'
+import { setBandsOf } from './bands.ts'
 import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.ts'
 import { normalizeLayout, presetMatches } from './live-layout.ts'
 

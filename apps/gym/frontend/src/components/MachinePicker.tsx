@@ -5,8 +5,8 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.ts'
-import { nameIn } from '../lib/a11y-name.js'
-import { exerciseNameText } from '../lib/format.js'
+import { nameIn } from '../lib/a11y-name.ts'
+import { exerciseNameText } from '../lib/format.ts'
 import {
   MACHINE_GROUPS,
   MACHINE_KINDS,

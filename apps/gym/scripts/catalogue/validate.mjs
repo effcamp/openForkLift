@@ -23,7 +23,7 @@ export const CATEGORIES = list('strength, stretching, mobility, plyometrics, car
 export const MUSCLES = list('trapezius, front-delts, side-delts, rear-delts, deltoids, chest, lats, upper-back, serratus, biceps, triceps, forearm, abs, obliques, lower-back, gluteal, quadriceps, hamstring, adductors, hip-flexors, calves, tibialis')
 // Kit the equipment field cannot name because the exercise's own equipment is something else: a
 // dumbbell fly also needs a bench, an inverted row a bar. The app's profile checklist has these
-// two (frontend/src/lib/equipment.js ACCESSORIES), and reads most of them off the name.
+// two (frontend/src/lib/equipment.ts ACCESSORIES), and reads most of them off the name.
 export const NEEDS = list('bench, pull-up bar')
 // The machine an exercise is done on (#923), for the four equipment values that are machines. An
 // equipment profile can then say "leg press yes, leg extension no". One kind per exercise: the

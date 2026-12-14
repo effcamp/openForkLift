@@ -4,7 +4,7 @@
 // progression keep reading the logged load, so a weigh-in never turns into a fake record and
 // an old pull-up stays comparable with today's.
 import { exerciseOf, isAssisted } from './exercises.ts'
-import { bodyweightAt } from './bodyweight.js'
+import { bodyweightAt } from './bodyweight.ts'
 
 export const countsBodyweight = S => S?.volumeBodyweight === true
 
@@ -61,7 +61,7 @@ export function bodyweightFor(w, S) {
   const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
   // When it started; a session with no start time sits at noon of its day, as workoutAt has it
   // (lib/history.js, which imports this file). Between two weigh-ins, the line between them; else
-  // the nearest, however far (lib/bodyweight.js bodyweightAt): a pull-up always moves something.
+  // the nearest, however far (lib/bodyweight.ts bodyweightAt): a pull-up always moves something.
   const at = Number.isFinite(w?.start) ? w.start : new Date(w?.d + 'T12:00:00').getTime()
   if (!Number.isFinite(at)) {
     const pts = log.filter(b => b?.d && Number(b.w) > 0)

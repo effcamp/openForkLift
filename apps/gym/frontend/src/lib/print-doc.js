@@ -25,7 +25,7 @@
 // renders the PDF.
 import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.ts'
 import { MOBILE, printHtml } from './mobile.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 export const esc = str => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

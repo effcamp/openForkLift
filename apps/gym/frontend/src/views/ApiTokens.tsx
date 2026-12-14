@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { copyText } from '../lib/clipboard.ts'
-import { fmtAgo } from '../lib/format.js'
+import { fmtAgo } from '../lib/format.ts'
 import {
   listTokens,
   createToken,

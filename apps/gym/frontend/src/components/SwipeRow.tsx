@@ -44,7 +44,7 @@ export interface SwipeRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
 // in a routine, "Duplicate" on a routine), and `className`, `style` and any data attributes land
 // on the outer element, which is what a list's reorder measures and moves.
 //
-// `deleteName`/`copyName` are what a screen reader calls the two buttons (P4, lib/a11y-name.js):
+// `deleteName`/`copyName` are what a screen reader calls the two buttons (P4, lib/a11y-name.ts):
 // every row of a list has the same "Remove", so the list says which one, "Remove Barbell Curl".
 // The words on the pane stay as they are.
 const SwipeRow = forwardRef<SwipeRowHandle, SwipeRowProps>(function SwipeRow(

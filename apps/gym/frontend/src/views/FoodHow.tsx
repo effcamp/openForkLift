@@ -8,7 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { latestWeightKg } from '../lib/food-body.ts'
 import {
   PROTEIN_PER_KG,

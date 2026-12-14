@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { DEMO } from '../lib/demo.ts'
 import { MOBILE } from '../lib/mobile.js'
-import { fmtAgo } from '../lib/format.js'
+import { fmtAgo } from '../lib/format.ts'
 import { platformNow } from '../lib/platform-now.ts'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.js'
 import {

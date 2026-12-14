@@ -5,12 +5,12 @@ import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavig
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.tsx'
-import { setWeightDecimals } from './lib/format.js'
-import { accentValue, applyAccent } from './lib/accent.js'
+import { setWeightDecimals } from './lib/format.ts'
+import { accentValue, applyAccent } from './lib/accent.ts'
 import { setLang, useLang, baseLang, t } from './lib/i18n.ts'
 import { effectiveLang } from './lib/default-lang.ts'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.ts'
-import { setKnownBands } from './lib/bands.js'
+import { setKnownBands } from './lib/bands.ts'
 import { buzzAsAlarm } from './lib/rest-alert.js'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
 import { startForgotten } from './lib/forgotten-phone.js'
@@ -34,7 +34,7 @@ import { useWakeLock, wantsWakeLock } from './lib/wakelock.ts'
 import { useQuiet } from './lib/wakelock-quiet.js'
 import { installViewportGuard } from './lib/viewport-guard.ts'
 import { installChipDrag } from './lib/hchips.ts'
-import { syncPushSubscription } from './lib/push.js'
+import { syncPushSubscription } from './lib/push.ts'
 import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.ts'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
@@ -140,7 +140,7 @@ function Shell() {
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
-  // The band names the set lines read (lib/bands.js), in step before this render's set lines.
+  // The band names the set lines read (lib/bands.ts), in step before this render's set lines.
   setKnownBands(S.bands)
   // Settings → Vibrate, the same way: one page-level switch rather than a check at each buzz.
   useEffect(() => { setVibrate(S.vibrate !== false) }, [S.vibrate])
@@ -174,7 +174,7 @@ function Shell() {
     navigate('/workout', { replace: true })
     exitWorkoutEdit(() => navigate(destination, { replace: true }))
   }, [loc.pathname, loc.search, S.active?.editingWorkoutId, navigate])
-  // A preset key, or the user's own colour as '#rrggbb' (lib/accent.js), already checked.
+  // A preset key, or the user's own colour as '#rrggbb' (lib/accent.ts), already checked.
   const accent = accentValue(S)
   useEffect(() => { applyPrefs(S.theme, accent) }, [S.theme, accent])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx, index.css .glyph).
@@ -213,7 +213,7 @@ function Shell() {
   // browser there's otherwise no way to reach the filters past the edge.
   useEffect(() => installChipDrag(), [])
   // Once per signed-in boot, hand the server this browser's push subscription again (see
-  // lib/push.js): a subscription the instance lost is back before the next reminder is due,
+  // lib/push.ts): a subscription the instance lost is back before the next reminder is due,
   // with nobody having to visit Settings. Web only — the APK has no service worker.
   useEffect(() => {
     if (MOBILE || !user || !ready) return

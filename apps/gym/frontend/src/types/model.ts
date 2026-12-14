@@ -173,7 +173,7 @@ export interface State {
   [key: string]: unknown
 }
 
-/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.ts). */
+/** A gym and its kit (Settings → Equipment; lib/equipment.ts, lib/machine-kinds.ts). */
 export interface EquipProfile {
   id: string
   name?: string
@@ -187,7 +187,7 @@ export interface EquipProfile {
 /** A catalogue or custom exercise (lib/exercises.ts EXIDX, S.customEx). */
 export interface Exercise {
   id: string
-  /** Name, in English; shown through the exercise-name lookups (lib/format.js). */
+  /** Name, in English; shown through the exercise-name lookups (lib/format.ts). */
   n: string
   /** Body part, target muscle and equipment keys. */
   bp?: string

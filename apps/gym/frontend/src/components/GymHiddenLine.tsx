@@ -1,4 +1,4 @@
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 
 // A search filtered by an equipment profile says how many matches the profile hid, so an

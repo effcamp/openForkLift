@@ -7,13 +7,13 @@ import {
 import { convertStateUnit, convertExact, convertStep } from './units.js'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
 import { inventoryFor, baseWeightFor, rowLoad } from './plates.js'
-import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.js'
+import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
 import { weightIncrement, stepWeight } from './progression.js'
 import { pctWeight } from './programmes.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 import { EXIDX } from './exercises.ts'
 import { workoutText } from './workout-text.js'
-import { cleanNum } from './format.js'
+import { cleanNum } from './format.ts'
 import { exUnitTag } from './ex-unit.js'
 
 const BENCH = '0025'   // barbell bench press

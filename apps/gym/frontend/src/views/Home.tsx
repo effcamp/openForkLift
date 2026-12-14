@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '../lib/history.js'
-import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
+import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
 import { t, tn, dateLocale } from '../lib/i18n.ts'
 import {
   bwSheet,
@@ -21,16 +21,16 @@ import Icon from '../components/Icon.tsx'
 import CardHead from '../components/CardHead.tsx'
 import QueueRow from '../components/QueueRow.tsx'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
-import { queueOf, queueView, weekTally, pinState } from '../lib/queue.js'
+import { queueOf, queueView, weekTally, pinState } from '../lib/queue.ts'
 import { workoutsLeft } from '../lib/week-left.js'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
-import { scheduleModeOf } from '../lib/rotation.js'
+import { scheduleModeOf } from '../lib/rotation.ts'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '../lib/day-notes.js'
-import { weighInAt } from '../lib/bodyweight.js'
+import { weighInAt } from '../lib/bodyweight.ts'
 import WeightRate from '../components/WeightRate.tsx'
 import { programmeChip } from '../lib/programmes.js'
 import { DeloadCard } from '../components/DeloadCard.tsx'
@@ -125,19 +125,19 @@ export default function Home() {
   const rotating = scheduleModeOf(S) === 'rotation'
   // A planner-written queue (no rotationId) still names its weekday when it hasn't started yet —
   // that copy predates rotation and stays as it is. Our own rotation has no weekday of its own
-  // (lib/rotation.js): naming one here — including on the pass's own one-day empty gap (THE
+  // (lib/rotation.ts): naming one here — including on the pass's own one-day empty gap (THE
   // ONE-DAY BOUNDARY, rotation.js) or before a first routine is even added — would be the
   // fixed-week model leaking into a schedule that was never weekday-based.
   const liveQ = queueOf(S)
   const plannerQueue = !!queue && !liveQ?.rotationId
   // Ownership, not mere presence of a rotationId: a stale id left over from a rebuilt rotation
-  // would otherwise still read as "this app manages it" (lib/rotation.js).
+  // would otherwise still read as "this app manages it" (lib/rotation.ts).
   const managedQueue = !!liveQ && !!S.rotation && liveQ.rotationId === S.rotation.id
   // On a rest day, saying when you train next beats leaving the row as a full stop.
   const next =
     !S.active && !todayRoutines.length && !(rotating && !plannerQueue) ? nextTrainingDay(S, todayISO()) : null
   // The week card's fraction: this calendar week's workouts over the weekdays with a plan, or,
-  // in a coach week, the queue's sessions and your own days together (lib/queue.js weekTally).
+  // in a coach week, the queue's sessions and your own days together (lib/queue.ts weekTally).
   const tally = weekTally(S, todayISO())
   const { done: doneThisWeek, planned: plannedPerWeek } = tally
   const left = workoutsLeft(S, todayISO())

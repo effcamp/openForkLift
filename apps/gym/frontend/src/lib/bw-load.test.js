@@ -3,7 +3,7 @@
 // assistance machine takes its help off it. The saved `vol`, records and progression stay as
 // logged, so the switch can be flipped back without touching history.
 import { describe, expect, it } from 'vitest'
-import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
+import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
 import { workoutVolume, sessionVolume, lifetimeVolume } from './history.js'
 import { exerciseHistory } from './exercise-history.js'
 

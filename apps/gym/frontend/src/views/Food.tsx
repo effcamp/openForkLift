@@ -14,7 +14,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { useFood, useFoodPrefs, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
-import { fmtDate, fmtNum } from '../lib/format.js'
+import { fmtDate, fmtNum } from '../lib/format.ts'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import {

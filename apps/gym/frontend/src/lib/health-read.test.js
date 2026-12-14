@@ -6,7 +6,7 @@ import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingI
 import { removeWeighIn } from './weigh-ins.ts'
 import { healthRecords, planSync } from './health-connect.js'
 import { mergeBodyweight, mergeStates, stampChange } from './sync-merge.js'
-import { logWeighIn } from './bodyweight.js'
+import { logWeighIn } from './bodyweight.ts'
 
 const T0 = Date.UTC(2026, 9, 15, 17, 0, 0)
 const s = sec => T0 + sec * 1000

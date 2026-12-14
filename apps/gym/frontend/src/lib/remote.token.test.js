@@ -22,7 +22,7 @@ vi.mock('./api.ts', () => ({
   deviceSignIn: async () => ({ token: 'fls_new', user: { id: 'u1', name: 'Olga' } }),
   setRemoteAuth: (...a) => auth(...a)
 }))
-vi.mock('./cf-access.js', () => ({ clearCfAccess: async () => {} }))
+vi.mock('./cf-access.ts', () => ({ clearCfAccess: async () => {} }))
 vi.mock('./channel.js', () => ({ httpsOnlyBuild: async () => false }))
 
 const R = await import('./remote.js')

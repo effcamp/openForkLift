@@ -1,7 +1,7 @@
 import { isAssisted } from './exercises.ts'
 import { isSideSet } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
-import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.js'
+import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'
 // Estimated one-rep max (issue #18, extended issue #155).
 //
 // Deliberately knows nothing about the exercise database: an estimate needs a weight AND a
@@ -165,7 +165,7 @@ function bestSetOfEntries(entries, formula = DEFAULT_FORMULA) {
 
 // One point per workout in which the exercise produced an estimate — feeds the trend chart.
 // Chronological, matching the order workouts are appended in.
-// `as` is the meaning a dumbbell weight is read in (lib/dumbbells.js): the exercise's own by
+// `as` is the meaning a dumbbell weight is read in (lib/dumbbells.ts): the exercise's own by
 // default, so a session logged as "40 total" sits on the same curve as one logged as "20 each".
 export function e1rmSeries(S, exId, formula = formulaOf(S), as = currentDbLoad(S, exId)) {
   if (isAssisted(exId)) return []
@@ -191,7 +191,7 @@ export function best1RM(S, exId, formula = formulaOf(S), as) {
 export function is1RMRecord(S, exId, entry, formula = formulaOf(S)) {
   const now = bestSetOf(entry, formula)
   if (!now) return null
-  // Held against history read the way this session logged its weight (lib/dumbbells.js).
+  // Held against history read the way this session logged its weight (lib/dumbbells.ts).
   const prev = best1RM(S, exId, formula, entryDbLoad(entry))
   return !prev || now.est > prev.est ? { ...now, prev: prev ? prev.est : 0 } : null
 }

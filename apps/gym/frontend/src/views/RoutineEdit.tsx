@@ -4,10 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } fro
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.ts'
-import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { uid, exerciseNameText } from '../lib/format.js'
+import { activeProfile, exAvailable } from '../lib/equipment.ts'
+import { uid, exerciseNameText } from '../lib/format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
-import { nameIn, said } from '../lib/a11y-name.js'
+import { nameIn, said } from '../lib/a11y-name.ts'
 import {
   supersetUnits as supersetUnitsJs,
   moveRoutineEntry as moveRoutineEntryJs,
@@ -28,7 +28,7 @@ import {
   type CircuitCfg
 } from '../lib/circuit.ts'
 import { circuitLine, modeName, MODE_HINT as MODE_HINT_JS } from '../lib/circuit-copy.ts'
-import { fmtRest } from '../lib/duration.js'
+import { fmtRest } from '../lib/duration.ts'
 import Icon from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { Button, Row, SelectRow, Switch } from '../components/ui.tsx'
@@ -41,7 +41,7 @@ import {
   replaceSlotExercise as replaceSlotExerciseJs
 } from '../lib/routines.js'
 import { markEntryUndone } from '../lib/sync-merge.js'
-import { speedUnitOf } from '../lib/speed.js'
+import { speedUnitOf } from '../lib/speed.ts'
 import {
   POLICIES_FOR,
   POLICY_NAME as POLICY_NAME_JS,

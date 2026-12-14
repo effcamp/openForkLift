@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { autoRungs, rungRows, warmupSource, warmupBlock, isCompoundEx, ownRowsFromSession, cleanOwnRow, ownRowsOf, withWarmupBlock, warmupAutoOf, rampOf } from './warmup-ramp.js'
-import { snapDown, rungWeight } from './warmup-snap.js'
+import { snapDown, rungWeight } from './warmup-snap.ts'
 import { liveReramp, rerampWarmups } from './history.js'
 import { buildPlannedEntry, buildSessionEntries, buildSessionEntry } from './session-start.js'
 import { isWarmupRow } from './workout-model.ts'

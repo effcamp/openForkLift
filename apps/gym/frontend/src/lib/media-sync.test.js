@@ -4,7 +4,7 @@ import { createMediaStore, memoryBackend } from './media-store.js'
 import { sha256Hex } from './sha256.ts'
 import { _resetMediaOwed, getMediaStatus } from './media-owed.js'
 import { jpeg, png } from './media-samples.test-util.js'
-import { installedApp, prefetchAllowed } from './media-prefetch.js'
+import { installedApp, prefetchAllowed } from './media-prefetch.ts'
 import { _setLangState } from './i18n-core.ts'
 
 const MB = 1024 * 1024
@@ -397,7 +397,7 @@ describe('localMediaGc', () => {
   })
 })
 
-// lib/media-prefetch.js fetches the shipped catalogue's animations ahead only in the app installed
+// lib/media-prefetch.ts fetches the shipped catalogue's animations ahead only in the app installed
 // on the home screen (#281). That gate is the catalogue's alone: a custom exercise's own file has
 // no copy anywhere but this device and its server, so a browser tab still sends it, and still
 // makes the plan's files local, on any connection that is not metered.

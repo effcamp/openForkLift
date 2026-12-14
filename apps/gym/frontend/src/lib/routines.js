@@ -1,11 +1,11 @@
-import { uid } from './format.js'
+import { uid } from './format.ts'
 import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.js'
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.js'
 import { isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest } from './supersetFlow.ts'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.js'
-import { isRungRow } from './warmup-snap.js'
+import { isRungRow } from './warmup-snap.ts'
 
 /**
  * Create a deep copy of a routine with a new id and a "(Copy)" suffix.

@@ -133,7 +133,7 @@ const P: Record<string, JSX.Element> = {
   bed: (
     <path d="M3.4 18.6V6.4M3.4 14.2h17.2v4.4M3.4 11.4h5.2a2 2 0 0 1 2 2v.8M10.6 10.4h7.4a2.6 2.6 0 0 1 2.6 2.6v1.2" />
   ),
-  // Steps going up: a skill ladder's next rung (lib/ladders.js).
+  // Steps going up: a skill ladder's next rung (lib/ladders.ts).
   stairs: <path d="M3.6 19.4h4.6v-4.6h4.6v-4.6h4.6V5.6h3" />,
   // A half-full battery on its side: a deload week, recharging (components/DeloadCard.tsx).
   battery: (

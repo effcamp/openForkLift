@@ -1,12 +1,12 @@
 // The weekly rate under the body-weight chart (#759), on Home and in Stats: the trend through the
-// last three weeks of weigh-ins (lib/bodyweight.js weightRate), in the profile's unit and in
+// last three weeks of weigh-ins (lib/bodyweight.ts weightRate), in the profile's unit and in
 // percent of body weight, and, with a corridor set, whether it is on pace. Tapping it sets the
 // corridor. Without one and without enough weigh-ins it stays out of the way.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, dateLocale } from '../lib/i18n.ts'
-import { weightRate, rateCorridor, rateStatus } from '../lib/bodyweight.js'
+import { weightRate, rateCorridor, rateStatus } from '../lib/bodyweight.ts'
 import Icon from './Icon.tsx'
 import { Button, NumberField, Segmented } from './ui.tsx'
 import type { State } from '../types/model.ts'
@@ -19,7 +19,7 @@ const signed = (v: number) =>
 const size = (v: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(v)
 
 type RateDir = 'lose' | 'gain' | 'hold'
-/** S.rateGoal as rateCorridor reads it (lib/bodyweight.js). */
+/** S.rateGoal as rateCorridor reads it (lib/bodyweight.ts). */
 interface Corridor {
   dir: RateDir
   by: '%' | 'w'

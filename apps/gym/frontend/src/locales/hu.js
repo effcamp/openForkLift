@@ -2020,7 +2020,7 @@ export default {
   'Something went wrong on this phone.': 'Hiba történt ezen a telefonon.',
   'Coach week': 'Edzői hét',
   'Your loop': 'A te köröd',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Rotáció',
   'Fixed Week': 'Fix hét',
   'Externally managed': 'Külsőleg kezelt',

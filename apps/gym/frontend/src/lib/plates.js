@@ -10,10 +10,10 @@
 // Logged weights stay the total on the bar (or the added load). Everything here is display.
 
 import { exerciseOf as exOf } from './exercises.ts'
-import { usesBar, barTypeWeight } from './bar.js'
+import { usesBar, barTypeWeight } from './bar.ts'
 import { isBw } from './history.js'
 import { weightIncrement } from './progression.js'
-import { ownedWeightsFor, ownedFloor } from './dumbbells.js'
+import { ownedWeightsFor, ownedFloor } from './dumbbells.ts'
 
 /** The plate sizes the inventory editor lists, heaviest first, per unit. The kg list has the
  *  2, 1.5 and 1 kg change plates of gyms that stock whole and half kilos (#510, Discord "1 kg /

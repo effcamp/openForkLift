@@ -2,9 +2,9 @@ import { useState, type CSSProperties, type HTMLAttributes, type ReactNode, type
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.js'
+import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { nameIn, said } from '../lib/a11y-name.js'
+import { nameIn, said } from '../lib/a11y-name.ts'
 import { dayAssignSheet, confirmSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
@@ -21,7 +21,7 @@ import { workoutControls } from '../lib/workout-controls.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { useListReorder as useListReorderJs, moved as movedJs } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
-import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.js'
+import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.ts'
 import { deriveSessionName } from '../lib/session-merge.js'
 import { programmeChip } from '../lib/programmes.js'
 import { markUndone, undoMarks } from '../lib/sync-merge.js'
@@ -39,7 +39,7 @@ import {
   isSimpleSequence,
   segmentAt as segmentAtJs,
   REST
-} from '../lib/rotation.js'
+} from '../lib/rotation.ts'
 import { groupRoutines as groupRoutinesJs, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
@@ -54,7 +54,7 @@ interface Rotation {
   at?: number
   [key: string]: unknown
 }
-/** The pass that runs (lib/queue.js queueOf). */
+/** The pass that runs (lib/queue.ts queueOf). */
 interface Queue {
   ids: string[]
   label?: string
@@ -361,7 +361,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
   const recovery = queueRecovery(S)
   const qv = liveQ ? queueView(S, todayISO()) : null
 
-  // "How you train" is the same switch as Settings' (lib/rotation.js chooseRotation /
+  // "How you train" is the same switch as Settings' (lib/rotation.ts chooseRotation /
   // chooseFixedWeek), on the same keys. Leaving a running loop asks first: its progress goes,
   // the loop itself and the weekdays stay. With nothing running there is nothing to lose.
   const setMode = (v: string) => {

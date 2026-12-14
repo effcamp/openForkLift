@@ -5,7 +5,7 @@ import {
   mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
 } from './weigh-ins.ts'
 import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
-import { weeklyWeights, weightRate, weighInAt } from './bodyweight.js'
+import { weeklyWeights, weightRate, weighInAt } from './bodyweight.ts'
 import { bodyCSV, csvCounts } from './export-csv.js'
 import { convertStateUnit } from './units.js'
 

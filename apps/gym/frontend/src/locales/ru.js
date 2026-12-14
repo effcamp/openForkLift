@@ -1973,7 +1973,7 @@ export default {
   'Something went wrong on this phone.': 'На этом телефоне что-то пошло не так.',
   'Coach week': 'Неделя тренера',
   'Your loop': 'Ваш круг',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Ротация',
   'Fixed Week': 'Фиксированная неделя',
   'Externally managed': 'Управляется извне',

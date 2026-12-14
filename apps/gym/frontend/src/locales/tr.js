@@ -2017,7 +2017,7 @@ export default {
   'Something went wrong on this phone.': 'Bu telefonda bir şeyler ters gitti.',
   'Coach week': 'Koç haftası',
   'Your loop': 'Döngün',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Dönüşümlü',
   'Fixed Week': 'Sabit günler',
   'Externally managed': 'Harici olarak yönetiliyor',

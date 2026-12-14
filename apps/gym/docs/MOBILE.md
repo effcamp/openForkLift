@@ -200,7 +200,7 @@ uses the same file input, ingest, folder and sync as the photos above; what is p
   app's, not openGym's.
 - **Length and size:** the server's `videoSec` and `videoMB` from `/api/config`, or 60 s and
   100 MB in local mode. A longer video is refused before it is kept. A big one is first made
-  smaller on the device (lib/video-shrink.js, v1.4.5): it plays once, unseen, onto a canvas at
+  smaller on the device (lib/video-shrink.ts, v1.4.5): it plays once, unseen, onto a canvas at
   most 1280 px on its long side, and the WebView's own MediaRecorder writes it again at a bitrate
   that fits the cap, without the sound, so it takes as long as the clip (the button counts up the
   percent). MP4 (H.264) where the WebView can write it (iOS, Chrome 126+ WebViews): any clip over
@@ -241,14 +241,14 @@ that.
   out rather than given made-up times. `src/lib/health-connect.js` works this out; its tests
   pin it.
   Since v1.4.5 each set of a strength session is an `ExerciseSegment` too (its move from
-  `src/lib/health-segments.js`, else weightlifting, with its reps, ending at the set's tick); a
+  `src/lib/health-segments.ts`, else weightlifting, with its reps, ending at the set's tick); a
   segment Health Connect refuses leaves the session without segments rather than unwritten.
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT` and, since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition
   switch, shown under Body measurements and kept in `opengym-health.json` only (on the iPhone: body
   fat and lean body mass from Apple Health). Also since v1.4.5 `READ_SLEEP`, `READ_RESTING_HEART_RATE`,
-  `READ_HEART_RATE_VARIABILITY` and `READ_STEPS` for the vitals switch (`readVitals`, lib/vitals.js:
+  `READ_HEART_RATE_VARIABILITY` and `READ_STEPS` for the vitals switch (`readVitals`, lib/vitals.ts:
   the Daily form card in Stats and the check-in's sleep), kept in `opengym-health.json` only; on the
   iPhone sleep analysis, resting heart rate, HRV (SDNN) and step count from Apple Health. Each is
   asked for only when its switch is turned on, after an explanation in the app.
@@ -574,7 +574,7 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
   each upcoming planned day, at most 3 past the last workout, rescheduled whenever a workout is
   logged. A workout logged on another device (the web, a second phone) reaches these only when
   the app syncs, so a paired phone also runs a **background check** before them
-  (`lib/nudge-check.js`, the native `NudgeCheck` plugin): it asks the server
+  (`lib/nudge-check.ts`, the native `NudgeCheck` plugin): it asks the server
   `GET /api/nudge-check?date=…` (a few bytes: was the day trained or excused, would the server
   still nudge it) and takes back that day's reminder and nudge when the answer says so. Offline,
   an error or no answer leaves everything as it was, and the app resyncs in full whenever it is

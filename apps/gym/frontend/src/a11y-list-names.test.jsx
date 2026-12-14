@@ -6,7 +6,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { nameIn, said } from './lib/a11y-name.js'
+import { nameIn, said } from './lib/a11y-name.ts'
 import { _setLangState, LANGS, DERIVED_LOCALES } from './lib/i18n-core.ts'
 import { LRI, FSI, PDI } from './lib/bidi.ts'
 import { Stepper, Segmented } from './components/ui.tsx'

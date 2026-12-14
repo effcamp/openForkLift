@@ -2017,7 +2017,7 @@ export default {
   'Something went wrong on this phone.': 'इस फ़ोन पर कुछ गड़बड़ हो गई।',
   'Coach week': 'कोच का सप्ताह',
   'Your loop': 'आपका चक्र',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'रोटेशन',
   'Fixed Week': 'नियत सप्ताह',
   'Externally managed': 'बाहरी रूप से प्रबंधित',

@@ -4,7 +4,7 @@
 //
 // WHAT IT READS
 //   equipment  the active gym or equipment profile, the bench (flat/adjustable/none), "I own no
-//              dumbbells", the gym's machines and your own kit tags, all through lib/equipment.js
+//              dumbbells", the gym's machines and your own kit tags, all through lib/equipment.ts
 //              exAvailable, the same filter the library uses
 //   recovery   lib/recovery.js fatigueOf: a picked muscle still above FATIGUE_RECOVERING_BELOW is
 //              left out and said so; if every picked muscle is tired, they stay and a line says so
@@ -23,12 +23,12 @@
 import { allExercises, everydayScore, isClassicEx, isCardio, isHold, isBodyweightEq, isLoadedEq, isCustomEx } from './exercises.ts'
 import { musclesOf, MUSCLE_NAME } from './muscles.js'
 import { shownMuscles } from './muscle-filter.js'
-import { activeProfile, exAvailable } from './equipment.js'
+import { activeProfile, exAvailable } from './equipment.ts'
 import { fatigueOf, LB_TO_KG } from './recovery.js'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.js'
 import { favIds } from './favourites.ts'
 import { defaultConfig, lastBW } from './history.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { activityStimuli } from './activities.js'
 
 export const DURATIONS = [20, 40, 60]

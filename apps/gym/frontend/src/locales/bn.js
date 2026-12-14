@@ -2065,7 +2065,7 @@ export default {
   'Something went wrong on this phone.': 'এই ফোনে কিছু একটা ভুল হয়েছে।',
   'Coach week': 'কোচের সপ্তাহ',
   'Your loop': 'আপনার লুপ',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'রোটেশন',
   'Fixed Week': 'নির্দিষ্ট সপ্তাহ',
   'Externally managed': 'বাইরে থেকে পরিচালিত',

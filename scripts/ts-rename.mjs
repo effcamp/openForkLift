@@ -5,7 +5,7 @@
 // that resolves to a moved file, an index.html's root-absolute `/src/main.jsx`, the bare file
 // names in apps/gym/mcp/scripts/check-node-loadable.mjs, and path mentions in comments and docs (`lib/history.js`) where that path names only one file.
 //
-//   node scripts/ts-rename.mjs apps/gym/frontend/src/lib/format.js apps/gym/frontend/src/lib/onerm.js
+//   node scripts/ts-rename.mjs apps/gym/frontend/src/lib/format.ts apps/gym/frontend/src/lib/onerm.js
 //   node scripts/ts-rename.mjs --dry-run <files>     # print what would change
 //   node scripts/ts-rename.mjs --tsx=src/lib/x.js <files>   # x.js holds JSX: x.tsx
 //

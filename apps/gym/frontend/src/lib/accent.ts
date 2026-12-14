@@ -4,7 +4,7 @@
 //
 // Nothing here trusts a stored value: `accent` and `accentCustom` may still come from upstream
 // backups and older copies, and are cleaned (sanitizeAccent) but no longer drawn.
-import { ACCENTS, ACCENT_INK } from './format.js'
+import { ACCENTS, ACCENT_INK } from './format.ts'
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and

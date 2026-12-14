@@ -1,14 +1,14 @@
 // Cardio distance (#887). A bike or a rower that shows the distance at the end, not a steady
 // speed: the set takes the distance, and the speed follows from it and the minutes.
 //
-// A set logged by distance keeps `km` (always kilometres, like speed is always km/h, lib/speed.js)
+// A set logged by distance keeps `km` (always kilometres, like speed is always km/h, lib/speed.ts)
 // and its `speed` is worked out from km and minutes, so everything that already reads speed and
 // minutes (stats, the CSV, the FIT file, Apple Health and Health Connect, the Coach) gets the same
 // distance without knowing about it. A set logged by speed has no `km`; its distance is speed ×
 // time, as before. Which one a cardio exercise is logged by is the profile's choice per exercise,
 // S.cardioBy[exId] = 'distance' (absent: speed).
-import { KMH_PER_MPH, speedUnitOf } from './speed.js'
-import { fmtNum } from './format.js'
+import { KMH_PER_MPH, speedUnitOf } from './speed.ts'
+import { fmtNum } from './format.ts'
 
 /** The distance unit on screen: miles with an mph profile, kilometres otherwise. */
 export const distUnitOf = S => (speedUnitOf(S) === 'mph' ? 'mi' : 'km')

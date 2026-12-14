@@ -18,9 +18,9 @@
 // Numbers and units read the same in every app language (decimal commas included); the name goes
 // through the library search, which knows the translated names and your own other names.
 import { allExercises, searchExercises, everydayScore, isCardio, isHold, EXIDX, canonicalExId } from './exercises.ts'
-import { exerciseCandidates, aliasMatches, nameKey } from './exercise-match.js'
+import { exerciseCandidates, aliasMatches, nameKey } from './exercise-match.ts'
 import { LOG_LIMITS } from './log-workout.js'
-import { speedUnitOf, KMH_PER_MPH } from './speed.js'
+import { speedUnitOf, KMH_PER_MPH } from './speed.ts'
 
 export const TYPED_MAX_CHARS = 4000
 const LB_TO_KG = 0.45359237

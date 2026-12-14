@@ -29,10 +29,10 @@ import {
 import { t } from '../lib/i18n.ts'
 import { vibrate } from '../lib/sound.ts'
 import { useUI } from '../store/useUI.js'
-import * as durationJs from '../lib/duration.js'
+import * as durationJs from '../lib/duration.ts'
 import { Button } from './ui.tsx'
 
-// Typed views, until lib/duration.js is TypeScript.
+// Typed views, until lib/duration.ts is TypeScript.
 const REST_MAX: number = durationJs.REST_MAX
 const clampDuration = durationJs.clampDuration as (sec: unknown, min?: number, max?: number) => number
 const splitDuration = durationJs.splitDuration as (sec: number) => { m: number; s: number }

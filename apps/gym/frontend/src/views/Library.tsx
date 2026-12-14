@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { searchWithBrands } from '../lib/brand-search.js'
+import { searchWithBrands } from '../lib/brand-search.ts'
 import {
   EXDB,
   BODYPARTS,
@@ -15,12 +15,12 @@ import {
   similarExercises
 } from '../lib/exercises.ts'
 import { MUSCLE_NAME } from '../lib/muscles.js'
-import { activeProfile, exAvailable } from '../lib/equipment.js'
+import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { NotHereButton } from '../components/MachinePicker.tsx'
 import { bestWeightFor } from '../lib/history.js'
-import { fmtNum, exCount, exerciseNameText } from '../lib/format.js'
+import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
-import { said } from '../lib/a11y-name.js'
+import { said } from '../lib/a11y-name.ts'
 import { Thumb } from '../components/Media.tsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
@@ -62,7 +62,7 @@ export default function Library() {
   useEffect(() => {
     warmSearch(allExercises(useStore.getState().S))
   }, [])
-  // By name, and by the machine brand you gave it at a gym (#1082, lib/brand-search.js).
+  // By name, and by the machine brand you gave it at a gym (#1082, lib/brand-search.ts).
   const inPart = searchWithBrands(
     allExercises(S).filter((e: Exercise) => !bp || e.bp === bp),
     S,

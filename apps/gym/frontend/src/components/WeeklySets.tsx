@@ -4,7 +4,7 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum, todayISO } from '../lib/format.ts'
 import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import Icon from './Icon.tsx'

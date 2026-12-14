@@ -2,7 +2,7 @@
 // helpers the page renders with. The categories mirror api/tokens.js TOKEN_CATEGORIES.
 import { api, appBase, remoteAuth } from './api.ts'
 import { t } from './i18n.ts'
-import { fmtDate } from './format.js'
+import { fmtDate } from './format.ts'
 import { categoryLabel } from './scope-labels.ts'
 import { dayOf } from './time.ts'
 import { textOf } from './text.ts'

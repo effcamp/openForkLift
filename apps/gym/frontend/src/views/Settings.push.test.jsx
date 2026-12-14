@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.tsx'
-import { syncPushSubscription } from '../lib/push.js'
+import { syncPushSubscription } from '../lib/push.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -39,7 +39,7 @@ vi.mock('../lib/api.ts', () => ({
 }))
 // The switch is what this file is about, so push.js is a supported browser whose sync with the
 // server each test decides.
-vi.mock('../lib/push.js', () => ({
+vi.mock('../lib/push.ts', () => ({
   pushSupported: () => true,
   enablePush: vi.fn(async () => {}),
   disablePush: vi.fn(async () => {}),
@@ -78,7 +78,7 @@ const switchIn = row => row.querySelector('[role="switch"]') || row.querySelecto
 
 // What the switch reads when Settings opens. "On" is the server holding this browser's
 // subscription; when the server cannot be asked, the browser's own side stands in. A server that
-// refused the subscription, a fresh one included (lib/push.js register), has answered, and the
+// refused the subscription, a fresh one included (lib/push.ts register), has answered, and the
 // browser's side must not turn that into "on".
 describe('Settings — what the Notifications switch shows when it opens', () => {
   const switchState = () => switchIn(rowTitled('Push notifications')).getAttribute('aria-checked')

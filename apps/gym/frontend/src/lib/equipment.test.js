@@ -1,5 +1,5 @@
 import { describe, expect, test, it } from 'vitest'
-import { activeProfile, exAvailable, eqAvailable, profileEquipment, newProfile, ACC_V, ALL_EQUIPMENT, ACCESSORIES, accessoriesOf } from './equipment.js'
+import { activeProfile, exAvailable, eqAvailable, profileEquipment, newProfile, ACC_V, ALL_EQUIPMENT, ACCESSORIES, accessoriesOf } from './equipment.ts'
 import { EXIDX } from './exercises.ts'
 
 // QA 1.3.11: an imported custom exercise is stored with eq "custom", which no profile can tick, so

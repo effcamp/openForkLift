@@ -1,7 +1,7 @@
-// Vitals from the phone's health store (lib/vitals.js): sleep merged as time, never summed; a day
+// Vitals from the phone's health store (lib/vitals.ts): sleep merged as time, never summed; a day
 // a read covered is rewritten, older ones kept; the card's summary against your own usual.
 import { describe, it, expect } from 'vitest'
-import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS } from './vitals.js'
+import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS } from './vitals.ts'
 
 const at = (iso, h, m = 0) => new Date(`${iso}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
 

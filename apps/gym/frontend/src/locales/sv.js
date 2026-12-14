@@ -2038,7 +2038,7 @@ export default {
   'Something went wrong on this phone.': 'Något gick fel på den här telefonen.',
   'Coach week': 'Coachvecka',
   'Your loop': 'Din loop',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Rotation',
   'Fixed Week': 'Fast vecka',
   'Externally managed': 'Hanteras externt',

@@ -43,7 +43,7 @@ vi.mock('@capacitor/local-notifications', () => ({
 // table) takes seconds on a cold worker, and a busy machine pushed that past the first test's
 // timeout. Done here, while the file is collected, no test is billed for it; vi.resetModules()
 // below runs the modules again but keeps their transform, so every import stays a fresh start.
-await Promise.all([import('./mobile.js'), import('./accent.js'), import('./rest-sounds.ts')])
+await Promise.all([import('./mobile.js'), import('./accent.ts'), import('./rest-sounds.ts')])
 
 const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 0)) }
 

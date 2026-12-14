@@ -2,7 +2,7 @@
 // read: a spoken or typed weight, checked and converted, and the routines planned for today.
 // Siri, Assistant and the long-press shortcuts that used to send them are cut.
 import { effectiveRoutines } from './history.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 export const LB_PER_KG = 2.2046226218
 // What a spoken number may be. Below this it was a mishearing ("two"), above it the sheet's own cap.

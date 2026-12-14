@@ -23,7 +23,7 @@ import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
 import { isAssisted } from './exercises.ts'
 import { estimate1RM } from './onerm.js'
 import { t, tn } from './i18n-core.ts'
-import { fmtNum } from './format.js'
+import { fmtNum } from './format.ts'
 import { fmtSec } from './history.js'
 
 const EPS = 1e-6

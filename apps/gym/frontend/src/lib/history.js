@@ -1,19 +1,19 @@
 // Pure helpers over the state object S (ported 1:1 from the vanilla app).
 import { syncSupersetMeta } from './superset-meta.ts'
 import { isOn } from './modules.ts'
-import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.js'
-import { fmtSpeed, speedUnitOf } from './speed.js'
+import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.ts'
+import { fmtSpeed, speedUnitOf } from './speed.ts'
 import { cardioStartSpeed } from './cardio-kind.ts'
-import { fmtDist, fmtPace } from './distance.js'
-import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.js'
-import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
+import { fmtDist, fmtPace } from './distance.ts'
+import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.ts'
+import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.ts'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.ts'
-import { barWeightFor } from './bar.js'
+import { barWeightFor } from './bar.ts'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.ts'
-import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
-import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
-import { isRungRow, rungWeight } from './warmup-snap.js'
-import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
+import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
+import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
+import { isRungRow, rungWeight } from './warmup-snap.ts'
+import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 // Completed-state-independent work rows whose authoritative mode matches the requested mode.
 const workRowsForMode = (entry = {}, mode = 'reps') => {
@@ -30,7 +30,7 @@ const workRowsForMode = (entry = {}, mode = 'reps') => {
 import { t } from './i18n-core.ts'
 import { isoRun, ltrRun } from './bidi.ts'
 import { gymSplitView } from './gym-split.ts'
-import { queueNext, pinState, queueLiveOn } from './queue.js'
+import { queueNext, pinState, queueLiveOn } from './queue.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.ts'
 
 // When a workout happened, as epoch ms: its own recorded start, else noon on its calendar day.
@@ -156,7 +156,7 @@ const effortTail = s => {
 
 // One-line summary of a logged set. `cfg` carries the mode when the caller has it (a routine
 // entry or a workout entry); passing an id alone keeps the old body-part behaviour.
-// `speedUnit` is the profile's (lib/speed.js speedUnitOf); without one a cardio set reads km/h.
+// `speedUnit` is the profile's (lib/speed.ts speedUnitOf); without one a cardio set reads km/h.
 // `wUnit` ('kg' or 'lb'), when given, is written next to every weight and spaces it from the reps,
 // "87.5 kg × 8", so a copied or printed set cannot be read with the weight and the reps swapped.
 // Without it a set reads as the screens show it, "87.5×8".
@@ -182,8 +182,8 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
   if (!EXPLICIT_MODES.has(cfg?.mode) && mode !== 'reps' && s.r > 0 && !(s.min > 0 || s.speed > 0 || s.sec > 0)) mode = 'reps'
   // A set logged in metres reads as one even where the target says nothing of it.
   if (!EXPLICIT_MODES.has(cfg?.mode) && Number(s.m) > 0 && !(s.r > 0) && !(s.sec > 0)) mode = 'distance'
-  // A treadmill grade rides along when the set has one (lib/incline.js); a flat set reads as it did.
-  // A set logged by its distance (#887, lib/distance.js) reads as the distance and the pace.
+  // A treadmill grade rides along when the set has one (lib/incline.ts); a flat set reads as it did.
+  // A set logged by its distance (#887, lib/distance.ts) reads as the distance and the pace.
   if (mode === 'cardio' && Number(s.km) > 0) {
     const du = speedUnit === 'mph' ? 'mi' : 'km'
     return [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
@@ -197,7 +197,7 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
   // A carry or a sled (Reddit, #1011): the distance, then the load, "40 m · 32".
   if (mode === 'distance') return fmtMetres(s.m) + (s.w > 0 ? ` · ${amount(s.w)}` : '') + fail
   const bw = isBw(c)
-  // A dumbbell weight that says what it means (lib/dumbbells.js, issue #474) says it here too:
+  // A dumbbell weight that says what it means (lib/dumbbells.ts, issue #474) says it here too:
   // "20 each × 8" is one 20 in each hand, "40 total × 8" both together. Spaced like the "+10 × 12"
   // of added weight, since the number is no longer the whole load on its own. As entered, and a
   // one-arm exercise (one bell, so both meanings are the same number), read as they always did.
@@ -242,7 +242,7 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
       return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
     }).join(' · ') + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail
   }
-  // Bands (lib/bands.js, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
+  // Bands (lib/bands.ts, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
   const bands = setBandsOf(s)
   if (bands.length && !isSideSet(s)) {
     const names = bandText(bands)
@@ -556,7 +556,7 @@ export function freestyleConfig(S, cfg) {
   const last = lastEntryFor(S, cfg.id)
   if (!last) return { ...cfg }
   // What a dumbbell weight meant last time is that session's stamp, not a choice to copy: a
-  // freestyle add follows the exercise's own setting as it is now (lib/dumbbells.js).
+  // freestyle add follows the exercise's own setting as it is now (lib/dumbbells.ts).
   const { dbLoad: _meant, ...lastTarget } = last.target || {}
   return {
     ...cfg,
@@ -566,7 +566,7 @@ export function freestyleConfig(S, cfg) {
   }
 }
 export function bestWeightFor(S, exId, as) {
-  // `as`: the meaning of a dumbbell weight to compare in (lib/dumbbells.js) — the session's own
+  // `as`: the meaning of a dumbbell weight to compare in (lib/dumbbells.ts) — the session's own
   // when a set is judged as a record — so a past "40 total" is the 20 each it was. Without one,
   // every weight counts as logged, as it always did.
   const H = as ? historyAs(S, exId, as) : S
@@ -588,7 +588,7 @@ export function bestWeightFor(S, exId, as) {
  * `S.dayPlan[iso]` stays scalar (a routine id, the `'rest'` sentinel, or undefined): the
  * per-date override and Start-time are single-pick. All array-tolerance is on `S.week`.
  *
- * A coach week (`S.queue`, lib/queue.js) has no weekdays: its sessions are done in order, and
+ * A coach week (`S.queue`, lib/queue.ts) has no weekdays: its sessions are done in order, and
  * the first undone one is today's session — so it goes in front of whatever the weekday
  * holds. The planner's own weekday pointers (a week applied before the queue existed) are
  * hidden behind it; routines you planned yourself ride along as a combined day. `today` is a
@@ -665,7 +665,7 @@ export function buildSets(S, cfg, options = {}) {
 }
 
 /**
- * The bands each work row starts with (lib/bands.js, Reddit): last time's, set by set, else the
+ * The bands each work row starts with (lib/bands.ts, Reddit): last time's, set by set, else the
  * plan's (`cfg.bands`). Bands go up like double progression goes up in weight: once every work
  * set last time reached the top of the reps (the range's top, else the plan's reps), each row
  * moves to the next heavier band and starts again from the bottom of the range. An exercise
@@ -972,9 +972,9 @@ export function workoutVolume(w, { warmups = false, bodyweight = 0 } = {}) {
   // A per-side row's mirror is `w = max(L, R), r = L + R` (workout-model syncSideAggregate) —
   // right for a headline, wrong for a product: 14×10 left and 12.5×6 right is 215, not 14×16.
   // Each side is its own weight × reps, with its own drops and bursts.
-  // A dumbbell entry logged per bell counts both bells (volumeFactor, lib/dumbbells.js); every
+  // A dumbbell entry logged per bell counts both bells (volumeFactor, lib/dumbbells.ts); every
   // other entry, and every one saved before the setting existed, counts its weight once.
-  // `bodyweight` (#794, lib/bw-load.js) is the session's body weight when the profile counts it:
+  // `bodyweight` (#794, lib/bw-load.ts) is the session's body weight when the profile counts it:
   // a pull-up rep then moves that times the exercise's share plus the belt, an assisted one the
   // share less the machine's help (never below 0). Reps sets only; a hold has no tonnage.
   ;(Array.isArray(w?.entries) ? w.entries : []).forEach(e => {
@@ -1162,7 +1162,7 @@ export function unitOf(units, idx) { return units.find(u => u.includes(idx)) || 
  * rung its own load, so editing one rung leaves the rungs after it where they were (setting
  * warm-up 1 of a 60/90/105 ramp to 65 used to turn it into 65/65/65).
  *
- * `backoffStep` (an entry built with back-off sets, lib/backoff.js): each later work row lands
+ * `backoffStep` (an entry built with back-off sets, lib/backoff.ts): each later work row lands
  * one more step below the edited one rather than at the same load, so 26 → 27.5 on the top set
  * makes the back-off sets 25.5 and 23.5, not 27.5 three times.
  *
@@ -1239,7 +1239,7 @@ export function cascadeWeight(rows, from, value, side, backoffStep = 0, opts = {
  * (barFloor): no open warm-up is ramped under it.
  */
 // A warm-up rung rounded down to something loadable: the step's grid, or — when `step` is the
-// list of dumbbells the profile owns (lib/dumbbells.js ownedWeightsFor, issue #376) — the
+// list of dumbbells the profile owns (lib/dumbbells.ts ownedWeightsFor, issue #376) — the
 // heaviest bell at or under it.
 // A function is the gym's own plates (plates.js dropGrid), the heaviest load at or under `x`.
 // 1e-9 and the rounding: with a 0.1 step, 52.3 / 0.1 is 522.999… and 3 × 0.1 is 0.30000000000000004.

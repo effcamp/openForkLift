@@ -8,7 +8,7 @@ import { useUI } from './store/useUI.js'
 import { exConfigSheet } from './sheets.jsx'
 import { exLine } from './lib/history.js'
 
-// Back-off sets (lib/backoff.js): a switch under the progression Step, saved as `backoff: true`.
+// Back-off sets (lib/backoff.ts): a switch under the progression Step, saved as `backoff: true`.
 const ex = EXDB.find(e => e.id === '0025')          // barbell bench press
 const assisted = EXDB.find(e => e.id === '0009')    // assisted chest dip: less load is harder
 const mounted = []

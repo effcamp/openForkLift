@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.ts'
 import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.ts'
-import { exerciseNameText } from './lib/format.js'
+import { exerciseNameText } from './lib/format.ts'
 import { workoutText } from './lib/workout-text.js'
 
 const read = f => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')

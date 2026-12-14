@@ -1,4 +1,4 @@
-// Rotation — the in-app half of the queue (lib/queue.js).
+// Rotation — the in-app half of the queue (lib/queue.ts).
 //
 //   S.rotation = null | { id: string, sequence: string[], label: string, at?: number }
 //
@@ -32,8 +32,8 @@
 // fallback for an early or unreliable clock. Without the boundary the session that finished the
 // old pass would immediately tick an item of the new one.
 
-import { isoOf, todayISO, uid } from './format.js'
-import { queueOf, queueView, queueDone } from './queue.js'
+import { isoOf, todayISO, uid } from './format.ts'
+import { queueOf, queueView, queueDone } from './queue.ts'
 
 const routineIdsOf = w => (Array.isArray(w?.routineIds) ? w.routineIds : (w?.routineId ? [w.routineId] : []))
 const dayAfter = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 1); return isoOf(d) }

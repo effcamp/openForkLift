@@ -12,12 +12,12 @@
 //                           the DONE RULE is off. Plan's "Start new pass" sets it: the new pass
 //                           starts at that moment, and a session logged earlier the same day was
 //                           the old pass's, whatever its name says.
-//     rotationId?: string   set only by the in-app rotation editor (lib/rotation.js): this pass
+//     rotationId?: string   set only by the in-app rotation editor (lib/rotation.ts): this pass
 //                           is managed here and refills itself when complete. A planner's queue
 //                           omits it and is never rewritten by the app.
 //   }
 //
-// The app writes `S.queue` itself only for the in-app rotation feature (lib/rotation.js, marked
+// The app writes `S.queue` itself only for the in-app rotation feature (lib/rotation.ts, marked
 // by `rotationId`); otherwise a planner does — any API client that PUTs state with a queue (a
 // coaching agent, a script). null = the weekday model alone.
 //
@@ -47,12 +47,12 @@
 // would start after it. And the name clause stops at today: a workout dated later has not
 // happened yet. Only a workout the time clause did not count gets this far, so in practice that
 // is one an API client wrote, or the one that closed the previous rotation pass on a device whose
-// calendar runs ahead (lib/rotation.js steps the new pass's `since` past it). queueDone,
+// calendar runs ahead (lib/rotation.ts steps the new pass's `since` past it). queueDone,
 // queueRemaining and pinState take `today`, the clock by default, and the readers that are
 // handed a `today` pass it down, so a caller asking about another day gets that day's answer:
 // the reminder builder asks each coming date as if it were today (lib/mobile.js).
 
-import { isoOf, todayISO, weekKey, weekStartOf } from './format.js'
+import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
 
 const routineIdsOf = w => (Array.isArray(w.routineIds) ? w.routineIds : (w.routineId ? [w.routineId] : []))
 // Does this workout's name name this routine? A combined session joins its routines' names with
@@ -68,7 +68,7 @@ const namesRoutine = (w, name) => {
 // Tolerant reader: whole-state sync is last-writer-wins, so a half-written or older-shaped
 // queue can arrive from another client. A bad shape reads as "no queue" rather than taking
 // Home down with it. A session whose routine no longer exists (deleted in the editor — a
-// planner's queue is never rewritten by the app; a rotation-managed one is, by lib/rotation.js)
+// planner's queue is never rewritten by the app; a rotation-managed one is, by lib/rotation.ts)
 // is dropped from the week: it could never be started or logged,
 // and keeping it would pin the whole week on it; a queue left with no session at all reads as
 // no queue. A missing startsOn means active since the day of the apply; with no apply time
