@@ -1,4 +1,4 @@
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 // A picture that stands for something in the app (the warm-up flame, a medal):
 // openGym's own icon by default, so it takes the accent or the colour around it and looks the

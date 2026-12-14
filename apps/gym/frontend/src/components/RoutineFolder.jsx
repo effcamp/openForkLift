@@ -6,7 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
-import { Button, Row } from './ui.jsx'
+import { Button, Row } from './ui.tsx'
 
 function FolderSheet({ id, close }) {
   const routines = useStore(s => s.S.routines)

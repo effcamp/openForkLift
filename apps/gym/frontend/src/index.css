@@ -2972,7 +2972,7 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:var(--fs-subhead);line-height:1.45}
 .empty .ico{font-size:2.125rem;color:var(--label-2);margin-bottom:12px;display:flex;justify-content:center}
-/* An empty list with its first action in place (components/EmptyState.jsx, P9): the sentence and
+/* An empty list with its first action in place (components/EmptyState.tsx, P9): the sentence and
    the button together, centred in a quiet frame where the rows will appear. */
 .empty-state{background:var(--surface);border-radius:var(--r-card);padding:28px 20px 22px;margin-block:4px 16px}
 .empty-state.in-sect{background:none;margin:0;padding:22px 16px 18px}

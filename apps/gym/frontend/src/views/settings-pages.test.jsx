@@ -43,7 +43,7 @@ vi.mock('../sheets.jsx', () => ({
 }))
 
 import Settings from './Settings.jsx'
-import { bindUI } from '../components/ui.jsx'
+import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.js'
 
 globalThis.__APP_VERSION__ ??= 'test'

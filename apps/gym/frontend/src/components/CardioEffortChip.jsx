@@ -4,7 +4,7 @@
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { effortColor } from '../lib/effort.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 export default function CardioEffortChip({ value, onOpen, disabled = false }) {
   const rated = value != null

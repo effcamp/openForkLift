@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 import CustomMedia, { CustomThumb } from './CustomMedia.jsx'
 import { reducedMotion } from '../lib/use-swipe-row.js'
 

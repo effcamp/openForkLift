@@ -294,6 +294,7 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 2,
    "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 1,
    "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/components/Avatar.test.jsx": {
@@ -302,7 +303,8 @@
   "apps/gym/frontend/src/components/BackupFolderRow.jsx": {
    "eslint(no-unused-vars)": 2,
    "promise(always-return)": 1,
-   "react(set-state-in-effect)": 1
+   "react(set-state-in-effect)": 1,
+   "typescript(no-misused-promises)": 2
   },
   "apps/gym/frontend/src/components/BackupFolderRow.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -362,7 +364,8 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/components/CsvExportSheet.jsx": {
-   "eslint(no-unused-vars)": 1
+   "eslint(no-unused-vars)": 1,
+   "typescript(no-misused-promises)": 2
   },
   "apps/gym/frontend/src/components/CsvExportSheet.test.jsx": {
    "typescript(no-floating-promises)": 8
@@ -424,7 +427,8 @@
    "typescript(no-floating-promises)": 1
   },
   "apps/gym/frontend/src/components/DeleteWorkouts.jsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/components/DeloadCard.jsx": {
    "react(memo-dependencies)": 1
@@ -608,7 +612,7 @@
    "react-hooks(exhaustive-deps)": 3,
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-floating-promises)": 5,
-   "typescript(no-misused-promises)": 1,
+   "typescript(no-misused-promises)": 6,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -765,7 +769,7 @@
    "eslint(no-unused-vars)": 2,
    "promise(always-return)": 1,
    "react(exhaustive-effect-dependencies)": 1,
-   "typescript(no-misused-promises)": 2,
+   "typescript(no-misused-promises)": 3,
    "typescript(no-unnecessary-boolean-literal-compare)": 1,
    "typescript(prefer-optional-chain)": 1
   },
@@ -881,23 +885,17 @@
   "apps/gym/frontend/src/components/WorkoutThumb.jsx": {
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "apps/gym/frontend/src/components/typed.ts": {
-   "typescript(no-unnecessary-type-assertion)": 1
-  },
-  "apps/gym/frontend/src/components/ui.jsx": {
-   "jsx-a11y(prefer-tag-over-role)": 2,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react(refs)": 3,
-   "react-hooks(exhaustive-deps)": 1,
-   "typescript(consistent-return)": 4,
-   "typescript(no-implied-eval)": 1,
-   "typescript(no-unnecessary-type-conversion)": 2
-  },
   "apps/gym/frontend/src/components/ui.row-vlong.test.jsx": {
    "typescript(no-floating-promises)": 2
   },
   "apps/gym/frontend/src/components/ui.test.jsx": {
    "typescript(no-floating-promises)": 44
+  },
+  "apps/gym/frontend/src/components/ui.tsx": {
+   "typescript(no-unsafe-argument)": 4,
+   "typescript(no-unsafe-assignment)": 10,
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 2
   },
   "apps/gym/frontend/src/components/useDeviceLink.test.jsx": {
    "react(globals)": 1,
@@ -2156,6 +2154,7 @@
    "react-hooks(exhaustive-deps)": 13,
    "typescript(no-dynamic-delete)": 7,
    "typescript(no-floating-promises)": 1,
+   "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 5,
    "typescript(prefer-optional-chain)": 18,
    "typescript(require-array-sort-compare)": 1,
@@ -2358,7 +2357,8 @@
   "apps/gym/frontend/src/views/ApiTokens.jsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "promise(always-return)": 3,
-   "typescript(no-floating-promises)": 1
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/views/ApiTokens.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -2373,7 +2373,7 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 3,
-   "typescript(no-misused-promises)": 1
+   "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/views/Assistants.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -2382,7 +2382,7 @@
    "eslint(no-unused-vars)": 1,
    "jsx-a11y(no-autofocus)": 1,
    "react(exhaustive-effect-dependencies)": 1,
-   "typescript(no-misused-promises)": 2,
+   "typescript(no-misused-promises)": 3,
    "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/views/CheckIn.test.jsx": {
@@ -2390,7 +2390,8 @@
    "typescript(no-floating-promises)": 5
   },
   "apps/gym/frontend/src/views/Connect.jsx": {
-   "promise(always-return)": 1
+   "promise(always-return)": 1,
+   "typescript(no-misused-promises)": 3
   },
   "apps/gym/frontend/src/views/Connect.test.jsx": {
    "typescript(no-floating-promises)": 1,
@@ -2573,7 +2574,7 @@
    "eslint(no-unused-vars)": 1,
    "react(purity)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 2
+   "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/views/Home.queue.test.jsx": {
    "typescript(no-floating-promises)": 35
@@ -2594,6 +2595,7 @@
   "apps/gym/frontend/src/views/Integrations.jsx": {
    "promise(always-return)": 1,
    "typescript(consistent-return)": 3,
+   "typescript(no-misused-promises)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -2617,6 +2619,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(memo-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-misused-promises)": 1,
    "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/views/Library.test.jsx": {
@@ -2656,14 +2659,15 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 1,
+   "typescript(no-misused-promises)": 3,
    "typescript(no-misused-spread)": 1
   },
   "apps/gym/frontend/src/views/Muscles.jsx": {
    "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/views/NetworkLog.jsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/views/NetworkLog.test.jsx": {
    "typescript(no-floating-promises)": 4
@@ -2687,6 +2691,7 @@
   "apps/gym/frontend/src/views/PermissionSteps.jsx": {
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-misused-promises)": 1,
    "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/views/PermissionSteps.test.jsx": {
@@ -2727,7 +2732,7 @@
   "apps/gym/frontend/src/views/Programmes.jsx": {
    "eslint(no-unused-vars)": 2,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 3,
+   "typescript(no-misused-promises)": 4,
    "typescript(prefer-optional-chain)": 1,
    "unicorn(no-useless-fallback-in-spread)": 2
   },
@@ -2809,7 +2814,7 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 2,
    "typescript(no-floating-promises)": 8,
-   "typescript(no-misused-promises)": 1,
+   "typescript(no-misused-promises)": 19,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 3
@@ -2880,7 +2885,7 @@
    "react(use-memo)": 1,
    "react-hooks(exhaustive-deps)": 6,
    "typescript(consistent-return)": 2,
-   "typescript(no-misused-promises)": 3,
+   "typescript(no-misused-promises)": 8,
    "typescript(prefer-nullish-coalescing)": 3,
    "typescript(prefer-optional-chain)": 1
   },
@@ -3003,7 +3008,7 @@
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-implied-eval)": 1,
-   "typescript(no-misused-promises)": 1,
+   "typescript(no-misused-promises)": 2,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 6,
    "unicorn(no-useless-fallback-in-spread)": 13

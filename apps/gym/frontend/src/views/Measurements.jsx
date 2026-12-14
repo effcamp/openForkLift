@@ -16,9 +16,9 @@ import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import LineChart from '../components/LineChart.jsx'
-import Icon from '../components/Icon.jsx'
+import Icon from '../components/Icon.tsx'
 import HealthBodyCard from '../components/HealthBodyCard.jsx'
-import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.jsx'
+import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
 import { confirmSheet } from '../sheets.jsx'
 
 // Every write leaves the list in its one-entry-per-day shape (normalizeMeasurementsState).

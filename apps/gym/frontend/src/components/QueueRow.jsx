@@ -4,7 +4,7 @@ import { fmtDate, isoOf } from '../lib/format.js'
 import { workoutsOn } from '../lib/backfill.js'
 import { t } from '../lib/i18n.js'
 import { sequenceOf, isSimpleSequence } from '../lib/rotation.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 // The day the Calendar shows next: the first from today on with something planned it has not
 // trained yet, `{ iso, ids }` (those routines), or null. Today a session the queue still has to do

@@ -7,7 +7,7 @@ import { t } from '../lib/i18n.js'
 import { rampOf, cleanOwnRow, MAX_OWN_WARMUPS } from '../lib/warmup-ramp.js'
 import { isoRun } from '../lib/bidi.js'
 import { OwnWarmupRows } from './WarmupConfig.jsx'
-import { Button } from './ui.jsx'
+import { Button } from './ui.tsx'
 
 // Where a first ramp starts: the built-in one for a heavy barbell lift, to edit from.
 const STARTER = [{ wb: true, r: 10 }, { wp: 40, r: 5 }, { wp: 60, r: 3 }, { wp: 80, r: 1 }]

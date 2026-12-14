@@ -10,8 +10,8 @@ import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.js'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.js'
-import Icon from './Icon.jsx'
-import { Button, TextField } from './ui.jsx'
+import Icon from './Icon.tsx'
+import { Button, TextField } from './ui.tsx'
 
 /* Skill ladders (lib/ladders.js): bodyweight chains from easier to harder. Exercises → Ladders
    lists each one with the rungs you reached, and Train it puts the next rung into a routine on

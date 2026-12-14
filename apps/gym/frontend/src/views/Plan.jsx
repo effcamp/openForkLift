@@ -8,9 +8,9 @@ import { nameIn, said } from '../lib/a11y-name.js'
 import {
   dayAssignSheet, confirmSheet, menuSheet,
 } from '../sheets.jsx'
-import Icon from '../components/Icon.jsx'
-import EmptyState from '../components/EmptyState.jsx'
-import { Button, Row, Section, Segmented } from '../components/ui.jsx'
+import Icon from '../components/Icon.tsx'
+import EmptyState from '../components/EmptyState.tsx'
+import { Button, Row, Section, Segmented } from '../components/ui.tsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.js'
 import MiniBodyMap from '../components/MiniBodyMap.jsx'

@@ -13,7 +13,8 @@ import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import type { Food, NutritionBasis } from '../types/food.ts'
-import { Button, Icon, NumberField, TextField } from './typed.ts'
+import Icon from './Icon.tsx'
+import { Button, NumberField, TextField } from './ui.tsx'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
 

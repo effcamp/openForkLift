@@ -9,7 +9,7 @@ import { todayISO, fmtDate } from '../lib/format.js'
 import { reportRange } from '../lib/report.js'
 import { workoutsCSV, bodyCSV, csvCounts } from '../lib/export-csv.js'
 import { MOBILE, shareExport } from '../lib/mobile.js'
-import { Button, Segmented, Row } from './ui.jsx'
+import { Button, Segmented, Row } from './ui.tsx'
 import DateField from './DateField.jsx'
 
 /** Save a text file: the share sheet on the phone (WKWebView can't download a blob), a download on the web. */

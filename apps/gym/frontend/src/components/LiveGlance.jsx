@@ -1,4 +1,4 @@
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 import { BrandMark } from './BrandLogo.jsx'
 import { t } from '../lib/i18n.js'
 import { islandChips } from '../lib/live-glance.js'

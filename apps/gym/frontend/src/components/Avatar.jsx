@@ -13,8 +13,8 @@ import { avatarOf, initialOf, setAvatarPhoto, setAvatarPreset, clearAvatar, AVAT
 import { useMediaUrl } from './CustomMedia.jsx'
 import { mediaErrorText } from './CustomMediaField.jsx'
 import Glyph from './Glyph.jsx'
-import Icon from './Icon.jsx'
-import { Section, Row, Button } from './ui.jsx'
+import Icon from './Icon.tsx'
+import { Section, Row, Button } from './ui.tsx'
 
 const toast = m => useUI.getState().toast(m)
 const VIEW = 264   // px, the crop viewport: fits a 320 px phone inside the sheet's padding

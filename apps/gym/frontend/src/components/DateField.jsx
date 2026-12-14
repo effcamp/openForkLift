@@ -14,8 +14,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.js'
-import Icon from './Icon.jsx'
-import { Button } from './ui.jsx'
+import Icon from './Icon.tsx'
+import { Button } from './ui.tsx'
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const pad = n => String(n).padStart(2, '0')

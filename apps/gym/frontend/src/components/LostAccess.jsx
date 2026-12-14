@@ -4,7 +4,7 @@
 // browser and phone.
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { Button } from './ui.jsx'
+import { Button } from './ui.tsx'
 
 export function LostAccessSheet({ close }) {
   return <>

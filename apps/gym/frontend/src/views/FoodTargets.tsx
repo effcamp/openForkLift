@@ -25,7 +25,8 @@ import {
   weekBalance
 } from '../lib/food-targets.ts'
 import { getTargetsInfo, putTargets } from '../lib/food-api.ts'
-import { Button, Icon, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/typed.ts'
+import Icon from '../components/Icon.tsx'
+import { Button, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/ui.tsx'
 import type { DayTargets, DayTargetsConf, TargetsInfo } from '../types/food.ts'
 import { energyIn, energyStep, foodToday, kcalFrom, mlFrom, volumeIn } from '../lib/food-prefs.ts'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'

@@ -21,7 +21,7 @@ import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '../lib/l
 import { MAX_DURATION_MIN, endsInFuture } from '../lib/workout-date.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import DateField from './DateField.jsx'
-import { Button, Row, Stepper } from './ui.jsx'
+import { Button, Row, Stepper } from './ui.tsx'
 
 const PROBLEM = {
   name: () => t('Start the line with the exercise, then the sets.'),

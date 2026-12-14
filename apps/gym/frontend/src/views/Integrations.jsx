@@ -11,8 +11,8 @@ import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } 
 import { directory, cardState, CARD, PILL, WORKS_WITH } from '../lib/integrations.js'
 import { menuSheet } from '../sheets.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
-import Icon from '../components/Icon.jsx'
-import { Section, Row, Button } from '../components/ui.jsx'
+import Icon from '../components/Icon.tsx'
+import { Section, Row, Button } from '../components/ui.tsx'
 import { isOn } from '../lib/modules.js'
 import { tokensOn } from '../lib/api-tokens.js'
 

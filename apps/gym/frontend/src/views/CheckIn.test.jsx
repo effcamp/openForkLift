@@ -71,7 +71,7 @@ vi.mock('../components/CameraScan.jsx', () => ({ default: props => { mocks.camer
 vi.mock('../components/QrCanvas.jsx', () => ({ default: ({ value, fmt }) => <i data-qr={value} data-fmt={fmt} /> }))
 
 import CheckIn, { openAddCard, openEditCard } from './CheckIn.jsx'
-import { bindUI } from '../components/ui.jsx'
+import { bindUI } from '../components/ui.tsx'
 import { useUI as mockedUI } from '../store/useUI.js'
 
 /* ------------------------------- harness ------------------------------- */

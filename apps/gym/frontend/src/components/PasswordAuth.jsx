@@ -10,7 +10,7 @@ import { dateLocale } from '../lib/i18n-core.js'
 import { fmtAgo } from '../lib/format.js'
 import { api, passwordLogin, passwordRegister } from '../lib/api.js'
 import { askAddDeviceData, confirmSheet } from '../sheets.jsx'
-import { Row, Button } from './ui.jsx'
+import { Row, Button } from './ui.tsx'
 
 // The server's floor (api/password.js MIN_LENGTH), checked here first so the common mistake is
 // answered without a round trip. The server still decides.

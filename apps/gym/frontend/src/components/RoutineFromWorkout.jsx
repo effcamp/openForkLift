@@ -3,7 +3,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, exCount } from '../lib/format.js'
 import { routineSources, saveSessionAsRoutine } from '../lib/session-routines.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 /* Plan → "Routine from a past workout" (idea by @alexgrandasoto, #1010). The same copy as a
    workout's own Save as routine, offered where routines are made, so a history someone imported

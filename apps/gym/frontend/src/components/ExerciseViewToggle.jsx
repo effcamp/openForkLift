@@ -1,6 +1,6 @@
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 // The button beside the search field that switches the exercise lists (Library, picker, muscle
 // explorer) between rows and picture cards. Not in the header: on a phone the Library header

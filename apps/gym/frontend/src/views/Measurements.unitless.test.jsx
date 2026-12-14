@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Measurements, { manageMeasurementsSheet, measurementLogSheet } from './Measurements.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { bindUI } from '../components/ui.jsx'
+import { bindUI } from '../components/ui.tsx'
 import { normalizeMeasurementsState } from '../lib/measurements.js'
 
 // #718 follow-up: a custom measurement can have no unit at all (a scale's visceral fat rating,

@@ -24,7 +24,8 @@ import {
 import { createRecipe, deleteRecipe, getRecipe, importRecipe, updateRecipe } from '../lib/food-library-api.ts'
 import { confirmSheet } from '../sheets.jsx'
 import { foodPickerSheet } from '../components/FoodPickerSheet.tsx'
-import { Button, Icon, MenuButton, NumberField, Section, TextArea, TextField } from '../components/typed.ts'
+import Icon from '../components/Icon.tsx'
+import { Button, MenuButton, NumberField, Section, TextArea, TextField } from '../components/ui.tsx'
 import type { Food, Recipe } from '../types/food.ts'
 import './food.css'
 

@@ -9,7 +9,8 @@ import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { doseCount, dosesByTime, dueDoses, type Dose } from '../lib/supplements.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
-import { Button, Icon } from './typed.ts'
+import Icon from './Icon.tsx'
+import { Button } from './ui.tsx'
 import type { Intake, Supplement } from '../types/food.ts'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
