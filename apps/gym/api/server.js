@@ -1051,6 +1051,7 @@ function passwordAttempt(req, res, k) {
       catch (e) { settle(); throw e; }
     },
     failed(user, msg, { ev = 'auth.password.fail', act } = {}) {
+      byName.keep(); byAddr.keep();
       audit(req, ev, user ? { ok: false, user, msg, act } : { ok: false, msg: 'no-owner', act });
       if (byName.lock) audit(req, 'auth.password.locked', user ? { ok: false, user } : { ok: false });
       if (byAddr.lock) audit(req, 'auth.throttled', { ok: false, msg: 'password' });

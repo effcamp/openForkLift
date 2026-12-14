@@ -83,8 +83,10 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       lock = Math.min(maxMs, baseMs * 2 ** Math.min(30, e.n - free - 1));
       e.until = e.last + lock;
     }
+    if (!real) e.open = (e.open || 0) + 1;
     map.set(key, e);
-    onChange();
+    // An attempt still being checked is not news to anyone keeping the counts: its answer is.
+    if (real) onChange();
     return { e, lock: Math.ceil(lock / 1000) };
   }
   return {
@@ -104,19 +106,29 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       let open = true;
       return {
         lock,
+        /** The answer was a failure: the attempt stays counted, now as a settled one. */
+        keep() {
+          if (!open) return;
+          open = false;
+          if (map.get(key) !== e) return;
+          e.open -= 1;
+          // A real failure over `free` keeps the pause it started, as one counted by fail() would.
+          if (e.n - e.open > free) e.calm = undefined;
+          onChange();
+        },
         undo() {
           if (!open) return;
           open = false;
           // Cleared, forgotten or evicted since: nothing of this attempt is left to take back.
           if (map.get(key) !== e) return;
           e.n -= 1;
+          e.open -= 1;
           // Back at or under `free`, the pause the attempts started goes with them, unless a real
           // failure earned one meanwhile. Restoring the pause from before *this* attempt went
           // wrong when attempts settled out of order: eight sign-ins side by side, all taken
           // back, left the name paused for two minutes without a single wrong password.
           if (e.n <= free && e.calm !== undefined) { e.until = e.calm; e.calm = undefined; }
           if (e.n <= 0 && !locked(e)) map.delete(key);
-          onChange();
         }
       };
     },
@@ -127,11 +139,15 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       for (const [k, e] of map.entries()) if (!locked(e) && !fresh(e)) { map.delete(k); gone = true; }
       if (gone) onChange();
     },
-    /** The keys `pick` chooses, as plain { n, until, last } to store. An attempt still in flight
-     *  counts as the failure it is until answered. */
+    /** The keys `pick` chooses, as plain { n, until, last } to store: settled failures only. An
+     *  attempt still being checked is left out, with any pause only it started, so a crash in
+     *  the middle of a right password cannot leave the account paused. */
     snapshot(pick = () => true) {
       const out = {};
-      for (const [k, e] of map.entries()) if (pick(k) && fresh(e)) out[k] = { n: e.n, until: e.until, last: e.last };
+      for (const [k, e] of map.entries()) {
+        const n = e.n - (e.open || 0);
+        if (pick(k) && fresh(e) && n > 0) out[k] = { n, until: n > free ? (e.calm ?? e.until) : 0, last: e.last };
+      }
       return out;
     },
     /** Puts back what snapshot() gave, as at a restart. Anything malformed or forgotten is skipped. */
@@ -140,8 +156,10 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       for (const [k, v] of Object.entries(saved)) {
         const e = { n: Math.floor(+v?.n), until: +v?.until, last: +v?.last };
         if (!(e.n > 0) || !Number.isFinite(e.until) || !Number.isFinite(e.last)) continue;
-        // A clock set back must not leave a pause longer than the longest there is.
+        // A clock that was ahead must not leave a pause longer than the longest there is, nor a
+        // count that outlives forgetMs.
         e.until = Math.min(e.until, now() + maxMs);
+        e.last = Math.min(e.last, now());
         if (fresh(e)) map.set(k, e);
       }
     },

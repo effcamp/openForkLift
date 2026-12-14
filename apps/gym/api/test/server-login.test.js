@@ -20,8 +20,9 @@ const NEXT = 'another long passphrase 2';
 let pwHash;
 before(async () => { pwHash = await hashPassword(GOOD); });
 
-// `dataDir`: start again on the folder (and so the database) of an earlier server, as a restart.
-async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again = null } = {}) {
+// `dataDir`: start again on the folder (and so the database) of an earlier server, as a restart;
+// that server was started with `keepDir`, and the restarted one removes the folder when done.
+async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again = null, keepDir = false } = {}) {
   const dataDir = again || fs.mkdtempSync(path.join(os.tmpdir(), 'gym-login-'));
   if (!again) {
     fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
@@ -32,7 +33,7 @@ async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again
   const h = { log: '', dataDir, child };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
-  t.after(() => { child.kill('SIGKILL'); if (!again) fs.rmSync(dataDir, { recursive: true, force: true }); });
+  t.after(() => { child.kill('SIGKILL'); if (!keepDir) fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
   // Same-origin unless a test says otherwise: the app talking to its own backend.
   h.req = async (method, p, { body, cookie, bearer, ip = '198.51.100.1', headers = {} } = {}) => {
@@ -165,7 +166,7 @@ test('five wrong passwords are free; the sixth pauses the account, whichever add
 });
 
 test('the account pause outlives a restart', async t => {
-  const h = await startServer(t, { users: [owner()] });
+  const h = await startServer(t, { users: [owner()], keepDir: true });
   for (let i = 0; i < 6; i++) await h.req('POST', '/api/login/password', { body: { password: 'nope nope ' + i }, ip: `203.0.113.${i + 1}` });
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD }, ip: '203.0.113.50' })).status, 429);
   // Saved to the database, not only held in memory.

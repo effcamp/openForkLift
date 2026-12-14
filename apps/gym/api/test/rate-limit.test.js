@@ -193,3 +193,21 @@ test('backoff: snapshot and load carry the count and the pause across a restart'
   changes = 0; b.clear('acct:o1'); b.clear('acct:o1');
   assert.equal(changes, 1);
 });
+
+test('backoff: an attempt still being checked is not saved, nor the pause only it started', () => {
+  const c = clock();
+  let changes = 0;
+  const b = createBackoff({ free: 2, baseMs: 1000, maxMs: 60000, forgetMs: 60000, now: c.now, onChange: () => changes++ });
+  b.fail('k'); b.fail('k');
+  const a = b.attempt('k');
+  assert.equal(a.lock, 1, 'paused while it runs');
+  assert.deepEqual(b.snapshot(), { k: { n: 2, until: 0, last: c.t } }, 'a crash now loses no right password');
+  assert.equal(changes, 2, 'starting it saved nothing');
+  a.keep();
+  assert.equal(changes, 3);
+  assert.equal(b.snapshot().k.n, 3);
+  assert.ok(b.snapshot().k.until > c.t, 'a wrong answer keeps its pause');
+  const right = b.attempt('k');
+  right.undo();
+  assert.equal(changes, 3, 'a right answer taken back saves nothing either');
+});
