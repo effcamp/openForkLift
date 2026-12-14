@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.ts'
 import { t } from '../lib/i18n.ts'
-import { TOKEN_CATEGORIES, TOKEN_DAYS } from '../lib/api-tokens.js'
-import { categoryLabel, levelLabel } from '../lib/scope-labels.js'
+import { TOKEN_CATEGORIES, TOKEN_DAYS } from '../lib/api-tokens.ts'
+import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
 import { ICON, TINT, type TokenScopes } from './ApiTokens.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, SelectRow, Button } from '../components/ui.tsx'
@@ -30,8 +30,8 @@ export default function Connect() {
   const [problem, setProblem] = useState<string | null>(null)
 
   useEffect(() => {
-    api('/api/oauth/request?id=' + encodeURIComponent(id || ''))
-      .then((r: OauthRequest) => {
+    api<OauthRequest>('/api/oauth/request?id=' + encodeURIComponent(id || ''))
+      .then(r => {
         setReq(r)
         // What the assistant asked for, else enough to read the training and plan it.
         const asked = r.scopes && Object.values(r.scopes).some(v => v !== 'off')
@@ -52,7 +52,7 @@ export default function Connect() {
     setBusy(true)
     setProblem(null)
     try {
-      const r = await api(yes ? '/api/oauth/approve' : '/api/oauth/deny', {
+      const r = await api<{ redirect: string }>(yes ? '/api/oauth/approve' : '/api/oauth/deny', {
         method: 'POST',
         body: JSON.stringify(yes ? { id, scopes, days } : { id })
       })

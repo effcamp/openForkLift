@@ -32,7 +32,10 @@ export function slotChoice(S: SoundState | null | undefined, slot: string = 'res
 
 /** Sets a slot on a store draft: a built-in id. The rest keeps the old classic switch right. */
 export function setSlot(s: SoundState, slot: string, value: string): void {
-  if (slot === 'hold') { s.holdSound = value; return }
+  if (slot === 'hold') {
+    s.holdSound = value
+    return
+  }
   s.restSound = value
   s.classicChime = value === 'classic'
 }
@@ -48,14 +51,21 @@ export function kindChoice(S: SoundState | null | undefined, kind: string): stri
 /** Gives a kind of rest its own sound on a store draft; null takes it back to the rest's. */
 export function setKindSound(s: SoundState, kind: string, value: string | null | undefined): void {
   if (!REST_KINDS.includes(kind)) return
-  const map: Record<string, unknown> = { ...(s.restSoundByKind && typeof s.restSoundByKind === 'object' ? s.restSoundByKind : {}) }
-  if (value == null || value === '') delete map[kind]; else map[kind] = value
-  if (Object.keys(map).length) s.restSoundByKind = map; else delete s.restSoundByKind
+  const map: Record<string, unknown> = {
+    ...(s.restSoundByKind && typeof s.restSoundByKind === 'object' ? s.restSoundByKind : {})
+  }
+  if (value == null || value === '') delete map[kind]
+  else map[kind] = value
+  if (Object.keys(map).length) s.restSoundByKind = map
+  else delete s.restSoundByKind
 }
 
 /** What the timer plays for a slot: a built-in id. A rest of a known `kind` plays that kind's own
  *  sound when it was given one. */
 export function toneFor(S: SoundState | null | undefined, slot: string = 'rest', kind: string | null = null): string {
-  if (slot === 'rest' && kind) { const c = kindChoice(S, kind); if (c) return c }
+  if (slot === 'rest' && kind) {
+    const c = kindChoice(S, kind)
+    if (c) return c
+  }
   return slotChoice(S, slot)
 }

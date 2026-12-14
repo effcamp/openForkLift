@@ -63,6 +63,8 @@ export interface SetRow {
   speed?: number | null
   incline?: number | null
   level?: number | null
+  /** The set's colour tag, the lifter's own code (lib/set-tags.ts). */
+  tag?: string
   [key: string]: unknown
 }
 
@@ -160,6 +162,14 @@ export interface State {
   layout?: unknown
   /** The Stats links switched off, by id (lib/page-layout.ts). */
   statsLinksOff?: unknown
+  /** The sound at the end of a rest, and of a hold (lib/user-sounds.ts, lib/sound.ts). */
+  restSound?: unknown
+  holdSound?: unknown
+  /** The old switch for the classic beeps, kept in step with restSound. */
+  classicChime?: unknown
+  restSoundByKind?: unknown
+  /** The phone's notification sound for each kind of reminder (lib/reminder-sounds.ts). */
+  reminderSounds?: unknown
   [key: string]: unknown
 }
 

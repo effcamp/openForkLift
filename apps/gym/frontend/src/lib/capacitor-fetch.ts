@@ -13,6 +13,7 @@
 // signal, and a response with ok/status/text()/json().
 import { logRequest } from './net-log.ts'
 import { textOf } from './text.ts'
+import type * as CapCore from '@capacitor/core'
 
 /** The part of a fetch Response the callers read; the native path returns one of its own. */
 export interface FetchLike {
@@ -25,15 +26,25 @@ export interface FetchLike {
 }
 
 export async function nativeFetch(url: string, init: RequestInit = {}): Promise<FetchLike> {
-  let cap: typeof import('@capacitor/core') | null = null
-  try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
+  let cap: typeof CapCore | null = null
+  try {
+    cap = await import('@capacitor/core')
+  } catch {
+    /* not a Capacitor build */
+  }
   if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
   // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.ts).
   logRequest(url, { method: init.method || 'GET', via: 'native' })
 
-  const headers = { ...((init.headers || {}) as Record<string, string>) }
+  const headers = { ...((init.headers ?? {}) as Record<string, string>) }
   let data: unknown = init.body
-  if (typeof data === 'string') { try { data = JSON.parse(data) as unknown } catch { /* send as-is */ } }
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data) as unknown
+    } catch {
+      /* send as-is */
+    }
+  }
 
   const readTimeout = 40 * 60000
   // Capacitor iOS maps connectTimeout to URLRequest.timeoutInterval and ignores readTimeout
@@ -41,11 +52,16 @@ export async function nativeFetch(url: string, init: RequestInit = {}): Promise<
   // the two phases separate and can still fail a dead connection quickly.
   const connectTimeout = cap.Capacitor.getPlatform() === 'ios' ? readTimeout : 30000
   const request = cap.CapacitorHttp.request({
-    url, method: init.method || 'GET', headers, data,
+    url,
+    method: init.method || 'GET',
+    headers,
+    data,
     // The read timeout is not the job timeout: that is the AbortSignal's job (see abortOf),
     // and coach-local.js derives it from the provider. This only has to be longer than any
     // job may legitimately run, so a local model on a laptop is never cut off by the transport.
-    responseType: 'text', connectTimeout, readTimeout
+    responseType: 'text',
+    connectTimeout,
+    readTimeout
   })
   const res = init.signal ? await Promise.race([request, abortOf(init.signal)]) : await request
   const text = typeof res.data === 'string' ? res.data : res.data == null ? '' : JSON.stringify(res.data)
@@ -75,5 +91,7 @@ export async function inAndroidApp(): Promise<boolean> {
   try {
     const cap = await import('@capacitor/core')
     return !!(cap?.Capacitor?.isNativePlatform?.() && cap.Capacitor.getPlatform() === 'android')
-  } catch { return false }
+  } catch {
+    return false
+  }
 }

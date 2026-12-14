@@ -8,6 +8,7 @@
 // all honour; React can use <Bidi> for the same as a <bdi>. In a left-to-right language every
 // helper here returns its input untouched, so nothing changes for anyone else.
 import { getLang, baseLang, RTL_LANGS } from './i18n-core.ts'
+import { textOf } from './text.ts'
 
 export const LRI = '⁦'
 export const RLI = '⁧'
@@ -26,20 +27,21 @@ export const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/
 export const rtlLang = () => RTL_LANGS.has(baseLang(getLang()))
 
 /** The `dir` a <bdi> around `text` takes: its own (auto) with RTL letters in it, else ltr. */
-export const isoDir = (text: unknown): 'auto' | 'ltr' => (RTL_LETTER.test(String(text ?? '')) ? 'auto' : 'ltr')
+export const isoDir = (text: unknown): 'auto' | 'ltr' => (RTL_LETTER.test(textOf(text ?? '')) ? 'auto' : 'ltr')
 
 /** Isolates closed that a cut (an ellipsis) left open, so they do not run into what follows. */
 export function balanceIso(text: unknown): string {
   let open = 0
-  for (const ch of String(text ?? '')) {
+  for (const ch of textOf(text ?? '')) {
     if (OPENERS.has(ch)) open++
     else if (ch === PDI && open > 0) open--
   }
-  return String(text ?? '') + PDI.repeat(open)
+  return textOf(text ?? '') + PDI.repeat(open)
 }
 
 /** `text` as a left-to-right run of its own (LRI … PDI) in a right-to-left language. */
-export const ltrRun = <T>(text: T, rtl: boolean = rtlLang()): T | string => (rtl && text !== '' && text != null ? LRI + balanceIso(text) + PDI : text)
+export const ltrRun = <T>(text: T, rtl: boolean = rtlLang()): T | string =>
+  rtl && text !== '' && text != null ? LRI + balanceIso(text) + PDI : text
 
 /**
  * `text` isolated in a right-to-left language: left to right (LRI) when it is numbers and Latin,

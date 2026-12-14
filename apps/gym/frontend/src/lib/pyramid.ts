@@ -4,6 +4,7 @@
 // Imports nothing from history.js, which imports this module.
 import { t } from './i18n-core.ts'
 import { isWarmupRow } from './workout-model.ts'
+import { textOf } from './text.ts'
 
 export const PYRAMID_MAX = 'max'
 /** One set of a pyramid: its reps, or 'max' for as many as you can. */
@@ -36,7 +37,7 @@ export const PYRAMID_PRESETS: PyramidStep[][] = [
   [12, 10, 8, 6],
   [6, 8, 10, 12],
   [12, 10, 8, 10, 12],
-  [12, 8, 6, PYRAMID_MAX, 12],
+  [12, 8, 6, PYRAMID_MAX, 12]
 ]
 
 export function isPyramid(cfg: PyramidCfg | null | undefined): cfg is PyramidCfg & { pyramid: unknown[] } {
@@ -72,8 +73,9 @@ export function flatFromPyramid(list: readonly PyramidStep[]): { sets: number; r
 }
 
 /** "12 · 8 · 6 · Max · 12" */
-export function pyramidLabel(list: readonly PyramidStep[]): string {
-  return list.map(v => (v === PYRAMID_MAX ? t('Max') : String(v))).join(' · ')
+// Any list: a hand-edited plan may hold what the editor would not.
+export function pyramidLabel(list: readonly unknown[]): string {
+  return list.map(v => (v === PYRAMID_MAX ? t('Max') : textOf(v))).join(' · ')
 }
 
 // An extra set added mid-session copies the last target.
@@ -111,11 +113,15 @@ export function pyramidWeightAt(cfg: PyramidCfg | null | undefined, i: number): 
 
 /** The rest a ticked work row of a pyramid earns, or 0 to fall back to the exercise's rest.
  *  `i` indexes `rows`, warm-ups included; the pyramid counts work sets only. */
-export function pyramidRestFor(target: PyramidCfg | null | undefined, rows: readonly unknown[] | null | undefined, i: number): number {
+export function pyramidRestFor(
+  target: PyramidCfg | null | undefined,
+  rows: readonly unknown[] | null | undefined,
+  i: number
+): number {
   if (!isPyramid(target) || !Array.isArray(target.pyramidRest) || !target.pyramidRest.length) return 0
   const row = rows?.[i]
   if (!row || isWarmupRow(row)) return 0
-  const k = (rows as readonly unknown[]).slice(0, i).filter(r => !isWarmupRow(r)).length
+  const k = rows.slice(0, i).filter(r => !isWarmupRow(r)).length
   return Math.max(0, Number(pyramidTargetAt(target.pyramidRest, k)) || 0)
 }
 
@@ -131,11 +137,12 @@ export interface MaxSet {
 }
 function maxSetsOf(workouts: readonly LoggedWorkout[] | null | undefined, exId: string): MaxSet[] {
   const out: MaxSet[] = []
-  for (const w of workouts || []) {
-    for (const en of w.entries || []) {
+  for (const w of workouts ?? []) {
+    for (const en of w.entries ?? []) {
       if (en.id !== exId) continue
-      for (const s of en.sets || []) {
-        if (s.max && s.done && s.r != null && s.r > 0 && !isWarmupRow(s)) out.push({ w: Number(s.w) || 0, r: s.r, d: w.d, t: w.start })
+      for (const s of en.sets ?? []) {
+        if (s.max && s.done && s.r != null && s.r > 0 && !isWarmupRow(s))
+          out.push({ w: Number(s.w) || 0, r: s.r, d: w.d, t: w.start })
       }
     }
   }
@@ -144,7 +151,11 @@ function maxSetsOf(workouts: readonly LoggedWorkout[] | null | undefined, exId: 
 
 /** The record a Max set at weight `w` is up against: the most reps any Max set of this exercise
  *  did at `w` or heavier (more reps on less weight is not a record). Ties: heavier, then first. */
-export function maxRecordAt(workouts: readonly LoggedWorkout[] | null | undefined, exId: string, w: unknown): MaxSet | null {
+export function maxRecordAt(
+  workouts: readonly LoggedWorkout[] | null | undefined,
+  exId: string,
+  w: unknown
+): MaxSet | null {
   let best: MaxSet | null = null
   for (const s of maxSetsOf(workouts, exId)) {
     if (s.w < (Number(w) || 0)) continue

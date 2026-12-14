@@ -49,9 +49,7 @@ export function autoLang(
   navLangs: readonly string[] | null = []
 ): string | null {
   if (!S || S.langAuto !== true) return null
-  return matchLocale(config?.default_lang)
-    || (navLangs || []).map(matchLocale).find(Boolean)
-    || 'en'
+  return matchLocale(config?.default_lang) || (navLangs ?? []).map(matchLocale).find(Boolean) || 'en'
 }
 
 // The instance's DEFAULT_LANG as last seen on this device, so a boot does not show the browser's
@@ -59,10 +57,18 @@ export function autoLang(
 // instance has none; null means this device has not asked yet.
 const CACHE_KEY = 'gym_default_lang'
 export function rememberDefaultLang(config: LangConfig | null | undefined): void {
-  try { localStorage.setItem(CACHE_KEY, typeof config?.default_lang === 'string' ? config.default_lang : '') } catch { /* ignore */ }
+  try {
+    localStorage.setItem(CACHE_KEY, typeof config?.default_lang === 'string' ? config.default_lang : '')
+  } catch {
+    /* ignore */
+  }
 }
 function cachedDefaultLang(): string | null {
-  try { return localStorage.getItem(CACHE_KEY) } catch { return null }
+  try {
+    return localStorage.getItem(CACHE_KEY)
+  } catch {
+    return null
+  }
 }
 
 // The language picked on the very first screen (#1037: the welcome screen of the phone apps, the
@@ -71,10 +77,19 @@ function cachedDefaultLang(): string | null {
 // picked one in Settings. Never synced; Settings → Language still wins once used.
 const PICK_KEY = 'gym_lang_pick'
 export function rememberLangPick(l: unknown): void {
-  try { if (typeof l === 'string' && matchLocale(l)) localStorage.setItem(PICK_KEY, l); else localStorage.removeItem(PICK_KEY) } catch { /* ignore */ }
+  try {
+    if (typeof l === 'string' && matchLocale(l)) localStorage.setItem(PICK_KEY, l)
+    else localStorage.removeItem(PICK_KEY)
+  } catch {
+    /* ignore */
+  }
 }
 export function langPick(): string | null {
-  try { return matchLocale(localStorage.getItem(PICK_KEY)) } catch { return null }
+  try {
+    return matchLocale(localStorage.getItem(PICK_KEY))
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -104,5 +119,7 @@ export function browserLangs(): string[] {
   try {
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]
     return list.filter(Boolean)
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }

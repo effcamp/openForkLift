@@ -48,7 +48,9 @@ export function useSheetKeyboard(
     if (active && active !== sheet && sheet.contains(active)) {
       // After the sheet has taken its new bottom and height.
       const raf = window.requestAnimationFrame || ((f: () => void) => setTimeout(f, 16))
-      raf(() => { if (document.activeElement === active) revealAboveKeyboard(active, window) })
+      raf(() => {
+        if (document.activeElement === active) revealAboveKeyboard(active, window)
+      })
     }
   }, [inputRef, reveal])
 
@@ -86,11 +88,18 @@ export function useSheetKeyboard(
 
    `pad` mirrors scroll-padding-inline in index.css so a revealed chip is not glued to the edge. */
 export function revealChip(strip: Element | null | undefined, chip: Element | null | undefined, pad = 16): boolean {
-  if (!strip || !chip || typeof strip.getBoundingClientRect !== 'function' || typeof chip.getBoundingClientRect !== 'function') return false
-  const s = strip.getBoundingClientRect(), c = chip.getBoundingClientRect()
+  if (
+    !strip ||
+    !chip ||
+    typeof strip.getBoundingClientRect !== 'function' ||
+    typeof chip.getBoundingClientRect !== 'function'
+  )
+    return false
+  const s = strip.getBoundingClientRect(),
+    c = chip.getBoundingClientRect()
   const width = strip.clientWidth || s.width || 0
   if (!width) return false
-  const left = c.left - s.left + (strip.scrollLeft || 0)   // chip's offset inside the strip's content
+  const left = c.left - s.left + (strip.scrollLeft || 0) // chip's offset inside the strip's content
   const right = left + c.width
   let next = strip.scrollLeft || 0
   if (left - pad < next) next = Math.max(0, left - pad)
@@ -126,7 +135,7 @@ export function tappable(onClick: ((e: SyntheticEvent) => void) | null | undefin
     tabIndex: 0,
     onClick,
     onKeyDown: (e: KeyboardEvent) => {
-      if (e.target !== e.currentTarget) return   // a nested control handles its own keys
+      if (e.target !== e.currentTarget) return // a nested control handles its own keys
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         onClick(e)

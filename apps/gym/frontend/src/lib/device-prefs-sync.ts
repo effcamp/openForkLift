@@ -39,7 +39,9 @@ export function syncPrefs(S: { prefs?: unknown } | null | undefined, update: Upd
   const local = localPrefs()
   if (!remote) {
     if (same(local.display, DEFAULT_DISPLAY)) return 'same'
-    update(s => { s.prefs = { display: local.display } })
+    update(s => {
+      s.prefs = { display: local.display }
+    })
     return 'pushed'
   }
   if (same(remote.display, local.display)) return 'same'
@@ -55,5 +57,7 @@ function readDisplayLike(d: DisplayPrefs): DisplayPrefs {
 /** After a change on this device: the profile gets this device's display. */
 export function savePrefs(update: Update): void {
   const local = localPrefs()
-  update(s => { s.prefs = { display: local.display } })
+  update(s => {
+    s.prefs = { display: local.display }
+  })
 }

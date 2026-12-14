@@ -37,8 +37,8 @@ const kcal = (v: number | null | undefined) => (v == null ? '–' : energyText(v
 const grams = (v: number | null | undefined) => (v == null ? '–' : `${fmtNum(Math.round(v))} g`)
 
 function liftName(l: LiftTrend): string {
-  const ex = (EXIDX as Record<string, unknown>)[canonicalExId(l.id) as string]
-  return ex ? (exerciseNameText(ex) as string) : (l.name ?? l.id)
+  const ex = (EXIDX as Record<string, unknown>)[canonicalExId(l.id)]
+  return ex ? exerciseNameText(ex) : (l.name ?? l.id)
 }
 
 /** The gym's lifts next to the diet: is strength holding on this cut? Only lifts trained in both windows. */
@@ -461,7 +461,7 @@ export default function FoodCheckIn() {
               }
             >
               <Segmented
-                value={(pctMode ? 'pct' : 'kg') as 'kg' | 'pct'}
+                value={pctMode ? 'pct' : 'kg'}
                 onChange={v => s && void patch(switchPaceUnit(v, s.pace.kgPerWeek, bodyKg))}
                 options={[
                   { value: 'kg' as const, label: unit },

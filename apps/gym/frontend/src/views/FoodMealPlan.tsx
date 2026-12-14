@@ -26,7 +26,7 @@ function daysText(d: number[]): string {
   if (sameDays(d, [1, 2, 3, 4, 5])) return t('Monday to Friday')
   if (sameDays(d, [0, 6])) return t('weekends')
   return WEEK.filter(x => d.includes(x))
-    .map(x => t(DAYS[x]!))
+    .map(x => t(DAYS[x]))
     .join(', ')
 }
 

@@ -4,11 +4,34 @@
 // loads, the React subscription hook) live in i18n.js and re-export from here.
 
 export const LANGS: Record<string, string> = {
-  en: 'English', de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', es: 'Español', fr: 'Français',
-  it: 'Italiano', pt: 'Português (Portugal)', 'pt-BR': 'Português (Brasil)', pl: 'Polski', cs: 'Čeština', lt: 'Lietuvių',
-  tr: 'Türkçe', ru: 'Русский', uk: 'Українська', zh: '简体中文', 'zh-TW': '繁體中文',
-  ja: '日本語', ko: '한국어', hi: 'हिन्दी', bn: 'বাংলা', th: 'ไทย', hu: 'Magyar', sv: 'Svenska', ar: 'العربية',
-  id: 'Bahasa Indonesia', vi: 'Tiếng Việt', fa: 'فارسی', da: 'Dansk'
+  en: 'English',
+  de: 'Deutsch',
+  'de-CH': 'Deutsch (Schweiz)',
+  es: 'Español',
+  fr: 'Français',
+  it: 'Italiano',
+  pt: 'Português (Portugal)',
+  'pt-BR': 'Português (Brasil)',
+  pl: 'Polski',
+  cs: 'Čeština',
+  lt: 'Lietuvių',
+  tr: 'Türkçe',
+  ru: 'Русский',
+  uk: 'Українська',
+  zh: '简体中文',
+  'zh-TW': '繁體中文',
+  ja: '日本語',
+  ko: '한국어',
+  hi: 'हिन्दी',
+  bn: 'বাংলা',
+  th: 'ไทย',
+  hu: 'Magyar',
+  sv: 'Svenska',
+  ar: 'العربية',
+  id: 'Bahasa Indonesia',
+  vi: 'Tiếng Việt',
+  fa: 'فارسی',
+  da: 'Dansk'
 }
 // Languages with exercise instructions / names, generated from catalogue/i18n by
 // scripts/catalogue/build.mjs. A pack can be partial; what it lacks shows in English.
@@ -32,11 +55,33 @@ export type Pack<V> = Partial<Record<string, V>>
 // Languages rendered right-to-left; i18n.js setLang applies the direction from this.
 export const RTL_LANGS: Set<string> = new Set(['ar', 'fa'])
 export const DATE_LOCALES: Partial<Record<string, string>> = {
-  en: 'en-GB', de: 'de-DE', 'de-CH': 'de-CH', es: 'es-ES', fr: 'fr-FR', it: 'it-IT',
-  pt: 'pt-PT', 'pt-BR': 'pt-BR',
-  pl: 'pl-PL', tr: 'tr-TR', ru: 'ru-RU', uk: 'uk-UA', zh: 'zh-CN', 'zh-TW': 'zh-TW',
-  ja: 'ja-JP', ko: 'ko-KR', hi: 'hi-IN', bn: 'bn-BD-u-nu-latn', th: 'th-TH', hu: 'hu-HU', sv: 'sv-SE',
-  ar: 'ar-u-nu-latn', id: 'id-ID', vi: 'vi-VN', cs: 'cs-CZ', lt: 'lt-LT', da: 'da-DK',
+  en: 'en-GB',
+  de: 'de-DE',
+  'de-CH': 'de-CH',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  it: 'it-IT',
+  pt: 'pt-PT',
+  'pt-BR': 'pt-BR',
+  pl: 'pl-PL',
+  tr: 'tr-TR',
+  ru: 'ru-RU',
+  uk: 'uk-UA',
+  zh: 'zh-CN',
+  'zh-TW': 'zh-TW',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  hi: 'hi-IN',
+  bn: 'bn-BD-u-nu-latn',
+  th: 'th-TH',
+  hu: 'hu-HU',
+  sv: 'sv-SE',
+  ar: 'ar-u-nu-latn',
+  id: 'id-ID',
+  vi: 'vi-VN',
+  cs: 'cs-CZ',
+  lt: 'lt-LT',
+  da: 'da-DK',
   // The planner uses Gregorian months; keep its labels and numeric inputs on the same calendar and digits.
   fa: 'fa-IR-u-ca-gregory-nu-latn'
 }
@@ -69,26 +114,28 @@ export function derivePack<P>(l: string, pack: P): P {
   const transform = DERIVED_LOCALES[l]?.transform
   if (!transform || !pack) return pack
   const walk = (v: unknown): unknown =>
-    typeof v === 'string' ? transform(v)
-      : Array.isArray(v) ? v.map(walk)
+    typeof v === 'string'
+      ? transform(v)
+      : Array.isArray(v)
+        ? v.map(walk)
         : v && typeof v === 'object'
           ? Object.fromEntries(Object.entries(v).map(([k, inner]) => [k, walk(inner)]))
           : v
   return walk(pack) as P
 }
 
-let lang = 'en'                 // set only by _setLangState, called from i18n.js setLang
-let dict: Dict = {}             // current locale pack (empty = English fallback)
+let lang = 'en' // set only by _setLangState, called from i18n.js setLang
+let dict: Dict = {} // current locale pack (empty = English fallback)
 let instr: Pack<string[]> | null = null // { exId: [steps] } for the current language, null = English
 let exerciseNames: Pack<string> | null = null // { exId: translated name }, null = original catalogue name
 let enInstr: Pack<string[]> | null = null // { exId: [steps] } in English, loaded on first need (instr/en.js)
 let descs: Pack<string> | null = null // { exId: description } for the current language, when it has any
 let enDescs: Pack<string> | null = null // { exId: description } in English (exercise-desc/en.js)
-let detailsLoader: (() => void) | null = null // registered by i18n.js; fetches the two English packs above
+let detailsLoader: (() => unknown) | null = null // registered by i18n.js; fetches the two English packs above
 let detailsAsked = false
-let enParens = true               // whether translated names show the English original in parentheses
-let enOnly = false                // whether translated names are replaced entirely by the English original
-let version = 0                 // bumped on every setLang; drives the React subscription selector
+let enParens = true // whether translated names show the English original in parentheses
+let enOnly = false // whether translated names are replaced entirely by the English original
+let version = 0 // bumped on every setLang; drives the React subscription selector
 
 export const getLang = (): string => lang
 export const dateLocale = (): string => DATE_LOCALES[lang] || 'en-GB'
@@ -101,7 +148,9 @@ const fill = (v: string, args: readonly unknown[]): string => {
 }
 
 // Translate a source string; {0},{1}… are replaced with args (also on the English fallback).
-export function t(s: string, ...args: unknown[]): string {
+// A missing key (a lookup table without that entry) reads as '' rather than undefined.
+export function t(s: string | null | undefined, ...args: unknown[]): string {
+  if (s == null) return ''
   let v = dict[s] || s
   // A plural key (an object of forms, read by tn()) reached through plain t() — a call site
   // that was not moved to tn(). Pick a form rather than crash on replaceAll.
@@ -130,8 +179,11 @@ export function t(s: string, ...args: unknown[]): string {
    Keys stay the English plural, so a pack that says nothing new behaves as before. */
 // select() takes the count as Number() does: a missing one is NaN, which reads as 'other'.
 const pluralCategory = (n: number | null | undefined): string => {
-  try { return new Intl.PluralRules(dateLocale()).select(Number(n)) }
-  catch { return n === 1 ? 'one' : 'other' }
+  try {
+    return new Intl.PluralRules(dateLocale()).select(Number(n))
+  } catch {
+    return n === 1 ? 'one' : 'other'
+  }
 }
 
 /**
@@ -152,11 +204,21 @@ export function tn(one: string, other: string, n: number | null | undefined, ...
  * tn() with the count shown as `shown` (the number formatted for the language: "1,234", "3,5")
  * while `n` still picks the form. The rest of the arguments are {1}, {2}… as in tn().
  */
-export function tnf(one: string, other: string, n: number | null | undefined, shown: unknown, ...rest: unknown[]): string {
+export function tnf(
+  one: string,
+  other: string,
+  n: number | null | undefined,
+  shown: unknown,
+  ...rest: unknown[]
+): string {
   const forms = dict[other]
   const own = n === 1 ? dict[one] : null
-  let v: string | null | undefined = forms && typeof forms === 'object' ? (forms[pluralCategory(n)] || forms.other || forms.many || forms.one) : null
-  if (!v) v = (n === 1 ? (typeof own === 'string' ? own : null) : (typeof forms === 'string' ? forms : null)) || (n === 1 ? one : other)
+  let v: string | null | undefined =
+    forms && typeof forms === 'object' ? forms[pluralCategory(n)] || forms.other || forms.many || forms.one : null
+  if (!v)
+    v =
+      (n === 1 ? (typeof own === 'string' ? own : null) : typeof forms === 'string' ? forms : null) ||
+      (n === 1 ? one : other)
   return fill(v, [shown, ...rest])
 }
 
@@ -173,18 +235,30 @@ const askDetails = () => {
 // coming back online. Not at once: every render asks, and offline every try fails at once.
 let retryTimer: ReturnType<typeof setTimeout> | undefined
 let onOnline: (() => void) | null = null
+// A typed view of globalThis: the MCP type-checks this module without the DOM's types.
+const win = globalThis as {
+  addEventListener?: (type: string, fn: () => void) => void
+  removeEventListener?: (type: string, fn: () => void) => void
+}
 function clearRetry(): void {
   clearTimeout(retryTimer)
   retryTimer = undefined
-  if (onOnline && typeof globalThis.removeEventListener === 'function') globalThis.removeEventListener('online', onOnline)
+  if (onOnline && typeof win.removeEventListener === 'function') win.removeEventListener('online', onOnline)
   onOnline = null
 }
 export function _detailsFailed(retryMs = 20000): void {
   clearRetry()
-  retryTimer = setTimeout(() => { clearRetry(); detailsAsked = false }, retryMs)
-  if (typeof globalThis.addEventListener === 'function') {
-    onOnline = () => { clearRetry(); detailsAsked = false; askDetails() }
-    globalThis.addEventListener('online', onOnline)
+  retryTimer = setTimeout(() => {
+    clearRetry()
+    detailsAsked = false
+  }, retryMs)
+  if (typeof win.addEventListener === 'function') {
+    onOnline = () => {
+      clearRetry()
+      detailsAsked = false
+      askDetails()
+    }
+    win.addEventListener('online', onOnline)
   }
 }
 
@@ -195,7 +269,7 @@ export const instrFor = (ex: NamedExercise): string[] => {
   const own = instr && instr[id]
   if (own) return own
   if (!enInstr) askDetails()
-  return (enInstr && enInstr[id]) || ex.st || []
+  return enInstr?.[id] ?? ex.st ?? []
 }
 
 // Whether the steps instrFor shows are in the current language rather than the English fallback.
@@ -213,7 +287,11 @@ export const descFor = (ex: NamedExercise | null | undefined): string => {
 }
 
 // i18n.js hands over the loader here; core itself never imports a chunk.
-export function _setDetailsLoader(fn: (() => void) | null): void { detailsLoader = fn; detailsAsked = false; clearRetry() }
+export function _setDetailsLoader(fn: (() => unknown) | null): void {
+  detailsLoader = fn
+  detailsAsked = false
+  clearRetry()
+}
 
 // Called once the English packs (and the language's descriptions, if any) have loaded. A pack
 // that did not come (offline, before the worker had it) stays missing, not empty: an empty one
@@ -227,11 +305,11 @@ export function _setDetails(
   newDescs: Pack<string> | null | undefined,
   forLang: string = lang
 ): boolean {
-  enInstr = newEnInstr || enInstr
-  enDescs = newEnDescs || enDescs
+  enInstr = newEnInstr ?? enInstr
+  enDescs = newEnDescs ?? enDescs
   if (enInstr && enDescs) clearRetry()
   const current = forLang === lang
-  if (current) descs = lang === 'en' ? null : (newDescs || null)
+  if (current) descs = lang === 'en' ? null : (newDescs ?? null)
   version++
   return current
 }
@@ -258,8 +336,7 @@ export const exerciseOwnName = (ex: NamedExercise | null | undefined): string =>
   // context. Compared in the active language's own casing rules, not hardcoded to one —
   // this only ever differs from ordinary casing for languages with locale-specific rules
   // (e.g. Turkish dotless i), which does not include any language shipped here today.
-  return translated.toLocaleLowerCase(lang) === en.toLocaleLowerCase('en')
-      || !enParens
+  return translated.toLocaleLowerCase(lang) === en.toLocaleLowerCase('en') || !enParens
     ? own
     : `${own} ${englishInParens(en)}`
 }
@@ -283,10 +360,11 @@ export const CASED_NAME_LANGS = ['de', 'cs']
 // only, here in the text rather than with CSS, so the watch, widgets and Apple Health get it too,
 // and no capitalize class goes on top.
 export const SENTENCE_CASE_LANGS = ['ru', 'uk']
-const sentenceCase = (n: string): string => (SENTENCE_CASE_LANGS.includes(baseLang(lang)) && n
-  ? n.charAt(0).toLocaleUpperCase(baseLang(lang)) + n.slice(1) : n)
+const sentenceCase = (n: string): string =>
+  SENTENCE_CASE_LANGS.includes(baseLang(lang)) && n ? n.charAt(0).toLocaleUpperCase(baseLang(lang)) + n.slice(1) : n
 /** True where a translated catalogue name is shown in its own casing, without capitalize. */
-export const ownCasedNameLang = (l: string): boolean => CASED_NAME_LANGS.includes(baseLang(l)) || SENTENCE_CASE_LANGS.includes(baseLang(l))
+export const ownCasedNameLang = (l: string): boolean =>
+  CASED_NAME_LANGS.includes(baseLang(l)) || SENTENCE_CASE_LANGS.includes(baseLang(l))
 
 // EXDB stores English names lower-case and the UI title-cases them with CSS. A pack in
 // CASED_NAME_LANGS carries its own casing and must not be cased again on top, so the class that
@@ -298,25 +376,33 @@ export const ownCasedNameLang = (l: string): boolean => CASED_NAME_LANGS.include
 // exercise while "English names only" is on, since exerciseNameFor then shows the English title.
 // Callers spread this onto the element that holds exerciseNameFor(ex)'s output, nothing else —
 // muscle and equipment labels next to it are t() strings and keep their own capitalize.
-export const exerciseNameClass = (ex: NamedExercise | null | undefined): string => (shownNameOf(ex) ? '' : exerciseOwnNameClass(ex))
+export const exerciseNameClass = (ex: NamedExercise | null | undefined): string =>
+  shownNameOf(ex) ? '' : exerciseOwnNameClass(ex)
 // One of your own exercises is shown exactly as you typed it, in every language: "am Turm" is
 // not "Am Turm", and "DB press" stays that too (app test 2026-11-11, P10). Title-casing is the
 // catalogue's rule (#290), for names stored lower-case. A name with no exercise behind it (an id
 // this build does not know) keeps the catalogue's rule: it is most likely a catalogue name.
-export const exerciseOwnNameClass = (ex: NamedExercise | null | undefined): string => (isOwnExercise(ex) ? '' : !enOnly && exerciseNames && ex && exerciseNames[ex.id ?? '']
-  && ownCasedNameLang(lang) ? '' : 'capitalize')
+export const exerciseOwnNameClass = (ex: NamedExercise | null | undefined): string =>
+  isOwnExercise(ex)
+    ? ''
+    : !enOnly && exerciseNames && ex && exerciseNames[ex.id ?? ''] && ownCasedNameLang(lang)
+      ? ''
+      : 'capitalize'
 // lib/exercises.ts knows which exercises are your own (isCustomEx, by where they live) and says
 // so here once it has loaded; this module stays free of the catalogue. Until then the flag decides.
 let isOwnExercise = (ex: NamedExercise | null | undefined): boolean => ex?.custom === true
-export const bindOwnExercise = (fn: (ex: NamedExercise | null | undefined) => boolean): void => { isOwnExercise = fn }
+export const bindOwnExercise = (fn: (ex: NamedExercise | null | undefined) => boolean): void => {
+  isOwnExercise = fn
+}
 /** For an element whose own CSS title-cases (a chip, the circuit timer): 'nocap' where the name
     carries its own casing (your own exercise, another name, a German or Czech pack name). */
-export const exerciseAsTypedClass = (ex: NamedExercise | null | undefined): string => (exerciseNameClass(ex) ? '' : 'nocap')
+export const exerciseAsTypedClass = (ex: NamedExercise | null | undefined): string =>
+  exerciseNameClass(ex) ? '' : 'nocap'
 
 // Search both the localized and canonical English title without changing persisted data.
 export const exerciseNameSearchText = (ex: NamedExercise | null | undefined): string => {
   const translated = exerciseNames && ex && exerciseNames[ex.id ?? '']
-  return translated ? `${translated} ${String(ex.n)}` : (ex?.n || '')
+  return translated ? `${translated} ${String(ex.n)}` : ex?.n || ''
 }
 
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than
@@ -334,11 +420,9 @@ export function _setLangState(
   lang = LANGS[newLang] ? newLang : 'en'
   // The old language's descriptions are not this one's: English until its own have loaded.
   if (lang !== was) descs = null
-  dict = lang === 'en' ? {} : (newDict || {})
-  instr = lang === 'en' || !INSTR_LANGS.includes(baseLang(lang)) ? null : (newInstr || null)
-  exerciseNames = lang === 'en' || !EXERCISE_NAME_LANGS.includes(baseLang(lang))
-    ? null
-    : (newExerciseNames || null)
+  dict = lang === 'en' ? {} : (newDict ?? {})
+  instr = lang === 'en' || !INSTR_LANGS.includes(baseLang(lang)) ? null : (newInstr ?? null)
+  exerciseNames = lang === 'en' || !EXERCISE_NAME_LANGS.includes(baseLang(lang)) ? null : (newExerciseNames ?? null)
   enParens = !!showEn
   enOnly = !!enOnlyFlag
   version++

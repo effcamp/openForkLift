@@ -28,7 +28,7 @@ interface SoundChoice {
 
 // lib/reminder-sounds.ts's phone-sound calls, with the uri its defaults hide from the types.
 const previewSound = previewPhoneSound as (uri: string | null) => void
-const pickSound = pickPhoneSound as (uri: string | null | undefined) => Promise<{ uri: string; name: string } | null>
+const pickSound = pickPhoneSound
 
 const TONE_LABEL: Record<string, string | undefined> = {
   chime: 'Chime (louder)',

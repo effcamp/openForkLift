@@ -69,11 +69,7 @@ export interface ProfileState extends State {
   measurementEnabled?: string[]
 }
 /** An exercise as these tools read it: a catalogue or custom one, with its category. */
-interface Ex extends Exercise {
-  cat?: string
-  /** A hold (timed). */
-  hd?: unknown
-}
+type Ex = Exercise
 /** One set's best estimate (lib/onerm.js bestSetOf, best1RM). */
 interface BestSet {
   est: number
@@ -150,7 +146,7 @@ export const isoDate = () =>
 const customOf = (id: string, S: ProfileState): Ex | undefined => (S.customEx ?? []).find(ex => ex.id === id)
 // exOr's miss is a placeholder object, not null — callers that only need a name are fine
 // with it, callers feeding muscle resolution are NOT. Use customOf directly there.
-const exerciseOf = (id: string, S: ProfileState): Ex => customOf(id, S) ?? (exOr(id) as Ex)
+const exerciseOf = (id: string, S: ProfileState): Ex => customOf(id, S) ?? exOr(id)
 // The session builder, though, reads each exercise's equipment and body part from that global
 // index, so preview_session built a custom leg lift with the small load step where the app (which
 // registers its customs) takes the larger one. It registers the profile's customs for the length
@@ -1128,13 +1124,7 @@ export const searchExercises = defineTool({
     for (const ex of allExercises(S)) {
       if (!ex?.id || !ex.n) continue
       if (p.body_part && ex.bp !== p.body_part) continue
-      if (
-        eq &&
-        !String(ex.eq || '')
-          .toLowerCase()
-          .includes(eq)
-      )
-        continue
+      if (eq && !(ex.eq || '').toLowerCase().includes(eq)) continue
       if (p.category && (ex.cat || 'strength') !== p.category) continue
       const score = p.query ? searchScore(ex, p.query) : 1
       if (score > 0) scored.push([score, ex])

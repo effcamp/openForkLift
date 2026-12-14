@@ -5,15 +5,57 @@
 
 import { useSyncExternalStore } from 'react'
 import {
-  LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
-  getLang, dateLocale, t, tn, instrFor, exerciseNameFor, exerciseNameSearchText, getVersion,
-  baseLang, derivePack, _setLangState, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, descFor, instrTranslated, _setDetailsLoader, _setDetails, _detailsFailed,
-  type Dict, type Pack
+  LANGS,
+  INSTR_LANGS,
+  EXERCISE_NAME_LANGS,
+  DATE_LOCALES,
+  DERIVED_LOCALES,
+  RTL_LANGS,
+  getLang,
+  dateLocale,
+  t,
+  tn,
+  instrFor,
+  exerciseNameFor,
+  exerciseNameSearchText,
+  getVersion,
+  baseLang,
+  derivePack,
+  _setLangState,
+  exerciseNameClass,
+  exerciseOwnName,
+  exerciseOwnNameClass,
+  exerciseAsTypedClass,
+  descFor,
+  instrTranslated,
+  _setDetailsLoader,
+  _setDetails,
+  _detailsFailed,
+  type Dict,
+  type Pack
 } from './i18n-core.ts'
 
 export {
-  LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
-  getLang, dateLocale, t, tn, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameSearchText, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, baseLang
+  LANGS,
+  INSTR_LANGS,
+  EXERCISE_NAME_LANGS,
+  DATE_LOCALES,
+  DERIVED_LOCALES,
+  RTL_LANGS,
+  getLang,
+  dateLocale,
+  t,
+  tn,
+  instrFor,
+  instrTranslated,
+  descFor,
+  exerciseNameFor,
+  exerciseNameSearchText,
+  exerciseNameClass,
+  exerciseOwnName,
+  exerciseOwnNameClass,
+  exerciseAsTypedClass,
+  baseLang
 }
 
 // Vite code-splits locale, instruction and exercise-name packs via import.meta.glob. They are
@@ -31,14 +73,18 @@ let detailsLoaded = false
 async function loadDetails(): Promise<void> {
   const l = getLang()
   const base = baseLang(l)
-  const load = async <T,>(packs: Packs<T>, key: string): Promise<T | null> => {
+  const load = async <T>(packs: Packs<T>, key: string): Promise<T | null> => {
     const get = packs[key]
-    try { return get ? (await get()).default : null } catch { return null }
+    try {
+      return get ? (await get()).default : null
+    } catch {
+      return null
+    }
   }
   const [en, enDesc, desc] = await Promise.all([
     load(instrPacks, '../instr/en.js'),
     load(descPacks, '../exercise-desc/en.js'),
-    base === 'en' ? null : load(descPacks, '../exercise-desc/' + base + '.js'),
+    base === 'en' ? null : load(descPacks, '../exercise-desc/' + base + '.js')
   ])
   // Either English pack missing is a failed load (both always exist): core asks again later.
   if (en && enDesc) detailsLoaded = true
@@ -53,7 +99,9 @@ _setDetailsLoader(loadDetails)
 
 // React subscription bookkeeping — kept here, not in core, so core has zero React coupling.
 const subs = new Set<() => void>()
-const notify = (): void => { subs.forEach(f => f()) }
+const notify = (): void => {
+  subs.forEach(f => f())
+}
 let lastShowEn: boolean | undefined
 let lastEnOnly: boolean | undefined
 
@@ -74,12 +122,18 @@ export async function setLang(l: string, showEn?: unknown, enOnly?: unknown): Pr
   // English waited three round trips before Home could draw.
   // A pack that is not there throws here (calling undefined) and gives the fallback, as before.
   const pack = async <T, F>(packs: Packs<T>, key: string, fallback: F): Promise<T | F> => {
-    try { return (await (packs[key] as () => Promise<{ default: T }>)()).default } catch { return fallback }
+    try {
+      return (await (packs[key] as () => Promise<{ default: T }>)()).default
+    } catch {
+      return fallback
+    }
   }
   const [dict, instr, exerciseNames] = await Promise.all([
     base === 'en' ? {} : pack(localePacks, '../locales/' + base + '.js', {}),
     base === 'en' || !INSTR_LANGS.includes(base) ? null : pack(instrPacks, '../instr/' + base + '.js', null),
-    base === 'en' || !EXERCISE_NAME_LANGS.includes(base) ? null : pack(exerciseNamePacks, '../exercise-names/' + base + '.js', null),
+    base === 'en' || !EXERCISE_NAME_LANGS.includes(base)
+      ? null
+      : pack(exerciseNamePacks, '../exercise-names/' + base + '.js', null)
   ])
   _setLangState(l, derivePack(l, dict), derivePack(l, instr), derivePack(l, exerciseNames), show, only)
   if (detailsLoaded) void loadDetails()
@@ -89,9 +143,15 @@ export async function setLang(l: string, showEn?: unknown, enOnly?: unknown): Pr
 }
 
 /** Called after every language change (the Apple Watch link sends the watch its new words). */
-export function onLangChange(fn: () => void): () => boolean { subs.add(fn); return () => subs.delete(fn) }
+export function onLangChange(fn: () => void): () => boolean {
+  subs.add(fn)
+  return () => subs.delete(fn)
+}
 
 // Re-renders the subscribing component (and its children) whenever the language changes.
 export function useLang(): number {
-  return useSyncExternalStore(fn => { subs.add(fn); return () => subs.delete(fn) }, getVersion)
+  return useSyncExternalStore(fn => {
+    subs.add(fn)
+    return () => subs.delete(fn)
+  }, getVersion)
 }

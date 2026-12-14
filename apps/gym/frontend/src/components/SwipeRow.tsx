@@ -89,7 +89,7 @@ const SwipeRow = forwardRef<SwipeRowHandle, SwipeRowProps>(function SwipeRow(
   }, [peek, sw.peek])
   // A copy or an undo lands with a short accent flash on the row it brought (`flash` changes).
   useEffect(() => {
-    const el = sw.outerRef.current as HTMLDivElement | null
+    const el = sw.outerRef.current
     if (!flash || !el) return undefined
     el.classList.remove('flash')
     // oxlint-disable-next-line typescript/no-meaningless-void-operator -- reading it restarts the animation

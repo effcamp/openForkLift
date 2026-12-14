@@ -34,7 +34,9 @@ interface StepLike {
 /** A clock face: 0:20, 1:00, 12:30, 1:05:00. Digits stay Western, as everywhere in the app. */
 export function fmtClock(sec: unknown): string {
   const n = Math.max(0, Math.round(Number(sec)) || 0)
-  const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60
+  const h = Math.floor(n / 3600),
+    m = Math.floor((n % 3600) / 60),
+    s = n % 60
   const ss = String(s).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
@@ -43,7 +45,7 @@ export const MODE_NAME: Partial<Record<string, string>> = {
   circuit: 'Circuit',
   amrap: 'AMRAP',
   emom: 'EMOM',
-  intervals: 'Intervals',
+  intervals: 'Intervals'
 }
 export const modeName = (cfg: CfgLike | null | undefined): string =>
   cfg?.program === 'runwalk' ? t('Run/walk program') : t(MODE_NAME[cfg?.mode ?? ''] || 'Superset')
@@ -66,14 +68,14 @@ export const MODE_HINT: Record<string, string> = {
   amrap: 'As many rounds as you can before the clock says stop.',
   emom: 'A new interval every minute on the minute. Finish early, rest the rest.',
   intervals: 'Work, rest, repeat. Tabata is 20 on, 10 off, 8 times.',
-  runwalk: 'Run a bit, walk a bit, run a little more each level. Three finished runs move you up.',
+  runwalk: 'Run a bit, walk a bit, run a little more each level. Three finished runs move you up.'
 }
 
 /** A saved result in a line: "6 rounds + 4 reps" for AMRAP, "3 rounds · 4:12" otherwise. */
 export function resultLine(res: ResultLike | null | undefined): string {
   if (!res) return ''
   if (res.mode === 'amrap') return t('{0} rounds + {1} reps', res.rounds, res.extra)
-  if (res.mode === 'emom' || res.mode === 'intervals') return `${modeName(res.cfg || res)} · ${fmtClock(res.sec)}`
+  if (res.mode === 'emom' || res.mode === 'intervals') return `${modeName(res.cfg ?? res)} · ${fmtClock(res.sec)}`
   return `${tn('{0} round', '{0} rounds', res.rounds)} · ${fmtClock(res.sec)}`
 }
 
@@ -81,9 +83,15 @@ export function resultLine(res: ResultLike | null | undefined): string {
 export function compareLine(cmp: Compared | null | undefined): string {
   if (!cmp) return ''
   if (cmp.kind === 'same') return t('Same as last time. Consistency is a superpower.')
-  if (cmp.kind === 'rounds') return cmp.delta > 0 ? t('{0} more rounds than last time', cmp.delta) : t('{0} fewer rounds than last time', -cmp.delta)
-  if (cmp.kind === 'reps') return cmp.delta > 0 ? t('{0} more reps than last time', cmp.delta) : t('{0} fewer reps than last time', -cmp.delta)
-  return cmp.delta < 0 ? t('Round {0} today: {1} s faster than last time', cmp.round, -cmp.delta) : t('Round {0} today: {1} s slower than last time', cmp.round, cmp.delta)
+  if (cmp.kind === 'rounds')
+    return cmp.delta > 0
+      ? t('{0} more rounds than last time', cmp.delta)
+      : t('{0} fewer rounds than last time', -cmp.delta)
+  if (cmp.kind === 'reps')
+    return cmp.delta > 0 ? t('{0} more reps than last time', cmp.delta) : t('{0} fewer reps than last time', -cmp.delta)
+  return cmp.delta < 0
+    ? t('Round {0} today: {1} s faster than last time', cmp.round, -cmp.delta)
+    : t('Round {0} today: {1} s slower than last time', cmp.round, cmp.delta)
 }
 
 /** The player's round counter: "Round 2 of 5", "Interval 4 of 10", AMRAP just "Round 3". */
@@ -105,6 +113,13 @@ export const cueWords = {
     return step?.r === 0 || step?.m !== 0 ? t('Go! {0}', nm) : t('Round {0}. Go! {1}', step.r + 1, nm)
   },
   // Between the sides of a hold: the same station again, the other side.
-  rest: (name: string, step: StepLike | null | undefined): string => (step?.warm ? t('Warm-up walk. Easy does it.') : step?.side ? t('Switch sides') : step?.round ? t('Round done. Breathe. {0} is next', name) : t('Rest. {0} is next', name)),
-  end: (): string => t('Time! That’s the circuit.'),
+  rest: (name: string, step: StepLike | null | undefined): string =>
+    step?.warm
+      ? t('Warm-up walk. Easy does it.')
+      : step?.side
+        ? t('Switch sides')
+        : step?.round
+          ? t('Round done. Breathe. {0} is next', name)
+          : t('Rest. {0} is next', name),
+  end: (): string => t('Time! That’s the circuit.')
 }

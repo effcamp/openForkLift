@@ -1250,7 +1250,8 @@ export default function Stats() {
       sm: secondaries,
       eq: snapshot.eq || entry?.eq || '',
       desc: snapshot.desc || entry?.desc || ''
-    }
+      // No id on purpose: an exercise gone from the catalogue has no aliases of its own to match.
+    } as Exercise
   }
   // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (lib/speed.js).
   const speedUnit = speedUnitOf(S)
@@ -1391,7 +1392,10 @@ export default function Stats() {
   )
   const showMax = maxPts.length > 0
   const maxBest = showMax ? Math.max(...maxPts.map(p => p.y)) : 0
-  const maxChartPts = useMemo(() => maxPts.filter(p => p.t >= exFrom), [maxPts, exFrom])
+  const maxChartPts = useMemo(
+    () => maxPts.filter((p): p is typeof p & { t: number } => p.t != null && p.t >= exFrom),
+    [maxPts, exFrom]
+  )
   // Per set (issue #145): one line per set number, to see which set you drop off on — often not
   // the last. Offered once two sessions are logged and one of them has two sets or more.
   // Memoised like e1Pts: LineChart drops its hover whenever `points` changes identity.

@@ -132,7 +132,7 @@ function BandsSheet({ close }: { close: () => void }) {
   }
   const patch = (id: string, p: Partial<Band>) => save(bands.map(b => (b.id === id ? { ...b, ...p } : b)))
   // Hold a band and drag it, like every list in the app; the arrows stay for a keyboard.
-  const reorder = useListReorder(bands.length, (from: number, to: number) => save(moved(bands, from, to) as Band[]))
+  const reorder = useListReorder(bands.length, (from: number, to: number) => save(moved(bands, from, to)))
   const add = () => {
     const id = newBandId(bands)
     save([

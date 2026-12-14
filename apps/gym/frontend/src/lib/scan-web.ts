@@ -15,6 +15,7 @@
 // decodeSource wraps it with the canvas plumbing the browser paths need.
 import { normalizeFmt } from './qr.ts'
 import { decodeBarcodeImage } from './barcode.ts'
+import type JsQr from 'jsqr'
 
 /** What the reader takes: an ImageData, or anything shaped like one. */
 export interface Pixels {
@@ -33,10 +34,18 @@ interface Detector {
 }
 declare const BarcodeDetector: (new (o: { formats: string[] }) => Detector) | undefined
 /** Something with pixels to draw: a video frame, an image, a bitmap. */
-type Source = CanvasImageSource & { videoWidth?: number; naturalWidth?: number; width?: number | SVGAnimatedLength; videoHeight?: number; naturalHeight?: number; height?: number | SVGAnimatedLength; close?: () => void }
+type Source = CanvasImageSource & {
+  videoWidth?: number
+  naturalWidth?: number
+  width?: number | SVGAnimatedLength
+  videoHeight?: number
+  naturalHeight?: number
+  height?: number | SVGAnimatedLength
+  close?: () => void
+}
 
-let _jsqr: typeof import('jsqr').default | null = null
-async function loadJsQr(): Promise<typeof import('jsqr').default> {
+let _jsqr: typeof JsQr | null = null
+async function loadJsQr(): Promise<typeof JsQr> {
   _jsqr ??= (await import('jsqr')).default
   return _jsqr
 }
@@ -45,10 +54,13 @@ let _detector: Detector | false | null = null
 function nativeDetector(): Detector | false {
   if (_detector !== null) return _detector
   try {
-    _detector = (typeof BarcodeDetector === 'function')
-      ? new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a'] })
-      : false
-  } catch { _detector = false }
+    _detector =
+      typeof BarcodeDetector === 'function'
+        ? new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a'] })
+        : false
+  } catch {
+    _detector = false
+  }
   return _detector
 }
 
@@ -67,7 +79,8 @@ export async function decodeImageData(img: Pixels | null | undefined): Promise<S
 // enough to run on every few video frames on a phone. A still photo gets more pixels (PHOTO_MAX):
 // the thin bars of a 1D code on a card that fills only part of the shot need them. Reuses one
 // canvas across calls.
-const MAX = 800, PHOTO_MAX = 1600
+const MAX = 800,
+  PHOTO_MAX = 1600
 let _canvas: HTMLCanvasElement | null = null
 const size = (v: unknown): number => (typeof v === 'number' ? v : 0)
 export async function decodeSource(source: Source, max = MAX): Promise<ScanHit | null> {
@@ -75,9 +88,11 @@ export async function decodeSource(source: Source, max = MAX): Promise<ScanHit |
   const sh = source.videoHeight || source.naturalHeight || size(source.height) || 0
   if (!sw || !sh) return null
   const k = Math.min(1, max / Math.max(sw, sh))
-  const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k))
-  if (!_canvas) _canvas = document.createElement('canvas')
-  _canvas.width = w; _canvas.height = h
+  const w = Math.max(1, Math.round(sw * k)),
+    h = Math.max(1, Math.round(sh * k))
+  _canvas ??= document.createElement('canvas')
+  _canvas.width = w
+  _canvas.height = h
   // A 2D context is always there for a canvas of our own.
   const ctx = _canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D
   ctx.drawImage(source, 0, 0, w, h)
@@ -88,7 +103,9 @@ export async function decodeSource(source: Source, max = MAX): Promise<ScanHit |
       const found = await det.detect(_canvas)
       const b = found && found.find(x => x.rawValue)
       if (b?.rawValue) return { value: b.rawValue, fmt: normalizeFmt(b.format) || 'qrcode' }
-    } catch { /* fall through to jsQR */ }
+    } catch {
+      /* fall through to jsQR */
+    }
   }
   return decodeImageData(ctx.getImageData(0, 0, w, h))
 }
@@ -108,5 +125,9 @@ export async function importCodeFromImageWeb(file: Blob | null | undefined): Pro
       img.src = URL.createObjectURL(file)
     })
   }
-  try { return await decodeSource(bmp, PHOTO_MAX) } finally { if (bmp.close) bmp.close() }
+  try {
+    return await decodeSource(bmp, PHOTO_MAX)
+  } finally {
+    if (bmp.close) bmp.close()
+  }
 }

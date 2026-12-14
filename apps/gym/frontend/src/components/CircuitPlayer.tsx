@@ -103,7 +103,10 @@ function Ready({ S, close }: { S: State; close: () => void }) {
   const stations = stationsOf(A?.entries, g.unit, cfg => modeOf(cfg))
   const cfg = { ...g.cfg, roundRest: g.roundRest }
   const len = plannedLength(cfg, stations)
-  const last = previousResult(S.workouts, { mode: g.cfg.mode, ids: [...new Set(stations.map(s => s.id))] })
+  const last = previousResult<CircuitResult>(S.workouts, {
+    mode: g.cfg.mode,
+    ids: [...new Set(stations.map(s => s.id))]
+  })
   return (
     <div className="cp-body cp-ready">
       <div className="cp-top">

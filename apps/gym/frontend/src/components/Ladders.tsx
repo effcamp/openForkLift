@@ -196,8 +196,8 @@ export function LadderEditor({ ladder, close }: { ladder: Ladder | null; close: 
       return n
     })
   // Hold a rung and drag it, like every list in the app; the arrows stay for a keyboard.
-  const reorder = useListReorder(steps.length, (from: number, to: number) =>
-    setSteps(list => moved(list, from, to) as string[])
+  const reorder = useListReorder<HTMLOListElement>(steps.length, (from: number, to: number) =>
+    setSteps(list => moved(list, from, to))
   )
   const add = () =>
     exercisePicker(

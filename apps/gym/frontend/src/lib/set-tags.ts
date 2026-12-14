@@ -20,20 +20,27 @@ export const SET_TAGS: SetTag[] = [
   { id: 'yellow', color: '#ffd60a', shape: '■' },
   { id: 'green', color: '#30d158', shape: '◆' },
   { id: 'blue', color: '#0a84ff', shape: '★' },
-  { id: 'purple', color: '#bf5af2', shape: '♥' },
+  { id: 'purple', color: '#bf5af2', shape: '♥' }
 ]
 const BY_ID = new Map(SET_TAGS.map(x => [x.id, x]))
 
 /** The tag's name in the app's language. */
 export function setTagName(id: unknown): string {
   switch (id) {
-    case 'red': return t('Red')
-    case 'orange': return t('Orange')
-    case 'yellow': return t('Yellow')
-    case 'green': return t('Green')
-    case 'blue': return t('Blue')
-    case 'purple': return t('Purple')
-    default: return ''
+    case 'red':
+      return t('Red')
+    case 'orange':
+      return t('Orange')
+    case 'yellow':
+      return t('Yellow')
+    case 'green':
+      return t('Green')
+    case 'blue':
+      return t('Blue')
+    case 'purple':
+      return t('Purple')
+    default:
+      return ''
   }
 }
 
@@ -42,8 +49,11 @@ export const setTagOf = (s: { tag?: unknown } | null | undefined): SetTag | null
   (s && typeof s.tag === 'string' && BY_ID.get(s.tag)) || null
 
 /** `row` with tag `id`, or without one for null, '' or an id that is not a tag. Never mutates. */
-export function withSetTag<R extends object>(row: R | null | undefined, id: string | null | undefined): Omit<R, 'tag'> & { tag?: string } {
-  const { tag: _old, ...rest } = (row || {}) as R & { tag?: unknown }
+export function withSetTag<R extends object>(
+  row: R | null | undefined,
+  id: string | null | undefined
+): Omit<R, 'tag'> & { tag?: string } {
+  const { tag: _old, ...rest } = (row ?? {}) as R & { tag?: unknown }
   return id != null && BY_ID.has(id) ? { ...rest, tag: id } : rest
 }
 

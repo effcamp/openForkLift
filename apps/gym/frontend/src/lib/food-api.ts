@@ -30,10 +30,10 @@ type Fetch = (
   path: string,
   opts?: { method?: string; body?: string; headers?: Record<string, string> }
 ) => Promise<unknown>
-let call: Fetch = api as Fetch
+let call: Fetch = api
 /** Tests hand in their own transport. */
 export function _setTransport(fn: Fetch | null): void {
-  call = fn ?? (api as Fetch)
+  call = fn ?? api
 }
 
 /**

@@ -24,7 +24,7 @@ import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'
 import { isOn } from '../lib/modules.ts'
-import { tokensOn } from '../lib/api-tokens.js'
+import { tokensOn } from '../lib/api-tokens.ts'
 
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:

@@ -268,7 +268,7 @@ export function DayChips({
           aria-pressed={days.includes(d)}
           onClick={() => onChange(toggleDay(days, d))}
         >
-          {t(DAYS[d]!)}
+          {t(DAYS[d])}
         </button>
       ))}
     </div>

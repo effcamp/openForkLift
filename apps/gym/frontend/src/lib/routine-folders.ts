@@ -4,12 +4,17 @@
 // No new model: a routine without the key is in no folder, and an older app keeps the key as it
 // keeps any other it does not know. Which folders are open is this device's own (localStorage).
 import { t } from './i18n-core.ts'
+import { textOf } from './text.ts'
 
 export const FOLDER_MAX = 40
 
 /** A typed folder name as it is stored: trimmed, single spaces, at most FOLDER_MAX; '' for none. */
 export function cleanFolder(v: unknown): string {
-  return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, FOLDER_MAX)
+  return textOf(v ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, FOLDER_MAX)
 }
 
 export const folderOf = (r: { folder?: unknown } | null | undefined): string => cleanFolder(r?.folder)
@@ -17,7 +22,10 @@ export const folderOf = (r: { folder?: unknown } | null | undefined): string => 
 /** The folders in use, in the order Plan lists them (where their first routine sits). */
 export function foldersOf(routines: readonly ({ folder?: unknown } | null | undefined)[] | null | undefined): string[] {
   const seen: string[] = []
-  for (const r of routines || []) { const f = folderOf(r); if (f && !seen.some(x => x.toLowerCase() === f.toLowerCase())) seen.push(f) }
+  for (const r of routines ?? []) {
+    const f = folderOf(r)
+    if (f && !seen.some(x => x.toLowerCase() === f.toLowerCase())) seen.push(f)
+  }
   return seen
 }
 
@@ -31,9 +39,12 @@ export function groupRoutines<R extends { folder?: unknown } | null | undefined>
 ): { folder: string; routines: R[] }[] {
   const loose: R[] = []
   const groups = new Map<string, { folder: string; routines: R[] }>()
-  for (const r of routines || []) {
+  for (const r of routines ?? []) {
     const f = folderOf(r)
-    if (!f) { loose.push(r); continue }
+    if (!f) {
+      loose.push(r)
+      continue
+    }
     const key = f.toLowerCase()
     let g = groups.get(key)
     if (!g) groups.set(key, (g = { folder: f, routines: [] }))
@@ -45,12 +56,17 @@ export function groupRoutines<R extends { folder?: unknown } | null | undefined>
 /** Whether a folder is the archive, which starts folded. */
 export const isArchive = (name: unknown): boolean => {
   const n = cleanFolder(name).toLowerCase()
-  return !!n && (n === 'archive' || n === String(t('Archive')).toLowerCase())
+  return !!n && (n === 'archive' || n === t('Archive').toLowerCase())
 }
 
 const KEY = 'og_plan_folders'
 function readOpen(): Record<string, unknown> {
-  try { const v: unknown = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {} } catch { return {} }
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) || '{}')
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
 }
 /** Whether a folder shows its routines on this device: as last left, else open (the archive folded). */
 export function folderOpen(name: unknown, saved: Record<string, unknown> = readOpen()): boolean {
@@ -61,5 +77,9 @@ export function folderOpen(name: unknown, saved: Record<string, unknown> = readO
 export function setFolderOpen(name: unknown, open: unknown): void {
   const saved = readOpen()
   saved[cleanFolder(name).toLowerCase()] = !!open
-  try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch { /* not remembered then */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(saved))
+  } catch {
+    /* not remembered then */
+  }
 }

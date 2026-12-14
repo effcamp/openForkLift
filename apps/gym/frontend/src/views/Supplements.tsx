@@ -251,10 +251,10 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
                   type="button"
                   className={'chip nocap' + (days.includes(d) ? ' on' : '')}
                   aria-pressed={days.includes(d)}
-                  aria-label={t(DAYN[d]!)}
+                  aria-label={t(DAYN[d])}
                   onClick={() => setDays(x => toggleDay(x, d))}
                 >
-                  {t(DAYS[d]!)}
+                  {t(DAYS[d])}
                 </button>
               ))}
             </div>

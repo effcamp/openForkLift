@@ -34,7 +34,7 @@ vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
 const { default: ApiTokensPage } = await import('./ApiTokens.tsx')
-const { tokenLine, mcpAddress } = await import('../lib/api-tokens.js')
+const { tokenLine, mcpAddress } = await import('../lib/api-tokens.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }); await act(async () => {}) }

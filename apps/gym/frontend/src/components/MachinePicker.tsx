@@ -169,7 +169,7 @@ export const machinePickerSheet = ({ gymName, initial, onDone }: MachinePickerOp
 export function notAtMyGym(profileId: string, ex: Exercise): boolean {
   const st = useStore.getState()
   const p = ((st.S as State).equipProfiles ?? []).find(x => x?.id === profileId)
-  const kind = removableKind(p, ex) as string | null
+  const kind = removableKind(p, ex)
   const next = kind && (withoutKind(p, kind) as Pick<EquipProfile, 'equipment' | 'machines'> | null)
   if (!p || !kind || !next) return false
   const before = { equipment: p.equipment, had: 'machines' in p, machines: p.machines }
@@ -197,7 +197,7 @@ export function notAtMyGym(profileId: string, ex: Exercise): boolean {
 
 /** The small "Not at my gym" button beside a machine exercise, when there is one to take out. */
 export function NotHereButton({ profile, ex, onDone }: { profile: EquipProfile; ex: Exercise; onDone?: () => void }) {
-  const kind = removableKind(profile, ex) as string | null
+  const kind = removableKind(profile, ex)
   if (!kind) return null
   const label = t('Not at my gym: {0}', kindName(kind))
   // One per row of a list, so a screen reader hears the exercise first (P4).

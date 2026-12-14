@@ -70,10 +70,10 @@ interface Hold {
   y: number
   timer?: ReturnType<typeof setTimeout>
 }
-type Pointer = ReactPointerEvent<Element>
+type Pointer = ReactPointerEvent
 /** What useListReorder hands back. */
-export interface ListReorder {
-  listRef: RefObject<HTMLDivElement | null>
+export interface ListReorder<L extends HTMLElement = HTMLDivElement> {
+  listRef: RefObject<L | null>
   drag: Drag | null
   handle: (i: number) => {
     'data-reorder-handle': string
@@ -97,12 +97,21 @@ export interface ListReorder {
 }
 
 const reduced = (): boolean => {
-  try { return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches } catch { return false }
+  try {
+    return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
 }
-const scrollOf = (host: HTMLElement | Window): number => (host === window ? (window.scrollY || document.scrollingElement?.scrollTop || 0) : (host as HTMLElement).scrollTop)
+const scrollOf = (host: HTMLElement | Window): number =>
+  host === window ? window.scrollY || document.scrollingElement?.scrollTop || 0 : (host as HTMLElement).scrollTop
 
-export function useListReorder(count: number, onMove: (from: number, to: number) => void): ListReorder {
-  const listRef = useRef<HTMLDivElement | null>(null)
+/** `L` is the list element the ref goes on (a div unless said otherwise). */
+export function useListReorder<L extends HTMLElement = HTMLDivElement>(
+  count: number,
+  onMove: (from: number, to: number) => void
+): ListReorder<L> {
+  const listRef = useRef<L | null>(null)
   const gesture = useRef<Gesture | null>(null)
   const hold = useRef<Hold | null>(null)
   const swallow = useRef(0)
@@ -112,7 +121,8 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
   const [drag, setDrag] = useState<DragState>(null)
   const tops = useRef(new Map<string | null, number>())
 
-  const rowsOf = (): Element[] => [...(listRef.current?.children || [])].filter(el => el.hasAttribute('data-reorder-row'))
+  const rowsOf = (): Element[] =>
+    [...(listRef.current?.children ?? [])].filter(el => el.hasAttribute('data-reorder-row'))
   // Each row's top relative to the list, not the screen: a scroll between two renders moves
   // every row on screen and must not read as a move (review 1.4.6, 40 of 40 rows slid).
   const measure = (): Map<string | null, number> => {
@@ -128,7 +138,12 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
     return m
   }
 
-  const cancelHold = () => { if (hold.current) { clearTimeout(hold.current.timer); hold.current = null } }
+  const cancelHold = () => {
+    if (hold.current) {
+      clearTimeout(hold.current.timer)
+      hold.current = null
+    }
+  }
 
   // Listeners that live as long as the list: no page scroll under a held row (only a non-passive
   // touchmove can stop a touch scroll the browser has begun), the release's tap swallowed, and
@@ -136,15 +151,33 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
   useEffect(() => {
     const el = listRef.current
     if (!el) return undefined
-    const stop = (e: Event) => { if (gesture.current) e.preventDefault() }
-    const click = (e: Event) => { if (Date.now() < swallow.current) { swallow.current = 0; e.preventDefault(); e.stopPropagation() } }
+    const stop = (e: Event) => {
+      if (gesture.current) e.preventDefault()
+    }
+    const click = (e: Event) => {
+      if (Date.now() < swallow.current) {
+        swallow.current = 0
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
     el.addEventListener('touchmove', stop, { passive: false })
     el.addEventListener('click', click, true)
-    return () => { el.removeEventListener('touchmove', stop); el.removeEventListener('click', click, true) }
+    return () => {
+      el.removeEventListener('touchmove', stop)
+      el.removeEventListener('click', click, true)
+    }
   })
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && gesture.current) { e.preventDefault(); end(false) } }
-    const away = () => { if (document.visibilityState === 'hidden') end(false) }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && gesture.current) {
+        e.preventDefault()
+        end(false)
+      }
+    }
+    const away = () => {
+      if (document.visibilityState === 'hidden') end(false)
+    }
     document.addEventListener('keydown', key)
     document.addEventListener('visibilitychange', away)
     return () => {
@@ -162,10 +195,20 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
     if (!reduced()) {
       for (const row of rowsOf()) {
         const key = row.getAttribute('data-reorder-key')
-        const was = tops.current.get(key), is = now.get(key)
+        const was = tops.current.get(key),
+          is = now.get(key)
         // A row without animate() (an old engine, a test) just jumps.
-        if (was == null || is == null || Math.abs(was - is) < 0.5 || typeof (row as Partial<Element>).animate !== 'function') continue
-        row.animate([{ transform: `translateY(${was - is}px)` }, { transform: 'translateY(0)' }], { duration: FLIP_MS, easing: EASE })
+        if (
+          was == null ||
+          is == null ||
+          Math.abs(was - is) < 0.5 ||
+          typeof (row as Partial<Element>).animate !== 'function'
+        )
+          continue
+        row.animate([{ transform: `translateY(${was - is}px)` }, { transform: 'translateY(0)' }], {
+          duration: FLIP_MS,
+          easing: EASE
+        })
       }
     }
     tops.current = now
@@ -178,7 +221,9 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
     // Far enough to pass the first and the last row's middle, whichever of their edges that
     // takes: with rows of every height (an exercise below a tall superset, a superset above a
     // short exercise) lining up the tops or the bottoms alone can leave it short.
-    const held0 = g.rects[g.from] as DOMRect, first = g.rects[0] as DOMRect, last = g.rects[g.rects.length - 1] as DOMRect
+    const held0 = g.rects[g.from] as DOMRect,
+      first = g.rects[0] as DOMRect,
+      last = g.rects[g.rects.length - 1] as DOMRect
     const top = Math.min(first.top - held0.top, first.bottom - held0.bottom)
     const bottom = Math.max(last.top - held0.top, last.bottom - held0.bottom)
     const band = (x: number): number => (x * 60) / (60 + Math.abs(x))
@@ -200,7 +245,8 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
     g.frame = null
     const step = autoScrollStep(g.host, g.y)
     if (!step) return
-    if (g.host === window) window.scrollBy(0, step); else (g.host as HTMLElement).scrollTop += step
+    if (g.host === window) window.scrollBy(0, step)
+    else (g.host as HTMLElement).scrollTop += step
     place(g)
     g.frame = requestAnimationFrame(tick)
   }
@@ -211,20 +257,43 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
     if (!row || !listRef.current) return false
     const rects = rows.map(r => r.getBoundingClientRect())
     // rows[i] is there, so are rects[0] and rects[i].
-    const r0 = rects[0] as DOMRect, ri = rects[i] as DOMRect, r1 = rects[1]
+    const r0 = rects[0] as DOMRect,
+      ri = rects[i] as DOMRect,
+      r1 = rects[1]
     // How far a passed row slides: the held row's height plus the gap between rows. On a list of
     // even rows that is the distance from one row to the next; the live workout's exercises are
     // cards of every height, and a passed card has to make room for this one, not for the first.
     const gap = r1 ? r1.top - r0.bottom : NaN
-    const stride = Number.isFinite(gap) && ri.height > 0 ? ri.height + Math.max(0, gap)
-      : r1 ? Math.abs(r1.top - r0.top) || r0.height : r0.height
+    const stride =
+      Number.isFinite(gap) && ri.height > 0
+        ? ri.height + Math.max(0, gap)
+        : r1
+          ? Math.abs(r1.top - r0.top) || r0.height
+          : r0.height
     const host = scrollHostFor(listRef.current)
-    gesture.current = { id: pointerId, el, row, from: i, to: i, y0: y, y, rects, stride, host, scroll0: scrollOf(host), frame: null }
+    gesture.current = {
+      id: pointerId,
+      el,
+      row,
+      from: i,
+      to: i,
+      y0: y,
+      y,
+      rects,
+      stride,
+      host,
+      scroll0: scrollOf(host),
+      frame: null
+    }
     // The lifted look (index.css [data-held]): the same shadow on every list.
     row.setAttribute('data-held', '')
     // A bottom sheet the list sits in, and a row's swipe, read this and leave the finger alone.
     listRef.current.setAttribute('data-reordering', '')
-    try { el.setPointerCapture?.(pointerId) } catch { /* unsupported, or the pointer is gone */ }
+    try {
+      el.setPointerCapture?.(pointerId)
+    } catch {
+      /* unsupported, or the pointer is gone */
+    }
     setDrag({ from: i, to: i, dy: 0, stride })
     return true
   }
@@ -232,7 +301,10 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
   const follow = (e: Pointer): void => {
     const g = gesture.current
     if (!g) return
-    if (e.pointerId !== g.id) { end(false); return }
+    if (e.pointerId !== g.id) {
+      end(false)
+      return
+    }
     e.preventDefault()
     g.y = e.clientY
     place(g)
@@ -246,7 +318,11 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
     if (g.frame != null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(g.frame)
     listRef.current?.removeAttribute('data-reordering')
     g.row?.removeAttribute('data-held')
-    try { g.el.releasePointerCapture?.(g.id) } catch { /* already released */ }
+    try {
+      g.el.releasePointerCapture?.(g.id)
+    } catch {
+      /* already released */
+    }
     // The tap a release fires right after pointerup is not a tap on the row.
     swallow.current = Date.now() + 400
     // Where every row is on screen right now is where the landing animation starts from.
@@ -268,7 +344,9 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
       if (begin(i, e.pointerId, e.clientY, e.currentTarget)) vibrate(12)
     },
     onPointerMove: follow,
-    onPointerUp: (e: Pointer) => { if (gesture.current && e.pointerId === gesture.current.id) end(true) },
+    onPointerUp: (e: Pointer) => {
+      if (gesture.current && e.pointerId === gesture.current.id) end(true)
+    },
     onPointerCancel: () => end(false),
     onClick: (e: ReactMouseEvent) => e.stopPropagation(),
     onKeyDown: (e: ReactKeyboardEvent) => {
@@ -277,7 +355,7 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
       e.preventDefault()
       const to = i + d
       if (to >= 0 && to < count) onMoveRef.current(i, to)
-    },
+    }
   })
 
   // A hold anywhere on the row (its buttons and inputs keep their own taps): the list scrolls as
@@ -285,9 +363,17 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
   const press = (i: number) => ({
     onPointerDown: (e: Pointer) => {
       if (e.button != null && e.button !== 0) return
-      if (gesture.current) { if (e.pointerId !== gesture.current.id) end(false); return }
+      if (gesture.current) {
+        if (e.pointerId !== gesture.current.id) end(false)
+        return
+      }
       if (count < 2) return
-      if ((e.target as Partial<Element> | null)?.closest?.('input, select, textarea, a, [role="radio"], [role="switch"], [data-reorder-handle], [data-nodrag], button:not([data-row-open])')) return
+      if (
+        (e.target as Partial<Element> | null)?.closest?.(
+          'input, select, textarea, a, [role="radio"], [role="switch"], [data-reorder-handle], [data-nodrag], button:not([data-row-open])'
+        )
+      )
+        return
       const el = e.currentTarget
       cancelHold()
       const h: Hold = { id: e.pointerId, x: e.clientX, y: e.clientY }
@@ -307,9 +393,14 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
       cancelHold()
       if (gesture.current && e.pointerId === gesture.current.id) end(true)
     },
-    onPointerCancel: () => { cancelHold(); end(false) },
+    onPointerCancel: () => {
+      cancelHold()
+      end(false)
+    },
     // A long press must not open the phone's text selection or context menu.
-    onContextMenu: (e: ReactMouseEvent) => { if (gesture.current || hold.current) e.preventDefault() },
+    onContextMenu: (e: ReactMouseEvent) => {
+      if (gesture.current || hold.current) e.preventDefault()
+    }
   })
 
   // The held row follows the pointer, a touch larger; the rows between where it was and where it
@@ -318,18 +409,35 @@ export function useListReorder(count: number, onMove: (from: number, to: number)
     if (!drag) return undefined
     if ('quiet' in drag) return { transition: 'none' }
     const slide = `transform ${SLIDE_MS}ms ${EASE}`
-    if (i === drag.from) return { transform: `translateY(${drag.dy}px)`, scale: '1.02', zIndex: 2, position: 'relative', transition: 'none' }
-    if (drag.from < drag.to && i > drag.from && i <= drag.to) return { transform: `translateY(${-drag.stride}px)`, transition: slide }
-    if (drag.to < drag.from && i >= drag.to && i < drag.from) return { transform: `translateY(${drag.stride}px)`, transition: slide }
+    if (i === drag.from)
+      return {
+        transform: `translateY(${drag.dy}px)`,
+        scale: '1.02',
+        zIndex: 2,
+        position: 'relative',
+        transition: 'none'
+      }
+    if (drag.from < drag.to && i > drag.from && i <= drag.to)
+      return { transform: `translateY(${-drag.stride}px)`, transition: slide }
+    if (drag.to < drag.from && i >= drag.to && i < drag.from)
+      return { transform: `translateY(${drag.stride}px)`, transition: slide }
     return { transform: 'translateY(0)', transition: slide }
   }
 
   const live = drag && !('quiet' in drag) ? drag : null
-  return { listRef, drag: live, handle, press, rowStyle, held: i => !!live && i === live.from, lifted: () => !!gesture.current }
+  return {
+    listRef,
+    drag: live,
+    handle,
+    press,
+    rowStyle,
+    held: i => !!live && i === live.from,
+    lifted: () => !!gesture.current
+  }
 }
 
 /** `list` with the entry at `from` moved to index `to` (a new array). */
-export const moved = <T,>(list: readonly T[], from: number, to: number): T[] => {
+export const moved = <T>(list: readonly T[], from: number, to: number): T[] => {
   const next = [...list]
   // An index past the end moves nothing out, and puts undefined in, as before.
   const [x] = next.splice(from, 1) as [T]

@@ -49,7 +49,7 @@ interface PasswordStatus {
 
 // Typed views, until lib/api.ts is TypeScript. Looked up on each call: tests mock the module with
 // only the calls they need.
-const api = <T = unknown>(path: string, opts?: RequestInit) => apiJs.api(path, opts) as Promise<T>
+const api = <T = unknown>(path: string, opts?: RequestInit) => apiJs.api<T>(path, opts)
 const passwordLogin = (password: string) => apiJs.passwordLogin(password) as Promise<SignedInUser>
 const passwordRegister = (name: string, password: string) =>
   apiJs.passwordRegister(name, password) as Promise<SignedInUser>

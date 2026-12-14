@@ -9,7 +9,7 @@
 // arrow buttons are still there for a keyboard and a screen reader, out of sight. The sheet only
 // lists the cards that have something to show today, plus the hidden ones (so they can come
 // back); a card turned on that has nothing yet says when it will show up.
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
@@ -191,7 +191,7 @@ function LayoutGroup({
               data-reorder-row
               data-reorder-key={c.id}
               data-lay={c.id}
-              style={r.rowStyle(i) as CSSProperties}
+              style={r.rowStyle(i)}
               {...r.press(i)}
               className={'lay-row' + (state === 'hidden' ? ' off' : '') + (r.held(i) ? ' held' : '')}
             >

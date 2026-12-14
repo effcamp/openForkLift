@@ -36,13 +36,18 @@ let idleAt = 0
 
 const ctxFor = (): AudioContext => {
   // One of the two is there wherever a tone is asked for (prepareAudio checks, the callers catch).
-  if (!audioCtx || audioCtx.state === 'closed') audioCtx = new (window.AudioContext || (audioWindow().webkitAudioContext as typeof AudioContext))()
+  if (!audioCtx || audioCtx.state === 'closed')
+    audioCtx = new (window.AudioContext || (audioWindow().webkitAudioContext as typeof AudioContext))()
   return audioCtx
 }
 
 const wake = (): AudioContext => {
   const ctx = ctxFor()
-  if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}) }
+  if (ctx.state !== 'running') {
+    // Old WebViews answer undefined rather than a promise.
+    const p: Promise<void> | undefined = ctx.resume()
+    void p?.catch(() => {})
+  }
   return ctx
 }
 
@@ -55,7 +60,14 @@ const sleepAfter = (endSec: number): void => {
   clearTimeout(idleTm ?? undefined)
   idleTm = setTimeout(() => {
     idleTm = null
-    try { if (audioCtx && audioCtx.state === 'running') { const p = audioCtx.suspend(); if (p && p.catch) p.catch(() => {}) } } catch { /* */ }
+    try {
+      if (audioCtx && audioCtx.state === 'running') {
+        const p: Promise<void> | undefined = audioCtx.suspend()
+        void p?.catch(() => {})
+      }
+    } catch {
+      /* */
+    }
   }, at - Date.now())
 }
 
@@ -69,8 +81,14 @@ export const TIMBRES: Record<string, number[]> = { bright: [1, 0.6, 0.35, 0.2], 
 let waves: Record<string, PeriodicWave> = {}
 let wavesCtx: AudioContext | null = null
 const setTimbre = (ctx: AudioContext, o: OscillatorNode, name: string): void => {
-  if (typeof ctx.createPeriodicWave !== 'function') { o.type = 'triangle'; return }
-  if (wavesCtx !== ctx) { wavesCtx = ctx; waves = {} }
+  if (typeof ctx.createPeriodicWave !== 'function') {
+    o.type = 'triangle'
+    return
+  }
+  if (wavesCtx !== ctx) {
+    wavesCtx = ctx
+    waves = {}
+  }
   let wave = waves[name]
   if (!wave) {
     const h = TIMBRES[name] ?? []
@@ -98,38 +116,61 @@ const tone = (
   dest: AudioNode | null = null
 ): void => {
   const ctx = wake()
-  const o = ctx.createOscillator(), g = ctx.createGain()
-  o.connect(g); g.connect(dest || ctx.destination)
-  if (timbre && TIMBRES[timbre]) setTimbre(ctx, o, timbre); else o.type = 'sine'
+  const o = ctx.createOscillator(),
+    g = ctx.createGain()
+  o.connect(g)
+  g.connect(dest || ctx.destination)
+  if (timbre && TIMBRES[timbre]) setTimbre(ctx, o, timbre)
+  else o.type = 'sine'
   const t0 = ctx.currentTime + when
   o.frequency.value = freq
-  if (glide > 0) { o.frequency.setValueAtTime(freq, t0); o.frequency.linearRampToValueAtTime(glide, t0 + dur) }
+  if (glide > 0) {
+    o.frequency.setValueAtTime(freq, t0)
+    o.frequency.linearRampToValueAtTime(glide, t0 + dur)
+  }
   g.gain.setValueAtTime(0.001, t0)
   g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02)
   if (hold > 0) g.gain.setValueAtTime(peak, t0 + dur * hold)
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur)
-  o.start(t0); o.stop(t0 + dur + 0.05)
+  o.start(t0)
+  o.stop(t0 + dur + 0.05)
   sleepAfter(when + dur + 0.05)
 }
 
 export function beep(enabled: unknown, freq?: number, dur?: number, when?: number): void {
   if (!enabled) return
-  try { tone(freq || 880, dur || 0.18, when || 0) } catch { /* */ }
+  try {
+    tone(freq || 880, dur || 0.18, when || 0)
+  } catch {
+    /* */
+  }
 }
 
 // A run of beeps queued at once ([freq, dur, when] each, `when` in seconds from now), all through
 // one gain node, so the whole run can be called off: the tempo guide (components/Tempo.tsx)
 // queues a set's every phase inside the Start tap, where it plays on the audio clock even with
 // the screen locked, and Stop takes it back. Answers the function that calls it off.
-export function queueTones(enabled: unknown, notes: readonly (readonly [number?, number?, number?])[] | null | undefined): () => void {
-  if (!enabled || !Array.isArray(notes) || !notes.length) return () => {}
+export function queueTones(
+  enabled: unknown,
+  notes: readonly (readonly (number | undefined)[])[] | null | undefined
+): () => void {
+  // Not Array.isArray: it would widen the notes to any[].
+  if (!enabled || !notes?.length) return () => {}
   try {
     const ctx = wake()
     const bus = ctx.createGain()
     bus.connect(ctx.destination)
     for (const [freq, dur, when] of notes) tone(freq || 880, dur || 0.18, Math.max(0, when || 0), {}, bus)
-    return () => { try { bus.disconnect() } catch { /* already gone */ } }
-  } catch { return () => {} }
+    return () => {
+      try {
+        bus.disconnect()
+      } catch {
+        /* already gone */
+      }
+    }
+  } catch {
+    return () => {}
+  }
 }
 
 // The end of a rest or a hold (store/useUI.js). It used to be three of the beeps above and went
@@ -167,9 +208,16 @@ export function chime(enabled: unknown, kind?: string | boolean | null): void {
   const snd = (Object.hasOwn(REST_SOUNDS, id) ? REST_SOUNDS[id] : REST_SOUNDS.chime) as RestSound
   try {
     for (const [freq, dur, when, glide] of snd.notes) {
-      tone(freq, dur, when, snd === REST_SOUNDS.classic ? {} : { peak: snd.peak, hold: snd.hold, timbre: snd.timbre, glide })
+      tone(
+        freq,
+        dur,
+        when,
+        snd === REST_SOUNDS.classic ? {} : { peak: snd.peak, hold: snd.hold, timbre: snd.timbre, glide }
+      )
     }
-  } catch { /* */ }
+  } catch {
+    /* */
+  }
 }
 
 // Call from inside a tap. Gets the context created and running while the browser still counts
@@ -184,12 +232,23 @@ export function chime(enabled: unknown, kind?: string | boolean | null): void {
 export function prepareAudio(enabled: unknown): void {
   if (!enabled || typeof window === 'undefined' || !(window.AudioContext || audioWindow().webkitAudioContext)) return
   const idle: (fn: () => void) => unknown = window.requestIdleCallback || ((fn: () => void) => setTimeout(fn, 200))
-  idle(() => { try { if (!audioCtx || audioCtx.state === 'closed') ctxFor() } catch { /* */ } })
+  idle(() => {
+    try {
+      if (!audioCtx || audioCtx.state === 'closed') ctxFor()
+    } catch {
+      /* */
+    }
+  })
 }
 
 export function unlock(enabled: unknown): void {
   if (!enabled) return
-  try { wake(); sleepAfter(0) } catch { /* */ }
+  try {
+    wake()
+    sleepAfter(0)
+  } catch {
+    /* */
+  }
 }
 
 // Settings → "Play sounds when the phone is on silent". Offered only where it means something:
@@ -222,7 +281,11 @@ export function setPlayOnSilent(on: unknown): void {
   // In the app any WebKit with the API stays 'ambient', whatever it says it is (an iPad, a Mac).
   const s = typeof navigator !== 'undefined' ? session() : undefined
   if (inApp() && s) {
-    try { s.type = 'ambient' } catch { /* */ }
+    try {
+      s.type = 'ambient'
+    } catch {
+      /* */
+    }
     return
   }
   if (!playOnSilentSupported() || !s) return
@@ -231,7 +294,11 @@ export function setPlayOnSilent(on: unknown): void {
     s.type = target
   } catch {
     if (target === 'ambient') {
-      try { s.type = 'auto' } catch { /* */ }
+      try {
+        s.type = 'auto'
+      } catch {
+        /* */
+      }
     }
   }
 }
@@ -240,22 +307,35 @@ export function setPlayOnSilent(on: unknown): void {
 // tick, switched on its own the way Sounds is. A page-level switch like setPlayOnSilent, applied
 // by App.jsx, so the places that buzz do not each have to read the profile. On by default.
 let buzz = true
-export function setVibrate(on: unknown): void { buzz = on !== false }
+export function setVibrate(on: unknown): void {
+  buzz = on !== false
+}
 // Offered where the browser can buzz at all: iOS has no navigator.vibrate. The Android app needs
 // android.permission.VIBRATE in its manifest, without which the WebView drops every call. The
 // iPhone app buzzes through its native side instead (RestAlertPlugin.swift buzz), which App.jsx
 // hands in here as the native buzzer.
 type Buzzer = (p: BuzzPattern) => unknown
 let nativeBuzzer: Buzzer | null = null
-export function setNativeBuzzer(fn: unknown): void { nativeBuzzer = typeof fn === 'function' ? (fn as Buzzer) : null }
-export const vibrateSupported = (): boolean => !!nativeBuzzer || (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
+export function setNativeBuzzer(fn: unknown): void {
+  nativeBuzzer = typeof fn === 'function' ? (fn as Buzzer) : null
+}
+export const vibrateSupported = (): boolean =>
+  !!nativeBuzzer || (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
 export function vibrate(p: BuzzPattern): void {
   if (!buzz) return
   if (nativeBuzzer) {
-    try { Promise.resolve(nativeBuzzer(p)).catch(() => {}) } catch { /* */ }
+    try {
+      Promise.resolve(nativeBuzzer(p)).catch(() => {})
+    } catch {
+      /* */
+    }
     return
   }
-  try { if (typeof navigator.vibrate === 'function') navigator.vibrate(p) } catch { /* */ }
+  try {
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(p)
+  } catch {
+    /* */
+  }
 }
 
 // Settings → "Vibrate when the phone is on silent" (#375), Android app only. The page's buzz is an
@@ -264,12 +344,26 @@ export function vibrate(p: BuzzPattern): void {
 // hands that buzzer in while the setting is on; it answers false when it could not buzz, and the
 // page's own buzz stands in. A set tick never comes here: it should not override silent.
 let alarmBuzzer: Buzzer | null = null
-export function setAlarmBuzzer(fn: unknown): void { alarmBuzzer = typeof fn === 'function' ? (fn as Buzzer) : null }
+export function setAlarmBuzzer(fn: unknown): void {
+  alarmBuzzer = typeof fn === 'function' ? (fn as Buzzer) : null
+}
 export function alertBuzz(p: BuzzPattern): void {
   if (!buzz) return
   const native = alarmBuzzer
-  if (!native) { vibrate(p); return }
+  if (!native) {
+    vibrate(p)
+    return
+  }
   let asked: Promise<unknown>
-  try { asked = Promise.resolve(native(p)) } catch { asked = Promise.resolve(false) }
-  asked.then(ok => { if (!ok) vibrate(p) }, () => vibrate(p))
+  try {
+    asked = Promise.resolve(native(p))
+  } catch {
+    asked = Promise.resolve(false)
+  }
+  asked.then(
+    ok => {
+      if (!ok) vibrate(p)
+    },
+    () => vibrate(p)
+  )
 }
