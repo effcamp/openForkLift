@@ -1,7 +1,8 @@
 /* The one Postgres (docs/WAVE3.md). Two schemas live here:
 
-     core  what belongs to no one domain: the day note, the change sequence every synced record
-           takes its `seq` from, and (step 2) the owner and the sessions.
+     core  what belongs to no one domain: the owner and the sessions (the one login), the rest of
+           the server's own state, the day note, and the change sequence every synced record
+           takes its `seq` from.
      gym   the training profile, one table per kind of record (src/records.ts).
 
    Nutrition keeps its own tables and migrations for now (apps/nutrition/drizzle) and moves into
@@ -47,6 +48,35 @@ export const syncOps = core.table('sync_ops', {
   opId: text('op_id').primaryKey(),
   result: jsonb('result').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** The profiles of the server: the owner (`data.owner`), and on a server from before the one
+    owner rule, the older profiles. `data` is the profile as the gym API keeps it (name, password
+    hash, settings); `ord` keeps their order, which decides the owner of such an old server. */
+export const users = core.table('users', {
+  id: text('id').primaryKey(),
+  ord: integer('ord').notNull(),
+  name: text('name'),
+  data: jsonb('data').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** Every browser and device signed in (apps/gym/api/sessions.js): only the token's hash. */
+export const sessions = core.table('sessions', {
+  id: text('id').primaryKey(),
+  ord: integer('ord').notNull(),
+  userId: text('user_id').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  data: jsonb('data').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('sessions_user').on(t.userId)])
+
+/** The rest of the server's own state, one row per collection (push subscriptions, API tokens,
+    OAuth clients, ...), as the gym API keeps it in memory. */
+export const serverState = core.table('server_state', {
+  name: text('name').primaryKey(),
+  data: jsonb('data').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 /** One note per date (docs/WAVE2_DESIGN.md, one day note). `id` is the date. */

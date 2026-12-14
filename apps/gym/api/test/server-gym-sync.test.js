@@ -77,14 +77,6 @@ async function freshDb() {
   return u.href;
 }
 
-test('without DATABASE_URL the sync routes say records are off, and the rest works as before', async t => {
-  const h = await startServer(t);
-  const r = await h.req('GET', '/api/gym/sync', { cookie: h.cookie });
-  assert.equal(r.status, 503);
-  assert.equal(r.body.code, 'records-off');
-  assert.equal((await h.req('GET', '/api/data', { cookie: h.cookie })).body.rev, 4);
-});
-
 test('the owner\'s document goes in once at start, without the server\'s own bookkeeping', async t => {
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
   const r = await h.ready();

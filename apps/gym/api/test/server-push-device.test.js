@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -52,7 +52,7 @@ async function restOn(h, deviceId) {
   });
   assert.equal(r.status, 200);
   await new Promise(res => setTimeout(res, 2500));   // fires at 1 s, then prunes what it tried
-  return JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8')).subs.map(s => s.endpoint).sort();
+  return (await readServerDb(h.dataDir)).subs.map(s => s.endpoint).sort();
 }
 
 test('a rest on a device without a subscription rings no other device', async t => {

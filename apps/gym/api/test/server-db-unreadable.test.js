@@ -45,24 +45,21 @@ test('db.json cut short with no previous version: the server refuses to start an
   assert.ok(fs.readdirSync(d).some(f => f.startsWith('db.json.unreadable-')));
 });
 
-test('db.json cut short after a save: the copy kept with it is used, and every account is still there', async t => {
+test('db.json cut short with a readable db.json.bak: the move into the database takes the copy', async t => {
   const d = dataDir(t);
-  let h = start(t, d);
-  const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
-  await fetch(`${base}/api/data`, { headers: { Cookie: cookie('u_a') } });   // a pull note saves db.json
-  assert.ok(fs.existsSync(path.join(d, 'db.json.bak')));
-  h.child.kill('SIGKILL'); await h.exit;
+  fs.copyFileSync(path.join(d, 'db.json'), path.join(d, 'db.json.bak'));
   fs.writeFileSync(path.join(d, 'db.json'), '');
-  h = start(t, d);
-  const base2 = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
-  const me = await (await fetch(`${base2}/api/me`, { headers: { Cookie: cookie('u_b') } })).json();
+  const h = start(t, d);
+  const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
+  const me = await (await fetch(`${base}/api/me`, { headers: { Cookie: cookie('u_b') } })).json();
   assert.equal(me.user?.id, 'u_b');
   assert.match(h.log, /using db\.json\.bak/);
+  assert.ok(fs.existsSync(path.join(d, 'db.json.imported.bak')), 'kept aside once moved');
 });
 
-// QA retest 2026-10-06: db.json.bak was the version before the last save, so falling back to it
-// lost whatever that save wrote, such as the profile just created.
-test('db.json unreadable after a sign-up: the copy kept is the last save, so the new profile is still there', async t => {
+// The database keeps the server's state from then on: a restart finds the profile and the session
+// a sign-up made, and db.json, even put back damaged, is never read again.
+test('after the move, a restart reads the database: the new profile and its session are still there', async t => {
   const d = dataDir(t, []);   // sign-up is open only on a server with no profile
   let h = start(t, d);
   const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
@@ -70,12 +67,9 @@ test('db.json unreadable after a sign-up: the copy kept is the last save, so the
     body: JSON.stringify({ name: 'Carla', password: 'correct horse battery 1' }) });
   assert.equal(r.status, 200, await r.clone().text());
   const carla = (await r.json()).user?.id;
-  assert.ok(carla);
-  // The session the sign-up made: a row in db.json, so it has to survive the fallback too.
   const own = /gymsid=([^;]+)/.exec(r.headers.get('set-cookie'))[1];
   h.child.kill('SIGKILL'); await h.exit;
-  assert.equal(fs.readFileSync(path.join(d, 'db.json.bak'), 'utf8'), fs.readFileSync(path.join(d, 'db.json'), 'utf8'));
-  assert.equal((fs.statSync(path.join(d, 'db.json.bak')).mode & 0o777), 0o600);
+  assert.ok(fs.existsSync(path.join(d, 'db.json.imported')));
   fs.writeFileSync(path.join(d, 'db.json'), '{"users":[{"id"');
   h = start(t, d);
   const base2 = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;

@@ -137,3 +137,30 @@ export function tokenFor(payload) {
   const [uid, exp] = String(payload).split(':');
   return testToken(uid, +exp && +exp < Date.now() ? 'expired' : '');
 }
+
+/* What a test server keeps in the database (core: users, sessions and the rest of what db.json
+   held), read from the database the shared test setup gave the server with this data folder
+   (packages/test-postgres fresh-db.js). The same shape db.json had. */
+export async function readServerDb(dataDir) {
+  const { databaseFor } = await import('@forklift/test-postgres/fresh-db');
+  const { default: pg } = await import('../../../../packages/test-postgres/node_modules/pg/lib/index.js');
+  const c = new pg.Client({ connectionString: databaseFor(dataDir) });
+  await c.connect();
+  try {
+    const users = (await c.query('select data from core.users order by ord')).rows.map(r => r.data);
+    const sessions = (await c.query('select data from core.sessions order by ord')).rows.map(r => r.data);
+    const out = { users, sessions };
+    for (const r of (await c.query('select name, data from core.server_state')).rows) out[r.name] = r.data;
+    return out;
+  } finally { await c.end(); }
+}
+
+/* Changes a profile in a test server's database while the server is stopped (readServerDb). */
+export async function writeServerUser(dataDir, user) {
+  const { databaseFor } = await import('@forklift/test-postgres/fresh-db');
+  const { default: pg } = await import('../../../../packages/test-postgres/node_modules/pg/lib/index.js');
+  const c = new pg.Client({ connectionString: databaseFor(dataDir) });
+  await c.connect();
+  try { await c.query('update core.users set data = $1, name = $2 where id = $3', [user, user.name ?? null, user.id]); }
+  finally { await c.end(); }
+}

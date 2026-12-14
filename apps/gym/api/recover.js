@@ -5,7 +5,7 @@
  *
  * Asks for the new password twice (not echoed) and hands it to the running server over its
  * admin socket (admin-socket.js): the server keeps its data in memory and would overwrite any
- * change made to db.json behind its back. Run it where the server runs, as the same user (in the
+ * change made to its database behind its back. Run it where the server runs, as the same user (in the
  * Docker image, `docker compose exec api` does exactly that). Setting it signs the profile out
  * everywhere: every browser and phone signs in again with the new password.
  *

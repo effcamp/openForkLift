@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -67,7 +67,7 @@ test('made with a session, shown once, listed without the secret, refused withou
   assert.equal(list.body.tokens.length, 1);
   assert.equal(list.body.tokens[0].name, 'Claude');
   assert.ok(!JSON.stringify(list.body).includes(made.body.token.slice(4)), 'the list never carries the token');
-  const db = fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8');
+  const db = JSON.stringify(await readServerDb(h.dataDir));
   assert.ok(!db.includes(made.body.token.slice(4)), 'db.json holds only its hash');
   assert.equal((await h.call('GET', '/api/tokens', { headers: page('u_t_2') })).body.tokens.length, 0, "another profile's list is its own");
   // A token cannot make or list tokens: those are session routes.
@@ -170,7 +170,7 @@ test('revoke and sign out everywhere end a token', async t => {
   assert.equal((await h.call('POST', '/api/logout/all', { headers: page('u_t_1') })).status, 200);
   assert.equal(await ok(b.token), 401);
   // Every session went with it, so the list is read off the disk.
-  const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  const db = (await readServerDb(h.dataDir));
   assert.equal((db.apiTokens || []).filter(r => r.userId === 'u_t_1').length, 0);
   assert.equal(db.sessions.filter(r => r.userId === 'u_t_1').length, 0);
 });

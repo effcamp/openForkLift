@@ -59,8 +59,11 @@ density.
   edit wins and deletions stay deleted.
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
-  (`api/sessions.js`). There are no passkeys, pairing codes or device links any more, whatever
-  upstream's docs say.
+  (`api/sessions.js`), kept in Postgres `core.sessions` like the rest of the server's state. There
+  are no passkeys, pairing codes or device links any more, whatever upstream's docs say.
+- **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
+  tests start one per run (`packages/test-postgres/shared.js`) with a database per server started,
+  so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
 - **Dependencies stay few.** The frontend is React, Router and Zustand plus Capacitor plugins; the

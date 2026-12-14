@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, writeServerUser } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -105,7 +105,7 @@ test('a non-array workouts on disk is logged and skipped by the reminder tick; t
   assert.match(h.log, /reminder tick u_test_1 TypeError/, h.log);
   assert.match(h.log, /reminder firing u_test_2 r1/, h.log);
   assert.equal((await fetch(`${h.api}/api/health`)).status, 200);
-  const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  const db = (await readServerDb(h.dataDir));
   assert.ok(db.users.find(u => u.id === 'u_test_2').lastReminder, 'the good user\'s reminder was recorded');
 });
 
@@ -139,7 +139,7 @@ test('a reminder whose minute passed 3 minutes ago still fires — once', async 
   // several more ticks: the date-level dedupe holds inside the window
   await wait(1500);
   assert.equal(firings(h.log), 1, 'fired again inside the window');
-  const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  const db = (await readServerDb(h.dataDir));
   assert.ok(db.users.find(u => u.id === 'u_test_1').lastReminder, 'the day is recorded');
 });
 
@@ -203,11 +203,11 @@ test('a disabled profile gets no reminder', async t => {
   const late = hhmmMinusMinutes(2);
   if (!late.sameDay) return t.skip('just after midnight UTC — a same-day window cannot be set up');
   const h = await startServer(t, [sub]);
-  const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  const db = (await readServerDb(h.dataDir));
   assert.equal(db.users[0].id, 'u_test_1');
   h.child.kill('SIGKILL');
   db.users[0].disabled = true;
-  fs.writeFileSync(path.join(h.dataDir, 'db.json'), JSON.stringify(db));
+  await writeServerUser(h.dataDir, db.users[0]);
   fs.writeFileSync(path.join(h.dataDir, 'state-u_test_1.json'), goodState(late.hhmm));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
