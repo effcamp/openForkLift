@@ -125,6 +125,12 @@ export interface State {
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
   recapSeen?: string | null
+  /** Your own exercises. */
+  customEx?: Exercise[]
+  /** Other names a built-in exercise is found by, by exercise id. */
+  exAliases?: Record<string, string[]>
+  /** Which of its names an exercise is shown by (null: its own), by exercise id. */
+  exShownName?: Record<string, string | null>
   [key: string]: unknown
 }
 

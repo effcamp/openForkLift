@@ -11,7 +11,7 @@ import { deriveSessionName } from '../lib/session-merge.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.tsx'
 import CardHead from '../components/CardHead.tsx'
-import QueueRow from '../components/QueueRow.jsx'
+import QueueRow from '../components/QueueRow.tsx'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { queueOf, queueView, weekTally, pinState } from '../lib/queue.js'
 import { workoutsLeft } from '../lib/week-left.js'
@@ -23,9 +23,9 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { weighInAt } from '../lib/bodyweight.js'
-import WeightRate from '../components/WeightRate.jsx'
+import WeightRate from '../components/WeightRate.tsx'
 import { programmeChip } from '../lib/programmes.js'
-import { DeloadCard } from '../components/DeloadCard.jsx'
+import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
 import { isOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
@@ -145,7 +145,7 @@ export default function Home() {
       {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
       {progChip && <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
       {/* A coach week runs by order, not by weekday, so its progress row stands in for the
-          seven dots (components/QueueRow.jsx). The today row below stays as it is: the queue's
+          seven dots (components/QueueRow.tsx). The today row below stays as it is: the queue's
           next session reaches it through effectiveRoutineIds like any planned routine. */}
       {rotating ? (queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">
         {t('No rotation yet. Add routines to it in Plan.')}

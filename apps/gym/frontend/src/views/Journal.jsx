@@ -15,7 +15,7 @@ import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
-import DateField from '../components/DateField.jsx'
+import DateField from '../components/DateField.tsx'
 import { Button, SearchField, TextField } from '../components/ui.tsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.jsx'
 

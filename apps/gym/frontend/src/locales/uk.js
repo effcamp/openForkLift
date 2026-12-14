@@ -2005,7 +2005,7 @@ export default {
   'The Coach isn’t set up on this phone. Check Settings → AI Coach.': 'Тренер на цьому телефоні не налаштований. Перевір Налаштування → ШІ-тренер.',
   'Your AI provider couldn’t answer.': 'Твій постачальник ШІ не зміг відповісти.',
   'Something went wrong on this phone.': 'Щось пішло не так на цьому телефоні.',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': 'Далі: {0}, сьогодні',
   'Next: {0}': 'Далі: {0}',
   'Next week starts {0}': 'Наступний тиждень починається {0}',

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The Start button in the tab bar (components/TabBar.jsx) and Home's today row both go straight
+// The Start button in the tab bar (components/TabBar.tsx) and Home's today row both go straight
 // into today's planned session the moment there is one, and only fall through to the Start
 // screen when nothing is planned. So on any day with a routine, a freestyle session and the
 // "Other routines" list are unreachable — the only other way in, "Choose a different workout"

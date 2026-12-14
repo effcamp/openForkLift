@@ -24,9 +24,9 @@ import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevic
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.js'
 import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.js'
 import { confirmBackupImport } from '../components/backup-restore.js'
-import { DeloadRows } from '../components/DeloadCard.jsx'
-import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.jsx'
-import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
+import { DeloadRows } from '../components/DeloadCard.tsx'
+import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx'
+import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../lib/rotation.js'
 import { queueOf } from '../lib/queue.js'
 import { weekTargetOf } from '../lib/week-left.js'
@@ -75,12 +75,12 @@ import { pathBefore } from '../lib/nav.js'
 import IntegrationsPage from './Integrations.jsx'
 import ApiTokensPage from './ApiTokens.jsx'
 import { isOn } from '../lib/modules.js'
-import { csvExportSheet } from '../components/CsvExportSheet.jsx'
+import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.js'
 import { readOrientation, setOrientation } from '../lib/orientation.js'
 import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
-import ReminderSounds from '../components/ReminderSounds.jsx'
+import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
 
 /* Settings (v1.3.11). The root is one screen: an account card and a row per page under four
@@ -700,7 +700,7 @@ export default function Settings({ page = null }) {
 
     reminders: () => <>
       <NotificationsCard S={S} update={update} toast={toast} />
-       {/* Settings → Reminders → Sounds (components/ReminderSounds.jsx): the Android app only. */}
+       {/* Settings → Reminders → Sounds (components/ReminderSounds.tsx): the Android app only. */}
       {MOBILE && android && <ReminderSounds />}
     </>,
 
@@ -951,7 +951,7 @@ export default function Settings({ page = null }) {
       </Section>
       {hasMedia && <Section><MediaRow /></Section>}
       <Section>
-        {/* The log only (components/DeleteWorkouts.jsx): routines, settings and body data stay. */}
+        {/* The log only (components/DeleteWorkouts.tsx): routines, settings and body data stay. */}
         <Row icon="trash" iconTint="var(--orange)" title={t('Delete workouts only')} subtitle={t('Routines, settings and body data stay.')}
           accessory="chevron" onClick={() => deleteWorkoutsSheet({ onBackup: doExport, signedIn: !!user })} />
         <Row icon="trash" iconTint="var(--red)" title={t('Reset everything')} danger onClick={resetEverything} />

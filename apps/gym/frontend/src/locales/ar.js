@@ -2063,7 +2063,7 @@ export default {
   'The Coach isn’t set up on this phone. Check Settings → AI Coach.': 'المدرب غير مُعدّ على هذا الهاتف. تحقّق من الإعدادات ← مدرب الذكاء الاصطناعي.',
   'Your AI provider couldn’t answer.': 'تعذّر على مزوّد الذكاء الاصطناعي الخاص بك الرد.',
   'Something went wrong on this phone.': 'حدث خطأ ما على هذا الهاتف.',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': 'التالي: {0}، اليوم',
   'Next: {0}': 'التالي: {0}',
   'Next week starts {0}': 'يبدأ الأسبوع التالي {0}',

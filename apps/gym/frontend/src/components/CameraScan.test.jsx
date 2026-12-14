@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/scan-web.js', () => ({ decodeSource: vi.fn() }))
 const importCodeFromImage = vi.fn()
 vi.mock('../lib/scan.js', () => ({ importCodeFromImage: (...a) => importCodeFromImage(...a) }))
-import CameraScan from './CameraScan.jsx'
+import CameraScan from './CameraScan.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, host
