@@ -124,6 +124,17 @@ function toBase(b: NutritionBasis, amount: number, unit: string): { q: number; d
   return null
 }
 
+/**
+ * The amount in grams or millilitres ("1 scoop" is 32 g), rounded to a tenth; null when the amount
+ * is not a weight or a volume (a serving of a food that never says what one weighs).
+ */
+export function equivalentOf(b: NutritionBasis, amount: number, unit: string): { quantity: number; unit: 'g' | 'ml' } | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null
+  const base = toBase(b, amount, unit)
+  if (!base || base.dim === 'serving') return null
+  return { quantity: round1(base.q), unit: base.dim }
+}
+
 /** The same quantity in another unit (115 g of banana is 1 banana); the new unit's start when they do not relate. */
 export function convertAmount(b: NutritionBasis, amount: number | null, from: string, to: string): number {
   const fallback = () => (to.startsWith('serving:') || to === 'package' ? 1 : to === 'g' || to === 'ml' ? 100 : 0.1)

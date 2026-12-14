@@ -1,15 +1,21 @@
 // How much of a food, and in which meal: the sheet that logs a food from search, and changes or
 // deletes an entry from the day. The numbers under the amount are worked out here
 // (lib/food-amount.ts) so they follow the typing; the server works the entry out again as it saves.
-import { useState } from 'react'
+// A catalogue food also offers this person's own portions ("my scoop"), saving the amount as one,
+// and the star that makes it a favourite.
+import { useEffect, useState, type FormEvent } from 'react'
 import { useUI } from '../store/useUI.js'
+import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { convertAmount, nutrientsFor, unitOptions } from '../lib/food-amount.ts'
+import { convertAmount, equivalentOf, nutrientsFor, unitOptions } from '../lib/food-amount.ts'
+import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, mealLabel } from '../lib/food-labels.ts'
-import type { NutritionBasis } from '../types/food.ts'
-import { Button, NumberField } from './typed.ts'
+import type { Food, NutritionBasis } from '../types/food.ts'
+import { Button, Icon, NumberField, TextField } from './typed.ts'
+
+const toast = (msg: string) => useUI.getState().toast(msg)
 
 export interface AmountChoice { amount: number; unit: string; meal: string }
 
@@ -25,14 +31,78 @@ interface Props {
   action: string
   onSave: (c: AmountChoice) => Promise<void>
   onDelete?: () => void
+  /** an entry: logs the same again next to it */
+  onDuplicate?: () => void
+  /** the catalogue food it is, for own portions */
+  foodId?: string | null
+  /** the catalogue food, to mark as a favourite from here */
+  favourite?: Food | null
   close: () => void
 }
 
-function AmountSheet({ name, brand, basis, amount: a0, unit: u0, meal: m0, meals, action, onSave, onDelete, close }: Props) {
+/** "Save 32 g as my portion", or forget the own portion picked. */
+function OwnPortion({ foodId, basis, amount, unit, onSaved, onForgot }: { foodId: string; basis: NutritionBasis; amount: number | null; unit: string; onSaved: (unit: string) => void; onForgot: () => void }) {
+  const servings = useFood(s => s.servings) ?? []
+  const { addServing, removeServing } = useFood.getState()
+  const [naming, setNaming] = useState<string | null>(null)
+  const own = ownServingOf(unit, servings)
+  const eq = amount ? equivalentOf(basis, amount, unit) : null
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    const label = naming?.trim()
+    if (!label || !eq) return
+    try {
+      const s = await addServing({ foodId, label, quantity: eq.quantity, unit: eq.unit })
+      setNaming(null)
+      onSaved(`serving:${s.id}`)
+      toast(t('Saved {0}', label))
+    } catch (err) { toast((err as Error).message) }
+  }
+  if (naming !== null) return <form className="food-portion" onSubmit={save}>
+    <TextField autoFocus maxLength={40} value={naming} onChange={e => setNaming(e.target.value)} placeholder={t('My scoop, my bowl')} aria-label={t('Portion name')} />
+    <Button size="sm" variant="tinted" type="submit" disabled={!naming.trim()}>{t('Save')}</Button>
+    <Button size="sm" type="button" onClick={() => setNaming(null)}>{t('Cancel')}</Button>
+  </form>
+  if (own) return <Button size="xs" icon="trash" className="food-portion-btn" onClick={async () => {
+    try { await removeServing(own.id); onForgot() } catch (err) { toast((err as Error).message) }
+  }}>{t('Forget {0}', own.label)}</Button>
+  if (!eq) return null
+  return <Button size="xs" icon="plus" className="food-portion-btn" onClick={() => setNaming('')}>{t('Save {0} as my portion', `${fmtNum(eq.quantity)} ${eq.unit}`)}</Button>
+}
+
+function Star({ food }: { food: Food }) {
+  const favs = useFood(s => s.favourites)
+  const on = !!favs?.some(f => f.id === food.id)
+  const flip = () => useFood.getState().setFavourite(food, !on)
+    .then(() => toast(on ? t('Removed from favourites') : t('Added to favourites')), e => toast((e as Error).message))
+  return <button type="button" className={'iconbtn food-star' + (on ? ' on' : '')} aria-pressed={on} aria-label={t('Favourite')} onClick={flip} disabled={!favs}>
+    <Icon name={on ? 'starFill' : 'star'} />
+  </button>
+}
+
+/** Which meal it goes into, when there is more than one. */
+export function MealChips({ meals, value, onChange }: { meals: { id: string; name: string }[]; value: string; onChange: (id: string) => void }) {
+  if (meals.length < 2) return null
+  return <>
+    <div className="muted small food-amount-h">{t('Meal')}</div>
+    <div className="chips" role="group" aria-label={t('Meal')}>
+      {meals.map(m => <button key={m.id} type="button" className={'chip nocap' + (m.id === value ? ' on' : '')} aria-pressed={m.id === value} onClick={() => onChange(m.id)}>{mealLabel(m)}</button>)}
+    </div>
+  </>
+}
+
+function AmountSheet({ name, brand, basis: b0, amount: a0, unit: u0, meal: m0, meals, action, onSave, onDelete, onDuplicate, foodId, favourite, close }: Props) {
   const [amount, setAmount] = useState<number | null>(a0)
   const [unit, setUnit] = useState(u0)
   const [meal, setMeal] = useState(m0)
   const [busy, setBusy] = useState(false)
+  const servings = useFood(s => s.servings)
+  useEffect(() => {
+    const st = useFood.getState()
+    if (foodId && !st.servings) st.loadServings().catch(() => {})
+    if (favourite && !st.favourites) st.loadFavourites().catch(() => {})
+  }, [foodId, favourite])
+  const basis = withOwnServings(b0, foodId, servings ?? [])
   const units = unitOptions(basis)
   // An entry logged in a unit this sheet does not offer (cups, ounces) keeps it as a choice.
   if (!units.some(o => o.value === unit)) units.unshift({ value: unit, label: unit })
@@ -46,8 +116,10 @@ function AmountSheet({ name, brand, basis, amount: a0, unit: u0, meal: m0, meals
     finally { setBusy(false) }
   }
   return <div className="food-amount">
-    <h3>{name}</h3>
-    {brand && <div className="muted small">{brand}</div>}
+    <div className="food-amount-top">
+      <div><h3>{name}</h3>{brand && <div className="muted small">{brand}</div>}</div>
+      {favourite && <Star food={favourite} />}
+    </div>
     <div className="food-amount-row">
       <NumberField value={amount} onChange={(v: number | null) => setAmount(v)} nullable aria-label={t('Amount')} className="food-amount-n" />
       <span className="muted">{units.find(o => o.value === unit)?.label ?? unit}</span>
@@ -55,20 +127,18 @@ function AmountSheet({ name, brand, basis, amount: a0, unit: u0, meal: m0, meals
     {units.length > 1 && <div className="chips" role="group" aria-label={t('Unit')}>
       {units.map(o => <button key={o.value} type="button" className={'chip nocap' + (o.value === unit ? ' on' : '')} aria-pressed={o.value === unit} onClick={() => pickUnit(o.value)}>{o.label}</button>)}
     </div>}
+    {foodId && <OwnPortion foodId={foodId} basis={basis} amount={amount} unit={unit}
+      onSaved={u => { setUnit(u); setAmount(1) }} onForgot={() => pickUnit(unitOptions(b0)[0]?.value ?? 'g')} />}
     <div className="food-amount-macros" aria-live="polite">
       {MACROS.map(code => {
         const v = n?.[code]
         return <div key={code}><b>{typeof v === 'number' ? fmtNum(Math.round(v)) : '–'}</b><span className="muted small">{macroLabel(code)}</span></div>
       })}
     </div>
-    {meals.length > 1 && <>
-      <div className="muted small food-amount-h">{t('Meal')}</div>
-      <div className="chips" role="group" aria-label={t('Meal')}>
-        {meals.map(m => <button key={m.id} type="button" className={'chip nocap' + (m.id === meal ? ' on' : '')} aria-pressed={m.id === meal} onClick={() => setMeal(m.id)}>{mealLabel(m)}</button>)}
-      </div>
-    </>}
+    <MealChips meals={meals} value={meal} onChange={setMeal} />
     <div style={{ height: 16 }} />
     <Button variant="primary" onClick={save} disabled={busy || !amount || amount <= 0 || !n}>{action}</Button>
+    {onDuplicate && <><div style={{ height: 10 }} /><Button icon="copy" onClick={() => { close(); onDuplicate() }}>{t('Duplicate')}</Button></>}
     {onDelete && <><div style={{ height: 10 }} /><Button variant="ghost" icon="trash" onClick={() => { close(); onDelete() }}>{t('Delete')}</Button></>}
   </div>
 }

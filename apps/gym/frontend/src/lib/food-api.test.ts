@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setTransport, addEntry, againOf, deleteEntry, foodError, getDay, getTargets, searchFoods, updateEntry } from './food-api.ts'
+import { _setTransport, addEntry, addMyServing, againOf, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getDay, getTargets, liveProviders, recentSearches, removeMyServing, searchFoods, setFavourite, updateEntry } from './food-api.ts'
 import type { DiaryEntry } from '../types/food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
@@ -78,5 +78,48 @@ describe('againOf', () => {
     const a = againOf({ ...entry, foodId: null })
     expect(a.foodId).toBeUndefined()
     expect(a.snapshot).toMatchObject({ name: 'Egg', source: 'usda', basisUnit: 'g', nutrients: { energy: 143 }, license: 'CC0-1.0' })
+  })
+})
+
+describe('the shortcuts', () => {
+  it('asks for frequent foods in a meal, favourites and the searches made lately', async () => {
+    const calls = record({ items: ['x'] })
+    await frequentFoods('2026-12-14', 'lunch')
+    await frequentFoods('2026-12-14')
+    expect(await recentSearches()).toEqual(['x'])
+    await setFavourite('f1', true)
+    await setFavourite('f1', false)
+    expect(calls.map(c => [c.opts?.method, c.path])).toEqual([
+      [undefined, '/api/nutrition/v1/foods/frequent?today=2026-12-14&meal=lunch'],
+      [undefined, '/api/nutrition/v1/foods/frequent?today=2026-12-14'],
+      [undefined, '/api/nutrition/v1/foods/recent-searches'],
+      ['PUT', '/api/nutrition/v1/favourites/f1'],
+      ['DELETE', '/api/nutrition/v1/favourites/f1'],
+    ])
+  })
+  it('sorts by protein per kcal only when asked', async () => {
+    const calls = record({ items: [] })
+    await searchFoods('skyr', 2, true)
+    expect(calls[0]!.path).toBe('/api/nutrition/v1/foods?q=skyr&page=2&pageSize=20&remember=1&sort=protein')
+  })
+  it('offers only the online sources the server has turned on', async () => {
+    record({ sources: [{ id: 'off', live: true }, { id: 'usda', live: false }, { id: 'dsld', live: true }] })
+    expect(await liveProviders()).toEqual(['off'])
+  })
+  it('posts searches online, descriptions, portions and duplicates', async () => {
+    const calls = record({ items: [], serving: { id: 'u-1' }, entry: { id: 'e2' } })
+    await externalSearch('usda', 'quark')
+    await describeMeal('2 eggs')
+    expect((await addMyServing({ foodId: 'f', label: 'my scoop', quantity: 32, unit: 'g' })).id).toBe('u-1')
+    await removeMyServing('u-1')
+    expect((await duplicateEntry('e1', 'k')).id).toBe('e2')
+    expect(calls.map(c => [c.opts?.method, c.path, c.opts?.body && JSON.parse(c.opts.body)])).toEqual([
+      ['POST', '/api/nutrition/v1/foods/external-search', { provider: 'usda', q: 'quark' }],
+      ['POST', '/api/nutrition/v1/foods/describe', { text: '2 eggs' }],
+      ['POST', '/api/nutrition/v1/me/servings', { foodId: 'f', label: 'my scoop', quantity: 32, unit: 'g' }],
+      ['DELETE', '/api/nutrition/v1/me/servings/u-1', undefined],
+      ['POST', '/api/nutrition/v1/diary/entries/e1/duplicate', {}],
+    ])
+    expect(calls[4]!.opts!.headers).toEqual({ 'Idempotency-Key': 'k' })
   })
 })

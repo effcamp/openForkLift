@@ -4,7 +4,7 @@
 // only for now; an outbox for offline logging is a later step (root docs/WAVE3.md, step 3).
 import { create } from 'zustand'
 import * as foodApi from '../lib/food-api.ts'
-import type { DayTargets, DiaryDay, DiaryEntry, EntryPatch, NewEntry } from '../types/food.ts'
+import type { DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, MyServing, NewEntry } from '../types/food.ts'
 
 interface DayState {
   day: DiaryDay | null
@@ -22,6 +22,24 @@ interface FoodState {
   remove: (e: DiaryEntry) => Promise<void>
   /** Logs a deleted entry again, as it was. */
   restore: (e: DiaryEntry) => Promise<DiaryEntry>
+  /** The same entry again, next to it. */
+  duplicate: (e: DiaryEntry) => Promise<DiaryEntry>
+  /** Logs several foods one after the other (describe your meal), then reads the day once. */
+  addMany: (list: NewEntry[]) => Promise<DiaryEntry[]>
+  /** Eat again: a food logged before, at the portion logged last time. */
+  logLast: (f: Food, date: string, mealSlot: string) => Promise<DiaryEntry | null>
+
+  /** The favourite foods, once read; null until then. */
+  favourites: Food[] | null
+  loadFavourites: () => Promise<void>
+  /** Marks or unmarks a favourite; the list follows at once and goes back if the server says no. */
+  setFavourite: (f: Food, on: boolean) => Promise<void>
+
+  /** This person's own portions for every food ("my scoop"), once read; null until then. */
+  servings: MyServing[] | null
+  loadServings: () => Promise<void>
+  addServing: (s: { foodId: string; label: string; quantity: number; unit: 'g' | 'ml' }) => Promise<MyServing>
+  removeServing: (id: string) => Promise<void>
 }
 
 const EMPTY: DayState = { day: null, targets: null, loading: false, error: null }
@@ -62,6 +80,47 @@ export const useFood = create<FoodState>((set, get) => {
       const entry = await foodApi.addEntry(foodApi.againOf(e))
       await reload(e.date)
       return entry
+    },
+    async duplicate(e) {
+      const entry = await foodApi.duplicateEntry(e.id)
+      await reload(e.date)
+      return entry
+    },
+    async addMany(list) {
+      const out: DiaryEntry[] = []
+      try { for (const e of list) out.push(await foodApi.addEntry(e)) }
+      finally { await reload(...list.map(e => e.date)) }
+      return out
+    },
+    async logLast(f, date, mealSlot) {
+      if (!f.last) return null
+      return get().add({ date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' })
+    },
+
+    favourites: null,
+    async loadFavourites() {
+      set({ favourites: await foodApi.favourites() })
+    },
+    async setFavourite(f, on) {
+      const before = get().favourites
+      if (before) set({ favourites: on ? [f, ...before.filter(x => x.id !== f.id)] : before.filter(x => x.id !== f.id) })
+      try { await foodApi.setFavourite(f.id, on) }
+      catch (e) { set({ favourites: before }); throw e }
+    },
+
+    servings: null,
+    async loadServings() {
+      set({ servings: await foodApi.myServings() })
+    },
+    async addServing(s) {
+      const made = await foodApi.addMyServing(s)
+      // the same name again replaces the old size
+      set(st => ({ servings: [...(st.servings ?? []).filter(x => x.id !== made.id), made] }))
+      return made
+    },
+    async removeServing(id) {
+      await foodApi.removeMyServing(id)
+      set(st => ({ servings: (st.servings ?? []).filter(x => x.id !== id) }))
     },
   }
 })

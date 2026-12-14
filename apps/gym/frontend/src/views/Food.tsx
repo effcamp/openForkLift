@@ -55,6 +55,10 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
   const open = () => foodAmountSheet({
     name: e.name, brand: e.brand, basis: b, amount: e.amount, unit: e.unit, meal: e.mealSlot, meals, action: t('Save'),
     onSave: async c => { await food.update(e, { amount: c.amount, unit: c.unit, mealSlot: c.meal }) },
+    onDuplicate: () => {
+      food.duplicate(e).then(d => toast(t('Duplicated'), { action: t('Undo'), onAction: () => { food.remove(d).catch(err => toast((err as Error).message)) } }),
+        err => toast((err as Error).message))
+    },
     onDelete: async () => {
       try {
         await food.remove(e)
