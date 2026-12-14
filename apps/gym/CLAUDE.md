@@ -30,7 +30,6 @@ cd apps/gym/mcp && pnpm test
 # when you touch strings or the catalogue (from apps/gym; the Release workflow does not run these yet)
 node frontend/scripts/check-locales.mjs && node frontend/scripts/check-source-strings.mjs --strict
 node scripts/catalogue/build.mjs --check
-node scripts/build-coach-assets.mjs --check
 ```
 
 Lint and format from the repo root (root docs/LINTING.md): `pnpm lint` (Oxlint, against its
@@ -50,8 +49,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Code that exists twice on purpose.** The API image can't import the frontend, so some rules are
   hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.ts`, `lib/queue.js` and
   `api/queue.ts` (mirrored test cases only), and the workout card's buttons in
-  `android/.../WorkoutCard.java` and `lib/live-glance.js`. The other way round,
-  `lib/` imports `api/coach/core/` (the exercise library, all that is left there) directly.
+  `android/.../WorkoutCard.java` and `lib/live-glance.js`.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
 - **API routes.** `api/server.ts` dispatches through a `routes` object keyed `'METHOD /path'`; a new

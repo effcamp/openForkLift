@@ -104,7 +104,7 @@ Each step is its own branch/PR, so it's easy to revert:
 | A2, A3, A4, C5 (FUNDING.yml files), E1, E2, E3 | **Done** | #4 |
 | E4 (routines service), E5 (websites, fastlane, cloudflare) | **Done** | #3 |
 | iOS, Apple/Garmin/Zepp/Wear OS watches | **Done** | #32 |
-| **B1** AI Coach | **Done**. A few shared helpers still live under `api/coach/core/` (routine library, starter plans, validation) | #24 |
+| **B1** AI Coach | **Done**. The last shared helpers under `api/coach/core/` went in the server TypeScript pass | #24 |
 | **B2** AI meal photos, label scanner, Claude Code bridge, Ollama service | **Done** | #25 |
 | **C1** self-updater + `REQUEST_INSTALL_PACKAGES` | **Done** | #27 |
 | **F2** exercise media | **Done** (removed from the tree; still in git history until the history rewrite) | #40 |
