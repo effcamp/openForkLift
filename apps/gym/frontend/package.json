@@ -1,7 +1,7 @@
 {
   "name": "forklift-gym-frontend",
   "private": true,
-  "version": "0.0.0-dev",
+  "version": "1.4.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -34,18 +34,19 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.19",
     "@capacitor/android": "^8.7.1",
     "@capacitor/cli": "^8.7.1",
     "@types/react": "^19.3.3",
     "@vitejs/plugin-react": "^6.3.1",
-    "@vitest/coverage-v8": "catalog:",
+    "@vitest/coverage-v8": "^4.1.12",
     "fast-check": "^4.11.0",
-    "happy-dom": "catalog:",
+    "happy-dom": "^20.14.6",
     "lightningcss": "^1.33.0",
     "linkedom": "^0.18.15",
     "typescript": "7.0.2",
     "vite": "^8.4.2",
-    "vitest": "catalog:"
+    "vitest": "^4.1.12"
   },
   "devEngines": {
     "packageManager": {

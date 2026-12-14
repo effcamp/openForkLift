@@ -42,14 +42,14 @@ describe('install channel', () => {
     expect(await getChannel()).toBe('fdroid')
   })
 
-  it('ForkLift Offline is updated by nobody and sets the offline flag', async () => {
+  it('there is no offline build any more: a shell that says so counts as sideloaded', async () => {
     h.answer = { channel: 'offline' }
-    const { getChannel, initBuildCaps } = await import('./channel.js')
-    const caps = await import('./build-caps.js')
-    expect(await getChannel()).toBe('offline')
-    expect(await initBuildCaps()).toBe(true)
-    expect(caps.offlineBuild()).toBe(true)
-    caps.setOfflineBuild(false)
+    const { getChannel } = await import('./channel.js')
+    expect(await getChannel()).toBe('sideload')
+    const { readFileSync, existsSync } = await import('node:fs')
+    const app = new URL('../../android/app/', import.meta.url)
+    expect(readFileSync(new URL('build.gradle', app), 'utf8')).not.toMatch(/offline \{/)
+    expect(existsSync(new URL('src/offline/', app))).toBe(false)
   })
 
   it('an older APK without the plugin is a sideloaded one', async () => {
@@ -98,7 +98,7 @@ describe('install channel', () => {
     expect(gradle).toMatch(/play \{[\s\S]*?buildConfigField "String", "CHANNEL", '"play"'/)
     const main = readFileSync(new URL('src/main/AndroidManifest.xml', app), 'utf8')
     expect(main).not.toContain('REQUEST_INSTALL_PACKAGES')
-    for (const flavour of ['main', 'sideload', 'play', 'fdroid', 'offline']) {
+    for (const flavour of ['main', 'sideload', 'play', 'fdroid']) {
       const dir = new URL(`src/${flavour}/`, app)
       expect(existsSync(new URL('java/io/github/effcamp/forklift/InstallPlugin.java', dir))).toBe(false)
       const manifest = new URL('AndroidManifest.xml', dir)

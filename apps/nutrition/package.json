@@ -21,7 +21,7 @@
     "build:api": "node scripts/build-api.mjs"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite": "^0.5.17",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",
     "zod": "catalog:"
@@ -32,7 +32,7 @@
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "7.0.2",
-    "vitest": "catalog:"
+    "vitest": "^5.1.2"
   },
   "devEngines": {
     "packageManager": {

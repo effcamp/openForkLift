@@ -7,7 +7,7 @@ import path from 'node:path';
 import https from 'node:https';
 import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
-import * as webpush from 'web-push'; // v4 is ESM with named exports only
+import webpush from 'web-push';
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
 import { originHint } from './verify-error.js';

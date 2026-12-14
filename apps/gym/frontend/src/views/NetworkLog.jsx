@@ -6,7 +6,6 @@ import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.js'
-import { useOfflineBuild } from '../lib/use-offline-build.js'
 import { useStore } from '../store/useStore.js'
 import { Section, Row } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -40,16 +39,14 @@ export function NetworkLogRow() {
 
 export default function NetworkLogPage() {
   const log = useSyncExternalStore(subscribeNetLog, read, read)
-  const offline = useOfflineBuild()
   const server = useStore(s => s.sync?.server || null)
   const paired = useStore(s => !!s.user)
   const hosts = hostsOf(log.entries)
   const recent = log.entries.slice(-50).reverse()
   const since = log.since ? clock(log.since) : null
   const lead = log.total === 0
-    ? (offline ? t('And it stays that way: ForkLift Offline has no internet permission, so Android blocks anything it might try.')
-      : paired ? t('Nothing yet. Your server hears from this phone when there is something to sync.')
-        : t('Not a single byte left this phone. Your training is nobody’s business but yours.'))
+    ? (paired ? t('Nothing yet. Your server hears from this phone when there is something to sync.')
+      : t('Not a single byte left this phone. Your training is nobody’s business but yours.'))
     : paired && server ? t('Mostly your own server, {0}, when there was something to sync.', hostOf(server))
       : t('Everything this app asked the internet for, newest first. The address only, never what was in it.')
   return <>

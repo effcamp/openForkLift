@@ -79,8 +79,6 @@ import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.js'
 import { readOrientation, setOrientation } from '../lib/orientation.js'
 import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
-import { useOfflineBuild } from '../lib/use-offline-build.js'
-import { offlineBuild } from '../lib/build-caps.js'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
 import DisplayRows from '../components/DisplayRows.jsx'
@@ -98,7 +96,7 @@ export function SettingsRoute() {
   // (Unknown counts as yes inside the phone app: the page itself then says there is no watch.)
   // A page of an area this build lacks (lib/modules.js) goes back to the root too.
   const apiTokens = useStore(s => !!s.config?.api_tokens)
-  const ctx = { user: useStore(s => s.user), mobile: MOBILE, offline: offlineBuild(), demo: DEMO, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod: id => isOn(null, id) }
+  const ctx = { user: useStore(s => s.user), mobile: MOBILE, demo: DEMO, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod: id => isOn(null, id) }
   if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
   return <Settings key={page || 'root'} page={page || null} />
 }
@@ -190,7 +188,6 @@ export default function Settings({ page = null }) {
   const [play, setPlay] = useState(false)   // the Google Play build: no donation links (Play payments policy)
   const [fdroid, setFdroid] = useState(false)   // the F-Droid build: F-Droid updates it, no Wear OS link
   // openGym Offline (lib/build-caps.js): no INTERNET, so nothing that needs a network is offered.
-  const offline = useOfflineBuild()
   // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
   const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
 
@@ -202,7 +199,7 @@ export default function Settings({ page = null }) {
       setIos(!ok)
       const channel = ok ? await getChannel() : null
       setPlay(channel === 'play')
-      setFdroid(channel === 'fdroid' || channel === 'offline')
+      setFdroid(channel === 'fdroid')
     })
   }, [page])
 
@@ -279,9 +276,9 @@ export default function Settings({ page = null }) {
   const leave = (kind, after) => leaveServer(kind, { exportBackup: doExport, exportBackupZip: doExportZip, done: r => { nav('/home'); if (r.stashed) toast(kept); else if (after) toast(after) } })
   const disconnect = () => confirmSheet({
     title: t('Disconnect from your server?'),
-    message: t('This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.') + running(),
+    message: t('This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.') + running(),
     confirmText: t('Disconnect'), danger: true,
-    onConfirm: () => leave('disconnect', t('Disconnected. Back to local-only')),
+    onConfirm: () => leave('disconnect', t('Disconnected. Connect again to keep using ForkLift.')),
   })
   const signOutHere = () => confirmSheet({
     title: t('Sign out?'),
@@ -313,7 +310,7 @@ export default function Settings({ page = null }) {
   /* ---------------- what the pages and the search need to know about this device ---------------- */
   const canVibrate = vibrateSupported()
   const ctx = {
-    user, mobile: MOBILE, offline, android, ios: MOBILE && ios, demo: DEMO, wakeOK, hasMedia, signupOpen,
+    user, mobile: MOBILE, android, ios: MOBILE && ios, demo: DEMO, wakeOK, hasMedia, signupOpen,
     sound: !!S.sound, playOnSilent: playOnSilentSupported(), canVibrate, vibrate: S.vibrate !== false,
     recordHints: recordHintsOn(S), effortScale: effortOf(S) !== 'none',
     profiles: (S.equipProfiles || []).length > 0, nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
@@ -966,9 +963,8 @@ export default function Settings({ page = null }) {
     about: () => <>
       {/* Updates: the server image and the APK are updated by whoever runs them; the app does not
           check for or install updates itself. */}
-      <Section footer={MOBILE ? (offline ? t('ForkLift Offline never checks for updates, it can’t. New versions come from wherever you got this one.') : fdroid ? t('F-Droid installs the updates for this build.') : null) : t('The web app updates together with your server.')}>
-        <Row icon="info" iconTint="var(--grey)" title={t('Version')} value={'v' + __APP_VERSION__}
-          subtitle={offline ? t('ForkLift Offline, no internet permission') : undefined} />
+      <Section footer={MOBILE ? (fdroid ? t('F-Droid installs the updates for this build.') : null) : t('The web app updates together with your server.')}>
+        <Row icon="info" iconTint="var(--grey)" title={t('Version')} value={'v' + __APP_VERSION__} />
       </Section>
       {/* What this copy of the app sent where since it started (lib/net-log.js), phone app only. */}
       {MOBILE && <Section>
@@ -1012,12 +1008,12 @@ export default function Settings({ page = null }) {
 
       {/* account (demo and mobile builds have nothing to sign in to) */}
       {!(MOBILE && user) && <Section title={MOBILE ? t('Your data') : DEMO ? t('Demo') : t('Account')}
-        footer={MOBILE ? (offline ? t('This is ForkLift Offline: Android doesn’t even let it on the internet. Want sync? The normal ForkLift app can do that, next to this one.') : t('Signing in on your computer too needs your own server. Connect this phone to it, then sign in there with the same password.')) : null}>
+        footer={MOBILE ? t('Signing in on your computer too needs your own server. Connect this phone to it, then sign in there with the same password.') : null}>
         {MOBILE ? <>
-          <Row icon="lock" iconTint="var(--acc)" title={t('All data stays on this phone')} subtitle={t('No account, no cloud. Back it up anytime in Data & backup.')} />
-          {/* openGym Offline cannot reach a server at all (lib/build-caps.js). */}
-          {!offline && <Row icon="cloud" iconTint="var(--indigo)" title={t('Connect to my server')} subtitle={t('Sync this device to your own self-hosted ForkLift instead.')} accessory="chevron"
-            onClick={connectServer} />}
+          {/* The phone always works with a server: this shows only between losing the pairing
+              and connecting again. */}
+          <Row icon="cloud" iconTint="var(--indigo)" title={t('Connect to my server')} subtitle={t('Sync this device to your own self-hosted ForkLift instead.')} accessory="chevron"
+            onClick={connectServer} />
           <KeptChangesRows />
         </> : DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />
@@ -1070,7 +1066,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home }) {
       title: user.name || t('Account'),
       sub: sync && sync.status && sync.status !== 'ok' ? t('Sync needs a look') : MOBILE ? t('Synced with your server') : t('Account, devices and sync'),
     }
-    : MOBILE ? { title: t('This phone'), sub: t('All data stays on this phone') }
+    : MOBILE ? { title: t('This phone'), sub: t('Not connected to a server') }
     : { title: t('Guest'), sub: t('Your data lives on this device. Sign in to sync.') }
   // The face: one's own picture (components/Avatar.jsx), else the name's first letter, else the icon.
   const faceName = user && !DEMO ? (String(user.name || '').trim() || '?') : null
@@ -1093,8 +1089,8 @@ function SettingsRoot({ ctx, preview, open, user, sync, home }) {
           {g.ids.map(id => <Row key={id} icon={PAGES[id].icon} iconTint={PAGES[id].tint} title={t(PAGES[id].title)}
             value={preview[id]?.() || null} accessory="chevron" onClick={() => open(id)} className="sp-root-row" tour={'settings-' + id} />)}
           {/* Claude, ChatGPT or Gemini on the plan people already pay for, with openGym as their
-              connector (views/Assistants.jsx). Everywhere but the offline build and the demo. */}
-          {g.title === 'Connections' && !DEMO && !ctx.offline && <Row icon="chat" iconTint="var(--acc)" title={t('Use your subscription')}
+              connector (views/Assistants.jsx). Everywhere but the demo. */}
+          {g.title === 'Connections' && !DEMO && <Row icon="chat" iconTint="var(--acc)" title={t('Use your subscription')}
             accessory="chevron" onClick={() => nav('/assistants')} className="sp-root-row" />}
         </Section>
       ))}

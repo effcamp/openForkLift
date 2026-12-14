@@ -11,7 +11,7 @@
     "test:file": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.js"
   },
   "dependencies": {
-    "web-push": "^4.0.0"
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@forklift/test-postgres": "workspace:*"

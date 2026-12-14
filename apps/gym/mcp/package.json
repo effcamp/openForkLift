@@ -19,8 +19,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "catalog:",
-    "vitest": "catalog:"
+    "@vitest/coverage-v8": "^4.1.12",
+    "vitest": "^4.1.12"
   },
   "devEngines": {
     "packageManager": {

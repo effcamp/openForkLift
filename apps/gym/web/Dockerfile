@@ -34,8 +34,9 @@ COPY api/coach/core/ /app/api/coach/core/
 # The profile as records (lib/profile-records.ts imports it from packages/db, at this same place relative to the app).
 COPY --from=workspace packages/db/src/records.ts /packages/db/src/records.ts
 COPY frontend/ ./
-# The release being built (the Release workflow passes it), shown in the app as its version.
-# Unset, the app reports package.json's version, which only marks a build that is not a release.
+# Which build this is, shown in the app as "1.3.8+<build>" next to the version. Without it every
+# image built between two releases calls itself the same thing, and "which build are you running?"
+# cannot be answered from the phone. Unset, the app reports package.json's version as before.
 ARG APP_BUILD=""
 RUN APP_BUILD="$APP_BUILD" pnpm run build
 

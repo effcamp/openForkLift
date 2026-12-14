@@ -90,11 +90,7 @@ describe('Android launcher', () => {
     expect(main).toMatch(/android\.intent\.action\.MAIN/)
     expect(main).toMatch(/android\.intent\.category\.LAUNCHER/)
     expect(main).not.toMatch(/android:enabled="false"/)
-    // Health Connect's two aliases stay (android-permissions.test.js): none may be a launcher entry.
-    for (const alias of manifest.match(/<activity-alias\b[\s\S]*?<\/activity-alias>/g) || []) {
-      expect(alias).not.toMatch(/android\.intent\.category\.LAUNCHER/)
-      expect(alias).not.toMatch(/android:icon=/)
-    }
+    expect(manifest).not.toMatch(/<activity-alias\b/)
     expect(manifest).toContain('android:icon="@mipmap/ic_launcher"')
     expect(manifest).toContain('android:roundIcon="@mipmap/ic_launcher_round"')
   })

@@ -6,22 +6,19 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import { logRequest, _resetNetLog } from '../lib/net-log.js'
-import { setOfflineBuild } from '../lib/build-caps.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let host, root
 beforeEach(() => { _resetNetLog(); host = document.createElement('div'); document.body.append(host); root = createRoot(host) })
-afterEach(() => { act(() => root.unmount()); host.remove(); setOfflineBuild(false) })
+afterEach(() => { act(() => root.unmount()); host.remove() })
 const draw = el => act(() => root.render(<MemoryRouter>{el}</MemoryRouter>))
 
 describe('Network log', () => {
-  it('says 0 on a phone that talked to nobody, and why in ForkLift Offline', () => {
+  it('says 0 on a phone that talked to nobody', () => {
     draw(<NetworkLogPage />)
     expect(host.querySelector('.netlog-n').textContent).toBe('0 requests this session')
     expect(host.textContent).toContain('Not a single byte left this phone.')
-    act(() => setOfflineBuild(true))
-    expect(host.textContent).toContain('ForkLift Offline has no internet permission')
     expect(host.querySelectorAll('.sect-t').length).toBe(0)
   })
 

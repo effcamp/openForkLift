@@ -1,4 +1,7 @@
 {
+  "devDependencies": {
+    "js-yaml": "^4.3.3"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
