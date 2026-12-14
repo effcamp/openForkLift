@@ -103,7 +103,7 @@ const FoodSources = lazyView(() => import('./views/FoodSources.tsx'))
 const FoodHow = lazyView(() => import('./views/FoodHow.tsx'))
 const FoodShopping = lazyView(() => import('./views/FoodShopping.tsx'))
 const FoodMealPlan = lazyView(() => import('./views/FoodMealPlan.tsx'))
-const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
+const SettingsRoute = lazyView(() => import('./views/Settings.tsx').then(m => ({ default: m.SettingsRoute })))
 let viewsPrefetched = false
 const prefetchViews = () => {
   if (viewsPrefetched) return

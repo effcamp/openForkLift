@@ -43,7 +43,7 @@ Tests can stay JavaScript; they move when their file does, or later.
 2. The shared core the server also uses: `workout-model`, `format`, `onerm`, `progression`,
    `history`, `sync-merge`, `log-workout`, `routine-write`, and the store.
 3. The big files, split while they move: `sheets.jsx`, `views/Workout.jsx`, `store/useStore.js`,
-   `views/Settings.jsx`.
+   `views/Settings.tsx`.
 4. The other components and views.
 5. The API and the MCP server, then `checkJs` on for whatever is left and finally no JavaScript.
 

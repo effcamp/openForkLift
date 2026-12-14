@@ -82,6 +82,7 @@ import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
+import type { State } from '../types/model.ts'
 
 /* Settings (v1.3.11). The root is one screen: an account card and a row per page under four
    headings (/settings/<page>). Rare things live one level further down (Workout → Fine-tuning).
@@ -168,19 +169,19 @@ export default function Settings({ page = null }) {
     if (v === 'week') {
       // A planner's own queue is never this app's to drop — this control is text-only while one
       // is live (below), but the guard stays here too rather than trust the render alone.
-      if (!liveQ) { update(s => { chooseFixedWeek(s) }); return }
+      if (!liveQ) { update((s: State) => { chooseFixedWeek(s) }); return }
       confirmSheet({
         title: t('Back to a fixed week?'),
         message: t('The loop stops. Your weekdays stay as they are, and the loop is saved for later.'),
         confirmText: t('Use Fixed Week'),
-        onConfirm: () => update(s => { chooseFixedWeek(s) }),
+        onConfirm: () => update((s: State) => { chooseFixedWeek(s) }),
       })
       return
     }
     // The same switch as Plan's "How you train" (lib/rotation.js). With nothing to start (no
     // saved sequence, or a malformed queue Plan has to sort out) the choice holds and you stay
     // here: the page then offers the way to Plan (below), so picking a value never leaves it.
-    update(s => { chooseRotation(s) })
+    update((s: State) => { chooseRotation(s) })
   }
 
   const [android, setAndroid] = useState(() => MOBILE && platformNow() === 'android')
@@ -360,7 +361,7 @@ export default function Settings({ page = null }) {
     onClick={() => durationSheet({
       title: t('Rest timer'), value: S.restSec, max: REST_MAX, off: t('Off'),
       footer: t('Scroll to 0:00 to turn the rest timer off.'),
-      onDone: v => update(s => { s.restSec = v }),
+      onDone: v => update((s: State) => { s.restSec = v }),
     })} />
   // Default for a rest-pause burst added live on a plain set. A planned exercise's own "Rest (s)"
   // (in its drop set / burst config) overrides it, the same way the main rest timer is the
@@ -370,13 +371,13 @@ export default function Settings({ page = null }) {
     onClick={() => durationSheet({
       title: t('Rest-pause rest'), value: S.restPauseSec || 15, min: REST_PAUSE_MIN, max: REST_PAUSE_MAX,
       footer: t('The short break between the bursts of a rest-pause set.'),
-      onDone: v => update(s => { s.restPauseSec = v }),
+      onDone: v => update((s: State) => { s.restPauseSec = v }),
     })} />
 
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
   // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.ts warmupRestSecFor).
   const warmAll = typeof S.warmupRestSec === 'number' ? S.warmupRestSec : null
-  const setWarm = v => update(s => { if (v === null) delete s.warmupRestSec; else s.warmupRestSec = v })
+  const setWarm = v => update((s: State) => { if (v === null) delete s.warmupRestSec; else s.warmupRestSec = v })
   const warmupRestRow = <Row icon="timer" iconTint="var(--yellow)" title={t('Rest between warm-ups')} accessory="chevron"
     subtitle={t('The last warm-up still gets the full rest before your first work set.')}
     value={warmAll === null ? t('Like the work sets') : warmAll > 0 ? fmtRest(warmAll) : t('No timer')}
@@ -395,7 +396,7 @@ export default function Settings({ page = null }) {
   // The rest into the next exercise for every exercise without its own (D#487). Absent is like
   // the work sets, 0 no timer (lib/supersetFlow.ts transitionRestFor).
   const nextAll = typeof S.nextRestSec === 'number' ? S.nextRestSec : null
-  const setNext = v => update(s => { if (v === null) delete s.nextRestSec; else s.nextRestSec = v })
+  const setNext = v => update((s: State) => { if (v === null) delete s.nextRestSec; else s.nextRestSec = v })
   const nextRestRow = <Row icon="timer" iconTint="var(--teal)" title={t('Rest before the next exercise')} accessory="chevron"
     subtitle={t('After the last set of an exercise, while you walk to the next machine.')}
     value={nextAll === null ? t('Like the work sets') : nextAll > 0 ? fmtRest(nextAll) : t('No timer')}
@@ -427,7 +428,7 @@ export default function Settings({ page = null }) {
           rows or none in its settings, and one with its own number of ramp sets keeps them. */}
       {on('plates') && <Section title={t('Warm-ups')} footer={t('Built from your work weight and rounded to this gym’s plates and dumbbells. An exercise can pick its own in its settings.')}>
         <SelectRow icon="sunrise" iconTint="var(--orange)" title={t('Automatic warm-ups')}
-          value={warmupAutoOf(S)} onChange={v => update(s => { s.warmupAuto = v })}
+          value={warmupAutoOf(S)} onChange={v => update((s: State) => { s.warmupAuto = v })}
           options={[
             { value: 'off', label: t('Off'), subtitle: t('Only the warm-ups you plan yourself.') },
             { value: 'compounds', label: t('Compound lifts'), subtitle: t('Squats, presses, rows and friends get a ramp. Curls and raises start cold.') },
@@ -447,17 +448,17 @@ export default function Settings({ page = null }) {
           <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
           <Segmented className="seg-inline"
             options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
-            value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
+            value={effortOf(S)} onChange={v => update((s: State) => { s.effort = v; delete s.showRir })} />
         </Row>}
         {/* Off: warm-up rows lose their effort cell, in every layout and Focus (#1374). */}
         {effortOf(S) !== 'none' && <Row icon="sunrise" iconTint="var(--orange)" title={t('Rate warm-ups too')}
           subtitle={t('Off keeps RIR or RPE for the sets that count.')}>
-          <Switch aria-label={t('Rate warm-ups too')} checked={warmupEffortOn(S)} onChange={v => update(s => { s.warmupEffort = v })} />
+          <Switch aria-label={t('Rate warm-ups too')} checked={warmupEffortOn(S)} onChange={v => update((s: State) => { s.warmupEffort = v })} />
         </Row>}
         {/* The line under each exercise that the rows are held against (#173). Tapping the line in
             a workout switches it too; this is where the choice can be found without knowing that. */}
         <SelectRow icon="history" iconTint="var(--blue)" title={t('Shown under each exercise')}
-          value={S.logRef === 'best' ? 'best' : 'last'} onChange={v => update(s => { s.logRef = v })}
+          value={S.logRef === 'best' ? 'best' : 'last'} onChange={v => update((s: State) => { s.logRef = v })}
           options={[
             { value: 'last', label: t('Last time'), subtitle: t('What you did the last time, in that routine.') },
             { value: 'best', label: t('Best set'), subtitle: t('Your heaviest set of the exercise, from any workout.') },
@@ -466,35 +467,35 @@ export default function Settings({ page = null }) {
             workout and in History. On unless switched off. */}
         <Row icon="arrowUp" iconTint="var(--green)" title={t('Compare sets with last time')}
           subtitle={t('A small ↑, = or ↓ on each set you finish, in the workout and in History.')}>
-          <Switch aria-label={t('Compare sets with last time')} checked={S.setTrend !== false} onChange={v => update(s => { s.setTrend = v })} />
+          <Switch aria-label={t('Compare sets with last time')} checked={S.setTrend !== false} onChange={v => update((s: State) => { s.setTrend = v })} />
         </Row>
         {/* Records on the set (lib/set-records.js): the trophy the moment a set beats a record, the
             same mark in History, and the quiet line before a set. All on unless switched off. */}
         <Row icon="trophy" iconTint="var(--yellow)" title={t('Record trophies')}
           subtitle={t('A trophy and a buzz the moment a set beats a record, and the same mark in History.')}>
-          <Switch aria-label={t('Record trophies')} checked={S.liveRecords !== false} onChange={v => update(s => { s.liveRecords = v })} />
+          <Switch aria-label={t('Record trophies')} checked={S.liveRecords !== false} onChange={v => update((s: State) => { s.liveRecords = v })} />
         </Row>
         {S.liveRecords !== false && <Row icon="bell" iconTint="var(--orange)" title={t('Cheer on a record')}
           subtitle={t('Two happy notes after the tick, when sounds are on.')}>
-          <Switch aria-label={t('Cheer on a record')} checked={S.recordSound !== false} onChange={v => update(s => { s.recordSound = v })} />
+          <Switch aria-label={t('Cheer on a record')} checked={S.recordSound !== false} onChange={v => update((s: State) => { s.recordSound = v })} />
         </Row>}
         <Row icon="target" iconTint="var(--blue)" title={t('How close to a record')}
           subtitle={t('Under the next set: its share of your best e1RM and the reps a record needs.')}>
-          <Switch aria-label={t('How close to a record')} checked={S.recordHints !== false} onChange={v => update(s => { s.recordHints = v })} />
+          <Switch aria-label={t('How close to a record')} checked={S.recordHints !== false} onChange={v => update((s: State) => { s.recordHints = v })} />
         </Row>
         {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (lib/history.js newExDefaultsOf). */}
         <Row icon="plus" iconTint="var(--green)" title={t('New exercises start with')} value={newExLine(S)} accessory="chevron"
-          onClick={() => useUI.getState().openSheet(close => <NewExDefaultsSheet close={close} />)} />
+          onClick={() => useUI.getState().openSheet((close: () => void) => <NewExDefaultsSheet close={close} />)} />
         {/* #1423: one warm-up ramp of your own instead of the built-in one (lib/warmup-ramp.js rampOf). */}
         {on('plates') && <Row icon="sunrise" iconTint="var(--orange)" title={t('Your warm-up ramp')} value={rampLine(S)} accessory="chevron"
-          onClick={() => useUI.getState().openSheet(close => <WarmupRampSheet close={close} />)} />}
+          onClick={() => useUI.getState().openSheet((close: () => void) => <WarmupRampSheet close={close} />)} />}
         {/* The saved side of the workout ⋯ menu's "Collapse completed exercises" (#241): on here, every
             session starts with it, and the menu still flips it for one session. Setting it here
             also drops a running session's own choice, so the switch does what it says right away. */}
         <Row icon="minimize" iconTint="var(--teal)" title={t('Collapse completed exercises')}
           subtitle={t('Keep the current exercise open')}>
           <Switch aria-label={t('Collapse completed exercises')} checked={!!S.collapseCompleted}
-            onChange={v => update(s => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
+            onChange={v => update((s: State) => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
         </Row>
       </Section>
       <Section title={t('Before and during')}>
@@ -504,31 +505,31 @@ export default function Settings({ page = null }) {
           subtitle={t('A long press on Start always lets you pick.')}>
           <Segmented className="seg-inline"
             options={[{ value: 'today', label: t('Today’s plan') }, { value: 'ask', label: t('Let me pick') }]}
-            value={S.startPick === 'ask' ? 'ask' : 'today'} onChange={v => update(s => { if (v === 'ask') s.startPick = 'ask'; else delete s.startPick })} />
+            value={S.startPick === 'ask' ? 'ask' : 'today'} onChange={v => update((s: State) => { if (v === 'ask') s.startPick = 'ask'; else delete s.startPick })} />
         </Row>
         {/* #976: a planned session opens on what it holds, with Start at its foot. */}
         <Row icon="list" iconTint="var(--blue)" title={t('Preview before starting')}
           subtitle={t('See the exercises and weights first, then tap Start.')}>
           <Switch aria-label={t('Preview before starting')} checked={S.previewStart === true}
-            onChange={v => update(s => { if (v) s.previewStart = true; else delete s.previewStart })} />
+            onChange={v => update((s: State) => { if (v) s.previewStart = true; else delete s.previewStart })} />
         </Row>
         {/* The daily-form check-in (v1.4.5, lib/daily-form.js): asked once on its own, then this. */}
         {on('health') && <Row icon="moon" iconTint="var(--indigo)" title={t('Daily check-in')}
           subtitle={t('Sleep, energy, soreness and stress in four taps before you train. On a rough day it offers to go lighter.')}>
-          <Switch aria-label={t('Daily check-in')} checked={S.dailyForm === true} onChange={v => update(s => { s.dailyForm = v })} />
+          <Switch aria-label={t('Daily check-in')} checked={S.dailyForm === true} onChange={v => update((s: State) => { s.dailyForm = v })} />
         </Row>}
         {/* #1535: a workout started on the Apple Watch or Wear OS watch asks a short check-in first.
             On by default once the check-in is (lib/daily-form.js watchCheckinOn). */}
         {on('health') && MOBILE && S.dailyForm === true && <Row icon="watch" iconTint="var(--indigo)" title={t('Ask on the watch too')}
           subtitle={t('Starting from your wrist? Three quick taps there first, once a day.')}>
           <Switch aria-label={t('Ask on the watch too')} checked={S.dailyFormWatch !== false}
-            onChange={v => update(s => { if (v) delete s.dailyFormWatch; else s.dailyFormWatch = false })} />
+            onChange={v => update((s: State) => { if (v) delete s.dailyFormWatch; else s.dailyFormWatch = false })} />
         </Row>}
         {(wakeOK || !MOBILE) && (
           <Row icon="phoneScreen" iconTint="var(--yellow)" title={t('Keep screen awake')}
             subtitle={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : t('Not supported in this browser.')}>
             <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK}
-              onChange={v => update(s => { s.keepAwake = v })} />
+              onChange={v => update((s: State) => { s.keepAwake = v })} />
           </Row>
         )}
         {/* Android (#821): openGym alone stays upright or sideways, the phone's auto-rotate untouched.
@@ -548,7 +549,7 @@ export default function Settings({ page = null }) {
           <Segmented className="seg-inline"
             options={[{ value: 'full', label: t('Full') }, { value: 'mini', label: t('Small') }, { value: 'off', label: t('Hidden') }]}
             value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
-            onChange={v => update(s => { s.gifSize = v })} />
+            onChange={v => update((s: State) => { s.gifSize = v })} />
         </Row>
       </Section>
       {/* A workout left running (lib/forgotten-workout.js): the phone apps ask and end it, and tell the watches. */}
@@ -564,14 +565,14 @@ export default function Settings({ page = null }) {
     advanced: () => {
       // S.wc overlays DEF.wc, so a profile from before these switches existed reads as the lean default.
       const wc = workoutControls(S)
-      const setWc = (k, v) => update(s => { s.wc = { ...workoutControls(s), [k]: v } })
+      const setWc = (k, v) => update((s: State) => { s.wc = { ...workoutControls(s), [k]: v } })
       return <>
         <Section title={t('Sessions and timed sets')}>
           {/* The rule of every reps exercise whose routine sets none (lib/progression.js
               profileRule). Absent reads as linear, the way the app always behaved. A routine's or
               an exercise's own rule still wins. */}
           <SelectRow icon="chartLine" iconTint="var(--blue)" title={t('Default progression')}
-            value={profileRule(S)} onChange={v => update(s => { s.progDefault = v })}
+            value={profileRule(S)} onChange={v => update((s: State) => { s.progDefault = v })}
             options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
           {/* A deload week every N weeks without a programme, and the suggestion (lib/deload-cycle.js). */}
           <DeloadRows />
@@ -581,7 +582,7 @@ export default function Settings({ page = null }) {
               the weight too for an exercise with progression off. Absent (an older profile) reads
               as the plan. */}
           <SelectRow icon="clipboard" iconTint="var(--green)" title={t('Planned sessions start from')}
-            value={S.startFrom === 'last' ? 'last' : 'plan'} onChange={v => update(s => { s.startFrom = v })}
+            value={S.startFrom === 'last' ? 'last' : 'plan'} onChange={v => update((s: State) => { s.startFrom = v })}
             options={[
               { value: 'plan', label: t('Your plan'), subtitle: t('The routine’s sets and reps. Your history decides the weight.') },
               { value: 'last', label: t('Your last session'), subtitle: t('The reps you logged last time in that routine, carried over, and any warm-ups you set up yourself. With progression off, the weight too.') },
@@ -590,7 +591,7 @@ export default function Settings({ page = null }) {
               own last session by default (#216), so a heavy and a light day keep their numbers.
               'any' reads the exercise's newest session wherever it was. Absent reads as the routine. */}
           <SelectRow icon="history" iconTint="var(--indigo)" title={t('Last time means')}
-            value={S.lastFrom === 'any' ? 'any' : 'routine'} onChange={v => update(s => { s.lastFrom = v })}
+            value={S.lastFrom === 'any' ? 'any' : 'routine'} onChange={v => update((s: State) => { s.lastFrom = v })}
             options={[
               { value: 'routine', label: t('This routine'), subtitle: t('Your last session of the exercise in the same routine. Heavy day and light day stay apart.') },
               { value: 'any', label: t('Any workout'), subtitle: t('The last time you did the exercise, whichever routine it was in.') },
@@ -598,14 +599,14 @@ export default function Settings({ page = null }) {
           <Row icon="stopwatch" iconTint="var(--orange)" title={t('Keep timing after target')}
             subtitle={t('Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.')}>
             <Switch aria-label={t('Keep timing after target')} checked={!!S.timedSetOvertime}
-              onChange={v => update(s => { s.timedSetOvertime = v })} />
+              onChange={v => update((s: State) => { s.timedSetOvertime = v })} />
           </Row>
           {/* Timed holds that run themselves (lib/auto-holds.js): rest over, 3-2-1, the hold, its
               rest, and round again. Off by default; an exercise can say otherwise in its settings. */}
           <Row icon="timer" iconTint="var(--teal)" title={t('Timed holds start by themselves')}
             subtitle={t('When the rest ends: 3, 2, 1 and the hold starts. Pause, restart or stop it any time.')}>
             <Switch aria-label={t('Timed holds start by themselves')} checked={S.autoHolds === true}
-              onChange={v => update(s => { s.autoHolds = v })} />
+              onChange={v => update((s: State) => { s.autoHolds = v })} />
           </Row>
         </Section>
         {/* The lean workout screen keeps the sets and one "more" button per exercise; each switch
@@ -648,7 +649,7 @@ export default function Settings({ page = null }) {
           <Row icon="speaker" iconTint="var(--pink)" title={t('Play a sound')}>
             {/* Turning the sound on is a tap: unlock the audio context now so a timer that ends
                 before the next set check can already sound (iOS, #152). */}
-            <Switch checked={!!S.sound} onChange={v => { if (v) unlock(true); update(s => { s.sound = v }) }} />
+            <Switch checked={!!S.sound} onChange={v => { if (v) unlock(true); update((s: State) => { s.sound = v }) }} />
           </Row>
           {/* The chime that replaced the original three beeps (Discord: "too quiet under music")
               is not an improvement for everyone: louder is a cost with headphones or in a quiet
@@ -664,7 +665,7 @@ export default function Settings({ page = null }) {
           {S.sound && playOnSilentSupported() && (
             <Row icon="speaker" iconTint="var(--orange)" title={t('Play even on silent')}
               subtitle={<>{MOBILE ? t('The end of a rest rings through silent. Music turns down for it and keeps playing.') : t('Music playing on this phone stops during a workout and does not resume by itself.')}<br />{t('iPhone only')}</>}>
-              <Switch checked={!!S.soundOnSilent} onChange={v => update(s => { s.soundOnSilent = v })} />
+              <Switch checked={!!S.soundOnSilent} onChange={v => update((s: State) => { s.soundOnSilent = v })} />
             </Row>
           )}
         </Section>
@@ -674,7 +675,7 @@ export default function Settings({ page = null }) {
         <Section footer={!canVibrate && iPhone ? t('iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.') : null}>
           <Row icon="vibrate" iconTint="var(--indigo)" title={t('Vibrate')} className={canVibrate ? '' : 'dis'}
             subtitle={canVibrate ? null : iPhone ? t('Not on iPhone') : t('Not supported in this browser.')}>
-            <Switch checked={canVibrate && S.vibrate !== false} disabled={!canVibrate} onChange={v => update(s => { s.vibrate = v })} />
+            <Switch checked={canVibrate && S.vibrate !== false} disabled={!canVibrate} onChange={v => update((s: State) => { s.vibrate = v })} />
           </Row>
           {/* Android app only (#375), and only shown there, so it needs no "Android app only" hint: silent mode mutes the ordinary buzz and the notification's,
               so the end of a rest or a hold can buzz as an alarm instead. Opt-in, like the iOS row
@@ -682,17 +683,17 @@ export default function Settings({ page = null }) {
           {MOBILE && android && canVibrate && S.vibrate !== false && (
             <Row icon="vibrate" iconTint="var(--indigo)" title={t('Vibrate on silent too')}
               subtitle={t('The end of a rest or a hold buzzes like an alarm, even in silent mode.')}>
-              <Switch checked={!!S.vibrateOnSilent} onChange={v => update(s => { s.vibrateOnSilent = v })} />
+              <Switch checked={!!S.vibrateOnSilent} onChange={v => update((s: State) => { s.vibrateOnSilent = v })} />
             </Row>
           )}
           <Row icon="sun" iconTint="var(--yellow)" title={t('Flash the screen')}>
-            <Switch checked={!!S.timerFlash} onChange={v => update(s => { s.timerFlash = v })} />
+            <Switch checked={!!S.timerFlash} onChange={v => update((s: State) => { s.timerFlash = v })} />
           </Row>
           {/* Android app (#1475): the end of a rest wakes a locked phone. On, as it always was;
               off for a phone in a pocket that should stay dark through a long workout. */}
           {MOBILE && android && <Row icon="phoneScreen" iconTint="var(--yellow)" title={t('Light up the screen at rest end')}
             subtitle={t('Off keeps a locked phone dark. The buzz and the sound still come.')}>
-            <Switch aria-label={t('Light up the screen at rest end')} checked={S.restLightScreen !== false} onChange={v => update(s => { s.restLightScreen = v })} />
+            <Switch aria-label={t('Light up the screen at rest end')} checked={S.restLightScreen !== false} onChange={v => update((s: State) => { s.restLightScreen = v })} />
           </Row>}
         </Section>
       </>
@@ -721,7 +722,7 @@ export default function Settings({ page = null }) {
         {/* A loop has no week of its own: this is the count Home's "2 of 4 left this week" uses
             for it (#753, lib/week-left.js). Off says nothing. */}
         {mode === 'rotation' && !externalQ && <SelectRow icon="target" iconTint="var(--green)" title={t('Workouts per week')}
-          value={weekTargetOf(S) || 0} onChange={v => update(s => { s.weekTarget = v || null })}
+          value={weekTargetOf(S) || 0} onChange={v => update((s: State) => { s.weekTarget = v || null })}
           options={[{ value: 0, label: t('Off'), subtitle: t('No weekly countdown on Home.') },
             ...[1, 2, 3, 4, 5, 6, 7].map(n => ({ value: n, label: String(n) }))]} />}
         {/* Monday, Sunday or Saturday (#1216): the Plan list, the Home strip, the calendar grid and every "this
@@ -729,7 +730,7 @@ export default function Settings({ page = null }) {
         <Row icon="calendar" iconTint="var(--orange)" title={t('Week starts on')}>
           <Segmented className="seg-inline"
             options={[{ value: MONDAY, label: t('Monday') }, { value: SUNDAY, label: t('Sunday') }, { value: SATURDAY, label: t('Saturday') }]}
-            value={weekStartOf(S)} onChange={v => update(s => { s.weekStart = v })} />
+            value={weekStartOf(S)} onChange={v => update((s: State) => { s.weekStart = v })} />
         </Row>
       </Section>
       <Section>
@@ -742,7 +743,7 @@ export default function Settings({ page = null }) {
       <Section>
         <SelectRow
           icon="globe" iconTint="var(--blue)" title={t('Language')}
-          value={lang} onChange={v => update(s => { s.lang = v; s.langAuto = false })}
+          value={lang} onChange={v => update((s: State) => { s.lang = v; s.langAuto = false })}
           options={languageOptions()}
         />
         {ctx.nameLang && <>
@@ -750,12 +751,12 @@ export default function Settings({ page = null }) {
             subtitle={t('Show the English name in parentheses next to the translated one.')}>
             <Switch checked={S.enParens?.[baseLang(lang)] ?? true}
               disabled={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enParens = { ...(s.enParens || {}), [baseLang(lang)]: v } })} />
+              onChange={v => update((s: State) => { s.enParens = { ...(s.enParens || {}), [baseLang(lang)]: v } })} />
           </Row>
           <Row icon="globe" iconTint="var(--purple)" title={t('English names only')}
             subtitle={t('Replace the translated names with the original English ones.')}>
             <Switch checked={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enOnly = { ...(s.enOnly || {}), [baseLang(lang)]: v } })} />
+              onChange={v => update((s: State) => { s.enOnly = { ...(s.enOnly || {}), [baseLang(lang)]: v } })} />
           </Row>
         </>}
       </Section>
@@ -771,14 +772,14 @@ export default function Settings({ page = null }) {
         <Row icon="ruler" iconTint="var(--teal)" title={t('Weight decimals')} subtitle={t('How precisely weights are shown.')}>
           <Segmented className="seg-inline"
             options={[{ value: 1, label: t('0.5') }, { value: 2, label: t('0.25') }]}
-            value={S.wdec === 2 ? 2 : 1} onChange={v => update(s => { s.wdec = v })} />
+            value={S.wdec === 2 ? 2 : 1} onChange={v => update((s: State) => { s.wdec = v })} />
         </Row>
         {/* One step for every exercise (lib/weight-step.js): Automatic is each lift's own default
             (2.5 kg, 5 for the legs). Kept per unit, like the plates. An exercise's own Step still
             wins; "Apply to all exercises" clears those after asking, naming how many change. */}
         <SelectRow icon="steps" iconTint="var(--teal)" title={t('Weight step')} sheetTitle={t('Weight step')}
           value={profileStep(S) ?? 0}
-          onChange={v => update(s => { s.wstep = { ...(s.wstep || {}), [S.unit === 'lb' ? 'lb' : 'kg']: v > 0 ? v : 0 } })}
+          onChange={v => update((s: State) => { s.wstep = { ...(s.wstep || {}), [S.unit === 'lb' ? 'lb' : 'kg']: v > 0 ? v : 0 } })}
           options={[{ value: 0, label: t('Automatic'), subtitle: t('Each lift steps by its usual amount, a bigger one for legs.') },
             ...STEPS[S.unit === 'lb' ? 'lb' : 'kg'].map(v => ({ value: v, label: fmtStepLabel(v, S.unit) }))]} />
         {(() => {
@@ -793,7 +794,7 @@ export default function Settings({ page = null }) {
                 '{0} exercises in your routines change to it. You can still give any of them its own step later.', n),
               confirmText: t('Apply to all'),
               onConfirm: () => {
-                update(s => { Object.assign(s, applyStepToAll(s)) })
+                update((s: State) => { Object.assign(s, applyStepToAll(s)) })
                 toast(tn('{0} exercise now steps by {1}.', '{0} exercises now step by {1}.', n, fmtStepLabel(step, S.unit)))
               },
             })} />
@@ -804,12 +805,12 @@ export default function Settings({ page = null }) {
         <Row icon="figureRun" iconTint="var(--teal)" title={t('Speed unit')}>
           <Segmented className="seg-inline"
             options={[{ value: 'kmh', label: 'km/h' }, { value: 'mph', label: 'mph' }]}
-            value={speedUnitOf(S)} onChange={v => update(s => { s.speedUnit = v })} />
+            value={speedUnitOf(S)} onChange={v => update((s: State) => { s.speedUnit = v })} />
         </Row>
         {/* Which formula turns a set into an estimated 1RM (Discord, #155): the exercise page,
             the 1RM chart and records all follow it. Formula names are people, not words. */}
         <SelectRow icon="chart" iconTint="var(--teal)" title={t('1RM formula')}
-          value={formulaOf(S)} onChange={v => update(s => { s.oneRmFormula = v })}
+          value={formulaOf(S)} onChange={v => update((s: State) => { s.oneRmFormula = v })}
           options={[
             { value: 'epley', label: 'Epley', subtitle: t('The common one. A bit generous at higher reps.') },
             { value: 'brzycki', label: 'Brzycki', subtitle: t('More conservative above five reps.') },
@@ -826,14 +827,14 @@ export default function Settings({ page = null }) {
         <Row icon="sunrise" iconTint="var(--teal)" title={t('Count warm-ups in volume')}
           subtitle={t('Handy when you compare with another app. Records ignore warm-ups either way.')}>
           <Switch aria-label={t('Count warm-ups in volume')} checked={S.volumeWarmups === true}
-            onChange={v => update(s => { s.volumeWarmups = v })} />
+            onChange={v => update((s: State) => { s.volumeWarmups = v })} />
         </Row>
         {/* #794: a pull-up session otherwise reads 0 kg. On, volume adds the nearest weigh-in times
             the lift's share (lib/bw-load.js); records and progression keep the logged load. */}
         <Row icon="scale" iconTint="var(--teal)" title={t('Count body weight in bodyweight lifts')}
           subtitle={t('Pull-ups, dips and push-ups add your nearest weigh-in to their volume. Records stay as logged.')}>
           <Switch aria-label={t('Count body weight in bodyweight lifts')} checked={S.volumeBodyweight === true}
-            onChange={v => update(s => { s.volumeBodyweight = v })} />
+            onChange={v => update((s: State) => { s.volumeBodyweight = v })} />
         </Row>
         {/* Sex and year of birth, read only by the strength levels (lib/strength-level.js). */}
         {on('strength') && <Row icon="person" iconTint="var(--teal)" title={t('About you')} subtitle={t('For your strength levels')} accessory="chevron" onClick={aboutYouSheet} />}
@@ -841,7 +842,7 @@ export default function Settings({ page = null }) {
             trend, the goal line, widgets, Wrapped and the Coach (lib/weigh-ins.ts). Morning is the
             default: it is the weight worth comparing from one day to the next. */}
         {on('body') && <SelectRow icon="scale" iconTint="var(--teal)" title={t('Daily weigh-in value')}
-          value={dailyModeOf(S)} onChange={v => update(s => { s.bwDaily = v; settleAll(s, v) })}
+          value={dailyModeOf(S)} onChange={v => update((s: State) => { s.bwDaily = v; settleAll(s, v) })}
           options={[
             { value: 'first', label: t('Morning (first)'), subtitle: t('Before breakfast is the one to compare.') },
             { value: 'avg', label: t('Average'), subtitle: t('Every weigh-in of the day counts the same.') },
@@ -863,7 +864,7 @@ export default function Settings({ page = null }) {
               { value: 'system', icon: 'gear', label: t('System') },
             ]}
             value={S.theme || 'dark'}
-            onChange={v => update(s => { s.theme = v })}
+            onChange={v => update((s: State) => { s.theme = v })}
           />
         </Row>
         {/* The little pictures in the app (medals and friends):
@@ -873,7 +874,7 @@ export default function Settings({ page = null }) {
           <Segmented className="seg-inline"
             options={[{ value: 'opengym', label: 'ForkLift' }, { value: 'emoji', label: t('Emoji') }]}
             value={S.icons === 'emoji' ? 'emoji' : 'opengym'}
-            onChange={v => update(s => { if (v === 'emoji') s.icons = 'emoji'; else delete s.icons })} />
+            onChange={v => update((s: State) => { if (v === 'emoji') s.icons = 'emoji'; else delete s.icons })} />
         </Row>
         {/* Motion and text size (lib/display-prefs.ts): this device only, like the app icon. */}
         <DisplayRows />
@@ -883,7 +884,7 @@ export default function Settings({ page = null }) {
             className="seg-inline"
             options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
             value={S.body === 'female' ? 'female' : 'male'}
-            onChange={v => update(s => { s.body = v })}
+            onChange={v => update((s: State) => { s.body = v })}
           />
         </Row>
         {/* Which figure the exercise animations show where both exist (about 940 exercises; the
@@ -895,7 +896,7 @@ export default function Settings({ page = null }) {
             className="seg-inline"
             options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
             value={figureOf(S)}
-            onChange={v => update(s => { s.exFigure = v })}
+            onChange={v => update((s: State) => { s.exFigure = v })}
           />
         </Row>
       </Section>
@@ -906,25 +907,25 @@ export default function Settings({ page = null }) {
         {/* The Home summary is optional; hiding it leaves weight logging, history and Stats intact. */}
         {on('body') && <Row icon="scale" iconTint="var(--green)" title={t('Body weight')}
           subtitle={t('Show the body weight card on Home.')}>
-          <Switch checked={S.showWeightCard !== false} onChange={v => update(s => { s.showWeightCard = v })} />
+          <Switch checked={S.showWeightCard !== false} onChange={v => update((s: State) => { s.showWeightCard = v })} />
         </Row>}
         {/* A small card when a muscle is still recovering or has been left out a while
             (lib/recovery-hint.js). One at a time, and it can be put away for the day. */}
         {on('health') && <Row icon="figureStrength" iconTint="var(--green)" title={t('Recovery tips')}
           subtitle={t('A small hint on Home about what has rested and what is still recovering.')}>
-          <Switch aria-label={t('Recovery tips')} checked={S.recoveryHint !== false} onChange={v => update(s => { setRecoveryHint(s, v) })} />
+          <Switch aria-label={t('Recovery tips')} checked={S.recoveryHint !== false} onChange={v => update((s: State) => { setRecoveryHint(s, v) })} />
         </Row>}
         {/* This week's sets for the muscle with the most room, on the week card (components/WeeklySets.tsx). */}
         <Row icon="figureStrength" iconTint="var(--teal)" title={t('Weekly sets on Home')}
           subtitle={t('The muscle with the most room left this week, under your streak.')}>
-          <Switch aria-label={t('Weekly sets on Home')} checked={S.homeMuscleSets === true} onChange={v => update(s => { s.homeMuscleSets = v })} />
+          <Switch aria-label={t('Weekly sets on Home')} checked={S.homeMuscleSets === true} onChange={v => update((s: State) => { s.homeMuscleSets = v })} />
         </Row>
         {/* The bar at the top that says the app is offline, kept local, or not synced (#369, #330).
             Here and not under Server & sync, which a phone kept local never shows. Switching it on
             also brings back the no-server line its × hid (#454). */}
         {!DEMO && <Row icon="cloud" iconTint="var(--blue)" title={t('Show connection status')}
           subtitle={t('Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.')}>
-          <Switch checked={S.connStatus !== false} onChange={v => update(s => { s.connStatus = v; if (v) s.connLocal = true })} />
+          <Switch checked={S.connStatus !== false} onChange={v => update((s: State) => { s.connStatus = v; if (v) s.connLocal = true })} />
         </Row>}
       </Section>
     </>,
@@ -939,7 +940,7 @@ export default function Settings({ page = null }) {
             that module wholesale; mobile.autobackup.test.js pins the two together. */}
         {MOBILE && <Row icon="folder" iconTint="var(--blue)" title={t('Auto-backup on changes')} tour="data-auto"
           subtitle={autoBackupSubtitle(android && S.autoBackup ? backupDir : null, 14)}>
-          <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
+          <Switch checked={!!S.autoBackup} onChange={v => update((s: State) => { s.autoBackup = v })} />
         </Row>}
         {/* Android only: the system folder picker (#161). iOS shows Documents in Files already. */}
         {MOBILE && android && S.autoBackup && <BackupFolderRow />}
@@ -1122,7 +1123,7 @@ const REST_SOUND_HINT = {
 }
 export function pickRestSound(id, slot = 'rest') {
   unlock(true)
-  useStore.getState().update(s => { setSlot(s, slot, id) })
+  useStore.getState().update((s: State) => { setSlot(s, slot, id) })
   chime(true, id)
 }
 // Two slots (v1.4.5): the end of a rest, and the end of a timed hold, which follows the rest until
@@ -1141,7 +1142,7 @@ export function RestSoundSheet({ close }) {
     </div>
     <Section>
       {slot === 'hold' && <Row icon={!holdOwn ? 'speaker' : 'play'} iconTint="var(--pink)" title={t('Same as the rest')}
-        accessory={!holdOwn ? 'check' : 'none'} onClick={() => { useStore.getState().update(s => { delete s.holdSound }); unlock(true); chime(true, toneFor(useStore.getState().S, 'rest')) }} />}
+        accessory={!holdOwn ? 'check' : 'none'} onClick={() => { useStore.getState().update((s: State) => { delete s.holdSound }); unlock(true); chime(true, toneFor(useStore.getState().S, 'rest')) }} />}
       {REST_SOUND_IDS.map(id => { const on = id === cur && (slot === 'rest' || holdOwn); return <Row key={id} icon={on ? 'speaker' : 'play'} iconTint="var(--pink)" title={t(REST_SOUND_LABEL[id])}
         subtitle={REST_SOUND_HINT[id] ? t(REST_SOUND_HINT[id]) : null} accessory={on ? 'check' : 'none'}
         onClick={() => pickRestSound(id, slot)} /> })}
@@ -1151,7 +1152,7 @@ export function RestSoundSheet({ close }) {
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>
 }
-const restSoundSheet = () => useUI.getState().openSheet(close => <RestSoundSheet close={close} />)
+const restSoundSheet = () => useUI.getState().openSheet((close: () => void) => <RestSoundSheet close={close} />)
 
 // A sound for each kind of rest (#165, idea by @kurktchiev): the end of a rest says what comes
 // next without a look. Each kind follows the rest's sound until it is given one of its own
@@ -1179,7 +1180,7 @@ export function RestKindSheet({ kind, close }) {
   const S = useStore(s => s.S)
   const own = kindChoice(S, kind)
   const rest = slotChoice(S, 'rest')
-  const set = v => { useStore.getState().update(s => { setKindSound(s, kind, v) }); playChoice(useStore.getState().S, v == null ? rest : v) }
+  const set = v => { useStore.getState().update((s: State) => { setKindSound(s, kind, v) }); playChoice(useStore.getState().S, v == null ? rest : v) }
   return <>
     <h3>{t(REST_KIND_COPY[kind][0])}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Tap one to hear it.')}</div>
@@ -1193,10 +1194,10 @@ export function RestKindSheet({ kind, close }) {
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>
 }
-const restKindSheet = kind => useUI.getState().openSheet(close => <RestKindSheet kind={kind} close={close} />)
+const restKindSheet = kind => useUI.getState().openSheet((close: () => void) => <RestKindSheet kind={kind} close={close} />)
 
 function effortHelpSheet() {
-  useUI.getState().openSheet(close => <>
+  useUI.getState().openSheet((close: () => void) => <>
     <h3>{t('Effort per set')}</h3>
     <div className="muted small" style={{ lineHeight: 1.5 }}>
       {t('How hard a set was, logged next to weight and reps. Two scales for the same judgement, counted from opposite ends.')}
@@ -1229,7 +1230,7 @@ function MobileReminderCard({ S, update, toast }) {
   // A paired phone checks with the server before a nudge (lib/nudge-check.js); the footer says
   // so, and that the phone decides when.
   const paired = useStore(s => !!s.user)
-  const setReminder = patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })
+  const setReminder = patch => update((s: State) => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })
   const toggle = async () => {
     const on = !S.reminder?.on
     if (on) {
@@ -1331,17 +1332,17 @@ function PushCard({ S, update, toast }) {
       </Row>
       {on && (
         <Row icon="calendar" iconTint="var(--orange)" title={t('Workout day reminder')}>
-          <Switch checked={!!S.reminder?.on} onChange={() => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), on: !s.reminder?.on, tz: localTZ() } })} />
+          <Switch checked={!!S.reminder?.on} onChange={() => update((s: State) => { s.reminder = { ...(s.reminder || DEF.reminder), on: !s.reminder?.on, tz: localTZ() } })} />
         </Row>
       )}
       {on && S.reminder?.on && (
         <Row icon="clock" iconTint="var(--purple)" title={t('Reminder time')}>
           <input type="time" className="timef" value={S.reminder?.time || DEF.reminder.time}
-            onChange={e => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), time: e.target.value, tz: localTZ() } })} />
+            onChange={e => update((s: State) => { s.reminder = { ...(s.reminder || DEF.reminder), time: e.target.value, tz: localTZ() } })} />
         </Row>
       )}
       {on && S.reminder?.on && (
-        <NudgeRows S={S} setReminder={patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })} />
+        <NudgeRows S={S} setReminder={patch => update((s: State) => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })} />
       )}
       {on && <CheckinReminderRow />}
     </Section>
@@ -1361,7 +1362,7 @@ function profileLine(p) {
 function EquipmentCard({ S, update }) {
   const toast = useUI(s => s.toast)
   const profiles = S.equipProfiles || []
-  const setBench = kind => update(s => {
+  const setBench = kind => update((s: State) => {
     const p = s.equipFilterOn ? (s.equipProfiles || []).find(x => x.id === s.activeEquipId) : null
     if (p) { p.equipment = withBench(profileEquipment(p), kind); p.accV = ACC_V }
     // Kept as a value even when it is the default, so the change wins a sync like any setting.
@@ -1373,14 +1374,14 @@ function EquipmentCard({ S, update }) {
   const pickGym = id => {
     const g = profiles.find(p => p.id === id)
     if (!g || id === S.activeEquipId) return
-    update(s => { switchGym(s, id) })
+    update((s: State) => { switchGym(s, id) })
     toast(t('Using {0} equipment', gymLabel(g)))
   }
   // Removing the active gym makes the next one active, with its own lists.
   const remove = p => confirmSheet({
     title: t('Delete profile?'), message: t('"{0}" and its equipment list will be removed.', p.name),
     confirmText: t('Delete'), danger: true,
-    onConfirm: () => update(s => {
+    onConfirm: () => update((s: State) => {
       const rest = (s.equipProfiles || []).filter(x => x.id !== p.id)
       if (s.activeEquipId === p.id && rest[0]) switchGym(s, rest[0].id)
       s.equipProfiles = (s.equipProfiles || []).filter(x => x.id !== p.id)
@@ -1425,7 +1426,7 @@ function EquipmentCard({ S, update }) {
         { value: 'none', label: t('No bench'), subtitle: t('Bench work stays out of the library until you get one.') },
       ]} />
     {profiles.length > 0 && <Row icon="kettlebell" iconTint="var(--acc)" title={t('Filter by equipment')}>
-      <Switch checked={!!S.equipFilterOn} onChange={v => update(s => { s.equipFilterOn = v })} />
+      <Switch checked={!!S.equipFilterOn} onChange={v => update((s: State) => { s.equipFilterOn = v })} />
     </Row>}
     {profiles.map(p => (
       <Row key={p.id} icon="house" iconTint="var(--teal)" title={p.name}

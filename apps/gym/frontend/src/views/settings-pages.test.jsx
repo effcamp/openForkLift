@@ -42,7 +42,7 @@ vi.mock('../sheets.jsx', () => ({
   equipmentProfileSheet: vi.fn(), plateInventorySheet: vi.fn(), menuSheet: vi.fn(),
 }))
 
-import Settings from './Settings.jsx'
+import Settings from './Settings.tsx'
 import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.js'
 
