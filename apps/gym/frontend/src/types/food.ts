@@ -147,6 +147,8 @@ export interface DiaryEntry {
   nutrients: NutrientMap
   nutrientFlags: NutrientFlags
   snapshot: EntrySnapshot
+  /** the saved meal it was logged from, if any (the meal plan ticks it off with this) */
+  savedMealId?: string | null
 }
 
 /** A sum over entries: unknown stays unknown, and a value some entries lacked is flagged 'partial'. */
@@ -328,6 +330,8 @@ export interface FoodSettings {
   dayTargets?: DayTargetsConf
   /** your own reference for a vitamin or mineral (from a doctor or a dietitian), by nutrient code */
   nutrientRefs?: Partial<Record<string, number>>
+  /** saved meals on certain weekdays, waiting in their meal until eaten (lib/food-plan.ts) */
+  mealPlan?: MealPlanItem[]
 }
 
 export interface FoodUser {
@@ -489,4 +493,34 @@ export interface NutrientSources {
   mine: { name: string; foodId: string | null; perPortion: number; times: number }[]
   /** plain catalogue foods rich in it: `amount` per 100 g or ml, `energy` kcal per 100 g or ml */
   catalogue: { id: string; name: string; source: string; basisUnit: string; amount: number; energy: number }[]
+}
+
+/** A line of the meal plan: a saved meal in a meal on some weekdays (0 = Sunday). */
+export interface MealPlanItem {
+  /** short id of this line of the plan */
+  id: string
+  /** the saved meal */
+  mealId: string
+  /** the meal it goes into */
+  slot: string
+  days: number[]
+}
+
+/** A line of the shopping list (GET /diary/shopping): a food of the planned days, added up. */
+export interface ShoppingItem {
+  name: string
+  foodId: string | null
+  unit: 'g' | 'ml' | null
+  /** g or ml in all; null for entries without a weight, which count `times` */
+  quantity: number | null
+  times: number
+}
+
+/** One day of GET /analytics/history, the part this week so far reads. */
+export interface HistoryDay {
+  date: ISODate
+  logged: boolean
+  incomplete: boolean
+  food: NutrientMap
+  targets: Partial<Record<string, number>> | null
 }

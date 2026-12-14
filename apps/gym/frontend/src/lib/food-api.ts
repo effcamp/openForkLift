@@ -186,8 +186,8 @@ export async function savedMeals(): Promise<SavedMeal[]> {
 }
 
 /** Saves the entries of a meal as a meal to log again later. */
-export async function saveMeal(name: string, entryIds: string[]): Promise<void> {
-  await req('/saved-meals', { method: 'POST', body: { name, entryIds } })
+export async function saveMeal(name: string, entryIds: string[]): Promise<SavedMeal> {
+  return (await req<{ meal: SavedMeal }>('/saved-meals', { method: 'POST', body: { name, entryIds } })).meal
 }
 
 export async function deleteSavedMeal(id: string): Promise<void> {

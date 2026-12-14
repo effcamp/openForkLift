@@ -151,6 +151,10 @@ numbers are FEATURES.md's.
    numbers are calculated (`views/FoodHow.tsx`, from Targets, the check-in and the report);
    `lib/food-numbers.ts`, `lib/food-how.ts`, `lib/food-numbers-api.ts`. Nutrition's report and
    sources now take sex and birth year from the gym's profile (`referenceBody`)._
+   _Ported in #107: what fits now and this week so far on today, days planned up to a week ahead
+   with the shopping list (`views/FoodShopping.tsx`), and the meal plan that area 2 left here
+   (`views/FoodMealPlan.tsx`, planned rows in each meal, "Plan this meal on" in a meal's ⋯);
+   `components/FoodPlan.tsx`, `lib/food-fits.ts`, `lib/food-plan.ts`._
 8. **Food on Home.** Today's food on the gym's Home from the diary, protein meals per day and
    training times; the sister-app link (`lib/sister-nutrition.js`, `SisterApps.jsx`, the gym
    API's nutrition source) goes. §11.
