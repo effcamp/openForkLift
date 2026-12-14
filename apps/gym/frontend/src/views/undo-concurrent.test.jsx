@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 // RC review 2026-10-07: an Undo after a swipe beat a change another device made, offline, to the
 // same list before it saw the removal: a routine's set count (exercise swiped out of the routine
-// and put back), a reorder of the loop (a routine swiped out of it and put back), and with an
-// older app (v1.3.9) a rename of the routine swiped away in Plan and put back. Undo means "as if
-// nothing happened", so that change has to survive, on every device, in either merge order.
+// and put back), a reorder of the loop (a routine swiped out of it and put back).
+// Undo means "as if nothing happened", so that change has to survive, on every device, in either
+// merge order.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn(), useParams: () => ({}) }))
@@ -18,7 +18,6 @@ import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.jsx'
 import { removeRoutineExercise } from './RoutineEdit.jsx'
 import { mergeStates, stampChange } from '../lib/sync-merge.js'
 import { saveRotation } from '../lib/rotation.js'
-import { stampPut } from '../../../api/sync-stamps.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
@@ -129,55 +128,7 @@ describe('Undo of a routine swiped out of the loop', () => {
   })
 })
 
-describe('Undo of a routine swiped away in Plan, with an older app (v1.3.9) on the account', () => {
-  // v1.3.9's merge keeps a routine whole, the version with the later `_ts`, and stamps nothing
-  // but `_ts` (lib/sync-merge.js of v1.3.9).
-  const v139Merge = (local, server) => {
-    const n = (server._ts || 0) > (local._ts || 0) ? server : local, o = n === local ? server : local
-    const out = clone(n)
-    const other = new Map(o.routines.map(r => [r.id, r]))
-    out.routines = [...n.routines, ...o.routines.filter(r => !n.routines.some(x => x.id === r.id))]
-      .map(r => { const alt = other.get(r.id); return clone(alt && (alt._ts || 0) > (r._ts || 0) ? alt : r) })
-    out._ts = Math.max(local._ts || 0, server._ts || 0)
-    return out
-  }
-  it('a rename made there offline before the removal survives the Undo', () => {
-    const base = S()
-    const old = clone(base)
-    old.routines[1].name = 'Pull heavy'; old.routines[1]._ts = T0; old._ts = T0   // v1.3.9, offline
-    deleteRoutineWithUndo('b')
-    undo()
-    const server = clone(S())
-    // v1.3.9 comes back: 409, its merge, its push over that revision
-    const pushed = v139Merge(old, server)
-    stampPut(server, pushed, { overRead: true, stamped: false, now: Date.now() + 1 })
-    expect(pushed.routines.find(r => r.id === 'b').name).toBe('Pull heavy')
-    for (const m of both(S(), pushed)) {
-      expect(m.routines.map(r => r.id)).toEqual(['a', 'b', 'c'])
-      expect(m.routines.find(r => r.id === 'b').name).toBe('Pull heavy')
-      expect(m.week[3]).toEqual(['b'])
-    }
-  })
-  // RC verify 2026-10-07: a routine with no edit time (the seed's, a template's, one from before
-  // stamps and never edited since) was stamped "now" by the Undo, the newer version to v1.3.9.
-  it('a rename made there offline survives the Undo of a routine that had no edit time', () => {
-    useStore.setState({ S: (() => { const s = clone(S()); delete s.routines[1]._ts; return s })() })
-    const base = S()
-    const old = clone(base)
-    old.routines[1].name = 'Pull heavy'; old.routines[1]._ts = T0; old._ts = T0   // v1.3.9, offline
-    deleteRoutineWithUndo('b')
-    undo()
-    expect(S().routines.find(r => r.id === 'b')._ts).toBeUndefined()
-    const server = clone(S())
-    const pushed = v139Merge(old, server)
-    stampPut(server, pushed, { overRead: true, stamped: false, now: Date.now() + 1 })
-    expect(pushed.routines.find(r => r.id === 'b').name).toBe('Pull heavy')
-    for (const m of both(S(), pushed)) {
-      expect(m.routines.map(r => r.id)).toEqual(['a', 'b', 'c'])
-      expect(m.routines.find(r => r.id === 'b').name).toBe('Pull heavy')
-      expect(m.week[3]).toEqual(['b'])
-    }
-  })
+describe('Undo of a routine swiped away in Plan', () => {
   it('a weekday another device changed before it saw the removal survives the Undo', () => {
     const other = change(S(), s => { s.week[3] = ['b', 'c'] }, Date.now() - 1000)
     deleteRoutineWithUndo('b')

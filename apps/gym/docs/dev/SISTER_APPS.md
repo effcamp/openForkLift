@@ -38,7 +38,7 @@ S.activities = {
 
 - `sport` is one of `run ride swim hike row ski football racket ball climb fight yoga dance other`.
 - A removal is a stamped empty entry (`{ _ts }`), merged per key like `recoverySessions`
-  (`lib/sync-merge.js` and `api/sync-stamps.js` `STAMPED_MAPS`). An id that came from a health
+  (`lib/sync-merge.js` `STAMPED_MAPS`). An id that came from a health
   store or a file is derived from the source's own id, so reading it again never adds a second
   one and a removed one is never brought back.
 - Activities never enter `S.workouts`: no sets, no volume, no records.

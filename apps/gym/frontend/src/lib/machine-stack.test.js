@@ -10,7 +10,6 @@ import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.js'
 import { nextDropWeight } from './workout-model.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
-import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 import { EXIDX } from './exercises.js'
 
 const FLY = '0596'       // lever seated fly
@@ -147,7 +146,6 @@ describe('warm-ups and drops over the stack', () => {
 describe('sync and backups', () => {
   it('is a stamped map on both sides of the sync, kept per exercise', () => {
     expect(STAMPED_MAPS).toContain('stackWeights')
-    expect(API_STAMPED_MAPS).toContain('stackWeights')
     const a = { ...state(), _ts: 10, stackWeights: { [FLY]: { unit: 'kg', weights: [5, 10], _ts: 10 } } }
     const b = { ...state(), _ts: 20, stackWeights: { [FLY]: { unit: 'kg', weights: [7], _ts: 5 }, [PUSHDOWN]: { unit: 'kg', weights: [4.5, 9], _ts: 4 } } }
     const merged = mergeStates(a, b)

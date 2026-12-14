@@ -2,7 +2,6 @@
 // and kept by an older app that has never heard of them.
 import { describe, it, expect } from 'vitest'
 import { mergeStates, stampEdits, resetIdsOf, sinceReset } from './sync-merge.js'
-import { stampPut } from '../../../api/sync-stamps.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const T = 1_800_000_000_000
@@ -43,16 +42,5 @@ describe('programmes merge one at a time', () => {
     const ids = resetIdsOf(s)
     expect(ids.programmes.sort()).toEqual(['a', 'b'])
     expect(sinceReset(s, T + 1, ids).programmes).toEqual({})
-  })
-})
-
-describe('an older app that does not know them', () => {
-  it('keeps them through the server when it sends a document without them', () => {
-    const cur = stampEdits(null, base(), T)
-    const old = clone(cur)
-    delete old.programmes
-    delete old.programme
-    const out = stampPut(clone(cur), old, { overRead: true, stamped: false, now: T + 100 })
-    expect(out.programmes).toEqual(cur.programmes)
   })
 })

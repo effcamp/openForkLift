@@ -3,8 +3,7 @@
 // A cardio set is minutes at a speed; `incline` is the grade on top of it, in percent, on the
 // set itself: { min: 30, speed: 5.5, incline: 12, done: true }. It is optional everywhere. A set
 // without it is a flat one, exactly what every set logged before this was, so nothing stored is
-// ever rewritten and an older app that does not know the key leaves it alone (the server puts a
-// key it never knew back from the stored copy, api/sync-stamps.js keepKeys).
+// ever rewritten and an older app that does not know the key leaves it alone.
 import { isCustomEx } from './exercises.js'
 
 // Treadmills top out around 15 %, incline trainers at 40 %. Half a percent is the finest step
