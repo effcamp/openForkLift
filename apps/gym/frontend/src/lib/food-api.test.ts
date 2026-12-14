@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addEntry, addMyServing, againOf, decideCheckIn, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getCheckIn, getDay, getTargets, getTargetsInfo, liveProviders, patchSettings, putTargets, recentSearches, removeMyServing, searchFoods, setFavourite, _setTransport, updateEntry } from './food-api.ts'
+import { addEntry, lookupBarcode, companions, copyEntries, deleteSavedMeal, logSavedMeal, saveMeal, savedMeals, addMyServing, againOf, decideCheckIn, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getCheckIn, getDay, getTargets, getTargetsInfo, liveProviders, patchSettings, putTargets, recentSearches, removeMyServing, searchFoods, setFavourite, _setTransport, updateEntry } from './food-api.ts'
 import type { DiaryEntry } from '../types/food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
@@ -140,5 +140,48 @@ describe('the shortcuts', () => {
       ['POST', '/api/nutrition/v1/diary/entries/e1/duplicate', {}],
     ])
     expect(calls[4]!.opts!.headers).toEqual({ 'Idempotency-Key': 'k' })
+  })
+})
+
+describe('logging again', () => {
+  it('copies a meal or a day once per tap, and reads companions and saved meals', async () => {
+    const calls = record({ entries: [{ id: 'c1' }], meals: { lunch: [] }, items: [] })
+    expect(await copyEntries({ fromDate: '2026-12-13', toDate: '2026-12-14', fromMeal: 'lunch', toMeal: 'lunch' }, 'k')).toEqual([{ id: 'c1' }])
+    expect(await companions('2026-12-14')).toEqual({ lunch: [] })
+    await savedMeals()
+    await saveMeal('Oats', ['e1', 'e2'])
+    expect(await logSavedMeal('m1', '2026-12-14', 'breakfast')).toEqual([{ id: 'c1' }])
+    await deleteSavedMeal('m1')
+    expect(calls.map(c => [c.opts?.method, c.path, c.opts?.body && JSON.parse(c.opts.body)])).toEqual([
+      ['POST', '/api/nutrition/v1/diary/copy', { fromDate: '2026-12-13', toDate: '2026-12-14', fromMeal: 'lunch', toMeal: 'lunch' }],
+      [undefined, '/api/nutrition/v1/diary/companions?date=2026-12-14', undefined],
+      [undefined, '/api/nutrition/v1/saved-meals', undefined],
+      ['POST', '/api/nutrition/v1/saved-meals', { name: 'Oats', entryIds: ['e1', 'e2'] }],
+      ['POST', '/api/nutrition/v1/saved-meals/m1/log', { date: '2026-12-14', mealSlot: 'breakfast' }],
+      ['DELETE', '/api/nutrition/v1/saved-meals/m1', undefined],
+    ])
+    expect(calls[0]!.opts!.headers).toEqual({ 'Idempotency-Key': 'k' })
+  })
+})
+
+describe('barcodes', () => {
+  it('looks a code up with the scanner format as a hint', async () => {
+    const calls = record({ status: 'found', origin: 'local', provider: null, food: { id: 'f1', name: 'Spread' } })
+    const r = await lookupBarcode('3017620422003', 'ean_13')
+    expect(r).toMatchObject({ status: 'found', food: { id: 'f1' } })
+    await lookupBarcode('3017620422003', 'unknown')
+    expect(calls.map(c => c.path)).toEqual(['/api/nutrition/v1/barcode/3017620422003?format=ean_13', '/api/nutrition/v1/barcode/3017620422003'])
+  })
+  it('answers a miss and a bad code instead of failing', async () => {
+    _setTransport(async () => { throw httpError(404, { status: 'not_found', barcode: '3017620422003', providerErrors: ['off: timeout'] }) })
+    expect(await lookupBarcode('3017620422003')).toEqual({ status: 'not_found', barcode: '3017620422003', providerErrors: ['off: timeout'] })
+    _setTransport(async () => { throw httpError(400, { status: 'invalid' }) })
+    expect(await lookupBarcode('123')).toEqual({ status: 'invalid' })
+    _setTransport(async () => { throw httpError(500, {}) })
+    await expect(lookupBarcode('3017620422003')).rejects.toThrow('Something went wrong. Try again.')
+  })
+  it('gives a food a provider may not store an empty id', async () => {
+    record({ status: 'found_transient', provider: 'x', food: { id: null, name: 'Bar' } })
+    expect(await lookupBarcode('3017620422003')).toMatchObject({ status: 'found_transient', food: { id: '', name: 'Bar' } })
   })
 })

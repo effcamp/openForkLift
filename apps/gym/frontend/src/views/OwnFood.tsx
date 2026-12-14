@@ -2,6 +2,8 @@
 // contribute page, without the review queue: one owner, so it is in search at once). Open one
 // you added to change or delete it, and to see whether the catalogue has the same food already
 // (duplicates): keep only that one and yours leaves search and your list, nothing is deleted.
+// A barcode nobody knew opens it as /food/foods/new?barcode=…: saved, it goes back to the
+// barcode's screen (FoodBarcode.tsx), which finds it now and logs it.
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
@@ -10,6 +12,8 @@ import { fmtNum } from '../lib/format.js'
 import { LABEL_FIELDS, bodyFromForm, emptyForm, formFromFood, formProblem, type LabelKey, type OwnFoodForm } from '../lib/own-food.ts'
 import { createFood, deleteFood, duplicatesOf, getFood, markDuplicate, updateFood } from '../lib/food-library-api.ts'
 import { macroLabel } from '../lib/food-labels.ts'
+import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
+import { barcodePath } from '../lib/food-scan.ts'
 import { confirmSheet } from '../sheets.jsx'
 import { Button, Icon, NumberField, Section, Segmented, TextField } from '../components/typed.ts'
 import type { Food } from '../types/food.ts'
@@ -76,9 +80,12 @@ export default function OwnFood() {
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
-  const back = '/food/library' + (params.toString() ? '?' + params.toString() : '')
+  // from a barcode nobody knew: the way back, and where the saved food is logged, is its screen
+  const scanned = isNew ? digitsOnly(params.get('barcode') ?? '') : ''
+  const scanCtx = { date: params.get('date'), meal: params.get('meal') }
+  const back = scanned ? barcodePath(scanned, scanCtx) : '/food/library' + (params.toString() ? '?' + params.toString() : '')
   const [food, setFood] = useState<Food | null>(null)
-  const [form, setForm] = useState<OwnFoodForm | null>(isNew ? emptyForm() : null)
+  const [form, setForm] = useState<OwnFoodForm | null>(isNew ? { ...emptyForm(), barcode: scanned || null } : null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -89,18 +96,24 @@ export default function OwnFood() {
 
   const set = (p: Partial<OwnFoodForm>) => setForm(f => (f ? { ...f, ...p } : f))
   const setValue = (key: LabelKey, v: number | null) => setForm(f => (f ? { ...f, values: { ...f.values, [key]: v } } : f))
-  const problem = form ? formProblem(form) : 'name'
+  const code = digitsOnly(form?.barcode ?? '')
+  const badCode = !!code && !canonicalBarcode(code)
+  const problem = form ? formProblem(form) ?? (badCode ? 'barcode' : null) : 'name'
 
   const save = async () => {
     if (!form || problem) return
     setBusy(true)
     try {
-      const body = bodyFromForm(form, t('serving'))
-      if (isNew) await createFood(body)
-      else await updateFood(id!, body)
+      const body = { ...bodyFromForm(form, t('serving')), barcode: code || null }
+      const saved = isNew ? await createFood(body) : await updateFood(id!, body)
       toast(isNew ? t('Added to your foods') : t('Saved'))
-      nav(back, { replace: true })
-    } catch (e) { toast((e as Error).message) }
+      nav(scanned && saved.barcode ? barcodePath(saved.barcode, scanCtx) : back, { replace: true })
+    } catch (e) {
+      const err = e as Error & { code?: string }
+      const known = err.code === 'barcode_exists' ? canonicalBarcode(code) : null
+      if (known) toast(t('A product with this barcode is already there.'), { action: t('Show it'), onAction: () => nav(barcodePath(known, scanCtx), { replace: true }) })
+      else toast(err.message)
+    }
     finally { setBusy(false) }
   }
   const remove = () => confirmSheet({
@@ -129,6 +142,9 @@ export default function OwnFood() {
         </FormRow>
         <FormRow label={t('Brand')} htmlFor="of-brand">
           <TextField id="of-brand" className="food-form-in" value={form.brand} maxLength={120} placeholder={t('Optional')} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ brand: e.target.value })} />
+        </FormRow>
+        <FormRow label={t('Barcode')} htmlFor="of-bc">
+          <TextField id="of-bc" className="food-form-in" value={form.barcode ?? ''} inputMode="numeric" maxLength={20} placeholder={t('Optional')} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: digitsOnly(e.target.value) || null })} />
         </FormRow>
         <FormRow label={t('Category')} htmlFor="of-cat">
           <TextField id="of-cat" className="food-form-in" value={form.category} maxLength={120} placeholder={t('Optional')} onChange={(e: ChangeEvent<HTMLInputElement>) => set({ category: e.target.value })} />
@@ -162,6 +178,7 @@ export default function OwnFood() {
       </Section>
 
       {problem === 'energy' && form.name.trim() && <p className="muted small food-note">{t('Energy is needed: the label always states it.')}</p>}
+      {problem === 'barcode' && <p className="muted small food-note">{t('That is not a valid barcode. Check the digits and try again.')}</p>}
       {problem === 'serving' && <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>}
       <div style={{ height: 8 }} />
       <Button variant="primary" onClick={save} disabled={busy || !!problem}>{isNew ? t('Add to your foods') : t('Save')}</Button>

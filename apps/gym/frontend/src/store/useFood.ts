@@ -4,7 +4,7 @@
 // only for now; an outbox for offline logging is a later step (root docs/WAVE3.md, step 3).
 import { create } from 'zustand'
 import * as foodApi from '../lib/food-api.ts'
-import type { DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, MyServing, NewEntry } from '../types/food.ts'
+import type { SavedMeal, DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, MyServing, NewEntry } from '../types/food.ts'
 
 interface DayState {
   day: DiaryDay | null
@@ -26,6 +26,17 @@ interface FoodState {
   restore: (e: DiaryEntry) => Promise<DiaryEntry>
   /** The same entry again, next to it. */
   duplicate: (e: DiaryEntry) => Promise<DiaryEntry>
+  /** Copies a meal or a whole day into `toDate` (lib/food-api.ts copyEntries). */
+  copy: (c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }) => Promise<DiaryEntry[]>
+  /** Deletes several entries (Undo after a copy), then reads their days once. */
+  removeMany: (list: DiaryEntry[]) => Promise<void>
+
+  /** The saved meals, once read; null until then. */
+  savedMeals: SavedMeal[] | null
+  loadSavedMeals: () => Promise<void>
+  saveMeal: (name: string, entries: DiaryEntry[]) => Promise<void>
+  deleteSavedMeal: (id: string) => Promise<void>
+  logSavedMeal: (id: string, date: string, mealSlot: string) => Promise<DiaryEntry[]>
   /** Logs several foods one after the other (describe your meal), then reads the day once. */
   addMany: (list: NewEntry[]) => Promise<DiaryEntry[]>
   /** Eat again: a food logged before, at the portion logged last time. */
@@ -109,6 +120,33 @@ export const useFood = create<FoodState>((set, get) => {
       const entry = await foodApi.duplicateEntry(e.id)
       await reload(e.date)
       return entry
+    },
+    async copy(c) {
+      const out = await foodApi.copyEntries(c)
+      await reload(c.toDate)
+      return out
+    },
+    async removeMany(list) {
+      try { for (const e of list) await foodApi.deleteEntry(e.id) }
+      finally { await reload(...list.map(e => e.date)) }
+    },
+
+    savedMeals: null,
+    async loadSavedMeals() {
+      set({ savedMeals: await foodApi.savedMeals() })
+    },
+    async saveMeal(name, entries) {
+      await foodApi.saveMeal(name, entries.map(e => e.id))
+      set({ savedMeals: await foodApi.savedMeals() })
+    },
+    async deleteSavedMeal(id) {
+      await foodApi.deleteSavedMeal(id)
+      set(st => ({ savedMeals: (st.savedMeals ?? []).filter(m => m.id !== id) }))
+    },
+    async logSavedMeal(id, date, mealSlot) {
+      const out = await foodApi.logSavedMeal(id, date, mealSlot)
+      await reload(date)
+      return out
     },
     async addMany(list) {
       const out: DiaryEntry[] = []
