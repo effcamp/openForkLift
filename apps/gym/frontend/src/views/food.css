@@ -26,7 +26,9 @@
 .food-t-u{min-width:4ch;color:var(--label2, inherit);opacity:.75}
 .food-t-pct{min-width:5ch;text-align:end;font-variant-numeric:tabular-nums;opacity:.75}
 .food-presets{flex-direction:column;align-items:stretch;gap:8px}
-.food-presets .chips{display:flex;flex-wrap:wrap;gap:6px}
+.food-presets .chips{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+.food-presets .chip{background:var(--surface-2);text-transform:none}
+.food-presets .chip.on{background:var(--acc)}
 .food-own{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .food-own-f{display:inline-flex;align-items:center;gap:4px}
 .food-own-f .food-t-in{width:6ch}
