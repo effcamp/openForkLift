@@ -47,6 +47,9 @@ COPY server.js push-messages.js nudge.js nudge-copy.js checkin-reminder.js check
 # coach/core is shared domain code (exercise library, routine validation), not the AI Coach.
 COPY coach ./coach
 COPY integrations ./integrations
+# Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts
+# the data folder; on the host it must be writable by uid 1000 (server.js says so and stops if not).
+RUN mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production
 ENV PORT=3000
 EXPOSE 3000
@@ -66,3 +69,5 @@ HEALTHCHECK --interval=30s \
 # every vulnerability the image scan ever reported lived — none of them was in a package the
 # app uses. Gone from the published image.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# Last, so every RUN above still has root and the container itself never does.
+USER node

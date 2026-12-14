@@ -35,20 +35,6 @@ bound. No food names, photos or supplement details are exposed.
   threshold, the same count as the dots on Today: 0.4 g per kg of the latest weigh-in in the 90 days before
   that day, at least 20 g; without a weight a quarter of that day's protein target. The field is **left out**
   (never `null`) when neither is known, so a client never reads "no weight" as "no protein meals".
-- `fasting` (top level), only while the fasting timer is on, left out otherwise:
-
-```json
-"fasting": {
-  "enabled": true, "goalHours": 16,
-  "startedAt": "2026-11-03T20:00:00.000Z",
-  "last": { "start": "2026-11-02T20:00:00.000Z", "end": "2026-11-03T12:00:00.000Z" },
-  "window": { "opensAt": "2026-11-03T12:00:00.000Z", "closesAt": "2026-11-03T20:00:00.000Z" }
-}
-```
-
-  `startedAt` is the running fast (`null` when none runs), `last` the most recent finished one (or `null`).
-  `window` is only sent while no fast runs and the goal is under 24 hours: the end of the last fast plus
-  `24 - goalHours` hours.
 
 ## Linking openGym with a code
 

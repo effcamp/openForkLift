@@ -20,7 +20,6 @@ import { DayNote } from '@/components/DayNote'
 import { WhatsNew } from '@/components/WhatsNew'
 import { UpdateCard } from '@/components/UpdateCard'
 import { mondayOf, weekBalance } from '@/lib/weekBalance'
-import { FastingCard } from '@/components/FastingCard'
 import { GettingStarted } from '@/components/GettingStarted'
 import { SwipeRow } from '@/components/SwipeRow'
 import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast, errorText, Tip } from '@/components/ui'
@@ -118,9 +117,6 @@ export default function TodayPage() {
       toast(errorText(e, t), true)
     }
   }
-  // with a meal split, each meal shows its share of the day's energy
-  const split = user.settings.mealSplit
-  const mealGoal = (id: string) => (split?.enabled && split.pct[id] && tg?.energy ? Math.round((tg.energy * split.pct[id]) / 100) : null)
   // a day still (nearly) empty, today or ahead: offer a day from your own meals. One meal already in
   // (the breakfast you prepped) is fine; once the planner has filled the day, the offer goes away.
   const filledMeals = day.data?.meals.filter((m) => m.entries.length).length ?? 0
@@ -261,11 +257,6 @@ export default function TodayPage() {
         <WaterCard day={day.data} goal={tg?.water} date={date} />
       </>
     ),
-    fasting: (
-      <>
-        {date === today && <FastingCard />}
-      </>
-    ),
     meals: (
       <>
         {day.data && day.data.possibleDoubleCount.length > 0 && (
@@ -307,11 +298,7 @@ export default function TodayPage() {
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-[1.0625rem]">{m.name}</div>
                 <div className="small muted num">
-                  {mealGoal(m.id) !== null
-                    ? m.entries.length
-                      ? t('meal.ofGoal', { v: m.subtotal.totals.energy !== undefined ? fmt.energyNum(m.subtotal.totals.energy) : '?', goal: fmt.energy(mealGoal(m.id)!) })
-                      : t('meal.budget', { goal: fmt.energy(mealGoal(m.id)!) })
-                    : m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : bare ? null : t('meal.empty')}
+                  {m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : bare ? null : t('meal.empty')}
                   {isPartial(m.subtotal, 'energy') && <span className="miss"> · ≥</span>}
                   {m.entries.length > 0 && m.subtotal.totals.protein !== undefined && ` · ${fmt.num(m.subtotal.totals.protein, 0)} g ${t('nutrient.protein')}`}
                 </div>

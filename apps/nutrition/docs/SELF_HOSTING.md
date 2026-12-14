@@ -49,18 +49,15 @@ data. Never combine it with a public URL. On a server that already has accounts,
 ### More foods
 
 The seed is small on purpose (363 USDA Foundation foods, 14 supplement labels). For everyday use, download
-[USDA SR Legacy and FNDDS](https://fdc.nal.usda.gov/download-datasets) (JSON) and the
-[Swiss Food Composition Database](https://naehrwertdaten.ch) workbook into `imports/` and run:
+[USDA SR Legacy and FNDDS](https://fdc.nal.usda.gov/download-datasets) (JSON) into `imports/` and run:
 
 ```bash
 docker compose --profile tools run --rm -v "$PWD/imports:/imports" tools sh -c '
   npm run import:usda -- /imports/FoodData_Central_sr_legacy_food_json_2018-04.json &&
-  npm run import:usda -- /imports/surveyDownload.json &&
-  npm run import:swiss -- /imports/Schweizer_Nahrwertdatenbank.xlsx &&
-  npm run import:swiss-names -- /imports/fr.xlsx /imports/it.xlsx /imports/en.xlsx'
+  npm run import:usda -- /imports/surveyDownload.json'
 ```
 
-That adds about 14,000 foods. Packaged products come from Open Food Facts live on the first scan, or import a
+That adds about 13,000 foods. Packaged products come from Open Food Facts live on the first scan, or import a
 filtered dump with `npm run import:off`. Licences and details: [docs/data-sources.md](data-sources.md).
 
 

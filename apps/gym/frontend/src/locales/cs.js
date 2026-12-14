@@ -1380,6 +1380,7 @@ export default {
   'Enter your server address and the code': 'Zadej adresu serveru a kód',
   'Connected': 'Připojeno',
   'Could not connect': 'Připojení se nezdařilo',
+  'This app only connects to servers over https://.': 'Tato aplikace se k serverům připojuje jen přes https://.',
   'Server address (e.g. gym.example.com)': 'Adresa serveru (např. gym.example.com)',
   'Pairing code': 'Párovací kód',
   'Connecting…': 'Připojování…',

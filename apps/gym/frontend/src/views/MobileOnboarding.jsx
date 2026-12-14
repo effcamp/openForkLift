@@ -15,8 +15,9 @@ import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
 
-// A plain http:// server works (#428), but whatever the app sends, the pairing code and then its
-// token, crosses the network readable. Said once under the field, not in the way: on a home
+// A plain http:// server works only in a debug APK (a release APK is https only: lib/remote.js
+// httpsRequired). There, whatever the app sends, the pairing code and then its token, crosses the
+// network readable. Said once under the field, not in the way: on a home
 // network that is often a fine trade. localhost is the phone itself and needs no warning.
 export function plainHttp(raw) {
   const base = /^\s*http:\/\//i.test(String(raw || '')) ? normalizeServerUrl(raw) : null

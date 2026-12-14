@@ -53,6 +53,12 @@ makes one first (`scripts/worktree.mjs`). It reads:
 | `E2E_RECORD` | unset | Keep video and trace for every test |
 | `PLAYWRIGHT_CLI_SESSION` | `forklift-$E2E_PORT` | Browser session name for the CLI |
 
+## In the Release workflow
+
+The *Release* workflow runs `pnpm -C e2e test` as one of its checks (docs/RELEASES.md), on a fresh
+clone with the ports from `.env`. A red run stops the release; the HTML report, videos and traces are
+uploaded as the `e2e-artifacts` workflow artifact.
+
 ## Running several at once
 
 Each worktree runs its own app on its own port, and the Playwright CLI keeps a separate

@@ -7,7 +7,7 @@ stay out of each other's way.
 ## One command per worktree
 
 ```sh
-node scripts/worktree.mjs new <name> <type>/<topic> [--no-media] [--install <dirs>|all]
+node scripts/worktree.mjs new <name> <type>/<topic> [--install <dirs>|all]
 node scripts/worktree.mjs env          # inside a worktree made some other way
 node scripts/worktree.mjs list         # worktrees, their port blocks, their running containers
 node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port slot (+ branch if merged)
@@ -16,9 +16,11 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
 `new` branches from a fresh `origin/main`, then writes a managed block at the top of the worktree's
 `.env.local` (gitignored). Anything you write below the block is kept and wins over it.
 
-- `--no-media` leaves out `apps/gym/catalogue/media` (216 MB of exercise images) with a sparse
-  checkout, which takes a worktree from about 375 MB to about 145 MB. Use it unless the task touches
-  exercise media; the gym dev server can proxy media from elsewhere with `MEDIA_TARGET`.
+- The repository has no exercise media (stills and animations), so the app shows a plain tile per
+  exercise. To try a private copy you are licensed to use, set `APP_MEDIA_DIR` to a folder with
+  `still/` and `clip/`: the gym dev server serves it and `build:mobile` stages it into the app.
+  `MEDIA_TARGET` proxies media from a server instead. (`--no-media` is still accepted and does
+  nothing.)
 - `--install all` runs `pnpm install --frozen-lockfile --prefer-offline` in the new worktree;
   `--install gym-frontend,nutrition` installs only those workspace projects (also `gym`, `gym-api`,
   `gym-mcp`, `e2e`, `test-postgres`). See [pnpm](#pnpm) for why that's quick.
@@ -149,12 +151,15 @@ Recent command-line tools name packages with `/` (`platforms/android-36`), not `
 licences by themselves. Gradle downloads any other build-tools version the Android Gradle plugin wants
 (today 35.0.0) on the first build.
 
-**Debug build**, from a worktree that has the exercise media (not `--no-media`: `build:mobile` stages
-the exercise clips into the app) and `--install gym-frontend`:
+`~/.profile` is read by login shells only. In a non-login shell (an agent's command runner, a
+`ssh host cmd`), run `export ANDROID_HOME=/opt/android-sdk` first, or Gradle can't find the SDK.
+
+**Debug build**, from a worktree made with `--install gym-frontend`. No exercise media are needed:
+without `APP_MEDIA_DIR`, `build:mobile` skips staging them and the app shows a plain tile.
 
 ```sh
 cd apps/gym/frontend
-pnpm run build:mobile                  # web bundle + media + cap sync into android/
+pnpm run build:mobile                  # web bundle (+ media from APP_MEDIA_DIR, if set) + cap sync
 cd android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours
 ```
 
