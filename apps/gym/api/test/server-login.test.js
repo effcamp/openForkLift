@@ -225,3 +225,10 @@ test('signing in again in a browser ends the session it already had', async t =>
   assert.equal(dev.status, 200);
   assert.equal((await h.req('GET', '/api/me', { cookie: second.cookie })).status, 200);
 });
+
+test('JSON answers are never cached and never content-sniffed', async t => {
+  const h = await startServer(t);
+  const r = await fetch(`${h.api}/api/config`);
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+});

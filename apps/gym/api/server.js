@@ -601,7 +601,7 @@ function csrfOk(req, key) {
 function json(res, code, obj, extraHeaders) {
   const body = JSON.stringify(obj);
   const send = () => {
-    res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
+    res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...(extraHeaders || {}) });
     res.end(body);
   };
   // A change this request made is in the database before the client hears of it (saveDb).
@@ -1391,7 +1391,7 @@ function readForm(req) {
   });
 }
 const redirectTo = (res, location) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
-const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
+const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
 const userById = uid => db.users.find(u => u.id === uid) || null;
 // A client metadata document (CIMD) comes from the public internet only (net-guard.js outboundLookup),
 // so a client_id pointing into the server's own network is never fetched.
