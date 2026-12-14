@@ -5,7 +5,7 @@
 // token goes stale and the SDK renews it with the refresh token on its own.
 //
 // One small proxy plays the web container: /mcp to the mcp handler, everything else to the real
-// api/server.js in a child process, all on one origin as in production.
+// api/server.ts in a child process, all on one origin as in production.
 import { describe, test, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -71,7 +71,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
-    child = spawn(process.execPath, ['server.js'], {
+    child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, MCP: 'on' },
     })

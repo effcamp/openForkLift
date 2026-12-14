@@ -37,7 +37,7 @@ function specOperations(yaml) {
 
 test('every route the server registers is in openapi.yaml, and nothing else is', () => {
   const routes = new Set([
-    ...routeKeys(read(path.join(API, 'server.js')))
+    ...routeKeys(read(path.join(API, 'server.ts')))
   ]);
   const ops = new Set(specOperations(spec));
   assert.ok(routes.size > 40, `only found ${routes.size} routes — the route table moved`);
@@ -56,7 +56,7 @@ test('every tag the spec uses is declared', () => {
 /* The password routes answer with codes a client switches on, and the spec has to list them:
    /api/register/password once answered a code the spec never mentioned. */
 test('every error code the sign-up and password routes return is in their spec entry', () => {
-  const server = read(path.join(API, 'server.js'));
+  const server = read(path.join(API, 'server.ts'));
   const handler = key => {
     const start = server.indexOf(`  '${key}': async`);
     assert.ok(start >= 0, key);

@@ -1,5 +1,5 @@
 // Missed-workout nudge — the pure half (nudge.js) and its push text (push-messages.js). The tick
-// in server.js is covered end to end in server-nudge.test.js; the rules themselves are here.
+// in server.ts is covered end to end in server-nudge.test.js; the rules themselves are here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, toneOf, lineIndex } from '../nudge.ts';

@@ -25,7 +25,7 @@ async function startServer(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-reminder-zone-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: USERS, creds: [], subs: [sub] })));
-  const child = spawn(process.execPath, ['--import', './test/fake-clock.mjs', 'server.js'], {
+  const child = spawn(process.execPath, ['--import', './test/fake-clock.mjs', 'server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     env: { ...process.env, TZ: 'UTC', PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', REMINDER_TICK_MS: '100' }
   });

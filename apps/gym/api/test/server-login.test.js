@@ -1,6 +1,6 @@
 /* One owner, one password (docs/WAVE2_DESIGN.md): sign-up while the server has none, sign-in for
    a browser (a cookie) and for the phone app (a device token), the sessions list, the password
-   change, the throttle, the origin rules for each way in, and recover.js. Real server.js in a
+   change, the throttle, the origin rules for each way in, and recover.js. Real server.ts in a
    child. */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, subs: [], ...extra }));
   }
   const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, TRUST_PROXY: '1', AUDIT_LOG: '1', ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env };
-  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
+  const child = spawn(process.execPath, ['server.ts'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
   const h = { log: '', dataDir, child };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);

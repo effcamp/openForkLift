@@ -1,4 +1,4 @@
-// MCP over HTTP (http.js) against the real api/server.js in a child process: an official MCP
+// MCP over HTTP (http.js) against the real api/server.ts in a child process: an official MCP
 // client signs in with scoped tokens made through the api's own routes, and what it may list, read
 // and write is exactly what each token holds, for its own profile only, until it is revoked.
 // Needs api/'s dependencies, like log-workout.e2e.test.js.
@@ -62,7 +62,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString(), ...(id === A ? { admin: true, owner: true } : {}) })), creds: [], subs: [], invites: [] })))
     // A owns the server: its document from before records is imported on start. B has no profile.
     fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify(DOC('Ana')))
-    child = spawn(process.execPath, ['server.js'], {
+    child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MCP: 'on' },
     })

@@ -1,6 +1,6 @@
 /* Where this server may connect out to: the push sender, and the MCP connector sign-in's client
-   metadata fetch (server.js CIMD_LOOKUP). The reasoning for push lives next to its sender in
-   server.js; the rules themselves are here. */
+   metadata fetch (server.ts CIMD_LOOKUP). The reasoning for push lives next to its sender in
+   server.ts; the rules themselves are here. */
 import dns from 'node:dns'
 import net from 'node:net'
 import type { LookupFunction } from 'node:net'
@@ -114,7 +114,7 @@ export const guardedLookup: LookupFunction = (hostname, options, cb) => {
 // Cheap pre-check so a bad endpoint is refused at subscribe time with a useful message, rather
 // than silently never delivering. For a hostname PUSH_AGENT is what actually enforces the address
 // rule; for a literal address this is the check, which is why sendPush runs it again.
-// The size limit belongs to the same check (GHSA-g65f-rj2m-6wj9, see MAX_PUSH_* in server.js).
+// The size limit belongs to the same check (GHSA-g65f-rj2m-6wj9, see MAX_PUSH_* in server.ts).
 export const MAX_PUSH_ENDPOINT = 2048
 export function pushEndpointError(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > MAX_PUSH_ENDPOINT) return 'endpoint is too long'

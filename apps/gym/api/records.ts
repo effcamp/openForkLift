@@ -1,7 +1,7 @@
 /* The one Postgres (root docs/WAVE3.md, packages/db), which the server needs: DATABASE_URL.
  *
  * At start the database is brought up to date (roll-forward migrations); the server keeps its own
- * state there (core: the owner, the sessions, ..., see server.js loadDb), and the gym's records.
+ * state there (core: the owner, the sessions, ..., see server.ts loadDb), and the gym's records.
  * While the records have no profile yet, the owner's state-<uid>.json from before records goes in
  * once (the one-time import). Devices read and write the records one at a time over /api/gym/sync,
  * and a scoped API token through /api/token/data; the server's own readers (reminders, the nudge

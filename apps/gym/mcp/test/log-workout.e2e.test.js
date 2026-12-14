@@ -1,4 +1,4 @@
-// log_workout against the real api/server.js in a child process, with a scoped token: what the
+// log_workout against the real api/server.ts in a child process, with a scoped token: what the
 // server keeps as records when the MCP writes, read back through the server's own routes.
 // Needs api/'s dependencies (`pnpm install` from the repo root). Without them it skips on a laptop and fails in CI,
 // so a green run there always means it ran.
@@ -47,7 +47,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
     // The owner's document from before records: the server imports it on start.
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
-    child = spawn(process.execPath, ['server.js'], {
+    child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' },
     })

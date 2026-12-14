@@ -1,5 +1,5 @@
 // Floating coach week — effectiveRoutineId() queue rule, used by the day-reminder tick in
-// server.js. Pure function, no server needed: the tick only calls this one export.
+// server.ts. Pure function, no server needed: the tick only calls this one export.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { effectiveRoutineId, pinState } from '../queue.ts';

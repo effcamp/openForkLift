@@ -1,6 +1,6 @@
 /* The gym's records in Postgres (records.js, docs/WAVE3.md): the owner's JSON document from before
    records goes in once at start and is kept aside, and a device reads and writes records one at a
-   time over /api/gym/sync, the only sync there is. Real server.js in a child, a throwaway Postgres (Testcontainers). */
+   time over /api/gym/sync, the only sync there is. Real server.ts in a child, a throwaway Postgres (Testcontainers). */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -33,7 +33,7 @@ async function startServer(t, { env = {}, state = DOC } = {}) {
   const owner = { id: 'o1', name: 'Olga', created: new Date().toISOString(), admin: true, owner: true, pw: { h: pwHash, set: new Date().toISOString() } };
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [owner], subs: [] }));
   if (state) fs.writeFileSync(path.join(dataDir, 'state-o1.json'), JSON.stringify(state));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, TRUST_PROXY: '1', ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env },
   });

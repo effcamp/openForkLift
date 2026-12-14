@@ -47,7 +47,7 @@ export const services = {
     // under a second), built at each start; restart it after changing them.
     command: () => {
       spawnSync(process.execPath, [join(repoRoot, 'apps/nutrition/scripts/build-api.mjs')], { stdio: 'inherit' })
-      return [process.execPath, ['--watch', 'server.js']]
+      return [process.execPath, ['--watch', 'server.ts']]
     }
   },
   'gym-web': {

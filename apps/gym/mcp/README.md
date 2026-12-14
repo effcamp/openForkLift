@@ -182,7 +182,7 @@ their own 92 tests in `frontend/src/lib/*.test.js`.
 
 `log_workout` has two more files: `write-tools.test.js` against a stand-in api (conflicts,
 retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` against the real
-`api/server.js` and a throwaway Postgres (Docker), which needs `pnpm install` at the repo root (it
+`api/server.ts` and a throwaway Postgres (Docker), which needs `pnpm install` at the repo root (it
 skips without it on a laptop and fails under `CI`). The workout it builds is tested in
 `frontend/src/lib/log-workout.test.js`.
 
