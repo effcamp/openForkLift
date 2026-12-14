@@ -1,0 +1,106 @@
+// Per-record sync on a real Postgres (Testcontainers): changes, conflicts, retries, the cursor,
+// and keeping the records in step with a whole document. Needs Docker.
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { startPostgres } from '@forklift/test-postgres'
+import { openDb, migrate, importProfile, loadProfile, applyChanges, changesSince, currentCursor, writeProfile } from '../src/index.ts'
+import type { Db } from '../src/index.ts'
+import { SAMPLE } from './sample.ts'
+
+let pg: Awaited<ReturnType<typeof startPostgres>>
+let db: Db
+
+before(async () => {
+  pg = await startPostgres()
+  db = openDb(pg.url)
+  await migrate(db)
+  await importProfile(db, SAMPLE)
+})
+after(async () => {
+  await db?.$client.end()
+  await pg?.stop()
+})
+
+const w3 = { id: 'w3', d: '2026-12-05', entries: [{ id: 'squat', sets: [] }] }
+
+test('a new record, then an edit on its version: each takes the next version and a later seq', async () => {
+  const start = await currentCursor(db)
+  const [a] = await applyChanges(db, [{ opId: 'op1', kind: 'workout', id: 'w3', baseVersion: 0, at: 1000, ord: 2, data: w3 }])
+  assert.equal(a!.status, 'ok')
+  assert.ok(a!.status === 'ok' && a!.version === 1 && a!.seq > start)
+  const [b] = await applyChanges(db, [{ opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Legs' } }])
+  assert.ok(b!.status === 'ok' && b!.version === 2)
+  const S = await loadProfile(db)
+  assert.equal((S.workouts as { id: string, name?: string }[]).find(w => w.id === 'w3')?.name, 'Legs')
+  const [row] = await db.$client`select date, exercise_ids, ord from gym.workouts where id = 'w3'`
+  assert.deepEqual([row!.date, row!.exercise_ids, row!.ord], ['2026-12-05', ['squat'], 2])
+})
+
+test('a retried change gets its first answer and changes nothing', async () => {
+  const [again] = await applyChanges(db, [{ opId: 'op2', kind: 'workout', id: 'w3', baseVersion: 1, at: 2000, data: { ...w3, name: 'Something else' } }])
+  assert.ok(again!.status === 'ok' && again!.version === 2)
+  const [row] = await db.$client`select version, data->>'name' as name from gym.workouts where id = 'w3'`
+  assert.deepEqual([row!.version, row!.name], [2, 'Legs'])
+})
+
+test('a conflict: the later edit wins, the earlier one hears what the record is', async () => {
+  // made on version 1, but the record is at 2 (edited at 2000)
+  const [older] = await applyChanges(db, [{ opId: 'op3', kind: 'workout', id: 'w3', baseVersion: 1, at: 1500, data: { ...w3, name: 'Old' } }])
+  assert.equal(older!.status, 'kept')
+  assert.ok(older!.status === 'kept' && (older!.record.data as { name: string }).name === 'Legs' && older!.record.version === 2)
+  const [newer] = await applyChanges(db, [{ opId: 'op4', kind: 'workout', id: 'w3', baseVersion: 1, at: 3000, data: { ...w3, name: 'New' } }])
+  assert.ok(newer!.status === 'ok' && newer!.version === 3)
+})
+
+test('a deletion leaves a tombstone, beats an older edit and loses to a newer one', async () => {
+  const [del] = await applyChanges(db, [{ opId: 'op5', kind: 'workout', id: 'w3', baseVersion: 3, at: 4000, deleted: true }])
+  assert.ok(del!.status === 'ok' && del!.version === 4)
+  assert.ok(!(await loadProfile(db) as { workouts: { id: string }[] }).workouts.some(w => w.id === 'w3'))
+  const [stale] = await applyChanges(db, [{ opId: 'op6', kind: 'workout', id: 'w3', baseVersion: 3, at: 3500, data: w3 }])
+  assert.ok(stale!.status === 'kept' && stale!.record.deleted)
+  const [back] = await applyChanges(db, [{ opId: 'op7', kind: 'workout', id: 'w3', baseVersion: 3, at: 5000, data: w3 }])
+  assert.ok(back!.status === 'ok' && back!.version === 5)
+})
+
+test('an imported record loses to any edit of it', async () => {
+  const [r] = await applyChanges(db, [{ opId: 'op8', kind: 'routine', id: 'r1', baseVersion: 0, at: 1, data: { id: 'r1', name: 'Push A' } }])
+  assert.equal(r!.status, 'ok')
+})
+
+test('a change that is not one is refused on its own, the rest of the batch goes ahead', async () => {
+  const out = await applyChanges(db, [
+    { opId: 'bad', kind: 'nope' as never, id: 'x', baseVersion: 0, at: 1, data: {} },
+    { opId: 'op9', kind: 'map_entry', id: 'exWeights:squat', baseVersion: 0, at: 6000, data: { w: 120 } },
+    { opId: 'bad2', kind: 'map_entry', id: 'nocolon', baseVersion: 0, at: 1, data: {} },
+  ])
+  assert.deepEqual(out.map(r => r.status), ['invalid', 'ok', 'invalid'])
+  assert.deepEqual((await loadProfile(db) as { exWeights: Record<string, unknown> }).exWeights.squat, { w: 120 })
+})
+
+test('changes since a cursor: oldest first, tombstones included, in pages', async () => {
+  const all = await changesSince(db, 0, 10000)
+  assert.equal(all.more, false)
+  assert.equal(all.cursor, await currentCursor(db))
+  const seqs = all.records.map(r => r.seq)
+  assert.deepEqual(seqs, [...seqs].sort((a, b) => a - b))
+  const page = await changesSince(db, 0, 3)
+  assert.equal(page.records.length, 3)
+  assert.equal(page.more, true)
+  const rest = await changesSince(db, page.cursor, 10000)
+  assert.equal(page.records.length + rest.records.length, all.records.length)
+  const mid = all.records.find(r => r.kind === 'workout' && r.id === 'w3')!
+  const after = await changesSince(db, mid.seq - 1)
+  assert.equal(after.records[0]!.id, 'w3')
+  assert.deepEqual(await changesSince(db, all.cursor), { records: [], cursor: all.cursor, more: false })
+})
+
+test('writeProfile changes only what differs, and deletes what the document no longer has', async () => {
+  const before = await loadProfile(db)
+  assert.equal(await writeProfile(db, before), 0, 'the same document writes nothing')
+  const cursor = await currentCursor(db)
+  const next = { ...before, unit: 'lb', routines: (before.routines as unknown[]).slice(0, -1) }
+  assert.equal(await writeProfile(db, next, 7000), 2)
+  const changed = await changesSince(db, cursor)
+  assert.deepEqual(changed.records.map(r => [r.kind, r.id, r.deleted]).sort(), [['routine', 'r1', true], ['setting', 'unit', false]])
+  assert.equal((await loadProfile(db)).unit, 'lb')
+})

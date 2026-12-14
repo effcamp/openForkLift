@@ -11,8 +11,10 @@ WORKDIR /ws
 COPY --from=workspace package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY --from=workspace scripts/only-pnpm.mjs ./scripts/
 COPY package.json ./apps/gym/api/
+COPY --from=workspace packages/db ./packages/db
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter gym-api deploy --frozen-lockfile --prod /out/default
+    pnpm --filter gym-api deploy --frozen-lockfile --prod /out/default \
+ && pnpm --filter @forklift/db deploy --frozen-lockfile --prod /out/db
 
 FROM node:26-alpine
 
@@ -39,10 +41,14 @@ RUN apk upgrade --no-cache
 
 COPY package.json ./
 COPY --from=deps /out/default/node_modules ./node_modules
+# The one Postgres (packages/db, TypeScript Node runs as it is): its code, migrations and own
+# node_modules. It sits outside node_modules because Node runs .ts files only from outside one.
+COPY --from=deps /out/db /opt/forklift-db
+ENV FORKLIFT_DB_MODULE=/opt/forklift-db/src/index.ts
 
 # Every module server.js imports from the api root has to be named here: the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.js push-messages.js nudge.js nudge-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js sessions.js rate-limit.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js share-log.js tokens.js oauth.js origin.js ./
+COPY server.js push-messages.js nudge.js nudge-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js sessions.js rate-limit.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js share-log.js tokens.js oauth.js origin.js records.js ./
 # coach/core is shared domain code (exercise library, routine validation), not the AI Coach.
 COPY coach ./coach
 # Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts

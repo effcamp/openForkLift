@@ -985,6 +985,94 @@ paths:
                   wid: { type: string, description: 'The write id (`_wid`) of the stored document; absent before its first write.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/gym/sync:
+    get:
+      tags: [data]
+      operationId: gymSyncPull
+      summary: The owner's records written since a cursor (per-record sync)
+      description: |
+        Needs `DATABASE_URL` (the one Postgres, docs/WAVE3.md). Every record of the owner's profile
+        written after `since`, oldest first, deletions included (`deleted: true`). Ask again from
+        `cursor` while `more` is true. A device that has everything keeps the last `cursor`.
+      parameters:
+        - { name: since, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 1000 } }
+      responses:
+        '200':
+          description: A page of records.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [records, cursor, more]
+                properties:
+                  records: { type: array, items: { $ref: '#/components/schemas/SyncRecord' } }
+                  cursor: { type: integer }
+                  more: { type: boolean }
+        '400': { description: '`since` or `limit` is not a whole number in range.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Not the owner: only the owner has records.' }
+        '503': { description: 'Records are off (no `DATABASE_URL`) or the database is not ready yet.' }
+    post:
+      tags: [data]
+      operationId: gymSyncPush
+      summary: Write records, one change at a time
+      description: |
+        Each change is made on the version of the record the device last saw (`baseVersion`, 0 for
+        a new one) and carries the time it was made (`at`, ms). A change on the current version is
+        written. Otherwise the later edit wins: a change older than the record's last edit comes
+        back `kept`, with the record as the server has it. A change sent again with the same `opId`
+        gets its first answer and writes nothing. Each change stands alone: one that is `invalid`
+        does not stop the rest. The body may be gzipped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changes]
+              properties:
+                changes:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [opId, kind, id, baseVersion, at]
+                    properties:
+                      opId: { type: string }
+                      kind: { type: string, description: 'workout, routine, exercise, programme, weigh_in, measurement, day_form, gym_card, equipment_profile, map_entry, setting or day_note.' }
+                      id: { type: string }
+                      baseVersion: { type: integer }
+                      at: { type: integer }
+                      ord: { type: number, nullable: true }
+                      data: { nullable: true }
+                      deleted: { type: boolean }
+      responses:
+        '200':
+          description: One result per change, in order, and the newest cursor.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cursor: { type: integer }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [opId, status]
+                      properties:
+                        opId: { type: string }
+                        status: { type: string, enum: [ok, kept, invalid] }
+                        version: { type: integer }
+                        seq: { type: integer }
+                        record: { $ref: '#/components/schemas/SyncRecord' }
+                        error: { type: string }
+        '400': { description: '`changes` is not a list of at most 500.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Not the owner: only the owner has records.' }
+        '503': { description: 'Records are off (no `DATABASE_URL`) or the database is not ready yet.' }
+
   /api/nudge-check:
     get:
       tags: [data]
@@ -1762,6 +1850,17 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: "this password is too easy to guess", code: "too-common" }
   schemas:
+    SyncRecord:
+      type: object
+      required: [kind, id, version, seq, deleted]
+      properties:
+        kind: { type: string }
+        id: { type: string }
+        version: { type: integer }
+        seq: { type: integer }
+        ord: { type: number, nullable: true }
+        deleted: { type: boolean }
+        data: { nullable: true, description: 'The record as the app keeps it: a workout, a setting value, ...' }
     Session:
       type: object
       properties:

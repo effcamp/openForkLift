@@ -27,6 +27,7 @@ import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
+import { recordsOn, startRecords, records as recordStore, writeThrough, profileOf } from './records.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -479,6 +480,8 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   if (MEDIA_ON) {
     try { MEDIA.noteState(uid, state); } catch (e) { console.error('media noteState', e); }
   }
+  // The owner's document is also kept as records in Postgres while it is on (records.js).
+  if (recordsOn() && uid === ownerId()) writeThrough(profileOf(state));
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
@@ -732,6 +735,16 @@ const gunzipBody = raw => {
     throw new HttpError(400, 'invalid gzip');
   }
 };
+// The owner's session in front of the sync routes, and the database behind them.
+async function syncGate(req, res) {
+  const user = readSession(req);
+  if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
+  if (!isOwner(user)) { json(res, 403, { error: 'only the owner has records' }); return null; }
+  const r = recordStore();
+  if (!r) { json(res, 503, { error: recordsOn() ? 'records not ready' : 'records off', code: recordsOn() ? 'records-not-ready' : 'records-off' }); return null; }
+  return r;
+}
+
 function readBody(req, { gzip = false } = {}) {
   return new Promise((resolve, reject) => {
     let size = 0, over = false; const chunks = [];
@@ -1860,6 +1873,30 @@ const routes = {
     json(res, done.status, done.body);
   },
 
+  // Per-record sync (docs/WAVE3.md): the owner's records in Postgres, one at a time. `since` is
+  // the cursor a device last got; the answer is every record written after it, oldest first, in
+  // pages (`more`). A device writes with changes, each made on the version it last saw; a change
+  // that lost to a later edit comes back `kept`, with the record as the server has it.
+  'GET /api/gym/sync': async (req, res) => {
+    const r = await syncGate(req, res);
+    if (!r) return;
+    const q = new URL(req.url, 'http://x').searchParams;
+    const since = Number(q.get('since') || 0);
+    const limit = Number(q.get('limit') || 1000);
+    if (!Number.isSafeInteger(since) || since < 0) return json(res, 400, { error: 'since must be a whole number', code: 'since-invalid' });
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000) return json(res, 400, { error: 'limit must be 1 to 5000', code: 'limit-invalid' });
+    json(res, 200, await r.mod.changesSince(r.db, since, limit));
+  },
+  'POST /api/gym/sync': async (req, res) => {
+    const r = await syncGate(req, res);
+    if (!r) return;
+    const body = await readBody(req, { gzip: true });
+    const changes = body?.changes;
+    if (!Array.isArray(changes) || changes.length > 500) return json(res, 400, { error: 'changes must be a list of at most 500', code: 'changes-invalid' });
+    const results = await r.mod.applyChanges(r.db, changes);
+    json(res, 200, { results, cursor: await r.mod.currentCursor(r.db) });
+  },
+
   'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),
 
   'POST /api/push/subscribe': async (req, res) => {
@@ -2120,6 +2157,14 @@ server.headersTimeout = 60000;
 // (the tests spawn the server that way, and so does anyone running two instances on one box) has
 // no other way to learn it.
 server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (origin=${ORIGIN})`));
+startRecords({
+  readOwnerState: () => {
+    const uid = ownerId();
+    const S = uid ? readStateStrict(uid) : null;
+    if (S === UNREADABLE) throw new Error('the owner\'s state file is unreadable');
+    return S ? profileOf(S) : null;
+  },
+});
 
 // The server's own command for a locked-out owner (recover.js): asked over a local socket only
 // this process's user can open (admin-socket.js explains why not by editing db.json). One
