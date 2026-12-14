@@ -22,7 +22,8 @@ import {
   sexTerm
 } from '../lib/food-how.ts'
 import { getCheckIn, getTargetsInfo } from '../lib/food-api.ts'
-import { Icon, Row, Section } from '../components/typed.ts'
+import Icon from '../components/Icon.tsx'
+import { Row, Section } from '../components/ui.tsx'
 import type { CheckInState, TargetsInfo } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'

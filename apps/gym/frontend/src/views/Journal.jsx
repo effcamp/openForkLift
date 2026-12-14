@@ -13,10 +13,10 @@ import {
 import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
-import Icon from '../components/Icon.jsx'
-import EmptyState from '../components/EmptyState.jsx'
+import Icon from '../components/Icon.tsx'
+import EmptyState from '../components/EmptyState.tsx'
 import DateField from '../components/DateField.jsx'
-import { Button, SearchField, TextField } from '../components/ui.jsx'
+import { Button, SearchField, TextField } from '../components/ui.tsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.jsx'
 
 // The journal (Stats → More → Journal; lib/journal.js reads the notes): one feed of everything you

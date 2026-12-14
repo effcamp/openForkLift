@@ -7,8 +7,8 @@ import { t } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
-import Icon from './Icon.jsx'
-import { Button, Stepper } from './ui.jsx'
+import Icon from './Icon.tsx'
+import { Button, Stepper } from './ui.tsx'
 
 /** Home (Settings → Look & Home → Weekly sets on Home): the muscle with the most room this week. */
 export function WeeklySetsHomeLine({ S, onOpen }) {

@@ -18,7 +18,9 @@ import {
   recipes as listRecipes
 } from '../lib/food-library-api.ts'
 import { logSheet } from '../components/FoodLog.ts'
-import { Button, EmptyState, Icon, Segmented } from '../components/typed.ts'
+import EmptyState from '../components/EmptyState.tsx'
+import Icon from '../components/Icon.tsx'
+import { Button, Segmented } from '../components/ui.tsx'
 import { recipeBasis } from '../lib/recipe.ts'
 import type { Food, FoodCategory, Recipe } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'

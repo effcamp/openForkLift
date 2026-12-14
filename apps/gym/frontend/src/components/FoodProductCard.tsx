@@ -10,7 +10,7 @@ import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import { useFood } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.js'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
-import { Button } from './typed.ts'
+import { Button } from './ui.tsx'
 import type { Food, NewEntry } from '../types/food.ts'
 import '../views/food-barcode.css'
 

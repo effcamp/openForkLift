@@ -10,7 +10,7 @@ import { describeMeal } from '../lib/food-api.ts'
 import { energyNum, energyText, foodsCount } from '../lib/food-labels.ts'
 import { basisOf, unitName, unitOptions } from '../lib/food-amount.ts'
 import { describedItems, describedNutrients, describedTotal, type DescribedItem } from '../lib/food-shortcuts.ts'
-import { Button, Check, NumberField, TextArea } from './typed.ts'
+import { Button, Check, NumberField, TextArea } from './ui.tsx'
 import { MealChips } from './FoodAmountSheet.tsx'
 
 interface Props {

@@ -13,7 +13,7 @@ import { DEMO } from '../lib/demo.js'
 import { askAddDeviceData, menuSheet, confirmSheet } from '../sheets.jsx'
 import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
 import { openPasswordSignIn } from './PasswordAuth.jsx'
-import { Section, Row, Button } from './ui.jsx'
+import { Section, Row, Button } from './ui.tsx'
 
 const ui = () => useUI.getState()
 const toast = m => ui().toast(m)

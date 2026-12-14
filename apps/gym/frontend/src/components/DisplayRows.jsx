@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
 import { t } from '../lib/i18n.js'
 import { readDisplay, applyDisplay } from '../lib/display-prefs.js'
-import { Row, Segmented } from './ui.jsx'
+import { Row, Segmented } from './ui.tsx'
 
 export default function DisplayRows() {
   const [d, setD] = useState(readDisplay)

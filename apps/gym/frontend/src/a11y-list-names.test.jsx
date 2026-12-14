@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nameIn, said } from './lib/a11y-name.js'
 import { _setLangState, LANGS, DERIVED_LOCALES } from './lib/i18n-core.js'
 import { LRI, FSI, PDI } from './lib/bidi.js'
-import { Stepper, Segmented } from './components/ui.jsx'
+import { Stepper, Segmented } from './components/ui.tsx'
 import SwipeRow from './components/SwipeRow.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

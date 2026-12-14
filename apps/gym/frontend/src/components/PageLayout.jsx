@@ -16,8 +16,8 @@ import { t } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
-import Icon from './Icon.jsx'
-import { Button, Segmented, Switch } from './ui.jsx'
+import Icon from './Icon.tsx'
+import { Button, Segmented, Switch } from './ui.tsx'
 import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote } from '../lib/page-layout.js'
 
 const labelOf = (page, id) => t(PAGES[page].find(c => c.id === id).label)

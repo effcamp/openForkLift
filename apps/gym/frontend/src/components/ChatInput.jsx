@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { visibleBottom, NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 export const MIN_HEIGHT = 44
 export const GROW_SHARE = 0.4

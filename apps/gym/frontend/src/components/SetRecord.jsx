@@ -1,4 +1,4 @@
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 import { t } from '../lib/i18n.js'
 import { recordHintText } from '../lib/set-records.js'
 

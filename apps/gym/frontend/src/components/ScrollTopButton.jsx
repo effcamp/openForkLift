@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { HIDE_AT, SHOW_AT, scrollToTop } from '../lib/scroll-top.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 // The way back up from far down a long page: Exercises, History, any list that runs on. It comes
 // in once the page is SHOW_AT screens down and leaves under HIDE_AT (lib/scroll-top.js); a tap

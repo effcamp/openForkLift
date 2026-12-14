@@ -21,7 +21,8 @@ import {
   withOwnReference
 } from '../lib/food-numbers.ts'
 import { nutrientReport } from '../lib/food-numbers-api.ts'
-import { Button, Icon, NumberField, Row, Section, Segmented } from '../components/typed.ts'
+import Icon from '../components/Icon.tsx'
+import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
 import type { NutrientReport, NutrientReportItem, NutrientStatus } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'

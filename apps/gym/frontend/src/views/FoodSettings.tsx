@@ -23,7 +23,8 @@ import {
   type MealSlot,
   type UnitSystem
 } from '../lib/food-prefs.ts'
-import { Button, Icon, Row, Section, Segmented, SelectRow, TextField } from '../components/typed.ts'
+import Icon from '../components/Icon.tsx'
+import { Button, Row, Section, Segmented, SelectRow, TextField } from '../components/ui.tsx'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)

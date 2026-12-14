@@ -26,7 +26,8 @@ import {
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
 import * as api from '../lib/supplement-api.ts'
 import { confirmSheet } from '../sheets.jsx'
-import { Button, Icon, MenuButton, NumberField, Section, TextField } from '../components/typed.ts'
+import Icon from '../components/Icon.tsx'
+import { Button, MenuButton, NumberField, Section, TextField } from '../components/ui.tsx'
 import type { Compound } from '../types/food.ts'
 import './food.css'
 
@@ -105,7 +106,7 @@ function Line({
           { value: 'compound', label: t('Weight of a chemical form') },
           { value: 'ingredient', label: t('Another ingredient') }
         ]}
-        onChange={v => set({ amountBasis: v as IngredientRow['amountBasis'] })}
+        onChange={v => set({ amountBasis: v })}
       />
       {row.amountBasis === 'nutrient' && (
         <MenuButton
@@ -274,7 +275,7 @@ export default function SupplementEdit() {
                 title={t('Category')}
                 value={form.category}
                 options={CATEGORIES.map(c => ({ value: c, label: categoryLabel(c) }))}
-                onChange={v => set({ category: v as SupplementFormValues['category'] })}
+                onChange={v => set({ category: v })}
               />
             </FormRow>
             <FormRow label={t('Form')}>
@@ -282,7 +283,7 @@ export default function SupplementEdit() {
                 title={t('Form')}
                 value={form.form}
                 options={FORMS.map(c => ({ value: c, label: formLabel(c) }))}
-                onChange={v => set({ form: v as SupplementFormValues['form'] })}
+                onChange={v => set({ form: v })}
               />
             </FormRow>
           </Section>

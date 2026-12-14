@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle } from 'react'
 import { t } from '../lib/i18n.js'
 import { useSwipeRow } from '../lib/use-swipe-row.js'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 // A set row you can swipe (v1.3.11): toward the start of the line deletes, toward the end copies.
 // The gesture lives in lib/use-swipe-row.js; this draws it. Two panes sit behind the row, one per

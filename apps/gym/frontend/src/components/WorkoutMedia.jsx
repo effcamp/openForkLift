@@ -19,8 +19,8 @@ import { sameWorkout } from '../lib/workout-date.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { useMediaPicker } from './CustomMediaField.jsx'
 import { CustomThumb, MediaView } from './CustomMedia.jsx'
-import { Button } from './ui.jsx'
-import Icon from './Icon.jsx'
+import { Button } from './ui.tsx'
+import Icon from './Icon.tsx'
 
 const toast = m => useUI.getState().toast(m)
 

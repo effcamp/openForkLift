@@ -4,7 +4,7 @@ import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
 import { Thumb } from './Media.jsx'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 // Whether an exercise has anything for the workout's media slot to show: the dataset's animation
 // for a built-in, its own photo, video or link for a custom one (CustomMedia.jsx).

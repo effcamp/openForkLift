@@ -6,7 +6,7 @@
 import { useStore } from '../store/useStore.js'
 import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, useLang } from '../lib/i18n.js'
 import { rememberLangPick } from '../lib/default-lang.js'
-import { openSelectSheet, Button } from './ui.jsx'
+import { openSelectSheet, Button } from './ui.tsx'
 
 /** Settings → Language's choices: every pack by its own name, and a note where instructions stay English. */
 export const languageOptions = () => Object.entries(LANGS).map(([k, name]) => ({

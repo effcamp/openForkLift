@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 
 // One header for every card on Home (redesign 1.4.5, P2). Home used to show five header styles on
 // one screen: Recovery a tinted square and a 13px line, Challenges an eyebrow over a 16/600 title,

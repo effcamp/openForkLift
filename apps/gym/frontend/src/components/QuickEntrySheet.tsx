@@ -10,7 +10,7 @@ import { fmtNum } from '../lib/format.js'
 import { MACROS } from '../lib/food-day.ts'
 import { energyNum, energyText, macroLabel } from '../lib/food-labels.ts'
 import { energyFromMacros, quickNutrients, type QuickValues } from '../lib/food-shortcuts.ts'
-import { Button, NumberField, TextField } from './typed.ts'
+import { Button, NumberField, TextField } from './ui.tsx'
 import { MealChips } from './FoodAmountSheet.tsx'
 
 interface Props {

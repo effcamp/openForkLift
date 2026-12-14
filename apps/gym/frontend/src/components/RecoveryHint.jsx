@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import Icon from './Icon.jsx'
-import { Button } from './ui.jsx'
+import Icon from './Icon.tsx'
+import { Button } from './ui.tsx'
 import CardHead from './CardHead.jsx'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'

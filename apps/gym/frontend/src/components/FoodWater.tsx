@@ -22,7 +22,8 @@ import {
   type DrinkKind
 } from '../lib/drinks.ts'
 import { drinkName } from '../lib/supplement-labels.ts'
-import { Button, Icon, NumberField } from './typed.ts'
+import Icon from './Icon.tsx'
+import { Button, NumberField } from './ui.tsx'
 import type { DiaryDay, DiaryEntry } from '../types/food.ts'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)

@@ -21,8 +21,8 @@ import { mediaStore } from '../lib/media-store.js'
 import { MOBILE } from '../lib/mobile.js'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { CustomThumb } from './CustomMedia.jsx'
-import { Row, Button } from './ui.jsx'
-import Icon from './Icon.jsx'
+import { Row, Button } from './ui.tsx'
+import Icon from './Icon.tsx'
 
 const toast = m => useUI.getState().toast(m)
 

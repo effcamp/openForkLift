@@ -9,10 +9,10 @@ import { canRenderFmt, normalizeFmt } from '../lib/qr.js'
 import { encodeBars } from '../lib/barcode.js'
 import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.js'
 import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.js'
-import Icon from '../components/Icon.jsx'
+import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.jsx'
 import CameraScan from '../components/CameraScan.jsx'
-import { Button, TextField, MenuButton } from '../components/ui.jsx'
+import { Button, TextField, MenuButton } from '../components/ui.tsx'
 import { confirmSheet } from '../sheets.jsx'
 
 // Move the card at `from` to sit at index `to`, returning a new array (the input is left alone).

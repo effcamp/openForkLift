@@ -12,8 +12,8 @@ import { dateLocale } from '../lib/i18n-core.js'
 const fmtRatio = r => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
 import { EXIDX } from '../lib/exercises.js'
 import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.js'
-import Icon from './Icon.jsx'
-import { Button, Segmented, Stepper } from './ui.jsx'
+import Icon from './Icon.tsx'
+import { Button, Segmented, Stepper } from './ui.tsx'
 import { isOn } from '../lib/modules.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 

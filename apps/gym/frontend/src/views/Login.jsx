@@ -7,7 +7,7 @@ import { DEMO, REPO } from '../lib/demo.js'
 import { useState, useEffect } from 'react'
 import BrandLogo from '../components/BrandLogo.jsx'
 import LanguageChip from '../components/LanguageChip.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button } from '../components/ui.tsx'
 import { PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.jsx'
 import { openLostAccess } from '../components/LostAccess.jsx'
 
