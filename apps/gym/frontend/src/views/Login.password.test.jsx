@@ -7,8 +7,9 @@ import Login from './Login.jsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 /* The sign-in screen with password sign-in (#118). Only an instance that advertises
-   `password_login` shows any of it; there, a browser without passkey support finally has a way
-   in instead of being told to stay local, and creating a profile can use a password. */
+   `password_login` shows any of it; there, a browser without passkey support has a way in, and
+   creating the profile can use a password. "Create new profile" is there only while the server
+   has no profile yet (`signup_open`, one profile per server). */
 const mocks = vi.hoisted(() => {
   const state = { webauthn: true, config: null, sheets: [] }
   state.snapshot = () => ({
@@ -31,7 +32,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../lib/api.js', () => ({
   webauthnOK: () => mocks.webauthn, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), BIO: 'your fingerprint', bio: () => 'your fingerprint',
-  api: vi.fn(), passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
+  api: vi.fn(), passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(),
 }))
 vi.mock('../lib/demo.js', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
@@ -58,12 +59,20 @@ describe('Login with password sign-in', () => {
     expect(page.textContent).toContain('Passkeys use your fingerprint. No passwords to remember.')
     mocks.webauthn = false
     const noPasskeys = mount(<Login />)
-    expect(noPasskeys.textContent).toContain("This browser doesn't do passkeys, but you can still use openGym locally on this device.")
+    expect(noPasskeys.textContent).toContain("This browser doesn't support passkeys, and this instance requires an account.")
     expect(buttons(noPasskeys)).not.toContain('Sign in with password')
+    expect(noPasskeys.textContent).not.toContain('Continue without account')
+  })
+
+  it('offers "Create new profile" only while the server has no profile', () => {
+    mocks.config = { signup_open: false }
+    expect(buttons(mount(<Login />))).not.toContain('Create new profile')
+    mocks.config = { signup_open: true }
+    expect(buttons(mount(<Login />))).toContain('Create new profile')
   })
 
   it('next to passkeys it is a second button, and the footer no longer says "no passwords"', () => {
-    mocks.config = { password_login: true, allow_guest: true }
+    mocks.config = { password_login: true, signup_open: true }
     const page = mount(<Login />)
     expect(buttons(page).slice(0, 3)).toEqual(['Sign in with passkey', 'Sign in with password', 'Create new profile'])
     expect(page.textContent).toContain('Passkeys use your fingerprint. A password works too, where passkeys do not.')
@@ -75,7 +84,7 @@ describe('Login with password sign-in', () => {
 
   it('a browser without passkeys gets a way in instead of "stay local"', () => {
     mocks.webauthn = false
-    mocks.config = { password_login: true, allow_guest: false }
+    mocks.config = { password_login: true, signup_open: true }
     const page = mount(<Login />)
     expect(page.textContent).toContain("This browser doesn't support passkeys. Sign in with your name and password instead.")
     expect(page.textContent).not.toContain('Try a browser or device with passkey support.')
@@ -89,14 +98,14 @@ describe('Login with password sign-in', () => {
   })
 
   it('where both work, creating a profile starts on the passkey and switches to a password', () => {
-    mocks.config = { password_login: true, invite_only: true }
+    mocks.config = { password_login: true, signup_open: true }
     const page = mount(<Login />)
     act(() => button(page, 'Create new profile').click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(buttons(sheet)).toContain('Create passkey')
     act(() => button(sheet, 'Password').click())
     expect(buttons(sheet)).toContain('Create profile')
-    expect(sheet.querySelector('input[placeholder="Invite code"]')).toBeTruthy()
+    expect(sheet.querySelector('input[placeholder="Invite code"]')).toBeNull()
     expect(sheet.querySelector('input[autocomplete="new-password"]')).toBeTruthy()
   })
 })

@@ -2,8 +2,8 @@
 //
 // openGym Offline (the Android flavour "offline", app/build.gradle) has no INTERNET permission:
 // Android refuses every connection it would try. So the page does not offer what would need one:
-// no server to connect or sync with (and so no sign-in, OIDC, trainer, API tokens or MCP, no
-// community library, no webhooks, Strava or calendar feed), no WebDAV backup, no
+// no server to connect or sync with (and so no sign-in, API tokens or MCP,
+// no webhooks, Strava or calendar feed), no WebDAV backup, no
 // "Watch on YouTube", no update check, no Hevy import, no gym search or map tiles. Everything that
 // works on the phone alone stays: logging, plans, stats, backups to a file, Health Connect, the
 // reminders, widgets, the gym reminder from where you stand.
@@ -14,7 +14,7 @@
 import { setUnavailableModules } from './modules.js'
 
 // The modules that are nothing but network: off and out of Settings → Modules in this build.
-export const OFFLINE_OFF_MODULES = ['integrations', 'community']
+export const OFFLINE_OFF_MODULES = ['integrations']
 // The Integrations cards (lib/integrations.js) that would need the network.
 // opennutrition: the sister-app link (lib/sister-nutrition.js, gm-hooks) talks to another server.
 export const OFFLINE_OFF_CARDS = ['hevy', 'strava', 'webdav', 'calendar', 'webhook', 'mcp', 'opennutrition']

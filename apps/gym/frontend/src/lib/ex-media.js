@@ -14,8 +14,7 @@
 // The files: media-refs.js stateMediaRefs and api/media.js referencedHashes walk exMedia, so the
 // sync uploads them to your own folder on your server, the backups carry them and the clean-ups
 // leave them be. A server from before would sweep them, so a signed-in app offers it only where
-// GET /api/config says `media.builtin`. Nothing here is ever offered to the community library
-// (lib/shared-items.js lists custom exercises and workout photos only), nor written into a plan
+// GET /api/config says `media.builtin`. Nothing here is ever written into a plan
 // file (lib/plan-share.js), nor handed to API tokens (api/tokens.js).
 import { normalizeMediaRef } from './media-refs.js'
 

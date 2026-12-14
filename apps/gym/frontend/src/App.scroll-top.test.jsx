@@ -12,7 +12,7 @@ import { useUI } from './store/useUI.js'
 vi.mock('./lib/sound.js', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
 vi.mock('./lib/api.js', async importOriginal => {
   const actual = await importOriginal()
-  return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
+  return { ...actual, api: vi.fn(path => Promise.resolve(path === '/api/me' ? { user: { id: 'u_t', name: 'Tester' } } : {})), beacon: vi.fn() }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -37,7 +37,8 @@ const start = async (hash, S = JSON.parse(JSON.stringify(DEF))) => {
 
 beforeEach(() => {
   originalS = useStore.getState().S
-  localStorage.setItem('gym_guest', '1')
+  // Signed in (one profile per server, no guest mode in a browser): the app itself, no sign-in screen.
+  useStore.setState({ user: { id: 'u_t', name: 'Tester' } })
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   scrolls = []
@@ -54,7 +55,8 @@ afterEach(() => {
   host.remove()
   useUI.getState().stopRest?.()
   useStore.setState({ S: originalS })
-  localStorage.removeItem('gym_guest')
+  useStore.setState({ user: null })
+  localStorage.removeItem('gym_user')
 })
 
 describe('on a long page', () => {

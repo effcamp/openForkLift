@@ -6,8 +6,7 @@
 // they are for in `voice`:   { id, name, m, voice: 'restOver' }
 // So they are kept, synced and backed up exactly like those: the WAV in the device's media store,
 // on the server that keeps sounds (api/media.js referencedHashes walks every entry of S.sounds),
-// on every device of the account. They are not sounds for a slot (soundsOf leaves them out), and
-// they are never offered to the community library (lib/shared-items.js lists soundsOf only): a
+// on every device of the account. They are not sounds for a slot (soundsOf leaves them out), and a
 // recording of someone's voice stays with the account that made it.
 //
 // The same ingest as every sound of one's own (lib/sound-ingest.js: decoded, mono, trimmed,

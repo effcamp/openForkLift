@@ -44,7 +44,7 @@ export { appBase }
 // the store runs one push and one pull at a time: a single hung request used to hold every later
 // sync behind it, silently, for as long as the socket hung. A GET is small; a PUT carries the
 // whole profile over what may be a slow uplink. A caller that knows its request is slow on
-// purpose (the admin's provider test) passes its own `timeout`; 0 means none.
+// purpose passes its own `timeout`; 0 means none.
 const TIMEOUT_GET_MS = 20000
 const TIMEOUT_MS = 60000
 
@@ -415,24 +415,6 @@ export async function pairRedeem(serverBase, code, { probeMs = PROBE_MS } = {}) 
   return data
 }
 
-// The phone app's provider sign-in (lib/oidc-app.js): the one-time code from opengym://oidc and
-// the verifier only this app holds, traded for the same token a pairing gives. Straight to the
-// server typed in, like pairRedeem.
-export async function oidcRedeem(serverBase, code, verifier) {
-  const data = await request(serverBase + '/api/oidc/app/redeem', {
-    method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, accessFor(serverBase)), body: JSON.stringify({ code, verifier })
-  }, TIMEOUT_GET_MS)
-  if (!data.token || !data.user) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', 200)
-  return data
-}
-
-// What a server offers before this phone is connected to it (the provider button on the
-// connect sheet). null when it cannot be read: the pairing code still works then.
-export async function serverConfig(serverBase) {
-  try { return await request(serverBase + '/api/config', { headers: accessFor(serverBase) }, 8000) }
-  catch { return null }
-}
-
 const bufToB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const b64uToBuf = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)).buffer
 
@@ -471,7 +453,6 @@ function credToJSON(cred) {
 // is shown as it came.
 export function passkeyError(e, fallback) {
   switch (e?.data?.code) {
-    case 'invite': return t('That invite code is not valid.')
     case 'unknown-credential': return t('This server doesn’t know that passkey. Make a profile first.')
     case 'disabled': return t('This account has been disabled.')
     case 'challenge-expired': return t('That took a little too long. Give it another go.')
@@ -479,8 +460,8 @@ export function passkeyError(e, fallback) {
   }
   return e?.message || fallback
 }
-export async function passkeyRegister(name, code) {
-  const { cid, options } = await api('/api/register/options', { method: 'POST', body: JSON.stringify({ name, code: code || '' }) })
+export async function passkeyRegister(name) {
+  const { cid, options } = await api('/api/register/options', { method: 'POST', body: JSON.stringify({ name }) })
   const cred = await navigator.credentials.create({ publicKey: toCreationOptions(options) })
   const res = await api('/api/register/verify', { method: 'POST', body: JSON.stringify({ cid, credential: credToJSON(cred) }) })
   return res.user
@@ -520,9 +501,6 @@ export async function passwordLogin(name, password) {
 }
 // `email` is optional, and sent only when there is one: a server from before the field would
 // otherwise ignore it without a word, which is the same thing.
-export async function passwordRegister(name, password, code, email) {
-  return (await post('/api/register/password', { name, password, code: code || '', ...(email ? { email } : {}) })).user
-}
-export async function passwordResetRedeem(name, code, next) {
-  return (await post('/api/login/password-reset', { name, code, next })).user
+export async function passwordRegister(name, password, email) {
+  return (await post('/api/register/password', { name, password, ...(email ? { email } : {}) })).user
 }
