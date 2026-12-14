@@ -1344,6 +1344,7 @@ export default {
   'Enter your server address and the code': '輸入伺服器位址與代碼',
   'Connected': '連線成功',
   'Could not connect': '無法建立連線',
+  'This app only connects to servers over https://.': '此 App 只透過 https:// 連線到伺服器。',
   'Server address (e.g. gym.example.com)': '伺服器位址（例如：gym.example.com）',
   'Pairing code': '配對代碼',
   'Connecting…': '正在連線…',

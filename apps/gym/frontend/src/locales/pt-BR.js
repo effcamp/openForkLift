@@ -1456,6 +1456,7 @@ export const PT_BR_OVERRIDES = {
   'Enter your server address and the code': 'Digite o endereço do seu servidor e o código',
   'Connected': 'Conectado',
   'Could not connect': 'Não foi possível conectar',
+  'This app only connects to servers over https://.': 'Este app só se conecta a servidores por https://.',
   'Connecting…': 'Conectando…',
   'Connect': 'Conectar',
   'How do you want to use openGym?': 'Como você quer usar o openGym?',

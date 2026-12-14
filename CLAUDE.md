@@ -39,6 +39,13 @@ reopening one) and keep it updated as work lands.
   migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. CI
   runs in the Release workflow, not on every PR, so run what your change touches before you push.
   Don't rewrite or force-push `main`.
+- **Merging.** Agents may squash-merge their own PRs once the change is checked. The maintainer says per
+  chunk of work whether to merge, and names what they want to review themselves (usually features and
+  functionality); leave those open. GitHub rulesets protect `main`, `release` and the release tags, so
+  there are no local deny rules or hooks.
+- **Secrets.** Agents own `.env.local` (dev-only secrets): read and edit it as needed, but never copy
+  its values into commits, PRs, issues or logs. `.env.runner` holds only non-secret CI overrides of
+  `.env`. Real secrets live in GitHub repository variables and secrets.
 
 ## Worktrees: every task gets its own
 
@@ -57,7 +64,7 @@ own branch and its own git worktree.
 ```sh
 # start: worktree from a fresh origin/main, its own port block and compose project in .env.local
 cd <main checkout>
-node scripts/worktree.mjs new <name> <type>/<topic> [--no-media] [--install gym-frontend,nutrition|all]
+node scripts/worktree.mjs new <name> <type>/<topic> [--install gym-frontend,nutrition|all]
 cd .claude/worktrees/<name>          # do all the work from here
 
 # finish: push and open a PR into main
@@ -86,6 +93,5 @@ What all worktrees share, and how not to step on each other:
   never an app's default port, and always run docker compose with that `.env.local` so
   `COMPOSE_PROJECT_NAME=forklift-<name>` keeps your containers, volumes and network apart. Tests that
   need Postgres use `packages/test-postgres` (Testcontainers, random ports).
-- **Disk and memory.** Each worktree is a full checkout (~375 MB, mostly exercise media; ~145 MB with
-  `--no-media`) plus its own `node_modules` (hard links into pnpm's shared store, so little extra disk). The machine fits about 3 to 4 full app stacks with a browser
+- **Disk and memory.** Each worktree is a full checkout (~145 MB) plus its own `node_modules` (hard links into pnpm's shared store, so little extra disk). The machine fits about 3 to 4 full app stacks with a browser
   at once; stop yours when done. Remove the worktree once its branch is merged or abandoned.

@@ -1084,6 +1084,7 @@ export default {
   'Enter your server address and the code': 'أدخل عنوان خادمك والرمز',
   'Connected': 'تم الاتصال',
   'Could not connect': 'تعذّر الاتصال',
+  'This app only connects to servers over https://.': 'يتصل هذا التطبيق بالخوادم عبر https:// فقط.',
   'Server address (e.g. gym.example.com)': 'عنوان الخادم (مثل gym.example.com)',
   'Pairing code': 'رمز الإقران',
   'Connecting…': 'جارٍ الاتصال…',

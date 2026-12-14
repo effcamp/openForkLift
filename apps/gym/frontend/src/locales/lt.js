@@ -1381,6 +1381,7 @@ export default {
   "Enter your server address and the code": "Įveskite serverio adresą ir kodą",
   "Connected": "Prisijungta",
   "Could not connect": "Nepavyko prisijungti",
+  "This app only connects to servers over https://.": "Ši programa prie serverių jungiasi tik per https://.",
   "Server address (e.g. gym.example.com)": "Serverio adresas (pvz., gym.example.com)",
   "Pairing code": "Susiejimo kodas",
   "Connecting…": "Prisijungiama…",

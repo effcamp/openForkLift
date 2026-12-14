@@ -1371,6 +1371,7 @@ export default {
   'Enter your server address and the code': 'Ange serverns adress och koden',
   'Connected': 'Ansluten',
   'Could not connect': 'Kunde inte ansluta',
+  'This app only connects to servers over https://.': 'Den här appen ansluter bara till servrar via https://.',
   'Server address (e.g. gym.example.com)': 'Serverns adress (t.ex. gym.example.com)',
   'Pairing code': 'Parkopplingskod',
   'Connecting…': 'Ansluter…',

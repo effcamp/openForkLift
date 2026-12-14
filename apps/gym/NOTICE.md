@@ -46,6 +46,10 @@ SOFTWARE.
 
 ## Exercise media (stills and animations)
 
+**ForkLift does not include these media.** They were removed from the repository and its git
+history, and ForkLift's images and app packages ship without them. The notice below is kept for
+the record of what upstream openGym ships.
+
 The exercise stills and animations in `catalogue/media/` (and inside the published container
 images and app packages) are licensed to openGym by Gym visual. **They are not covered by
 openGym's AGPL** and not by any licence of the exercise text below.

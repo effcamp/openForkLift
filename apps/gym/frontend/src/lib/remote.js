@@ -9,6 +9,17 @@
 import { pairRedeem, setRemoteAuth } from './api.js'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
 import { clearCfAccess } from './cf-access.js'
+import { httpsOnlyBuild } from './channel.js'
+import { t } from './i18n-core.js'
+
+// A release APK talks to its server over https only: Android refuses cleartext for it
+// (res/xml/network_security_config.xml) and the WebView refuses mixed content (MainActivity).
+// Said here before any request, so pairing fails with a reason instead of a network error.
+// The phone itself (localhost) is no network, and a debug APK may use plain http for development.
+export function httpsRequired(base, httpsOnly) {
+  if (!httpsOnly || !/^http:\/\//i.test(base)) return false
+  return !/^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/i.test(new URL(base).hostname)
+}
 
 // Accepts what someone actually types: bare host, no scheme, trailing slash, stray whitespace.
 // Defaults to https:// (self-hosting docs already push for HTTPS; the one exception, localhost,
@@ -53,6 +64,7 @@ export async function renewToken(remote, token) {
 export async function connect(rawUrl, code) {
   const base = normalizeServerUrl(rawUrl)
   if (!base) throw new Error('Enter a valid server address')
+  if (httpsRequired(base, await httpsOnlyBuild())) throw new Error(t('This app only connects to servers over https://.'))
   const { token, user } = await pairRedeem(base, String(code || '').trim())
   setRemoteAuth(base, token)
   await saveRemoteFile({ mode: 'remote', base, token, user })

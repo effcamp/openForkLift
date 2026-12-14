@@ -25,6 +25,10 @@ services:
       # X-Forwarded-For / X-Real-IP with the real peer — so the sign-in throttle may count
       # requests by those headers instead of lumping everyone in as "the web container".
       - TRUST_PROXY=${TRUST_PROXY:-1}
+    # The image runs as uid 1000 (`node`), never root: ./data must be writable by it
+    # (`mkdir data && sudo chown 1000:1000 data`; the API says so and stops if not).
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     volumes:
       - ./data:/data         # users, passkeys, per-user state, session secret — BACK THIS UP
                              # (and uploads/: the photos and videos of custom exercises)

@@ -1352,6 +1352,7 @@ export default {
   'Enter your server address and the code': 'Introduce la dirección de tu servidor y el código',
   'Connected': 'Conectado',
   'Could not connect': 'No se pudo conectar',
+  'This app only connects to servers over https://.': 'Esta app solo se conecta a servidores por https://.',
   'Server address (e.g. gym.example.com)': 'Dirección del servidor (p. ej. gym.example.com)',
   'Pairing code': 'Código de emparejamiento',
   'Connecting…': 'Conectando…',
