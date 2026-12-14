@@ -32,8 +32,6 @@ import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
 import { atomicWrite as durableWrite } from './durable.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
-import { createIntegrations } from './integrations/index.js';
-import { integrationRoutes } from './integrations/routes.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
@@ -123,9 +121,6 @@ const lock = f => { try { fs.chmodSync(path.join(DATA, f), 0o600); } catch { /* 
 const secretFile = path.join(DATA, 'secret');
 if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
 const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
-// Integrations (integrations/, docs/INTEGRATIONS.md): off unless INTEGRATIONS names some. Their
-// connections live in DATA_DIR/integrations/, sealed with a key derived from SECRET.
-const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1' });
 
 const dbFile = path.join(DATA, 'db.json');
 // Every account and passkey. Only a missing file starts empty: an unreadable one (a write
@@ -447,9 +442,6 @@ function readStateCached(uid) {
 // → { status, body } for the answer.
 function commitState(uid, cur, state, { overRead = false, stamped = false } = {}) {
   const curRev = cur?._rev || 0;
-  // The workout running on the device is never stored, but its start is news to a webhook that
-  // asked for workout.started (#1152): kept aside for the integrations below.
-  const running = state.active && typeof state.active === 'object' && !Array.isArray(state.active) ? state.active : null;
   delete state.active;              // in-progress workouts stay device-local
   // "Reset everything" stamps the profile (`resetAt`, with `resetIds`: what it wiped). The stamp
   // only moves forward: a write without it, or with an older one — a client from before it, a
@@ -498,9 +490,6 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   if (MEDIA_ON) {
     try { MEDIA.noteState(uid, state); } catch (e) { console.error('media noteState', e); }
   }
-  // A finished workout, a record or a weigh-in the profile's integrations asked to hear about:
-  // queued for delivery (integrations/outbox.js), never sent from inside this request.
-  try { integrations.onStateWrite(uid, cur, state, { active: running }); } catch (e) { console.error('integrations onStateWrite', e); }
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
@@ -1204,7 +1193,7 @@ function tokenAuth(req, res) {
   const auth = req.headers.authorization || '';
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const found = tok.startsWith(TOKEN_PREFIX) ? findToken(db, tok, uid => db.users.find(u => u.id === uid) || null) : null;
-  // A token of a kind (tokens.js TOKEN_KINDS, the old calendar feed's) is taken by no route.
+  // A row with a `kind` (a calendar feed address, a feature since removed) is never a token here.
   const row = found && !found.kind ? found : null;
   if (!row) {
     auditFail(req, 'auth.token.fail', { ok: false, msg: tok ? 'token-invalid' : 'no-token' });
@@ -1454,8 +1443,6 @@ function removeAccount(u) {
   try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch mailbox */ }
   // Their photos and videos — the one place a profile's folder under uploads/ is removed.
   try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, e.message); }
-  // Their integrations: connections, sealed secrets and anything still waiting to be sent.
-  try { integrations.removeUser(u.id); } catch (e) { console.error('integrations: could not remove', u.id, e.message); }
   saveDb();
 }
 
@@ -2138,8 +2125,8 @@ function readForm(req) {
 const redirectTo = (res, location) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
 const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
 const userById = uid => db.users.find(u => u.id === uid) || null;
-// A client metadata document (CIMD) comes from the public internet only: the integrations' outbound
-// rule, so a client_id pointing into the server's own network is never fetched.
+// A client metadata document (CIMD) comes from the public internet only (net-guard.js outboundLookup),
+// so a client_id pointing into the server's own network is never fetched.
 const CIMD_LOOKUP = outboundLookup();
 // Registering a client and starting a sign-in need no session: a budget per address, so nobody
 // can rewrite db.json in a loop, push a real person's waiting sign-in out of the 1000 kept, or
@@ -2288,9 +2275,6 @@ const routes = {
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
-      // Which integrations this server offers (only to a session). Absent
-      // with INTEGRATIONS unset, which is how the app knows to show the server cards as off.
-      ...(readSession(req) && integrations.publicConfig() ? { integrations: integrations.publicConfig() } : {})
     });
   },
 
@@ -2887,18 +2871,11 @@ const routes = {
     json(res, 200, { ok: true });
   },
 
-  /* ---------- integrations ---------- */
-  // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
-  // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
-  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: ORIGIN }),
-
   /* ---------- photos & videos ---------- */
   // Absent, not refusing, when MEDIA_UPLOADS=0: a 404 is what a server from before the feature
   // answers, and the client already treats that as "this server does not store them".
   ...(MEDIA_ON ? mediaRoutes : {})
 };
-
-integrations.start();
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the
 // sake of one: a video uploaded over a slow uplink. Every other request keeps node's old five

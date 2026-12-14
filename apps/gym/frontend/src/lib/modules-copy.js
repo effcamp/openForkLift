@@ -12,7 +12,7 @@ export const moduleCopy = () => ({
   checkin: [t('Gym check-in'), t('Your membership codes on Home, and NFC stickers that start a workout.')],
   body: [t('Body'), t('Weigh-ins, measurements, progress photos and your weight goal.')],
   health: [t('Health'), t('Apple Health or Health Connect, heart rate and recovery tips.')],
-  integrations: [t('Integrations'), t('Webhooks for Home Assistant and friends, and the MCP server.')],
+  integrations: [t('Integrations'), t('The MCP server, API tokens and the openNutrition link.')],
   seasonal: [t('Seasonal themes'), t('Halloween and friends, little extras for the time of year. All optional.')],
 })
 

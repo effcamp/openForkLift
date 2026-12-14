@@ -40,4 +40,3 @@ export const endsLabel = (exp, now = Date.now()) => {
   const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
   return fmtDate(iso, false, d.getFullYear() !== new Date(now).getFullYear())
 }
-

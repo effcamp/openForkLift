@@ -379,7 +379,7 @@ export function activitiesFromStravaExport(rows) {
     let sport = STRAVA_SPORT[type.toLowerCase().replace(/[^a-z]/g, '')] || 'other'
     if (sport === 'gym' && /^\s*workout\s*$/i.test(type)) sport = sportOfName(title) || sport
     if (NOT_ACTIVITY.has(sport)) continue
-    // api/integrations/providers/strava.js signs what it uploads
+    // openGym's own Strava upload (removed in the security cleanup) signed what it uploaded
     if (/logged with opengym/i.test(String(r[col('Activity Description')] ?? ''))) continue
     const start = stravaStart(r[col('Activity Date')])
     if (!Number.isFinite(start)) continue

@@ -95,8 +95,8 @@ describe('the Modules page', () => {
   })
 
   it('names what pauses for each connected module, and nothing for the rest', () => {
-    const notes = connectionNotes(['health', 'integrations', 'body'], { health: 'Health Connect', webhooks: 2 })
-    expect(notes).toHaveLength(2)
+    const notes = connectionNotes(['health', 'integrations', 'body'], { health: 'Health Connect' })
+    expect(notes).toHaveLength(1)
     expect(notes[0]).toBe('Health Connect stops syncing while Health is off. Nothing is disconnected, and it catches up once Health is back.')
     expect(connectionNotes(['health'], {})).toEqual([])
     for (const n of notes) expect(n).not.toMatch(/—/)
@@ -121,7 +121,7 @@ describe('Settings follows the modules', () => {
     for (const [q, title, mod] of [
       ['rir', 'Effort per set', 'effort'], ['weigh', 'Daily weigh-in value', 'body'],
       ['halloween', 'Halloween', 'seasonal'], ['recovery', 'Recovery tips', 'health'],
-      ['webhook', 'Webhooks', 'integrations'], ['about you', 'About you', 'strength'],
+      ['mcp', 'MCP server', 'integrations'], ['about you', 'About you', 'strength'],
       ['warm-up', 'Automatic warm-ups', 'plates'],
     ]) {
       expect(has(q, web, title), title).toBe(true)

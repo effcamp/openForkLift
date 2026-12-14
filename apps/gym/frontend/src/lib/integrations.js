@@ -1,10 +1,9 @@
 // Settings → Integrations (v1.4.4): which cards the directory shows on this device, and what each
-// one says. Pure, so the rules ("Apple Health lives in the iPhone app", "webhooks need your own
-// server") are tested here and the page only draws them.
+// one says. Pure, so the rules ("Apple Health lives in the phone app") are tested here and the
+// page only draws them.
 //
 // The directory is meant to stay short: a card shows only where it can do something or where
-// knowing it exists helps (a phone-only user learns webhooks need a server). A server
-// integration the admin did not switch on is hidden from everyone but an admin, who is told how.
+// knowing it exists helps. Webhooks, Strava and the calendar feed were removed (security cleanup).
 //
 // Names of services are names, not translated. Everything else is an English key for t().
 import { OFFLINE_OFF_CARDS } from './build-caps.js'
@@ -12,8 +11,7 @@ import { OFFLINE_OFF_CARDS } from './build-caps.js'
 export const CATEGORIES = [
   { id: 'health', title: 'Health & devices' },
   { id: 'training', title: 'Training apps' },
-  { id: 'backup', title: 'Backups & calendar' },
-  { id: 'automation', title: 'Automation' },
+  { id: 'backup', title: 'Your backups' },
   { id: 'ai', title: 'AI & API' },
   // openGym's own family (gm-hooks, docs/dev/SISTER_APPS.md): read-only links, off until linked.
   { id: 'sister', title: 'Sister apps' },
@@ -37,11 +35,6 @@ export const CARDS = [
     syncs: ['Workouts, routines and weigh-ins, once.', 'The key is used for this import and then forgotten.'],
   },
   {
-    id: 'strava', cat: 'training', name: 'Strava', icon: 'figureRun', tint: 'var(--orange)',
-    desc: 'Your runs, rides and rows go up to Strava, strength too if you like.',
-    syncs: ['Finished cardio workouts, with their time and distance.', 'Strength sessions as Weight Training, if you switch it on.', 'Sent by your server, from whichever device you logged on.'],
-  },
-  {
     id: 'files', cat: 'training', name: 'Import a file', translate: true, icon: 'download', tint: 'var(--teal)',
     desc: 'Strong, FitNotes, Hevy CSV, GymMane or an Apple Health export.',
     syncs: ['Reads the export file of another app, once.', 'Exercises are matched to the library, you check the rest.'],
@@ -55,11 +48,6 @@ export const CARDS = [
     id: 'webdav', cat: 'backup', name: 'WebDAV backup', translate: true, icon: 'cloud', tint: 'var(--blue)',
     desc: 'A copy every day in your own Nextcloud or any WebDAV folder.',
     syncs: ['The full backup, once a day while the app is open, and whenever you tap Back up now.', 'Restore it on a new phone in two taps.'],
-  },
-  {
-    id: 'webhook', cat: 'automation', name: 'Webhooks', translate: true, icon: 'webhook', tint: 'var(--indigo)',
-    desc: 'Tell Home Assistant, n8n or ntfy when you finish a workout.',
-    syncs: ['A signed JSON message when a workout is finished, a record falls or you weigh in.', 'Sent by your server, from whichever device you logged on.'],
   },
   {
     id: 'mcp', cat: 'ai', name: 'MCP server', translate: true, icon: 'plug', tint: 'var(--purple)',
@@ -104,8 +92,6 @@ const healthTrouble = h => !!(h && ((h.on && h.error === 'permission') || (healt
  * What a card shows here, or null when it does not show at all.
  * ctx: { mobile, platform ('ios' | 'android' | null), user, demo, admin,
  *        health: { status, on, readHr, readWeight, error, readError } | null  (this phone's store)
- *        server: { providers: [id], connections: [..] } | null  (GET /api/integrations)
- *        offered: [provider ids] (config.integrations.providers),
  *        webdav: this device's WebDAV backup settings (lib/webdav.js loadConfig) | null,
  *        tokens: whether the server has scoped tokens,
  *        nutrition: this device's openNutrition link (lib/sister-nutrition.js loadLink) | null }
@@ -131,24 +117,6 @@ export function cardState(id, ctx) {
       return ctx.demo && id === 'hevy' ? null : { status: null, action: 'import' }
     case 'csv':
       return { status: null, action: 'export' }
-    case 'webhook': {
-      if (ctx.demo || !ctx.user) return { status: 'server', action: null }
-      const offered = (ctx.offered || []).includes('webhook')
-      if (!offered) return ctx.admin ? { status: 'off', action: 'open' } : null
-      const mine = (ctx.server?.connections || []).filter(c => c.provider === 'webhook')
-      if (!mine.length) return { status: 'off', action: 'connect' }
-      if (mine.some(c => c.status === 'attention')) return { status: 'attention', action: 'manage' }
-      return mine.every(c => c.paused) ? { status: 'off', action: 'manage' } : { status: 'connected', action: 'manage' }
-    }
-    case 'strava': {
-      // Strava (#478): the server uploads, with the Strava app its admin registered.
-      if (ctx.demo || !ctx.user) return { status: 'server', action: null }
-      if (!(ctx.offered || []).includes('strava')) return ctx.admin ? { status: 'off', action: 'open' } : null
-      const mine = (ctx.server?.connections || []).filter(c => c.provider === 'strava')
-      if (!mine.length) return { status: 'off', action: 'connect' }
-      if (mine.some(c => c.status === 'attention')) return { status: 'attention', action: 'manage' }
-      return mine.every(c => c.paused) ? { status: 'off', action: 'manage' } : { status: 'connected', action: 'manage' }
-    }
     case 'webdav': {
       // This device talks to your WebDAV server itself: no openGym server needed (#582).
       if (ctx.demo) return null
@@ -175,7 +143,7 @@ export function cardState(id, ctx) {
 }
 
 // The module (lib/modules.js) a card belongs to: with it off, the card is not in the directory.
-export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', webhook: 'integrations', mcp: 'integrations', strava: 'integrations', opennutrition: 'integrations' }
+export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', mcp: 'integrations', opennutrition: 'integrations' }
 
 /** The directory for this device: categories with their visible cards, empty ones left out.
  *  `ctx.mod(id)` says whether a module is on (absent: all on). */
@@ -188,30 +156,3 @@ export function directory(ctx) {
   })).filter(cat => cat.cards.length)
 }
 
-// Webhook events, in the order the form offers them.
-export const WEBHOOK_EVENTS = [
-  { id: 'workout.started', label: 'Workout started' },
-  { id: 'workout.finished', label: 'Workout finished' },
-  { id: 'workout.pr', label: 'New personal record' },
-  { id: 'weighin.logged', label: 'Weigh-in logged' },
-]
-
-/** The client's own check of a webhook URL before it asks the server, which has the last word. */
-/** What the person pasted, with https:// in front when it came without a scheme
- *  ("ha.example.com/api/webhook/x" is what a lot of tools show). Anything with a scheme of its own,
- *  right or wrong, is left for webhookUrlProblem to judge. */
-export function normalizeWebhookUrl(raw) {
-  const s = String(raw || '').trim()
-  if (!s || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(s) || /\s/.test(s) || !/^[^/?#]+\.[^/?#]/.test(s) && !/^[^/?#]+:\d/.test(s)) return s
-  return 'https://' + s
-}
-
-export function webhookUrlProblem(raw, { lan = false } = {}) {
-  const s = String(raw || '').trim()
-  if (!s) return 'Paste the URL your tool gave you.'
-  let u
-  try { u = new URL(s) } catch { return 'That does not look like a URL.' }
-  if (u.protocol === 'https:') return null
-  if (u.protocol === 'http:' && lan) return null
-  return lan ? 'It has to start with https:// or http://.' : 'It has to start with https://.'
-}
