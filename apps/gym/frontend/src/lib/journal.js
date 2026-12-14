@@ -17,7 +17,6 @@
 import { NOTE_MAX } from './history.js'
 import { setNoteOf } from './set-notes.js'
 import { dayNoteOf, DAY_NOTE_LABEL } from './day-notes.js'
-import { recoverySessionsOf, RECOVERY_LABEL } from './recovery-sessions.js'
 import { workoutMediaOf } from './media-refs.js'
 import { gymsOf, activeGym } from './gym-inventory.js'
 
@@ -75,9 +74,6 @@ export function collectNotes(S) {
   for (const d of Object.keys(isMap(S?.dayNotes) ? S.dayNotes : {})) {
     const n = dayNoteOf(S, d)
     if (n && n.text) out.push({ key: 'd:' + d, kind: 'day', text: n.text, d, ...(n.tag ? { tag: n.tag, title: DAY_NOTE_LABEL[n.tag] } : {}) })
-  }
-  for (const r of recoverySessionsOf(S)) {
-    if (r.note) out.push({ key: 'r:' + r.id, kind: 'recovery', text: r.note, d: r.d, recKind: r.kind, title: RECOVERY_LABEL[r.kind], rid: r.id })
   }
   // Newest day first; within a day the order they were found in (a workout's notes stay together).
   const dated = out.map((n, i) => [n, i]).sort((a, b) => (a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : a[1] - b[1])).map(([n]) => n)

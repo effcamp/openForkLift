@@ -1,6 +1,6 @@
 // Activities (v1.4.5, gm-hooks): a run, a ride, a football match, a climbing night. Sport that is
 // not a gym workout: no sets, no volume, no PRs, and they stay out of everything that reads
-// S.workouts, the way recovery sessions do (lib/recovery-sessions.js). They come from three places:
+// S.workouts. They come from three places:
 //
 //   - the phone's health store (Apple Health / Health Connect, lib/health-sync.js `sport` read),
 //     where Strava, Garmin, Apple Workout, Runna and friends save them ('ah' / 'hc');

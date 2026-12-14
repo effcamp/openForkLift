@@ -11,14 +11,12 @@ import {
   withGymNote, gymNoteText, NOTE_KINDS, NOTE_KIND_LABEL, NOTE_KIND_ICON, EXERCISE_KINDS, ANY_EX, FOLDERS_MAX,
 } from '../lib/journal.js'
 import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.js'
-import { RECOVERY_ICON } from '../lib/recovery-sessions.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import DateField from '../components/DateField.jsx'
 import { Button, SearchField, TextField } from '../components/ui.jsx'
-import { recoverySheet } from '../components/RecoverySheet.jsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.jsx'
 
 // The journal (Stats → More → Journal; lib/journal.js reads the notes): one feed of everything you
@@ -31,7 +29,7 @@ const ui = () => useUI.getState()
 const store = () => useStore.getState()
 const exName = id => exerciseNameFor(exOr(id))
 const monthLabel = ym => new Date(ym + '-15T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
-const noteIcon = n => n.kind === 'recovery' ? RECOVERY_ICON[n.recKind] || 'sparkles' : n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
+const noteIcon = n => n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
 // The note's heading: its exercise, its workout, its quick pick or its kind.
 function noteHead(n) {
   if (n.exId) return exName(n.exId)
@@ -86,7 +84,6 @@ function NoteView({ n, close }) {
     w && { icon: 'history', label: t('Open the workout'), onClick: go(() => workoutDetailSheet(w)) },
     n.exId && { icon: 'chartLine', label: t('Exercise history'), onClick: go(() => exerciseHistorySheet(n.exId)) },
     n.kind === 'body' && { icon: 'ruler', label: t('Open measurements'), onClick: go(() => nav('/measurements')) },
-    n.kind === 'recovery' && { icon: 'pencil', label: t('Edit'), onClick: go(() => recoverySheet({ id: n.rid })) },
     n.kind === 'day' && { icon: 'pencil', label: t('Edit'), onClick: go(() => dayNoteSheet(n.d)) },
     n.kind === 'tip' && { icon: 'list', label: t('Open the routine'), onClick: go(() => nav('/plan/r/' + n.routineId)) },
     n.kind !== 'gym' && gyms.length > 0 && { icon: 'mapPin', label: t('Pin at a gym'), onClick: go(() => pinAtGym(n)) },
@@ -165,7 +162,7 @@ export default function Journal() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const all = useMemo(() => collectNotes(S), [S.workouts, S.measurements, S.dayNotes, S.recoverySessions, S.exNotes, S.routines, S.gymNotes, S.equipProfiles]) // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => collectNotes(S), [S.workouts, S.measurements, S.dayNotes, S.exNotes, S.routines, S.gymNotes, S.equipProfiles]) // eslint-disable-line react-hooks/exhaustive-deps
   const folders = foldersOf(S)
   const [filter, setFilterRaw] = useState(lastFilter)
   const [folderId, setFolderIdRaw] = useState(() => (folders.some(f => f.id === lastFolder) ? lastFolder : null))
