@@ -12,7 +12,7 @@ import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, byCateg
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.ts'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.ts'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.tsx'
-import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.js'
+import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { withDayApart } from './lib/day-sessions.ts'
 import { isoRun } from './lib/bidi.ts'
 import { workoutKcal } from './lib/active-energy.js'
@@ -34,7 +34,7 @@ import Stepper from './components/Stepper.ts'
 import DateField from './components/DateField.tsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.tsx'
 import { durationSheet } from './components/DurationWheel.tsx'
-import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.js'
+import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.ts'
 import { replaceSlotExercise } from './lib/routines.ts'
 import KitChips from './components/KitChips.tsx'
 import { normalizeAliases } from './lib/exercise-aliases.ts'
@@ -74,21 +74,21 @@ import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, PO
 import { normalizeRepRange } from './lib/rep-range.ts'
 import { isBackoff, backoffWeights } from './lib/backoff.ts'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.ts'
-import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.js'
+import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.ts'
 import { loadHealth } from './lib/health-sync.js'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.ts'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.ts'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.ts'
 import { RecordBadge } from './components/SetRecord.tsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.ts'
-import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
+import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.ts'
 import { refillAfter, restartOnRedo } from './lib/rotation.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
 import { ownExerciseRest } from './lib/supersetFlow.ts'
-import { entryTimes } from './lib/exercise-time.js'
+import { entryTimes } from './lib/exercise-time.ts'
 import { saveSessionAsRoutine, routineAdditions, addToRoutine } from './lib/session-routines.ts'
 import { openExternal } from './components/CustomMedia.tsx'
-import { repeatSessionEntries } from './lib/session-repeat.js'
+import { repeatSessionEntries } from './lib/session-repeat.ts'
 import { swapActiveExercise } from './lib/active-exercise-swap.ts'
 import WarmupConfig from './components/WarmupConfig.tsx'
 import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.ts'
@@ -106,7 +106,7 @@ import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing }
 import { stampWorkout } from './lib/sync-merge.js'
 import { hrLabel } from './lib/heart-rate.ts'
 import { weeklyWeights } from './lib/bodyweight.ts'
-import { workoutText } from './lib/workout-text.js'
+import { workoutText } from './lib/workout-text.ts'
 import { gymNoteText, withGymNote } from './lib/journal.js'
 import { activityDays, activitiesOn } from './lib/activities.ts'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.tsx'
@@ -782,7 +782,7 @@ function useListUnit() {
   return [unit === home ? live : { ...live, unit }, unit, switcher]
 }
 
-// Which gym a list belongs to (#808, lib/gym-inventory.js), and "Copy from" another gym's. Shown
+// Which gym a list belongs to (#808, lib/gym-inventory.ts), and "Copy from" another gym's. Shown
 // only with gyms set up; without them the lists are simply yours. `exId` narrows the copy to that
 // exercise's machine stack, offered only from a gym that has one.
 function GymOfList({ kind, exId = null }) {
@@ -1705,7 +1705,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups }) {
 // `like` is the exercise a swap or a replace is away from: the picker then opens on the ones that
 // train the same muscle, same equipment first (#473), with suggested substitutes on top and a gym
 // choice that filters only this list (#674).
-// `backups`: the slot's planned substitutes (lib/routine-backups.js), listed first in a swap.
+// `backups`: the slot's planned substitutes (lib/routine-backups.ts), listed first in a swap.
 export const exercisePicker = (onPick, { title, like, actionIcon, backups } = {}) => ui().openSheet(close => <ExercisePicker onPick={onPick} title={title} like={like} actionIcon={actionIcon} backups={backups} close={close} />)
 
 /** Start a safe swap for one exact active-workout occurrence. */
@@ -2245,7 +2245,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // The warm-ups' own rest and the break between sides (Discord "set-specific rest timers"):
     // optional fields, written only when chosen, so a config that never touched them keeps its
     // exact shape and rests as it always did (lib/supersetFlow.ts warmupRestSecFor, sideRestFor).
-    // Planned substitutes (lib/routine-backups.js): kept whenever the slot has them, whichever
+    // Planned substitutes (lib/routine-backups.ts): kept whenever the slot has them, whichever
     // sheet saves it, so an edit here never drops them; only real exercises, never itself.
     const withSubs = withBackups(c.subs, ex.id, id => !!EXIDX[id], c.subCfg)
     // The rest into the next exercise (D#487), only when picked: else the profile's or the work rest.
@@ -3102,7 +3102,7 @@ function WorkoutDetail({ w, close, again }) {
     })
   }, [])
   const nameOf = e => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : (e.n || e.id))
-  // How long each exercise took, from its ticks (lib/exercise-time.js); none for imported history.
+  // How long each exercise took, from its ticks (lib/exercise-time.ts); none for imported history.
   const times = entryTimes(w)
   // Tapping an exercise opens its history (Discord 'Improvement ideas'): from one session to the
   // curve it sits on, which is the question a past workout raises most often.
@@ -3229,7 +3229,7 @@ function WorkoutDetail({ w, close, again }) {
         Connect get, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
     <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []), ...(kcal ? [kcal.fromWorkout ? t('≈ {0} kcal', fmtNum(kcal.kcal)) : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))] : [])].join(' · ')}</div>
-    {/* Ended by itself (lib/forgotten-workout.js): said so, with Reopen for 24 hours. */}
+    {/* Ended by itself (lib/forgotten-workout.ts): said so, with Reopen for 24 hours. */}
     <AutoEndedNote w={w} close={close} />
     {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.ts). */}
     <CircuitResults w={w} />
@@ -3461,7 +3461,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
 }
 
 // "Repeat today" (#58): a saved workout's exercises as a new freestyle session dated today, each
-// seeded from what that workout logged (lib/session-repeat.js).
+// seeded from what that workout logged (lib/session-repeat.ts).
 export function repeatWorkout(w, close) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
@@ -4147,7 +4147,7 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
 }
 // Finish and save without a question: the Apple Watch's Finish (lib/watch-sync.js) runs exactly
 // what the phone's Finish and save runs.
-// `end` and `auto` (lib/forgotten-workout.js): a workout that ended by itself is saved ending at
+// `end` and `auto` (lib/forgotten-workout.ts): a workout that ended by itself is saved ending at
 // its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
 export const finishWorkoutNow = (opts) => doFinishWorkout(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : undefined)
 function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
@@ -4227,7 +4227,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
 }
 
 /**
- * Reopen (lib/forgotten-workout.js): a workout that ended by itself goes back to running, as it
+ * Reopen (lib/forgotten-workout.ts): a workout that ended by itself goes back to running, as it
  * was, within 24 hours and on the device that ended it. False when that is no longer possible.
  */
 export function reopenWorkout(wid) {

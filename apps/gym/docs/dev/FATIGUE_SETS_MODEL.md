@@ -2,7 +2,7 @@
 
 ## Problem (observed on real history: 1707 workouts, ~daily Jefit splits)
 
-`fatigueOf()` in `frontend/src/lib/recovery.js` reports near-permanent whole-body
+`fatigueOf()` in `frontend/src/lib/recovery.ts` reports near-permanent whole-body
 `fatigued` for high-frequency split training. Computed on the reporter's state
 (`state-ygurXGuvcyWHwpO9.json`, 23 sessions / 30d): quadriceps/calves/hamstring
 `1.000`, chest `0.666` and triceps `0.612` even though upper body was last hit
@@ -137,7 +137,7 @@ packs, pt-BR fingerprint refreshed. Measured on the reporter's history (30d):
 358 estimated of 407 sets, avg RIR ~5.3, 37% hard — the Jefit pyramids read
 exactly as trained: heavy top sets plus light ramp volume.
 
-- `frontend/src/lib/recovery.js` — phase 1: sets stimulus + per-muscle HL; phase 2:
+- `frontend/src/lib/recovery.ts` — phase 1: sets stimulus + per-muscle HL; phase 2:
   RIR weighting, 90-day anchors (kg-canonical), acute:chronic gain, 120d info pool.
 - `frontend/src/lib/recovery.test.js`, `recovery-view.test.js`,
   `src/views/Stats.recovery.test.jsx` — re-pinned expectations (same

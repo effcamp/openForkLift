@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
    and when it is handed to the native NudgeCheck plugin at all. The plugin is a stand-in shaped
    like Capacitor's: a Proxy whose `then` is a native call that never answers (#42). */
 const mocks = vi.hoisted(() => ({ MOBILE: true, auth: null, arm: vi.fn(async () => {}), disarm: vi.fn(async () => {}), registered: 0 }))
-vi.mock('./mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
+vi.mock('./mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('./api.ts', () => ({ remoteAuth: () => mocks.auth }))
 vi.mock('@capacitor/core', () => ({
   registerPlugin: name => {

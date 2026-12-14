@@ -5,7 +5,7 @@
 // Write-only, and only on request: the user turns it on in Settings, on each phone. Every record
 // carries a client id of its own (a workout's id, a weigh-in's day), so writing it again replaces
 // it instead of adding a second one, and anything openGym wrote can be found and removed again.
-import { workoutText } from './workout-text.js'
+import { workoutText } from './workout-text.ts'
 import { modeForEntry, hasCompletedWork } from './workout-model.ts'
 import { isoOf, weightDecimals } from './format.ts'
 import { EXIDX } from './exercises.ts'

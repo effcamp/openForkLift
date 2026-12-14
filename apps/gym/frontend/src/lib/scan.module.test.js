@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const cs = vi.hoisted(() => ({ supported: true, answer: null, error: null, calls: [] }))
-vi.mock('./mobile.js', () => ({ MOBILE: true }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true }))
 vi.mock('@capacitor/core', () => ({
   registerPlugin: name => {
     cs.calls.push('register:' + name)

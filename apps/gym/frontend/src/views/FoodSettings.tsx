@@ -8,7 +8,7 @@ import { useFood, useFoodPrefs } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { apiBlob } from '../lib/api.ts'
-import { MOBILE, shareExport } from '../lib/mobile.js'
+import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { exportPath } from '../lib/food-api.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import {

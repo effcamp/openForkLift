@@ -1,4 +1,4 @@
-// The phone's background check before a nudge or a reminder it scheduled on itself (lib/mobile.js
+// The phone's background check before a nudge or a reminder it scheduled on itself (lib/mobile.ts
 // syncReminder). Both are local notifications, worked out from this phone's copy of the profile:
 // a workout logged on the web or on another phone, with this one left in a pocket, used to be
 // followed at 20:00 by "you missed it". So a paired phone also hands the native NudgeCheck plugin
@@ -11,11 +11,11 @@
 // iOS decides when a background refresh actually runs (how much the app is used, battery, Low
 // Power Mode), so there the check is a good chance, not a promise; Android runs it in the window
 // asked for unless the phone is in deep sleep. See docs/MOBILE.md.
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { dayOf } from './time.ts'
 import { remoteAuth } from './api.ts'
 
-// The id ranges syncReminder schedules (lib/mobile.js): workout-day reminders, then nudges.
+// The id ranges syncReminder schedules (lib/mobile.ts): workout-day reminders, then nudges.
 export const REMINDER_IDS: readonly [number, number] = [1000, 1999]
 export const NUDGE_IDS: readonly [number, number] = [2000, 2999]
 /** A notification as syncReminder schedules it (Capacitor LocalNotifications). */

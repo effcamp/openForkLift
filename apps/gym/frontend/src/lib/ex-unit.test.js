@@ -12,7 +12,7 @@ import { weightIncrement, stepWeight } from './progression.ts'
 import { pctWeight } from './programmes.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 import { EXIDX } from './exercises.ts'
-import { workoutText } from './workout-text.js'
+import { workoutText } from './workout-text.ts'
 import { cleanNum } from './format.ts'
 import { exUnitTag } from './ex-unit.ts'
 

@@ -227,7 +227,7 @@ export const effectiveRoutine   = (S, iso) => effectiveRoutines(S, iso)[0] ?? nu
 
 **Call-site conversions** (switch to the plural helper, iterate a list where they rendered
 one): `sheets.jsx` `DayOverride` (`:1508-1524`) and `Calendar` (`:1620-1621`);
-`lib/mobile.js` `buildReminderNotifications` (`:111` — notification body joins names or
+`lib/mobile.ts` `buildReminderNotifications` (`:111` — notification body joins names or
 counts); `views/Home.tsx` Today card (`:22`), week-strip dot (`:43`), `next` (`:25`);
 `components/TabBar.jsx:20`; `views/Workout.tsx` `StartChooser` (`:33-35` — replace the
 `r !== todayR` identity filter with an id-set exclusion); `views/Plan.tsx:52`.

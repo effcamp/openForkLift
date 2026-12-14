@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Tools from './Tools.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { estimate1RM } from '../lib/onerm.ts'
-import { dots } from '../lib/calculators.js'
+import { dots } from '../lib/calculators.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

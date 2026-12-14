@@ -1,4 +1,4 @@
-// The phone's side of Forgotten workouts (lib/forgotten-workout.js decides, this follows): a check
+// The phone's side of Forgotten workouts (lib/forgotten-workout.ts decides, this follows): a check
 // every 30 s while a workout runs and whenever the app comes to the front, the in-app card
 // (components/ForgottenPrompt.tsx), a local notification planned for the moment the question is
 // due (Keep going / Finish right on it), the gym leave the native gym reminder noticed, and the
@@ -7,13 +7,13 @@
 // The page sleeps with the app in the background, so the notification is planned ahead (at
 // askAt) and the finish happens when the app wakes: the end saved is the last set plus its rest
 // either way, so a late finish loses nothing. A notification that went out counts as asked.
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { t } from './i18n-core.ts'
 import { fmtClock } from './format.ts'
 import { withoutAlarmPrompt } from './exact-alarm.ts'
 import {
   decideForgotten, honestEnd, readForgottenPrefs, readForgottenState, writeForgottenState, keepGoingPatch, leaveGymOn,
-} from './forgotten-workout.js'
+} from './forgotten-workout.ts'
 
 export const ASK_NOTIFICATION_ID = 3100
 export const LEFT_NOTIFICATION_ID = 3001   // posted by the native gym reminder (GymReminder.java, GymReminderPlugin.swift)

@@ -18,7 +18,7 @@
 // the backdrop stands in for it); past a third of the width, or flicked, it goes; otherwise it
 // springs back. With reduced motion nothing moves: the same decision, then just the navigation.
 // Right-to-left languages mirror all of it: the right edge, swiping left.
-import { MOBILE, nativePlatform } from './mobile.js'
+import { MOBILE, nativePlatform } from './mobile.ts'
 
 export const EDGE_PX = 20          // how close to the edge a back swipe must start
 export const SLOP_PX = 10          // movement before the gesture decides sideways or not

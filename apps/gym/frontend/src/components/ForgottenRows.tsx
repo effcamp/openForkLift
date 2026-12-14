@@ -1,4 +1,4 @@
-// Settings → Workout → Forgotten workouts (lib/forgotten-workout.js), this device only.
+// Settings → Workout → Forgotten workouts (lib/forgotten-workout.ts), this device only.
 import { useState } from 'react'
 import { t } from '../lib/i18n.ts'
 import {
@@ -8,16 +8,12 @@ import {
   ASK_CHOICES,
   GRACE_CHOICES,
   gymReminderOn
-} from '../lib/forgotten-workout.js'
+} from '../lib/forgotten-workout.ts'
 import { Row, Section, SelectRow, Switch } from './ui.tsx'
 
 export const askLabel = (m: number): string => (m ? t('{0} min', m) : t('Off'))
 
-interface ForgottenPrefs {
-  askMin: number
-  graceMin: number
-  leaveGym?: boolean
-}
+type ForgottenPrefs = ReturnType<typeof readForgottenPrefs>
 
 export default function ForgottenRows({ mobile = true }: { mobile?: boolean }) {
   const [p, setP] = useState<ForgottenPrefs>(() => readForgottenPrefs())

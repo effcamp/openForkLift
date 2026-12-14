@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf } from '../lib/exercises.ts'
-import { MOBILE } from '../lib/mobile.js'
+import { MOBILE } from '../lib/mobile.ts'
 import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'

@@ -14,49 +14,76 @@ import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.ts'
 import { ownedWeightsFor, rowsOnOwned } from './dumbbells.ts'
 import { weightIncrement, defaultIncrement } from './progression.ts'
+import type { Entry, ExCfg, SetRow, State, Workout } from '../types/model.ts'
 
-const sourceEntries = w => (Array.isArray(w?.entries) ? w.entries : []).filter(entry => entry?.sets?.length)
+/** A new session's entry: the exercise, its superset, the frozen setup and unchecked rows. */
+export interface RepeatEntry {
+  id: string
+  sg?: string
+  target: ExCfg
+  plan: null
+  sets: SetRow[]
+}
+
+const sourceEntries = (w: Workout | null | undefined): Entry[] =>
+  (Array.isArray(w?.entries) ? w.entries : []).filter((entry: Entry | null | undefined) => entry?.sets?.length)
 
 /**
- * @returns {{ entries: object[], skipped: number }} the new session's entries (every row
- *   unchecked), and how many exercises were left out because they no longer exist (a deleted
- *   custom exercise).
+ * The new session's entries (every row unchecked), and how many exercises were left out because
+ * they no longer exist (a deleted custom exercise).
  */
-export function repeatSessionEntries(st, w, { exists = id => !!EXIDX[id] } = {}) {
+export function repeatSessionEntries(
+  st: State,
+  w: Workout,
+  { exists = (id: string) => !!EXIDX[id] }: { exists?: (id: string) => boolean } = {}
+): { entries: RepeatEntry[]; skipped: number } {
   const src = sourceEntries(w)
   let ex
-  try { ex = routineFromSession(w, w?.name, st?.routines).ex }
-  catch { return { entries: [], skipped: 0 } }
-  const entries = []
+  try {
+    ex = routineFromSession(w, w?.name, st?.routines).ex
+  } catch {
+    return { entries: [], skipped: 0 }
+  }
+  const entries: RepeatEntry[] = []
   let skipped = 0
   ex.forEach((copied, i) => {
     const source = src[i]
-    if (!exists(copied.id)) { skipped++; return }
+    if (!exists(copied.id)) {
+      skipped++
+      return
+    }
     const { sg, ...setup } = copied
     // As many work sets as were logged that day, done ones — the copy for a routine takes the
     // plan's count, but repeating a day means the day: the bonus set, or the set skipped.
     // A per-side timed hold logs a left and a right row per set (setsFromRows).
-    const done = setsFromRows(setup, (source?.sets || []).filter(row => row?.done && !isWarmupRow(row)).length)
+    const done = setsFromRows(
+      setup,
+      (source?.sets || []).filter((row: SetRow | null | undefined) => row?.done && !isWarmupRow(row)).length
+    )
     const cfg = { ...setup, ...(done ? { sets: done } : {}) }
     const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st?.unit) : defaultIncrement(cfg.id, st?.unit)
     // Only this entry of this workout is history here, so a later session of the same exercise,
     // or the same exercise twice in one workout, does not seed the rows.
-    const only = { ...st, workouts: [{ ...w, entries: [source] }] }
+    const only = { ...st, workouts: [{ ...w, entries: [source] as Entry[] }] }
+
     const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
-    const sets = applyIntensifierPlan(rowsOnOwned(buildSets(only, cfg, { step, preferLast: true }), owned), cfg, dropGrid(st, cfg))
-      .map(row => ({ ...row, done: false }))
+    const sets = applyIntensifierPlan(
+      rowsOnOwned(buildSets(only, cfg, { step, preferLast: true }), owned),
+      cfg,
+      dropGrid(st, cfg)
+    ).map(row => ({ ...row, done: false }))
     entries.push({ id: cfg.id, ...(sg ? { sg } : {}), target: { ...cfg }, plan: null, sets })
   })
   return { entries: regroup(entries), skipped }
 }
 
 // A superset whose other half was skipped is one exercise on its own, not a group of one.
-function regroup(entries) {
+function regroup(entries: RepeatEntry[]): RepeatEntry[] {
   return entries.map((entry, i) => {
     if (!entry.sg) return entry
     const paired = entries[i - 1]?.sg === entry.sg || entries[i + 1]?.sg === entry.sg
     if (paired) return entry
-    const { sg, ...rest } = entry
+    const { sg: _sg, ...rest } = entry
     return rest
   })
 }

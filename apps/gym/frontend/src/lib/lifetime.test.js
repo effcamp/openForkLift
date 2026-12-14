@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lifetimeTotals, likenessOf, cardioWeeks, cardioGoalOf } from './lifetime.js'
+import { lifetimeTotals, likenessOf, cardioWeeks, cardioGoalOf } from './lifetime.ts'
 
 const set = (extra = {}) => ({ w: 50, r: 10, done: true, ...extra })
 

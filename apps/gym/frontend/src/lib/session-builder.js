@@ -1,12 +1,12 @@
 // Tap muscles, get a session (1.4.5, gm-builder). Pure: the muscles you picked on the body map
-// (lib/muscle-filter.js terms), how long you have, and the profile decide; the same inputs and the
+// (lib/muscle-filter.ts terms), how long you have, and the profile decide; the same inputs and the
 // same `seed` always give the same session, and Shuffle is just another seed.
 //
 // WHAT IT READS
 //   equipment  the active gym or equipment profile, the bench (flat/adjustable/none), "I own no
 //              dumbbells", the gym's machines and your own kit tags, all through lib/equipment.ts
 //              exAvailable, the same filter the library uses
-//   recovery   lib/recovery.js fatigueOf: a picked muscle still above FATIGUE_RECOVERING_BELOW is
+//   recovery   lib/recovery.ts fatigueOf: a picked muscle still above FATIGUE_RECOVERING_BELOW is
 //              left out and said so; if every picked muscle is tired, they stay and a line says so
 //   history    exercises you logged come first (how often, and not the very same as two days
 //              ago), your favourites before them, then the everyday staples (lib/exercises.ts)
@@ -22,9 +22,9 @@
 // be started at once or saved as a routine.
 import { allExercises, everydayScore, isClassicEx, isCardio, isHold, isBodyweightEq, isLoadedEq, isCustomEx } from './exercises.ts'
 import { musclesOf, MUSCLE_NAME } from './muscles.ts'
-import { shownMuscles } from './muscle-filter.js'
+import { shownMuscles } from './muscle-filter.ts'
 import { activeProfile, exAvailable } from './equipment.ts'
-import { fatigueOf, LB_TO_KG } from './recovery.js'
+import { fatigueOf, LB_TO_KG } from './recovery.ts'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.js'
 import { favIds } from './favourites.ts'
 import { defaultConfig, lastBW } from './history.ts'

@@ -1,7 +1,7 @@
 // The recovery hint on Home: one kind line about what has rested and what is still recovering.
 import { describe, expect, it } from 'vitest'
-import { recoveryHint, lastWorked, HINT_NEGLECT_DAYS, hintText, hintDay } from './recovery-hint.js'
-import { fatigueOf } from './recovery.js'
+import { recoveryHint, lastWorked, HINT_NEGLECT_DAYS, hintText, hintDay } from './recovery-hint.ts'
+import { fatigueOf } from './recovery.ts'
 import { activityStimuli } from './activities.ts'
 
 const SQUAT = '0043', BENCH = '0025', ROW = '0027', RDL = '0085', OHP = '0091'
@@ -104,7 +104,7 @@ describe('hint words', () => {
 
 // Discord 2026-11-05: the card put away with its × stayed away after Recovery tips was switched
 // back on, which read as broken.
-import { setRecoveryHint } from './recovery-hint.js'
+import { setRecoveryHint } from './recovery-hint.ts'
 describe('Recovery tips switched back on', () => {
   it('brings back a card hidden for today', () => {
     const s = { recoveryHint: false, recoveryHintDay: '2026-11-05' }

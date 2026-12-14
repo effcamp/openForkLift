@@ -432,7 +432,7 @@ export default function Home() {
         page="home"
         S={S}
         items={[
-          // What has rested and what is still recovering, kindly (lib/recovery-hint.js).
+          // What has rested and what is still recovering, kindly (lib/recovery-hint.ts).
           { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
           // A deload week now or next, or a lighter week suggested (lib/deload-cycle.ts).
           { id: 'deload', node: <DeloadCard S={S} /> },
@@ -579,7 +579,7 @@ export default function Home() {
                   }
                   action={<Icon name="chevronRight" className="chev" />}
                 />
-                {/* Settings → Look & Home → Weekly sets on Home (lib/muscle-targets.js): the muscle with
+                {/* Settings → Look & Home → Weekly sets on Home (lib/muscle-targets.ts): the muscle with
           the most room this week, one tap from the Stats card. */}
                 {/* Straight to Stats → Lifts, where the card is, not to the top of Overview (P5 deep link). */}
                 {S.homeMuscleSets === true && <WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} />}

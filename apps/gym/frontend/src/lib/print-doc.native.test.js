@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 
 const h = vi.hoisted(() => ({ fail: null, toasts: [] }))
-vi.mock('./mobile.js', () => ({
+vi.mock('./mobile.ts', () => ({
   MOBILE: true,
   printHtml: async () => { if (h.fail) throw Object.assign(new Error('nope'), { code: h.fail }) },
 }))

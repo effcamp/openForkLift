@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.ts'
 import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.ts'
 import { exerciseNameText } from './lib/format.ts'
-import { workoutText } from './lib/workout-text.js'
+import { workoutText } from './lib/workout-text.ts'
 
 const read = f => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
 const BENCH = Object.values(EXIDX).find(e => e.n === 'barbell bench press')

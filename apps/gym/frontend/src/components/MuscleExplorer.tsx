@@ -19,7 +19,7 @@ import {
   toggleTerm as toggleTermJs,
   shownMuscles,
   termsWeight
-} from '../lib/muscle-filter.js'
+} from '../lib/muscle-filter.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import BodyMap from './BodyMap.tsx'
@@ -66,7 +66,7 @@ export default function MuscleExplorer({
   initial = null
 }: MuscleExplorerProps) {
   const S = useStore(s => s.S)
-  // The filter (#885, #900, lib/muscle-filter.js): muscles and groups, AND by default. A group
+  // The filter (#885, #900, lib/muscle-filter.ts): muscles and groups, AND by default. A group
   // chip picks the whole group and opens its muscles in the strip below, to pick one instead.
   const [terms, setTerms] = useState<string[]>(() => (initial ? [initial] : []))
   const [match, setMatch] = useState('all')

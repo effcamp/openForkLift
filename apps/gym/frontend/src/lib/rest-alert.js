@@ -15,7 +15,7 @@
 import { t } from './i18n-core.ts'
 import { argb } from './format.ts'
 import { accentPair } from './accent.ts'
-import { MOBILE, nativePlatform } from './mobile.js'
+import { MOBILE, nativePlatform } from './mobile.ts'
 import { REST_SOUNDS } from './rest-sounds.ts'
 
 export const REST_ALERT_ID = 42

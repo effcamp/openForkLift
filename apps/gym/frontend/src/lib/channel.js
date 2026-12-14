@@ -7,7 +7,7 @@
 //   'web'      the browser, updated with its server
 // Android says which build it is (ChannelPlugin.java, the build flavour). An APK from before the
 // plugin existed is a sideloaded one: the Play build never shipped without it.
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 
 const NATIVE = new Set(['play', 'fdroid'])
 

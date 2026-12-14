@@ -4,7 +4,7 @@
 // from the real view of the sample moments on the surfaces of the phone in hand.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const N = await import('./live-notes.js')

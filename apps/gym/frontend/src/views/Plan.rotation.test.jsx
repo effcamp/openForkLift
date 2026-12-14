@@ -28,7 +28,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../sheets.jsx', () => ({
   dayAssignSheet: vi.fn(), menuSheet: vi.fn(), confirmSheet: vi.fn(),
 }))
-vi.mock('../lib/mobile.js', () => ({ MOBILE: false }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: false }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
 vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 

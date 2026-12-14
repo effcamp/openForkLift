@@ -22,7 +22,7 @@ import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRec
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
 import { isoOf } from './format.ts'
-import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
+import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.ts'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.js'
 import { isOn } from './modules.ts'
 import { exerciseNameFor } from './i18n-core.ts'

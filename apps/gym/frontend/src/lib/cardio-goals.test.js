@@ -3,7 +3,7 @@ import {
   kindOfName, kindOfEntry, kindOfSport, cardioWeekTotals, goalValue, cardioGoalsOf, withCardioGoals, readGoal,
   shownUnit, toShown, fromShown, suggestedShown, unitsOf,
 } from './cardio-goals.ts'
-import { cardioWeeks, cardioGoalOf } from './lifetime.js'
+import { cardioWeeks, cardioGoalOf } from './lifetime.ts'
 import { stampChange, mergeStates } from './sync-merge.js'
 
 const done = (o) => ({ ...o, done: true })

@@ -37,7 +37,7 @@ vi.mock('@capacitor/filesystem', () => ({
   },
 }))
 
-const { writeAutoBackup, AUTO_BACKUP_DIR, AUTO_BACKUP_KEEP } = await import('./mobile.js')
+const { writeAutoBackup, AUTO_BACKUP_DIR, AUTO_BACKUP_KEEP } = await import('./mobile.ts')
 
 const day = n => { const d = new Date(2026, 0, 1); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
 const backup = d => 'forklift-backup-' + d + '.json'

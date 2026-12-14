@@ -6,7 +6,7 @@ let file = null
 const store = new Map()
 let persists = true
 let readFails = 0
-vi.mock('./mobile.js', () => ({
+vi.mock('./mobile.ts', () => ({
   loadRemoteFile: async () => (file ? JSON.parse(JSON.stringify(file)) : null),
   saveRemoteFile: async d => { file = JSON.parse(JSON.stringify(d)) }
 }))

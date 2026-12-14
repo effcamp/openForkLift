@@ -2,7 +2,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { todayISO } from '../lib/format.ts'
-import { MOBILE, syncReminder } from '../lib/mobile.js'
+import { MOBILE, syncReminder } from '../lib/mobile.ts'
 import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.ts'
 import {
   reminderOf,

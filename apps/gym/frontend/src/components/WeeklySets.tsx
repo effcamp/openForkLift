@@ -1,11 +1,19 @@
-// Weekly sets per muscle against a target range (lib/muscle-targets.js): the optional Home line
+// Weekly sets per muscle against a target range (lib/muscle-targets.ts): the optional Home line
 // and the sheet that sets each muscle's range. On Stats the ranges are drawn in the Muscles card
 // (Stats.jsx MusclesCard), the bars beside the map.
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { fmtNum, todayISO } from '../lib/format.ts'
-import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
+import {
+  weeklyMuscleSets,
+  mostRoom,
+  targetOf,
+  withTarget,
+  TARGET_MUSCLES,
+  TARGET_MAX,
+  type MuscleSetsRow
+} from '../lib/muscle-targets.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
@@ -14,19 +22,15 @@ import type { State } from '../types/model.ts'
 const NAMES: Record<string, string | undefined> = MUSCLE_NAME
 const muscleName = (slug: string) => NAMES[slug] ?? slug
 
-interface MuscleRow {
-  name: string
-  sets: number
-  lo: number
-  hi: number
-}
+type MuscleRow = MuscleSetsRow
 
 /** Home (Settings → Look & Home → Weekly sets on Home): the muscle with the most room this week. */
 export function WeeklySetsHomeLine({ S, onOpen }: { S: State; onOpen: () => void }) {
   const today = todayISO()
-  const rows = weeklyMuscleSets(S, today) as MuscleRow[]
+  const rows: MuscleRow[] = weeklyMuscleSets(S, today)
   if (!rows.some(r => r.sets > 0)) return null
-  const room = mostRoom(rows) as MuscleRow | null
+  const room = mostRoom(rows)
+
   return (
     <button type="button" className="wsets-home small" onClick={onOpen}>
       <Icon name="figureStrength" />

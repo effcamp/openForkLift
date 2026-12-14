@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { workoutText } from './workout-text.js'
+import { workoutText } from './workout-text.ts'
 import { fmtDate } from './format.ts'
 import { EXIDX } from './exercises.ts'
 import { EXERCISE_NAME_LANGS, _setLangState, exerciseNameFor } from './i18n-core.ts'

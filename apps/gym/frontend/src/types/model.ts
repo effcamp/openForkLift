@@ -295,7 +295,11 @@ export interface State {
   progDefault?: string
   /** The default rest between sets, in seconds. */
   restSec?: number
+  /** Home's recovery tips (lib/recovery-hint.ts): false switches them off; the day the card was put away. */
+  recoveryHint?: boolean
+  recoveryHintDay?: string | null
   /** The standing note per exercise id. */
+
   exNotes?: Record<string, string | undefined>
   /** Exercises logged with bands (lib/bands.ts usesBands). */
   bandEx?: unknown

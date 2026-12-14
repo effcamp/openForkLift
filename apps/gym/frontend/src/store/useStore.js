@@ -3,11 +3,11 @@ import { api, setRemoteAuth } from '../lib/api.ts'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
-import { syncGymInventory } from '../lib/gym-inventory.js'
+import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
 import { rememberDefaultLang } from '../lib/default-lang.ts'
 import { stateJson } from '../lib/state-json.ts'
-import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.js'
+import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.ts'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.ts'
 import { liftLegacy } from '../lib/sync-legacy.js'
@@ -76,7 +76,7 @@ function logoutOwed(on) {
   } catch { /* private mode with storage blocked */ }
   return false
 }
-// Mobile build: whose copy the file mirror (lib/mobile.js, opengym-state.json) holds, and which
+// Mobile build: whose copy the file mirror (lib/mobile.ts, opengym-state.json) holds, and which
 // one — { owner, ts }, written after it (saveMirror). A device fact, so never inside S.
 const MIRROR_OWNER_FILE = 'opengym-state-owner.json'
 const CHECK_MIN_MS = 3000    // rev checks closer together than this are the same event (focus + visibility)
@@ -155,7 +155,7 @@ export const DEF = {
   // Since 1.4.4 (#808) each profile is a gym and also keeps that gym's plates, dumbbells, bars and
   // machine stacks; the top-level plates/dumbbells/barDefaults/stackWeights below are the active
   // gym's copy, and `invGym` (absent until there is a profile) names the gym that copy belongs to.
-  // How the two are kept in step, and why: lib/gym-inventory.js.
+  // How the two are kept in step, and why: lib/gym-inventory.ts.
   equipProfiles: [], activeEquipId: null, equipFilterOn: false,
   // Standing per-exercise notes, keyed by exercise id: the gym-specific facts that are true
   // every time you do the movement ("seat 4, pin 7"). Distinct from a routine's `note`, which

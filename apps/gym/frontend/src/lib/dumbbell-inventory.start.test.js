@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
 import { rowsOnOwned, withDbLoad } from './dumbbells.ts'
-import { repeatSessionEntries } from './session-repeat.js'
+import { repeatSessionEntries } from './session-repeat.ts'
 import { EXIDX } from './exercises.ts'
 
 const CURL = '0315' // incline biceps curl, the one from the report

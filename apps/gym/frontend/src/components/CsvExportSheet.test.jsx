@@ -20,7 +20,7 @@ vi.mock('../store/useUI.js', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/mobile.js', () => ({ MOBILE: true, shareExport: (...a) => mocks.share(...a) }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: true, shareExport: (...a) => mocks.share(...a) }))
 
 const { CsvExportSheet } = await import('./CsvExportSheet.tsx')
 const { todayISO } = await import('../lib/format.ts')

@@ -45,7 +45,7 @@ vi.mock('../lib/push.ts', () => ({
   enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn(),
 }))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/mobile.js', () => ({
+vi.mock('../lib/mobile.ts', () => ({
   get MOBILE() { return mocks.MOBILE }, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(),
   syncReminder: vi.fn(() => Promise.resolve(true)),
 }))

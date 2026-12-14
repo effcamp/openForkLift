@@ -13,7 +13,7 @@
 // stored workout. Each event once, by its id, and only then acknowledged.
 //
 // Text only: no exercise animations or pictures (Gym visual licence). Phone app only.
-import { MOBILE, nativePlatform } from './mobile.js'
+import { MOBILE, nativePlatform } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
@@ -21,7 +21,7 @@ import { modeOf, isBw, repStep, bestWeightForEntry } from './history.ts'
 import { shownWeight, exUnitOf } from './ex-unit.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { upcomingSets } from './live-activity.js'
-import { weightLadder, LADDER, withNumbers } from './live-adjust.js'
+import { weightLadder, LADDER, withNumbers } from './live-adjust.ts'
 import { glanceOf, detailsFor, kindOf } from './live-glance.ts'
 import { setValues, clip } from './live-tiles.js'
 export { weightLadder, LADDER }

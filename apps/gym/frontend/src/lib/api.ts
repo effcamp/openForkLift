@@ -1,6 +1,6 @@
 // Backend helpers: requests to the server, and the owner's sign-in (docs/WAVE2_DESIGN.md).
 import { t } from './i18n-core.ts'
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { appBase } from './app-base.ts'
 import { nativeFetch, inAndroidApp, type FetchLike } from './capacitor-fetch.ts'
 import { textOf } from './text.ts'

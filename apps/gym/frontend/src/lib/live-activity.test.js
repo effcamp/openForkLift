@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // Island show, and the Done taps that come back from it. A tap is applied once, by its id, through
 // the workout screen's own tick, and only then taken out of the native queue.
 const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 'ios' } })
-vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => h.platform }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => h.platform }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: name => h.registered?.(name) }))
 
 const L = await import('./live-activity.js')

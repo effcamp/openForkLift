@@ -13,7 +13,7 @@ vi.mock('@capacitor/local-notifications', () => ({
 }))
 vi.mock('./nudge-check.ts', () => ({ armNudgeCheck: (...a) => mocks.arm(...a) }))
 
-import { syncReminder } from './mobile.js'
+import { syncReminder } from './mobile.ts'
 
 const S = reminder => ({ reminder, routines: [{ id: 'push', name: 'Push' }], week: { 0: ['push'], 1: ['push'], 2: ['push'], 3: ['push'], 4: ['push'], 5: ['push'], 6: ['push'] }, workouts: [] })
 

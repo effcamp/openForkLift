@@ -1,6 +1,6 @@
 // #885, #900: several muscles at once (AND by default), and groups that open into their muscles.
 import { describe, expect, it } from 'vitest'
-import { MUSCLE_GROUPS, groupTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from './muscle-filter.js'
+import { MUSCLE_GROUPS, groupTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from './muscle-filter.ts'
 import { MUSCLES, musclesOf } from './muscles.ts'
 import { EXDB } from './exercises.ts'
 import de from '../locales/de.js'

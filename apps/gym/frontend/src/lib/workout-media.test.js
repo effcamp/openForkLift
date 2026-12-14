@@ -6,7 +6,7 @@ import { addWorkoutMedia, removeWorkoutMedia, restoreWorkoutMedia } from './work
 import { WORKOUT_MEDIA_MAX, workoutMediaOf, referencedHashes, referencedFiles, stateMediaRefs } from './media-refs.ts'
 import { mergeStates } from './sync-merge.js'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.js'
-import { workoutText } from './workout-text.js'
+import { workoutText } from './workout-text.ts'
 import { saveSessionAsRoutine } from './session-routines.ts'
 
 const H = n => String(n).repeat(64).slice(0, 64)

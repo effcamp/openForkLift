@@ -8,7 +8,7 @@ import { exOr } from '../lib/exercises.ts'
 import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import * as journalJs from '../lib/journal.js'
-import { gymsOf as gymsOfJs, gymLabel, activeGym } from '../lib/gym-inventory.js'
+import { gymsOf as gymsOfJs, gymLabel, activeGym } from '../lib/gym-inventory.ts'
 import { DAY_NOTE_ICON as DAY_NOTE_ICON_JS } from '../lib/day-notes.ts'
 import { copyText } from '../lib/clipboard.ts'
 import Icon from '../components/Icon.tsx'
@@ -59,7 +59,7 @@ interface MenuItem {
   on?: true
 }
 
-// Typed views, until lib/journal.js, lib/gym-inventory.js and lib/day-notes.ts are TypeScript.
+// Typed views, until lib/journal.js, lib/gym-inventory.ts and lib/day-notes.ts are TypeScript.
 const { withFolder, withGymNote, gymNoteText, EXERCISE_KINDS, ANY_EX, FOLDERS_MAX } = journalJs
 const NOTE_KINDS = journalJs.NOTE_KINDS
 const NOTE_KIND_LABEL: Record<string, string | undefined> = journalJs.NOTE_KIND_LABEL

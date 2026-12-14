@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const m = vi.hoisted(() => ({ folder: {}, listeners: new Set(), picked: null, toast: vi.fn(), pickFails: false }))
-vi.mock('../lib/mobile.js', () => ({
+vi.mock('../lib/mobile.ts', () => ({
   backupFolder: async () => m.folder,
   chooseBackupFolder: async () => { if (m.pickFails) throw new Error('nope'); if (!m.picked) return null; m.folder = m.picked; return m.folder },
   resetBackupFolder: async () => { m.folder = {}; return m.folder },

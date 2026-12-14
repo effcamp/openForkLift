@@ -82,7 +82,7 @@ const DAY = 86400000
 
 /** The instant (ms) the clock in `tz` shows `hhmm` on `date`. A time the clock skips when it
     springs forward comes as late as the gap is long (02:30 is 03:30), the way the phone's own
-    alarm (lib/mobile.js, setHours) lands it; a time it shows twice when it falls back is the
+    alarm (lib/mobile.ts, setHours) lands it; a time it shows twice when it falls back is the
     first of the two. NaN for a date or time that does not parse. */
 export function instantAt(date: string | null | undefined, hhmm: string | null | undefined, tz: string): number {
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || ''),

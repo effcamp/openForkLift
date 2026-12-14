@@ -13,7 +13,7 @@
 // start (loadRemote).
 import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
-import { loadRemoteFile, saveRemoteFile } from './mobile.js'
+import { loadRemoteFile, saveRemoteFile } from './mobile.ts'
 import { clearCfAccess } from './cf-access.ts'
 import { httpsOnlyBuild } from './channel.js'
 import { t } from './i18n-core.ts'

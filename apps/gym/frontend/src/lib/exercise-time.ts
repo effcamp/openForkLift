@@ -9,30 +9,40 @@
 // is left out. A workout with no tick times (imported, or logged before they were kept) has none.
 import { FORGOTTEN_GAP_MS } from './finish-workout.ts'
 import { hasCompletedWork, isSideSet } from './workout-model.ts'
+import type { SetRow, Workout } from '../types/model.ts'
+
+type MaybeWorkout = Pick<Workout, 'start' | 'end'> & { entries?: Workout['entries'] | null }
 
 // A ticked row's own length, as sessionEnd reads it.
-function rowLengthMs(set) {
-  const n = v => (Number(v) > 0 ? Number(v) : 0)
+function rowLengthMs(set: SetRow): number {
+  const n = (v: unknown): number => (Number(v) > 0 ? Number(v) : 0)
   if (isSideSet(set)) return (n(set.sides.L?.sec) + n(set.sides.R?.sec)) * 1000
   return n(set.min) * 60000 + n(set.sec) * 1000
 }
 
 /** Each entry's time in ms, by its index (`undefined` for an entry with none); [] when none has. */
-export function entryTimes(w, gap = FORGOTTEN_GAP_MS) {
+export function entryTimes(w: MaybeWorkout | null | undefined, gap: number = FORGOTTEN_GAP_MS): (number | undefined)[] {
   const start = Number(w?.start)
   if (!Number.isFinite(start) || !Array.isArray(w?.entries)) return []
   const end = Number(w.end)
   const last = Number.isFinite(end) ? end + gap : Infinity
-  const ticks = []
-  w.entries.forEach((e, idx) => (e?.sets || []).forEach(s => {
-    if (hasCompletedWork(s) && Number.isFinite(s.at) && s.at >= start && s.at <= last) ticks.push({ idx, at: s.at, len: rowLengthMs(s) })
-  }))
+  const ticks: { idx: number; at: number; len: number }[] = []
+  w.entries.forEach((e, idx) =>
+    (e?.sets || []).forEach((s: SetRow) => {
+      const at = s.at
+      if (hasCompletedWork(s) && typeof at === 'number' && Number.isFinite(at) && at >= start && at <= last)
+        ticks.push({ idx, at, len: rowLengthMs(s) })
+    })
+  )
   ticks.sort((a, b) => a.at - b.at)
-  const out = []
+  const out: (number | undefined)[] = []
   let prev = start
   for (const { idx, at, len } of ticks) {
     let step
-    if (at - len - prev > gap) { step = len; prev = Math.max(at, prev + len) } else {
+    if (at - len - prev > gap) {
+      step = len
+      prev = Math.max(at, prev + len)
+    } else {
       const reach = Math.max(at, prev + len)
       step = reach - prev
       prev = reach
@@ -47,20 +57,29 @@ export function entryTimes(w, gap = FORGOTTEN_GAP_MS) {
  * session per workout (an exercise done twice in one workout counts once, its times added):
  * `[{ id, sessions, total, avg }]`, the longest average first.
  */
-export function exerciseTimeRows(workouts, since = 0) {
-  const by = new Map()
+export function exerciseTimeRows(
+  workouts: readonly MaybeWorkout[] | null | undefined,
+  since = 0
+): { id: string; sessions: number; total: number; avg: number }[] {
+  const by = new Map<string, { id: string; sessions: number; total: number }>()
   for (const w of workouts || []) {
     if (since && !(Number(w?.start) >= since)) continue
     const times = entryTimes(w)
     const seen = new Set()
     times.forEach((ms, i) => {
-      if (!(ms > 0)) return
-      const id = w.entries[i].id
-      const row = by.get(id) || by.set(id, { id, sessions: 0, total: 0 }).get(id)
-      if (!seen.has(id)) { seen.add(id); row.sessions++ }
+      if (!(ms !== undefined && ms > 0)) return
+      const id = w.entries?.[i]?.id as string
+      let row = by.get(id)
+      if (!row) by.set(id, (row = { id, sessions: 0, total: 0 }))
+
+      if (!seen.has(id)) {
+        seen.add(id)
+        row.sessions++
+      }
       row.total += ms
     })
   }
-  return [...by.values()].map(r => ({ ...r, avg: r.total / r.sessions }))
+  return [...by.values()]
+    .map(r => ({ ...r, avg: r.total / r.sessions }))
     .sort((a, b) => b.avg - a.avg || String(a.id).localeCompare(String(b.id)))
 }

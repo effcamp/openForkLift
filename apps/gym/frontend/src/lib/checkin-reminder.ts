@@ -10,7 +10,7 @@
 // never logged yet); while it stays undone it comes back every few days rather than every day.
 // Logging it resets the count, which is all "done" means here: there is nothing to tick off.
 //
-// Where it goes off: on the phones as local notifications, queued by lib/mobile.js syncReminder
+// Where it goes off: on the phones as local notifications, queued by lib/mobile.ts syncReminder
 // for the coming weeks and requeued after every save (so logging drops a queued one); in a browser
 // signed in to a server, as a web push from the server's reminder tick, which needs the browser's
 // push switch (Settings → Notifications). The server reads the same rule from api/checkin-reminder.js,

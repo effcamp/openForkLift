@@ -35,7 +35,7 @@ vi.mock('@capacitor/core', () => ({
   },
 }))
 
-const mobile = await import('./mobile.js')
+const mobile = await import('./mobile.ts')
 const { writeAutoBackup, chooseBackupFolder, resetBackupFolder, backupFolder, onBackupFolderChange, BACKUP_FOLDER_FILE, AUTO_BACKUP_KEEP, _resetBackupFolder } = mobile
 
 const today = 'forklift-backup-' + todayISO() + '.json'

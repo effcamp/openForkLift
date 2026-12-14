@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Time per exercise on Stats: each exercise's average time a session, from its ticks
-// (lib/exercise-time.js), longest first, over the picked range.
+// (lib/exercise-time.ts), longest first, over the picked range.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
