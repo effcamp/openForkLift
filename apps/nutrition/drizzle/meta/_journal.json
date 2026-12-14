@@ -155,6 +155,20 @@
       "when": 1796712708367,
       "tag": "0021_search_text_han_ext",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797208141947,
+      "tag": "0022_cut_fasting_split_allergens_regional_dbs",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797208373760,
+      "tag": "0023_cut_coach_share_link",
+      "breakpoints": true
     }
   ]
 }

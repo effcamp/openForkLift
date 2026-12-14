@@ -176,7 +176,7 @@ Health Connect (openScale) and manual entry.
 | Most protein per kcal sort | Sort search by protein density | foods search | keep | Trivial |
 | Day notes | One line per day | `/api/v1/diary/[date]/note` | keep | Merge with gym's day notes (§2) |
 | Drinks and water | Water goal, +250/+500 ml, drinks with sugar/alcohol | `/api/v1/intakes` | keep | Written to Health Connect too |
-| Fasting timer | Fasting window | Today card | cut | Decided 2026-12-13: cut |
+| Fasting timer | Fasting window | Today card | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | Calendar with rings | Week/month/year with energy/protein/carbs rings | `nut/src/app/(app)/calendar` | cut | Decided 2026-12-13: cut |
 | Today layout | Hide and reorder Today cards | `nut/src/lib/todayLayout.ts` | cut | Single user: build the Today you want |
 
@@ -186,12 +186,12 @@ Health Connect (openScale) and manual entry.
 |---|---|---|---|---|
 | Barcode scanner | Camera scan → local catalogue → Open Food Facts | `nut/mobile/android/…/OnScanPlugin.java`, `ScanActivity.java`, `/api/v1/barcode/[code]`; gym has ML Kit scanning too (`gym/lib/scan.js`) | rewrite | One ML Kit scanner in the merged app; server lookup chain kept |
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
-| Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut |
+| Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user) |
 | Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | cut | Decided 2026-12-13: no AI photo features |
 | USDA FoodData Central | Bundled foods (seed) | `nut/seed/`, `scripts/import/usda.ts` | keep | Base database |
 | Open Food Facts | Barcode lookups, optional bulk import | `scripts/import/off.ts`, `docs/data-sources.md` | keep | Barcodes |
-| Swiss and Taiwan databases | Regional food tables | `scripts/import/swiss.ts`, `tfda.ts`, `swiss-names.ts` | cut | Decided 2026-12-13: cut; USDA + Open Food Facts only |
+| Swiss and Taiwan databases | Regional food tables | `scripts/import/swiss.ts`, `tfda.ts`, `swiss-names.ts` | cut | Decided 2026-12-13: cut; USDA + Open Food Facts only. Removed in Wave 1 |
 | Own CSV food tables | Import a CSV of foods | `scripts/import/csv.ts` | keep | Cheap escape hatch |
 | External search | Search beyond the local catalogue | `/api/v1/foods/external-search` | keep | Fallback when local search misses |
 | Recipes | Ingredients, servings, nutrition per portion | `/api/v1/recipes`, `nut/src/app/(app)/recipes` | keep | Needed |
@@ -207,7 +207,7 @@ Health Connect (openScale) and manual entry.
 | Pace in % of body weight, soft landing | Pace scales with weight; eases off near goal | `targets.ts` | keep | Part of the check-in |
 | Training-day targets | More carbs on training days, same weekly total | `nut/src/lib/dayTargets.ts`, `training.ts` | rewrite | Now read straight from the gym schema, not over the openGym link |
 | Your own week | Per-weekday targets, week balance | `nut/src/lib/weekBalance.ts` | keep | Refeeds etc. |
-| Meal split | Share of the day's energy per meal | settings | cut | Decided 2026-12-13: cut |
+| Meal split | Share of the day's energy per meal | settings | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | What fits now | Three of your foods that fit what's left | analytics | keep | Small, useful |
 | Vitamins and minerals report | Average vs reference by sex/age, sources, "not enough data" | `nut/src/lib/nutrients/dri.ts`, `/api/v1/analytics/nutrients`, `nut/src/app/(app)/nutrients` | keep | Data-honest micronutrient view |
 | Good sources | Where to get more of a nutrient, your foods first | `/api/v1/analytics/sources` | keep | Small |
@@ -302,7 +302,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | WebDAV backup | Back up to a WebDAV folder | `lib/webdav.js`, `docs/WEBDAV_BACKUP.md` | cut | Nightly `pg_dump` on the NAS |
 | Backup folder on the phone | Auto-backup JSON into a phone folder | `BackupFolderPlugin.java`, `lib/mobile.js` | keep | Decided 2026-12-13: keep |
 | Trainers, gym leads, gyms (staff) | Trainer dashboard, members, consent, budgets | `gym/api/trainers/`, `views/Trainer.jsx`, `docs/TRAINERS.md` | cut | Multi-user |
-| Coach share link (nutrition) | Read-only link with 4 weeks of data, PDF | `/api/v1/share`, `nut/src/app/(public)/share` | cut | Claude via MCP replaces it. (**ask** if you work with a human coach) |
+| Coach share link (nutrition) | Read-only link with 4 weeks of data, PDF | `/api/v1/share`, `nut/src/app/(public)/share` | cut | Decided 2026-12-13: cut; Claude via MCP replaces it. Removed in Wave 1 |
 
 ## 18. Import and export
 

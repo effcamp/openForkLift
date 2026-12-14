@@ -1,6 +1,6 @@
 'use client'
-// One line about the day: "dinner out", "felt flat at training". Shown on Today, in the export and
-// on the coach link, where it explains a number better than the number does.
+// One line about the day: "dinner out", "felt flat at training". Shown on Today and in the export,
+// where it explains a number better than the number does.
 import { useState } from 'react'
 import { useApp } from './AppProvider'
 import Icon from './Icon'

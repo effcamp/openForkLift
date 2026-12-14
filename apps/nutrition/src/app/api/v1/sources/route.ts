@@ -33,8 +33,6 @@ export async function GET() {
     sources: [
       { id: 'off', name: 'Open Food Facts', live: c.OFF_ENABLED, license: LICENSES.off },
       { id: 'usda', name: 'USDA FoodData Central', live: c.USDA_ENABLED && !!c.USDA_API_KEY, license: LICENSES.usda },
-      { id: 'swiss', name: 'Swiss Food Composition Database', live: false, license: LICENSES.swiss },
-      { id: 'tfda', name: 'Taiwan Food Nutrient Database', live: false, license: LICENSES.tfda },
       ...(await csvTables()),
       { id: 'dsld', name: 'NIH Dietary Supplement Label Database', live: c.DSLD_ENABLED, license: LICENSES.dsld },
       { id: 'user', name: 'Community contributions', live: false, license: LICENSES.user },

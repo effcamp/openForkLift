@@ -76,14 +76,11 @@ test('3. search for a food and log a serving', async () => {
 })
 
 test('4. scan a barcode with the camera and log the product', async () => {
-  await page.request.patch('/api/v1/me', { data: { settings: { allergens: ['nuts'] } } })
   await page.goto('/scan?meal=snacks')
   // the fake camera shows EAN-13 3017620422003; the mock Open Food Facts server knows it
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Nutella' })).toBeVisible({ timeout: 30_000 })
   await expect(dialog.getByText('Open Food Facts', { exact: false }).first()).toBeVisible()
-  await expect(dialog.getByRole('alert')).toHaveText('Contains nuts, which you avoid.')
-  await expect(dialog.getByText('Contains milk, nuts, soy')).toBeVisible()
   await dialog.getByText('Estimate & source', { exact: true }).click()
   await expect(dialog.getByText('ODbL-1.0', { exact: false })).toBeVisible()
   await dialog.getByLabel('Amount', { exact: true }).fill('15')

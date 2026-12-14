@@ -4,10 +4,6 @@ import { readFileSync } from 'node:fs'
 
 const products = {}
 for (const code of ['3017620422003', '5449000000996']) products[code] = readFileSync(new URL(`../tests/fixtures/off-${code}.json`, import.meta.url))
-// Nutella's label allergens, for the allergen warning
-const nutella = JSON.parse(products['3017620422003'])
-nutella.product.allergens_tags = ['en:milk', 'en:nuts', 'en:soybeans']
-products['3017620422003'] = JSON.stringify(nutella)
 const port = Number(process.env.MOCK_OFF_PORT ?? 3299)
 createServer((req, res) => {
   const m = /\/api\/v2\/product\/(\d+)\.json/.exec(req.url ?? '')

@@ -68,7 +68,6 @@ export const ROUTES: [string, () => Promise<unknown>][] = [
   ["/api/v1/saved-meals/[id]/log", () => import("../src/app/api/v1/saved-meals/[id]/log/route")],
   ["/api/v1/saved-meals/[id]", () => import("../src/app/api/v1/saved-meals/[id]/route")],
   ["/api/v1/saved-meals", () => import("../src/app/api/v1/saved-meals/route")],
-  ["/api/v1/share", () => import("../src/app/api/v1/share/route")],
   ["/api/v1/sources", () => import("../src/app/api/v1/sources/route")],
   ["/api/v1/stack/[id]", () => import("../src/app/api/v1/stack/[id]/route")],
   ["/api/v1/stack", () => import("../src/app/api/v1/stack/route")],

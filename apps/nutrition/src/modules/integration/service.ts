@@ -6,18 +6,16 @@ import { randomInt } from 'node:crypto'
 import { and, asc, desc, eq, gt, gte, isNull, lt, lte, ne, not, or } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { apiTokens, bodyWeights, checkIns, dayNotes, diaryEntries, pairCodes } from '@/db/schema'
+import { apiTokens, bodyWeights, diaryEntries, pairCodes } from '@/db/schema'
 import { HttpError, notFound } from '@/server/http'
 import { newToken, sha256, type User } from '@/server/session'
-import { history, listMeasurements } from '../analytics/service'
-import { training } from './opengym'
-import { liftTrends, proteinFeedings } from '@/lib/training'
+import { history } from '../analytics/service'
+import { proteinFeedings } from '@/lib/training'
 import { DRINKS_SLOT } from '../diary/service'
 import { DEVICE_SCOPE, isDeviceCode } from '../account/deviceCode'
 
 export const SCOPES = {
-  'summary:read': 'Daily nutrition totals, protein meals per day, body weight and your fasting timer (start and goal only; no individual foods, no photos)',
-  'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, day notes, body weight, measurements, check-ins and openGym sessions with lift trends (no photos, nothing can be changed)',
+  'summary:read': 'Daily nutrition totals, protein meals per day and body weight (no individual foods, no photos)',
 } as const
 export type Scope = keyof typeof SCOPES
 
@@ -163,27 +161,10 @@ async function proteinMealsByDay(db: Db, user: User, from: string, to: string, t
   return out
 }
 
-/**
- * The fasting timer for linked apps, or undefined when it is off: the goal, the running fast, the
- * last one and, when no fast runs, the eating window it leaves (end of the last fast plus 24 minus
- * the goal hours). Start and goal only: nothing about food.
- */
-export function fastingSummary(f: User['settings']['fasting']) {
-  if (!f?.enabled) return undefined
-  const last = f.past[0] ?? null
-  let window: { opensAt: string; closesAt: string } | undefined
-  if (!f.startedAt && last && f.goalHours < 24) {
-    const end = Date.parse(last.end)
-    if (Number.isFinite(end)) window = { opensAt: new Date(end).toISOString(), closesAt: new Date(end + (24 - f.goalHours) * 3_600_000).toISOString() }
-  }
-  return { enabled: true, goalHours: f.goalHours, startedAt: f.startedAt ?? null, last: last ? { start: last.start, end: last.end } : null, ...(window ? { window } : {}) }
-}
-
 /** Contract v1 of the shareable summary. Additive changes only; breaking changes get /api/v2. */
 export async function summaryV1(db: Db, user: User, from: string, to: string) {
   const h = await history(db, user, from, to)
   const pm = await proteinMealsByDay(db, user, from, to, new Map(h.days.map((d) => [d.date, d.targets?.protein ?? null])))
-  const fasting = fastingSummary(user.settings.fasting)
   return {
     schema: 'opennutrition.summary.v1',
     subject: { id: user.id },
@@ -204,48 +185,5 @@ export async function summaryV1(db: Db, user: User, from: string, to: string) {
         ...(pm.has(d.date) ? { proteinMeals: pm.get(d.date)! } : {}),
       })),
     bodyWeights: h.bodyWeights,
-    ...(fasting ? { fasting } : {}),
-  }
-}
-
-/**
- * What a coach sees through a share link (scope coach:read): the person's first name, each day's
- * totals against that day's targets, the foods (name, meal, energy, protein), weigh-ins and the
- * last check-ins. Read-only by construction: the token cannot reach any write route.
- */
-export async function coachView(db: Db, user: User, from: string, to: string) {
-  const h = await history(db, user, from, to)
-  const entries = await db
-    .select({ date: diaryEntries.date, meal: diaryEntries.mealSlot, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
-    .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
-    .orderBy(diaryEntries.date, diaryEntries.position)
-  const meals = new Map(user.settings.mealSlots.map((m) => [m.id, m.name]))
-  const notes = new Map((await db.select().from(dayNotes).where(and(eq(dayNotes.userId, user.id), gte(dayNotes.date, from), lte(dayNotes.date, to)))).map((n) => [n.date, n.text]))
-  const recentCheckIns = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(8)
-  // openGym, when linked: what was trained each day and whether the lifts hold up (no exercise details)
-  const og = await training(db, user.id, new Date(Date.parse(to + 'T12:00:00Z') - 34 * 86_400_000).toISOString().slice(0, 10), to)
-  return {
-    schema: 'opennutrition.coach.v1',
-    name: user.displayName.split(' ')[0],
-    range: { from, to },
-    days: h.days.map((d) => ({
-      date: d.date,
-      logged: d.logged,
-      note: notes.get(d.date) ?? null,
-      energy: d.food.energy ?? null,
-      protein: d.food.protein ?? null,
-      carbohydrate: d.food.carbohydrate ?? null,
-      fat: d.food.fat ?? null,
-      targets: d.targets ? { energy: d.targets.energy ?? null, protein: d.targets.protein ?? null } : null,
-      foods: entries
-        .filter((e) => e.date === d.date)
-        .map((e) => ({ meal: meals.get(e.meal) ?? (e.meal === 'drinks' ? 'Drinks' : e.meal), name: e.name, energy: e.nutrients.energy ?? null, protein: e.nutrients.protein ?? null })),
-      training: og.workouts.filter((w) => w.d === d.date && w.d >= from).map((w) => ({ name: w.name, minutes: w.minutes, sets: w.sets, volumeKg: w.volumeKg ?? null })),
-    })),
-    lifts: og.linked ? liftTrends(og.workouts, to).map(({ key, name, before, now, pct }) => ({ key, name, before, now, pct })) : [],
-    weights: h.bodyWeights.map((w) => ({ date: w.date, kg: w.weightKg })),
-    measurements: (await listMeasurements(db, user.id, from, to)).map(({ id: _i, ...m }) => m),
-    checkIns: recentCheckIns.map((c) => ({ date: c.date, tdee: c.tdee, status: c.status, energy: c.applied?.energy ?? null })),
   }
 }
