@@ -17,7 +17,8 @@
   "scripts": {
     "preinstall": "node scripts/only-pnpm.mjs",
     "dev": "node scripts/dev.mjs all",
-    "dev:gym": "node scripts/dev.mjs gym-api gym-web",
+    "dev:gym": "node scripts/dev.mjs db gym-api gym-web",
+    "dev:db": "node scripts/dev.mjs db",
     "dev:gym-api": "node scripts/dev.mjs gym-api",
     "dev:gym-web": "node scripts/dev.mjs gym-web",
     "dev:nutrition": "node scripts/dev.mjs nutrition",

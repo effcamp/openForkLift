@@ -35,8 +35,7 @@ export function startRecords({ readOwnerState, log = console }) {
         await mod.migrate(db);
         const S = readOwnerState();
         if (S && !(await mod.hasProfile(db))) {
-          const n = await mod.importProfile(db, S);
-          if (n) log.log(`records: imported the owner's profile (${n} records)`);
+          if (await mod.importProfile(db, S)) log.log("records: imported the owner's profile");
         }
       } catch (e) { await db.$client.end({ timeout: 1 }).catch(() => {}); throw e; }
       state = { db, mod, error: null };
