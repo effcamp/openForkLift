@@ -3,7 +3,7 @@
 media/img/
 media/gif/
 
-# Runtime data — users, passkeys, per-user state, session secret
+# Runtime data — the server's files (audit log, uploads, session secret)
 data/
 
 # Local config

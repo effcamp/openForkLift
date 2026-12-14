@@ -30,7 +30,6 @@ import {
   userServings,
   checkIns,
   userImports,
-  passkeys,
 } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
@@ -267,7 +266,6 @@ export async function exportUserData(db: Db, user: User) {
     servings: await db.select().from(userServings).where(eq(userServings.userId, uid)),
     checkIns: await db.select().from(checkIns).where(eq(checkIns.userId, uid)).orderBy(checkIns.date),
     imports: await db.select().from(userImports).where(eq(userImports.userId, uid)),
-    passkeys: (await db.select().from(passkeys).where(eq(passkeys.userId, uid))).map(({ publicKey: _k, ...p }) => p),
     contributedFoods: await db.select().from(foods).where(eq(foods.createdBy, uid)),
     supplements: mySupps.map((s) => ({ ...s, ingredients: suppIngr.filter((i) => i.supplementId === s.id) })),
     supplementStack: await db.select().from(userSupplements).where(eq(userSupplements.userId, uid)),

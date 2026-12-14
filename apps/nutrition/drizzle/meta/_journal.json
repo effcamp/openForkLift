@@ -176,6 +176,13 @@
       "when": 1797220800000,
       "tag": "0024_nutrition_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797266540269,
+      "tag": "0025_drop_passkeys",
+      "breakpoints": true
     }
   ]
 }

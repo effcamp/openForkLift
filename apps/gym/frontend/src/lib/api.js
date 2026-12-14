@@ -39,7 +39,7 @@ const TIMEOUT_MS = 60000
 
 const failure = (message, code, status) => Object.assign(new Error(message), { code, status })
 // The message an error answer is shown with. The server's English `error`, except a write the
-// origin check refused (or a passkey made at another address): a self-hoster whose ORIGIN is not
+// origin check refused: a self-hoster whose ORIGIN is not
 // the address they opened only ever saw "cross-origin request refused", and nobody could tell
 // what to change. The answer names ORIGIN, so the sentence can too (api/verify-error.js).
 function refusal(status, body) {
