@@ -435,7 +435,7 @@ const P: Record<string, JSX.Element> = {
       <path d="m4.5 7 7.5 6 7.5-6" />
     </>
   ),
-  // the connection to the server (components/SyncBanner.jsx): there, and not there
+  // the connection to the server (components/SyncBanner.tsx): there, and not there
   cloud: <path d="M7 18.2h10.2a3.6 3.6 0 0 0 .1-7.2 5.4 5.4 0 0 0-10.4.6A3.3 3.3 0 0 0 7 18.2Z" />,
   cloudSlash: (
     <>

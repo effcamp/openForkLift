@@ -3556,7 +3556,7 @@ function LogPastWorkout({ initial, close }) {
     <SelectRow icon="dumbbell" title={t('Routine')} value={routineId} options={options} onChange={setRoutineId} />
     <div style={{ height: 18 }} />
     <Button variant="primary" onClick={submit}>{t('Continue')}</Button>
-    {/* The same day written out as text instead (components/TypedWorkoutSheet.jsx). */}
+    {/* The same day written out as text instead (components/TypedWorkoutSheet.tsx). */}
     <div style={{ height: 8 }} />
     <Button variant="ghost" icon="pencil" data-typed-open onClick={() => { close(); typedWorkoutSheet({ date, time, dur }) }}>{t('Type it out instead')}</Button>
   </>

@@ -6,7 +6,17 @@ import { SelectRow, Stepper, Button } from './ui.tsx'
 import { fmtNum } from '../lib/format.js'
 import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.js'
 import { dropGrid } from '../lib/plates.js'
-import { warmupAutoOf, warmupModeOf, warmupBlock as warmupBlockJs, isCompoundEx, ownRowsOf as ownRowsOfJs, autoRungs as autoRungsJs, rampOf as rampOfJs, MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../lib/warmup-ramp.js'
+import {
+  warmupAutoOf,
+  warmupModeOf,
+  warmupBlock as warmupBlockJs,
+  isCompoundEx,
+  ownRowsOf as ownRowsOfJs,
+  autoRungs as autoRungsJs,
+  rampOf as rampOfJs,
+  MAX_OWN_WARMUPS,
+  OWN_PCT_MAX
+} from '../lib/warmup-ramp.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { isAssisted } from '../lib/exercises.js'
 import { isoRun } from '../lib/bidi.js'
@@ -36,12 +46,19 @@ const warmupBlock = warmupBlockJs as unknown as (
 ) => SetRow[] | null
 const ownRowsOf = ownRowsOfJs as (c: WarmupSlot) => WarmupRow[]
 const rampOf = rampOfJs as (st: State) => WarmupRow[]
-const autoRungs = autoRungsJs as (o: { work: number; kg: number; bar: number; compound: boolean; bw: boolean }) => WarmupRow[]
+const autoRungs = autoRungsJs as (o: {
+  work: number
+  kg: number
+  bar: number
+  compound: boolean
+  bw: boolean
+}) => WarmupRow[]
 
 const LB_KG = 0.45359237
 
 /** Which of the five choices the sheet shows for a config. */
-export const warmupChoiceOf = (c: WarmupSlot): string => warmupModeOf(c) || ((Math.round(c?.warmupSets ?? NaN) || 0) > 0 ? 'count' : 'default')
+export const warmupChoiceOf = (c: WarmupSlot): string =>
+  warmupModeOf(c) || ((Math.round(c?.warmupSets ?? NaN) || 0) > 0 ? 'count' : 'default')
 
 /** The config with `choice` picked: the keys of the others cleared, a block of your own seeded. */
 export function withWarmupChoice(c: WarmupSlot, choice: string, seedRows: WarmupRow[]): WarmupSlot {
@@ -55,10 +72,17 @@ export function withWarmupChoice(c: WarmupSlot, choice: string, seedRows: Warmup
 /** The rows today's work weight would open with, as "20 × 10 · 40 × 5". Null when there is none to show. */
 function previewLine(st: State, cfg: WarmupSlot, work: number, unit: string) {
   if (!(work > 0)) return null
-  const rows = warmupBlock(st, cfg, [{ w: work, r: cfg.reps || 5 }], { grid: dropGrid(st, cfg), floor: barFloor(st, cfg.id), unit })
+  const rows = warmupBlock(st, cfg, [{ w: work, r: cfg.reps || 5 }], {
+    grid: dropGrid(st, cfg),
+    floor: barFloor(st, cfg.id),
+    unit
+  })
   if (!rows) return null
   if (!rows.length) return t('Nothing at {0} {1}: that one starts cold.', fmtNum(work), unit)
-  return rows.filter(isWarmupRow).map(r => isoRun(fmtNum(r.w) + ' × ' + (r.sides ? r.sides.L.r : r.r))).join(' · ')
+  return rows
+    .filter(isWarmupRow)
+    .map(r => isoRun(fmtNum(r.w) + ' × ' + (r.sides ? r.sides.L.r : r.r)))
+    .join(' · ')
 }
 
 interface WarmupConfigProps {
@@ -96,39 +120,83 @@ export default function WarmupConfig({ st, ex, c, setC }: WarmupConfigProps) {
   const setRows = (next: WarmupRow[]) => setC(x => ({ ...x, warmup: 'own', warmupRows: next }))
   const options = [
     { value: 'default', label: defaultLabel, subtitle: t('Follows Settings → Workout → Automatic warm-ups.') },
-    { value: 'auto', label: t('Auto'), subtitle: ramp.length ? t('Your warm-up ramp from Settings, scaled to the work weight.') : t('Ramped from the work weight: more rungs when it is heavy, fewer when it is light.') },
-    { value: 'own', label: t('My own'), subtitle: t('Your rows, as a share of the work weight, so they grow with it.') },
-    { value: 'count', label: t('A number of ramp sets'), subtitle: t('Each one closes half the gap to the work weight.') },
-    { value: 'none', label: t('None'), subtitle: t('Straight into the work sets.') },
+    {
+      value: 'auto',
+      label: t('Auto'),
+      subtitle: ramp.length
+        ? t('Your warm-up ramp from Settings, scaled to the work weight.')
+        : t('Ramped from the work weight: more rungs when it is heavy, fewer when it is light.')
+    },
+    {
+      value: 'own',
+      label: t('My own'),
+      subtitle: t('Your rows, as a share of the work weight, so they grow with it.')
+    },
+    {
+      value: 'count',
+      label: t('A number of ramp sets'),
+      subtitle: t('Each one closes half the gap to the work weight.')
+    },
+    { value: 'none', label: t('None'), subtitle: t('Straight into the work sets.') }
   ]
   const shown = choice === 'auto' || (choice === 'default' && followsAuto) || choice === 'own'
   const preview = shown && mode === 'reps' ? previewLine(st, cfg, work, unit) : null
   // The lightest a rung can be: the bar on a barbell lift, the body alone on a bodyweight one.
   const lowest = floor > 0 || bw ? 0 : 5
-  return <div className="warmup-cfg" style={{ marginBottom: 18 }}>
-    <div className="sect-b" style={{ marginBottom: 6 }}>
-      <SelectRow icon="sunrise" iconTint="var(--orange)" title={t('Warm-ups')} value={choice} onChange={pick} options={options} />
+  return (
+    <div className="warmup-cfg" style={{ marginBottom: 18 }}>
+      <div className="sect-b" style={{ marginBottom: 6 }}>
+        <SelectRow
+          icon="sunrise"
+          iconTint="var(--orange)"
+          title={t('Warm-ups')}
+          value={choice}
+          onChange={pick}
+          options={options}
+        />
+      </div>
+      {choice === 'count' && (
+        <div className="row cfgrow" style={{ marginBottom: 6 }}>
+          <Stepper
+            label={t('Warm-up sets')}
+            value={c.warmupSets || 1}
+            step={1}
+            min={1}
+            max={MAX_PLANNED_WARMUPS}
+            decimal={false}
+            onChange={v =>
+              setC(x => ({ ...x, warmupSets: Math.max(1, Math.min(MAX_PLANNED_WARMUPS, Math.round(v) || 1)) }))
+            }
+          />
+        </div>
+      )}
+      {choice === 'own' && <OwnWarmupRows rows={rows} setRows={setRows} lowest={lowest} bar={floor > 0} />}
+      <div className="small dim" style={{ marginTop: 6 }}>
+        {/* Settings > Units can count warm-ups in volume (#719); records and progression never do. */}
+        {preview
+          ? t('With {0} {1} today: {2}', fmtNum(work), unit, preview)
+          : choice === 'count'
+            ? st.volumeWarmups === true
+              ? isAssisted(cfg)
+                ? t(
+                    'Added before your work sets. They count in your volume (Settings), but stay out of records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.'
+                  )
+                : t(
+                    'Added before your work sets. They count in your volume (Settings), but stay out of records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.'
+                  )
+              : isAssisted(cfg)
+                ? t(
+                    'Added before your work sets and left out of volume, records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.'
+                  )
+                : t(
+                    'Added before your work sets and left out of volume, records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.'
+                  )
+            : choice === 'none' || (choice === 'default' && !followsAuto)
+              ? t('Ramp-up sets added before the work sets, so you do not have to add them by hand each session.')
+              : t('Built from your work weight when the workout starts.')}
+      </div>
     </div>
-    {choice === 'count' && <div className="row cfgrow" style={{ marginBottom: 6 }}>
-      <Stepper label={t('Warm-up sets')} value={c.warmupSets || 1} step={1} min={1} max={MAX_PLANNED_WARMUPS} decimal={false}
-        onChange={v => setC(x => ({ ...x, warmupSets: Math.max(1, Math.min(MAX_PLANNED_WARMUPS, Math.round(v) || 1)) }))} />
-    </div>}
-    {choice === 'own' && <OwnWarmupRows rows={rows} setRows={setRows} lowest={lowest} bar={floor > 0} />}
-    <div className="small dim" style={{ marginTop: 6 }}>
-      {/* Settings > Units can count warm-ups in volume (#719); records and progression never do. */}
-      {preview ? t('With {0} {1} today: {2}', fmtNum(work), unit, preview)
-        : choice === 'count'
-          ? st.volumeWarmups === true
-            ? isAssisted(cfg)
-              ? t('Added before your work sets. They count in your volume (Settings), but stay out of records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.')
-              : t('Added before your work sets. They count in your volume (Settings), but stay out of records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.')
-            : isAssisted(cfg)
-              ? t('Added before your work sets and left out of volume, records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.')
-              : t('Added before your work sets and left out of volume, records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.')
-          : choice === 'none' || (choice === 'default' && !followsAuto) ? t('Ramp-up sets added before the work sets, so you do not have to add them by hand each session.')
-            : t('Built from your work weight when the workout starts.')}
-    </div>
-  </div>
+  )
 }
 
 const pctLabel = (r: WarmupRow) => (r.wb ? t('Bar') : r.wp === 0 ? t('Body') : r.wp + '%')
@@ -146,20 +214,66 @@ interface OwnWarmupRowsProps {
 }
 
 export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false }: OwnWarmupRowsProps) {
-  return <div className="warmup-rows">
-    {rows.map((r, i) => <div className="row cfgrow warmup-row" key={i} style={{ marginBottom: 6, alignItems: 'flex-end' }}>
-      <Stepper label={t('Warm-up {0}', i + 1)} value={r.wb ? 0 : (r.wp ?? 0)} step={5} min={lowest} max={OWN_PCT_MAX} decimal={false}
-        ariaLabel={t('Warm-up {0}', i + 1) + ': ' + pctLabel(r)}
-        unit="%" display={r.wb ? t('Bar') : r.wp === 0 ? t('Body') : undefined}
-        onChange={v => setRows(rows.map((x, j) => j !== i ? x : v <= 0 ? (bar ? { wb: true, r: x.r } : { wp: 0, r: x.r }) : { wp: Math.max(5, v), r: x.r }))} />
-      <Stepper label={t('Reps')} value={r.r} step={1} min={1} max={30} decimal={false}
-        onChange={v => setRows(rows.map((x, j) => j !== i ? x : { ...x, r: Math.max(1, Math.round(v) || 1) }))} />
-      <Button size="sm" icon="trash" aria-label={t('Remove warm-up {0}', i + 1)} onClick={() => setRows(rows.filter((_, j) => j !== i))} />
-    </div>)}
-    {rows.length < MAX_OWN_WARMUPS && <Button size="sm" icon="plus" onClick={() => {
-      const last = rows[rows.length - 1]
-      const next = last ? { wp: Math.min(OWN_PCT_MAX, (last.wb ? 40 : (last.wp ?? 0)) + 20), r: Math.max(1, last.r - 2) } : { wp: 50, r: 8 }
-      setRows([...rows, next])
-    }}>{t('Add a warm-up')}</Button>}
-  </div>
+  return (
+    <div className="warmup-rows">
+      {rows.map((r, i) => (
+        <div className="row cfgrow warmup-row" key={i} style={{ marginBottom: 6, alignItems: 'flex-end' }}>
+          <Stepper
+            label={t('Warm-up {0}', i + 1)}
+            value={r.wb ? 0 : (r.wp ?? 0)}
+            step={5}
+            min={lowest}
+            max={OWN_PCT_MAX}
+            decimal={false}
+            ariaLabel={t('Warm-up {0}', i + 1) + ': ' + pctLabel(r)}
+            unit="%"
+            display={r.wb ? t('Bar') : r.wp === 0 ? t('Body') : undefined}
+            onChange={v =>
+              setRows(
+                rows.map((x, j) =>
+                  j !== i
+                    ? x
+                    : v <= 0
+                      ? bar
+                        ? { wb: true, r: x.r }
+                        : { wp: 0, r: x.r }
+                      : { wp: Math.max(5, v), r: x.r }
+                )
+              )
+            }
+          />
+          <Stepper
+            label={t('Reps')}
+            value={r.r}
+            step={1}
+            min={1}
+            max={30}
+            decimal={false}
+            onChange={v => setRows(rows.map((x, j) => (j !== i ? x : { ...x, r: Math.max(1, Math.round(v) || 1) })))}
+          />
+          <Button
+            size="sm"
+            icon="trash"
+            aria-label={t('Remove warm-up {0}', i + 1)}
+            onClick={() => setRows(rows.filter((_, j) => j !== i))}
+          />
+        </div>
+      ))}
+      {rows.length < MAX_OWN_WARMUPS && (
+        <Button
+          size="sm"
+          icon="plus"
+          onClick={() => {
+            const last = rows[rows.length - 1]
+            const next = last
+              ? { wp: Math.min(OWN_PCT_MAX, (last.wb ? 40 : (last.wp ?? 0)) + 20), r: Math.max(1, last.r - 2) }
+              : { wp: 50, r: 8 }
+            setRows([...rows, next])
+          }}
+        >
+          {t('Add a warm-up')}
+        </Button>
+      )}
+    </div>
+  )
 }

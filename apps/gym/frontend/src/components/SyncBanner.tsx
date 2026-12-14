@@ -3,7 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { DEMO } from '../lib/demo.js'
 import { t } from '../lib/i18n.js'
-import { connectionView, actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain, useOnline } from './ServerSync.jsx'
+import {
+  connectionView,
+  actionLabel,
+  syncNowWithToast,
+  pairAgain,
+  connectServer,
+  signInAgain,
+  useOnline
+} from './ServerSync.jsx'
 import Icon from './Icon.tsx'
 import type { State } from '../types/model.ts'
 
@@ -51,7 +59,8 @@ function useConnection() {
   const view = connectionView(sync, { online })
   // Signed out on the web, the sign-in screen is the whole app: it hears only that the server
   // ended the session, and that the changes are still here.
-  const show = !DEMO && !onboarding && !!view?.banner && (!!user || guest || status === 'auth') && (status !== 'pending' || waited)
+  const show =
+    !DEMO && !onboarding && !!view?.banner && (!!user || guest || status === 'auth') && (status !== 'pending' || waited)
   return { view, show, user, status }
 }
 
@@ -90,36 +99,70 @@ export default function SyncBanner() {
   useLayoutEffect(() => {
     const root = document.documentElement
     const el = row.current
-    if (!show || !el) { root.style.removeProperty('--conn'); return }
+    if (!show || !el) {
+      root.style.removeProperty('--conn')
+      return undefined
+    }
     const fit = () => root.style.setProperty('--conn', el.offsetHeight + 'px')
     fit()
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
     ro?.observe(el)
-    return () => { ro?.disconnect(); root.style.removeProperty('--conn') }
+    return () => {
+      ro?.disconnect()
+      root.style.removeProperty('--conn')
+    }
   }, [show])
 
   // `show` needs the view's banner, so the view is there whenever the banner is.
   if (!show || !view) return null
   const acts: Record<string, (() => void) | undefined> = {
-    retry: () => { void syncNowWithToast() },
+    retry: () => {
+      void syncNowWithToast()
+    },
     pair: pairAgain,
     connect: connectServer,
     // Signed in, or with a session the server ended: the password right here. A guest goes to
     // Settings, where signing in sits next to creating a profile.
-    signin: () => { if (user || status === 'auth') signInAgain(); else void nav('/settings/account') },
+    signin: () => {
+      if (user || status === 'auth') signInAgain()
+      else void nav('/settings/account')
+    }
   }
   const act = view.action ? acts[view.action] : undefined
   const label = actionLabel(view)
-  const inner = <>
-    <Icon name={view.icon} />
-    <span className="conn-t">{view.banner}</span>
-    {act && label && <span className="conn-a">{label}</span>}
-  </>
-  return <div className={'conn-bar ' + view.tone}>
-    <div className="conn-row" ref={row} role="status" aria-live="polite">
-      {act ? <button className="conn" onClick={act}>{inner}</button> : <div className="conn">{inner}</div>}
-      {/* Connecting or signing in is still in Settings, so hiding the line takes nothing away. */}
-      {quiet && <button type="button" className="conn-x" aria-label={t('Close')} onClick={() => update((s: State) => { s.connLocal = false })}><Icon name="xmark" /></button>}
+  const inner = (
+    <>
+      <Icon name={view.icon} />
+      <span className="conn-t">{view.banner}</span>
+      {act && label && <span className="conn-a">{label}</span>}
+    </>
+  )
+  return (
+    <div className={'conn-bar ' + view.tone}>
+      <div className="conn-row" ref={row} role="status" aria-live="polite">
+        {act ? (
+          <button className="conn" onClick={act}>
+            {inner}
+          </button>
+        ) : (
+          <div className="conn">{inner}</div>
+        )}
+        {/* Connecting or signing in is still in Settings, so hiding the line takes nothing away. */}
+        {quiet && (
+          <button
+            type="button"
+            className="conn-x"
+            aria-label={t('Close')}
+            onClick={() =>
+              update((s: State) => {
+                s.connLocal = false
+              })
+            }
+          >
+            <Icon name="xmark" />
+          </button>
+        )}
+      </div>
     </div>
-  </div>
+  )
 }

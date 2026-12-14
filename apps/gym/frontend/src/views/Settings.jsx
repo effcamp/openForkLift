@@ -900,7 +900,7 @@ export default function Settings({ page = null }) {
         </Row>
       </Section>
       <Section title={t('On Home')}>
-        {/* Which cards Home and Stats show, folded or in which order (components/PageLayout.jsx, #1119). */}
+        {/* Which cards Home and Stats show, folded or in which order (components/PageLayout.tsx, #1119). */}
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Home')} accessory="chevron" onClick={() => layoutSheet('home')} />
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Stats')} accessory="chevron" onClick={() => layoutSheet('stats')} />
         {/* The Home summary is optional; hiding it leaves weight logging, history and Stats intact. */}

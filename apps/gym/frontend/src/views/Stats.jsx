@@ -924,7 +924,7 @@ export default function Stats() {
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
         full width (a few hundred sessions make a long number). */}
     {/* The cards of each part are yours to arrange (Customize at the end of the page,
-        components/PageLayout.jsx); a card stays in its own part. */}
+        components/PageLayout.tsx); a card stays in its own part. */}
     <Arranged page="stats" S={S} items={[
       { id: 'totals', node: <div className={'kpis' + (bodyOn ? '' : ' two')} data-tour="stats-tiles">
       <div className="tile"><div className="l">{t('Workouts')}</div><div className="v">{workouts.length}</div></div>

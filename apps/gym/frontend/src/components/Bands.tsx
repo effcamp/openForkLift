@@ -6,7 +6,18 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { bandsOf as bandsOfJs, cleanBands, starterBands, newBandId, setBandsOf, bandLabel, BAND_COLORS, BAND_NAME_MAX, BAND_LEVEL_MAX, MAX_BANDS } from '../lib/bands.js'
+import {
+  bandsOf as bandsOfJs,
+  cleanBands,
+  starterBands,
+  newBandId,
+  setBandsOf,
+  bandLabel,
+  BAND_COLORS,
+  BAND_NAME_MAX,
+  BAND_LEVEL_MAX,
+  MAX_BANDS
+} from '../lib/bands.js'
 import { Button, TextField, NumberField } from './ui.tsx'
 import Icon from './Icon.tsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
@@ -42,20 +53,35 @@ interface BandChipsProps {
 export function BandChips({ value, onToggle, className = '', label }: BandChipsProps) {
   const list: unknown = useStore(s => s.S.bands)
   const bands = bandsOf({ bands: list })
-  const picked = new Set(value || [])
+  const picked = new Set(value ?? [])
   if (!bands.length) {
-    return <div className={'bandchips ' + className}>
-      <button type="button" className="chip add" onClick={() => bandsSheet()}><Icon name="plus" />{t('Add your bands')}</button>
-    </div>
+    return (
+      <div className={'bandchips ' + className}>
+        <button type="button" className="chip add" onClick={() => bandsSheet()}>
+          <Icon name="plus" />
+          {t('Add your bands')}
+        </button>
+      </div>
+    )
   }
-  return <div className={'bandchips ' + className} role="group" aria-label={label || t('Bands')}>
-    {bands.map(b => (
-      <button key={b.id} type="button" className={'chip band nocap' + (picked.has(b.id) ? ' on-band' : '')}
-        style={bandColor(b.color)} aria-pressed={picked.has(b.id)} onClick={() => onToggle(b.id)}>
-        <span className="banddot" aria-hidden="true" />{b.name}{b.level && <span className="band-lvl">{b.level}</span>}
-      </button>
-    ))}
-  </div>
+  return (
+    <div className={'bandchips ' + className} role="group" aria-label={label || t('Bands')}>
+      {bands.map(b => (
+        <button
+          key={b.id}
+          type="button"
+          className={'chip band nocap' + (picked.has(b.id) ? ' on-band' : '')}
+          style={bandColor(b.color)}
+          aria-pressed={picked.has(b.id)}
+          onClick={() => onToggle(b.id)}
+        >
+          <span className="banddot" aria-hidden="true" />
+          {b.name}
+          {b.level && <span className="band-lvl">{b.level}</span>}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 /**
@@ -63,10 +89,24 @@ export function BandChips({ value, onToggle, className = '', label }: BandChipsP
  * (cleanBand), so a space vanished the moment it was typed ("Level 3" came out "Level3") and an
  * emptied name snapped back to the old one (night QA 146). The draft shows until the field is left.
  */
-function DraftField({ value, onSave, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: string; onSave: (v: string) => void }) {
+function DraftField({
+  value,
+  onSave,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: string; onSave: (v: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
-  return <TextField className="input" {...rest} value={draft ?? value}
-    onChange={e => { setDraft(e.target.value); onSave(e.target.value) }} onBlur={() => setDraft(null)} />
+  return (
+    <TextField
+      className="input"
+      {...rest}
+      value={draft ?? value}
+      onChange={e => {
+        setDraft(e.target.value)
+        onSave(e.target.value)
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  )
 }
 
 /** The editor: your bands, lightest first. Order is what "a heavier band" means to progression. */
@@ -75,12 +115,16 @@ function BandsSheet({ close }: { close: () => void }) {
   const lb = S.unit === 'lb'
   const bands = bandsOf(S)
   const [editing, setEditing] = useState<string | null>(null)
-  const save = (list: Band[]) => update((s: State) => { s.bands = cleanBands(list) })
+  const save = (list: Band[]) =>
+    update((s: State) => {
+      s.bands = cleanBands(list)
+    })
   const move = (i: number, d: number) => {
     const j = i + d
     if (j < 0 || j >= bands.length) return
     const next = bands.slice()
-    const a = next[i], b = next[j]
+    const a = next[i],
+      b = next[j]
     if (!a || !b) return
     next[i] = b
     next[j] = a
@@ -90,48 +134,149 @@ function BandsSheet({ close }: { close: () => void }) {
   // Hold a band and drag it, like every list in the app; the arrows stay for a keyboard.
   const reorder = useListReorder(bands.length, (from: number, to: number) => save(moved(bands, from, to) as Band[]))
   const add = () => {
-    const id = newBandId(bands) as string
-    save([...bands, { id, name: t('Band {0}', bands.length + 1), color: BAND_COLORS[bands.length % BAND_COLORS.length] ?? '#8d8d8d' }])
+    const id = newBandId(bands)
+    save([
+      ...bands,
+      { id, name: t('Band {0}', bands.length + 1), color: BAND_COLORS[bands.length % BAND_COLORS.length] ?? '#8d8d8d' }
+    ])
     setEditing(id)
   }
   // Resistance is stored in kg like every weight; shown and typed in the profile's unit.
   const shown = (kg: number | undefined) => (kg && kg > 0 ? Math.round((lb ? kg / KG_PER_LB : kg) * 10) / 10 : null)
   const stored = (v: number | null) => (Number(v) > 0 ? (lb ? Number(v) * KG_PER_LB : Number(v)) : undefined)
-  return <>
-    <h3>{t('Resistance bands')}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>
-      {t('Lightest at the top. Tap a band under a set to say you used it, two at once if you doubled up. When every set hits the top of its reps, the next session hands you the next band.')}
-    </div>
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('No colours on yours? Name them by level instead, like “Level 3”, and keep the grey.')}</div>
-    {bands.length > 0 && <div className="list menu-list bandlist" style={{ marginBottom: 12 }} ref={reorder.listRef}>
-      {bands.map((b, i) => <div key={b.id} className="bandrow" data-reorder-row data-reorder-key={b.id} style={reorder.rowStyle(i) as CSSProperties} {...reorder.press(i)}>
-        {bands.length > 1 && <button type="button" className="reorder-grip" aria-label={t('Move {0}', b.name)} title={t('Drag to reorder')} {...reorder.handle(i)}><Icon name="grip" /></button>}
-        <button type="button" className="bandrow-main" data-row-open aria-expanded={editing === b.id} onClick={() => setEditing(editing === b.id ? null : b.id)}>
-          <span className="banddot big" style={bandColor(b.color)} aria-hidden="true" />
-          <span className="bandrow-name">{bandLabel(b)}</span>
-          <span className="dim small">{b.kg && b.kg > 0 ? `${fmtNum(shown(b.kg))} ${S.unit}` : ''}</span>
-        </button>
-        <button type="button" className="vh" aria-label={t('Move {0} up', b.name)} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="chevronUp" /></button>
-        <button type="button" className="vh" aria-label={t('Move {0} down', b.name)} disabled={i === bands.length - 1} onClick={() => move(i, 1)}><Icon name="chevronDown" /></button>
-        {editing === b.id && <div className="bandedit">
-          <DraftField value={b.name} maxLength={BAND_NAME_MAX} aria-label={t('Name')}
-            onSave={v => { if (v.trim()) patch(b.id, { name: v }) }} />
-          <DraftField value={b.level || ''} maxLength={BAND_LEVEL_MAX} aria-label={t('Level or strength (optional)')}
-            placeholder={t('Level or strength (optional), like “Heavy”')} onSave={v => patch(b.id, { level: v })} />
-          <div className="bandswatches" role="radiogroup" aria-label={t('Colour')}>
-            {BAND_COLORS.map(c => <button key={c} type="button" role="radio" aria-checked={b.color === c} aria-label={c}
-              className={'bandswatch' + (b.color === c ? ' on' : '')} style={bandColor(c)} onClick={() => patch(b.id, { color: c })} />)}
-          </div>
-          <NumberField className="input" decimal value={shown(b.kg) ?? ''} placeholder={t('Resistance ({0}, optional)', S.unit)}
-            aria-label={t('Resistance ({0}, optional)', S.unit)} onChange={v => patch(b.id, { kg: stored(v) })} />
-          <Button variant="danger" size="sm" icon="trash" onClick={() => { save(bands.filter(x => x.id !== b.id)); setEditing(null) }}>{t('Remove {0}', b.name)}</Button>
-        </div>}
-      </div>)}
-    </div>}
-    {!bands.length && <Button onClick={() => save(starterBands())} style={{ marginBottom: 8 }}>{t('Start with the usual five')}</Button>}
-    {bands.length < MAX_BANDS && <Button icon="plus" onClick={add} style={{ marginBottom: 8 }}>{t('Add a band')}</Button>}
-    <Button variant="primary" onClick={close}>{t('Done')}</Button>
-  </>
+  return (
+    <>
+      <h3>{t('Resistance bands')}</h3>
+      <div className="muted small" style={{ marginBottom: 14 }}>
+        {t(
+          'Lightest at the top. Tap a band under a set to say you used it, two at once if you doubled up. When every set hits the top of its reps, the next session hands you the next band.'
+        )}
+      </div>
+      <div className="muted small" style={{ marginBottom: 14 }}>
+        {t('No colours on yours? Name them by level instead, like “Level 3”, and keep the grey.')}
+      </div>
+      {bands.length > 0 && (
+        <div className="list menu-list bandlist" style={{ marginBottom: 12 }} ref={reorder.listRef}>
+          {bands.map((b, i) => (
+            <div
+              key={b.id}
+              className="bandrow"
+              data-reorder-row
+              data-reorder-key={b.id}
+              style={reorder.rowStyle(i) as CSSProperties}
+              {...reorder.press(i)}
+            >
+              {bands.length > 1 && (
+                <button
+                  type="button"
+                  className="reorder-grip"
+                  aria-label={t('Move {0}', b.name)}
+                  title={t('Drag to reorder')}
+                  {...reorder.handle(i)}
+                >
+                  <Icon name="grip" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="bandrow-main"
+                data-row-open
+                aria-expanded={editing === b.id}
+                onClick={() => setEditing(editing === b.id ? null : b.id)}
+              >
+                <span className="banddot big" style={bandColor(b.color)} aria-hidden="true" />
+                <span className="bandrow-name">{bandLabel(b)}</span>
+                <span className="dim small">{b.kg && b.kg > 0 ? `${fmtNum(shown(b.kg))} ${S.unit}` : ''}</span>
+              </button>
+              <button
+                type="button"
+                className="vh"
+                aria-label={t('Move {0} up', b.name)}
+                disabled={i === 0}
+                onClick={() => move(i, -1)}
+              >
+                <Icon name="chevronUp" />
+              </button>
+              <button
+                type="button"
+                className="vh"
+                aria-label={t('Move {0} down', b.name)}
+                disabled={i === bands.length - 1}
+                onClick={() => move(i, 1)}
+              >
+                <Icon name="chevronDown" />
+              </button>
+              {editing === b.id && (
+                <div className="bandedit">
+                  <DraftField
+                    value={b.name}
+                    maxLength={BAND_NAME_MAX}
+                    aria-label={t('Name')}
+                    onSave={v => {
+                      if (v.trim()) patch(b.id, { name: v })
+                    }}
+                  />
+                  <DraftField
+                    value={b.level || ''}
+                    maxLength={BAND_LEVEL_MAX}
+                    aria-label={t('Level or strength (optional)')}
+                    placeholder={t('Level or strength (optional), like “Heavy”')}
+                    onSave={v => patch(b.id, { level: v })}
+                  />
+                  <div className="bandswatches" role="radiogroup" aria-label={t('Colour')}>
+                    {BAND_COLORS.map(c => (
+                      <button
+                        key={c}
+                        type="button"
+                        role="radio"
+                        aria-checked={b.color === c}
+                        aria-label={c}
+                        className={'bandswatch' + (b.color === c ? ' on' : '')}
+                        style={bandColor(c)}
+                        onClick={() => patch(b.id, { color: c })}
+                      />
+                    ))}
+                  </div>
+                  <NumberField
+                    className="input"
+                    decimal
+                    value={shown(b.kg) ?? ''}
+                    placeholder={t('Resistance ({0}, optional)', S.unit)}
+                    aria-label={t('Resistance ({0}, optional)', S.unit)}
+                    onChange={v => patch(b.id, { kg: stored(v) })}
+                  />
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    icon="trash"
+                    onClick={() => {
+                      save(bands.filter(x => x.id !== b.id))
+                      setEditing(null)
+                    }}
+                  >
+                    {t('Remove {0}', b.name)}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {!bands.length && (
+        <Button onClick={() => save(starterBands())} style={{ marginBottom: 8 }}>
+          {t('Start with the usual five')}
+        </Button>
+      )}
+      {bands.length < MAX_BANDS && (
+        <Button icon="plus" onClick={add} style={{ marginBottom: 8 }}>
+          {t('Add a band')}
+        </Button>
+      )}
+      <Button variant="primary" onClick={close}>
+        {t('Done')}
+      </Button>
+    </>
+  )
 }
 
 export const bandsSheet = () => useUI.getState().openSheet((close: () => void) => <BandsSheet close={close} />)
@@ -142,5 +287,11 @@ export function BandDots({ ids }: { ids?: readonly string[] | null }) {
   const m = new Map(bandsOf({ bands: list }).map(b => [b.id, b]))
   const picked = setBandsOf({ bands: ids }) as string[]
   if (!picked.length) return null
-  return <span className="banddots" aria-hidden="true">{picked.map(id => <span key={id} className="banddot" style={bandColor(m.get(id)?.color || '#8d8d8d')} />)}</span>
+  return (
+    <span className="banddots" aria-hidden="true">
+      {picked.map(id => (
+        <span key={id} className="banddot" style={bandColor(m.get(id)?.color || '#8d8d8d')} />
+      ))}
+    </span>
+  )
 }
