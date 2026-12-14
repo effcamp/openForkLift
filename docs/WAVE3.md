@@ -10,10 +10,28 @@ gets there in four steps, each a series of small PRs that each leave `main` work
 1. **One Postgres.** The shared database package, the `core` and `gym` schemas, the one-time
    import of the gym's JSON files, and per-record sync on top (WAVE2_DESIGN.md, piece 3).
 2. **One API at one origin** with the one login: nutrition's handlers join the gym's, its tables
-   move into a `nutrition` schema of the same database, and the login moves into `core`.
+   move into a `nutrition` schema of the same database, and the login moves into `core`. The
+   gym's JSON files go too: the server's readers of the document (reminders, the nudge check, API
+   tokens, MCP) read records, and the document sync (`/api/data`, `lib/sync-merge.js`,
+   `api/sync-stamps.js`) is removed from the app and the API. Until then the API keeps the document
+   in step with the records, so nothing reads stale data.
 3. **The gym app as the shell.** The food screens are ported area by area; Next.js and
    nutrition's WebView shell are retired.
 4. **Two or three images**, with the nginx web image as the gateway.
+
+## Step 2, in order
+
+1. **`nutrition` schema.** Nutrition's Drizzle tables move from `public` into `nutrition` (a
+   roll-forward migration, `ALTER TABLE ... SET SCHEMA`), and nutrition runs on the shared
+   database. A deployment's existing nutrition data is moved once from its own Postgres.
+2. **One set of body data.** Nutrition's `body_weights`, `body_measurements` and `day_notes` fold
+   into the gym's records (`gym.weigh_ins`, `gym.measurements`, `core.day_notes`), one of each.
+3. **The login in `core`.** The owner, password and sessions (`db.json`, `api/sessions.js`) move
+   into `core` tables; nutrition's own users, sessions, passkeys and pairing go.
+4. **One API.** Nutrition's route handlers (framework-free services in `src/modules`) are served
+   by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login.
+5. **JSON gone.** The server's readers of the document read records; the document sync and
+   `/api/data` go, and the dev scripts start a Postgres for the gym API.
 
 ## The database package (`packages/db`)
 
