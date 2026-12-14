@@ -55,3 +55,36 @@ describe('your foods and categories', () => {
     expect(n).toBe(2)
   })
 })
+
+describe('recipes', () => {
+  it('lists, reads, saves and deletes recipes, and imports from a link or a list', async () => {
+    const calls = record({ items: [], recipe: { id: 'r1' }, name: '', servings: null, url: null, ingredients: [] })
+    const { recipes, getRecipe, createRecipe, updateRecipe, deleteRecipe, importRecipe } = await import('./food-library-api.ts')
+    await recipes()
+    await getRecipe('r1')
+    const body = { name: 'P', servings: 2, cookedWeightG: null, ingredients: [{ foodId: 'f', amount: 80, unit: 'g' }] }
+    await createRecipe(body)
+    await updateRecipe('r1', body)
+    await deleteRecipe('r1')
+    await importRecipe({ url: 'https://example.com/p' })
+    await importRecipe({ text: '80 g oats' })
+    expect(calls.map(c => [c.opts?.method ?? 'GET', c.path])).toEqual([
+      ['GET', '/api/nutrition/v1/recipes'], ['GET', '/api/nutrition/v1/recipes/r1'], ['POST', '/api/nutrition/v1/recipes'],
+      ['PUT', '/api/nutrition/v1/recipes/r1'], ['DELETE', '/api/nutrition/v1/recipes/r1'],
+      ['POST', '/api/nutrition/v1/recipes/import'], ['POST', '/api/nutrition/v1/recipes/import'],
+    ])
+    expect(JSON.parse(calls[5]!.opts!.body!)).toEqual({ url: 'https://example.com/p' })
+    expect(JSON.parse(calls[6]!.opts!.body!)).toEqual({ text: '80 g oats' })
+  })
+  it('searches for an ingredient without keeping it among recent searches', async () => {
+    const calls = record({ items: [{ id: 'o' }] })
+    const { findIngredient } = await import('./food-library-api.ts')
+    expect(await findIngredient('sunflower oil')).toEqual([{ id: 'o' }])
+    expect(calls[0]!.path).toBe('/api/nutrition/v1/foods?q=sunflower%20oil&pageSize=15')
+  })
+  it('keeps the server code of a failed import, for the editor to say why', async () => {
+    _setTransport(async () => { throw Object.assign(new Error('x'), { status: 422, data: { error: { code: 'no_recipe', message: 'No recipe found on that page' } } }) })
+    const { importRecipe } = await import('./food-library-api.ts')
+    await expect(importRecipe({ url: 'https://example.com/x' })).rejects.toMatchObject({ status: 422, code: 'no_recipe' })
+  })
+})
