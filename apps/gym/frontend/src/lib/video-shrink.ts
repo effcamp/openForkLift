@@ -37,9 +37,7 @@ const MP4 = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4
 const WEBM = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
 
 /** The type a MediaRecorder here can write, MP4 first; null where there is no recorder at all. */
-export function recorderType(
-  MR: typeof MediaRecorder | undefined = globalThis.MediaRecorder as typeof MediaRecorder | undefined
-): string | null {
+export function recorderType(MR: typeof MediaRecorder | undefined = globalThis.MediaRecorder): string | null {
   // A test or an old browser may hand over something that is not a recorder at all.
   if (typeof MR !== 'function' || typeof (MR as { isTypeSupported?: unknown }).isTypeSupported !== 'function')
     return null
@@ -54,7 +52,7 @@ export function recorderType(
 }
 
 const looksLikeVideo = (file: PickedFile | null | undefined): boolean =>
-  /^video\//.test(file?.type ?? '') || /\.(mp4|m4v|mov|webm)$/i.test(file?.name ?? '')
+  (file?.type ?? '').startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file?.name ?? '')
 
 /** Whether a picked file is worth shrinking here: a video, big enough, with a recorder that helps. */
 export function shouldShrink(
@@ -64,7 +62,7 @@ export function shouldShrink(
 ): boolean {
   if (!file || !type || !looksLikeVideo(file)) return false
   const cap = (Number(limits?.videoMB) || 0) * MB
-  if (/^video\/mp4/.test(type)) return file.size > Math.min(SHRINK_ABOVE_MB * MB, cap || Infinity)
+  if (type.startsWith('video/mp4')) return file.size > Math.min(SHRINK_ABOVE_MB * MB, cap || Infinity)
   return cap > 0 && file.size > cap
 }
 
@@ -119,8 +117,8 @@ export async function shrinkVideo(
   {
     limits = {},
     onProgress = () => {},
-    doc = globalThis.document as Document | undefined,
-    MR = globalThis.MediaRecorder as typeof MediaRecorder | undefined
+    doc = globalThis.document,
+    MR = globalThis.MediaRecorder
   }: { limits?: ShrinkLimits; onProgress?: (p: number) => void; doc?: Document | null; MR?: typeof MediaRecorder } = {}
 ): Promise<Blob | null> {
   const type = recorderType(MR)
@@ -161,7 +159,7 @@ export async function shrinkVideo(
     const draw = () => {
       ctx.drawImage(video, 0, 0, size.width, size.height)
       onProgress(Math.min(1, video.currentTime / sec))
-      // oxlint-disable-next-line typescript/no-unnecessary-condition -- Firefox before 132 has no requestVideoFrameCallback
+      // Firefox before 132 has no requestVideoFrameCallback.
       if (!video.ended)
         frame = video.requestVideoFrameCallback ? video.requestVideoFrameCallback(draw) : requestAnimationFrame(draw)
     }
@@ -178,7 +176,7 @@ export async function shrinkVideo(
     const mime = type.split(';')[0] ?? type
     const out = new Blob(chunks, { type: mime })
     if (!out.size || out.size >= file.size) return null
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- an old WebView may have no File constructor
+    // An old WebView may have no File constructor.
     const File_ = globalThis.File as typeof File | undefined
     return typeof File_ === 'function'
       ? new File_([out], mime === 'video/mp4' ? 'video.mp4' : 'video.webm', { type: mime })
@@ -191,7 +189,7 @@ export async function shrinkVideo(
     }
     return null
   } finally {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- see requestVideoFrameCallback above
+    // See requestVideoFrameCallback above.
     try {
       if (video.cancelVideoFrameCallback && frame) video.cancelVideoFrameCallback(frame)
       else if (frame) cancelAnimationFrame(frame)

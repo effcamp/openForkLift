@@ -85,7 +85,7 @@ export function withBarDefault(
   const all: Partial<Record<string, BarMap>> = {
     ...(S?.barDefaults && typeof S.barDefaults === 'object' ? S.barDefaults : {})
   }
-  const mine: BarMap = { ...(all[unit] ?? {}) }
+  const mine: BarMap = { ...all[unit] }
   const n = Math.round((Number(w) || 0) * 100) / 100
   if (n > 0 && n !== defaultBarWeight(eq, unit)) mine[eq] = n
   else delete mine[eq]
@@ -108,11 +108,11 @@ export const withStandardBars = (S: BarState | null | undefined): Partial<Record
  * what means "use the default for this bar type" — which is why the editor clears the key
  * rather than writing a 0 when you ask for the default back.
  */
-export const isNoBar = (S: BarState | null | undefined, exId: string): boolean => (S?.barWeights ?? {})[exId] === 0
+export const isNoBar = (S: BarState | null | undefined, exId: string): boolean => S?.barWeights?.[exId] === 0
 
 /** True when the user has set their own bar weight for this exercise — including "no bar". */
 export const hasBarOverride = (S: BarState | null | undefined, exId: string): boolean => {
-  const own = (S?.barWeights ?? {})[exId]
+  const own = S?.barWeights?.[exId]
   return own === 0 || (own != null && own > 0)
 }
 
@@ -125,7 +125,7 @@ export const hasBarOverride = (S: BarState | null | undefined, exId: string): bo
 export function barWeightFor(S: BarState | null | undefined, exOrId: ExRef): number | null {
   const ex = exOf(exOrId)
   if (!ex?.eq || !BAR_EQ.has(ex.eq)) return null
-  const own = (S?.barWeights ?? {})[ex.id]
+  const own = S?.barWeights?.[ex.id]
   if (own === 0) return 0
   if (own != null && own > 0) return own
   return barTypeWeight(S, ex.eq)

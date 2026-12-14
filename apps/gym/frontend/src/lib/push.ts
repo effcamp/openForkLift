@@ -11,7 +11,7 @@ export const pushSupported = (): boolean =>
 const urlBase64ToUint8Array = (b64: string): Uint8Array<ArrayBuffer> => {
   const padded = (b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
   const raw = atob(padded)
-  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)))
+  return Uint8Array.from(raw, c => c.charCodeAt(0))
 }
 const bytesToUrlBase64 = (buf: ArrayBuffer): string =>
   btoa(String.fromCharCode(...new Uint8Array(buf)))

@@ -66,7 +66,7 @@ export const SEGMENT_TYPES = [...new Set([...BY_NAME.map(r => r[2]), 'weightlift
 
 /** The segment type of one exercise: a catalogue one by its name, your own by its name too. */
 export function segmentType(id: string, customEx: readonly (Exercise | null | undefined)[] | null = []): string {
-  const ex = EXIDX[id] ?? (customEx ?? []).find(c => c && c.id === id)
+  const ex = EXIDX[id] ?? (customEx ?? []).find(c => c?.id === id)
   const n = textOf(ex?.n || '').toLowerCase()
   const eq = textOf(ex?.eq || '').toLowerCase()
   const hit = BY_NAME.find(([re, eqRe]) => re.test(n) && (!eqRe || eqRe.test(eq) || eqRe.test(n)))

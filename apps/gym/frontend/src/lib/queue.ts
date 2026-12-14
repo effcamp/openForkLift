@@ -279,9 +279,7 @@ export function weekTally(S: QueueState, today: string): { done: number; planned
   const unqueued = (id: string): boolean => !(q && rawIds.includes(id))
   const ownIds = (ids: string[] | string | null | undefined): string[] =>
     ([] as string[]).concat(ids ?? []).filter(id => S.routines.some(r => r.id === id) && unqueued(id))
-  const ownDays = (Object.values(S.week ?? {}) as (string[] | string | undefined)[]).filter(
-    ids => ownIds(ids).length
-  ).length
+  const ownDays = Object.values<string[] | string | undefined>(S.week ?? {}).filter(ids => ownIds(ids).length).length
   if (!q) return { done: thisWeek.length, planned: ownDays }
   // The workout that earns each session its credit is the earliest one the DONE RULE accepts
   // (by date, not array position — a backfilled log is not always in order); every other

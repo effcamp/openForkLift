@@ -33,7 +33,7 @@
 // Only lib/exercises.ts is imported, so history.js, progression.js and plates.js can all use
 // this file without a cycle.
 
-import type { DbLoad, Entry, Exercise, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
+import type { DbLoad, Entry, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import { exerciseOf as exOf, isBodyweightEq, isAssisted, type ExRef } from './exercises.ts'
 
 /** The parts of the profile this file reads. */
@@ -60,6 +60,9 @@ export type DbEntry = Pick<Entry, 'id'> & {
 const unitOf = (S: MaybeState): WeightUnit => (S?.unit === 'lb' ? 'lb' : 'kg')
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const tidy = (w: number): number => Math.round(w * 1000) / 1000
+/** A list, or [] for anything that is not one (a stored profile may hold anything). */
+const isList = <T>(v: readonly T[] | null | undefined): v is readonly T[] => Array.isArray(v)
+const listOf = <T>(v: readonly T[] | null | undefined): readonly T[] => (isList(v) ? v : [])
 
 /** Equipment you hold one of in each hand. */
 export const BELL_EQ = new Set(['dumbbell', 'kettlebell'])
@@ -140,7 +143,7 @@ export function meaningFactor(
 const scaleRow = (row: SetRow, f: number): SetRow => {
   if (!isMap(row)) return row
   const out: SetRow = { ...row }
-  if (Number.isFinite(Number(row.w)) && row.w != null) out.w = tidy(Number(row.w) * f)
+  if (row.w != null && Number.isFinite(row.w)) out.w = tidy(row.w * f)
   if (Array.isArray(row.drops))
     out.drops = row.drops.map(d => (isMap(d) ? { ...d, w: tidy((Number(d.w) || 0) * f) } : d))
   if (isMap(row.sides))
@@ -184,9 +187,10 @@ export function workoutAs<W extends Pick<Workout, 'entries'>>(w: W, exId: string
  * which is always the case for an exercise that never chose a meaning.
  */
 export function historyAs<T extends DbState | null | undefined>(S: T, exId: string, to: DbLoad | null | undefined): T {
-  if (!S || !to || to === 'as' || !Array.isArray(S.workouts)) return S
+  const ws = S?.workouts
+  if (!S || !to || to === 'as' || !isList(ws)) return S
   let changed = false
-  const workouts = S.workouts.map(w => {
+  const workouts = ws.map(w => {
     const next = workoutAs(w, exId, to)
     if (next !== w) changed = true
     return next
@@ -201,11 +205,13 @@ export function historyAs<T extends DbState | null | undefined>(S: T, exId: stri
 export function currentDbLoad(S: MaybeState, exId: string): DbLoad {
   const own = dbLoadOf(S?.dbLoad?.[exId])
   if (own) return own
-  const ws = Array.isArray(S?.workouts) ? S.workouts : []
+  const ws = listOf(S?.workouts)
   for (let i = ws.length - 1; i >= 0; i--) {
     const list = ws[i]?.entries ?? []
-    for (let j = list.length - 1; j >= 0; j--)
-      if (list[j]?.id === exId && list[j]?.target?.dbLoad) return entryDbLoad(list[j])
+    for (let j = list.length - 1; j >= 0; j--) {
+      const e = list[j] as DbEntry | undefined
+      if (e?.id === exId && e.target?.dbLoad) return entryDbLoad(e)
+    }
   }
   return 'as'
 }

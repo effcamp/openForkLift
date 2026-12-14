@@ -171,7 +171,7 @@ export function mergeVitals(
   }
   put('steps', steps)
   // A read rewrites the days it covered; a kind it did not bring (no permission for it) stays.
-  for (const [d, v] of Object.entries(fresh)) days[d] = { ...(days[d] ?? {}), ...v }
+  for (const [d, v] of Object.entries(fresh)) days[d] = { ...days[d], ...v }
   const keepFrom = back(today, VITALS_KEEP_DAYS)
   for (const d of Object.keys(days)) if (d < keepFrom) delete days[d]
   const hrvKind = raw?.hrvKind === 'sdnn' || raw?.hrvKind === 'rmssd' ? raw.hrvKind : (store?.hrvKind ?? null)

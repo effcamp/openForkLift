@@ -58,7 +58,7 @@ const MAX_FAILURES = 3
 /** Every same-origin img/gif URL for the exercises in the plan and the active session. */
 export function planMediaUrls(
   S: PrefetchState | null | undefined,
-  // oxlint-disable-next-line typescript/no-unnecessary-condition -- no location under Node
+  // No location under Node.
   base: string | undefined = globalThis.location?.href,
   index: Partial<Record<string, Exercise>> = EXIDX
 ): string[] {
@@ -99,7 +99,7 @@ const STANDALONE = '(display-mode: standalone)'
  * a detached matchMedia throws in a browser.
  */
 export function installedApp(
-  win: WinLike | null | undefined = globalThis as WinLike,
+  win: WinLike | null | undefined = globalThis,
   nav: NavLike | null | undefined = win?.navigator
 ): boolean {
   if (nav?.standalone === true) return true
@@ -111,9 +111,7 @@ export function installedApp(
 }
 
 /** Whether the connection is one to spend a few megabytes on without asking. */
-export function prefetchAllowed(
-  nav: NavLike | null | undefined = globalThis.navigator as NavLike | undefined
-): boolean {
+export function prefetchAllowed(nav: NavLike | null | undefined = globalThis.navigator): boolean {
   if (!nav || nav.onLine === false) return false
   const c = nav.connection
   if (!c) return true
@@ -175,9 +173,9 @@ export function startMediaPrefetch(
   store: StoreLike,
   {
     delay = PREFETCH_DELAY_MS,
-    win = globalThis as WinLike,
+    win = globalThis,
     nav = win?.navigator,
-    cachesApi = globalThis.caches as CacheStorage | undefined
+    cachesApi = globalThis.caches
   }: { delay?: number; win?: WinLike | null; nav?: NavLike | null; cachesApi?: Pick<CacheStorage, 'open'> | null } = {}
 ): () => void {
   const sw = nav?.serviceWorker
@@ -225,7 +223,7 @@ export function startMediaPrefetch(
   // Safari before 14 has no addEventListener on a MediaQueryList.
   let mode: Partial<Pick<MediaQueryList, 'addEventListener' | 'removeEventListener'>> | null = null
   try {
-    mode = win?.matchMedia?.(STANDALONE) || null
+    mode = win?.matchMedia?.(STANDALONE) ?? null
   } catch {
     /* no display modes to follow */
   }

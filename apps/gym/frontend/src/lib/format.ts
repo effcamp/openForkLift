@@ -99,7 +99,7 @@ export const durPart = (ms: number): string[] => (ms >= 60000 ? [fmtDur(ms)] : [
 // Exercise names are stored lower-case and shown through CSS `capitalize`; text that has no
 // element of its own (a toast) capitalises here instead.
 export const capWords = (s: unknown): string =>
-  textOf(s || '').replace(/(^|[\s(\-\/])(\p{Ll})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase())
+  textOf(s || '').replace(/(^|[\s(\-/])(\p{Ll})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase())
 // An exercise's display name as plain text, cased the way its element would be on screen
 // (exerciseNameClass): for a toast, a dialog title or a picker label, which have no element of
 // their own to put the class on.

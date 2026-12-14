@@ -30,7 +30,7 @@ let memo: { exGym: Obj | null; workouts: unknown[] | null; index: Map<string, st
 export function brandIndex(S: BrandState | null | undefined): Map<string, string[]> {
   const exGym = isMap(S?.exGym) ? S.exGym : null
   const workouts: unknown[] | null = Array.isArray(S?.workouts) ? (S.workouts as unknown[]) : null
-  if (memo && memo.exGym === exGym && memo.workouts === workouts) return memo.index
+  if (memo?.exGym === exGym && memo.workouts === workouts) return memo.index
   const index = new Map<string, string[]>()
   const gymOf = (id: string): Obj | null => {
     const g = exGym?.[id]

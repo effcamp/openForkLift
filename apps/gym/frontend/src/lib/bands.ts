@@ -141,7 +141,7 @@ export function bandResistanceKg(
   ids: readonly string[] | null | undefined,
   list: readonly Band[] | null = known
 ): number | null {
-  if (!ids || !ids.length) return null
+  if (!ids?.length) return null
   const m = byId(list)
   let sum = 0
   for (const id of ids) {
@@ -158,7 +158,7 @@ export function bandResistanceKg(
  * summed, so red + yellow ranks above red alone. A band that is gone counts as the lightest.
  */
 export function bandRank(ids: readonly string[] | null | undefined, list: readonly Band[] | null = known): number {
-  if (!ids || !ids.length) return 0
+  if (!ids?.length) return 0
   const kg = bandResistanceKg(ids, list)
   if (kg != null) return kg
   const pos = new Map((list ?? []).map((b, i) => [b.id, i + 1]))

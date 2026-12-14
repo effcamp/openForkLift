@@ -125,7 +125,7 @@ export function reachability(address: string): 'public' | 'http' | 'local' {
     h.endsWith('.home.arpa') ||
     h.endsWith('.internal') ||
     /^(10|127)\./.test(h) ||
-    /^192\.168\./.test(h) ||
+    h.startsWith('192.168.') ||
     /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
     /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h) ||
     /^(fc|fd|fe80)/.test(h) ||

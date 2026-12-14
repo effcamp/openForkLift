@@ -33,7 +33,8 @@ const mark = (): { kc?: number } | null => {
 }
 const setMark = (v: { kc: number } | null): void => {
   try {
-    v ? localStorage.setItem(MARK, JSON.stringify(v)) : localStorage.removeItem(MARK)
+    if (v) localStorage.setItem(MARK, JSON.stringify(v))
+    else localStorage.removeItem(MARK)
   } catch {
     /* only the hint is lost */
   }
@@ -106,12 +107,12 @@ export async function loadCfAccess({
   }
   unreadable = false
   clearTimeout(retryTimer)
-  if (!creds || !creds.clientId || !creds.clientSecret) {
+  if (!creds?.clientId || !creds.clientSecret) {
     setAccessHeaders({}, '')
     setMark(null)
     return null
   }
-  let rewrite = (mark() || {}).kc !== KEYCHAIN_V
+  let rewrite = mark()?.kc !== KEYCHAIN_V
   if (!creds.origin && originOf(pairedBase)) {
     creds.origin = originOf(pairedBase)
     rewrite = true

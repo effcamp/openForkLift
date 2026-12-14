@@ -12,6 +12,9 @@ export interface BwEntry {
   t?: unknown
   ins?: unknown
 }
+const listOf = <T>(v: readonly T[] | null | undefined): readonly T[] => (isList(v) ? v : [])
+const isList = <T>(v: readonly T[] | null | undefined): v is readonly T[] => Array.isArray(v)
+
 /** One week of weighInsByWeek. */
 export interface WeightWeek<E extends BwEntry = BwEntry> {
   key: string
@@ -52,7 +55,7 @@ export function weeklyWeights<E extends BwEntry>(
   ws?: number
 ): WeightWeek<E>[] {
   const byWeek = new Map<string, E[]>()
-  for (const b of Array.isArray(bodyweight) ? bodyweight : []) {
+  for (const b of listOf(bodyweight)) {
     if (!b?.d || !(Number(b.w) > 0)) continue
     const key = weekKey(b.d, ws)
     let week = byWeek.get(key)
@@ -135,7 +138,7 @@ export function bodyweightAt(
   const limit = maxGapDays * 86400000
   const nearB = before && t - before.t <= limit ? before : null
   const nearA = after && after.t - t <= limit ? after : null
-  if (nearB && nearB.t === t) return nearB.w
+  if (nearB?.t === t) return nearB.w
   if (nearB && nearA) return nearB.w + (nearA.w - nearB.w) * ((t - nearB.t) / (nearA.t - nearB.t))
   return (nearB ?? nearA)?.w ?? null
 }
@@ -177,7 +180,7 @@ export function weightRate(
   // weigh-in sits on its day's number, so a DST change inside the window bends nothing.
   const to = dayOf(now),
     from = addDays(to, -(days - 1))
-  const pts = (Array.isArray(bodyweight) ? bodyweight : [])
+  const pts = listOf(bodyweight)
     .filter((b): b is BwEntry & { d: string } => !!b?.d && b.d >= from && b.d <= to && Number(b.w) > 0)
     .map(b => ({ x: dayNumber(b.d), y: Number(b.w) }))
   const n = pts.length
