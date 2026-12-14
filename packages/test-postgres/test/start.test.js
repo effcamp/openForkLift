@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { startPostgres } from '../index.js'
+import { startPostgres } from '../index.ts'
 
 test('two databases start side by side on their own ports', async () => {
   const [a, b] = await Promise.all([startPostgres(), startPostgres()])

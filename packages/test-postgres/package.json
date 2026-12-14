@@ -7,21 +7,26 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "default": "./index.js"
+      "types": "./index.ts",
+      "default": "./index.ts"
     },
-    "./shared": "./shared.js",
-    "./fresh-db": "./fresh-db.js"
+    "./shared": "./shared.ts",
+    "./fresh-db": "./fresh-db.ts"
   },
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@testcontainers/postgresql": "^12.2.2",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "devEngines": {
     "packageManager": {

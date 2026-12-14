@@ -7,8 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "start": "node server.ts",
-    "test": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.js test/*.test.js",
-    "test:file": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.js",
+    "test": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.ts test/*.test.js",
+    "test:file": "node ../../nutrition/scripts/build-api.mjs && node --test --test-global-setup=../../../packages/test-postgres/shared.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
