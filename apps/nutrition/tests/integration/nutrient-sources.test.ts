@@ -11,104 +11,18 @@ const TODAY = new Date().toISOString().slice(0, 10)
 beforeAll(async () => {
   h = await freshDb()
   ida = await signUp('ida')
-  const base = {
-    brand: null,
-    barcode: null,
-    barcodeAliases: [],
-    basisUnit: 'g',
-    nutrientFlags: {},
-    density: null,
-    servings: [],
-    defaultServingId: null,
-    packageQuantity: null,
-    packageUnit: null,
-    ingredientsText: null,
-    imageUrl: null,
-    imageLicense: null,
-    license: 'x',
-    attribution: 'x',
-    sourceUrl: null,
-    language: 'en',
-    qualityFlags: [],
-    sourceUpdatedAt: null
-  }
+  const base = { brand: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'x', attribution: 'x', sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null }
   await upsertFoods(h.db, [
-    {
-      ...base,
-      source: 'usda',
-      sourceId: 'g1',
-      name: 'Spinach, raw',
-      category: null,
-      nutrients: { energy: 23, iron: 2.7 }
-    },
-    {
-      ...base,
-      source: 'usda',
-      sourceId: '1',
-      name: 'Liver, beef',
-      category: null,
-      nutrients: { energy: 135, iron: 6.5 }
-    },
-    {
-      ...base,
-      source: 'usda',
-      sourceId: '2',
-      name: 'Liver, chicken',
-      category: null,
-      nutrients: { energy: 120, iron: 6 }
-    }, // same kind as beef liver: one is enough
-    {
-      ...base,
-      source: 'usda',
-      sourceId: '3',
-      name: 'Spices, thyme, dried',
-      category: 'Spices and Herbs',
-      nutrients: { energy: 276, iron: 124 }
-    },
-    {
-      ...base,
-      source: 'usda',
-      sourceId: '4',
-      name: 'Cereal, fortified with iron',
-      category: null,
-      nutrients: { energy: 380, iron: 45 }
-    },
-    {
-      ...base,
-      source: 'usda',
-      sourceId: 'g2',
-      name: 'Cookies, chocolate',
-      category: 'Sweets',
-      nutrients: { energy: 500, iron: 9 }
-    },
-    {
-      ...base,
-      source: 'usda',
-      sourceId: 'E1',
-      name: 'Amaranth leaves, raw',
-      category: null,
-      nutrients: { energy: 30, iron: 2 }
-    },
-    {
-      ...base,
-      source: 'usda',
-      sourceId: 'S1',
-      name: 'Spices, five-spice powder',
-      category: 'Spices and Herbs',
-      nutrients: { energy: 300, iron: 30 }
-    }
+    { ...base, source: 'usda', sourceId: 'g1', name: 'Spinach, raw', category: null, nutrients: { energy: 23, iron: 2.7 } },
+    { ...base, source: 'usda', sourceId: '1', name: 'Liver, beef', category: null, nutrients: { energy: 135, iron: 6.5 } },
+    { ...base, source: 'usda', sourceId: '2', name: 'Liver, chicken', category: null, nutrients: { energy: 120, iron: 6 } }, // same kind as beef liver: one is enough
+    { ...base, source: 'usda', sourceId: '3', name: 'Spices, thyme, dried', category: 'Spices and Herbs', nutrients: { energy: 276, iron: 124 } },
+    { ...base, source: 'usda', sourceId: '4', name: 'Cereal, fortified with iron', category: null, nutrients: { energy: 380, iron: 45 } },
+    { ...base, source: 'usda', sourceId: 'g2', name: 'Cookies, chocolate', category: 'Sweets', nutrients: { energy: 500, iron: 9 } },
+    { ...base, source: 'usda', sourceId: 'E1', name: 'Amaranth leaves, raw', category: null, nutrients: { energy: 30, iron: 2 } },
+    { ...base, source: 'usda', sourceId: 'S1', name: 'Spices, five-spice powder', category: 'Spices and Herbs', nutrients: { energy: 300, iron: 30 } },
   ] as NormalizedFood[])
-  await call(add, 'POST', '/x', {
-    cookie: ida.cookie,
-    body: {
-      date: TODAY,
-      mealSlot: 'lunch',
-      custom: { name: 'Lentil curry', nutrients: { energy: 450, iron: 6 } },
-      amount: 1,
-      unit: 'serving',
-      sourceKind: 'custom'
-    }
-  })
+  await call(add, 'POST', '/x', { cookie: ida.cookie, body: { date: TODAY, mealSlot: 'lunch', custom: { name: 'Lentil curry', nutrients: { energy: 450, iron: 6 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
 })
 afterAll(() => h.close())
 
@@ -117,11 +31,7 @@ describe('good sources of a nutrient', () => {
     const r = await call(sources, 'GET', `/x?nutrient=iron&date=${TODAY}`, { cookie: ida.cookie })
     expect(r.status).toBe(200)
     expect(r.json.mine).toEqual([expect.objectContaining({ name: 'Lentil curry', perPortion: 6, times: 1 })])
-    expect(r.json.catalogue.map((f: { name: string }) => f.name)).toEqual([
-      'Liver, beef',
-      'Spinach, raw',
-      'Amaranth leaves, raw'
-    ])
+    expect(r.json.catalogue.map((f: { name: string }) => f.name)).toEqual(['Liver, beef', 'Spinach, raw', 'Amaranth leaves, raw'])
   })
   it('per 100 kcal favours the lean source', async () => {
     const r = await call(sources, 'GET', `/x?nutrient=iron&per=100kcal&date=${TODAY}`, { cookie: ida.cookie })

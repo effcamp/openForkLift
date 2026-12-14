@@ -15,52 +15,32 @@ export const userServingSchema = z.object({
   foodId: z.uuid(),
   label: z.string().trim().min(1).max(40),
   quantity: z.number().positive().max(10000),
-  unit: z.enum(['g', 'ml'])
+  unit: z.enum(['g', 'ml']),
 })
 
 export interface MyServing extends Serving {
   foodId: string
 }
 
-const toServing = (r: typeof userServings.$inferSelect): MyServing => ({
-  id: `u-${r.id}`,
-  foodId: r.foodId,
-  label: r.label,
-  quantity: r.quantity,
-  unit: r.unit
-})
+const toServing = (r: typeof userServings.$inferSelect): MyServing => ({ id: `u-${r.id}`, foodId: r.foodId, label: r.label, quantity: r.quantity, unit: r.unit })
 
 export async function listMyServings(db: Db, userId: string, foodId?: string): Promise<MyServing[]> {
-  const where = foodId
-    ? and(eq(userServings.userId, userId), eq(userServings.foodId, foodId))
-    : eq(userServings.userId, userId)
+  const where = foodId ? and(eq(userServings.userId, userId), eq(userServings.foodId, foodId)) : eq(userServings.userId, userId)
   const rows = await db.select().from(userServings).where(where).orderBy(asc(userServings.createdAt))
   return rows.map(toServing)
 }
 
-export async function addMyServing(
-  db: Db,
-  userId: string,
-  input: z.infer<typeof userServingSchema>
-): Promise<MyServing> {
+export async function addMyServing(db: Db, userId: string, input: z.infer<typeof userServingSchema>): Promise<MyServing> {
   const food = await getFood(db, userId, input.foodId) // 404 unless this person can see the food
-  if (input.unit === 'ml' && food.basisUnit === 'g' && !food.density)
-    throw new HttpError(400, 'unit_mismatch', 'This food is measured by weight')
-  if (input.unit === 'g' && food.basisUnit === 'ml' && !food.density)
-    throw new HttpError(400, 'unit_mismatch', 'This food is measured by volume')
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(userServings)
-    .where(and(eq(userServings.userId, userId), eq(userServings.foodId, input.foodId)))
+  if (input.unit === 'ml' && food.basisUnit === 'g' && !food.density) throw new HttpError(400, 'unit_mismatch', 'This food is measured by weight')
+  if (input.unit === 'g' && food.basisUnit === 'ml' && !food.density) throw new HttpError(400, 'unit_mismatch', 'This food is measured by volume')
+  const [{ n }] = await db.select({ n: count() }).from(userServings).where(and(eq(userServings.userId, userId), eq(userServings.foodId, input.foodId)))
   if (n >= MAX_PER_FOOD) throw new HttpError(409, 'too_many', `At most ${MAX_PER_FOOD} portions per food`)
   // the same name again replaces the old size: "my bowl" got bigger
   const [row] = await db
     .insert(userServings)
     .values({ userId, foodId: input.foodId, label: input.label, quantity: input.quantity, unit: input.unit })
-    .onConflictDoUpdate({
-      target: [userServings.userId, userServings.foodId, userServings.label],
-      set: { quantity: input.quantity, unit: input.unit }
-    })
+    .onConflictDoUpdate({ target: [userServings.userId, userServings.foodId, userServings.label], set: { quantity: input.quantity, unit: input.unit } })
     .returning()
   return toServing(row)
 }
@@ -68,10 +48,7 @@ export async function addMyServing(
 export async function removeMyServing(db: Db, userId: string, id: string) {
   const uuid = id.replace(/^u-/, '')
   if (!z.uuid().safeParse(uuid).success) throw new HttpError(404, 'not_found', 'Portion not found')
-  const r = await db
-    .delete(userServings)
-    .where(and(eq(userServings.id, uuid), eq(userServings.userId, userId)))
-    .returning({ id: userServings.id })
+  const r = await db.delete(userServings).where(and(eq(userServings.id, uuid), eq(userServings.userId, userId))).returning({ id: userServings.id })
   if (!r.length) throw new HttpError(404, 'not_found', 'Portion not found')
 }
 
@@ -79,5 +56,5 @@ export async function removeMyServing(db: Db, userId: string, id: string) {
 export function withMyServings<T extends { servings: Serving[] }>(snapshot: T, mine: MyServing[]): T {
   if (!mine.length) return snapshot
   const own = mine.map(({ foodId: _f, ...s }) => s)
-  return { ...snapshot, servings: [...snapshot.servings.filter(s => !s.id.startsWith('u-')), ...own] }
+  return { ...snapshot, servings: [...snapshot.servings.filter((s) => !s.id.startsWith('u-')), ...own] }
 }

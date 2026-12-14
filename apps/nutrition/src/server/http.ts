@@ -9,7 +9,7 @@ export class HttpError extends Error {
     public status: number,
     public code: string,
     message?: string,
-    public details?: unknown
+    public details?: unknown,
   ) {
     super(message ?? code)
   }
@@ -25,23 +25,15 @@ export function json(data: unknown, init: ResponseInit = {}): Response {
 }
 
 export function errorResponse(e: unknown): Response {
-  if (e instanceof HttpError)
-    return json({ error: { code: e.code, message: e.message, details: e.details } }, { status: e.status })
+  if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message, details: e.details } }, { status: e.status })
   if (e instanceof ZodError)
     return json(
-      {
-        error: {
-          code: 'invalid_input',
-          message: 'Invalid input',
-          details: e.issues.map(i => ({ path: i.path.join('.'), message: i.message }))
-        }
-      },
-      { status: 400 }
+      { error: { code: 'invalid_input', message: 'Invalid input', details: e.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) } },
+      { status: 400 },
     )
   if (e instanceof ConversionError) return json({ error: { code: e.code, message: e.message } }, { status: 422 })
   // Postgres refused a value for its column type (a made-up id that is not a uuid): bad input, not a crash
-  if (pgCode(e) === '22P02')
-    return json({ error: { code: 'invalid_input', message: 'Invalid input' } }, { status: 400 })
+  if (pgCode(e) === '22P02') return json({ error: { code: 'invalid_input', message: 'Invalid input' } }, { status: 400 })
   console.error(e)
   return json({ error: { code: 'internal', message: 'Something went wrong' } }, { status: 500 })
 }

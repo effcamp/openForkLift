@@ -4,7 +4,7 @@ import { withUser } from '@/server/api'
 import { HttpError, json, route } from '@/server/http'
 
 /** The foods you log most often (?meal= for one meal), counted up to the client's own ?today=. */
-export const GET = route(async req => {
+export const GET = route(async (req) => {
   const { db, user } = await withUser(req)
   const q = new URL(req.url).searchParams
   const today = q.get('today') ?? new Date().toISOString().slice(0, 10)

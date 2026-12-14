@@ -12,24 +12,24 @@ import { upsertSupplements } from '../../src/modules/supplements/service'
 import { args, finishRun, openDb, startRun } from './lib'
 
 const { flags } = args()
-const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const { db, close } = await openDb()
 const runId = await startRun(db, 'dsld', flags.dir ?? flags.query ?? flags.ids ?? null, null)
 const stats = { read: 0, written: 0, skipped: 0 }
 try {
   const labels: NormalizedSupplement[] = []
   if (flags.dir) {
-    for (const f of (await readdir(flags.dir)).filter(f => f.endsWith('.json')).sort()) {
+    for (const f of (await readdir(flags.dir)).filter((f) => f.endsWith('.json')).sort()) {
       stats.read++
       const n = normalizeDsldLabel(JSON.parse(await readFile(path.join(flags.dir, f), 'utf8')))
       if (n) labels.push(n)
       else stats.skipped++
     }
   } else {
-    let ids: string[] = flags.ids ? flags.ids.split(',').map(s => s.trim()) : []
+    let ids: string[] = flags.ids ? flags.ids.split(',').map((s) => s.trim()) : []
     if (flags.query) {
       const hits = await dsldSearch(flags.query, Number(flags.limit ?? 25))
-      ids = hits.filter(h => flags['include-off-market'] || !h.offMarket).map(h => h.id)
+      ids = hits.filter((h) => flags['include-off-market'] || !h.offMarket).map((h) => h.id)
     }
     for (const id of ids) {
       stats.read++

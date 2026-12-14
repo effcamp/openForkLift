@@ -35,26 +35,17 @@ export interface NormalizedIngredient {
 }
 
 /** Convert a declared amount into the nutrient's canonical unit, or null if that is not exact. */
-export function toCanonical(
-  code: NutrientCode,
-  amount: number,
-  unitRaw: string
-): { value: number; calculated: boolean } | null {
+export function toCanonical(code: NutrientCode, amount: number, unitRaw: string): { value: number; calculated: boolean } | null {
   const target = NUTRIENT_BY_CODE[code].unit
-  const raw = unitRaw
-    .trim()
-    .toLowerCase()
-    .replace(/\s+(dfe|rae|ne|ate)$/, '')
+  const raw = unitRaw.trim().toLowerCase().replace(/\s+(dfe|rae|ne|ate)$/, '')
   if (raw === 'iu') {
     // Only vitamin D has a form-independent IU factor. Vitamin A and E IU depend on the form.
-    if (code === 'vitamin_d')
-      return { value: convertNutrientMass(amount / VITAMIN_D_IU_PER_UG, 'µg', target as 'g'), calculated: true }
+    if (code === 'vitamin_d') return { value: convertNutrientMass(amount / VITAMIN_D_IU_PER_UG, 'µg', target as 'g'), calculated: true }
     return null
   }
   const unit = parseNutrientUnit(raw.replace(/[{}]/g, ''))
   if (target === 'kcal') return unit === 'kcal' ? { value: amount, calculated: false } : null
-  if (unit === 'g' || unit === 'mg' || unit === 'µg')
-    return { value: convertNutrientMass(amount, unit, target), calculated: false }
+  if (unit === 'g' || unit === 'mg' || unit === 'µg') return { value: convertNutrientMass(amount, unit, target), calculated: false }
   return null
 }
 
@@ -100,7 +91,7 @@ export function normalizeIngredient(i: IngredientInput): NormalizedIngredient {
     nutrientCode,
     elementalAmount,
     elementalSource,
-    notes: i.notes ?? null
+    notes: i.notes ?? null,
   }
 }
 
@@ -110,18 +101,14 @@ export function normalizeIngredient(i: IngredientInput): NormalizedIngredient {
  * row and a compound row), the declared row wins and the other is ignored, so nothing is
  * counted twice.
  */
-export function supplementContribution(
-  snapshot: Pick<SupplementSnapshot, 'ingredients'>,
-  servings: number
-): { nutrients: NutrientMap; flags: NutrientFlags } {
+export function supplementContribution(snapshot: Pick<SupplementSnapshot, 'ingredients'>, servings: number): { nutrients: NutrientMap; flags: NutrientFlags } {
   const best = new Map<NutrientCode, { value: number; source: 'declared' | 'calculated' }>()
   for (const ing of snapshot.ingredients) {
     if (!ing.nutrientCode || ing.elementalAmount === null || !isNutrientCode(ing.nutrientCode)) continue
     const src = ing.elementalSource ?? 'declared'
     const prev = best.get(ing.nutrientCode)
     if (!prev) best.set(ing.nutrientCode, { value: ing.elementalAmount, source: src })
-    else if (prev.source === 'calculated' && src === 'declared')
-      best.set(ing.nutrientCode, { value: ing.elementalAmount, source: src })
+    else if (prev.source === 'calculated' && src === 'declared') best.set(ing.nutrientCode, { value: ing.elementalAmount, source: src })
     else if (prev.source === src && src === 'declared' && ing.amountBasis === 'nutrient') {
       // two declared rows for the same nutrient on one label: keep the larger (a total row),
       // never add them up
@@ -173,7 +160,7 @@ const NAME_TO_CODE: [RegExp, NutrientCode][] = [
   [/^vitamin k[12]?$/i, 'vitamin_k'],
   [/^caffeine$/i, 'caffeine'],
   [/^(epa|eicosapentaenoic acid)$/i, 'omega3_epa'],
-  [/^(dha|docosahexaenoic acid)$/i, 'omega3_dha']
+  [/^(dha|docosahexaenoic acid)$/i, 'omega3_dha'],
 ]
 
 export function guessNutrientCode(...names: (string | null | undefined)[]): NutrientCode | null {
@@ -185,15 +172,10 @@ export function guessNutrientCode(...names: (string | null | undefined)[]): Nutr
   return null
 }
 
-export function guessCategory(
-  name: string,
-  productType: string | null,
-  ingredientGroups: string[]
-): SupplementCategory {
+export function guessCategory(name: string, productType: string | null, ingredientGroups: string[]): SupplementCategory {
   const s = `${name} ${productType ?? ''} ${ingredientGroups.join(' ')}`.toLowerCase()
   if (/creatine/.test(s)) return 'creatine'
-  if (/whey|casein|protein powder|plant protein|pea protein|isolate|amino acid\/protein/.test(s) && /protein/.test(s))
-    return 'protein'
+  if (/whey|casein|protein powder|plant protein|pea protein|isolate|amino acid\/protein/.test(s) && /protein/.test(s)) return 'protein'
   if (/pre-?workout/.test(s)) return 'preworkout'
   if (/electrolyte/.test(s)) return 'electrolyte'
   if (/omega|fish oil|epa|dha|krill/.test(s)) return 'omega3'

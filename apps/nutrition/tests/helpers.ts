@@ -17,7 +17,7 @@ export async function freshDb(): Promise<{ db: Db; close: () => Promise<void> }>
     close: async () => {
       setDbForTests(undefined)
       await h.close()
-    }
+    },
   }
 }
 

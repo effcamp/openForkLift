@@ -12,18 +12,8 @@ beforeAll(async () => {
   ola = await signUp('ola')
   const head = 'Name,kcal,Protein,Carbs,Fat'
   const map = mapHeader(splitLine(head, delimiterOf(head)))
-  const ds = {
-    id: 'ifct',
-    name: 'Indian Food Composition Tables',
-    license: 'CC-BY-4.0',
-    attribution: 'NIN Hyderabad',
-    url: 'https://example.test/ifct',
-    per: 'g' as const
-  }
-  await upsertFoods(
-    h.db,
-    ['Idli,132,4.5,27,0.4', 'Coconut chutney,250,3,8,23'].map(l => normalizeCsvRow(splitLine(l, ','), map, ds, false)!)
-  )
+  const ds = { id: 'ifct', name: 'Indian Food Composition Tables', license: 'CC-BY-4.0', attribution: 'NIN Hyderabad', url: 'https://example.test/ifct', per: 'g' as const }
+  await upsertFoods(h.db, ['Idli,132,4.5,27,0.4', 'Coconut chutney,250,3,8,23'].map((l) => normalizeCsvRow(splitLine(l, ','), map, ds, false)!))
 })
 afterAll(() => h.close())
 
@@ -35,19 +25,6 @@ describe('an imported CSV table', () => {
   it('is listed with its licence on the about page', async () => {
     const r = await call(sources, 'GET', '/x', {})
     const t = r.json.sources.filter((s: { id: string }) => s.id === 'csv')
-    expect(t).toEqual([
-      {
-        id: 'csv',
-        name: 'Indian Food Composition Tables',
-        live: false,
-        license: {
-          id: 'CC-BY-4.0',
-          name: 'CC-BY-4.0',
-          url: 'https://example.test/ifct',
-          attribution: 'Indian Food Composition Tables: NIN Hyderabad',
-          redistributable: true
-        }
-      }
-    ])
+    expect(t).toEqual([{ id: 'csv', name: 'Indian Food Composition Tables', live: false, license: { id: 'CC-BY-4.0', name: 'CC-BY-4.0', url: 'https://example.test/ifct', attribution: 'Indian Food Composition Tables: NIN Hyderabad', redistributable: true } }])
   })
 })

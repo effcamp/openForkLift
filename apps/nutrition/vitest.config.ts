@@ -8,6 +8,6 @@ export default defineConfig({
     environment: 'node',
     // integration tests each boot an in-memory PGlite; give them room
     testTimeout: 30_000,
-    hookTimeout: 60_000
-  }
+    hookTimeout: 60_000,
+  },
 })

@@ -55,7 +55,7 @@ const OFF_MAP: Record<string, [NutrientCode, number]> = {
   'vitamin-d': ['vitamin_d', 1e6],
   'vitamin-e': ['vitamin_e', 1e3],
   'vitamin-k': ['vitamin_k', 1e6],
-  caffeine: ['caffeine', 1e3]
+  caffeine: ['caffeine', 1e3],
 }
 
 /** Nutri-Score (a to e) and NOVA processing group (1 to 4) as Open Food Facts computed them. */
@@ -96,7 +96,7 @@ export const OFF_FIELDS = [
   'last_modified_t',
   'lang',
   'nutriscore_grade',
-  'nova_group'
+  'nova_group',
 ].join(',')
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -105,10 +105,7 @@ const num = (v: any): number | null => {
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
 }
 
-function readNutrients(
-  nm: Record<string, any>,
-  suffix: '_100g' | '_serving'
-): { nutrients: NutrientMap; flags: NutrientFlags } {
+function readNutrients(nm: Record<string, any>, suffix: '_100g' | '_serving'): { nutrients: NutrientMap; flags: NutrientFlags } {
   const nutrients: NutrientMap = {}
   const flags: NutrientFlags = {}
   for (const [key, [code, f]] of Object.entries(OFF_MAP)) {
@@ -141,16 +138,8 @@ function readNutrients(
  */
 export function nutrimentsFromInputSets(p: any): Record<string, number> | null {
   const sets: any[] = Array.isArray(p?.nutrition?.input_sets) ? p.nutrition.input_sets : []
-  const label = sets.filter(
-    x =>
-      x &&
-      x.source === 'packaging' &&
-      (x.preparation ?? 'as_sold') === 'as_sold' &&
-      x.nutrients &&
-      typeof x.nutrients === 'object'
-  )
-  const set =
-    label.find(x => x.per === '100g') ?? label.find(x => x.per === '100ml') ?? label.find(x => x.per === 'serving')
+  const label = sets.filter((x) => x && x.source === 'packaging' && (x.preparation ?? 'as_sold') === 'as_sold' && x.nutrients && typeof x.nutrients === 'object')
+  const set = label.find((x) => x.per === '100g') ?? label.find((x) => x.per === '100ml') ?? label.find((x) => x.per === 'serving')
   if (!set) return null
   const suffix = set.per === 'serving' ? '_serving' : '_100g'
   const out: Record<string, number> = {}
@@ -175,9 +164,7 @@ function isLiquid(p: any): boolean {
 export function normalizeOffProduct(p: any): NormalizedFood | null {
   const code = String(p?.code ?? '')
   const bc = normalizeBarcode(code)
-  const name = String(
-    p.product_name || p.product_name_en || p.product_name_de || p.product_name_fr || p.generic_name || ''
-  ).trim()
+  const name = String(p.product_name || p.product_name_en || p.product_name_de || p.product_name_fr || p.generic_name || '').trim()
   if (!name || !code) return null
 
   const legacy = p.nutriments && Object.keys(p.nutriments).length ? p.nutriments : null
@@ -191,12 +178,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
   const servingQty = num(p.serving_quantity)
   const servings: Serving[] = []
   if (servingQty && servingQty > 0) {
-    servings.push({
-      id: 'serving',
-      label: String(p.serving_size || `${servingQty} ${baseUnit}`).slice(0, 80),
-      quantity: servingQty,
-      unit: baseUnit
-    })
+    servings.push({ id: 'serving', label: String(p.serving_size || `${servingQty} ${baseUnit}`).slice(0, 80), quantity: servingQty, unit: baseUnit })
   }
 
   if (Object.keys(nutrients).length === 0) {
@@ -211,37 +193,17 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
         basisUnit = 'serving'
         nutrients = perServing.nutrients
         flags = perServing.flags
-        servings.push({
-          id: 'serving',
-          label: String(p.serving_size || '1 serving').slice(0, 80),
-          quantity: 1,
-          unit: 'serving'
-        })
+        servings.push({ id: 'serving', label: String(p.serving_size || '1 serving').slice(0, 80), quantity: 1, unit: 'serving' })
       }
     } else quality.push('no_nutrition_data')
   }
   if (energyLooksInconsistent(nutrients)) quality.push('energy_inconsistent')
   // kJ typed as kcal, or a pack's values typed as per 100 g: nothing has more than 900 kcal or 100 g protein in 100 g
-  if (
-    basisUnit !== 'serving' &&
-    ((nutrients.energy ?? 0) > 900 ||
-      (nutrients.protein ?? 0) > 100 ||
-      (nutrients.fat ?? 0) > 100 ||
-      (nutrients.carbohydrate ?? 0) > 100)
-  )
-    quality.push('implausible')
+  if (basisUnit !== 'serving' && ((nutrients.energy ?? 0) > 900 || (nutrients.protein ?? 0) > 100 || (nutrients.fat ?? 0) > 100 || (nutrients.carbohydrate ?? 0) > 100)) quality.push('implausible')
 
   const pq = num(p.product_quantity)
-  const brand =
-    String(p.brands ?? '')
-      .split(',')[0]
-      ?.trim() || null
-  const category =
-    Array.isArray(p.categories_tags) && p.categories_tags.length
-      ? String(p.categories_tags.at(-1))
-          .replace(/^[a-z]{2}:/, '')
-          .replace(/-/g, ' ')
-      : null
+  const brand = String(p.brands ?? '').split(',')[0]?.trim() || null
+  const category = Array.isArray(p.categories_tags) && p.categories_tags.length ? String(p.categories_tags.at(-1)).replace(/^[a-z]{2}:/, '').replace(/-/g, ' ') : null
   return {
     source: 'off',
     sourceId: code,
@@ -250,26 +212,9 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     names: Object.fromEntries(
       // Open Food Facts has no zh-Hans or zh-Hant field; product_name_zh is the one Chinese label name it
       // has, in whichever script the label is printed, so both Chinese languages get it
-      (
-        [
-          ['en', 'en'],
-          ['de', 'de'],
-          ['fr', 'fr'],
-          ['it', 'it'],
-          ['es', 'es'],
-          ['pt', 'pt'],
-          ['vi', 'vi'],
-          ['zh-Hans', 'zh'],
-          ['zh-Hant', 'zh']
-        ] as [string, string][]
-      )
-        .map(([l, off]) => [
-          l,
-          String(p[`product_name_${off}`] ?? '')
-            .trim()
-            .slice(0, 200)
-        ])
-        .filter(([, v]) => v)
+      ([['en', 'en'], ['de', 'de'], ['fr', 'fr'], ['it', 'it'], ['es', 'es'], ['pt', 'pt'], ['vi', 'vi'], ['zh-Hans', 'zh'], ['zh-Hant', 'zh']] as [string, string][])
+        .map(([l, off]) => [l, String(p[`product_name_${off}`] ?? '').trim().slice(0, 200)])
+        .filter(([, v]) => v),
     ),
     brand: brand?.slice(0, 120) ?? null,
     category,
@@ -284,8 +229,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     packageQuantity: pq && pq > 0 ? pq : null,
     packageUnit: pq && pq > 0 ? baseUnit : null,
     ingredientsText: p.ingredients_text ? String(p.ingredients_text).slice(0, 4000) : null,
-    imageUrl:
-      typeof p.image_front_url === 'string' && p.image_front_url.startsWith('https://') ? p.image_front_url : null,
+    imageUrl: typeof p.image_front_url === 'string' && p.image_front_url.startsWith('https://') ? p.image_front_url : null,
     imageLicense: p.image_front_url ? LICENSES.off.imageLicense : null,
     license: LICENSES.off.id,
     attribution: LICENSES.off.attribution,
@@ -293,7 +237,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     language: typeof p.lang === 'string' ? p.lang : null,
     qualityFlags: quality,
     scores: offScores(p),
-    sourceUpdatedAt: num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null
+    sourceUpdatedAt: num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null,
   }
 }
 
@@ -331,17 +275,10 @@ export function offAdapter(): FoodSourceAdapter {
         u.searchParams.set('tag_contains_0', 'contains')
         u.searchParams.set('tag_0', opts.countryTag)
       }
-      const r = await fetchJson('Open Food Facts', u.toString(), {
-        headers,
-        signal: opts.signal,
-        timeoutMs: c.OFF_TIMEOUT_MS * 2
-      })
+      const r = await fetchJson('Open Food Facts', u.toString(), { headers, signal: opts.signal, timeoutMs: c.OFF_TIMEOUT_MS * 2 })
       const data = r.data as any
-      if (!data || !Array.isArray(data.products))
-        throw new ProviderError('Open Food Facts', 'invalid_response', 'Unexpected search response')
-      return data.products
-        .map(normalizeOffProduct)
-        .filter((x: NormalizedFood | null): x is NormalizedFood => x !== null)
-    }
+      if (!data || !Array.isArray(data.products)) throw new ProviderError('Open Food Facts', 'invalid_response', 'Unexpected search response')
+      return data.products.map(normalizeOffProduct).filter((x: NormalizedFood | null): x is NormalizedFood => x !== null)
+    },
   }
 }

@@ -13,8 +13,7 @@ export const POST = route<Params<{ labelId: string }>>(async (req, { params }) =
   try {
     label = await dsldLabel((await params).labelId)
   } catch (e) {
-    if (e instanceof ProviderError)
-      throw new HttpError(e.kind === 'rate_limited' ? 429 : 502, `provider_${e.kind}`, e.message)
+    if (e instanceof ProviderError) throw new HttpError(e.kind === 'rate_limited' ? 429 : 502, `provider_${e.kind}`, e.message)
     throw e
   }
   if (!label) throw notFound('label')

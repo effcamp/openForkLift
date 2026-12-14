@@ -4,7 +4,7 @@ import { withUser } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 /** Copy a previous meal, or repeat a whole day when no meal is given. */
-export const POST = route(async req => {
+export const POST = route(async (req) => {
   const { db, user } = await withUser(req)
   return once(req, db, user.id, async () => {
     const entries = await copyEntries(db, user, await body(req, copySchema))

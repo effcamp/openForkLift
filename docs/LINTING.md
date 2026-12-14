@@ -4,12 +4,13 @@ Three tools, one root config each, all run from the repo root:
 
 | What | Tool | Config | Command |
 |---|---|---|---|
-| Type checks | TypeScript 7 (`tsc`, the native compiler once called tsgo) | each package's `tsconfig.json` | `pnpm typecheck` |
+| Type checks | TypeScript 7 (`tsc`, the native compiler once called tsgo) | each package's `tsconfig.json` (gym frontend, nutrition, db, e2e) | `pnpm typecheck` |
 | Lint | [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) with type-aware rules ([tsgolint](https://github.com/oxc-project/tsgolint)) | `.oxlintrc.json`, `oxlint-baseline.json` | `pnpm lint` |
 | Format | [Biome](https://biomejs.dev/formatter/) (formatter only) | `biome.json` | `pnpm format`, `pnpm format:check` |
 
-`pnpm check` runs all three, as the Release workflow's *format, lint, typecheck* check does, so run
-it before you push. Each takes a second or a few (docs/perf/).
+`pnpm check` runs all three (stopping at the first that fails); the Release workflow's *format,
+lint, typecheck* check runs them all and reports each. Run it before you push: each takes a second
+or a few ([docs/perf/](perf/README.md)).
 
 ## Lint: strict rules and a baseline
 
@@ -43,15 +44,24 @@ error.
 
 Type-aware rules come from `oxlint-tsgolint`, which is built on one TypeScript release (7.0.2009 is
 TypeScript 7.0.2 plus tsgolint patch 9). Keep `typescript` in the pnpm catalog
-(`pnpm-workspace.yaml`) on the release tsgolint is built on, and bump the two together.
+(`pnpm-workspace.yaml`) on the release tsgolint is built on, and bump the two together: `pnpm lint`
+stops when they differ, and Dependabot proposes them in one group.
+
+`pnpm lint` refuses to compare or write the baseline from a run that didn't finish cleanly (an exit
+code other than 0 or 1, or anything on stderr, say a tsgolint crash), since missing diagnostics would
+look like fixes.
 
 ## Format: Biome, TypeScript first
 
 `biome.json` formats `.ts`, `.tsx`, `.mts` and `.cts` files: two spaces, single quotes, no
-semicolons, no trailing commas, arrow parentheses only when needed, 120 columns. That's the style
-the code already had, so the conversion's diffs stay about types. JavaScript files are left as they
-are: each one is formatted when it becomes TypeScript, which rewrites the file anyway. Biome's linter
-is off (Oxlint lints).
+semicolons, no trailing commas, arrow parentheses only when needed, 120 columns. That's the gym
+code's own style, except that the gym code has many long lines, which Biome wraps. JavaScript files
+are left as they are: each one is formatted when it becomes TypeScript, which rewrites the file
+anyway. Biome's linter is off (Oxlint lints).
+
+`apps/nutrition` is left out: it is upstream reference code (PLAN.md, *Following upstream after
+gutting*) in upstream's own style, and reformatting it would bury upstream's changes when comparing.
+Take it out of `biome.json`'s ignore list when it is rewritten.
 
 ## Editors
 

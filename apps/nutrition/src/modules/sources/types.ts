@@ -70,7 +70,7 @@ export class ProviderError extends Error {
   constructor(
     public provider: string,
     public kind: 'timeout' | 'network' | 'http' | 'rate_limited' | 'invalid_response' | 'not_configured',
-    message: string
+    message: string,
   ) {
     super(message)
     this.name = 'ProviderError'

@@ -38,5 +38,5 @@ export function searchProviders(): FoodSourceAdapter[] {
 }
 
 export function searchProvider(id: string): FoodSourceAdapter | null {
-  return searchProviders().find(p => p.id === id) ?? null
+  return searchProviders().find((p) => p.id === id) ?? null
 }

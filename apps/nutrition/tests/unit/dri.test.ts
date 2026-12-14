@@ -22,10 +22,7 @@ describe('reference intakes by sex and age', () => {
   it('"other" is the average unless the person picked a set', () => {
     expect(referenceFor('iron', 'other', 30)!.value).toBe(13)
     expect(referencePerson({ sex: 'other', birthYear: 1996 }, 2026)).toEqual({ sex: 'other', age: 30 })
-    expect(referencePerson({ sex: 'other', calcAs: 'female', birthYear: 1996 }, 2026)).toEqual({
-      sex: 'female',
-      age: 30
-    })
+    expect(referencePerson({ sex: 'other', calcAs: 'female', birthYear: 1996 }, 2026)).toEqual({ sex: 'female', age: 30 })
     expect(referencePerson({ sex: 'male', calcAs: 'female', birthYear: 2010 }, 2026)).toEqual({ sex: 'male', age: 16 })
     // no survey yet: an adult average; a child's year is lifted to the youngest band we have
     expect(referencePerson(undefined)).toEqual({ sex: 'other', age: 30 })
@@ -34,24 +31,12 @@ describe('reference intakes by sex and age', () => {
   it("takes the gym's sex and birth year when the gym knows them (the one API)", () => {
     const setup = { sex: 'other' as const, calcAs: 'female' as const, birthYear: 1980 }
     expect(referenceBody(setup, null)).toBe(setup)
-    expect(referencePerson(referenceBody(setup, { sex: 'male', birthYear: 1996 }), 2026)).toEqual({
-      sex: 'male',
-      age: 30
-    })
+    expect(referencePerson(referenceBody(setup, { sex: 'male', birthYear: 1996 }), 2026)).toEqual({ sex: 'male', age: 30 })
     // only what the gym knows wins; the rest stays the setup's
-    expect(referencePerson(referenceBody(setup, { sex: null, birthYear: 2000 }), 2026)).toEqual({
-      sex: 'female',
-      age: 26
-    })
+    expect(referencePerson(referenceBody(setup, { sex: null, birthYear: 2000 }), 2026)).toEqual({ sex: 'female', age: 26 })
     // no setup run: the gym's profile alone is enough
-    expect(referencePerson(referenceBody(undefined, { sex: 'female', birthYear: 1970 }), 2026)).toEqual({
-      sex: 'female',
-      age: 56
-    })
-    expect(referencePerson(referenceBody(undefined, { sex: 'male', birthYear: null }), 2026)).toEqual({
-      sex: 'male',
-      age: 30
-    })
+    expect(referencePerson(referenceBody(undefined, { sex: 'female', birthYear: 1970 }), 2026)).toEqual({ sex: 'female', age: 56 })
+    expect(referencePerson(referenceBody(undefined, { sex: 'male', birthYear: null }), 2026)).toEqual({ sex: 'male', age: 30 })
   })
 })
 

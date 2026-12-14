@@ -8,14 +8,9 @@ export interface LayoutConf {
   hidden: string[]
 }
 
-export function makeLayout<C extends string, X extends string = never>(
-  cards: readonly C[],
-  always: readonly C[] = [],
-  extras: readonly X[] = []
-) {
+export function makeLayout<C extends string, X extends string = never>(cards: readonly C[], always: readonly C[] = [], extras: readonly X[] = []) {
   const isCard = (id: unknown): id is C => typeof id === 'string' && (cards as readonly string[]).includes(id)
-  const isHideable = (id: unknown): id is C | X =>
-    typeof id === 'string' && ((extras as readonly string[]).includes(id) || (isCard(id) && !always.includes(id)))
+  const isHideable = (id: unknown): id is C | X => typeof id === 'string' && ((extras as readonly string[]).includes(id) || (isCard(id) && !always.includes(id)))
 
   /**
    * The cards in the person's order. Unknown ids and repeats are dropped; a card missing from the
@@ -49,7 +44,7 @@ export function makeLayout<C extends string, X extends string = never>(
   /** The cards the screen draws, in order. */
   function visible(conf?: Partial<LayoutConf> | null): C[] {
     const h = hidden(conf)
-    return order(conf).filter(id => !h.has(id))
+    return order(conf).filter((id) => !h.has(id))
   }
 
   /**
@@ -57,7 +52,7 @@ export function makeLayout<C extends string, X extends string = never>(
    * shows: a card that is not on offer right now is stepped over). Unchanged at either end.
    */
   function move(list: C[], id: C, dir: -1 | 1, among: readonly C[] = list): C[] {
-    const listed = list.filter(x => among.includes(x))
+    const listed = list.filter((x) => among.includes(x))
     const other = listed[listed.indexOf(id) + dir]
     const i = list.indexOf(id)
     if (i < 0 || !listed.includes(id) || other === undefined) return list
@@ -71,8 +66,7 @@ export function makeLayout<C extends string, X extends string = never>(
   const clean = (conf?: Partial<LayoutConf> | null): LayoutConf => ({ order: order(conf), hidden: [...hidden(conf)] })
 
   /** Whether a setting is the default (then Reset has nothing to do). */
-  const isDefault = (conf?: Partial<LayoutConf> | null) =>
-    hidden(conf).size === 0 && order(conf).every((id, i) => id === cards[i])
+  const isDefault = (conf?: Partial<LayoutConf> | null) => hidden(conf).size === 0 && order(conf).every((id, i) => id === cards[i])
 
   return { order, hidden, visible, move, clean, isDefault }
 }

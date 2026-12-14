@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  STATS_CARDS,
-  STATS_RANGED,
-  cleanStats,
-  isDefaultStats,
-  moveStatsCard,
-  statsHidden,
-  statsOrder,
-  statsVisible
-} from '@/lib/statsLayout'
+import { STATS_CARDS, STATS_RANGED, cleanStats, isDefaultStats, moveStatsCard, statsHidden, statsOrder, statsVisible } from '@/lib/statsLayout'
 
 describe('Stats layout (#47)', () => {
   it('shows every card in the usual order when nothing is saved', () => {

@@ -6,10 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 // timestamp, so 0021 is the new migration that repairs those databases: it adds extension B+ Han and
 // removes the extra U+A000-U+F8FF characters the old range treated as Han.
 const sql = readFileSync(new URL('../../drizzle/0021_search_text_han_ext.sql', import.meta.url), 'utf8')
-const statements = sql
-  .split('--> statement-breakpoint')
-  .map(s => s.trim())
-  .filter(Boolean)
+const statements = sql.split('--> statement-breakpoint').map((s) => s.trim()).filter(Boolean)
 
 let db: PGlite
 beforeAll(async () => {
@@ -20,67 +17,15 @@ beforeAll(async () => {
     CREATE TABLE "supplements" ("id" text PRIMARY KEY, "name" text NOT NULL, "brand" text, "search_text" text NOT NULL DEFAULT '');
     CREATE TABLE "users" ("id" text PRIMARY KEY, "locale" text NOT NULL);
   `)
-  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', [
-    'f1',
-    '鸡胸肉',
-    null,
-    '{}',
-    ''
-  ])
-  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', [
-    'f2',
-    '𠮷野家',
-    null,
-    '{}',
-    ''
-  ])
-  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', [
-    'f3',
-    '김치',
-    'Kimchi',
-    '{}',
-    '김치'
-  ])
-  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', [
-    'f4',
-    '番茄',
-    null,
-    '{}',
-    'tomato'
-  ])
-  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', [
-    'f5',
-    '鸡𠮷',
-    null,
-    '{}',
-    '鸡'
-  ])
-  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', [
-    'f6',
-    '泡菜',
-    null,
-    '{}',
-    '泡菜 김치'
-  ])
-  await db.query('INSERT INTO "supplements" ("id","name","brand","search_text") VALUES ($1,$2,$3,$4)', [
-    's1',
-    '鱼油',
-    null,
-    ''
-  ])
-  await db.query('INSERT INTO "supplements" ("id","name","brand","search_text") VALUES ($1,$2,$3,$4)', [
-    's2',
-    '김치',
-    'Kimchi',
-    '김치'
-  ])
-  for (const [id, locale] of [
-    ['u1', 'zh'],
-    ['u2', 'en'],
-    ['u3', 'zh-CN'],
-    ['u4', 'zh-Hant'],
-    ['u5', 'zh-Hans']
-  ]) {
+  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', ['f1', '鸡胸肉', null, '{}', ''])
+  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', ['f2', '𠮷野家', null, '{}', ''])
+  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', ['f3', '김치', 'Kimchi', '{}', '김치'])
+  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', ['f4', '番茄', null, '{}', 'tomato'])
+  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', ['f5', '鸡𠮷', null, '{}', '鸡'])
+  await db.query('INSERT INTO "foods" ("id","name","brand","names","search_text") VALUES ($1,$2,$3,$4::jsonb,$5)', ['f6', '泡菜', null, '{}', '泡菜 김치'])
+  await db.query('INSERT INTO "supplements" ("id","name","brand","search_text") VALUES ($1,$2,$3,$4)', ['s1', '鱼油', null, ''])
+  await db.query('INSERT INTO "supplements" ("id","name","brand","search_text") VALUES ($1,$2,$3,$4)', ['s2', '김치', 'Kimchi', '김치'])
+  for (const [id, locale] of [['u1', 'zh'], ['u2', 'en'], ['u3', 'zh-CN'], ['u4', 'zh-Hant'], ['u5', 'zh-Hans']]) {
     await db.query('INSERT INTO "users" ("id","locale") VALUES ($1,$2)', [id, locale])
   }
 })
@@ -127,9 +72,9 @@ describe('migration 0021', () => {
   })
 
   it('is idempotent', async () => {
-    const before = await Promise.all(['f1', 'f2', 'f3', 'f4', 'f5', 'f6'].map(id => key('foods', id)))
+    const before = await Promise.all(['f1', 'f2', 'f3', 'f4', 'f5', 'f6'].map((id) => key('foods', id)))
     await migrate()
-    const after = await Promise.all(['f1', 'f2', 'f3', 'f4', 'f5', 'f6'].map(id => key('foods', id)))
+    const after = await Promise.all(['f1', 'f2', 'f3', 'f4', 'f5', 'f6'].map((id) => key('foods', id)))
     expect(after).toEqual(before)
     expect(await locale('u1')).toBe('zh-Hans')
   })

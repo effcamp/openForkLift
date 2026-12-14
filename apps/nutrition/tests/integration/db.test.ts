@@ -18,27 +18,13 @@ describe('schema', () => {
   it('keeps measured zero and unknown apart in jsonb', async () => {
     const [f] = await h.db
       .insert(foods)
-      .values({
-        source: 'user',
-        sourceId: 't1',
-        name: 'Water',
-        basisUnit: 'ml',
-        nutrients: { energy: 0 },
-        license: 'x',
-        attribution: 'x',
-        searchText: 'water'
-      })
+      .values({ source: 'user', sourceId: 't1', name: 'Water', basisUnit: 'ml', nutrients: { energy: 0 }, license: 'x', attribution: 'x', searchText: 'water' })
       .returning()
     expect(f.nutrients).toEqual({ energy: 0 })
     expect(f.nutrients.protein).toBeUndefined()
   })
   it('enforces unique emails', async () => {
-    const v = {
-      email: 'a@b.c',
-      passwordHash: 'x',
-      displayName: 'A',
-      settings: { mealSlots: [], photoRetentionDays: 0, aiPhotoConsent: false, showMicronutrients: [] }
-    }
+    const v = { email: 'a@b.c', passwordHash: 'x', displayName: 'A', settings: { mealSlots: [], photoRetentionDays: 0, aiPhotoConsent: false, showMicronutrients: [] } }
     await h.db.insert(users).values(v)
     await expect(h.db.insert(users).values(v)).rejects.toThrow()
   })

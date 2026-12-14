@@ -8,12 +8,7 @@
 import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
 import type { SupplementCategory } from '@/db/schema'
 import { config } from '@/server/config'
-import {
-  guessCategory,
-  guessNutrientCode,
-  normalizeIngredient,
-  type NormalizedIngredient
-} from '../supplements/normalize'
+import { guessCategory, guessNutrientCode, normalizeIngredient, type NormalizedIngredient } from '../supplements/normalize'
 import { fetchJson, ProviderThrottle } from './http'
 import { LICENSES } from './licenses'
 import { ProviderError } from './types'
@@ -41,10 +36,7 @@ export interface NormalizedSupplement {
 const NUTRIENT_CATEGORIES = new Set(['vitamin', 'mineral', 'fat', 'sugar', 'protein', 'carbohydrate', 'fatty acid'])
 
 function servingUnit(u: string): string {
-  const s = u
-    .toLowerCase()
-    .replace(/\(s\)$/, '')
-    .trim()
+  const s = u.toLowerCase().replace(/\(s\)$/, '').trim()
   if (s.startsWith('gram')) return 'g'
   if (/capsule|vegcap/.test(s)) return 'capsule'
   if (/tablet|caplet/.test(s)) return 'tablet'
@@ -96,18 +88,12 @@ export function normalizeDsldLabel(label: any): NormalizedSupplement | null {
       normalizeIngredient({
         name: String(r.name),
         amount,
-        unit:
-          rawUnit && rawUnit !== 'NP'
-            ? rawUnit
-                .replace(/[{}]/g, '')
-                .replace(/^Gram\(s\)$/, 'g')
-                .replace(/^Calories?(\(s\))?$/, 'kcal')
-            : null,
+        unit: rawUnit && rawUnit !== 'NP' ? rawUnit.replace(/[{}]/g, '').replace(/^Gram\(s\)$/, 'g').replace(/^Calories?(\(s\))?$/, 'kcal') : null,
         form: (r.forms ?? []).map((f: any) => f.name).join(', ') || null,
         amountBasis: isNutrient ? 'nutrient' : 'ingredient',
         nutrientCode: isNutrient ? code : null,
-        notes: r.notes ? String(r.notes).slice(0, 500) : null
-      })
+        notes: r.notes ? String(r.notes).slice(0, 500) : null,
+      }),
     )
   }
   const bc = label.upcSku ? normalizeBarcode(String(label.upcSku)) : null
@@ -127,17 +113,13 @@ export function normalizeDsldLabel(label: any): NormalizedSupplement | null {
     license: LICENSES.dsld.id,
     attribution: LICENSES.dsld.attribution,
     sourceUrl: `https://dsld.od.nih.gov/label/${label.id}`,
-    ingredients
+    ingredients,
   }
 }
 
 const throttle = new ProviderThrottle('NIH DSLD', 30, 60_000)
 
-export async function dsldSearch(
-  query: string,
-  size = 10,
-  signal?: AbortSignal
-): Promise<{ id: string; brand: string; name: string; offMarket: boolean }[]> {
+export async function dsldSearch(query: string, size = 10, signal?: AbortSignal): Promise<{ id: string; brand: string; name: string; offMarket: boolean }[]> {
   const c = config()
   if (!c.DSLD_ENABLED) throw new ProviderError('NIH DSLD', 'not_configured', 'DSLD is disabled')
   throttle.take()
@@ -146,14 +128,8 @@ export async function dsldSearch(
   u.searchParams.set('size', String(Math.min(size, 25)))
   const r = await fetchJson('NIH DSLD', u.toString(), { signal, timeoutMs: c.OFF_TIMEOUT_MS * 2 })
   const data = r.data as any
-  if (!data || !Array.isArray(data.hits))
-    throw new ProviderError('NIH DSLD', 'invalid_response', 'Unexpected search response')
-  return data.hits.map((h: any) => ({
-    id: String(h._id),
-    brand: h._source?.brandName ?? '',
-    name: h._source?.fullName ?? '',
-    offMarket: h._source?.offMarket === 1
-  }))
+  if (!data || !Array.isArray(data.hits)) throw new ProviderError('NIH DSLD', 'invalid_response', 'Unexpected search response')
+  return data.hits.map((h: any) => ({ id: String(h._id), brand: h._source?.brandName ?? '', name: h._source?.fullName ?? '', offMarket: h._source?.offMarket === 1 }))
 }
 
 export async function dsldLabel(id: string, signal?: AbortSignal): Promise<NormalizedSupplement | null> {
