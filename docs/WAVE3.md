@@ -91,6 +91,10 @@ numbers are FEATURES.md's.
 2. **Faster logging.** Frequent foods, favourites, recent searches, eat again, repeat yesterday,
    copy a meal, duplicate an entry, "usually with", quick entry from macros, own portions, saved
    meals, describe your meal, most protein per kcal, external search. §8.
+   _Ported in #89 (the add screen): recent by date or how often, eat again, favourites, recent
+   searches, most protein per kcal, external search, quick entry, describe your meal, own portions,
+   duplicate an entry (`views/FoodAdd.tsx`, `components/QuickEntrySheet.tsx`,
+   `components/DescribeSheet.tsx`, `lib/food-shortcuts.ts`)._
 3. **Barcode and missing products.** The app's own scanner (CodeScannerPlugin, `CameraScan.jsx`)
    to `/barcode/:code`, Nutri-Score and NOVA, adding a product from its label (no moderation
    queue). §9.
