@@ -4,6 +4,9 @@ One Android app for lifting and food, backed by small self-hosted services, rewr
 openGym (`apps/gym/`) and openNutrition (`apps/nutrition/`). PLAN.md holds the goals, architecture,
 phases and decisions: read the parts a task touches (*Phases* for what comes next, *Decisions* before
 reopening one) and keep it updated as work lands.
+FEATURES.md holds the keep / rewrite / cut call for every upstream feature; issue #57 tracks which have
+landed. When a PR lands a FEATURES.md item (a cut, a rewrite, a port), tick its line in #57 with the PR
+number.
 
 - **This is a rewrite.** `apps/gym` and `apps/nutrition` are upstream reference code (squashed subtrees),
   deleted part by part as replacements land. Don't `git subtree pull`; follow upstream with
