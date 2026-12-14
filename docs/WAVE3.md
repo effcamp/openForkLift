@@ -59,6 +59,59 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    converts this copy first, so what it logged in the old unit goes up converted. `sync-merge.js`
    keeps its stamping helpers, which the app still uses._
 
+## Step 3, in order
+
+The food screens move into the gym app (`apps/gym/frontend`) area by area, each talking to
+nutrition's handlers in the one API (`/api/nutrition/v1/*`, the gym's own login). Each area is a
+PR or a few, ported from nutrition's Next.js pages and components (`apps/nutrition/src/app/(app)`,
+`src/components`) as React, Router and Zustand in strict TypeScript, with its pure rules in
+`src/lib` beside a test. Food state stays out of the profile store: `store/useFood.ts` and
+`lib/food-api.ts`. Body weight, measurements and the day note are the gym's records already
+(step 2.2): the food screens show the gym's day note and never port nutrition's own. Section
+numbers are FEATURES.md's.
+
+1. **The diary day, search and add.** A Food tab: a day with its meals and entries, the day's
+   energy, protein, carbs and fat against its targets (a total some foods did not know reads
+   "≥"), stepping between days; search the catalogue or pick a recent food (at its last portion),
+   choose an amount in the food's own portions, its package, grams or millilitres, and log it into
+   a meal; tap an entry to change its amount, unit or meal, or delete it with Undo. §8: diary by
+   day and meal, entry snapshots and honest totals, food search, recent. Online only; metric units.
+   _Ported in #84: `views/Food.tsx`, `views/FoodAdd.tsx`, `components/FoodAmountSheet.tsx`,
+   `lib/food-amount.ts` (the amount maths, ported from nutrition's `calc.ts` and `units.ts`),
+   `lib/food-day.ts`, `lib/food-api.ts`._
+2. **Faster logging.** Frequent foods, favourites, recent searches, eat again, repeat yesterday,
+   copy a meal, duplicate an entry, "usually with", quick entry from macros, own portions, saved
+   meals, describe your meal, most protein per kcal, external search. §8.
+3. **Barcode and missing products.** The app's own scanner (CodeScannerPlugin, `CameraScan.jsx`)
+   to `/barcode/:code`, Nutri-Score and NOVA, adding a product from its label (no moderation
+   queue). §9.
+4. **Foods and recipes.** Your foods, categories and duplicates; recipes with servings and import
+   from a URL or a pasted list. §9.
+5. **Drinks, water and supplements.** The water goal and quick drinks, the supplement stack,
+   "Taken", label lookups (DSLD). §8, §12.
+6. **Targets and the weekly check-in.** Targets and presets, protein and fat per kg, the check-in
+   with adaptive expenditure, pace and the soft landing, training-day targets and "strength on
+   this diet" read straight from the gym's records, your own week. Nutrition's setup survey
+   becomes a first targets screen. §10, §11.
+7. **What the numbers say.** What fits now, vitamins and minerals, good sources, own references,
+   how your numbers are calculated, this week so far, plan ahead and the shopping list. §8, §10.
+   History charts wait for in-app charts (Phase 7).
+8. **Food on Home.** Today's food on the gym's Home from the diary, protein meals per day and
+   training times; the sister-app link (`lib/sister-nutrition.js`, `SisterApps.jsx`, the gym
+   API's nutrition source) goes. §11.
+9. **Settings, then Next.js goes.** Meal names, the day's start hour, kcal or kJ, imperial units,
+   the food export. Then the Next.js pages, nutrition's WebView shell (`apps/nutrition/mobile`)
+   and its own login go; `apps/nutrition` keeps its modules and the handlers the one API serves.
+
+**Cut on the way** (FEATURES.md): nutrition's welcome survey, What's new, the getting-started card
+and update card, its admin, about, privacy and offline pages, sign-in and register, its service
+worker, the fasting timer, calendar rings, the Today layout, patterns, autoplan and AI photos.
+
+**Open:** logging without a connection. Nutrition's own client queued writes in an outbox, which
+its handlers replay once each (`Idempotency-Key`, `server/idempotency.ts`; area 1 already sends
+the key). The food screens are online only until an area brings that outbox over, or the diary
+becomes records synced like the gym's.
+
 ## The database package (`packages/db`)
 
 TypeScript, run by Node as it is (type stripping, erasable syntax only), with Drizzle ORM and

@@ -1,0 +1,22 @@
+/* The Food tab (views/Food.tsx, FoodAdd.tsx, components/FoodAmountSheet.tsx). */
+.food-totals{display:flex;flex-direction:column;gap:12px}
+.food-macro .pbar i{background:var(--acc)}
+.food-macro.food-protein .pbar i{background:var(--teal)}
+.food-macro.food-carbohydrate .pbar i{background:var(--orange)}
+.food-macro.food-fat .pbar i{background:var(--blue)}
+.food-macro.over .pbar-n{color:var(--orange-ink)}
+.food-note{margin:4px 2px 8px}
+.food-loading{padding:24px 2px}
+.food-error{margin-bottom:14px}
+.food-meal{margin-top:18px}
+.food-meal-h{display:flex;align-items:center;gap:10px;min-height:44px}
+.food-meal-h .sect-t{flex:1;margin:0}
+.food-entry{width:100%;text-align:start}
+.food-entry .lrow-v{font-variant-numeric:tabular-nums}
+.food-daynote{margin-top:18px}
+.food-amount-row{display:flex;align-items:baseline;gap:10px;margin:14px 0 10px}
+.food-amount-n{max-width:9ch;font-size:var(--fs-title2)}
+.food-amount .chips{flex-wrap:wrap;margin:0 0 6px}
+.food-amount-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 6px;text-align:center}
+.food-amount-macros b{display:block;font-variant-numeric:tabular-nums;font-size:var(--fs-body);font-weight:600}
+.food-amount-h{margin:10px 0 6px}

@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { _setTransport, addEntry, againOf, deleteEntry, foodError, getDay, getTargets, searchFoods, updateEntry } from './food-api.ts'
+import type { DiaryEntry } from '../types/food.ts'
+
+type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
+function record(answer: unknown = {}) {
+  const calls: Call[] = []
+  _setTransport(async (path, opts) => { calls.push({ path, opts }); return answer })
+  return calls
+}
+afterEach(() => _setTransport(null))
+
+const httpError = (status: number, data: unknown) => Object.assign(new Error('[object Object]'), { status, data })
+
+describe('the food calls', () => {
+  it('reads a day and its targets under /api/nutrition/v1', async () => {
+    const calls = record({ current: { energy: 2200 } })
+    await getDay('2026-12-14')
+    expect(await getTargets('2026-12-14')).toEqual({ energy: 2200 })
+    expect(calls.map(c => c.path)).toEqual(['/api/nutrition/v1/diary/2026-12-14', '/api/nutrition/v1/me/targets?date=2026-12-14'])
+  })
+  it('says no targets as null', async () => {
+    record({ current: null })
+    expect(await getTargets('2026-12-14')).toBeNull()
+  })
+  it('searches with the words escaped and remembers the search', async () => {
+    const calls = record({ items: [{ id: 'a' }], hasMore: true })
+    expect(await searchFoods('mac & cheese')).toEqual({ items: [{ id: 'a' }], hasMore: true })
+    expect(calls[0]!.path).toBe('/api/nutrition/v1/foods?q=mac%20%26%20cheese&page=1&pageSize=20&remember=1')
+  })
+  it('logs with an Idempotency-Key, so a retry of the same tap logs once', async () => {
+    const calls = record({ entry: { id: 'e1' } })
+    const e = { date: '2026-12-14', mealSlot: 'lunch', foodId: 'f', amount: 100, unit: 'g', sourceKind: 'search' as const }
+    expect((await addEntry(e, 'k1')).id).toBe('e1')
+    await addEntry(e)
+    expect(calls[0]!.opts).toMatchObject({ method: 'POST', headers: { 'Idempotency-Key': 'k1' } })
+    expect(JSON.parse(calls[0]!.opts!.body!)).toEqual(e)
+    expect(calls[1]!.opts!.headers!['Idempotency-Key']).toMatch(/.{8,}/)
+    expect(calls[1]!.opts!.headers!['Idempotency-Key']).not.toBe('k1')
+  })
+  it('changes and deletes an entry by its id', async () => {
+    const calls = record({ entry: { id: 'e/1' } })
+    await updateEntry('e/1', { amount: 50 })
+    await deleteEntry('e/1')
+    expect(calls.map(c => [c.opts?.method, c.path])).toEqual([['PATCH', '/api/nutrition/v1/diary/entries/e%2F1'], ['DELETE', '/api/nutrition/v1/diary/entries/e%2F1']])
+  })
+})
+
+describe('foodError', () => {
+  it('never shows nutrition\'s error object as [object Object]', async () => {
+    _setTransport(async () => { throw httpError(400, { error: { code: 'invalid_input', message: 'Invalid input' } }) })
+    const e = await getDay('x').catch(x => x)
+    expect(e.message).not.toContain('object')
+    expect(e).toMatchObject({ status: 400, code: 'invalid_input' })
+  })
+  it('says what the status means', () => {
+    expect(foodError(httpError(401, {})).message).toMatch(/Sign in/)
+    expect(foodError(httpError(503, { error: 'starting' })).message).toMatch(/not available/)
+    expect(foodError(httpError(404, { error: { code: 'not_found' } })).message).toMatch(/not there/)
+    expect(foodError(httpError(500, {})).message).toMatch(/went wrong/)
+  })
+  it('keeps the app\'s own words for no server or no answer', () => {
+    const notPaired = Object.assign(new Error('This phone is not connected to a server.'), { code: 'not-paired', status: 0 })
+    expect(foodError(notPaired).message).toBe('This phone is not connected to a server.')
+    expect(foodError(new TypeError('Failed to fetch')).message).toMatch(/Could not reach/)
+  })
+})
+
+describe('againOf', () => {
+  const entry = {
+    id: 'e', date: '2026-12-14', mealSlot: 'dinner', amount: 2, unit: 'serving:s', foodId: 'f', recipeId: null, name: 'Egg', brand: null,
+    snapshot: { source: 'usda', basisUnit: 'g', nutrients: { energy: 143 }, servings: [], license: 'CC0-1.0', attribution: 'USDA' },
+  } as unknown as DiaryEntry
+  it('logs the same food, amount, meal and day again', () => {
+    expect(againOf(entry)).toEqual({ date: '2026-12-14', mealSlot: 'dinner', amount: 2, unit: 'serving:s', sourceKind: 'copy', foodId: 'f' })
+  })
+  it('sends the snapshot for a food that is not in the catalogue', () => {
+    const a = againOf({ ...entry, foodId: null })
+    expect(a.foodId).toBeUndefined()
+    expect(a.snapshot).toMatchObject({ name: 'Egg', source: 'usda', basisUnit: 'g', nutrients: { energy: 143 }, license: 'CC0-1.0' })
+  })
+})
