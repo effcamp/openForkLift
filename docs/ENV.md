@@ -6,7 +6,7 @@ Local development reads its settings from two files at the repo root:
 |---|---|---|
 | `.env` | yes | Every basic, non-secret default the services need to run locally. Never a secret. |
 | `.env.local` | no (gitignored) | Your overrides and secrets. Wins over `.env`. Start from `.env.local.example`. |
-| `.env.runner` | — | Reserved for CI defaults; not loaded yet. |
+| `.env.runner` | — | Reserved for non-secret CI overrides of `.env`; not loaded yet. Secrets come from GitHub secrets. |
 
 ## Running
 
