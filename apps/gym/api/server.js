@@ -1718,7 +1718,9 @@ const routes = {
     const limit = Number(q.get('limit') || 1000);
     if (!Number.isSafeInteger(since) || since < 0) return json(res, 400, { error: 'since must be a whole number', code: 'since-invalid' });
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000) return json(res, 400, { error: 'limit must be 1 to 5000', code: 'limit-invalid' });
-    json(res, 200, await r.mod.changesSince(r.db, since, limit));
+    // `now`: the server's clock, which each device corrects its own by (lib/record-sync.ts
+    // clockOffset), so a phone whose clock is off does not decide a conflict (#92).
+    json(res, 200, { ...(await r.mod.changesSince(r.db, since, limit)), now: Date.now() });
   },
   'POST /api/gym/sync': async (req, res) => {
     const r = await syncGate(req, res);
@@ -1730,7 +1732,7 @@ const routes = {
     // The server's own readers (reminders, the nudge check) see the change before the device
     // hears it landed.
     if (results.some(x => x.status === 'ok')) await refreshProfile();
-    json(res, 200, { results, cursor: await r.mod.currentCursor(r.db) });
+    json(res, 200, { results, cursor: await r.mod.currentCursor(r.db), now: Date.now() });
   },
 
   // Nutrition's route handlers, for the owner (nutrition.js): one key per method, so the origin
