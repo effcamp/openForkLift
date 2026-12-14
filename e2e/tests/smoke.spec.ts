@@ -10,8 +10,8 @@ test('the app loads on a phone without errors', async ({ page }) => {
   await page.goto('/')
   // The app renders into #root; the boot fallback in index.html only shows when it fails.
   await expect(page.locator('#root')).not.toBeEmpty()
-  // Without an account the welcome screen offers to start offline.
-  await expect(page.getByText('Continue without account')).toBeVisible()
+  // Signed out, the welcome screen offers passkey sign-in (there is no guest mode).
+  await expect(page.getByRole('button', { name: 'Sign in with passkey' })).toBeVisible()
   await page.waitForLoadState('networkidle')
 
   // No API is running in this smoke test, so failed requests to /api are expected; anything
