@@ -28,11 +28,13 @@ export const services = {
     command: (env) => {
       const project = env.COMPOSE_PROJECT_NAME || 'forklift'
       const name = `${project}-dev-db`
+      // The volume is named for the Postgres major: a new major starts on an empty one.
+      const volume = `${project}-dev-pg19`
       // Labelled as the checkout's compose project, so `worktree.mjs rm` removes the data with it.
-      spawnSync('docker', ['volume', 'create', '--label', `com.docker.compose.project=${project}`, name], { stdio: 'ignore' })
+      spawnSync('docker', ['volume', 'create', '--label', `com.docker.compose.project=${project}`, volume], { stdio: 'ignore' })
       return ['docker', ['run', '--rm', '--name', name, '--label', `com.docker.compose.project=${project}`, '-p', `127.0.0.1:${env.POSTGRES_PORT}:5432`,
         '-e', 'POSTGRES_USER=forklift', '-e', 'POSTGRES_DB=forklift', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust',
-        '-v', `${name}:/var/lib/postgresql/data`, 'postgres:17-alpine']]
+        '-v', `${volume}:/var/lib/postgresql`, 'postgres:19-alpine']]
     }
   },
   'gym-api': {

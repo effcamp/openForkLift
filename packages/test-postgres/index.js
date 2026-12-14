@@ -9,7 +9,7 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
 
 // Match the version the stacks run (apps/nutrition/docker-compose.yml).
-export const POSTGRES_IMAGE = process.env.TEST_POSTGRES_IMAGE ?? 'postgres:17-alpine'
+export const POSTGRES_IMAGE = process.env.TEST_POSTGRES_IMAGE ?? 'postgres:19-alpine'
 
 export async function startPostgres({ image = POSTGRES_IMAGE, database = 'test', username = 'test', password = 'test' } = {}) {
   const container = await new PostgreSqlContainer(image)
