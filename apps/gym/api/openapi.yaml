@@ -2550,15 +2550,6 @@ components:
         bodyweight: { type: string, enum: [off, view, apply] }
         measurements: { type: string, enum: [off, view, apply] }
         notes: { type: string, enum: [off, view] }
-    CalendarFeed:
-      type: object
-      properties:
-        on: { type: boolean }
-        id: { type: string }
-        url: { type: string, description: The address to subscribe to. }
-        done: { type: boolean, description: Finished workouts are in it too. }
-        created: { type: integer }
-        used: { type: integer, nullable: true }
     ApiToken:
       type: object
       properties:

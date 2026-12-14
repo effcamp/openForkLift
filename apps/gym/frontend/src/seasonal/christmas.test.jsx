@@ -242,10 +242,10 @@ describe('the present', () => {
 })
 
 describe('the spots', () => {
-  it('Santa hat, holly, trees, a gingerbread house, baubles, gingerbread and snowman: all decoration, none in the way', async () => {
+  it('Holly, trees, a gingerbread house, baubles, gingerbread and snowman: all decoration, none in the way', async () => {
     const { Deco } = await load()
-    render(<>{['streak-flame', 'home-hero', 'home-streak', 'plan-card', 'rest-timer', 'empty', 'stats-hdr', 'stats-tile', 'stats-heatmap', 'stats-web', 'stats-peek', 'workout-hdr', 'finish'].map(s => <Deco key={s} spot={s} />)}</>)
-    for (const sel of ['.xm-hat', '.xm-holly', '.xm-peek-house', '.xm-peek-home [data-snowman], [data-snowman]', '.xm-canesvg', '.xm-wlights', '.xm-reststar', '.xm-plandeco', '.xm-lights', '.xm-baubles', '.xm-ginger-hang', '.xm-peek-snowman', '.xm-wcorner', '.xm-wtree', '.xm-finish']) {
+    render(<>{['home-hero', 'home-streak', 'plan-card', 'rest-timer', 'empty', 'stats-hdr', 'stats-tile', 'stats-heatmap', 'stats-web', 'stats-peek', 'workout-hdr', 'finish'].map(s => <Deco key={s} spot={s} />)}</>)
+    for (const sel of ['.xm-holly', '.xm-peek-house', '.xm-peek-home [data-snowman], [data-snowman]', '.xm-canesvg', '.xm-wlights', '.xm-reststar', '.xm-plandeco', '.xm-lights', '.xm-baubles', '.xm-ginger-hang', '.xm-peek-snowman', '.xm-wcorner', '.xm-wtree', '.xm-finish']) {
       const el = host.querySelector(sel)
       expect(el, sel).not.toBeNull()
       expect(el.closest('[aria-hidden="true"]'), sel).not.toBeNull()
@@ -439,16 +439,6 @@ describe('the calendar', () => {
     expect(host.querySelector('.xm-star.xm-lit')).not.toBeNull()
   })
 
-  it('the 19th: the festive flame, given as the door opens and kept for good', async () => {
-    vi.setSystemTime(new Date(2026, 11, 19, 9))
-    await openDay(19)
-    expect(store.S.prizes).toEqual(['festive-flame'])
-    act(() => button('Put it on').click())
-    expect(store.S.flameIcon).toEqual({ k: 'icon', v: 'flameHat', c: '#ff5a5f' })
-    expect(store.S.advent.done).toEqual([19])
-    expect(host.textContent).toContain('Wearing it. Very merry.')
-  })
-
   it('the 12th: the Christmas 2026 icon is given to whoever opens it', async () => {
     vi.setSystemTime(new Date(2026, 11, 12, 9))
     await openDay(12)
@@ -499,13 +489,12 @@ describe('the stat of the day', () => {
     expect(statOf({ ...S, workouts: [] }, 'best', 2026)).toBe(null)
   })
 
-  it('the year in reindeer, the favourite muscle and the longest streak', async () => {
+  it('the year in reindeer, and the favourite muscle', async () => {
     const { statOf } = await load()
     const v = statOf(S, 'volume', 2026)
     expect(v.big).toBe('965 kg')
     expect(v.sub).toContain('8 reindeer')
     expect(statOf(S, 'muscle', 2026).big).toBeTruthy()
-    expect(statOf(S, 'streak', 2026).big).toBe('1 week')
   })
 })
 

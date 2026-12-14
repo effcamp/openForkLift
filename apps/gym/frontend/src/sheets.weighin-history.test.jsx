@@ -161,9 +161,4 @@ describe('log sheet date', () => {
     expect(setDate(log, d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))).toBe(false)
     expect(log.querySelector('[data-datefield]').value).toBe(todayISO())
   })
-
-  it('has no date on the weigh-in before a workout', () => {
-    bwSheet({ required: true })
-    expect(mountTopSheet().querySelector('[data-datefield]')).toBeNull()
-  })
 })

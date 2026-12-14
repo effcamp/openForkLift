@@ -207,20 +207,19 @@ describe('Card dismiss pass', () => {
     }
     return out
   })
-  const CONTROL = /<(button|a|input|select|textarea|Button|Segmented|Toggle|Switch|Stepper|WeeklySetsHomeLine|StreakParty|PartyBanner)[\s>/]|tappable\(|\bopen=\{\{/
+  const CONTROL = /<(button|a|input|select|textarea|Button|Segmented|Toggle|Switch|Stepper|WeeklySetsHomeLine|PartyBanner)[\s>/]|tappable\(|\bopen=\{\{/
   it('finds the tappable rows and cards it guards', () => expect(tappables.length).toBeGreaterThan(20))
   it('no tappable card or row holds a control of its own', () => {
     expect(tappables.filter(x => CONTROL.test(x.inner)).map(x => x.at)).toEqual([])
   })
   it('the cards and rows that hold a control use the stretched primary', () => {
     const src = f => readFileSync(resolve(SRC, f), 'utf8')
-    expect(src('components/Recap.jsx')).toMatch(/className="card tap-host recap-card"[\s\S]*open=\{\{ onClick: \(\) => recapSheet\(r\)/)
-    expect(src('views/Home.jsx')).toMatch(/className="card tap-host streak-card"/)
+    expect(src('views/Home.jsx')).toMatch(/className="card tap-host week-card"/)
     expect(src('views/Home.jsx')).toMatch(/className="card tap-host checkin-card"/)
     for (const f of ['views/Library.jsx', 'components/MuscleExplorer.jsx', 'sheets.jsx', 'views/RoutineEdit.jsx']) expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
     expect(src('components/CardHead.jsx')).toMatch(/className="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more
-    for (const f of ['components/Recap.jsx', 'components/WeeklySets.jsx', 'views/Library.jsx', 'components/MuscleExplorer.jsx']) expect(src(f), f).not.toMatch(/stopPropagation/)
+    for (const f of ['components/WeeklySets.jsx', 'views/Library.jsx', 'components/MuscleExplorer.jsx']) expect(src(f), f).not.toMatch(/stopPropagation/)
   })
   it('the cover spans the card, the other controls sit above it, and the press answers the primary only', () => {
     expect(rule('.tap-host')).toMatch(/position:relative/)

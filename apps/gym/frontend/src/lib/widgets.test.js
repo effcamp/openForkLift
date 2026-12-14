@@ -47,7 +47,7 @@ describe('buildWidgetSnapshot', () => {
     expect(buildWidgetSnapshot(S({ workouts: [other] }), { today: TODAY }).days[0].done).toBe(false)
   })
 
-  it('counts the week, the streak and names the last PR with its best weight', () => {
+  it('counts the week and names the last PR with its best weight', () => {
     const older = { id: 'w0', d: '2026-10-01', end: 1, prs: ['0043'], entries: [{ id: '0043', target: { mode: 'reps' }, sets: [{ w: 90, r: 5, done: true }] }] }
     const newer = { id: 'w1', d: '2026-10-13', end: 5, prs: ['0025'], entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 62.5, r: 8, done: true }, { w: 65, r: 6, done: true }] }] }
     const snap = buildWidgetSnapshot(S({ workouts: [newer, older] }), { today: TODAY })
@@ -56,7 +56,6 @@ describe('buildWidgetSnapshot', () => {
     expect(snap.weekLeft).toEqual({ left: 1, of: 2 })
     expect(snap.weekFrom).toBe('2026-10-12')
     expect(snap.weekUntil).toBe('2026-10-19')
-    expect(typeof snap.streak).toBe('number')
     expect(snap.lastPR).toMatchObject({ value: '65 kg', d: '2026-10-13' })
     expect(snap.lastPR.name).toBeTruthy()
     expect(buildWidgetSnapshot(S(), { today: TODAY }).lastPR).toBeNull()
@@ -74,7 +73,7 @@ describe('buildWidgetSnapshot', () => {
     expect(snap.accent).toBe('#0a84ff')
     expect(snap.ink).toBe('#ffffff')
     expect(buildWidgetSnapshot(S({ accent: 'custom', accentCustom: '#123456' }), { today: TODAY }).accent).toBe('#123456')
-    for (const k of ['today', 'restDay', 'upNext', 'thisWeek', 'weekStreak', 'streak', 'lastPR', 'done', 'running']) {
+    for (const k of ['today', 'restDay', 'upNext', 'thisWeek', 'lastPR', 'done', 'running']) {
       expect(typeof snap.labels[k], k).toBe('string')
     }
     const thin = buildWidgetSnapshot({}, { today: TODAY })
@@ -87,15 +86,6 @@ describe('buildWidgetSnapshot', () => {
 
 describe('buildWidgetSnapshot: the configurable widget\'s blocks', () => {
   const wk = (d, extra = {}) => ({ id: 'w' + d, d, end: 1, entries: [], ...extra })
-  it('carries the streak with its best run, freezes and whether this week is done', () => {
-    // Mondays: 09-14, 09-21, 09-28, 10-05 trained (a freeze), 10-12 trained (this week)
-    const ws = ['2026-09-16', '2026-09-23', '2026-09-30', '2026-10-07', '2026-10-13'].map(d => wk(d))
-    const snap = buildWidgetSnapshot(S({ workouts: ws }), { today: TODAY })
-    expect(snap.streak).toBe(5)
-    expect(snap.streakInfo).toMatchObject({ current: 5, best: 5, freezes: 1, weekDone: true, next: 12 })
-    expect(snap.streakInfo.line).toMatch(/5/)
-  })
-
   it('has the weight goal: current, goal, how far, the last 7 weigh-ins', () => {
     const bodyweight = Array.from({ length: 9 }, (_, i) => ({ d: `2026-10-0${i + 1}`, w: 90 - i * 0.5 }))
     const snap = buildWidgetSnapshot(S({ bodyweight, targetW: 80 }), { today: TODAY })
@@ -130,11 +120,9 @@ describe('buildWidgetSnapshot: the configurable widget\'s blocks', () => {
     expect(buildWidgetSnapshot(S(), { today: TODAY }).volume).toMatchObject({ now: 0, prev: 0, pct: null })
   })
 
-  it('fills the level hook (lib/levels.js), empty with Motivation off, and has every block\'s words', () => {
+  it('has every block\'s words', () => {
     const snap = buildWidgetSnapshot(S(), { today: TODAY })
-    expect(snap.level).toMatchObject({ n: 1, text: 'Level 1' })
-    expect(buildWidgetSnapshot({ ...S(), modules: { motivation: false } }, { today: TODAY }).level).toBeNull()
-    for (const k of ['weightGoal', 'nextWorkout', 'records', 'volume', 'freezes', 'nothingPlanned', 'noWeighIn', 'startNow']) {
+    for (const k of ['weightGoal', 'nextWorkout', 'records', 'volume', 'nothingPlanned', 'noWeighIn', 'startNow']) {
       expect(typeof snap.labels[k], k).toBe('string')
     }
   })

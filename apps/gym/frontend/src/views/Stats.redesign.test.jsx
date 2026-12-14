@@ -67,48 +67,31 @@ const btn = (scope, text) => [...scope.querySelectorAll('button')].find(b => b.t
 const click = el => act(() => el.click())
 
 describe('Stats redesign: Overview', () => {
-  it('shows the streak once, folds Challenges, lists three recent workouts and History has the rest', () => {
+  it('shows the totals, lists three recent workouts and History has the rest', () => {
     mount(Object.assign(clone(DEF), buildDemoState()))
     const overview = card('#stats-overview')
     const kpis = overview.querySelector('[data-tour="stats-tiles"]')
     expect([...kpis.querySelectorAll('.tile .l')].map(l => l.textContent)).toEqual(['Workouts', 'This month', 'Weight 30d', 'Lifted in total'])
-    expect(host.textContent.match(/Week streak/g)).toHaveLength(1)
-    expect(host.querySelectorAll('[data-streak-card]')).toHaveLength(1)
-    const fold = overview.querySelector('[data-challenge-shelf] .card-fold')
-    if (fold) expect(fold.getAttribute('aria-expanded')).toBe('false')
+    expect(host.textContent).not.toMatch(/Week streak/)
+    expect(host.querySelector('[data-streak-card], [data-challenge-shelf]')).toBeNull()
     expect(overview.querySelectorAll('[data-workout-row]')).toHaveLength(3)
     const all = btn(overview, `All ${mocks.S.workouts.length}`)
     click(all)
     expect(mocks.nav).toHaveBeenCalledWith('/history')
   })
 
-  it('offers Progress photos before the first workout, so the first photo can be taken', () => {
-    mount(Object.assign(clone(DEF), { workouts: [] }))
-    const titles = [...host.querySelectorAll('[data-stats-links] .lrow-t')].map(t => t.textContent)
-    expect(titles).toContain('Progress photos')
-  })
-
   it('puts the pages behind Stats in one grouped list of rows under Body', () => {
     mount(Object.assign(clone(DEF), buildDemoState()))
     const list = card('#stats-body [data-stats-links]')
     const titles = [...list.querySelectorAll('.lrow-t')].map(t => t.textContent)
-    expect(titles.slice(0, 3)).toEqual(['Body measurements', 'Progress photos', 'Structural balance'])
-    expect(titles).toContain('Your year')
+    expect(titles.slice(0, 3)).toEqual(['Body measurements', 'Structural balance', 'Journal'])
+    expect(titles).not.toContain('Progress photos')
+    expect(titles).not.toContain('Your year')
     // rows, not cards with a paragraph and an Open button
     expect(btn(host, 'Open')).toBeUndefined()
     expect(list.querySelector('[data-tour="stats-measure"]')).toBeTruthy()
     click([...list.querySelectorAll('button')].find(b => b.textContent.startsWith('Body measurements')))
     expect(mocks.nav).toHaveBeenCalledWith('/measurements')
-  })
-
-  it('has a Your year row for every year with a workout, not only the newest four', () => {
-    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 10, 12))
-    const years = [2021, 2022, 2023, 2024, 2025, 2026]
-    mount(small({ workouts: years.map(y => done(`${y}-03-02`, 'chest', 3)) }))
-    const yearRows = [...card('#stats-body [data-stats-links]').querySelectorAll('.lrow')]
-      .filter(r => r.querySelector('.lrow-t')?.textContent === 'Your year')
-    expect(yearRows).toHaveLength(years.length)
-    expect(yearRows.map(r => r.textContent.replace('Your year', ''))).toEqual(['So far', '2025', '2024', '2023', '2022', '2021'])
   })
 })
 

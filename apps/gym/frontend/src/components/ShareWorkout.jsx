@@ -13,7 +13,6 @@ import { nameIn } from '../lib/a11y-name.js'
 import { EXIDX } from '../lib/exercises.js'
 import { countsWarmups, workoutDay } from '../lib/history.js'
 import { todayISO } from '../lib/format.js'
-import { streakInfo } from '../lib/streak.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { workoutMediaOf } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
@@ -151,7 +150,7 @@ export default function ShareWorkout({ w, close }) {
   const day = workoutDay(w) || todayISO()
   const warmups = countsWarmups(st)
   const model = useMemo(() => shareCardModel(w, {
-    unit: st.unit, warmups, streak: streakInfo(st, day).current, state: st, speedUnit: speedUnitOf(st),
+    unit: st.unit, warmups, streak: 0, state: st, speedUnit: speedUnitOf(st),
     nameOf: e => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : (e.n || e.id)),
   }), [w, st.unit, warmups, st.workouts, st.weekStart, day]) // eslint-disable-line react-hooks/exhaustive-deps
   const hidden = hiddenOf(st)

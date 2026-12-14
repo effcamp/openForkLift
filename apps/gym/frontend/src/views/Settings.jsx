@@ -27,9 +27,6 @@ import { setSlot, slotChoice, slotSound, toneFor, kindChoice, setKindSound, soun
 import OwnSounds from '../components/OwnSounds.jsx'
 import { confirmBackupImport } from '../components/backup-restore.js'
 import { WebDavRow } from '../components/WebDavBackup.jsx'
-import { StreakIconRows } from '../components/StreakIconPicker.jsx'
-import { StreakRuleRow, StreakExcuseRow } from '../components/StreakRule.jsx'
-import { PinnedBadges } from '../components/Streak.jsx'
 import { DeloadRows } from '../components/DeloadCard.jsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.jsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
@@ -615,12 +612,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Preview before starting')} checked={S.previewStart === true}
             onChange={v => update(s => { if (v) s.previewStart = true; else delete s.previewStart })} />
         </Row>
-        {/* The quick weigh-in that opens on Start (sheets.jsx startFlow, issue #137); off skips
-            straight to the session. Home and Stats still log weight by hand. */}
-        {on('body') && <Row icon="scale" iconTint="var(--green)" title={t('Weigh in before workouts')}
-          subtitle={t('Asks for your body weight when a workout starts. Off starts the session straight away.')}>
-          <Switch checked={S.weighIn !== false} onChange={v => update(s => { s.weighIn = v })} />
-        </Row>}
         {/* The daily-form check-in (v1.4.5, lib/daily-form.js): asked once on its own, then this. */}
         {on('health') && <Row icon="moon" iconTint="var(--indigo)" title={t('Daily check-in')}
           subtitle={t('Sleep, energy, soreness and stress in four taps before you train. On a rough day it offers to go lighter.')}>
@@ -1001,7 +992,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <span className="lrow-v">{accentLabel(S)}</span>
           <AccentSwatches S={S} update={update} />
         </div>
-        {/* The little pictures in the app (the streak flame, medals, freezes, the advent calendar):
+        {/* The little pictures in the app (medals, the advent calendar):
             openGym's own icons by default, which follow the accent and the theme, or the phone's
             emoji for those who like them (components/Glyph.jsx). Synced like the theme. */}
         <Row icon="sparkles" iconTint="var(--orange)" title={t('Icons')} subtitle={t('The flame, the medals and friends.')}>
@@ -1010,23 +1001,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             value={S.icons === 'emoji' ? 'emoji' : 'opengym'}
             onChange={v => update(s => { if (v === 'emoji') s.icons = 'emoji'; else delete s.icons })} />
         </Row>
-        {/* Your own streak flame and freeze, over either choice above (components/StreakIconPicker.jsx). */}
-        {on('motivation') && <StreakIconRows />}
-        {/* How forgiving the streak is (components/StreakRule.jsx), from the moment it is saved. */}
-        {on('motivation') && <StreakRuleRow />}
-        {on('motivation') && <StreakExcuseRow />}
-        {/* Sauna, ice bath, massage (lib/recovery-sessions.js): off, they leave the streak alone. */}
-        {on('motivation') && <Row icon="sparkles" iconTint="var(--teal)" title={t('Recovery counts for the streak')}
-          subtitle={t('A week with only a sauna or an ice bath keeps the streak going.')}>
-          <Switch aria-label={t('Recovery counts for the streak')} checked={S.recoveryStreak === true}
-            onChange={v => update(s => { if (v) s.recoveryStreak = true; else delete s.recoveryStreak })} />
-        </Row>}
-        {/* Runs, rides, matches (lib/activities.js): off, they leave the streak alone. */}
-        {on('motivation') && <Row icon="figureRun" iconTint="var(--blue)" title={t('Sport counts for the streak')}
-          subtitle={t('A week with only a run or a padel match keeps the streak going.')}>
-          <Switch aria-label={t('Sport counts for the streak')} checked={S.activityStreak === true}
-            onChange={v => update(s => { if (v) s.activityStreak = true; else delete s.activityStreak })} />
-        </Row>}
         {/* Motion and text size (lib/display-prefs.js): this device only, like the app icon. */}
         <DisplayRows />
         {/* The home-screen icon: the phone's own, not synced; in the phone app only. */}
@@ -1077,23 +1051,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           subtitle={t('A small hint on Home about what has rested and what is still recovering.')}>
           <Switch aria-label={t('Recovery tips')} checked={S.recoveryHint !== false} onChange={v => update(s => { setRecoveryHint(s, v) })} />
         </Row>}
-        {/* Three goals a month on Home, sized to how you train (lib/challenges.js). Off: no card,
-            no Stats progress; badges already earned stay on the shelf. */}
-        {/* Monday's Your week and the 1st's Your month (lib/recap.js). On unless switched off. */}
-        {on('motivation') && <Row icon="chart" iconTint="var(--purple)" title={t('Week and month recap')}
-          subtitle={t('A small card when a new week or month starts: what the last one added up to.')}>
-          <Switch aria-label={t('Week and month recap')} checked={S.recap !== false} onChange={v => update(s => { s.recap = v; if (v) s.recapSeen = null })} />
-        </Row>}
-        <WrappedBodyRow S={S} update={update} />
-        {/* This week's sets for the muscle with the most room, under the streak (components/WeeklySets.jsx). */}
+        {/* This week's sets for the muscle with the most room, on the week card (components/WeeklySets.jsx). */}
         <Row icon="figureStrength" iconTint="var(--teal)" title={t('Weekly sets on Home')}
           subtitle={t('The muscle with the most room left this week, under your streak.')}>
           <Switch aria-label={t('Weekly sets on Home')} checked={S.homeMuscleSets === true} onChange={v => update(s => { s.homeMuscleSets = v })} />
         </Row>
-        {on('motivation') && <Row icon="target" iconTint="var(--orange)" title={t('Monthly challenges')}
-          subtitle={t('Three goals a month on Home, sized to how you train.')}>
-          <Switch aria-label={t('Monthly challenges')} checked={S.monthlyChallenges !== false} onChange={v => update(s => { s.monthlyChallenges = v; if (v) s.challengesHidden = null })} />
-        </Row>}
         {/* The bar at the top that says the app is offline, kept local, or not synced (#369, #330).
             Here and not under Server & sync, which a phone kept local never shows. Switching it on
             also brings back the no-server line its × hid (#454). */}
@@ -1412,8 +1374,6 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
         <button className="lrow tap sp-acct" data-tour="settings-account" onClick={() => open('account')}>
           <AvatarFace name={faceName} />
           <span className="lrow-m"><span className="lrow-t">{acct.title}</span><span className="lrow-s">{acct.sub}</span></span>
-          {/* Badges pinned to the profile (lib/levels.js), from Stats → Week streak → Level. */}
-          {ctx.mod('motivation') && <PinnedBadges />}
           <Icon name="chevronRight" className="lrow-c" />
         </button>
       </Section>
@@ -1603,29 +1563,8 @@ function MobileReminderCard({ S, update, toast }) {
       )}
       {S.reminder?.on && <NudgeRows S={S} setReminder={setReminder} />}
       <CheckinReminderRow />
-      <WrappedNotifyRow S={S} update={update} />
     </Section>
   )
-}
-
-// Your year in openGym (lib/wrapped.js): one notification on Dec 1, on unless switched off here.
-// The phone plans it itself; a server sends it as a web push. Off takes back a planned one.
-function WrappedNotifyRow({ S, update }) {
-  // Part of the Motivation module (Settings → Modules): with it off there is nothing to notify.
-  if (!isOn(S, 'motivation')) return null
-  const on = S.wrappedNotify !== false
-  return <Row icon="sparkles" iconTint="var(--acc)" title={t('Your year in openGym')} subtitle={t('One notification on 1 December when your year is ready.')}>
-    <Switch checked={on} onChange={() => update(s => { s.wrappedNotify = !on })} aria-label={t('Your year in openGym')} />
-  </Row>
-}
-
-// The body-weight card of Your year (lib/wrapped.js bodyChange). "Leave body weight out of my year"
-// on that card switches it off; this is the way back (Discord 2026-11-21).
-function WrappedBodyRow({ S, update }) {
-  if (!isOn(S, 'motivation') || !isOn(S, 'body')) return null
-  return <Row icon="scale" iconTint="var(--acc)" title={t('Body weight in my year')} subtitle={t('Your first and last weigh-in of the year, on a card of its own.')}>
-    <Switch checked={S.wrappedBody !== false} onChange={v => update(s => { s.wrappedBody = !!v })} aria-label={t('Body weight in my year')} />
-  </Row>
 }
 
 // The missed-workout nudge (lib/nudge.js): a switch and its tone, under the reminder they ride
@@ -1716,7 +1655,6 @@ function PushCard({ S, update, toast }) {
         <NudgeRows S={S} setReminder={patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })} />
       )}
       {on && <CheckinReminderRow />}
-      {on && <WrappedNotifyRow S={S} update={update} />}
     </Section>
     {on && <div style={{ marginTop: -12, marginBottom: 22 }}><Button size="sm" icon="bell" onClick={test}>{t('Send test notification')}</Button></div>}
   </>

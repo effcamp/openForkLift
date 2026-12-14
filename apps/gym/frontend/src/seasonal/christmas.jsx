@@ -11,13 +11,13 @@ import {
 } from '../lib/advent.js'
 import { MOBILE } from '../lib/mobile.js'
 import { appIconState, setAppIcon } from '../lib/app-icon.js'
-import { yearStats, workoutsOfYear } from '../lib/wrapped.js'
-import { bestWeightForEntry, defaultConfig } from '../lib/history.js'
+import { bestWeightForEntry, defaultConfig, workoutDay, workoutDuration, sessionVolume, doneUnits } from '../lib/history.js'
+import { isWarmupRow } from '../lib/workout-model.js'
 import { buildSessionEntry } from '../lib/session-start.js'
 import { joinSessionNoProg } from '../lib/session-noprog.js'
 import { closeThenNav } from '../lib/nav.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
-import { FESTIVE_FLAME } from '../lib/streak-icons.js'
+import { MUSCLE_NAME, MUSCLES, loadOfWorkouts } from '../lib/muscles.js'
+import { LB_KG } from '../lib/units.js'
 import { grantPrize } from '../lib/prizes.js'
 import { EXIDX } from '../lib/exercises.js'
 import { exerciseNameText, fmtDur, fmtNum, fmtVol, todayISO, uid } from '../lib/format.js'
@@ -53,14 +53,6 @@ const Holly = ({ className = '' }) => (
     <path className="xm-leaf xm-leaf-b" d="m20 20 3.3-4-4-1.2 2-3.9-4.8-.4.8-4.1L9.2 5l2.8 4.8-2.4.9 3.9 3-1.9 2.2 4 1.7-.8 2.2Z" />
     <circle className="xm-berry" cx="21.2" cy="21.4" r="2.7" /><circle className="xm-berry" cx="25" cy="19.2" r="2.4" /><circle className="xm-berry" cx="23.4" cy="25" r="2.3" />
     <circle className="xm-shine" cx="20.4" cy="20.5" r=".8" /><circle className="xm-shine" cx="24.3" cy="18.4" r=".7" />
-  </svg>
-)
-
-const Hat = () => (
-  <svg className="xm-hatsvg" viewBox="0 0 28 22" aria-hidden="true" focusable="false">
-    <path className="xm-red" d="M4.5 16.5C6 9 10.5 3.6 17 3.2c3.4-.2 6 1.6 7.4 4.4-2.4-1-4.6-.9-6.2.4 1.6 2.6 2.4 5.4 2.4 8.5Z" />
-    <circle className="xm-white" cx="24.6" cy="8.6" r="2.9" />
-    <rect className="xm-white" x="2.2" y="14.6" width="21.4" height="5.4" rx="2.7" />
   </svg>
 )
 
@@ -435,7 +427,6 @@ function art(spot) {
       <span className="xm-peek xm-peek-house" aria-hidden="true"><span className="xm-pk"><GingerHouse /></span></span>
       <span className="xm-peek xm-peek-snowman xm-peek-home" aria-hidden="true" data-snowman><span className="xm-pk"><Snowman wave /></span></span></>
     case 'home-streak': return <><PeekPresent /><span className="xm-peek xm-peek-mini" aria-hidden="true"><span className="xm-pk"><DecoTree /></span></span></>
-    case 'streak-flame': return <FlameHat />
     case 'home-advent': return <AdventCard />
     // Plan: a decorated tree and a present in the empty top corner of How you train.
     case 'plan-card': return <span className="xm-plandeco" aria-hidden="true"><span className="xm-pk"><DecoTree /></span><span className="xm-pk xm-pk-gift"><Present hue={1} /></span></span>
@@ -456,7 +447,6 @@ function art(spot) {
       <span className="xm-wcorner" aria-hidden="true"><HangingBauble len={20} className="xm-hang-w" /><span className="xm-hang xm-hang-w xm-hang-w2"><span className="xm-hangthread" /><CandyCane /></span></span>
       <span className="xm-wcorner xm-wcorner-e" aria-hidden="true"><span className="xm-wtree"><DecoTree /></span><HangingBauble len={34} gold className="xm-hang-we" /></span></>
     case 'rest-timer': return <RestFlakes />
-    case 'streak-party':
     case 'finish': return <span className="xm-finish" aria-hidden="true"><span className="xm-pk"><Present hue={0} /></span><span className="xm-pk xm-pk-r"><Present hue={1} /></span></span>
     default: return null
   }
@@ -504,12 +494,6 @@ function Nose({ spot }) {
     </span>}
     {burst && <Confetti at={burst} />}
   </>
-}
-
-// The Santa hat on the streak flame, unless the flame is the festive one, which has its own.
-function FlameHat() {
-  const festive = useStore(s => s.S?.flameIcon?.v === FESTIVE_FLAME.v)
-  return festive ? null : <span className="xm-hat" aria-hidden="true"><Hat /></span>
 }
 
 /* A string of fairy lights along the top of a header: the wire sags between three hooks, the
@@ -1002,6 +986,46 @@ function CountDoor({ day, door, celebrate }) {
   </>
 }
 
+/** The workouts of one calendar year. */
+const workoutsOfYear = (S, year) => (Array.isArray(S?.workouts) ? S.workouts : []).filter(w => w && workoutDay(w)?.slice(0, 4) === String(year))
+
+/** What the stat doors read from a year: workouts, time, volume, the top exercise and muscle. */
+function yearStats(S, year) {
+  const ws = workoutsOfYear(S, year)
+  if (!ws.length) return null
+  const unit = S?.unit === 'lb' ? 'lb' : 'kg'
+  let ms = 0, volume = 0
+  const perEx = new Map()
+  for (const w of ws) {
+    volume += sessionVolume(w, S)
+    const dur = workoutDuration(w)
+    if (dur >= 60000) ms += dur
+    for (const e of Array.isArray(w.entries) ? w.entries : []) {
+      if (!e || typeof e.id !== 'string') continue
+      const n = (Array.isArray(e.sets) ? e.sets : []).filter(s => !isWarmupRow(s)).reduce((m, s) => m + doneUnits(s), 0)
+      if (!n) continue
+      const cur = perEx.get(e.id) || { sets: 0, name: null }
+      cur.sets += n
+      cur.name = cur.name || (typeof e.exercise?.n === 'string' ? e.exercise.n : null)
+      perEx.set(e.id, cur)
+    }
+  }
+  let topEx = null
+  for (const [id, v] of perEx) if (!topEx || v.sets > topEx.sets || (v.sets === topEx.sets && id < topEx.id)) topEx = { id, ...v }
+  const load = loadOfWorkouts(ws)
+  let topMuscle = null, total = 0
+  for (const m of MUSCLES) {
+    const v = load[m] || 0
+    total += v
+    if (v > 0 && (!topMuscle || v > load[topMuscle])) topMuscle = m
+  }
+  return {
+    unit, workouts: ws.length, ms, volume, volumeKg: unit === 'lb' ? volume * LB_KG : volume,
+    topExercise: topEx ? { id: topEx.id, name: topEx.name } : null,
+    topMuscle: topMuscle ? { id: topMuscle, share: load[topMuscle] / total } : null,
+  }
+}
+
 /** A number from the user's own year, for a stat door. null when the year has no workout yet. */
 export function statOf(S, stat, year) {
   const st = yearStats(S, year)
@@ -1025,9 +1049,6 @@ export function statOf(S, stat, year) {
   }
   if (stat === 'muscle' && st.topMuscle && MUSCLE_NAME[st.topMuscle.id]) {
     return { line: t('Your most trained muscle in {0}', y), big: t(MUSCLE_NAME[st.topMuscle.id]), sub: t('{0}% of all the work you did. Clearly a favourite.', Math.round(st.topMuscle.share * 100)) }
-  }
-  if (stat === 'streak' && st.streak?.weeks > 0) {
-    return { line: t('Your longest streak in {0}', y), big: tn('{0} week', '{0} weeks', st.streak.weeks), sub: t('Weeks in a row with at least one workout. The elves are taking notes.') }
   }
   return { line: t('Workouts in {0} so far', y), big: fmtNum(st.workouts), sub: st.ms > 0 ? t('Time trained: {0}', fmtDur(st.ms)) : t('Lifted in total: {0}', fmtVol(Math.round(st.volume), st.unit)) }
 }
@@ -1065,9 +1086,9 @@ function StretchDoor({ close, did }) {
 }
 
 /* The Saturday presents (seasonal/advent-doors.js PRESENTS). Opening the door is what counts: the
-   icon and the flame are given as it opens (S.prizes, lib/prizes.js) and kept for good, wherever
-   they are put on later. */
-const PRESENT_PRIZE = { icon: 'xmas-icon-2026', flame: 'festive-flame' }
+   icon is given as it opens (S.prizes, lib/prizes.js) and kept for good, wherever it is put on
+   later. */
+const PRESENT_PRIZE = { icon: 'xmas-icon-2026' }
 const NUTRITION_URL = 'https://opennutrition.ch'
 const DISCORD_URL = 'https://discord.gg/e62jY6fwVb'
 const openLink = url => { try { window.open(url, '_blank', 'noopener,noreferrer') } catch { /* nothing to open with */ } }
@@ -1111,25 +1132,7 @@ function PresentDoor({ present, did }) {
         : <div className="xm-badge"><Glyph icon="check" emoji="✅" /> {MOBILE ? t('Yours. Settings, Look & Home, App icon.') : t('Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.')}</div>}
     </div>
   </>
-  const worn = S.flameIcon?.k === 'icon' && S.flameIcon.v === FESTIVE_FLAME.v
-  const wear = e => {
-    did(e.currentTarget)
-    update(s => { s.flameIcon = { k: 'icon', v: FESTIVE_FLAME.v, c: FESTIVE_FLAME.c } })
-    useUI.getState().toast(t('Festive flame on. Your streak looks very merry.'))
-  }
-  return <>
-    <div className="xm-gift" data-present="flame">
-      <span className="xm-gift-i" aria-hidden="true"><Icon name={FESTIVE_FLAME.v} /></span>
-      <div className="xm-gift-t">
-        <div className="ttl">{t('Your present: a festive flame')}</div>
-        <div className="muted small">{t('Your streak wears a Santa hat, all year if you like. Change it any time in Settings, Icons.')}</div>
-      </div>
-    </div>
-    <div className="xm-actions">
-      {worn ? <div className="xm-badge"><Glyph icon="check" emoji="✅" /> {t('Wearing it. Very merry.')}</div>
-        : <Button variant="primary" icon="gift" onClick={wear}>{t('Put it on')}</Button>}
-    </div>
-  </>
+  return null
 }
 
 /* Door 24: a thank-you, from the person who makes openGym, to everyone who helped it along. */

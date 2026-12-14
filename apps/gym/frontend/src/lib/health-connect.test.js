@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { EXIDX } from './exercises.js'
 import { bodyKgFor } from './active-energy.js'
-import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, weightRecord, writtenIds } from './health-connect.js'
+import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, writtenIds } from './health-connect.js'
 
 // #200: what the Android app writes to Health Connect, worked out from the state alone.
 const nameOf = e => ({ '0025': 'barbell bench press', '3666': 'walking on incline treadmill', '2138': 'stationary bike run v. 3' })[e.id] || e.id
@@ -129,27 +129,8 @@ describe('sessionRecord', () => {
   })
 })
 
-describe('weightRecord', () => {
-  it('is in kilograms whatever the profile unit', () => {
-    expect(weightRecord({ d: '2026-09-17', w: 80, t: at(7) }, 'kg').kg).toBe(80)
-    expect(weightRecord({ d: '2026-09-17', w: 176.4, t: at(7) }, 'lb').kg).toBeCloseTo(80.014, 3)
-  })
-  it('is at the time it was typed when that was on its own day', () => {
-    expect(weightRecord({ d: '2026-09-17', w: 80, t: at(7, 12) }, 'kg')).toEqual({ id: 'opengym-bw-2026-09-17', time: at(7, 12), kg: 80 })
-  })
-  it('is at 08:00 on its day when it was added to that day later, or carries no time', () => {
-    const morning = new Date(2026, 8, 10, 8).getTime()
-    expect(weightRecord({ d: '2026-09-10', w: 80, t: at(7) }, 'kg').time).toBe(morning)
-    expect(weightRecord({ d: '2026-09-10', w: 80 }, 'kg').time).toBe(morning)
-  })
-  it('skips a weigh-in with no day or no weight', () => {
-    expect(weightRecord({ w: 80 }, 'kg')).toBeNull()
-    expect(weightRecord({ d: '2026-09-17', w: 0 }, 'kg')).toBeNull()
-  })
-})
-
 describe('healthRecords', () => {
-  it('turns the state into sessions and weights, dropping what cannot be written', () => {
+  it('turns the state into sessions, dropping what cannot be written, and never weigh-ins', () => {
     const S = {
       unit: 'kg',
       workouts: [workout([strength]), workout([strength], { id: 'w2', start: undefined })],
@@ -157,7 +138,7 @@ describe('healthRecords', () => {
     }
     const r = healthRecords(S, { nameOf })
     expect(r.sessions.map(s => s.id)).toEqual(['opengym-w-w1'])
-    expect(r.weights.map(s => s.id)).toEqual(['opengym-bw-2026-09-17'])
+    expect(r.weights).toEqual([])
   })
   it('copes with a state that has neither', () => {
     expect(healthRecords({}, { nameOf })).toEqual({ sessions: [], weights: [] })
@@ -171,9 +152,9 @@ describe('planSync', () => {
   it('writes everything the first time', () => {
     const plan = planSync(records(), {})
     expect(plan.sessions).toHaveLength(1)
-    expect(plan.weights).toHaveLength(1)
+    expect(plan.weights).toHaveLength(0)
     expect(plan.remove).toEqual({ sessions: [], weights: [] })
-    expect(Object.keys(plan.written)).toEqual(['opengym-w-w1', 'opengym-bw-2026-09-17'])
+    expect(Object.keys(plan.written)).toEqual(['opengym-w-w1'])
   })
   it('writes nothing again when nothing changed', () => {
     const { written } = planSync(records(), {})
@@ -184,22 +165,28 @@ describe('planSync', () => {
   })
   it('writes a record again when it was edited', () => {
     const { written } = planSync(records(), {})
-    const edited = healthRecords({ ...S, bodyweight: [{ d: '2026-09-17', w: 79.5, t: at(7) }] }, { nameOf })
+    const edited = healthRecords({ ...S, workouts: [workout([strength], { name: 'Pull' })] }, { nameOf })
     const plan = planSync(edited, written)
-    expect(plan.weights.map(w => w.kg)).toEqual([79.5])
-    expect(plan.sessions).toEqual([])
+    expect(plan.sessions.map(w => w.title)).toEqual(['Pull'])
   })
   it('removes what was deleted from openGym, and only what this phone wrote', () => {
     const { written } = planSync(records(), {})
     const plan = planSync({ sessions: [], weights: [] }, written)
-    expect(plan.remove).toEqual({ sessions: ['opengym-w-w1'], weights: ['opengym-bw-2026-09-17'] })
+    expect(plan.remove).toEqual({ sessions: ['opengym-w-w1'], weights: [] })
     expect(plan.written).toEqual({})
   })
   it('with the deletions on record, removes only those and keeps the merely missing as written', () => {
     const { written } = planSync(records(), {})
+    expect(planSync({ sessions: [], weights: [] }, written, new Set()).remove).toEqual({ sessions: [], weights: [] })
+    const plan = planSync({ sessions: [], weights: [] }, written, new Set(['opengym-w-w1']))
+    expect(plan.remove).toEqual({ sessions: ['opengym-w-w1'], weights: [] })
+    expect(plan.written).toEqual({})
+  })
+  it('forgets a weigh-in written before weigh-ins stopped being written, and takes none out', () => {
+    const written = { 'opengym-bw-2026-09-17': { k: 'weight', h: 'x' } }
     const plan = planSync({ sessions: [], weights: [] }, written, new Set(['opengym-bw-2026-09-17']))
-    expect(plan.remove).toEqual({ sessions: [], weights: ['opengym-bw-2026-09-17'] })
-    expect(Object.keys(plan.written)).toEqual(['opengym-w-w1'])
+    expect(plan.remove).toEqual({ sessions: [], weights: [] })
+    expect(plan.written).toEqual({})
   })
   it('goneIds reads removals, add-backs and a reset', () => {
     const ids = goneIds({
@@ -210,31 +197,6 @@ describe('planSync', () => {
     expect(goneIds(null).size).toBe(0)
   })
 
-  // #859: each weigh-in of a day is its own record, at its own time.
-  describe('several weigh-ins a day', () => {
-    const S = {
-      unit: 'kg',
-      bodyweight: [
-        { d: '2026-09-17', w: 80, t: 3, ins: [{ id: '0', at: '07:10', w: 80, t: 1 }, { id: 'ab', at: '21:30', w: 81, t: 2 }, { id: 'hx', at: '12:00', w: 80.5, t: 3, src: 'health' }], gone: { cd: 3 } },
-        { d: '2026-09-18', w: 79, t: 1 },
-      ],
-      deleted: { bodyweight: { '2026-09-10': 9 } },
-    }
-    it('writes every typed weigh-in at its time, the old day keeping its id', () => {
-      const w = healthRecords(S, { nameOf: x => x }).weights
-      expect(w.map(r => r.id)).toEqual(['opengym-bw-2026-09-17', 'opengym-bw-2026-09-17-ab', 'opengym-bw-2026-09-18'])
-      expect(new Date(w[1].time).getHours()).toBe(21)
-      expect(new Date(w[1].time).getMinutes()).toBe(30)
-    })
-    it('takes out a removed weigh-in, and every weigh-in of a removed day', () => {
-      const gone = goneIds(S)
-      expect(gone.has('opengym-bw-2026-09-17-cd')).toBe(true)
-      const written = { 'opengym-bw-2026-09-17-cd': { k: 'weight', h: 'x' }, 'opengym-bw-2026-09-10-zz': { k: 'weight', h: 'y' }, 'opengym-bw-2026-09-11-zz': { k: 'weight', h: 'z' } }
-      const plan = planSync({ sessions: [], weights: [] }, written, gone)
-      expect(plan.remove.weights.sort()).toEqual(['opengym-bw-2026-09-10-zz', 'opengym-bw-2026-09-17-cd'])
-      expect(plan.written['opengym-bw-2026-09-11-zz']).toBeTruthy()
-    })
-  })
   it('writes one record for two workouts that share an id', () => {
     const twice = { sessions: [...records().sessions, { ...records().sessions[0], title: 'Copy' }], weights: [] }
     expect(planSync(twice, {}).sessions.map(s => s.title)).toEqual(['Push'])
@@ -252,7 +214,7 @@ describe('recordKey', () => {
 describe('writtenIds', () => {
   it('lists what this phone wrote, by type', () => {
     expect(writtenIds({ a: { k: 'session', h: '1' }, b: { k: 'weight', h: '2' }, c: { k: 'other' } }))
-      .toEqual({ sessions: ['a'], weights: ['b'] })
+      .toEqual({ sessions: ['a'], weights: [] })
   })
 })
 

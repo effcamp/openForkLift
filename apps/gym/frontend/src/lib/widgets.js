@@ -5,18 +5,13 @@
 //
 // A widget runs without the app, so the page hands it a small snapshot whenever something it shows
 // changes: the plan for today and the coming week (so the widget can turn the page at midnight on
-// its own), this week's progress, the streak, the last PR, and a workout that is running. Every
+// its own), this week's progress, the last PR, and a workout that is running. Every
 // word in it is already in the app's language, and the accent is the app's, so the widgets look
 // and talk like the app. Text only: no exercise animations or pictures (Gym visual licence).
 //
 // Since v1.4.4 (v 2) it also carries one block per thing a configurable widget can show
-// ("What to show": streak, weight goal, this week, next workout, records, volume), each with its
-// words ready to draw, and `level` (lib/levels.js since 1.4.5; null with Motivation off): a widget
-// that finds it null shows nothing of it.
-//
-// Since the monthly challenges (lib/challenges.js) the snapshot also has `challenges`: the month's
-// three with their progress, as words, and "challenges" is one more thing a widget can show. Null
-// when they are switched off.
+// ("What to show": this week, weight goal, next workout, records, volume), each with its words
+// ready to draw. A widget that finds a block null shows nothing of it.
 //
 // Since v1.4.5 it also has `logger`: the running workout's next sets, so the widget can log one
 // (lib/widget-logger.js).
@@ -27,10 +22,6 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX } from './exercises.js'
 import { t, tn, dateLocale } from './i18n.js'
 import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.js'
-import { streakInfo } from './streak.js'
-import { levelOf } from './levels.js'
-import { challengesOn, monthChallenges, progressOf } from './challenges.js'
-import { challengeTitle, challengeCount, doneLine } from './challenge-copy.js'
 import { deriveSessionName } from './session-merge.js'
 import { queueOf, weekTally } from './queue.js'
 import { workoutsLeft } from './week-left.js'
@@ -45,7 +36,7 @@ export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
 export const WIDGET_TREND_POINTS = 7
 // What a configurable widget can show, in the order its menu lists them.
-export const WIDGET_KINDS = ['streak', 'weight', 'week', 'next', 'records', 'volume', 'challenges']
+export const WIDGET_KINDS = ['week', 'weight', 'next', 'records', 'volume']
 // Today and the week after it: enough for "next workout" to still be right a few days on.
 export const WIDGET_DAYS = 8
 // What the large widget lists of today's plan.
@@ -113,20 +104,6 @@ const round1 = n => Math.round(n * 10) / 10
 // 12400 → "12.4k", 980 → "980": a widget has room for four or five characters.
 const compact = n => (n >= 10000 ? fmtNum(round1(n / 1000)) + 'k' : fmtNum(Math.round(n)))
 
-function streakOf (S, today) {
-  let info
-  try { info = streakInfo(S, today) } catch { info = streakInfo({ workouts: [] }, today) }
-  return {
-    current: info.current,
-    best: info.best,
-    freezes: info.freezes,
-    weekDone: info.thisWeekDone,
-    next: info.next,
-    line: t('{0} week streak', info.current),
-    bestLine: t('Best: {0}', info.best),
-  }
-}
-
 // The weight goal: the last weigh-in, the goal, how far to go, the last few weigh-ins.
 function weightOf (S) {
   const last = lastBW(S)
@@ -189,28 +166,6 @@ function volumeOf (S, today) {
   }
 }
 
-// The month's challenges: how many are done, each with its words and how far, and the first one
-// still open as the line a small widget has room for.
-function challengesOfWidget (S, today) {
-  if (!challengesOn(S) || !(S.workouts || []).length) return null
-  try {
-    const month = monthChallenges(S, today.slice(0, 7))
-    const unit = S.unit === 'lb' ? 'lb' : 'kg'
-    const items = progressOf(S, month).map(p => ({ id: p.id, title: challengeTitle(p, unit), count: challengeCount(p, unit), pct: Math.round(p.pct * 100), done: p.done }))
-    if (!items.length) return null
-    const done = items.filter(i => i.done).length
-    const open = items.find(i => !i.done)
-    return {
-      month: month.key,
-      done,
-      total: items.length,
-      items,
-      line: doneLine(done, items.length),
-      next: open ? `${open.title} · ${open.count}` : t('Gold month. Take a bow.'),
-    }
-  } catch { return null }
-}
-
 /** Everything the widgets show, as plain JSON (the `today` argument pins the clock for tests). */
 export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
   const st = { ...S, routines: S?.routines || [], week: S?.week || {}, dayPlan: S?.dayPlan || {}, workouts: S?.workouts || [], bodyweight: Array.isArray(S?.bodyweight) ? S.bodyweight : [] }
@@ -218,8 +173,6 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
   for (let i = 0; i < WIDGET_DAYS; i++) days.push(dayOf(st, shift(today, i), today))
   let week = { done: 0, planned: 0 }
   try { week = weekTally(st, today) } catch { /* the widget shows no fraction then */ }
-  const streakX = streakOf(st, today)
-  const streak = streakX.current
   const ws = weekStartOf(st)
   const weekFrom = isoOf(startOfWeek(today, ws))
   const pair = accentPair(accentValue(st))
@@ -236,30 +189,22 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     // v1.4.5 (#753): what is left of the week's plan, { left, of }, or null with no plan (a
     // rotation without a weekly target). The native widgets do not read it yet.
     weekLeft: (() => { try { const l = workoutsLeft(st, today); return l ? { left: l.left, of: l.of } : null } catch { return null } })(),
-    streak,
     lastPR: lastPrOf(st),
     active: activeOf(st),
     // v1.4.5: the set to log from the widget, with what its − and + step through (lib/widget-logger.js).
     // Null with no workout running; a widget from before ignores it.
     logger: (() => { try { return buildLogger(st) } catch { return null } })(),
     // v 2: the configurable widget's blocks.
-    streakInfo: streakX,
-    // Settings → Modules: Body off leaves the weight block empty (the widget skips a null);
-    // challengesOfWidget already answers null with Motivation off (challengesOn).
+    // Settings → Modules: Body off leaves the weight block empty (the widget skips a null).
     weight: isOn(st, 'body') ? weightOf(st) : null,
     next: nextOf(days, today),
     records: recordsOf(st, today),
     volume: volumeOf(st, today),
-    challenges: challengesOfWidget(st, today),
-    // Your level (lib/levels.js, 1.4.5): { n, points, need, pct, text }, null with Motivation off.
-    level: (() => { try { const lv = levelOf(st, streakInfo(st, today)); return lv ? { n: lv.n, points: lv.points, need: lv.need, pct: Math.round(lv.pct * 100) / 100, text: t('Level {0}', lv.n), sub: t('{0} points to level {1}', lv.need, lv.n + 1) } : null } catch { return null } })(),
     labels: {
       today: t('Today'),
       restDay: t('Rest day'),
       upNext: t('Up next'),
       thisWeek: t('This week'),
-      weekStreak: t('Week streak'),
-      streak: t('{0} week streak', streak),
       lastPR: t('Last PR'),
       done: t('Done'),
       running: t('Workout running'),
@@ -267,15 +212,13 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
       nextWorkout: t('Next workout'),
       records: t('Records'),
       volume: t('Volume'),
-      challenges: t('Challenges'),
-      freezes: t('Streak freezes'),
       nothingPlanned: t('Nothing planned'),
       noWeighIn: t('No weigh-ins yet'),
       startNow: t('Start'),
       // Android's "What to show" screen, in the app's language (OpenGymWidgetConfigure.java).
       whatToShow: t('What to show'),
       secondThing: t('And beside it'),
-      kinds: { streak: t('Week streak'), weight: t('Weight goal'), week: t('This week'), next: t('Next workout'), records: t('Records'), volume: t('Volume'), challenges: t('Challenges') },
+      kinds: { week: t('This week'), weight: t('Weight goal'), next: t('Next workout'), records: t('Records'), volume: t('Volume') },
     },
   }
 }

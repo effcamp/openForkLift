@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readRecovery, recoverySessionsOf, recoveryOn, recoveryDays, withRecovery, recoveryLine, recoveryTotals, recoveryCountsStreak } from './recovery-sessions.js'
-import { streakInfo } from './streak.js'
+import { readRecovery, recoverySessionsOf, recoveryOn, recoveryDays, withRecovery, recoveryLine, recoveryTotals } from './recovery-sessions.js'
 
 describe('recovery sessions', () => {
   it('reads a session back and refuses a broken one', () => {
@@ -31,20 +30,3 @@ describe('recovery sessions', () => {
   })
 })
 
-describe('recovery and the week streak', () => {
-  // Weeks of 2026-10-12, 10-19 (sauna only), 10-26.
-  const S = {
-    weekStart: 1, streakRule: { rule: 'off' },
-    workouts: [{ d: '2026-10-13' }, { d: '2026-10-27' }],
-    recoverySessions: { s: { d: '2026-10-21', kind: 'sauna', min: 20, _ts: 1 }, x: { _ts: 2 } },
-  }
-  it('does not count unless the profile opted in', () => {
-    expect(recoveryCountsStreak(S)).toBe(false)
-    expect(streakInfo(S, '2026-10-28').current).toBe(1)
-  })
-  it('counts the sauna week once opted in', () => {
-    const on = { ...S, recoveryStreak: true }
-    expect(recoveryCountsStreak(on)).toBe(true)
-    expect(streakInfo(on, '2026-10-28').current).toBe(3)
-  })
-})
