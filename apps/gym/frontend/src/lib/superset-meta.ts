@@ -18,7 +18,7 @@ export interface SupersetMeta {
   name: string
   rest: number
 }
-type Member = (SupersetFields & { target?: SupersetFields }) | null | undefined
+type Member = (SupersetFields & { target?: SupersetFields | null }) | null | undefined
 
 const fieldsOf = (item: Member, onTarget: boolean): SupersetFields => (onTarget ? item?.target : item) ?? {}
 
