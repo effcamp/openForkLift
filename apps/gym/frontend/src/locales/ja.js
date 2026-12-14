@@ -1088,6 +1088,7 @@ export default {
   "Enter your server address and the code": "サーバーアドレスとコードを入力",
   "Connected": "接続済み",
   "Could not connect": "接続できませんでした",
+  "This app only connects to servers over https://.": "このアプリは https:// でのみサーバーに接続します。",
   "Server address (e.g. gym.example.com)": "サーバーアドレス（例：gym.example.com）",
   "Pairing code": "ペアリングコード",
   "Connecting…": "接続中…",

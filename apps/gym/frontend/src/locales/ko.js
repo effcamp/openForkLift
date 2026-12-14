@@ -1352,6 +1352,7 @@ export default {
   'Enter your server address and the code': '서버 주소와 코드를 입력하세요',
   'Connected': '연결됨',
   'Could not connect': '연결하지 못했습니다',
+  'This app only connects to servers over https://.': '이 앱은 https://로만 서버에 연결합니다.',
   'Server address (e.g. gym.example.com)': '서버 주소 (예: gym.example.com)',
   'Pairing code': '페어링 코드',
   'Connecting…': '연결 중…',

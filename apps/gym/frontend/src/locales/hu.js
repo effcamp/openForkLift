@@ -1216,6 +1216,7 @@ export default {
   'Pairing code': 'Párosítási kód',
   'Server address (e.g. gym.example.com)': 'Szerver címe (pl. gym.example.com)',
   'Could not connect': 'Nem sikerült csatlakozni',
+  'This app only connects to servers over https://.': 'Ez az alkalmazás csak https:// kapcsolaton át csatlakozik szerverekhez.',
   'Connected': 'Csatlakozva',
   'Enter your server address and the code': 'Add meg a szervered címét és a kódot',
   'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Az openGym appban válaszd a „Csatlakozás a szerveremhez” lehetőséget, majd add meg ezt a címet és az alábbi kódot. 5 perc alatt jár le.',

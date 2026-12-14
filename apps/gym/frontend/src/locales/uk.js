@@ -1161,6 +1161,7 @@ export default {
   'Enter your server address and the code': 'Введи адресу свого сервера і код',
   'Connected': 'Підключено',
   'Could not connect': 'Не вдалося підключитися',
+  'This app only connects to servers over https://.': 'Цей застосунок підключається до серверів лише через https://.',
   'Server address (e.g. gym.example.com)': 'Адреса сервера (наприклад, gym.example.com)',
   'Pairing code': 'Код спарування',
   'Connecting…': 'Підключення…',

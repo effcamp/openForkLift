@@ -1352,6 +1352,7 @@ export default {
   'Enter your server address and the code': 'Sunucu adresini ve kodu gir',
   'Connected': 'Bağlandı',
   'Could not connect': 'Bağlanılamadı',
+  'This app only connects to servers over https://.': 'Bu uygulama sunuculara yalnızca https:// üzerinden bağlanır.',
   'Server address (e.g. gym.example.com)': 'Sunucu adresi (ör. gym.example.com)',
   'Pairing code': 'Eşleştirme kodu',
   'Connecting…': 'Bağlanıyor…',

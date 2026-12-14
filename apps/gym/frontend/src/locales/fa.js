@@ -1064,6 +1064,7 @@ export default {
   "Enter your server address and the code": "آدرس سرور و کد را وارد کنید",
   "Connected": "متصل است",
   "Could not connect": "وصل نشد",
+  "This app only connects to servers over https://.": "این برنامه فقط از طریق https:// به سرورها وصل می‌شود.",
   "Server address (e.g. gym.example.com)": "آدرس سرور (به عنوان مثال gym.example.com)",
   "Pairing code": "کد اتصال",
   "Connecting…": "در حال اتصال…",
