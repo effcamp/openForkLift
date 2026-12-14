@@ -1,0 +1,29 @@
+# Audit: a weekly look at the npm advisories against pnpm-lock.yaml (#99, docs/DEPENDENCIES.md).
+#
+# Dependabot security updates are the first line, but pnpm 12 writes the lockfile as two YAML
+# documents and GitHub's dependency graph can miss what is in it, so an advisory may never become
+# an alert. This job asks the npm registry directly. It fails (and GitHub emails the maintainer)
+# when an advisory of high or critical severity matches anything in the lockfile; moderate ones only
+# show in the log. Run it by hand from the Actions tab after an incident is announced.
+name: Audit
+
+on:
+  schedule:
+    - cron: "17 9 * * 1" # Mondays, after Dependabot's weekly run
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pnpm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1; version from package.json's packageManager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Reads the lockfile only; nothing is installed.
+      - run: pnpm audit --audit-level high

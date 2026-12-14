@@ -23,6 +23,9 @@ number.
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
 - **pnpm only** (docs/DEV_ENVIRONMENT.md#pnpm): one workspace, one `pnpm-lock.yaml`; `pnpm install` from
   the root. npm, npx and yarn are blocked in the repo; use `pnpm <script>` and `pnpm exec <bin>`.
+- **Dependencies** (docs/DEPENDENCIES.md): pnpm installs nothing published less than a week ago
+  (`minimumReleaseAge`), and Dependabot proposes updates weekly with the same cooldown. Shared versions
+  live in the `catalog:` of `pnpm-workspace.yaml`.
 - **Env** (docs/ENV.md): run services with the root `pnpm dev*` scripts, which load `.env` (committed,
   no secrets) then `.env.local` (gitignored). In a worktree, set your own ports in its `.env.local`.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.

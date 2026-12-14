@@ -43,3 +43,43 @@ overrides:
   '@aparajita/capacitor-secure-storage>@capacitor/core': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/ios': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/keyboard': ^9.0.0
+# Supply chain (#99, docs/DEPENDENCIES.md): a version must be a week old before pnpm installs it,
+# transitive ones too; the same week as Dependabot's cooldown. For a security fix that can't wait,
+# list the exact version under minimumReleaseAgeExclude, then take the entry out once its week has
+# passed.
+minimumReleaseAge: 10080
+# The versions the #90 audit took in before this rule existed, all published 2026-12-08 to 12-12.
+# Remove the whole list after 2026-12-20, when the youngest is a week old.
+minimumReleaseAgeExclude:
+  - '@babel/parser@7.29.19'
+  - '@babel/types@7.29.18'
+  - '@capacitor/android@9.2.0'
+  - '@capacitor/cli@9.2.0'
+  - '@capacitor/core@9.2.0'
+  - '@capacitor/ios@9.2.0'
+  - '@electric-sql/pglite@0.6.3'
+  - '@playwright/cli@0.1.26'
+  - '@playwright/test@1.66.0'
+  - '@rolldown/pluginutils@1.1.2'
+  - '@types/node@26.6.12'
+  - '@vitest/istanbul-lib-coverage@2.1.2'
+  - '@vitest/istanbul-lib-report@2.1.2'
+  - 'ast-v8-to-istanbul@1.1.1'
+  - 'bare-fs@4.10.0'
+  - 'express-rate-limit@8.7.6'
+  - 'glob@15.0.3'
+  - 'hono@4.13.26'
+  - 'jose@6.3.1'
+  - 'minimatch@11.0.13'
+  - 'playwright-core@1.66.0'
+  - 'playwright-core@1.66.0-alpha-2026-12-10'
+  - 'playwright@1.66.0'
+  - 'playwright@1.66.0-alpha-2026-12-10'
+  - 'postcss@8.5.35'
+  - 'postgres@4.3.0'
+  - 'qs@6.17.2'
+  - 'rimraf@6.1.5'
+  - 'tar@8.1.8'
+  - 'tsx@4.23.16'
+  - 'vite@8.4.2'
+  - 'ws@8.23.2'
