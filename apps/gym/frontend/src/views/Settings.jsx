@@ -161,7 +161,7 @@ export default function Settings({ page = null }) {
   // written by a planner switches the app to Rotation on its own — but choosing Rotation with
   // nothing built yet has no queue to derive from, so S.scheduleMode is what keeps it selected
   // (and the weekday grid hidden, on both Home and Plan) until the first routine is added.
-  // Fixed Week behaves as on Plan (views/Plan.jsx setMode), with the same words: with no loop
+  // Fixed Week behaves as on Plan (views/Plan.tsx setMode), with the same words: with no loop
   // running there is nothing to lose and it switches at once; a running loop asks first.
   const setScheduleMode = v => {
     if (v === scheduleModeOf(S)) return

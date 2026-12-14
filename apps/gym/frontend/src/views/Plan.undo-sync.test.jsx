@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { deleteRoutineWithUndo } from './Plan.jsx'
+import { deleteRoutineWithUndo } from './Plan.tsx'
 import { mergeStates, stampChange } from '../lib/sync-merge.js'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))

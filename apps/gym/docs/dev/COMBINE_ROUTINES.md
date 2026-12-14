@@ -138,7 +138,7 @@ scrolling / Next.
 
 ### 3.2 Weekly Plan — a multi-routine day, inline
 
-`views/Plan.jsx` "Week schedule" replaces "tap day → radio sheet" with inline management
+`views/Plan.tsx` "Week schedule" replaces "tap day → radio sheet" with inline management
 (ENG-12 §1):
 
 - Each weekday row renders its assigned routines as **sub-rows** beneath the day header,
@@ -230,7 +230,7 @@ one): `sheets.jsx` `DayOverride` (`:1508-1524`) and `Calendar` (`:1620-1621`);
 `lib/mobile.js` `buildReminderNotifications` (`:111` — notification body joins names or
 counts); `views/Home.tsx` Today card (`:22`), week-strip dot (`:43`), `next` (`:25`);
 `components/TabBar.jsx:20`; `views/Workout.jsx` `StartChooser` (`:33-35` — replace the
-`r !== todayR` identity filter with an id-set exclusion); `views/Plan.jsx:52`.
+`r !== todayR` identity filter with an id-set exclusion); `views/Plan.tsx:52`.
 
 **`plannedPerWeek`** (`views/Home.tsx:52`) counts **days, not routines**:
 `Object.values(S.week).filter(ids => ids?.length).length`. A combined day = **1**, matching

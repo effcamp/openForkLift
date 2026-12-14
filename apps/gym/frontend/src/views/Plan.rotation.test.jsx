@@ -32,7 +32,7 @@ vi.mock('../lib/mobile.js', () => ({ MOBILE: false }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
 vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
-import Plan from './Plan.jsx'
+import Plan from './Plan.tsx'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.js'
 
