@@ -16,7 +16,7 @@ import { t } from './i18n-core.js'
 import { argb } from './format.js'
 import { accentPair } from './accent.js'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { REST_SOUNDS } from './rest-sounds.js'
+import { REST_SOUNDS } from './rest-sounds.ts'
 
 export const REST_ALERT_ID = 42
 export const REST_CHANNEL_ID = 'rest-over'

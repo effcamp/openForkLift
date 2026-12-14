@@ -12,7 +12,7 @@ import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { exOr } from '../lib/exercises.js'
 import { speedUnitOf } from '../lib/speed.js'
-import { glyphOf } from '../lib/glyphs.js'
+import { glyphOf } from '../lib/glyphs.ts'
 import { leftoversBefore } from '../lib/leftovers.js'
 import { Button, Row } from './ui.tsx'
 import MiniBodyMap from './MiniBodyMap.tsx'

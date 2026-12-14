@@ -15,7 +15,7 @@ export const NATIVE_KEYBOARD_EVENT = 'opengym:native-keyboard'
 // Room left between a revealed field and the keyboard's top edge.
 const MARGIN = 16
 
-export function nativeKeyboardHeight(doc = typeof document !== 'undefined' ? document : null) {
+export function nativeKeyboardHeight(doc: Document | null = typeof document !== 'undefined' ? document : null): number {
   const el = doc?.documentElement
   if (!el?.style) return 0
   const v = parseFloat(el.style.getPropertyValue('--native-kb'))
@@ -24,14 +24,14 @@ export function nativeKeyboardHeight(doc = typeof document !== 'undefined' ? doc
 
 /* The part of the screen the keyboard leaves: the visual viewport where the system shrinks it,
    the layout viewport less --native-kb where it does not, whichever is smaller. */
-export function visibleBottom(win = typeof window !== 'undefined' ? window : null) {
+export function visibleBottom(win: Window | null = typeof window !== 'undefined' ? window : null): number {
   if (!win) return 0
   const vv = win.visualViewport
   const visual = vv ? (vv.offsetTop || 0) + (vv.height || win.innerHeight) : win.innerHeight
   return Math.min(visual, win.innerHeight - nativeKeyboardHeight(win.document))
 }
 
-function scrollsVertically(el, win) {
+function scrollsVertically(el: Element | null, win: Window): boolean {
   if (!el || el.nodeType !== 1) return false
   if (el.classList?.contains('sheet')) return true
   const oy = win.getComputedStyle?.(el)?.overflowY
@@ -42,19 +42,20 @@ function scrollsVertically(el, win) {
    enough that `el` sits above the keyboard. Only that one scroller moves: scrollIntoView would
    walk every ancestor and, with the layout viewport still full height, think the field visible.
    Returns the distance scrolled, 0 when the field was already clear. */
-export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? window : null) {
+export function revealAboveKeyboard(el: Element | null, win: Window | null = typeof window !== 'undefined' ? window : null): number {
   if (!el || !win || typeof el.getBoundingClientRect !== 'function') return 0
   const doc = win.document
   let scroller = el.parentElement
   while (scroller && scroller !== doc.body && scroller !== doc.documentElement && !scrollsVertically(scroller, win)) {
     scroller = scroller.parentElement
   }
-  const page = !scroller || scroller === doc.body || scroller === doc.documentElement
+  // The scroller that moves; null for the page itself.
+  const box = !scroller || scroller === doc.body || scroller === doc.documentElement ? null : scroller
   const r = el.getBoundingClientRect()
   let bottom = visibleBottom(win) - MARGIN
   let top = MARGIN
-  if (!page) {
-    const s = scroller.getBoundingClientRect()
+  if (box) {
+    const s = box.getBoundingClientRect()
     bottom = Math.min(bottom, s.bottom - MARGIN)
     top = Math.max(top, s.top + MARGIN)
   }
@@ -63,23 +64,23 @@ export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? wi
   // A tall field (a textarea) keeps its top on screen rather than its foot.
   if (r.top - delta < top) delta = r.top - top
   if (!delta) return 0
-  if (page) {
+  if (!box) {
     const se = doc.scrollingElement || doc.documentElement
     const before = se.scrollTop
     win.scrollTo?.(0, before + delta)
     return (se.scrollTop || 0) - before || delta
   }
-  const before = scroller.scrollTop || 0
-  scroller.scrollTop = before + delta
-  return (scroller.scrollTop || 0) - before
+  const before = box.scrollTop || 0
+  box.scrollTop = before + delta
+  return (box.scrollTop || 0) - before
 }
 
-const isField = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || ''))
+const isField = (el: Element | EventTarget | null): el is HTMLElement => !!el && ((el as HTMLElement).isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test((el as HTMLElement).tagName || ''))
 
 /* Installed once at start-up. Does anything only while --native-kb is above 0, so where the
    system resizes the window (Android 14 and older, iOS, browsers) the WebView's own
    reveal-on-focus keeps doing the work. */
-export function startNativeKeyboard(win = typeof window !== 'undefined' ? window : null) {
+export function startNativeKeyboard(win: Window | null = typeof window !== 'undefined' ? window : null): () => void {
   if (!win?.addEventListener) return () => {}
   let frame = 0
   const reveal = () => {
@@ -91,7 +92,7 @@ export function startNativeKeyboard(win = typeof window !== 'undefined' ? window
       if (nativeKeyboardHeight(win.document) > 0 && isField(el)) revealAboveKeyboard(el, win)
     })
   }
-  const onFocus = e => { if (isField(e.target)) reveal() }
+  const onFocus = (e: Event) => { if (isField(e.target)) reveal() }
   win.addEventListener(NATIVE_KEYBOARD_EVENT, reveal)
   win.document.addEventListener('focusin', onFocus)
   return () => {

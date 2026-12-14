@@ -1,9 +1,11 @@
 // Scrolling a list while a row is dragged to its edge (shared by lib/use-list-reorder.js and the
 // routine editor's superset-aware drag): the nearest scrollable parent, and how far to scroll it
 // this frame for a pointer at `clientY` (faster the closer it is to the edge).
-const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
+const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value))
 
-export function scrollHostFor(node) {
+const isWindow = (h: HTMLElement | Window): h is Window => h === window
+
+export function scrollHostFor(node: Element): HTMLElement | Window {
   for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
     const overflowY = window.getComputedStyle(parent).overflowY
     if (/(auto|scroll)/.test(overflowY) && parent.scrollHeight > parent.clientHeight) return parent
@@ -11,11 +13,11 @@ export function scrollHostFor(node) {
   return window
 }
 
-export function autoScrollStep(host, clientY) {
+export function autoScrollStep(host: HTMLElement | Window, clientY: number): number {
   const edge = 64
   const maxStep = 14
-  let top, bottom, scrollTop, maxScroll
-  if (host === window) {
+  let top: number, bottom: number, scrollTop: number, maxScroll: number
+  if (isWindow(host)) {
     const root = document.scrollingElement || document.documentElement
     top = window.visualViewport?.offsetTop || 0
     bottom = top + (window.visualViewport?.height || window.innerHeight || root.clientHeight)

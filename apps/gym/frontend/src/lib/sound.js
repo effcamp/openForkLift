@@ -19,7 +19,7 @@
 // The context is suspended again a second after the last tone: an idle context otherwise keeps
 // rendering silence for the rest of the page, and under 'playback' keeps the phone's audio
 // session busy. (Suspending does NOT hand the phone back to a paused music app — see 1.)
-import { REST_SOUNDS } from './rest-sounds.js'
+import { REST_SOUNDS } from './rest-sounds.ts'
 
 let audioCtx = null
 let idleTm = null
@@ -132,9 +132,9 @@ export function queueTones(enabled, notes) {
 // frequency to glide to, for the whistle) played with one shape: a peak, a hold and a timbre.
 // Notes that overlap (the bell's ring, the soft one's) have peaks low enough that, decaying from
 // the first millisecond, they still stay under 1 when they add up. RestTone.java mirrors every
-// one of these, number for number. The table itself is lib/rest-sounds.js, which has no audio in
+// one of these, number for number. The table itself is lib/rest-sounds.ts, which has no audio in
 // it, so the store and the native alarm can read the choice without this module.
-export { CHIME_PEAK, REST_SOUNDS, REST_SOUND_IDS, restSoundOf } from './rest-sounds.js'
+export { CHIME_PEAK, REST_SOUNDS, REST_SOUND_IDS, restSoundOf } from './rest-sounds.ts'
 // `kind` is a REST_SOUNDS id; `true` (the old "classic" switch) still means the classic beeps.
 export function chime(enabled, kind) {
   if (!enabled) return

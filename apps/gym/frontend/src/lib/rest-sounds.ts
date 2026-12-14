@@ -2,10 +2,18 @@
 // through Web Audio, and what android/.../RestTone.java renders, number for number, for a locked
 // phone. Kept apart from lib/sound.js so the store, Settings and the native alarm (lib/rest-alert.js)
 // can read the choice without the audio code. See lib/sound.js chime() for how a sound is played.
+/** A note: frequency in Hz, length and start in seconds, and the frequency it glides to. */
+export type Note = [number, number, number] | [number, number, number, number]
+export interface RestSound {
+  notes: Note[]
+  peak?: number
+  hold?: number
+  timbre?: 'bright' | 'bell'
+}
 export const CHIME_PEAK = 0.9
-const CHIME = [[1319, 0.16, 0], [988, 0.16, 0.22], [1319, 0.5, 0.44]]
-const CLASSIC = [[880, 0.15, 0], [880, 0.15, 0.25], [1320, 0.4, 0.5]]
-export const REST_SOUNDS = {
+const CHIME: Note[] = [[1319, 0.16, 0], [988, 0.16, 0.22], [1319, 0.5, 0.44]]
+const CLASSIC: Note[] = [[880, 0.15, 0], [880, 0.15, 0.25], [1320, 0.4, 0.5]]
+export const REST_SOUNDS: Record<string, RestSound> = {
   chime: { notes: CHIME, peak: CHIME_PEAK, hold: 0.6, timbre: 'bright' },
   classic: { notes: CLASSIC },
   // ding-dong: two strikes a major third apart, left to ring out
@@ -26,9 +34,9 @@ export const REST_SOUND_IDS = Object.keys(REST_SOUNDS)
  * other pick, so true can only be an older app's later choice), and a stored `restSound` of
  * 'classic' without it means that older app switched back to the chime.
  */
-export function restSoundOf(S) {
+export function restSoundOf(S: { classicChime?: unknown; restSound?: unknown } | null | undefined): string {
   if (S?.classicChime === true) return 'classic'
   const k = S?.restSound
-  return Object.hasOwn(REST_SOUNDS, k) && k !== 'classic' ? k : 'chime'
+  return typeof k === 'string' && Object.hasOwn(REST_SOUNDS, k) && k !== 'classic' ? k : 'chime'
 }
 

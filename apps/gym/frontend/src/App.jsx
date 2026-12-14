@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEMO } from './lib/demo.ts'
-import { hideBoot } from './lib/boot.js'
+import { hideBoot } from './lib/boot.ts'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -12,16 +12,16 @@ import { effectiveLang } from './lib/default-lang.js'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.js'
 import { setKnownBands } from './lib/bands.js'
 import { buzzAsAlarm } from './lib/rest-alert.js'
-import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.js'
+import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
 import { startForgotten } from './lib/forgotten-phone.js'
 import { openForgottenPrompt } from './components/ForgottenPrompt.tsx'
 import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.js'
 import { applyProfileSteps, profileStep } from './lib/weight-step.js'
 import { stepPlaces } from './lib/progression.js'
-import { applyOrientation } from './lib/orientation.js'
+import { applyOrientation } from './lib/orientation.ts'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
-import { pageMotion } from './lib/page-motion.js'
+import { pageMotion } from './lib/page-motion.ts'
 import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetActions } from './lib/widget-logger.js'
 import { startWidgetLinks } from './lib/widget-links.js'
@@ -30,10 +30,10 @@ import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js
 import { syncPrefs } from './lib/device-prefs-sync.js'
 import CircuitPlayer from './components/CircuitPlayer.jsx'
 import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
-import { useWakeLock, wantsWakeLock } from './lib/wakelock.js'
+import { useWakeLock, wantsWakeLock } from './lib/wakelock.ts'
 import { useQuiet } from './lib/wakelock-quiet.js'
-import { installViewportGuard } from './lib/viewport-guard.js'
-import { installChipDrag } from './lib/hchips.js'
+import { installViewportGuard } from './lib/viewport-guard.ts'
+import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.js'
 import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.ts'
@@ -207,9 +207,9 @@ function Shell() {
   // The position is recorded from scroll events rather than read at route
   // change, because by then a shorter page may already have clamped it.
   const pathRef = useRef(null)
-  // iOS leaves the page displaced after the keyboard goes away (see lib/viewport-guard.js).
+  // iOS leaves the page displaced after the keyboard goes away (see lib/viewport-guard.ts).
   useEffect(() => installViewportGuard(), [])
-  // Click-drag a horizontal chip strip to scroll it sideways (lib/hchips.js) — on a desktop
+  // Click-drag a horizontal chip strip to scroll it sideways (lib/hchips.ts) — on a desktop
   // browser there's otherwise no way to reach the filters past the edge.
   useEffect(() => installChipDrag(), [])
   // Once per signed-in boot, hand the server this browser's push subscription again (see
@@ -384,7 +384,7 @@ function Shell() {
       {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
       <RestTimer />
-      {/* A circuit's clock, the whole screen (lib/circuit.js): opened from its card in the workout. */}
+      {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}
       <CircuitPlayer />
       <Modals />
       <Toast />

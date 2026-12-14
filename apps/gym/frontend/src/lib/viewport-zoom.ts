@@ -16,19 +16,22 @@ export const WEB_VIEWPORT = 'width=device-width,initial-scale=1,viewport-fit=cov
 export const MOBILE_VIEWPORT = WEB_VIEWPORT + ',user-scalable=no'
 
 /** index.html for a Capacitor build: the web viewport with zooming switched off again. */
-export function mobileViewport(html) {
+export function mobileViewport(html: string): string {
   return html.replace(`content="${WEB_VIEWPORT}"`, `content="${MOBILE_VIEWPORT}"`)
 }
 
 /** iPhone and iPad Safari, iPadOS included (it reports itself as a Mac with touch). */
-export function isIosSafari(nav = globalThis.navigator) {
+export function isIosSafari(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> | undefined = globalThis.navigator): boolean {
   if (!nav) return false
   const ua = nav.userAgent || ''
   return /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1)
 }
 
 /** On iOS web, add maximum-scale=1 to the viewport so a focused field never zooms the page. */
-export function guardFocusZoom(doc = globalThis.document, nav = globalThis.navigator) {
+export function guardFocusZoom(
+  doc: Document | undefined = globalThis.document,
+  nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> | undefined = globalThis.navigator
+): boolean {
   if (!doc || !isIosSafari(nav)) return false
   const meta = doc.querySelector('meta[name="viewport"]')
   const c = meta?.getAttribute('content') || ''

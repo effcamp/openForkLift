@@ -2,7 +2,9 @@
    Settings) slides it in from the right, going back up slides the parent in from the left, and
    everything else (tabs, a fresh load) keeps the soft fade. Read at mount, from the path it
    replaces. */
-export function pageMotion(from, to, navType) {
+export type PageMotion = 'fade' | 'push' | 'pop'
+
+export function pageMotion(from: string | null | undefined, to: string, navType?: string): PageMotion {
   // The tabs are the top level: Home is '/', not the parent of every other tab.
   if (!from || from === to || from === '/' || to === '/') return 'fade'
   const deeper = to.startsWith(from.endsWith('/') ? from : from + '/')

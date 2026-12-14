@@ -8,7 +8,7 @@ import { t } from '../lib/i18n.js'
 import Icon from './Icon.tsx'
 import Elapsed from './Elapsed.tsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
-import { retapTab } from '../lib/scroll-top.js'
+import { retapTab } from '../lib/scroll-top.ts'
 import type { Routine, State } from '../types/model.ts'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
@@ -84,7 +84,7 @@ export default function TabBar({
   const on = (k: string) => cur === k || parent === k
 
   // Root tabs are peers, not another level to unwind with Android Back. The tab you are already
-  // on takes you to the top of its page instead (lib/scroll-top.js).
+  // on takes you to the top of its page instead (lib/scroll-top.ts).
   const switchTab = (path: string) => {
     if (loc.pathname !== path || loc.search) void nav(path, { replace: true })
     else retapTab(path)

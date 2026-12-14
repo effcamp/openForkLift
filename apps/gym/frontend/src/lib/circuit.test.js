@@ -4,7 +4,7 @@ import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, leftOf, runStep, logStation,
   trimUnlogged, runResult, nextProgram, programAdvance, applyProgramAdvances, withoutAdvances, previousResult, compareResult, stationSuggestions, lockCues,
   plannedLength, nextWorkAfter, PREP_SEC, RUNWALK, RUNWALK_WARM, rememberRegular, restoreRegular,
-} from './circuit.js'
+} from './circuit.ts'
 import { setSupersetMeta } from './superset-meta.ts'
 import { cleanupSg } from './history.js'
 

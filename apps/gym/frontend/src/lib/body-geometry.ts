@@ -17,7 +17,17 @@
 import PATHS from './body-paths.ts'
 
 // Indices into body-paths.js, checked by body-geometry.test.js against the paths' own heights.
-const SPLIT = {
+/** One side of a body: its paths by region, and the heads that light up with a neighbour. */
+export interface BodyView {
+  vb: string
+  p: Record<string, string[] | undefined>
+  blend?: Record<string, string[]>
+}
+type Paths = Record<string, Record<string, BodyView>>
+// Which paths of a region become which finer region, by index, per body and side.
+type Rules = Record<string, Record<string, number[]>>
+
+const SPLIT: Record<string, Record<string, Rules>> = {
   male: {
     front: {
       deltoids: { 'front-delts': [0, 1] },
@@ -35,23 +45,23 @@ const SPLIT = {
 }
 export { SPLIT as BODY_SPLIT }
 
-function splitView(view, rules) {
+function splitView(view: BodyView, rules: Rules | undefined): BodyView & { blend: Record<string, string[]> } {
   const p = { ...view.p }
   for (const [from, to] of Object.entries(rules || {})) {
     const list = view.p[from] || []
-    delete p[from]
-    for (const [slug, idx] of Object.entries(to)) p[slug] = [...(p[slug] || []), ...idx.map(i => list[i]).filter(Boolean)]
+    Reflect.deleteProperty(p, from)
+    for (const [slug, idx] of Object.entries(to)) p[slug] = [...(p[slug] || []), ...idx.map(i => list[i]).filter((d): d is string => !!d)]
   }
-  const blend = {}
+  const blend: Record<string, string[]> = {}
   if (!p['side-delts']) for (const head of ['front-delts', 'rear-delts']) if (p[head]) blend[head] = ['side-delts']
   return { ...view, p, blend }
 }
 
-export function splitBody(paths = PATHS) {
-  const out = {}
+export function splitBody(paths: Paths = PATHS as Paths): Paths {
+  const out: Paths = {}
   for (const [body, views] of Object.entries(paths)) {
-    out[body] = {}
-    for (const [side, view] of Object.entries(views)) out[body][side] = splitView(view, SPLIT[body]?.[side])
+    const mine: Record<string, BodyView> = (out[body] = {})
+    for (const [side, view] of Object.entries(views)) mine[side] = splitView(view, SPLIT[body]?.[side])
   }
   return out
 }

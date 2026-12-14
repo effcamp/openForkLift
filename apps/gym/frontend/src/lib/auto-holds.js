@@ -14,7 +14,7 @@
 // rest is as far along as it would have been.
 import { nextOpenSet } from './workout-keys.js'
 import { isWarmupRow } from './workout-model.ts'
-import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.js'
+import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.ts'
 import { pyramidRestFor } from './pyramid.js'
 import { supersetUnits } from './history.js'
 

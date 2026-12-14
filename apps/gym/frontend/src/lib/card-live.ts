@@ -8,11 +8,11 @@
 //   true   the card drew something on its last render
 //   false  it drew nothing, or its view did not offer it at all
 //   undefined  not seen yet (hidden, or the page was not open since the app started)
-const live = { home: new Map(), stats: new Map() }
-const subs = new Set()
+const live: Record<string, Map<string, boolean>> = { home: new Map(), stats: new Map() }
+const subs = new Set<() => void>()
 let version = 0
 
-export function reportCard(page, id, has) {
+export function reportCard(page: string, id: string, has: boolean): void {
   const m = live[page]
   if (!m || m.get(id) === has) return
   m.set(id, has)
@@ -20,8 +20,11 @@ export function reportCard(page, id, has) {
   for (const f of subs) f()
 }
 
-export const cardLive = (page, id) => live[page]?.get(id)
-export const liveVersion = () => version
-export function subscribeLive(f) { subs.add(f); return () => subs.delete(f) }
+export const cardLive = (page: string, id: string): boolean | undefined => live[page]?.get(id)
+export const liveVersion = (): number => version
+export function subscribeLive(f: () => void): () => boolean {
+  subs.add(f)
+  return () => subs.delete(f)
+}
 /** Tests: forget everything. */
-export function resetLive() { for (const m of Object.values(live)) m.clear(); version++ }
+export function resetLive(): void { for (const m of Object.values(live)) m.clear(); version++ }

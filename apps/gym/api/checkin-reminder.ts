@@ -1,4 +1,4 @@
-// The check-in reminder's web push (frontend/src/lib/checkin-reminder.js): which days owe one, read
+// The check-in reminder's web push (frontend/src/lib/checkin-reminder.ts): which days owe one, read
 // from the profile the way the phone reads it. A hand copy of the frontend's dueKeys and dueKind,
 // since the api image has no frontend: change both together (test/checkin-reminder.test.js runs the
 // same cases as frontend/src/lib/checkin-reminder.test.js). The words are generated into

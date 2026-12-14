@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.js'
+import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.ts'
 
 const entry = done => ({ sets: done.map(value => ({ done: value })) })
 
@@ -351,7 +351,7 @@ describe('transitionRestFor', () => {
 
 describe('restKindAfter (#165)', () => {
   it('names the rest a ticked set starts', async () => {
-    const { restKindAfter } = await import('./supersetFlow.js')
+    const { restKindAfter } = await import('./supersetFlow.ts')
     expect(restKindAfter({ row: { w: 60, r: 8 }, unitDone: true })).toBe('exercise')
     expect(restKindAfter({ row: { w: 60, r: 8 }, superset: true })).toBe('superset')
     expect(restKindAfter({ row: { w: 20, r: 8, phase: 'warmup' } })).toBe('warmup')

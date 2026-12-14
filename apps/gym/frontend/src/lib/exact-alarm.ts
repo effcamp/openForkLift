@@ -9,7 +9,16 @@
 // `prompt` keeps the plugin's own ask for the one place a person asked for it (a Settings switch).
 
 /** The notifications, `isExactNotification` set on them (the same objects), so schedule() never opens a settings screen. */
-export async function withoutAlarmPrompt(L, notifications, { prompt = false } = {}) {
+/** The part of the notification plugin this reads. */
+export interface ExactAlarmPlugin {
+  checkExactNotificationSetting?: () => Promise<{ exact_alarm?: string } | null | undefined>
+}
+
+export async function withoutAlarmPrompt<N extends { isExactNotification?: boolean }>(
+  L: ExactAlarmPlugin,
+  notifications: N[],
+  { prompt = false }: { prompt?: boolean } = {}
+): Promise<N[]> {
   if (prompt) return notifications
   let exact = false
   try { exact = (await L.checkExactNotificationSetting?.())?.exact_alarm === 'granted' } catch { /* iOS, the web: not a thing there */ }

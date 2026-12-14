@@ -1,4 +1,4 @@
-// The circuit player (lib/circuit.js, store/useCircuit.js): the whole screen for one clock. The
+// The circuit player (lib/circuit.ts, store/useCircuit.js): the whole screen for one clock. The
 // timer as large as the phone allows, the station you are on with its animation, what comes
 // next, and three buttons a sweaty thumb can find: Pause, Done, Skip. Opened from the circuit's
 // card in the workout; it can be closed and opened again while the clock keeps running.
@@ -9,12 +9,12 @@ import { t, tn } from '../lib/i18n.js'
 import { EXIDX } from '../lib/exercises.js'
 import { exerciseNameText, fmtNum } from '../lib/format.js'
 import { viewRow, exUnitOf } from '../lib/ex-unit.js'
-import { runStep, stepEndsAt, leftOf, nextWorkAfter, stationNow, stationSuggestions, compareResult, previousResult, plannedLength, stepAt, cleanCircuit, nextProgram } from '../lib/circuit.js'
+import { runStep, stepEndsAt, leftOf, nextWorkAfter, stationNow, stationSuggestions, compareResult, previousResult, plannedLength, stepAt, cleanCircuit, nextProgram } from '../lib/circuit.ts'
 import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../lib/circuit-copy.js'
-import { useWakeLock } from '../lib/wakelock.js'
+import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.js'
 import { circuitUnitAt } from '../store/useCircuit.js'
-import { stationsOf } from '../lib/circuit.js'
+import { stationsOf } from '../lib/circuit.ts'
 import { modeOf, fmtMetres } from '../lib/history.js'
 import Media, { Thumb } from './Media.jsx'
 import Icon from './Icon.tsx'
@@ -118,7 +118,7 @@ function Result({ S, run, result, close }) {
   }
   const hasRoutine = !!(A?.entries?.[run.unit[0]]?.rid || A?.routineId || A?.routineIds?.length)
   // A run/walk session that moves the ladder up says so here; the routine itself moves when the
-  // workout is saved (lib/circuit.js applyProgramAdvances), and stays put if it is discarded.
+  // workout is saved (lib/circuit.ts applyProgramAdvances), and stays put if it is discarded.
   const from = run.cfg?.program === 'runwalk' ? cleanCircuit(run.cfg) : null
   const up = from && hasRoutine ? nextProgram(run.cfg, result) : null
   const nextLevel = up && up.level > from.level ? up.level : null

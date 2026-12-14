@@ -1,4 +1,4 @@
-/* Which built-in sound (lib/rest-sounds.js) each timer slot plays (Settings → Sound).
+/* Which built-in sound (lib/rest-sounds.ts) each timer slot plays (Settings → Sound).
  *
  *   S.restSound                    the end of a rest: a built-in id
  *   S.holdSound                    the end of a timed hold: the same, absent = as the rest
@@ -8,7 +8,7 @@
  * Sounds of one's own (S.sounds, 'u:<id>') are cut. A profile that still names one plays the
  * built-in sound instead: every reader below only answers with a REST_SOUNDS id.
  */
-import { restSoundOf, REST_SOUNDS } from './rest-sounds.js'
+import { restSoundOf, REST_SOUNDS } from './rest-sounds.ts'
 
 export const SLOTS = ['rest', 'hold']
 export const REST_KINDS = ['warmup', 'work', 'superset', 'exercise']

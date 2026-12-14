@@ -6,7 +6,7 @@
 
 export const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-const onScreen = el => el.offsetParent !== null
+const onScreen = (el: HTMLElement): boolean => el.offsetParent !== null
 
 /**
  * Where a Tab press should land while `box` is the open dialog: an element to focus, or null to
@@ -15,11 +15,17 @@ const onScreen = el => el.offsetParent !== null
  *   - on the last stop: round to the first; with Shift on the first: round to the last
  *   - a box with nothing to tab to keeps the focus on itself
  */
-export function trapTab(box, active, shift, visible = onScreen) {
+export function trapTab(
+  box: HTMLElement | null | undefined,
+  active: Element | null | undefined,
+  shift: boolean,
+  visible: (el: HTMLElement) => boolean = onScreen
+): HTMLElement | null {
   if (!box) return null
-  const stops = [...box.querySelectorAll(TABBABLE)].filter(visible)
+  const stops = [...box.querySelectorAll<HTMLElement>(TABBABLE)].filter(visible)
   if (!stops.length) return box
-  const first = stops[0], last = stops[stops.length - 1]
+  const first = stops[0] ?? null,
+    last = stops.at(-1) ?? null
   if (!active || active === box || !box.contains(active)) return shift ? last : first
   if (!shift && active === last) return first
   if (shift && active === first) return last
@@ -27,7 +33,7 @@ export function trapTab(box, active, shift, visible = onScreen) {
 }
 
 /** A sheet gives the focus back to what opened it, unless that is a text field (its keyboard would come back up). */
-export function canTakeFocusBack(el) {
+export function canTakeFocusBack(el: HTMLElement | null | undefined): boolean {
   if (!el || !el.isConnected || el === el.ownerDocument?.body) return false
   return !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !el.isContentEditable
 }

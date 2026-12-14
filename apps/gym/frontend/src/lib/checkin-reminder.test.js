@@ -1,7 +1,7 @@
 // The app's copy of the check-in reminder rule. api/test/checkin-reminder.test.js runs the same
 // cases on the server's copy (api/checkin-reminder.js): the two must agree.
 import { describe, it, expect } from 'vitest'
-import { dueKeys, dueKind, itemDue, reminderOf, lastLogged, buildCheckinNotifications, checkinNames, CHECKIN_ID_BASE } from './checkin-reminder.js'
+import { dueKeys, dueKind, itemDue, reminderOf, lastLogged, buildCheckinNotifications, checkinNames, CHECKIN_ID_BASE } from './checkin-reminder.ts'
 
 const photo = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/jpeg', size: 10, width: 10, height: 10 }
 

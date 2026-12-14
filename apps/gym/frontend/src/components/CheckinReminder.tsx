@@ -4,12 +4,12 @@ import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
 import { MOBILE, syncReminder } from '../lib/mobile.js'
 import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.ts'
-import { reminderOf as reminderOfJs, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.js'
+import { reminderOf as reminderOfJs, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.ts'
 import { isOn } from '../lib/modules.ts'
 import { Button, Row, Section, SelectRow, Switch } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
-// Check-in reminders (lib/checkin-reminder.js): one interval per thing you track, one time of day,
+// Check-in reminders (lib/checkin-reminder.ts): one interval per thing you track, one time of day,
 // one notification for whatever is due that morning. Body measurements → the bell, Progress photos
 // → the bell, Settings → Notifications → Check-in reminders.
 
@@ -31,7 +31,7 @@ interface ReminderPatch {
   items?: Record<string, ReminderItem | undefined>
 }
 
-// A typed view of the reader, until lib/checkin-reminder.js is TypeScript.
+// A typed view of the reader, until lib/checkin-reminder.ts is TypeScript.
 const reminderOf = reminderOfJs as (S: State) => ReminderView
 
 const zone = () => {

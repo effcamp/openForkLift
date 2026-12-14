@@ -8,11 +8,11 @@ import { useCallback, useRef } from 'react'
    Returns a callback ref for the button. The button itself stays: for a keyboard, a screen reader
    or a browser without IntersectionObserver it is still the way on. `onMore` may change on every
    render; the latest one is called. */
-export function useAutoMore(onMore) {
+export function useAutoMore(onMore: () => void): (el: Element | null) => void {
   const more = useRef(onMore)
   more.current = onMore
-  const observer = useRef(null)
-  return useCallback(el => {
+  const observer = useRef<IntersectionObserver | null>(null)
+  return useCallback((el: Element | null) => {
     observer.current?.disconnect()
     observer.current = null
     if (!el || typeof IntersectionObserver !== 'function') return

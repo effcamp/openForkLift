@@ -420,7 +420,7 @@ function stateSummary(uid) {
   stateSummaries.set(uid, sum);
   return sum;
 }
-// The check-in reminder (checkin-reminder.ts, frontend/src/lib/checkin-reminder.js): one push on a
+// The check-in reminder (checkin-reminder.ts, frontend/src/lib/checkin-reminder.ts): one push on a
 // day where a measurement, a weigh-in or a progress photo is due, at its own time on the user's
 // clock, with the same catch-up window and once-per-date rule as the workout reminder
 // (`user.lastCheckin`). Its own switch: it goes out with the workout reminder off too.

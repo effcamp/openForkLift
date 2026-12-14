@@ -12,29 +12,31 @@ const DRAG_SLOP = 6   // px of travel before a press counts as a drag, not a cli
 
 const doc = () => (typeof document !== 'undefined' ? document : null)
 
-export function installChipDrag(root = doc()) {
+export function installChipDrag(root: Document | null = doc()): () => void {
   if (!root?.addEventListener) return () => {}
   const win = root.defaultView || (typeof window !== 'undefined' ? window : null)
   const body = root.body || root.documentElement
   if (!win) return () => {}
 
-  let strip = null, startX = 0, startLeft = 0, dragging = false
+  let strip: HTMLElement | null = null,
+    startX = 0, startLeft = 0, dragging = false
 
   // cursor hint on hover: only rows that actually overflow are draggable
-  const onOver = e => {
-    const s = e.target?.closest?.('.chips')
+  const chipsOf = (e: Event): HTMLElement | null => (e.target as Element | null)?.closest?.<HTMLElement>('.chips') ?? null
+  const onOver = (e: Event) => {
+    const s = chipsOf(e)
     if (!s) return
     if (s.scrollWidth > s.clientWidth) s.dataset.xscroll = ''
     else delete s.dataset.xscroll
   }
 
-  const swallowClick = e => {
+  const swallowClick = (e: Event) => {
     win.removeEventListener('click', swallowClick, true)
     e.stopPropagation()
     e.preventDefault()
   }
 
-  const onMove = e => {
+  const onMove = (e: PointerEvent) => {
     if (!strip) return
     const dx = e.clientX - startX
     if (!dragging) {
@@ -63,10 +65,10 @@ export function installChipDrag(root = doc()) {
     dragging = false
   }
 
-  const onDown = e => {
+  const onDown = (e: PointerEvent) => {
     if (e.button != null && e.button !== 0) return          // primary button only
     if (e.pointerType && e.pointerType !== 'mouse') return  // touch / pen already scroll
-    const s = e.target?.closest?.('.chips')
+    const s = chipsOf(e)
     if (!s || s.scrollWidth <= s.clientWidth) return
     strip = s
     startX = e.clientX

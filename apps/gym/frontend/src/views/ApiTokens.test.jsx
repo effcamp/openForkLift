@@ -30,7 +30,7 @@ vi.mock('../lib/api.js', () => ({
   appBase: () => '/',
   remoteAuth: () => null,
 }))
-vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
+vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
 const { default: ApiTokensPage } = await import('./ApiTokens.jsx')

@@ -14,7 +14,7 @@ import { effectiveRoutineIds } from './history.js'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
 import { excusedOn } from './day-notes.js'
 import { stateJson } from './state-json.ts'
-import { buildCheckinNotifications, checkinNames, reminderOf, CHECKIN_WINDOW_DAYS, CHECKIN_ID_BASE } from './checkin-reminder.js'
+import { buildCheckinNotifications, checkinNames, reminderOf, CHECKIN_WINDOW_DAYS, CHECKIN_ID_BASE } from './checkin-reminder.ts'
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
 
@@ -250,7 +250,7 @@ export async function syncReminder(S, interactive = false) {
       ...Array.from({ length: CHECKIN_WINDOW_DAYS }, (_, d) => ({ id: CHECKIN_ID_BASE + d })),
     ] }).catch(() => {})
     const r = S.reminder
-    // The check-in reminder (lib/checkin-reminder.js) is its own switch: on without the workout one.
+    // The check-in reminder (lib/checkin-reminder.ts) is its own switch: on without the workout one.
     const checkin = reminderOf(S).on
     // The background check (lib/nudge-check.js) follows what is scheduled: nothing, nothing to check.
     const check = notifications => import('./nudge-check.js').then(m => m.armNudgeCheck(S, notifications)).catch(() => {})
@@ -262,9 +262,9 @@ export async function syncReminder(S, interactive = false) {
     const [workoutCh, checkinCh] = await reminderChannels(S)
     const notifications = onChannel(r?.on ? [...buildReminderNotifications(S), ...buildNudgeNotifications(S)] : [], workoutCh)
     const checkins = onChannel(checkin ? buildCheckinNotifications(S, { t, names: keys => checkinNames(S, keys, t) }) : [], checkinCh)
-    // Exact when Android allows it; the "Alarms & reminders" screen only from the Settings switch (lib/exact-alarm.js).
+    // Exact when Android allows it; the "Alarms & reminders" screen only from the Settings switch (lib/exact-alarm.ts).
     if (notifications.length || checkins.length) {
-      const { withoutAlarmPrompt } = await import('./exact-alarm.js')
+      const { withoutAlarmPrompt } = await import('./exact-alarm.ts')
       await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [...notifications, ...checkins], { prompt: interactive }) })
     }
     await check(notifications)

@@ -1,7 +1,7 @@
 // Copies text to the clipboard and says whether it did. The Clipboard API is there in every
 // secure context — https, localhost, the native shells' own origins — but a self-hosted server
 // reached over plain http on the LAN is not one, and there the old selection copy still works.
-export async function copyText(text) {
+export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text)
@@ -20,7 +20,7 @@ export async function copyText(text) {
     area.setSelectionRange(0, text.length)
     const ok = document.execCommand('copy')
     area.remove()
-    return !!ok
+    return ok
   } catch {
     return false
   }

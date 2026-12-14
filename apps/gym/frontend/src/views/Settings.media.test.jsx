@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.js'
 import { _resetMediaOwed } from '../lib/media-owed.js'
-import { readZip, zipStore } from '../lib/zip.js'
-import { sha256Hex } from '../lib/sha256.js'
+import { readZip, zipStore } from '../lib/zip.ts'
+import { sha256Hex } from '../lib/sha256.ts'
 import { jpeg } from '../lib/media-samples.test-util.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -55,7 +55,7 @@ vi.mock('../lib/api.js', () => ({
   api: (...a) => mocks.api(...a), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
 }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
-vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
+vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), shareExportBlob: vi.fn(), syncReminder: vi.fn() }))
 vi.mock('../lib/coach-api.js', () => ({ forgetCoach: vi.fn(() => Promise.resolve()) }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))

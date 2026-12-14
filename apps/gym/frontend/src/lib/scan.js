@@ -9,7 +9,7 @@
 // inside the app, so neither the pictures nor anything about a scan leave the phone. Google's ML
 // Kit scanner, which it replaced, was closed source and sent usage logs to Google. Photo import
 // goes through lib/scan-web.js everywhere (BarcodeDetector where the browser has one, jsQR and
-// lib/barcode.js otherwise): it decodes the picture in the page, no plugin needed.
+// lib/barcode.ts otherwise): it decodes the picture in the page, no plugin needed.
 //
 // What comes back is a normalized { value, fmt } (or null when the user cancels / nothing was
 // found). `value` is the code's machine-readable content; `fmt` is a lower-cased symbology token

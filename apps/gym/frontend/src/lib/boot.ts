@@ -6,13 +6,13 @@ import { registerPlugin } from '@capacitor/core'
 // and down it leaves when the bar is back on the floor, not halfway through a rep.
 const BUILT_MS = 700, REP_DELAY_MS = 750, REP_MS = 1250
 
-export function bootWait(t, reduced) {
+export function bootWait(t: number, reduced?: boolean): number {
   if (reduced || !Number.isFinite(t)) return 0
   if (t < REP_DELAY_MS) return Math.max(0, BUILT_MS - t)
   return (REP_MS - ((t - REP_DELAY_MS) % REP_MS)) % REP_MS
 }
 
-export function hideBoot(e) {
+export function hideBoot(e?: unknown): void {
   const b = document.getElementById('boot')
   if (!b || b.dataset.leaving) return
   b.dataset.leaving = '1'
@@ -32,9 +32,9 @@ export function hideBoot(e) {
 // The phone's own launch screen stays up until the page has painted the boot screen, so the
 // WebView starting up never shows as seconds of plain black (capacitor.config.json SplashScreen
 // also drops it by itself after 8 s, should this never run).
-export function handOverFromLaunchScreen() {
+export function handOverFromLaunchScreen(): void {
   try {
     if (!window.Capacitor?.isNativePlatform?.()) return
-    registerPlugin('SplashScreen').hide({ fadeOutDuration: 180 }).catch(() => {})
+    registerPlugin<{ hide: (o: { fadeOutDuration: number }) => Promise<void> }>('SplashScreen').hide({ fadeOutDuration: 180 }).catch(() => {})
   } catch { /* no plugin in this build: the launch screen goes on its own */ }
 }

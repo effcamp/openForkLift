@@ -9,18 +9,18 @@
 // Anything else springs back.
 
 // Apple's projection from the Designing Fluid Interfaces sample: px/ms in, px out.
-export const projectPx = (vyPxPerMs, rate = 0.998) => vyPxPerMs * rate / (1 - rate)
+export const projectPx = (vyPxPerMs: number, rate: number = 0.998): number => vyPxPerMs * rate / (1 - rate)
 
 // The least the finger has to travel before a release can close the sheet at all.
 export const MIN_PULL = 48
 // How far the projection has to land: a share of the sheet, with a floor for small sheets.
-export const landingFor = height => Math.max(160, 0.4 * (Number(height) > 0 ? height : 0))
+export const landingFor = (height: unknown): number => Math.max(160, 0.4 * (Number(height) > 0 ? Number(height) : 0))
 
 /**
  * Whether a pull released `delta` px below where it started, moving `vy` px/ms (positive is down),
  * closes a sheet `height` px tall.
  */
-export function dismissesOnRelease({ delta, vy, height }) {
+export function dismissesOnRelease({ delta, vy, height }: { delta: number; vy: number; height: unknown }): boolean {
   if (!(delta >= MIN_PULL)) return false
   // Moving back up at release is a change of mind, however far it went.
   if (vy < 0) return false
@@ -32,9 +32,9 @@ export function dismissesOnRelease({ delta, vy, height }) {
  * Whether anything between the touched element and the sheet is scrolled away from its top:
  * then the pull belongs to that scroll, and the sheet stays where it is.
  */
-export function scrolledAboveTop(target, sheet) {
+export function scrolledAboveTop(target: Node | null, sheet: Node | null | undefined): boolean {
   for (let el = target; el && el !== sheet?.parentNode; el = el.parentNode) {
-    if (el.nodeType === 1 && el.scrollTop > 0) return true
+    if (el.nodeType === 1 && (el as Element).scrollTop > 0) return true
     if (el === sheet) break
   }
   return false

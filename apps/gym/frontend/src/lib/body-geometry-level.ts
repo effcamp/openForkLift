@@ -1,4 +1,4 @@
-// The shade step of one body-map region (lib/body-geometry.js), apart from the geometry so the
+// The shade step of one body-map region (lib/body-geometry.ts), apart from the geometry so the
 // screens that import it statically do not pull ~90 KB of paths into the main bundle.
 
 /** Its own level, or the strongest of it and what the view blends into it (the side delts). */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { scrollToTop, GLIDE_CHECK_MS } from './scroll-top.js'
+import { scrollToTop, GLIDE_CHECK_MS } from './scroll-top.ts'
 
 // A window whose smooth scroll either moves (a real glide) or is dropped (WebKit from the very
 // bottom of a page, TestFlight 11-08).

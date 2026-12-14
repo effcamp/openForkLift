@@ -7,13 +7,15 @@
 // page has even loaded.
 import { platformNow } from './platform-now.ts'
 
-export const ORIENTATIONS = ['auto', 'portrait', 'landscape']
+export type Orientation = 'auto' | 'portrait' | 'landscape'
+export const ORIENTATIONS: readonly Orientation[] = ['auto', 'portrait', 'landscape']
+const isOrientation = (v: unknown): v is Orientation => ORIENTATIONS.some(o => o === v)
 const KEY = 'gym_orientation'
 
-export function readOrientation(storage = globalThis.localStorage) {
+export function readOrientation(storage: Storage | undefined = globalThis.localStorage): Orientation {
   try {
     const v = storage?.getItem(KEY)
-    return ORIENTATIONS.includes(v) ? v : 'auto'
+    return isOrientation(v) ? v : 'auto'
   } catch { return 'auto' }
 }
 
@@ -21,24 +23,25 @@ export const orientationSupported = () => platformNow() === 'android'
 
 // Registered once, kept inside an object: a Capacitor plugin proxy answers `then` with a native call
 // that never settles, so a promise resolved with the bare proxy would hang (#42).
-let pluginP = null
-const plugin = () => pluginP || (pluginP = (async () => {
+type OrientationPlugin = { lock: (o: { mode: Orientation }) => Promise<void> }
+let pluginP: Promise<{ p: OrientationPlugin } | null> | null = null
+const plugin = (): Promise<{ p: OrientationPlugin } | null> => pluginP || (pluginP = (async () => {
   const { registerPlugin } = await import('@capacitor/core')
-  return { p: registerPlugin('Orientation') }
+  return { p: registerPlugin<OrientationPlugin>('Orientation') }
 })().catch(() => null))
 
-export async function applyOrientation(mode = readOrientation()) {
+export async function applyOrientation(mode: unknown = readOrientation()): Promise<void> {
   if (!orientationSupported()) return
   try {
     const h = await plugin()
-    if (h) await h.p.lock({ mode: ORIENTATIONS.includes(mode) ? mode : 'auto' })
+    if (h) await h.p.lock({ mode: isOrientation(mode) ? mode : 'auto' })
   } catch {
     // An older APK without the plugin: the phone decides, as before.
   }
 }
 
-export function setOrientation(mode, storage = globalThis.localStorage) {
-  if (!ORIENTATIONS.includes(mode)) mode = 'auto'
+export function setOrientation(want: unknown, storage: Storage | undefined = globalThis.localStorage): Promise<void> {
+  const mode = isOrientation(want) ? want : 'auto'
   try {
     if (mode === 'auto') storage?.removeItem(KEY)
     else storage?.setItem(KEY, mode)

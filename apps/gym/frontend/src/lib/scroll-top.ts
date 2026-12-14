@@ -23,11 +23,11 @@ export const HIDE_AT = 1
 export const GLIDE_CHECK_MS = 120
 export const GLIDE_GIVE_UP_MS = 900
 
-let pending = 0
+let pending: ReturnType<typeof setTimeout> | 0 = 0
 /** Drops a glide check still waiting (a new glide, or a test that starts over). */
-export function cancelGlideCheck() { clearTimeout(pending); pending = 0 }
+export function cancelGlideCheck(): void { clearTimeout(pending); pending = 0 }
 
-export function scrollToTop({ win = window } = {}) {
+export function scrollToTop({ win = window }: { win?: Window } = {}): void {
   cancelGlideCheck()
   const from = win.scrollY || 0
   // Reduce Motion: a jump, not a glide through three screens of thumbnails.
@@ -53,8 +53,8 @@ const sheetOpen = () => document.body.style.position === 'fixed'
 
 // The tab you are on, tapped again (the iOS convention): to the top of its page, and from the top
 // of Exercises into its search field, the way most apps with a list and a search do it.
-export function retapTab(path) {
+export function retapTab(path: string): void {
   if (sheetOpen()) return
   if (window.scrollY > AT_TOP) { scrollToTop(); return }
-  if (path === '/library') document.querySelector('#app > .page:not(.under) .search input')?.focus()
+  if (path === '/library') document.querySelector<HTMLInputElement>('#app > .page:not(.under) .search input')?.focus()
 }

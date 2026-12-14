@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BODYPARTS, EXDB, EXIDX, registerCustom } from './exercises.js'
-import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.js'
+import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.ts'
 import { MUSCLES, musclesOf, muscleWeightsOf } from './muscles.js'
 
 const ids = Object.keys(MACHINE_BATCH_2)

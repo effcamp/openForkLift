@@ -1,5 +1,5 @@
 import { useStore } from '../store/useStore.js'
-import { deviceRows } from '../lib/device-link-status.js'
+import { deviceRows } from '../lib/device-link-status.ts'
 import { usePendingWaited } from './SyncBanner.jsx'
 import { connectionView, useOnline } from './ServerSync.jsx'
 

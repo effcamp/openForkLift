@@ -11,7 +11,7 @@ export interface SupersetFields {
   sg?: string | null
   sgName?: string
   sgRest?: number
-  /** A circuit's settings (lib/circuit.js), carried like the name. */
+  /** A circuit's settings (lib/circuit.ts), carried like the name. */
   sgCircuit?: Record<string, unknown>
 }
 export interface SupersetMeta {
@@ -73,7 +73,7 @@ export function syncSupersetMeta<T extends (SupersetFields | null)[] | null | un
     const g = groups.get(e.sg) ?? { name: '', rest: 0, circuit: null }
     if (!g.name && e.sgName) g.name = e.sgName
     if (!g.rest && Number(e.sgRest) > 0) g.rest = Number(e.sgRest)
-    // A circuit (lib/circuit.js) follows its members the same way: one that joins takes it.
+    // A circuit (lib/circuit.ts) follows its members the same way: one that joins takes it.
     if (!g.circuit && e.sgCircuit && typeof e.sgCircuit === 'object') g.circuit = e.sgCircuit
     groups.set(e.sg, g)
   }

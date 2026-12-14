@@ -5,7 +5,7 @@ import { BALANCE_STATUSES } from './structuralBalanceTemplates.ts'
 // recovery-view.js.
 // `needsAnchor` (computeBalance): a lift that is logged but has no anchor lift to be held
 // against is not scored, which is not the same as having no data.
-export function balanceStatusView(status, needsAnchor = false) {
+export function balanceStatusView(status: unknown, needsAnchor: boolean = false): { label: string; severity: number } {
   if (needsAnchor && status === BALANCE_STATUSES.NO_DATA) return { label: 'Not scored', severity: 3 }
   switch (status) {
     case BALANCE_STATUSES.BALANCED: return { label: 'Balanced', severity: 0 }
