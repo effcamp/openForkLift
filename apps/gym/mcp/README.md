@@ -94,7 +94,7 @@ An exercise merged into another in the app (an exercise's details → Merge into
 it went into everywhere, also in a workout another device logged against it before it synced.
 
 Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)
-are pre-formatted into human-readable labels in `src/labels.js` so the LLM doesn't need to
+are pre-formatted into human-readable labels in `src/labels.ts` so the LLM doesn't need to
 re-interpret them.
 
 ## Logging workouts
