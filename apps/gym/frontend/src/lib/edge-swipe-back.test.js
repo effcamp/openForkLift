@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   EDGE_PX, COMMIT_FRACTION, edgeSwipeEnabled, startsAtEdge, progressOf, lockOf, releaseOf,
   backTarget, installEdgeSwipeBack, BACK_PREVIEW_EVENT,
-} from './edge-swipe-back.js'
+} from './edge-swipe-back.ts'
 
 describe('where it is on', () => {
   it('the iPhone/iPad app and the iOS home-screen web app only', () => {

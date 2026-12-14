@@ -11,27 +11,27 @@ import { setLang, useLang, baseLang, t } from './lib/i18n.ts'
 import { effectiveLang } from './lib/default-lang.ts'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.ts'
 import { setKnownBands } from './lib/bands.ts'
-import { buzzAsAlarm } from './lib/rest-alert.js'
+import { buzzAsAlarm } from './lib/rest-alert.ts'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
-import { startForgotten } from './lib/forgotten-phone.js'
+import { startForgotten } from './lib/forgotten-phone.ts'
 import { openForgottenPrompt } from './components/ForgottenPrompt.tsx'
-import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.js'
+import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.ts'
 import { applyProfileSteps, profileStep } from './lib/weight-step.ts'
 import { stepPlaces } from './lib/progression.ts'
 import { applyOrientation } from './lib/orientation.ts'
 import { initBackButton } from './lib/back.js'
-import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
+import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 import { pageMotion } from './lib/page-motion.ts'
 import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetActions } from './lib/widget-logger.js'
-import { startWidgetLinks } from './lib/widget-links.js'
+import { startWidgetLinks } from './lib/widget-links.ts'
 import { todayRoutineIds } from './lib/voice.ts'
 import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js'
 import { syncPrefs } from './lib/device-prefs-sync.ts'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
 import { useWakeLock, wantsWakeLock } from './lib/wakelock.ts'
-import { useQuiet } from './lib/wakelock-quiet.js'
+import { useQuiet } from './lib/wakelock-quiet.ts'
 import { installViewportGuard } from './lib/viewport-guard.ts'
 import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.ts'
@@ -228,7 +228,7 @@ function Shell() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  // The edge swipe back (lib/edge-swipe-back.js) asks for the page it goes back to underneath
+  // The edge swipe back (lib/edge-swipe-back.ts) asks for the page it goes back to underneath
   // while the finger moves (`preview`), and says where it is going as it lets go (`returning`):
   // that page comes back where it was scrolled to.
   const [preview, setPreview] = useState(null)
@@ -291,7 +291,7 @@ function Shell() {
     return () => window.cancelAnimationFrame(frame)
   }, [loc.pathname, navType])
   // bound to the workout, not to the route — checking Stats mid-session keeps the screen on
-  // ...but not for ever: a workout left quiet for 15 min lets the screen lock (lib/wakelock-quiet.js)
+  // ...but not for ever: a workout left quiet for 15 min lets the screen lock (lib/wakelock-quiet.ts)
   const resting = useUI(u => !!(u.timer && !u.timer.ready && !u.timer.paused) || !!(u.work && !u.work.paused))
   // a circuit clock counts too: an interval step can run 60 min untouched, and our release is global
   const circuitOn = useCircuit(c => !!c.run && !c.run.ended && c.run.paused == null)
@@ -432,9 +432,9 @@ export default function App() {
     initBackButton().then(fn => { if (gone) fn(); else stop = fn })
     return () => { gone = true; stop?.() }
   }, [])
-  // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.js)
+  // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.ts)
   useEffect(() => installEdgeSwipeBack(), [])
-  // Settings → Workout → Forgotten workouts (lib/forgotten-phone.js): "Still training?" after a
+  // Settings → Workout → Forgotten workouts (lib/forgotten-phone.ts): "Still training?" after a
   // quiet spell, "Looks like you left the gym" from the gym reminder, and the finish nobody answered.
   useEffect(() => {
     if (!ready) return
@@ -465,7 +465,7 @@ export default function App() {
     startLiveActivitySync({ useStore, useUI, useCircuit }).then(keep).catch(() => {})
     return () => { gone.v = true; stops.forEach(fn => fn()) }
   }, [])
-  // Phone app: a tap on a widget opens the screen it is about (lib/widget-links.js).
+  // Phone app: a tap on a widget opens the screen it is about (lib/widget-links.ts).
   useEffect(() => {
     if (!MOBILE) return
     let stop = null, gone = false

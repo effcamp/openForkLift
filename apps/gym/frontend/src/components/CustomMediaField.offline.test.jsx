@@ -13,7 +13,7 @@ vi.mock('../lib/media-ingest.js', () => {
   if (h.offline) throw new TypeError('Failed to fetch dynamically imported module')
   return { ingestMediaFile: async () => ({ blobs: [], warnings: [], media: { kind: 'image', hash: 'h' } }) }
 })
-vi.mock('../lib/media-store.js', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
+vi.mock('../lib/media-store.ts', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
 vi.mock('../store/useUI.js', () => {
   const useUI = sel => sel({ toast: h.toast })
   useUI.getState = () => ({ toast: h.toast })

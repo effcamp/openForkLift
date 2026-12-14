@@ -12,7 +12,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.js'
-import { withOverride } from '../lib/structuralBalance.js'
+import { withOverride } from '../lib/structuralBalance.ts'
 import { recordServer } from './record-server.test-helper.js'
 
 const DIPS = 'poliquin:dips'

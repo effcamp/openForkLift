@@ -65,7 +65,7 @@ import { StrengthLevelsCard } from '../components/StrengthLevel.tsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.tsx'
 import * as musclesJs from '../lib/muscles.ts'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
-import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
+import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.ts'
 import {
   fatigueStateOf,
   fatigueRecoveryMs,
@@ -73,7 +73,7 @@ import {
   recoveryEtas,
   fmtRecoveryShort,
   fmtReadyAt
-} from '../lib/recovery-view.js'
+} from '../lib/recovery-view.ts'
 import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.ts'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.ts'
@@ -593,7 +593,7 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
           <BodyMap
             className="tappable"
             load={planned ? plan : done}
-            body={S.body as string | undefined}
+            body={S.body}
             selected={sel}
             onMuscle={toggleSel}
           />
@@ -666,7 +666,7 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
             className="tappable hm-fatigue"
             load={fatigue}
             thresholds={FATIGUE_LEVELS}
-            body={S.body as string | undefined}
+            body={S.body}
             selected={sel}
             onMuscle={toggleSel}
           />
@@ -731,7 +731,7 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
             className="tappable hm-strength"
             load={strength}
             thresholds={STRENGTH_LEVELS}
-            body={S.body as string | undefined}
+            body={S.body}
             selected={sel}
             onMuscle={toggleSel}
           />

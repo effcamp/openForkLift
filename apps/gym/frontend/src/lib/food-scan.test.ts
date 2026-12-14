@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const scan = vi.hoisted(() => ({ answer: null as unknown, error: null as Error | null, opts: undefined as unknown }))
 vi.mock('./mobile.ts', () => ({ MOBILE: true }))
-vi.mock('./scan.js', () => ({
+vi.mock('./scan.ts', () => ({
   scanCode: async (opts: unknown) => {
     scan.opts = opts
     if (scan.error) throw scan.error

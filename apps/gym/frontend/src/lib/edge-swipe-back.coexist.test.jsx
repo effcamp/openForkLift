@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SwipeRow from '../components/SwipeRow.tsx'
 import { Slider } from '../components/ui.tsx'
-import { installEdgeSwipeBack } from './edge-swipe-back.js'
+import { installEdgeSwipeBack } from './edge-swipe-back.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

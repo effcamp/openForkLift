@@ -118,7 +118,7 @@ export const inMeasurementRange = (key: string, v: number): boolean => {
   return !range || (v >= range[0] && v <= range[1])
 }
 // A check-in's own note ("after the holidays", "cuff on the left arm"), shown in the history and
-// the journal (lib/journal.js).
+// the journal (lib/journal.ts).
 export const MEASUREMENT_NOTE_MAX = 500
 export const DEFAULT_MEASUREMENT_KEYS = MEASUREMENT_FIELDS.filter(f => !f.optional).map(f => f.key)
 

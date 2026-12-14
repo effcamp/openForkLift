@@ -15,7 +15,7 @@ export const nav = (to: string, opts?: NavOpts): void => {
 
 // The route each history entry showed, by the router's index for it (App.jsx notes every one), so a
 // back button that walks history (Settings) can say where it goes: the edge swipe back shows that
-// page underneath while the finger moves (lib/edge-swipe-back.js).
+// page underneath while the finger moves (lib/edge-swipe-back.ts).
 const pathAt = new Map<number, { path: string; key: string | null }>()
 // history.state is whatever the router and Modals.jsx put there.
 const historyState = (): { idx?: unknown; openGymSheet?: unknown } | null =>

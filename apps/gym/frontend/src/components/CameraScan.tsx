@@ -11,7 +11,7 @@ export interface ScannedCode {
 }
 
 // Live camera scanner for the browser/PWA (the app build uses its own native scanner instead —
-// see lib/scan.js). Opens the rear camera into a <video>, decodes a frame every ~150 ms until a code
+// see lib/scan.ts). Opens the rear camera into a <video>, decodes a frame every ~150 ms until a code
 // shows up, then hands { value, fmt } to onFound. Cancel (or unmount) stops the camera.
 //
 // Errors are shown in place rather than thrown: a denied permission or a browser without
@@ -38,7 +38,7 @@ export default function CameraScan({
     e.target.value = ''
     if (!file) return
     try {
-      const { importCodeFromImage } = await import('../lib/scan.js')
+      const { importCodeFromImage } = await import('../lib/scan.ts')
       const code: ScannedCode | null = await importCodeFromImage(file)
       if (code) onFound(code)
       else onImportError?.(t('No code found in that image'))

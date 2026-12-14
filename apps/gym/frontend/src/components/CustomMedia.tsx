@@ -2,7 +2,7 @@
 // wherever they show. Media.jsx sends every custom exercise here for its link card.
 //
 // Nothing here ever loads a file from a server URL. Every file is shown from the local media
-// store (lib/media-store.js); when it is not there yet and this device is signed in to a server
+// store (lib/media-store.ts); when it is not there yet and this device is signed in to a server
 // that stores media, it is fetched into the store first, checked against its sha256, and shown
 // from there. That is what makes a paired phone work (an <img src> cannot carry its Bearer token)
 // and what keeps a workout showing its pictures offline. Lists only ever load posters.
@@ -19,18 +19,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.ts'
 import { mediaOf, cleanUrl, linkKind, type MediaRef } from '../lib/media-refs.ts'
-import { mediaStore as mediaStoreJs } from '../lib/media-store.js'
+import { mediaStore } from '../lib/media-store.ts'
 import { fetchToStore as fetchToStoreJs, mayFetch as mayFetchJs } from '../lib/media-sync.js'
 import { prefetchAllowed } from '../lib/media-prefetch.ts'
 import { LOOP_MAX_SEC } from '../lib/media-limits.ts'
 import Icon from './Icon.tsx'
 
-// Typed views, until lib/media-store.js and lib/media-sync.js are TypeScript.
-const mediaStore = mediaStoreJs as unknown as {
-  subscribe: (fn: () => void) => () => void
-  url: (hash: string) => Promise<string | null>
-  release: (hash: string) => void
-}
+// Typed views, until lib/media-sync.js is TypeScript.
 const fetchToStore = fetchToStoreJs as (hash: string, expect: unknown, opts: { force: boolean }) => Promise<unknown>
 const mayFetch = mayFetchJs as (hash: string) => boolean
 

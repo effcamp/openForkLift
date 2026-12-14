@@ -2,7 +2,7 @@
  * form video of one set (cut, older data only), as the state holds them — and an exercise's link.
  *
  * The state never carries the bytes, only a MediaRef of a few hundred bytes (see the shape
- * below). The bytes live in the device's local media store (lib/media-store.js) and, signed in,
+ * below). The bytes live in the device's local media store (lib/media-store.ts) and, signed in,
  * on the server under DATA_DIR/uploads/<uid>/<sha256>.<ext> (api/media.js). Everything here is
  * pure and has no imports, so the store, the sync, the editor and the tests can all use it.
  *

@@ -226,7 +226,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
 /* ---------- the native plugin ---------- */
 
 let pluginP = null
-// Inside an object: a Capacitor plugin proxy answers `then` (lib/rest-alert.js, the Coach hang #42).
+// Inside an object: a Capacitor plugin proxy answers `then` (lib/rest-alert.ts, the Coach hang #42).
 const widgetPlugin = () => pluginP || (pluginP = (async () => {
   if (!MOBILE) return null
   const platform = await nativePlatform()

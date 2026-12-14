@@ -16,7 +16,7 @@ import {
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { mediaStore as mediaStoreJs } from '../lib/media-store.js'
+import { mediaStore } from '../lib/media-store.ts'
 import {
   avatarOf as avatarOfJs,
   initialOf,
@@ -78,9 +78,6 @@ const renderAvatar = renderAvatarJs as (
   view: number,
   crop: Crop
 ) => Promise<{ media: MediaRef; blob: Blob }>
-const mediaStore = mediaStoreJs as unknown as {
-  put: (hash: string, blob: Blob, meta: { mime: string; pending: boolean }) => Promise<unknown>
-}
 
 const toast = (m: string) => useUI.getState().toast(m)
 const VIEW = 264 // px, the crop viewport: fits a 320 px phone inside the sheet's padding

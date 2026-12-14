@@ -213,7 +213,7 @@ import { startOrPreview } from '../components/StartSheets.tsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.ts'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
-import { gymNoteFor } from '../lib/journal.js'
+import { gymNoteFor } from '../lib/journal.ts'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.ts'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.ts'
 import { formulaOf } from '../lib/onerm.ts'
@@ -720,7 +720,7 @@ function ExerciseBlock({
   }
   const trendSay = (i: number, label: string) => (trends?.[i] ? label + ', ' + trendLabel(trends[i], S.unit) : label)
   const standingNote = exNoteFor(S, entry.id)
-  // A note pinned at the gym you are at (lib/journal.js gymNoteFor): "seat 4" for this machine only.
+  // A note pinned at the gym you are at (lib/journal.ts gymNoteFor): "seat 4" for this machine only.
   const gymNote = gymNoteFor(S, entry.id)
   // An exercise kept per gym (#988): which gym (and brand) its numbers come from today.
   const splitTag = splitLabel(S, entry.id, S.active?.gym?.name)

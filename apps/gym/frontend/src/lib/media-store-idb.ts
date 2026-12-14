@@ -1,5 +1,5 @@
 // oxlint-disable unicorn/prefer-add-event-listener -- each request gets one handler, and the tests drive a plain fake IndexedDB that only calls on* handlers
-/* The browser's backend for lib/media-store.js: IndexedDB database 'opengym-media', object store
+/* The browser's backend for lib/media-store.ts: IndexedDB database 'opengym-media', object store
  * 'blobs', one record per file keyed by its hash — { hash, blob, mime, size, putAt, shownAt,
  * pending, rejected }.
  *
@@ -24,7 +24,7 @@ export interface MediaMeta {
 // As stored: the bytes as an ArrayBuffer (`data`), or a Blob from an older version (`blob`).
 type MediaRecord = MediaMeta & { data?: ArrayBuffer; blob?: Blob }
 
-/** What lib/media-store.js asks of a backend. */
+/** What lib/media-store.ts asks of a backend. */
 export interface MediaBackend {
   name: string
   persistent: boolean

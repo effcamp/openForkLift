@@ -4,7 +4,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
 vi.mock('../lib/mobile.ts', async importOriginal => ({ ...(await importOriginal()), MOBILE: true }))
-vi.mock('../lib/rest-alert.js', () => ({
+vi.mock('../lib/rest-alert.ts', () => ({
   armRestAlert: vi.fn(() => Promise.resolve(true)),
   holdRestAlert: vi.fn(),
   disarmRestAlert: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })
 
 import { useUI, REST_KEY, restoreRest } from './useUI.js'
 import { useStore } from './useStore.js'
-import { armRestAlert, toneNative } from '../lib/rest-alert.js'
+import { armRestAlert, toneNative } from '../lib/rest-alert.ts'
 
 let original
 beforeEach(() => {

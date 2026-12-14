@@ -58,7 +58,7 @@ claim is disputed (https://www.globalperformanceinsights.com/post/has-the-acute-
   30h, glutes/quads/hams/adductors/calves/lower-back 48h, core/small 24h.
   Calibrated so 8 hard sets on legs -> F0 ~0.63 (fatigued), ready in ~4d;
   5 sets chest -> F0 ~0.46, ready in ~2d (matches the 10RM 48-72h recovery).
-- **Keep** `1-exp(-v)` scale and `0.25/0.5` thresholds (`recovery-view.js`), so
+- **Keep** `1-exp(-v)` scale and `0.25/0.5` thresholds (`recovery-view.ts`), so
   no UI/locale changes. Keep chronological accumulation, 30-day scan bound,
   future-date clamp, deleted-snapshot handling, and `strengthOf()` untouched.
 - **Preserved invariants** (checked by `scripts/fatigue-monotonic-probe.mjs`):

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-// "Still training?" and "Looks like you left the gym" (lib/forgotten-phone.js, which opens and
+// "Still training?" and "Looks like you left the gym" (lib/forgotten-phone.ts, which opens and
 // closes this card): the in-app side of Settings → Workout → Forgotten workouts.
 import { t } from '../lib/i18n.ts'
-import { keepGoing, finishFromPrompt, discardFromPrompt } from '../lib/forgotten-phone.js'
+import { keepGoing, finishFromPrompt, discardFromPrompt } from '../lib/forgotten-phone.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
@@ -77,7 +77,7 @@ export function ForgottenPrompt({
   )
 }
 
-/** For lib/forgotten-phone.js: opens the card over whatever is on screen. */
+/** For lib/forgotten-phone.ts: opens the card over whatever is on screen. */
 export const openForgottenPrompt =
   (useUI: {
     getState(): {

@@ -558,7 +558,7 @@ export function iosMajor (ua) {
 /* ---------- the native plugin ---------- */
 
 let pluginP = null
-// Inside an object: a Capacitor plugin proxy answers `then` (lib/rest-alert.js, the Coach hang #42).
+// Inside an object: a Capacitor plugin proxy answers `then` (lib/rest-alert.ts, the Coach hang #42).
 const livePlugin = () => pluginP || (pluginP = (async () => {
   if (!MOBILE || !['ios', 'android'].includes(await nativePlatform())) return null
   const { registerPlugin } = await import('@capacitor/core')

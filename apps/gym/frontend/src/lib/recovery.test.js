@@ -27,7 +27,7 @@ import {
 } from './recovery.ts'
 import { EXDB, registerCustom } from './exercises.ts'
 import { MUSCLES, exerciseMuscleSnapshot, musclesOf } from './muscles.ts'
-import { fatigueStateOf } from './recovery-view.js'
+import { fatigueStateOf } from './recovery-view.ts'
 import { estimate1RM } from './onerm.ts'
 
 const HOUR = 60 * 60 * 1000

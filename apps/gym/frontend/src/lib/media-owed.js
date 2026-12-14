@@ -13,7 +13,7 @@
  * sign-out sheet.
  */
 import { HASH_RE, stateMediaRefs } from './media-refs.ts'
-import { getMediaStore } from './media-store.js'
+import { getMediaStore } from './media-store.ts'
 
 let pending = new Set()
 let watching = false

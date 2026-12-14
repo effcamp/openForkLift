@@ -13,7 +13,7 @@
 // as Settings → Apple Health (lib/health-sync.js), which the Apple Watch app goes by too. Turning it all
 // off in the iOS sheet is the no; Settings can switch it off too. Android keeps Health Connect in Settings as it is.
 import { MOBILE } from './mobile.ts'
-import { askNotifPermissionOnce } from './rest-alert.js'
+import { askNotifPermissionOnce } from './rest-alert.ts'
 import { healthStatus, loadHealth, enableHealth } from './health-sync.js'
 
 export const SEEN_KEY = 'gym_onboard_perms_seen'
@@ -45,7 +45,7 @@ async function appleHealthRequest() {
 }
 
 export const STEPS = [
-  // The same request the first rest makes (rest-alert.js): it asks through LocalNotifications,
+  // The same request the first rest makes (rest-alert.ts): it asks through LocalNotifications,
   // which is POST_NOTIFICATIONS on Android 13+ and the usual alert on iOS, and records the
   // answer so the first rest does not ask a second time.
   { id: 'notifications', state: notificationState, request: () => askNotifPermissionOnce() },

@@ -1,4 +1,4 @@
-// Page-side code decoding for the gym check-in — the PWA half of lib/scan.js, and the app's photo
+// Page-side code decoding for the gym check-in — the PWA half of lib/scan.ts, and the app's photo
 // import. The app's live camera scan is native (zxing-cpp); here in a browser tab (installed PWA on a phone, most often) we do
 // it ourselves: draw the source — an uploaded photo or a live <video> frame — onto an offscreen
 // canvas and decode the pixels.

@@ -49,7 +49,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.tsx`, `lib/session-start.js`, `lib/workout-model.ts` | keep | The heart of the app |
 | Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.ts` | keep | Core training logic, well tested |
 | Card / list / focus views | Three layouts of the workout screen | `views/Workout.tsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
-| Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.js`, `lib/rest-next.ts` | keep | Used every set |
+| Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.ts`, `lib/rest-next.ts` | keep | Used every set |
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
 | Supersets, drop sets, rest-pause, pyramids | Grouped exercises and set intensifiers | `lib/supersetFlow.ts`, `lib/superset-meta.ts`, `lib/pyramid.ts` | keep | Common training structures |
 | Circuits, AMRAP, EMOM, intervals | A group that runs on the clock | `lib/circuit.ts`, `components/CircuitPlayer.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
@@ -80,7 +80,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Log a workout after the fact | Enter a session done on paper | `lib/log-workout.js` | keep | Also what MCP's `log_workout` uses |
 | Typed workout | Paste "Bench 60x8, 60x8" lines, parsed into a session | `lib/typed-workout.js`, `components/TypedWorkoutSheet.tsx` | keep | Fast entry, and great for Claude to produce |
 | Repeat / merge sessions | Repeat a past session; merge two on the same day | `lib/session-repeat.ts`, `lib/session-merge.js` | keep | Small |
-| Journal | All notes (workout, set, exercise, day, check-in) in one feed | `views/Journal.tsx`, `lib/journal.js` | rewrite | Decided 2026-12-13: MCP tool only, no in-app view |
+| Journal | All notes (workout, set, exercise, day, check-in) in one feed | `views/Journal.tsx`, `lib/journal.ts` | rewrite | Decided 2026-12-13: MCP tool only, no in-app view |
 | Day notes, day photos | A note or photo on a rest day | `lib/day-notes.ts`, `lib/day-photos.js` | rewrite | Decided 2026-12-13: one day note shared by gym and nutrition |
 
 ## 3. Routines, plans and programmes
@@ -133,9 +133,9 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 |---|---|---|---|---|
 | Stats page | Workouts, volume, exercise charts, effort, time | `views/Stats.tsx`, `components/LineChart.tsx`, `components/StatBars.tsx` | rewrite | Want in-app charts; Phase 7 plans Claude-made charts first, in-app later |
 | Activity heatmap | Year of training days | `components/Heatmap.tsx` | keep | Cheap |
-| Muscle map: volume, recovery, untrained | Three-mode body map | `lib/recovery.ts`, `lib/recovery-view.js`, `lib/muscle-targets.ts` | keep | Good model, pure |
+| Muscle map: volume, recovery, untrained | Three-mode body map | `lib/recovery.ts`, `lib/recovery-view.ts`, `lib/muscle-targets.ts` | keep | Good model, pure |
 | Weekly sets per muscle | Sets per muscle this week vs target | `components/WeeklySets.tsx` | keep | Also an MCP summary |
-| Structural balance | Poliquin / Thibaudeau / ATG ratios | `views/StructuralBalance.tsx`, `lib/structuralBalance.js` | keep | Pure, cheap |
+| Structural balance | Poliquin / Thibaudeau / ATG ratios | `views/StructuralBalance.tsx`, `lib/structuralBalance.ts` | keep | Pure, cheap |
 | Strength levels | Level per lift vs body weight | `lib/strength-level.ts`, `lib/levels.js` | keep | Pure, cheap |
 | Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.js`, `lib/lifetime.ts` | keep | Cheap |
 | Tools: calculators | %1RM, plate, body calculators | `views/Tools.tsx`, `lib/calculators.ts` | keep | Pure, tested |
@@ -188,7 +188,7 @@ Health Connect (openScale) and manual entry.
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Barcode scanner | Camera scan → local catalogue → Open Food Facts | `nut/mobile/android/…/OnScanPlugin.java`, `ScanActivity.java`, `/api/v1/barcode/[code]`; gym has ML Kit scanning too (`gym/lib/scan.js`) | rewrite | One ML Kit scanner in the merged app; server lookup chain kept |
+| Barcode scanner | Camera scan → local catalogue → Open Food Facts | `nut/mobile/android/…/OnScanPlugin.java`, `ScanActivity.java`, `/api/v1/barcode/[code]`; gym has ML Kit scanning too (`gym/lib/scan.ts`) | rewrite | One ML Kit scanner in the merged app; server lookup chain kept |
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
 | Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user). The admin queue went in #110; adding a product stays |
@@ -332,7 +332,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
 | App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.ts`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #65 (one launcher icon, the logo green, text follows the phone's size); nutrition's accent picker and text size went in #71 |
 | Dark/light theme | System, dark, light | both | keep | Expected |
-| Edge swipe back, page stack | Navigation feel | `lib/edge-swipe-back.js`; `nut/docs/architecture.md` | keep | Android back gesture must work properly |
+| Edge swipe back, page stack | Navigation feel | `lib/edge-swipe-back.ts`; `nut/docs/architecture.md` | keep | Android back gesture must work properly |
 | Animation packs / APK sizes | Bigger exercise media per APK variant | `lib/anim-packs.js`, `lib/apk-variant.js` | cut | Licence and size; 180 px or nothing. Removed in #66 (the packs, the quality setting, the Play asset-delivery dependency and the APK size names) |
 | Network log | Debug view of API calls | `views/NetworkLog.tsx`, `lib/net-log.ts` | keep | Useful while building sync |
 

@@ -106,7 +106,7 @@ android {
     // not update itself (no updater, no REQUEST_INSTALL_PACKAGES): whoever installed it updates it.
     // "play" is the Google Play build: Play installs the updates. Same
     // applicationId and the same signing key, so a phone can move from one to the other without
-    // losing its data. The page asks which one it runs in (ChannelPlugin, lib/channel.js).
+    // losing its data. The page asks which one it runs in (ChannelPlugin, lib/channel.ts).
     // "fdroid" is the build F-Droid makes from the public source: nothing from Google Play services
     // (the code scanner is zxing-cpp, open source, in every build), F-Droid updates it,
     // the repository's 180 px animations only. Same applicationId and versionCode as the APK;

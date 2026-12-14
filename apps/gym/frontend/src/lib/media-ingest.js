@@ -24,7 +24,7 @@ import { sniffKind, imageDims, inspectGif, cleanGif, inspectMp4, scrubMp4, inspe
 import { normalizeMediaRef } from './media-refs.ts'
 import { sha256Hex } from './sha256.ts'
 import { MB, IMAGE_MAX_EDGE, POSTER_EDGE, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.ts'
-import { playType } from './media-store.js'
+import { playType } from './media-store.ts'
 
 /** A refusal the editor turns into a sentence: code 'type' | 'too-large' (mb) | 'too-long'
  *  (sec) | 'photo-too-big' | 'unreadable'. */
@@ -50,7 +50,7 @@ export async function decodeImage(blob, mime, { doc = globalThis.document } = {}
     } catch { /* the <img> path below */ }
   }
   if (!doc) throw new MediaError('unreadable')
-  // Typed with the sniffed image type, never the file's own: see media-store.js on blob: URLs.
+  // Typed with the sniffed image type, never the file's own: see media-store.ts on blob: URLs.
   const url = URL.createObjectURL(new Blob([blob], { type: mime }))
   const img = doc.createElement('img')
   try {

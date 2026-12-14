@@ -34,7 +34,7 @@ export const HEALTH_FILE = 'opengym-health.json'
 export const REFUSED_MAX = 50
 const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readSport: false, sCursor: 0 }
 
-// Wrapped in an object, as in rest-alert.js: a Capacitor plugin proxy answers `then`, so a
+// Wrapped in an object, as in rest-alert.ts: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
 let pluginP = null
 const plugin = () => pluginP || (pluginP = (async () => {

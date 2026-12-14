@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { parseWidgetLink, runWidgetLink } from './widget-links.js'
+import { parseWidgetLink, runWidgetLink } from './widget-links.ts'
 
 // What a tap on a widget opens (the links are built in ios/App/App/WidgetViews.swift and
 // android/.../OpenGymWidgetProvider.java: keep the three in step).

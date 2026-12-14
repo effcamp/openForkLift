@@ -21,7 +21,7 @@
 import { keptHashes, referencedFiles, uploadableFiles, MEDIA_MIMES } from './media-refs.ts'
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
-import { mediaStore as sharedStore } from './media-store.js'
+import { mediaStore as sharedStore } from './media-store.ts'
 import { api, apiBlob, apiUpload } from './api.ts'
 import { prefetchAllowed } from './media-prefetch.ts'
 import { MB, BG_UPLOAD_METERED_MAX_MB, LOCAL_CACHE_MAX_MB, LOCAL_GC_GRACE_MS, limitsFrom, fmtMB } from './media-limits.ts'

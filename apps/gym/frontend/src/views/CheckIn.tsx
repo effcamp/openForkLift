@@ -8,7 +8,7 @@ import { nameIn, said } from '../lib/a11y-name.ts'
 import { canRenderFmt, normalizeFmt } from '../lib/qr.ts'
 import { encodeBars } from '../lib/barcode.ts'
 import { TYPED_FMTS, checkTyped as checkTypedJs, hasCheckDigit } from '../lib/checkin-typed.ts'
-import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.js'
+import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.ts'
 import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.tsx'
 import CameraScan, { type ScannedCode } from '../components/CameraScan.tsx'
@@ -546,7 +546,7 @@ function TypedCode({
   )
 }
 
-// Map the thrown reasons from lib/scan.js to something a person can act on.
+// Map the thrown reasons from lib/scan.ts to something a person can act on.
 function scanErrorMessage(e: unknown) {
   const m = String(e && (e as Error).message)
   if (m === 'permission-denied') return t('Camera permission is needed to scan. Enable it in Settings.')

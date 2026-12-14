@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The gym check-in code scanner (lib/scan.js: CodeScanner.scan({ formats }) answers
+ * The gym check-in code scanner (lib/scan.ts: CodeScanner.scan({ formats }) answers
  * { barcodes: [{ rawValue, format }] }).
  *
  * It opens the app's own camera screen (ScanActivity), which reads the code with zxing-cpp, an

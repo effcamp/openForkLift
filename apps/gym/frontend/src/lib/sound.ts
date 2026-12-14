@@ -340,7 +340,7 @@ export function vibrate(p: BuzzPattern): void {
 
 // Settings → "Vibrate when the phone is on silent" (#375), Android app only. The page's buzz is an
 // ordinary one, and a phone on silent drops it; the end of a rest or a hold then goes through the
-// native side as an alarm (lib/rest-alert.js buzzAsAlarm), which silent mode lets through. App.jsx
+// native side as an alarm (lib/rest-alert.ts buzzAsAlarm), which silent mode lets through. App.jsx
 // hands that buzzer in while the setting is on; it answers false when it could not buzz, and the
 // page's own buzz stands in. A set tick never comes here: it should not override silent.
 let alarmBuzzer: Buzzer | null = null

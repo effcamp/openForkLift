@@ -87,7 +87,7 @@ const list = v => (Array.isArray(v) ? v : [])
 // note on a day off (lib/day-notes.ts), one entry per date.
 // dayPhotos is a progress photo filed under a day (lib/day-photos.js), one entry per photo.
 // recoverySessions is a sauna or an ice bath (cut 2026-12-13; still merged so older data syncs cleanly), one entry per session;
-// gymNotes a note pinned at one gym, journalFolders a saved journal filter (lib/journal.js),
+// gymNotes a note pinned at one gym, journalFolders a saved journal filter (lib/journal.ts),
 // activities a run or a football match (lib/activities.ts), one entry per session; bodyComp a body
 // fat, lean mass, ... reading from the phone's health hub (lib/health-read.js addBodyComp).
 export const STAMPED_MAPS = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'bodyComp']

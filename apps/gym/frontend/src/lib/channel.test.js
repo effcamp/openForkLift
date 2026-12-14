@@ -26,25 +26,25 @@ beforeEach(() => {
 
 describe('install channel', () => {
   it('the sideloaded APK says "sideload"', async () => {
-    const { getChannel } = await import('./channel.js')
+    const { getChannel } = await import('./channel.ts')
     expect(await getChannel()).toBe('sideload')
   })
 
   it('the Google Play build says "play"', async () => {
     h.answer = { channel: 'play' }
-    const { getChannel } = await import('./channel.js')
+    const { getChannel } = await import('./channel.ts')
     expect(await getChannel()).toBe('play')
   })
 
   it('the F-Droid build is updated by F-Droid', async () => {
     h.answer = { channel: 'fdroid' }
-    const { getChannel } = await import('./channel.js')
+    const { getChannel } = await import('./channel.ts')
     expect(await getChannel()).toBe('fdroid')
   })
 
   it('there is no offline build any more: a shell that says so counts as sideloaded', async () => {
     h.answer = { channel: 'offline' }
-    const { getChannel } = await import('./channel.js')
+    const { getChannel } = await import('./channel.ts')
     expect(await getChannel()).toBe('sideload')
     const { readFileSync, existsSync } = await import('node:fs')
     const app = new URL('../../android/app/', import.meta.url)
@@ -54,31 +54,31 @@ describe('install channel', () => {
 
   it('an older APK without the plugin is a sideloaded one', async () => {
     h.fail = true
-    const { getChannel } = await import('./channel.js')
+    const { getChannel } = await import('./channel.ts')
     expect(await getChannel()).toBe('sideload')
   })
 
   it('the iPhone app is the App Store\'s', async () => {
     h.platform = 'ios'
-    const { getChannel } = await import('./channel.js')
+    const { getChannel } = await import('./channel.ts')
     expect(await getChannel()).toBe('appstore')
   })
 
   it('only a release APK is held to https (BuildConfig.DEBUG false); debug, old and unknown builds are not', async () => {
     h.answer = { channel: 'sideload', debug: false }
-    let m = await import('./channel.js')
+    let m = await import('./channel.ts')
     expect(await m.httpsOnlyBuild()).toBe(true)
     vi.resetModules()
     h.answer = { channel: 'sideload', debug: true }
-    m = await import('./channel.js')
+    m = await import('./channel.ts')
     expect(await m.httpsOnlyBuild()).toBe(false)
     vi.resetModules()
     h.answer = { channel: 'sideload' }
-    m = await import('./channel.js')
+    m = await import('./channel.ts')
     expect(await m.httpsOnlyBuild()).toBe(false)
     vi.resetModules()
     h.fail = true
-    m = await import('./channel.js')
+    m = await import('./channel.ts')
     expect(await m.httpsOnlyBuild()).toBe(false)
   })
 
@@ -116,7 +116,7 @@ describe('install channel', () => {
     for (const line of gradle.split('\n')) {
       if (/com\.google\.android\.(gms|play)/.test(line)) expect(line).toMatch(/^\s*(\/\/|sideloadImplementation|playImplementation)/)
     }
-    // The code scanner is zxing-cpp in every build; Google's ML Kit is gone (lib/scan.js).
+    // The code scanner is zxing-cpp in every build; Google's ML Kit is gone (lib/scan.ts).
     expect(gradle).toMatch(/^\s*implementation "io\.github\.zxing-cpp:android:/m)
     expect(gradle).not.toMatch(/mlkit/i)
     for (const f of ['../capacitor.settings.gradle', 'capacitor.build.gradle']) expect(readFileSync(new URL(f, app), 'utf8')).not.toMatch(/mlkit/)
