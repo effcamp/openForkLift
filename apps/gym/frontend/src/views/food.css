@@ -141,7 +141,7 @@
 .food-slot-save { gap: 8px; }
 .food-danger { color: var(--red); }
 /* height in feet and inches: two short fields side by side */
-.food-t-ft { width: 3.5em; },
+.food-t-ft { width: 3.5em; }
 /* Lifting next to food (components/FoodTraining.tsx, area 8): the day's training as chips, the
    protein meals as dots, and today's food on Home (components/FoodHome.tsx). */
 .food-train{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}

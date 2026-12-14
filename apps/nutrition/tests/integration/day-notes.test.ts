@@ -25,9 +25,9 @@ describe('day notes', () => {
     expect((await day(noa)).json.note).toBe('Dinner out, pizza')
     expect((await day(eli)).json.note).toBeNull()
   })
-  it('reaches the export', async () => {
+  it('stays out of the food export: day notes are the gym\'s records, in its backup', async () => {
     const ex = await call(exportAll, 'GET', '/x', { cookie: noa.cookie })
-    expect((ex.json.dayNotes ?? ex.json.data?.dayNotes).map((n: { text: string }) => n.text)).toEqual(['Dinner out, pizza'])
+    expect(ex.json).not.toHaveProperty('dayNotes')
   })
   it('an empty note removes it; nonsense dates and novels are refused', async () => {
     await call(putNote, 'PUT', '/x', { cookie: noa.cookie, params: { date: D }, body: { text: '' } })
