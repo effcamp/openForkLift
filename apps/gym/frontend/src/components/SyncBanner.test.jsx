@@ -41,7 +41,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/demo.js', () => ({ get DEMO() { return mocks.DEMO } }))
-vi.mock('../lib/api.js', () => ({ webauthnOK: () => mocks.webauthn, passkeyLogin: (...a) => mocks.passkeyLogin(...a) }))
+vi.mock('../lib/api.js', () => ({ api: vi.fn(), passwordLogin: (...a) => mocks.passkeyLogin(...a), passwordRegister: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
 // What the connect sheet was opened with is the point; its own form is tested elsewhere.
 vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} /> }))
@@ -177,12 +177,12 @@ describe('not connected — it says so, and what to do', () => {
     expect(v.action).toBe('retry')
   })
 
-  it('phone refused by its server: "Pair again" opens the connect sheet with the address it had', () => {
+  it('phone refused by its server: "Sign in" opens the connect sheet with the address it had', () => {
     mocks.MOBILE = true
     mocks.sync = sync('auth', { auth: true, pending: true, lastError: { status: 401, code: 'auth' } })
     render()
     expect(text()).toBe('Your server no longer accepts this phone. Your changes are kept here.')
-    expect(label()).toBe('Pair again')
+    expect(label()).toBe('Sign in')
     act(() => button().click())
     const sheet = openedConnect()
     expect(sheet.dataset.url).toBe(BASE)
@@ -198,13 +198,14 @@ describe('not connected — it says so, and what to do', () => {
     expect(openedConnect().dataset.url).toBe('')
   })
 
-  it('browser refused mid-session: "Sign in" is the passkey, right there', async () => {
+  it('browser refused mid-session: "Sign in" opens the password sheet, right there', async () => {
     mocks.sync = sync('auth', { auth: true, pending: true, lastError: { status: 401, code: 'auth' } })
     render()
     expect(text()).toBe('Your server no longer accepts this browser. Your changes are kept here.')
     expect(label()).toBe('Sign in')
+    const before = mocks.sheets.length
     await act(async () => { button().click() })
-    expect(mocks.passkeyLogin).toHaveBeenCalledTimes(1)
+    expect(mocks.sheets.length).toBe(before + 1)
   })
 
   it('on the sign-in screen after the server ended the session, it says the changes are still here', () => {
@@ -248,16 +249,6 @@ describe('no server at all', () => {
     act(() => button().click())
     expect(mocks.navs).toEqual(['/settings/account'])
     expect(mocks.passkeyLogin).not.toHaveBeenCalled()
-  })
-
-  it('a browser without passkeys still hears it, with nothing to press', () => {
-    mocks.user = null
-    mocks.guest = true
-    mocks.webauthn = false
-    mocks.sync = sync('local')
-    render()
-    expect(text()).toBe('Guest mode: your data lives only in this browser.')
-    expect(button()).toBeNull()
   })
 
   it('the sign-in screen of a browser nobody signed in on is left alone', () => {

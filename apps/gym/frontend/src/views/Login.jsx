@@ -1,77 +1,37 @@
+// The sign-in screen of a browser on the server: the owner's password, or, while the server has
+// no profile yet, creating it (docs/WAVE2_DESIGN.md, one login).
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { webauthnOK, passkeyLogin, passkeyRegister, passkeyError, bio } from '../lib/api.js'
-import { hasData } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import BrandLogo from '../components/BrandLogo.jsx'
 import LanguageChip from '../components/LanguageChip.jsx'
-import { Button, Segmented } from '../components/ui.jsx'
-import { askAddDeviceData } from '../sheets.jsx'
-import { passwordOn, PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.jsx'
-import { openDeviceLinkRedeem } from '../components/Passkeys.jsx'
+import { Button } from '../components/ui.jsx'
+import { PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.jsx'
 import { openLostAccess } from '../components/LostAccess.jsx'
 
 function RegisterSheet({ close }) {
-  const { setUser, pushState, pullState } = useStore()
-  const config = useStore(s => s.config)
   const [name, setName] = useState('')
-  // A password is offered only where the instance allows it (#118), and is the only choice in a
-  // browser that cannot make a passkey. Where both work, the passkey stays the first one.
-  const pwOn = passwordOn(config)
-  const [how, setHow] = useState(webauthnOK() ? 'passkey' : 'password')
-  const ref = useRef(null)
-  useEffect(() => { setTimeout(() => ref.current?.focus(), 250) }, [])
-  const go = async () => {
-    const n = name.trim()
-    if (!n) { useUI.getState().toast(t('Enter a name')); return }
-    try {
-      const u = await passkeyRegister(n)
-      setUser(u); close()
-      if (hasData(useStore.getState().S)) { await pushState(); useUI.getState().toast(t('Profile created, and this device’s data moved into it')) }
-      else { await pullState(); useUI.getState().toast(t('Welcome, {0}', u.name)) }
-    } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') useUI.getState().toast(passkeyError(e, t('Registration failed'))) }
-  }
-  const choose = pwOn && webauthnOK() && <>
-    <Segmented options={[{ value: 'passkey', label: t('Passkey'), icon: 'fingerprint' }, { value: 'password', label: t('Password'), icon: 'key' }]}
-      value={how} onChange={setHow} />
-    <div style={{ height: 12 }} />
-  </>
-  if (pwOn && how === 'password') return <>
-    <h3>{t('Create your profile')}</h3>
-    {choose}
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('Pick a name and a password. You sign in with both.')}</div>
-    <PasswordRegisterForm close={close} name={name} setName={setName} />
-  </>
   return <>
     <h3>{t('Create your profile')}</h3>
-    {choose}
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('Pick a name, then confirm with {0}. The passkey lives on your device, so no password needed.', bio())}</div>
-    <input ref={ref} className="input" placeholder={t('Your name')} maxLength={40} value={name} onChange={e => setName(e.target.value)} />
-    <div style={{ height: 12 }} />
-    <Button variant="primary" onClick={go}>{t('Create passkey')}</Button>
+    <div className="muted small" style={{ marginBottom: 14 }}>{t('Pick a name and a password. You sign in with both.')}</div>
+    <PasswordRegisterForm close={close} name={name} setName={setName} />
   </>
 }
 
 export default function Login() {
-  const { setUser, adoptProfile, setGuest, loadConfig } = useStore()
+  const { setGuest, loadConfig } = useStore()
   const config = useStore(s => s.config)
-  const pwOn = passwordOn(config)
   // One profile per server: "Create new profile" only while the server has none yet.
   const canSignUp = config?.signup_open === true
   // Boot already fetched this; retry here only if that attempt failed, so a server whose config
   // arrived late still offers sign-up.
   useEffect(() => { loadConfig() }, [loadConfig])
   const register = () => useUI.getState().openSheet(close => <RegisterSheet close={close} />)
-  const signIn = async () => {
-    try { const u = await passkeyLogin(); setUser(u, { adopt: true }); await adoptProfile(askAddDeviceData); useUI.getState().toast(t('Welcome back, {0}', u.name)) }
-    catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') useUI.getState().toast(passkeyError(e, t('Sign-in failed'))) }
-  }
   const head = <>
     {/* #1037: the language before anything else, in the corner where it stays out of the way. */}
     <LanguageChip />
-    {/* The official lockup (assets/logo), not an icon from the app's set. */}
     <h1 style={{ margin: '0 0 10px', display: 'flex', justifyContent: 'center' }}><BrandLogo size={36} /></h1>
   </>
   const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }
@@ -83,7 +43,7 @@ export default function Login() {
       <div className="muted" style={{ marginBottom: 30 }}>{t('Live demo. Everything stays in this browser.')}</div>
       <Button variant="primary" icon="play" onClick={() => setGuest(true)}>{t('Start the demo')}</Button>
       <div className="card small muted" style={{ textAlign: 'start', marginTop: 16 }}>
-        {t('This demo runs entirely in your browser on example data. Nothing is sent anywhere. Passkey sign-in and sync across your devices come with the ForkLift server, which you get by self-hosting it.')}
+        {t('This demo runs entirely in your browser on example data. Nothing is sent anywhere. Sign-in and sync across your devices come with the ForkLift server, which you get by self-hosting it.')}
       </div>
       <div className="dim small" style={{ marginTop: 22, lineHeight: 1.6 }}>
         <a href={REPO} target="_blank" rel="noopener">{t('Self-host it in a minute →')}</a>
@@ -95,28 +55,11 @@ export default function Login() {
     <div className="narrow" style={wrap}>
       {head}
       <div className="muted" style={{ marginBottom: 34 }}>{t('Your workouts. Your weights. Your profile.')}</div>
-      {webauthnOK() ? <>
-        <Button variant="primary" icon="fingerprint" onClick={signIn}>{t('Sign in with passkey')}</Button>
-        <div style={{ height: 10 }} />
-        {pwOn && <><Button icon="key" onClick={() => openPasswordSignIn()}>{t('Sign in with password')}</Button><div style={{ height: 10 }} /></>}
-        {canSignUp && <><Button icon="plusCircle" onClick={register}>{t('Create new profile')}</Button><div style={{ height: 10 }} /></>}
-        {/* Already signed in on another device: a code from there gives this one a passkey of
-            its own (#95). */}
-        <Button variant="ghost" className="dim" icon="qr" onClick={openDeviceLinkRedeem}>{t('Use a code from your other device')}</Button>
-        {/* No device signs you in any more (#584): what to try, and where a recovery code goes. */}
-        <Button variant="ghost" className="dim" onClick={openLostAccess}>{t('Lost access?')}</Button>
-      </> : pwOn ? <>
-        {/* Plain http on a LAN address, or a browser without passkey support: the password is
-            the way in, and the only way to create the profile from here. */}
-        <div className="card small muted" style={{ textAlign: 'start', marginBottom: 14 }}>{t("This browser doesn't support passkeys. Sign in with your name and password instead.")}</div>
-        <Button variant="primary" icon="key" onClick={() => openPasswordSignIn()}>{t('Sign in with password')}</Button>
-        <div style={{ height: 10 }} />
-        {canSignUp && <Button icon="plusCircle" onClick={register}>{t('Create new profile')}</Button>}
-        <Button variant="ghost" className="dim" onClick={openLostAccess}>{t('Lost access?')}</Button>
-      </> : <div className="card small muted" style={{ textAlign: 'start' }}>
-        {/* Without passkeys and without passwords there is no way in from this browser. */}
-        {t("This browser doesn't support passkeys, and this instance requires an account. Try a browser or device with passkey support.")}</div>}
-      <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>{pwOn ? t('Passkeys use {0}. A password works too, where passkeys do not.', bio()) : t('Passkeys use {0}. No passwords to remember.', bio())}</div>
+      {canSignUp
+        ? <Button variant="primary" icon="plusCircle" onClick={register}>{t('Create your profile')}</Button>
+        : <Button variant="primary" icon="key" onClick={() => openPasswordSignIn()}>{t('Sign in')}</Button>}
+      <div style={{ height: 10 }} />
+      {!canSignUp && <Button variant="ghost" className="dim" onClick={openLostAccess}>{t('Lost access?')}</Button>}
     </div>
   )
 }

@@ -26,7 +26,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../lib/media-sync.js', () => ({ syncMedia: (...a) => mocks.syncMedia(...a) }))
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
-vi.mock('../lib/api.js', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true }))
+vi.mock('../lib/api.js', () => ({ passwordLogin: vi.fn(), api: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
 vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 
@@ -90,7 +90,7 @@ describe('OwedSheet with photos and videos waiting', () => {
 
   // Where the phone-sync fixes and the media meet: a server that refuses the device is not
   // something "Try again" can fix, for photos and videos no more than for changes.
-  it('refused phone with only photos or videos waiting: names them, and offers Pair again, not Try again', () => {
+  it('refused phone with only photos or videos waiting: names them, and offers Sign in, not Try again', () => {
     mocks.MOBILE = true
     mocks.sync = { status: 'auth', auth: true, lastError: { status: 401, code: 'auth' } }
     const zip = vi.fn()
@@ -98,9 +98,9 @@ describe('OwedSheet with photos and videos waiting', () => {
     expect(host.textContent).toContain('3 photos or videos have not reached your server yet.')
     expect(host.textContent).not.toContain('Some changes on this device')
     expect(host.textContent).toContain('The server refuses this phone')
-    expect(host.textContent).toContain('Pair again, or export a backup first.')
+    expect(host.textContent).toContain('Sign in again, or export a backup first.')
     expect(host.textContent).not.toContain('Try again')
-    expect(button('Pair again')).toBeTruthy()
+    expect(button('Sign in')).toBeTruthy()
     act(() => { button('Export with photos & videos (.zip)').click() })
     expect(zip).toHaveBeenCalledTimes(1)
     expect(button('Disconnect anyway')).toBeTruthy()
@@ -114,7 +114,7 @@ describe('OwedSheet with photos and videos waiting', () => {
     expect(host.textContent).toContain('1 photo or video has not reached your server yet.')
     expect(host.textContent).toContain('Sign in again, or export a backup first.')
     expect(host.textContent).not.toContain('Try again')
-    expect(button('Sign in with passkey')).toBeTruthy()
+    expect(button('Sign in')).toBeTruthy()
     expect(button('Export with photos & videos (.zip)')).toBeTruthy()
   })
 

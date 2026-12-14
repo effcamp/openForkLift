@@ -6,17 +6,15 @@ import Settings from './Settings.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-/* Settings with password sign-in (#118): the Password row in a signed-in browser's account
-   section, the ways in for a guest — including one in a browser that cannot make a passkey —
-   and "Sign in" after the server ended a session, which now asks which way before prompting
-   for a passkey the account may not have. None of it appears unless the instance says
-   `password_login`. */
+/* Settings → Account with one login (docs/WAVE2_DESIGN.md): a signed-in browser changes the
+   password and sees its signed-in devices; a guest signs in with the password, or creates the
+   profile while the server has none; and "Sign in" after the server ended a session opens the
+   password sheet. */
 const mocks = vi.hoisted(() => {
   // `kept` is one array for good: KeptChangesRows re-asks whenever the function changes, and a
   // fresh [] per answer would re-render it forever.
-  const state = { S: null, user: null, sync: null, config: null, webauthn: true, sheets: [], kept: [] }
-  state.passkeyLogin = vi.fn(async () => ({ id: 'u1', name: 'andi' }))
-  state.api = vi.fn(async path => (path === '/api/account/password' ? { set: false, setAt: null, passkeys: 1, name: 'andi', nameTaken: false } : {}))
+  const state = { S: null, user: null, sync: null, config: null, sheets: [], kept: [] }
+  state.api = vi.fn(async path => (path === '/api/account/password' ? { set: true, setAt: null, name: 'andi' } : {}))
   state.snapshot = () => ({
     S: state.S, user: state.user, sync: state.sync, config: state.config, coachLocal: null,
     update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
@@ -38,8 +36,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.js', () => ({
-  api: (...a) => mocks.api(...a), webauthnOK: () => mocks.webauthn, passkeyLogin: (...a) => mocks.passkeyLogin(...a), passkeyRegister: vi.fn(), IS_ANDROID: false,
-  passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
+  api: (...a) => mocks.api(...a), IS_ANDROID: false, passwordLogin: vi.fn(), passwordRegister: vi.fn(),
 }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
@@ -70,74 +67,46 @@ beforeEach(() => {
   mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', gifSize: 'full', workouts: [], routines: [], exWeights: {} }
   mocks.user = { id: 'u1', name: 'andi' }
   mocks.sync = { status: 'ok', offline: false, pending: false, auth: false, lastError: null, lastSynced: Date.now(), server: null }
-  mocks.config = { password_login: true }
-  mocks.webauthn = true
+  mocks.config = { signup_open: false }
   mocks.sheets.length = 0
-  mocks.passkeyLogin.mockClear()
 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
 
-describe('Settings with password sign-in', () => {
-  it('a signed-in browser gets a Password row in Account — and none on an instance without it', async () => {
+describe('Settings → Account with one login', () => {
+  it('a signed-in browser: Change password, Signed-in devices, Sign out, Sign out everywhere', async () => {
     const page = mount(<Settings page="account" />)
     await settle()
     const account = section(page, 'Account')
-    expect(titles(account)).toContain('Password')
-    expect(rowByTitle(account, 'Password').textContent).toContain('Not set. Handy for signing in where passkeys don’t work.')
-
-    mocks.config = null
-    const off = mount(<Settings page="account" />)
-    await settle()
-    expect(titles(section(off, 'Account'))).not.toContain('Password')
+    expect(titles(account)).toEqual(['Change password', 'Signed-in devices', 'Sign out', 'Sign out everywhere', 'Account ID'])
+    expect(page.textContent).not.toMatch(/passkey|Pair the mobile app|Delete my account/i)
   })
 
-  it('a guest in a browser without passkeys can create a profile and sign in with a password', () => {
-    mocks.user = null
-    mocks.sync = null
-    mocks.webauthn = false
-    const page = mount(<Settings page="account" />)
-    const account = section(page, 'Account')
-    expect(titles(account)).toEqual(['Create new profile', 'Sign in with password'])
-    act(() => rowByTitle(account, 'Sign in with password').click())
-    const sheet = mount(mocks.sheets.at(-1).render(() => {}))
-    expect(sheet.querySelector('h3').textContent).toBe('Sign in with password')
-
-    mocks.config = null
-    const off = mount(<Settings page="account" />)
-    expect(titles(section(off, 'Account'))).toEqual(['Passkeys not supported in this browser.'])
-  })
-
-  // A guest who chose "Continue without account" in a browser that can make passkeys only had
-  // the passkey ways in here: no password profile, no code from another device.
-  it('a guest in a passkey browser can also create a password profile or use a code from another device', () => {
+  it('a guest: Sign in, and Create new profile only while the server has none', () => {
     mocks.user = null
     mocks.sync = null
     const page = mount(<Settings page="account" />)
-    const account = section(page, 'Account')
-    expect(titles(account)).toEqual(['Create passkey profile', 'Sign in with passkey', 'Create profile with a password', 'Sign in with password', 'Use a code from your other device'])
-    act(() => rowByTitle(account, 'Create profile with a password').click())
+    expect(titles(section(page, 'Account'))).toEqual(['Sign in'])
+    act(() => rowByTitle(section(page, 'Account'), 'Sign in').click())
     const sheet = mount(mocks.sheets.at(-1).render(() => {}))
-    expect(sheet.querySelector('h3').textContent).toBe('Create your profile')
-    expect(sheet.querySelector('input[name="new-password"]')).toBeTruthy()
-    act(() => rowByTitle(account, 'Use a code from your other device').click())
-    const code = mount(mocks.sheets.at(-1).render(() => {}))
-    expect(code.querySelector('h3').textContent).toBe('Add this device')
+    expect(sheet.querySelector('h3').textContent).toBe('Sign in')
 
-    mocks.config = null
-    const off = mount(<Settings page="account" />)
-    expect(titles(section(off, 'Account'))).toEqual(['Create passkey profile', 'Sign in with passkey', 'Use a code from your other device'])
+    mocks.config = { signup_open: true }
+    const open = mount(<Settings page="account" />)
+    const account = section(open, 'Account')
+    expect(titles(account)).toEqual(['Sign in', 'Create new profile'])
+    act(() => rowByTitle(account, 'Create new profile').click())
+    const create = mount(mocks.sheets.at(-1).render(() => {}))
+    expect(create.querySelector('h3').textContent).toBe('Create your profile')
+    expect(create.querySelector('input[name="new-password"]')).toBeTruthy()
   })
 
-  it('"Sign in" after the server ended the session asks which way; the passkey is one tap on it', async () => {
+  it('"Sign in" after the server ended the session opens the password sheet', () => {
     mocks.sync = { status: 'auth', offline: false, pending: true, auth: true, lastError: { status: 401 }, lastSynced: 0, server: null }
     const page = mount(<Settings page="account" />)
     const row = rowByTitle(section(page, 'Server & sync'), 'Sign in')
     expect(row).toBeTruthy()
     act(() => row.click())
-    expect(mocks.passkeyLogin).not.toHaveBeenCalled()
     const sheet = mount(mocks.sheets.at(-1).render(() => {}))
-    const passkey = [...sheet.querySelectorAll('button')].find(b => b.textContent === 'Sign in with passkey')
-    await act(async () => { passkey.click() })
-    expect(mocks.passkeyLogin).toHaveBeenCalledTimes(1)
+    expect(sheet.querySelector('input[type="password"]')).toBeTruthy()
   })
 })

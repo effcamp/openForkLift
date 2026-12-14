@@ -11,40 +11,40 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({}),
 }))
 
-const { pairRedeem, looksLocal } = await import('./api.js')
+const { deviceSignIn, looksLocal } = await import('./api.js')
 
 afterEach(() => { vi.unstubAllGlobals(); h.native = true })
 const failed = () => Promise.reject(new TypeError('Failed to fetch'))
 const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-describe('pairRedeem from the phone app with an http:// address', () => {
-  it('pairs: the request goes out to the http:// address as typed', async () => {
+describe('deviceSignIn from the phone app with an http:// address', () => {
+  it('signs in: the request goes out to the http:// address as typed', async () => {
     const fetch = vi.fn(async () => json({ token: 'T', user: { id: 'u1', name: 'andi' } }, 200))
     vi.stubGlobal('fetch', fetch)
-    const r = await pairRedeem('http://192.168.1.20:8080', 'ABCD2345')
+    const r = await deviceSignIn('http://192.168.1.20:8080', 'correct horse battery')
     expect(r.token).toBe('T')
-    expect(fetch.mock.calls[0][0]).toBe('http://192.168.1.20:8080/api/pair/redeem')
+    expect(fetch.mock.calls[0][0]).toBe('http://192.168.1.20:8080/api/login/device')
   })
 
   it('a failure is probed like any other address, never blamed on http', async () => {
     const fetch = vi.fn(failed)
     vi.stubGlobal('fetch', fetch)
-    const e = await pairRedeem('http://192.168.1.20:8080', 'ABCD2345', { probeMs: 20 }).catch(x => x)
+    const e = await deviceSignIn('http://192.168.1.20:8080', 'correct horse battery', { probeMs: 20 }).catch(x => x)
     expect(e.code).toBe('unreachable')
     expect(e.message).toBe('Could not reach 192.168.1.20:8080. Check the address and that this phone can reach it. (unreachable)')
     expect(fetch.mock.calls[1][0]).toBe('http://192.168.1.20:8080/api/health')
   })
 
   it('a server that answers over http:// is passed on as it is', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'invalid or expired code' }, 400)))
-    await expect(pairRedeem('http://192.168.1.20:8080', 'ABCD2345')).rejects.toMatchObject({ status: 400 })
+    vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'wrong password' }, 400)))
+    await expect(deviceSignIn('http://192.168.1.20:8080', 'correct horse battery')).rejects.toMatchObject({ status: 400 })
   })
 })
 
 describe('an https:// try at a home address that gets nowhere', () => {
   it.each(['https://192.168.1.20:8080', 'https://nas:8080', 'https://gym.local', 'https://10.0.0.5'])('%s: suggests http://', async base => {
     vi.stubGlobal('fetch', vi.fn(failed))
-    const e = await pairRedeem(base, 'ABCD2345', { probeMs: 20 }).catch(x => x)
+    const e = await deviceSignIn(base, 'correct horse battery', { probeMs: 20 }).catch(x => x)
     const host = base.slice('https://'.length)
     expect(e.code).toBe('unreachable')
     expect(e.message).toBe(`Could not reach ${host} over https://. If your server runs on plain http (common at home), type http://${host} instead. (unreachable)`)
@@ -52,7 +52,7 @@ describe('an https:// try at a home address that gets nowhere', () => {
 
   it('a public name keeps the plain message', async () => {
     vi.stubGlobal('fetch', vi.fn(failed))
-    const e = await pairRedeem('https://gym.example.com', 'ABCD2345', { probeMs: 20 }).catch(x => x)
+    const e = await deviceSignIn('https://gym.example.com', 'correct horse battery', { probeMs: 20 }).catch(x => x)
     expect(e.message).toBe('Could not reach gym.example.com. Check the address and that this phone can reach it. (unreachable)')
   })
 })
@@ -72,17 +72,17 @@ describe('looksLocal', () => {
 // #870: the Android WebView refused a self-hosted server (home network, private CA) that the
 // phone's browser opened fine: pairing said "Could not reach" over https and over http alike.
 describe('a server only the app itself can reach (#870)', () => {
-  it('pairs through the native network stack, and keeps talking to it that way', async () => {
+  it('signs in through the native network stack, and keeps talking to it that way', async () => {
     const { _viaNativeForTests, api, setRemoteAuth } = await import('./api.js')
     const core = await import('@capacitor/core')
-    const native = vi.fn(async ({ url }) => ({ status: 200, data: url.endsWith('/redeem') ? JSON.stringify({ token: 'T', user: { id: 'u1' } }) : JSON.stringify({ rev: 7 }) }))
+    const native = vi.fn(async ({ url }) => ({ status: 200, data: url.endsWith('/api/login/device') ? JSON.stringify({ token: 'T', user: { id: 'u1' } }) : JSON.stringify({ rev: 7 }) }))
     core.CapacitorHttp.request = native
     const fetch = vi.fn(failed)
     vi.stubGlobal('fetch', fetch)
     try {
-      const r = await pairRedeem('https://192.168.1.20:8443', 'ABCD2345', { probeMs: 20 })
+      const r = await deviceSignIn('https://192.168.1.20:8443', 'correct horse battery', { probeMs: 20 })
       expect(r.token).toBe('T')
-      expect(native.mock.calls[0][0]).toMatchObject({ url: 'https://192.168.1.20:8443/api/pair/redeem', method: 'POST', data: { code: 'ABCD2345' } })
+      expect(native.mock.calls[0][0]).toMatchObject({ url: 'https://192.168.1.20:8443/api/login/device', method: 'POST', data: { password: 'correct horse battery', label: '' } })
       setRemoteAuth('https://192.168.1.20:8443', 'T')
       await expect(api('/api/data/rev')).resolves.toEqual({ rev: 7 })
       // The WebView is not tried again for that server.
@@ -99,7 +99,7 @@ describe('a server only the app itself can reach (#870)', () => {
     core.CapacitorHttp.request = () => Promise.reject(new Error('Unable to resolve host "gym.home.example":\n No address associated with hostname'))
     vi.stubGlobal('fetch', vi.fn(failed))
     try {
-      const e = await pairRedeem('https://gym.home.example', 'ABCD2345', { probeMs: 20 }).catch(x => x)
+      const e = await deviceSignIn('https://gym.home.example', 'correct horse battery', { probeMs: 20 }).catch(x => x)
       expect(e.code).toBe('unreachable')
       expect(e.message).toBe('Could not reach gym.home.example. Check the address and that this phone can reach it. (Unable to resolve host "gym.home.example": No address associated with hostname)')
     } finally { core.CapacitorHttp.request = () => Promise.reject(new Error('unreachable')) }
@@ -107,7 +107,7 @@ describe('a server only the app itself can reach (#870)', () => {
   it('off the Android app nothing changes', async () => {
     h.native = false
     vi.stubGlobal('fetch', vi.fn(failed))
-    const e = await pairRedeem('https://gym.example.com', 'ABCD2345', { probeMs: 20 }).catch(x => x)
+    const e = await deviceSignIn('https://gym.example.com', 'correct horse battery', { probeMs: 20 }).catch(x => x)
     expect(e.code).toBe('unreachable')
   })
 })

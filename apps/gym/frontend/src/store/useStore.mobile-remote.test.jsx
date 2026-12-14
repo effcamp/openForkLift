@@ -75,7 +75,7 @@ function serverWith(doc) {
   srv.handle = (path, method, init) => {
     if (path === '/api/me') return json(200, { user: USER })
     if (path === '/api/config') return json(200, { invite_only: false, allow_guest: true })
-    if (path === '/api/pair/redeem') return json(200, { token: 'TOKEN-NEW', user: USER })
+    if (path === '/api/login/device') return json(200, { token: 'TOKEN-NEW', user: USER })
     if (path === '/api/data/rev') return json(200, { rev: srv.doc._rev })
     if (path === '/api/data' && method === 'GET') return json(200, { state: clone(srv.doc), rev: srv.doc._rev })
     if (path === '/api/data' && method === 'PUT') {
@@ -364,7 +364,7 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
     await useStore.getState().disconnectServer({ force: true })
 
     const srv = serverWith(SERVER_STATE)
-    h.server = (path, method, init) => (path === '/api/pair/redeem' ? json(200, { token: 'T2', user: { id: 'u2', name: 'bea' } }) : srv.handle(path, method, init))
+    h.server = (path, method, init) => (path === '/api/login/device' ? json(200, { token: 'T2', user: { id: 'u2', name: 'bea' } }) : srv.handle(path, method, init))
     await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
     expect(Object.keys(readFile('opengym-stash.json'))).toEqual([BASE + '|u1'])
@@ -383,7 +383,7 @@ describe('another account paired on a phone that still owes the first', () => {
     const srv = serverWith(SERVER_STATE)
     const OTHER = 'https://other.example.com'
     const bea = { id: 'u2', name: 'bea' }
-    h.server = (path, method, init) => (path === '/api/pair/redeem' ? json(200, { token: 'T2', user: bea }) : srv.handle(path, method, init))
+    h.server = (path, method, init) => (path === '/api/login/device' ? json(200, { token: 'T2', user: bea }) : srv.handle(path, method, init))
     const prevFetch = globalThis.fetch
     globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) => {
       h.calls.push({ url: String(url), method: (init.method || 'GET').toUpperCase(), auth: init.headers?.Authorization || null })
@@ -456,7 +456,7 @@ describe('the file mirror never brings back a copy that is not this account\'s l
   // Bea's account on the same server: her own document, and the pairing code that is hers.
   const beaServer = () => {
     const srv = serverWith({ _ts: 500, _rev: 3, unit: 'kg', workouts: [workout('b1', '2026-09-01')], routines: [], bodyweight: [] })
-    h.server = (path, method, init) => (path === '/api/me' || path === '/api/pair/redeem' ? json(200, { token: 'T2', user: BEA }) : srv.handle(path, method, init))
+    h.server = (path, method, init) => (path === '/api/me' || path === '/api/login/device' ? json(200, { token: 'T2', user: BEA }) : srv.handle(path, method, init))
     return srv
   }
   // Andi logs a workout on the paired phone; it reaches his server and the file.
@@ -560,22 +560,8 @@ describe('the file mirror never brings back a copy that is not this account\'s l
   })
 })
 
-describe('a token the server renews', () => {
-  it('is saved to the pairing file at boot and carried by every request after it', async () => {
-    pairedPhone()
-    const srv = serverWith(SERVER_STATE)
-    h.server = (path, method, init) => (path === '/api/me' ? json(200, { user: USER, token: 'TOKEN-RENEWED' }) : srv.handle(path, method, init))
-    const useStore = await freshStore()
-    await useStore.getState().boot()
-
-    expect(readFile('opengym-remote.json')).toEqual({ mode: 'remote', base: BASE, token: 'TOKEN-RENEWED', user: USER })
-    h.calls = []
-    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
-    await useStore.getState().pushState()
-    expect(serverCalls()).toEqual([expect.objectContaining({ method: 'PUT', auth: 'Bearer TOKEN-RENEWED' })])
-  })
-
-  it('an answer without one leaves the pairing as it was', async () => {
+describe('the device token', () => {
+  it('never changes at boot: a device token does not run out, so nothing renews it', async () => {
     pairedPhone()
     serverWith(SERVER_STATE)
     const useStore = await freshStore()

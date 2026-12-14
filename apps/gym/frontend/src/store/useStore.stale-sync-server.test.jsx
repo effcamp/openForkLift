@@ -55,7 +55,7 @@ function serverAt(base, doc) {
   h.servers[base] = (path, method, init) => {
     if (path === '/api/me') return json(200, { user: USER })
     if (path === '/api/config') return json(200, { invite_only: false, allow_guest: true })
-    if (path === '/api/pair/redeem') return json(200, { token: 'TOKEN-' + base, user: USER })
+    if (path === '/api/login/device') return json(200, { token: 'TOKEN-' + base, user: USER })
     if (path === '/api/data/rev') return json(200, { rev: srv.doc._rev })
     if (path === '/api/data' && method === 'GET') return json(200, { state: clone(srv.doc), rev: srv.doc._rev })
     if (path === '/api/data' && method === 'PUT') {

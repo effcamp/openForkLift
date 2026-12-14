@@ -151,9 +151,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <!-- Delete my account on a paired phone: the phone's own face, fingerprint or screen lock
-         confirms it is the owner first (DeviceAuthPlugin). A normal permission, no prompt. -->
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- The background check before a nudge (NudgeCheckJob) is a persisted job: it is still
          there after a restart. Local notifications declare the same for their own alarms. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
