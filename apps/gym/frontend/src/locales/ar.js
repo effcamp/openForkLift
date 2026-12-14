@@ -6628,4 +6628,5 @@ export default {
   "Into {0}": "Into {0}",
   "Supplement": "Supplement",
   "Track": "Track",
+  "The food diary could not be included. Try again online.": "The food diary could not be included. Try again online.",
 }

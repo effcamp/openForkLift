@@ -26,6 +26,7 @@ import { mediaStore } from './media-store.js'
 import { DEFAULT_LIMITS, MB } from './media-limits.js'
 import { t } from './i18n-core.js'
 import { sanitizeAvatar } from './avatar.js'
+import { withoutFood } from './backup-food.ts'
 
 // The server's default cap for a sound of one's own (api/media.js MEDIA_AUDIO_MAX_MB).
 const AUDIO_MB = 2
@@ -136,7 +137,8 @@ export async function readBackupFile(file) {
     if (!isBackup(state)) throw notBackup()
   }
   // Rows no screen can read (a null among the workouts) stay out: lib/backup-sane.js.
-  return { state: sanitizeCustomMedia(dropBrokenRows(state).state), files, zip }
+  // The food diary's export rides along in the file (lib/backup-food.ts) but is not part of the profile.
+  return { state: sanitizeCustomMedia(dropBrokenRows(withoutFood(state)).state), files, zip }
 }
 
 /**

@@ -60,6 +60,7 @@ import { ServerSyncSection, KeptChangesRows, leaveServer, connectServer } from '
 import { PasswordRow, SessionsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
 import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
+import { foodExport, withFood } from '../lib/backup-food.ts'
 import { warmupAutoOf } from '../lib/warmup-ramp.js'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.js'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
@@ -205,10 +206,18 @@ export default function Settings({ page = null }) {
     })
   }, [page])
 
+  // One file for gym and food: the profile, plus the food diary's export when the server gives it
+  // (lib/backup-food.ts). Signed out or offline, the backup is the profile alone, and says so.
+  const backupWithFood = async () => {
+    const st = useStore.getState()
+    const food = st.user ? await foodExport() : null
+    if (st.user && food == null) toast(t('The food diary could not be included. Try again online.'))
+    return withFood(useStore.getState().S, food)
+  }
   // Reads the store at the moment of the tap: the sheet that asks before a sign-out offers it too,
   // and the copy it exports is the one that has not reached the server.
   const doExport = async () => {
-    const json = JSON.stringify(useStore.getState().S, null, 2)
+    const json = JSON.stringify(await backupWithFood(), null, 2)
     const name = 'opengym-backup-' + todayISO() + '.json'
     // WKWebView can't download blob URLs — the native build hands the file to the share sheet.
     if (MOBILE) {
@@ -227,7 +236,7 @@ export default function Settings({ page = null }) {
     const st = useStore.getState()
     const signedIn = !!(st.user && st.config?.media)
     let out
-    try { out = await exportBackupZip(st.S, { fetchOne: signedIn ? fetchToStore : null }) }
+    try { out = await exportBackupZip(await backupWithFood(), { fetchOne: signedIn ? fetchToStore : null }) }
     catch { toast(t('Something went wrong')); return }
     const name = 'opengym-backup-' + todayISO() + '.zip'
     if (out.missing) toast(tn('{0} file could not be included', '{0} files could not be included', out.missing))
