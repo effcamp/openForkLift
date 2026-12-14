@@ -1,8 +1,8 @@
 // The Coach's routines library in the app (api/coach/core/routine-library.js, docs/ROUTINES_LIBRARY.md):
-// the built-in starter plans plus the community index at a configurable address (the instance's
+// the community index at a configurable address (the instance's
 // `coach.routinesUrl`, else opengym.ch), fetched by the app, cached for a day, and simply absent
 // when it cannot be read. A question to the Coach carries the few entries that match it.
-import { builtinIndex, normalizeIndex, searchRoutines, compactEntry, entryToBundle, DEFAULT_INDEX_URL } from '../../../api/coach/core/routine-library.js'
+import { normalizeIndex, searchRoutines, compactEntry, entryToBundle, DEFAULT_INDEX_URL } from '../../../api/coach/core/routine-library.js'
 import { validatePlan } from '../../../api/coach/core/validate.js'
 import { nativeFetch } from './capacitor-fetch.js'
 import { useStore } from '../store/useStore.js'
@@ -47,7 +47,7 @@ export async function communityEntries({ url = indexUrl(), fetchImpl = nativeFet
   }
 }
 
-export const allEntries = async opts => [...builtinIndex(), ...(await communityEntries(opts))]
+export const allEntries = async opts => communityEntries(opts)
 
 /** The entries a question goes along with, in the shape the Coach reads (compactEntry). */
 export async function routineHits(S, text, opts) {

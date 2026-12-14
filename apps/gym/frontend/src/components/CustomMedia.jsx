@@ -1,7 +1,5 @@
-// The photo, GIF, video or link of a custom exercise, wherever an exercise's media shows: the
-// detail sheet, the exercise config, the workout card, the picker, the library, a past workout,
-// the routine editor and the muscle explorer. Media.jsx sends every custom exercise here, so no
-// call site needed to change.
+// Stored photos and videos (progress photos, a workout's photos) and a custom exercise's link,
+// wherever they show. Media.jsx sends every custom exercise here for its link card.
 //
 // Nothing here ever loads a file from a server URL. Every file is shown from the local media
 // store (lib/media-store.js); when it is not there yet and this device is signed in to a server
@@ -9,9 +7,8 @@
 // from there. That is what makes a paired phone work (an <img src> cannot carry its Bearer token)
 // and what keeps a workout showing its pictures offline. Lists only ever load posters.
 //
-// Videos up to 15 s behave like the catalogue's GIFs: muted, looping, tap to pause — except in
-// the workout's list layout (several cards at once must not run several decoders), under reduced
-// motion, and while the file is not here on a connection that should not fetch it unasked; there
+// Videos up to 15 s behave like the catalogue's GIFs: muted, looping, tap to pause — except under
+// reduced motion, and while the file is not here on a connection that should not fetch it unasked; there
 // the poster shows and a tap plays. Longer videos show their poster and play with sound and the
 // browser's own controls on a tap.
 //
@@ -21,10 +18,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { clampView, pinchTo, dragTo } from '../lib/photo-zoom.js'
-import { t, exerciseNameFor } from '../lib/i18n.js'
-import { nameIn } from '../lib/a11y-name.js'
-import { exerciseNameText } from '../lib/format.js'
+import { t } from '../lib/i18n.js'
 import { mediaOf, cleanUrl, linkKind } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fetchToStore, mayFetch } from '../lib/media-sync.js'
@@ -136,33 +130,13 @@ export function LinkCard({ url, compact, mini }) {
 
 /* ------------------------------------------------------------------ the big picture ------- */
 
-export default function CustomMedia({ ex, id, compact, minimizable, sayAs }) {
+// A custom exercise's link card. Its own photo, GIF or video is cut (FEATURES.md #32).
+export default function CustomMedia({ ex, compact, minimizable }) {
   const gifSize = useStore(s => s.S.gifSize)
-  const update = useStore(s => s.update)
-  // The workout's list layout, from the store: only the workout card is minimizable.
-  const listLayout = useStore(s => !!minimizable && ((s.S.active?.workoutView || s.S.workoutView) === 'list'))
-  const m = mediaOf(ex)
   const link = cleanUrl(ex?.url)
-  if (!m && !link) return null
+  if (!link) return null
   if (minimizable && gifSize === 'off') return null
-  const mini = !!minimizable && gifSize === 'mini'
-  const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
-  const toggle = minimizable
-    // named like the catalogue's (Media.jsx): "My Curl: Minimize", one per exercise in a list (P4)
-    ? <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), mini ? t('Expand') : t('Minimize'))} onClick={toggleSize}><Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}</button>
-    : null
-  const cls = 'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '')
-  const name = exerciseNameFor(ex)
-  if (!m) return <LinkCard url={link} compact={compact} mini={mini} />
-  const body = m.kind === 'video'
-    ? <CustomVideo key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} mini={mini} still={listLayout || reducedMotion()} />
-    : m.kind === 'gif'
-      ? <CustomGif key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} mini={mini} />
-      : <CustomImage key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} />
-  return <>
-    {body}
-    {link && !mini && <LinkCard url={link} compact />}
-  </>
+  return <LinkCard url={link} compact={compact} mini={!!minimizable && gifSize === 'mini'} />
 }
 
 /**
@@ -178,82 +152,26 @@ export function MediaView({ m, cls = 'exmedia', name = '', still = false }) {
     ? <CustomVideo key={m.hash} m={m} cls={cls} name={name} still={motionless} />
     : m.kind === 'gif'
       ? <CustomGif key={m.hash} m={m} cls={cls} name={name} />
-      : <CustomImage key={m.hash} m={m} cls={cls} name={name} zoom={false} />
+      : <CustomImage key={m.hash} m={m} cls={cls} name={name} />
 }
 
 // The tile that stands in for a file that is not here: a spinner-less dumbbell (nothing new to
 // translate), and a tap that asks again.
 const Tile = () => <div className="exmedia-x"><Icon name="dumbbell" /></div>
 
-// A tap on a photo that is here opens it full screen to pinch and drag (Discord); one that is not
-// asks for it again. `zoom` is off where the photo is already full screen (the viewers).
-function CustomImage({ m, id, cls, name, toggle, zoom = true }) {
+// A photo that is here; one that is not asks for it again on a tap.
+function CustomImage({ m, id, cls, name, toggle }) {
   const main = useMediaUrl(m)
   const [broken, setBroken] = useState(false)
   const ok = main.url && !broken
-  const onTap = () => {
-    if (!ok) { setBroken(false); main.load(); return }
-    if (zoom) openPhotoZoom(m, name)
-  }
+  const onTap = () => { if (!ok) { setBroken(false); main.load() } }
   return (
-    <div className={cls + (ok ? '' : ' broken') + (ok && zoom ? ' zoomable' : '')} id={id} onClick={onTap}>
+    <div className={cls + (ok ? '' : ' broken')} id={id} onClick={onTap}>
       {ok ? <img decoding="async" draggable={false} src={main.url} alt={name} onError={() => setBroken(true)} /> : <Tile />}
       {toggle}
     </div>
   )
 }
-
-// The photo on black, as big as it fits: two fingers pinch it up to four times, one drags it
-// around once it is bigger than the screen, the wheel zooms with a mouse. A tap that does not move
-// closes it while it is not zoomed in, and so do the × and Back (the viewer sheet, Modals.jsx).
-// It follows the fingers 1:1 with no animation, so Reduce Motion has nothing to take away.
-function PhotoZoom({ m, name, close }) {
-  const { url } = useMediaUrl(m)
-  const img = useRef(null)
-  const [view, setView] = useState({ z: 1, x: 0, y: 0 })
-  const pts = useRef(new Map())
-  const start = useRef(null)
-  const moved = useRef(false)
-  const size = () => ({ w: img.current?.offsetWidth || 0, h: img.current?.offsetHeight || 0 })
-  const apart = () => { const [a, b] = [...pts.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 }
-  const anchor = v => {
-    const [a] = [...pts.current.values()]
-    start.current = !a ? null : pts.current.size >= 2 ? { d: apart(), view: v } : { x: a.x, y: a.y, view: v }
-  }
-  const down = e => {
-    if (pts.current.size === 0) moved.current = false
-    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    anchor(view)
-  }
-  const move = e => {
-    if (!pts.current.has(e.pointerId)) return
-    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    const s0 = start.current
-    if (!s0) return
-    const { w, h } = size()
-    if (s0.d) { moved.current = true; setView(pinchTo(s0.view, s0.d, apart(), w, h)); return }
-    const dx = e.clientX - s0.x, dy = e.clientY - s0.y
-    if (Math.hypot(dx, dy) > 8) moved.current = true
-    setView(dragTo(s0.view, dx, dy, w, h))
-  }
-  const up = e => {
-    if (!pts.current.delete(e.pointerId)) return
-    if (!pts.current.size && !moved.current && view.z <= 1.01 && e.type === 'pointerup') { close(); return }
-    setView(v => { anchor(v); return v })
-  }
-  const wheel = e => { if (e.deltaY) { const { w, h } = size(); setView(v => clampView({ ...v, z: v.z * Math.exp(-e.deltaY / 300) }, w, h)) } }
-  return <div className="mviewer" role="dialog" aria-modal="true" aria-label={name || t('Photo')}>
-    <div className="mviewer-bar">
-      <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
-    </div>
-    <div className="mviewer-stage pzoom" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
-      {url && <img ref={img} src={url} alt={name} draggable={false}
-        style={view.z > 1 ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` } : undefined} />}
-    </div>
-  </div>
-}
-export const openPhotoZoom = (m, name = '') => useUI.getState().openSheet(close => <PhotoZoom m={m} name={name} close={close} />, { kind: 'viewer' })
 
 // Like the catalogue's GIFs: the animation plays, a tap switches to the still (the poster) and
 // back, and a file that will not load falls back to the still, then to the tile.

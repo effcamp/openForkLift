@@ -6,7 +6,6 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SwipeRow from '../components/SwipeRow.jsx'
-import SwipeCards from '../components/SwipeCards.jsx'
 import { Slider } from '../components/ui.jsx'
 import { installEdgeSwipeBack } from './edge-swipe-back.js'
 
@@ -59,19 +58,6 @@ describe('next to the swipes that were there first', () => {
     await drag(row, [6, 30, 120, 200, 260])            // a copy swipe would go right; this one is the edge
     expect(onCopy).not.toHaveBeenCalled()
     expect(back.onclick).toHaveBeenCalledTimes(1)
-  })
-
-  it('the workout cards still turn from a swipe that starts on the card', async () => {
-    vi.useFakeTimers()
-    const onNavigate = vi.fn()
-    act(() => root.render(<SwipeCards index={1} count={3} revision={{ id: 's' }} onNavigate={onNavigate} renderPreview={d => <div>card {d}</div>}><div>current</div></SwipeCards>))
-    const surface = host.querySelector('[data-testid="workout-swipe-surface"]')
-    act(() => { surface.dispatchEvent(pe('pointerdown', 250, 0, 20)) })
-    act(() => { surface.dispatchEvent(pe('pointermove', 100, 50, 20)) })
-    act(() => { surface.dispatchEvent(pe('pointerup', 100, 100, 20)) })
-    act(() => vi.advanceTimersByTime(300))
-    expect(onNavigate).toHaveBeenCalledExactlyOnceWith(1)   // one card on
-    expect(back.onclick).not.toHaveBeenCalled()
   })
 
   it('a slider still follows the finger', async () => {

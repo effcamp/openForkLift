@@ -85,54 +85,20 @@ afterEach(() => {
   registerCustom([])
 })
 
-describe('custom exercise photo, GIF or video, and link', () => {
-  it('asks for images and videos, nothing more specific', () => {
-    customExSheet(null)
-    const form = renderTop()
-    expect(form.querySelector('input[type="file"]').getAttribute('accept')).toBe('image/*,video/*')
-  })
+describe('custom exercise link (its own photo, GIF or video is cut)', () => {
 
-  it('a picked file shows in the form, and Create saves its ref and the cleaned link — never the file name', async () => {
+  it('has no photo, GIF or video field; Create saves the cleaned link', () => {
     customExSheet(null)
     const form = renderTop()
+    expect(form.querySelector('input[type="file"]')).toBeNull()
     act(() => type(form.querySelector('input.input'), 'Sandbag carry'))
     click(form, '.chip', 'back')
     click(form, '.chip', 'barbell')
-    await pick(form)
-    expect(h.ingest).toHaveBeenCalledTimes(1)
-    expect(form.querySelector('.cmf-thumb')).toBeTruthy()
-    expect(form.textContent).toContain('0.2 MB')
-    expect(form.textContent).toContain('Change')
-    // The files are in the local store, waiting for the server, before the form is even saved.
-    expect([...media.pendingNow()].sort()).toEqual([HASH, POSTER])
     act(() => type(form.querySelector('input[type="url"]'), '  youtu.be/dQw4w9WgXcQ '))
     click(form, 'button', 'Create exercise')
     const c = S().customEx.find(x => x.n === 'Sandbag carry')
-    expect(c.media).toEqual(REF)
+    expect(c.media).toBeUndefined()
     expect(c.url).toBe('https://youtu.be/dQw4w9WgXcQ')
-    expect(JSON.stringify(S())).not.toContain('IMG_0042')
-  })
-
-  it('holds the draft\'s files out of the local clean-up while the form is open', async () => {
-    customExSheet(null)
-    const form = renderTop()
-    await pick(form)
-    expect(media.isHeld(HASH)).toBe(true)
-    expect(media.isHeld(POSTER)).toBe(true)
-    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
-    expect(media.isHeld(HASH)).toBe(false)
-    expect(media.isHeld(POSTER)).toBe(false)
-  })
-
-  it('Remove takes the photo off on save', async () => {
-    seed(custom({ media: REF }))
-    customExSheet(S().customEx[0])
-    const form = renderTop()
-    await settle()
-    act(() => { form.querySelector('button[aria-label$=": Remove"]').click() })
-    expect(form.querySelector('.cmf-thumb')).toBeNull()
-    click(form, 'button', 'Save')
-    expect(S().customEx[0].media).toBeUndefined()
   })
 
   it('a link that is not a web address says so and saves nothing', () => {
@@ -146,7 +112,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     expect(useUI.getState().sheets).toHaveLength(1)   // the form stays open with the edit
   })
 
-  it('an edit that leaves the media alone keeps it; an empty link field removes the link', () => {
+  it('an edit keeps media an older version stored; an empty link field removes the link', () => {
     seed(custom({ media: REF, url: 'https://exrx.net/a' }))
     customExSheet(S().customEx[0])
     const form = renderTop()
@@ -167,57 +133,4 @@ describe('custom exercise photo, GIF or video, and link', () => {
     expect(S().customEx[0]).toMatchObject({ n: 'Sandbag carry, renamed', media: future })
   })
 
-  it('a refused file becomes the sentence for it, and the draft stays as it was', async () => {
-    h.ingest = vi.fn(async () => { throw Object.assign(new Error('too-large'), { code: 'too-large', mb: 40 }) })
-    customExSheet(null)
-    const form = renderTop()
-    await pick(form)
-    expect(useUI.getState().toastMsg).toBe('That file is too big. Max 40 MB.')
-    expect(form.querySelector('.cmf-thumb')).toBeNull()
-  })
-
-  it('a device with no room for the file says so, rather than that the file cannot be read', async () => {
-    media.put = vi.fn(async () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError') })
-    customExSheet(null)
-    const form = renderTop()
-    await pick(form)
-    expect(useUI.getState().toastMsg).toBe('There is no room left on this device for that file.')
-    expect(form.querySelector('.cmf-thumb')).toBeNull()
-  })
-
-  it('says a guest keeps it on this device only, and hides Add on a server that stores no media', async () => {
-    customExSheet(null)
-    let form = renderTop()
-    await settle()
-    expect(form.textContent).toContain('Kept on this device only')
-    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
-    useUI.setState({ sheets: [] })
-    useStore.setState({ user: { id: 'u1', name: 'A' }, config: { invite_only: false } })
-    customExSheet(null)
-    form = renderTop()
-    await settle()
-    expect(form.textContent).toContain('Your server does not store photos and videos yet.')
-    expect([...form.querySelectorAll('button')].some(b => b.textContent.trim() === 'Add')).toBe(false)
-    expect(form.querySelector('input[type="url"]')).toBeTruthy()   // the link still works
-    // A guest in the browser is on that same server: what it picked would never reach it either.
-    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
-    useUI.setState({ sheets: [] })
-    useStore.setState({ user: null, config: { invite_only: false, allow_guest: true } })
-    customExSheet(null)
-    form = renderTop()
-    await settle()
-    expect(form.textContent).toContain('Your server does not store photos and videos yet.')
-    expect([...form.querySelectorAll('button')].some(b => b.textContent.trim() === 'Add')).toBe(false)
-  })
-
-  it('where this browser cannot keep files, Add is there but off, and says why', async () => {
-    const blocked = createMediaStore({ name: 'idb', persistent: true, open: async () => false })
-    _setMediaStore(blocked)
-    customExSheet(null)
-    const form = renderTop()
-    await settle()
-    expect(form.textContent).toContain('This browser cannot store photos or videos here.')
-    const add = [...form.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add')
-    expect(add.disabled).toBe(true)
-  })
 })

@@ -128,15 +128,8 @@ export const DEF = {
   volumeWarmups: false,
   // Settings → Units → "Count body weight in bodyweight lifts" (#794): off keeps a pull-up at its belt.
   volumeBodyweight: false,
-  // How the active workout is laid out — 'cards' (one exercise at a time with Prev/Next),
-  // 'list' (every exercise stacked and scrollable) or 'compact' (that stack stripped to just
-  // names and set rows — no media, tags, notes, last-time or progression line). Purely
-  // presentational: profiles written before this setting existed overlay onto DEF and keep the
-  // 'cards' behaviour. beginWorkout copies the value onto s.active, so the header ⋮ menu can
-  // override it for the running session without touching this saved default.
-  workoutView: 'cards',
-  // List and Compact fold a finished exercise into one line (Settings → Workout; #241). The
-  // workout's Layout menu can flip it for the running session (s.active.collapseCompleted).
+  // The workout list folds a finished exercise into one line (Settings → Workout; #241). The
+  // workout's ⋯ menu can flip it for the running session (s.active.collapseCompleted).
   collapseCompleted: false,
   // How the Library, the exercise picker and the muscle explorer show exercises — 'list' (rows
   // with a small thumbnail) or 'cards' (a grid of pictures with the name underneath). Switched
@@ -339,9 +332,6 @@ export function freshState() {
   // Exercise animations: Small (v1.3.11), a thumbnail beside the exercise name that a tap opens,
   // so the first set is on screen without scrolling. DEF stays 'full' for a profile saved before.
   s.gifSize = 'mini'
-  // The first workout asks once how it should look, one exercise per page or the whole list
-  // (components/LayoutPick.jsx). DEF has no mark: a profile from before never gets asked.
-  s.layoutAsk = true
   // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
   s.accent = NEW_ACCENT
   return s

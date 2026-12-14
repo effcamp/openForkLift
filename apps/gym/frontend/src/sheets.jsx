@@ -25,15 +25,10 @@ import { beep, vibrate } from './lib/sound.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
 import { nameIn, said } from './lib/a11y-name.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
-import { buildStarterPlan, starterPlanDays, starterPlanOptions, AWAY_PLANS } from './lib/starter.js'
-import OwnExerciseMedia from './components/OwnExerciseMedia.jsx'
 import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
-import { FormVideosSection } from './components/SetVideo.jsx'
-import { workoutSetVideos } from './lib/set-videos.js'
-import { mediaOf, normalizeMediaRef, cleanUrl, workoutMediaOf } from './lib/media-refs.js'
-import { syncMedia } from './lib/media-sync.js'
+import { cleanUrl, workoutMediaOf } from './lib/media-refs.js'
 import LineChart from './components/LineChart.jsx'
 import Stepper from './components/Stepper.jsx'
 import DateField from './components/DateField.jsx'
@@ -123,8 +118,6 @@ import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
 import ShareWorkout from './components/ShareWorkout.jsx'
 import { gymNoteText, withGymNote } from './lib/journal.js'
-import { recoveryDays, recoveryOn } from './lib/recovery-sessions.js'
-import { recoverySheet, RecoveryRow } from './components/RecoverySheet.jsx'
 import { activityDays, activitiesOn, mergeImportedActivities } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
 import { copyText } from './lib/clipboard.js'
@@ -252,98 +245,6 @@ export function menuSheet(opts) {
 export function confirmSheet(opts) {
   ui().openSheet(close => <ConfirmDialog {...opts} close={close} />, { kind: 'center', ...(opts.locked ? { locked: true } : {}) })
 }
-
-/* ============================ starter plan ============================ */
-// Plan names and blurbs live here, not in lib/starter.js: check-source-strings.mjs only finds
-// string literals written inside a t() call, so copy parked in the catalog and passed in as a
-// variable is invisible to it — it would quietly stay English in every language.
-const PLAN_COPY = {
-  ppl: () => ({ name: t('Push / Pull / Legs'), about: t('Push, pull and legs each get their own day.') }),
-  'upper-lower': () => ({ name: t('Upper / Lower'), about: t('Upper body twice, lower body twice.') }),
-  'full-body': () => ({ name: t('Full Body'), about: t('Three sessions, the whole body each time.') }),
-  '5x5': () => ({ name: t('5×5'), about: t('Five sets of five on the main barbell lifts.') }),
-  'home-bw': () => ({ name: t('No equipment'), about: t('Your body and the floor. A table for rows, that’s it.') }),
-  dumbbells: () => ({ name: t('Dumbbells only'), about: t('One pair of dumbbells, no bench needed.') }),
-  bands: () => ({ name: t('Resistance bands'), about: t('A set of bands and a door to anchor them.') }),
-  hotel: () => ({ name: t('Hotel room'), about: t('Twenty-five minutes between the bed and the desk chair.') })
-}
-
-// Adds the plan's routines (reusing one you already have under the same name) and puts them on
-// its weekdays. Existing routines are never touched
-// and only the weekdays the plan asks for are reassigned; an id with no plan behind it changes
-// nothing at all. planId is deliberately required — a default invites `onClick={loadStarterPlan}`,
-// which hands the click event in as the plan and silently loads nothing.
-export function loadStarterPlan(planId, profile) {
-  const plan = buildStarterPlan(planId, profile ? profileEquipment(profile) : undefined, profileMachines(profile))
-  if (!plan) return false
-  update(st => {
-    // Loading the same plan again reuses the routines it added last time (same name, same
-    // exercises) for the weekdays instead of a second Upper A, Lower A, ... under the same names.
-    // A plan fitted to different equipment has other exercises, so it is added alongside.
-    const idOf = {}
-    const sameLift = (a, b) => a.ex.length === b.ex.length && a.ex.every((e, i) => e.id === b.ex[i].id)
-    plan.routines.forEach(r => {
-      const have = st.routines.find(x => x.name === r.name && sameLift(x, r))
-      if (have) idOf[r.id] = have.id
-      else { st.routines.push(r); idOf[r.id] = r.id }
-    })
-    plan.schedule.forEach(({ day, routineId }) => { st.week[day] = [idOf[routineId]] })
-  })
-  if (plan.fit) toast(t('{0} loaded, fitted to "{1}": {2} swapped, {3} dropped', PLAN_COPY[planId]().name, profile.name, plan.fit.swapped, plan.fit.dropped))
-  else toast(t('{0} loaded', PLAN_COPY[planId]().name))
-  return true
-}
-
-// Intl joins the days the way each language does it — "and" vs "und", "、" in Chinese.
-const dayList = days => new Intl.ListFormat(dateLocale()).format(days.map(d => t(DAYN[d])))
-
-function StarterPlanChooser({ close }) {
-  const week = useStore(s => s.S.week)
-  const routines = useStore(s => s.S.routines)
-  const profiles = useStore(s => s.S.equipProfiles) || []
-  // Fitting starts on for the profile you already filter by; '' leaves the plan as written.
-  const [fitId, setFitId] = useState(() => activeProfile(useStore.getState().S)?.id || '')
-  const fit = profiles.find(p => p.id === fitId) || null
-  const choose = (id, name) => {
-    const days = starterPlanDays(id)
-    close()
-    // A confirmation is only worth showing when one of those days is actually occupied — by a
-    // routine that still exists, not by a stale id the Plan already shows as "Rest".
-    const taken = day => [].concat(week[day] || []).some(id => routines.some(r => r.id === id))
-    if (!days.some(taken)) { loadStarterPlan(id, fit); return }
-    confirmSheet({
-      title: t('Load {0}?', name),
-      message: t('The new plan goes on {0}. Your existing routines stay; only those days of the weekly plan change.', dayList(days)),
-      confirmText: t('Load plan'),
-      onConfirm: () => loadStarterPlan(id, fit)
-    })
-  }
-  return <>
-    <h3>{t('Choose starter plan')}</h3>
-    {profiles.length > 0
-      ? <div className="chips" style={{ margin: '0 0 10px' }}>
-          <div className="small dim" style={{ width: '100%' }}>{t('Fit to my equipment')}</div>
-          <button className={'chip nocap' + (!fit ? ' on' : '')} onClick={() => setFitId('')}>{t('As written')}</button>
-          {profiles.map(p => <button key={p.id} className={'chip nocap' + (fit?.id === p.id ? ' on' : '')} onClick={() => setFitId(p.id)}>{p.name}</button>)}
-        </div>
-      : <div className="small dim" style={{ margin: '0 0 10px' }}>{t('Add an equipment profile in Settings to fit a plan to what you own.')}</div>}
-    {[starterPlanOptions().filter(o => !AWAY_PLANS.includes(o.id)), starterPlanOptions().filter(o => AWAY_PLANS.includes(o.id))].map((list, gi) => <Fragment key={gi}>
-      {gi === 1 && <h4 className="sec" style={{ marginTop: 16 }}>{t('Away from the gym')}</h4>}
-      <div className="list">
-        {list.map(({ id, days }) => {
-          const { name, about } = PLAN_COPY[id]()
-          return <div key={id} className="item" data-plan={id} {...tappable(() => choose(id, name))}>
-            <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name={gi ? (id === 'hotel' ? 'bed' : id === 'dumbbells' ? 'dumbbell' : 'house') : 'clipboard'} /></span>
-            <div className="grow"><div className="tt">{name}</div><div className="ss">{t('{0} days per week', days)} · {about}</div></div>
-            <Icon name="chevronRight" className="chev" />
-          </div>
-        })}
-      </div>
-    </Fragment>)}
-  </>
-}
-
-export const starterPlanSheet = () => ui().openSheet(close => <StarterPlanChooser close={close} />)
 
 /* ============================ weight picker (shared: body weight + goal) ============================ */
 // Fixed range, not a moving window — a window that resizes itself mid-drag (the previous
@@ -1367,16 +1268,12 @@ function ExerciseDetail({ ex, close }) {
       })}
     </div>
     <ExerciseAliasesEditor key={ex.id} ex={ex} />
-    {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
-        or beside it, private to your account (components/OwnExerciseMedia.jsx). */}
-    <OwnExerciseMedia ex={ex} />
     {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
     {/* One line of text that wraps as a sentence: as a flex row, the last session became a
         separate column beside "Best: 105 kg" once it wrapped (design review 1.4.5). */}
     {best > 0 && <div className="small ex-best"><Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />{t('Best:')} <b className="accent" style={{ whiteSpace: 'nowrap' }}>{fmtWeight(best, st.unit)}</b>{last ? <span className="muted">{` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target, speedUnitOf(st))).join(', ')}`}</span> : ''}</div>}
     <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
     {last && <Button icon="history" style={{ marginTop: 4 }} onClick={() => exerciseHistorySheet(ex.id)}>{t('History')}</Button>}
-    <FormVideosSection exId={ex.id} />
     {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
     {isCustomEx(ex) && <Button icon="pencil" style={{ marginTop: 8 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>}
     {modeOf({ id: ex.id }) === 'reps' && <>
@@ -1507,7 +1404,6 @@ function ExerciseHistory({ exId }) {
     </div>
     {onRel && <div className="small dim">{relTop ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')}</div>}
     {repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
-    <FormVideosSection exId={exId} />
     <h4 className="sec">{h.sessions.length < h.total ? t('Last {0} sessions', h.sessions.length) : t('Sessions')}</h4>
     <div className="list">
       {h.sessions.map(s => {
@@ -1598,9 +1494,9 @@ export const addToRoutineSheet = ex => ui().openSheet(close => <AddToRoutine ex=
 
 /* ============================ custom exercises (issue #11) ============================ */
 // Name + body part is all it takes — the exercise then behaves like any built-in one
-// (planning, logging, PRs, stats). A photo, GIF or video of your own, and a link to a video or
-// guide, are optional (components/CustomMediaField.jsx): the state keeps a small reference to the
-// file, never the file itself, and the link is cleaned on save and again whenever it is opened.
+// (planning, logging, PRs, stats). A link to a video or guide is optional
+// (components/CustomMediaField.jsx), cleaned on save and again whenever it is opened. Its own
+// photo, GIF or video is cut (FEATURES.md #32); a file an older version kept is left as it is.
 function CustomExForm({ existing, prefill, onDone, close }) {
   const nameRef = useRef(null)
   const onNameFocus = useSheetKeyboard(nameRef)
@@ -1614,15 +1510,8 @@ function CustomExForm({ existing, prefill, onDone, close }) {
   const knownKitList = knownKit(useStore.getState().S)
   const storedEq = existing && typeof existing.eq === 'string' && existing.eq && !ALL_EQUIPMENT.includes(existing.eq) ? existing.eq : null
   const [desc, setDesc] = useState(existing ? (existing.desc || '') : '')
-  const [media, setMedia] = useState(() => mediaOf(existing))
-  // Whether this form changed the media at all. An edit that did not touch it writes back what the
-  // exercise had, byte for byte: a ref from a newer version of the app (a codec or type this one
-  // does not know) reads as nothing here, and re-normalizing it on a rename would delete it on
-  // every device.
-  const [mediaTouched, setMediaTouched] = useState(false)
   const [url, setUrl] = useState(existing && typeof existing.url === 'string' ? existing.url : '')
   const onMedia = patch => {
-    if ('media' in patch) { setMedia(patch.media); setMediaTouched(true) }
     if ('url' in patch) setUrl(patch.url)
   }
   // Saved before the 1.4.5 split (#638, no `mv: 2`): "Lats & upper back" was one muscle, so it
@@ -1666,8 +1555,6 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     // An empty field removes the link; anything else has to be a web address.
     const link = url.trim() ? cleanUrl(url) : null
     if (url.trim() && !link) { toast(t('That link is not a web address')); return }
-    const keepMedia = !!existing && !mediaTouched
-    const ref = keepMedia ? null : normalizeMediaRef(media)
     // Stored in the map's order, not the order the chips were tapped in — the tags on the exercise
     // used to shuffle with every edit.
     const prim = bp === 'cardio' ? ['cardiovascular system'] : inMuscleOrder(primaries)
@@ -1684,7 +1571,6 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     const extra = c => {
       c.aliases = normalizeAliases(aliases)
       if (kit.length) c.kit = kit; else delete c.kit
-      if (!keepMedia) { if (ref) c.media = ref; else delete c.media }
       if (link) c.url = link; else delete c.url
     }
     if (existing) update(s => { const c = (s.customEx || []).find(x => x.id === id); if (c) {
@@ -1696,9 +1582,6 @@ function CustomExForm({ existing, prefill, onDone, close }) {
       id = 'c' + uid()
       update(s => { const c = { id, n: name, bp, desc: d, tg, sm, muscleGroups: groups, primaries: prim, secondaries: sm, eq, custom: true, mv: MUSCLE_MODEL }; extra(c); (s.customEx = s.customEx || []).push(c) })
     }
-    // The file goes to the server now rather than after the state's own debounce: another device
-    // that sees the reference first shows a tile until it arrives.
-    if (ref) syncMedia({ force: true })
     close()
     toast(existing ? t('Saved') : t('“{0}” created', name))
     onDone && onDone(EXIDX[id])
@@ -1733,7 +1616,7 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     {bp === 'cardio' && <div className="small dim row" style={{ marginBottom: 10, gap: 5 }}><Icon name="figureRun" style={{ fontSize: 'var(--fs-footnote)' }} />{t('Cardio exercises log time + speed instead of weight × reps.')}</div>}
     <textarea className="input" rows={4} maxLength={1000} placeholder={t('Description (optional): setup, cues, anything you want to remember')}
       style={{ margin: '4px 0 14px' }} value={desc} onChange={e => setDesc(e.target.value)} />
-    <div data-tour="cx-media"><CustomMediaField media={media} url={url} onChange={onMedia} /></div>
+    <div data-tour="cx-media"><CustomMediaField url={url} onChange={onMedia} /></div>
     <div style={{ height: 14 }} />
     <Button variant="primary" data-tour="cx-save" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
     {existing && <><div style={{ height: 8 }} /><Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing) }}>{t('Delete exercise')}</Button></>}
@@ -3221,7 +3104,6 @@ function DayOverride({ iso, close }) {
   // A note on a day off (#261, lib/day-notes.js): offered on today and past days with nothing
   // logged, kept in view on any day that already has one. Quiet on purpose: a row, not a button.
   const note = dayNoteOf(st, iso)
-  const recs = recoveryOn(st, iso)
   const acts = activitiesOn(st, iso)
   const canNote = !!note || (canNoteDay(iso) && !workoutsOn(st, iso).length)
   // The coach week's sessions still to do come first, in slot order: picking one here pins it
@@ -3264,15 +3146,6 @@ function DayOverride({ iso, close }) {
       {iso <= todayISO() && <div className="item act-row" {...tappable(() => { close(); activitySheet({ day: iso }) })}>
         <span className="lrow-i act-i" aria-hidden="true"><Icon name="figureRun" /></span>
         <div className="grow"><div className="tt">{t('Log an activity')}</div><div className="ss">{t('A run, a ride, a match')}</div></div>
-        <Icon name="plus" className="chev" />
-      </div>}
-    </div>}
-    {/* Recovery sessions on this day (lib/recovery-sessions.js), and a way to log one on a past day or today. */}
-    {(recs.length > 0 || iso <= todayISO()) && <div className="day-note day-recov" style={{ marginBottom: 14 }}>
-      {recs.map(r => <RecoveryRow key={r.id} r={r} showDate={false} />)}
-      {iso <= todayISO() && <div className="item rec-row" {...tappable(() => { close(); recoverySheet({ day: iso }) })}>
-        <span className="lrow-i rec-i" aria-hidden="true"><Icon name="sparkles" /></span>
-        <div className="grow"><div className="tt">{t('Log recovery')}</div><div className="ss">{t('Sauna, ice bath, massage, mobility')}</div></div>
         <Icon name="plus" className="chev" />
       </div>}
     </div>}
@@ -3700,8 +3573,7 @@ async function saveFitFile(blob, name) {
 // The sentence a workout's Delete adds when its photos and videos go with it — every file the
 // record lists, shown or not. Empty when it has none.
 function mediaGoesToo(rec) {
-  // Its sets' form videos too (lib/set-videos.js): they go with their sets.
-  const n = workoutMediaOf(rec, Infinity).length + workoutSetVideos(rec).length
+  const n = workoutMediaOf(rec, Infinity).length
   return n ? ' ' + tn('Its photo or video is deleted with it.', 'Its {0} photos or videos are deleted with it.', n) : ''
 }
 // `again`, from Home's today row: a Start another session button that runs it after closing.
@@ -3710,8 +3582,6 @@ export const workoutDetailSheet = (w, { again } = {}) => ui().openSheet(close =>
 /* ============================ calendar ============================ */
 function Calendar({ start, close }) {
   const st = useStore(s => s.S)
-  // Days with a sauna, an ice bath, a massage (lib/recovery-sessions.js): a teal dot of their own.
-  const recDays = useMemo(() => recoveryDays(st), [st.recoverySessions]) // eslint-disable-line react-hooks/exhaustive-deps
   // Days with a run or a match (lib/activities.js): a blue dot of their own.
   const actDays = useMemo(() => activityDays(st), [st.activities]) // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayISO()
@@ -3746,9 +3616,8 @@ function Calendar({ start, close }) {
     const missed = !ws && !note && planned && iso < today
     // A trained day that was moved keeps a hint of the orange (index.css .cal-d i.moved).
     const moved = !!ws && ovr && st.dayPlan[iso] !== 'rest'
-    const rec = !ws && recDays.has(iso)
     const act = !ws && actDays.has(iso)
-    const dotCls = ws ? (moved ? 'done moved' : 'done') : note ? 'noted' : act ? 'sport' : rec ? 'recov' : missed ? 'miss' : ovr && planned ? 'ovr' : planned ? 'plan' : ''
+    const dotCls = ws ? (moved ? 'done moved' : 'done') : note ? 'noted' : act ? 'sport' : missed ? 'miss' : ovr && planned ? 'ovr' : planned ? 'plan' : ''
     cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (iso === today ? ' today' : '')}
       title={note ? dayNoteLine(note, t) : undefined}
       aria-label={missed ? fmtDate(iso, true) + ': ' + t('Missed plan') : undefined} onClick={() => {
@@ -3772,8 +3641,6 @@ function Calendar({ start, close }) {
       <span><i className="miss" />{t('Missed plan')}</span>
       {Object.keys(st.dayNotes || {}).some(k => k.startsWith(y + '-' + String(mo + 1).padStart(2, '0')) && dayNoteOf(st, k)) &&
         <span><i style={{ background: 'var(--indigo)' }} />{t('Day note')}</span>}
-      {[...recDays].some(k => k.startsWith(y + '-' + String(mo + 1).padStart(2, '0'))) &&
-        <span><i style={{ background: 'var(--teal)' }} />{t('Recovery')}</span>}
       {[...actDays].some(k => k.startsWith(y + '-' + String(mo + 1).padStart(2, '0'))) &&
         <span><i style={{ background: 'var(--blue)' }} />{t('Sport')}</span>}
     </div>
@@ -3861,7 +3728,6 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
       bw: bw || null, cur: 0, entries,
       // Snapshot the layout at start so the header ⋮ can change it for this session only —
       // changing the saved default (Settings → Workout view) mid-session leaves it alone.
-      workoutView: st.workoutView || 'cards',
     }
   })
   // "Go lighter" from the check-in (lib/daily-form.js): today's numbers only, said so.
@@ -3890,7 +3756,6 @@ export function repeatWorkout(w, close) {
       s.active = {
         id: uid(), d: todayISO(), start: Date.now(), routineIds: [],
         name: w.name || t('Freestyle'), bw: bw || null, cur: 0, entries,
-        workoutView: s.workoutView || 'cards',
       }
     })
     useUI.getState().stopRest()
@@ -3914,7 +3779,6 @@ export function startBuiltSession(cfgs, name, close) {
       s.active = {
         id: uid(), d: todayISO(), start: Date.now(), routineIds: [],
         name: name || t('Freestyle'), bw: bw || null, cur: 0, entries,
-        workoutView: s.workoutView || 'cards',
       }
     })
     useUI.getState().stopRest()
@@ -4030,7 +3894,6 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
       bw: null, cur: 0, entries,
       backfill: { durationMin, replaceId: replaceId || null },
       // Same layout snapshot as a live session (see beginWorkout).
-      workoutView: st.workoutView || 'cards',
     }
   })
   useUI.getState().stopRest()

@@ -999,9 +999,9 @@ h4.sec{
    rows before that). So a strip never scrolls vertically (overflow-y:hidden), keeps its sideways
    overscroll to itself, and leaves both pan axes to the browser: a sideways swipe scrolls the
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
-.chips,.seg.seg-scroll,.fv-strip,.pc-picks,.sharew-pick,.ci-rail,.hm-wrap,.pcard-tabs,.chips-row{
+.chips,.seg.seg-scroll,.pc-picks,.sharew-pick,.ci-rail,.hm-wrap,.pcard-tabs,.chips-row{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
-:is(.chips,.seg.seg-scroll,.fv-strip,.pc-picks,.sharew-pick,.ci-rail,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
+:is(.chips,.seg.seg-scroll,.pc-picks,.sharew-pick,.ci-rail,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
    overflow-x:auto makes overflow-y auto as well, and that 6px of positioned overflow gave
    the 32px row a 36px scroll height — a diagonal swipe, wheel or drag then scrolled the
@@ -1495,19 +1495,6 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia .gifhint{inset-inline-end:9px}
 .exmedia .giftoggle{inset-inline-start:9px}
 .exmedia .gifhint .icn,.exmedia .giftoggle .icn{font-size:var(--fs-footnote)}
-/* your own photo or video on a built-in exercise (lib/ex-media.js): the switch to the animation
-   sits top-end on the picture, clear of the play hint and the minimize toggle at the bottom */
-.own-wrap{position:relative}
-.own-wrap .own-flip{
-  position:absolute;top:9px;inset-inline-end:9px;z-index:2;display:inline-flex;align-items:center;gap:4px;
-  min-height:32px;background:rgba(0,0,0,.62);color:#fff;border:none;border-radius:99px;padding:5px 11px;
-  font-size:var(--fs-caption);font-weight:500;cursor:pointer;
-  transition:transform var(--fast),background var(--fast);
-}
-.own-wrap .own-flip:active{transform:scale(.96);background:rgba(0,0,0,.6)}
-.own-wrap .own-flip .icn{font-size:var(--fs-footnote)}
-/* The gap under it is the description's own (.exnote): the two cards sat flush (#1260). */
-.own-media{margin:4px 0 10px}
 /* superset: both exercises are on screen together, so the animations have to give way —
    at 180px you had to scroll a full screen between two exercises done back-to-back */
 .exmedia.compact img{height:120px}
@@ -1593,49 +1580,6 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wrow-media{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);color:var(--label-2);flex:none}
 .wrow-gym{display:flex;align-items:center;gap:4px;min-width:0}
 .wrow-gym .icn{flex:none;font-size:var(--fs-caption)}
-/* A set's own form video (SetVideo.jsx): the film sheet, the badge under a set row, the player
-   (inline under the row, or in a sheet), an exercise's strip of videos and two dates side by side. */
-.fv-film{display:flex;flex-direction:column;gap:8px}
-.fv-note{margin:10px 2px 0;line-height:1.35}
-.fv-private{display:flex;gap:6px;align-items:flex-start}
-.fv-private .icn{flex:none;margin-top:2px}
-.fv-badge{
-  display:inline-flex;align-items:center;gap:5px;margin-block:2px 4px;margin-inline-start:32px;
-  border:0;border-radius:99px;padding:3px 10px;font:inherit;font-size:var(--fs-caption);font-weight:500;cursor:pointer;
-  background:var(--surface-2);background:color-mix(in srgb,var(--acc) 14%,var(--surface-2));color:var(--acc-ink);
-}
-.fv-badge .icn{font-size:var(--fs-caption)}
-.fv-badge.on{background:var(--acc);color:var(--on-acc)}
-.fv-badge.on .dim{color:inherit;opacity:.75}
-.fv-inline{margin:2px 0 8px}
-.fv-player{display:flex;flex-direction:column;gap:6px}
-.fv-stage{--fv-h:62vh;position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;
-  width:min(100%,calc(var(--fv-h) * var(--fv-r,.75)));align-self:center;margin-inline:auto;display:flex;align-items:center;justify-content:center}
-.fv-player.compact .fv-stage{--fv-h:46vh}
-.fv-stage video,.fv-stage img{width:100%;height:100%;object-fit:contain;display:block;background:#000}
-.fv-x{color:#fff;opacity:.5;font-size:1.75rem}
-.fv-msg{position:absolute;inset-inline:12px;bottom:12px;text-align:center;color:#fff;font-size:var(--fs-footnote);
-  background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px}
-.fv-msg:empty{display:none}
-.fv-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.fv-speed{display:inline-flex;gap:4px}
-.fv-speed .chip{padding:4px 10px;font-variant-numeric:tabular-nums}
-.fv-ask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.875rem}
-.fv-ask>span{flex:1;min-width:140px;font-weight:600}
-.fv-section{margin-top:4px}
-.fv-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
-.fv-strip::-webkit-scrollbar{display:none}
-.fv-tile{flex:none;width:92px;border:0;padding:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;scroll-snap-align:start;border-radius:10px}
-.fv-thumb{position:relative;display:block;width:92px;height:122px;border-radius:10px;overflow:hidden;background:var(--surface-2)}
-.fv-thumb .thumb{width:100%;height:100%;border-radius:0;display:block;object-fit:cover}
-.fv-date{display:block;font-size:var(--fs-caption);font-weight:600;margin-top:4px}
-.fv-set{display:block;font-size:var(--fs-caption2);color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fv-pick{gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
-.fv-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-.fv-side{margin:0;min-width:0}
-.fv-side .fv-stage{--fv-h:52vh}
-.fv-side figcaption{display:flex;flex-direction:column;font-size:var(--fs-caption);margin-top:4px;min-width:0}
-.fv-side figcaption .dim{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .pp-selected{outline:3px solid var(--acc);outline-offset:-3px}
 .pp-check{
@@ -1753,9 +1697,6 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia.viewer{flex:1;min-width:0;margin:0;border-radius:0;background:#000;display:flex;align-items:center;justify-content:center}
 .exmedia.viewer img,.exmedia.viewer video{width:100%;height:100%;max-height:100%;object-fit:contain;background:#000}
 .exmedia.viewer .exmedia-x{height:100%;color:rgba(255,255,255,.5)}
-.mviewer-stage.pzoom{overflow:hidden;align-items:center;justify-content:center;touch-action:none;user-select:none}
-.mviewer-stage.pzoom img{max-width:100%;max-height:100%;object-fit:contain;will-change:transform}
-.exmedia.zoomable{cursor:zoom-in}
 .mviewer-nav{display:flex;justify-content:space-between;padding:8px 12px;flex:none}
 [dir="rtl"] .mviewer-nav .icn{transform:scaleX(-1)}
 .mviewer-ask{flex:none;padding:12px 16px;background:rgba(255,255,255,.08)}
@@ -3144,7 +3085,6 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 /* A day with a run or a match (lib/activities.js). */
 .cal-d i.sport{background:var(--blue)}
 /* openNutrition's fasting window on Home (components/SisterApps.jsx FastingLine). */
-.fast-line{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;text-align:center}
 /* A note pinned at the active gym (lib/journal.js): the gym's map pin, in teal. */
 .exnote.gym-pin{color:var(--teal-ink)}
 .wk-gym-pin{margin:0 2px 10px}
@@ -4208,9 +4148,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-top{width:100%;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;min-height:44px}
 .cp-top .iconbtn{width:40px;height:40px}
 .cp-top-t{text-align:center;font-size:var(--fs-subhead);font-weight:600;color:var(--label-2,var(--label-dim));font-variant-numeric:tabular-nums}
-.cp-voice{position:relative;justify-self:end}
-.cp-voice[aria-pressed="true"]{background:var(--acc-soft);color:var(--acc-ink)}
-.cp-voice-off{position:absolute;width:22px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:1px}
 .cp-num{font-variant-numeric:tabular-nums}
 .cp-clock{position:relative;width:min(72vw,40vh,320px);aspect-ratio:1;display:grid;place-items:center;flex:none}
 .cp-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -4327,18 +4264,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* Settings → Look & Home → Motion: Less (lib/display-prefs.js), the app's own Reduce Motion. */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
-
-/* Settings → Timer alerts → Voice (components/VoiceSettings.jsx): speed and pitch as a slider under
-   the row's title, with its value beside the title and the two ends named under the track; a
-   line of your own as a field with its play and bin buttons; the record row while it records. */
-.voice-sld{align-items:flex-start}
-.voice-sld .lrow-i{margin-top:1px}
-.voice-sld .lrow-m{gap:4px;min-width:0}
-.voice-sld-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.voice-sld-h .lrow-v{font-variant-numeric:tabular-nums;color:var(--label-2)}
-.voice-sld-ends{display:flex;justify-content:space-between;font-size:var(--fs-caption, 12px);color:var(--label-2)}
-.voice-line{gap:6px;padding-block:8px}
-.voice-line .field{flex:1;min-width:0;background:var(--surface-2)}
 
 /* Settings → Look & Home → Text size (components/DisplayRows.jsx): the preview over the choices,
    a set row's three lines in the app's own roles, so it grows exactly as the app does. */
@@ -4627,22 +4552,3 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lang-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */
-.lp-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
-.lp-opt{display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:start;padding:10px 10px 12px;border:1px solid var(--sep);border-radius:var(--r);background:var(--surface-2);color:var(--label);font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1),border-color 160ms ease;touch-action:manipulation}
-.lp-opt:active{transform:scale(.97);border-color:var(--acc)}
-.lp-opt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.lp-t{font-weight:600;font-size:var(--fs-subhead);margin-top:6px}
-.lp-s{font-size:var(--fs-footnote);color:var(--label-2);line-height:1.35}
-.lp-prev{position:relative;height:92px;border-radius:8px;background:var(--bg);overflow:hidden;padding:8px;display:flex;flex-direction:column;gap:5px}
-.lp-card{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:6px;background:var(--surface);border:1px solid var(--sep)}
-.lp-card s{display:block;height:5px;width:55%;border-radius:3px;background:var(--label-3);text-decoration:none}
-.lp-card i{display:block;height:7px;border-radius:3px;background:var(--surface-3);position:relative}
-.lp-card i.on{background:rgba(48,209,88,.28);background:color-mix(in srgb,var(--green) 28%,var(--surface-3))}
-.lp-card i.on::after{content:'';position:absolute;inset-inline-end:3px;top:1.5px;width:4px;height:2px;border:solid var(--green);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg)}
-.lp-cards .lp-card:first-child{flex:1;margin-inline-end:18px}
-.lp-cards .lp-card{gap:7px}
-.lp-cards .lp-card i{height:9px}
-.lp-peek{position:absolute;top:8px;bottom:8px;inset-inline-end:-22px;width:34px;opacity:.6}
-.lp-list .lp-card{padding:4px 6px;gap:3px}
-.lp-list .lp-card i{height:5px}
-@media (prefers-reduced-motion:reduce){.lp-opt:active{transform:none}}

@@ -1,7 +1,7 @@
 // When the first-run question ("How much app do you want?" / "Want a 1-minute tour?") or the
 // "Finish the tour?" one may open: once the app is idle. It used to open a fixed 1.2 s after the
-// first screen, whatever the person was doing, so a tap on "Load starter plan" in that moment put
-// the sheet underneath the question.
+// first screen, whatever the person was doing, so a sheet opened in that moment ended up underneath
+// the question.
 //
 // Idle means: nothing open (no sheet, no dialog, no viewer), no finger on the screen, no field
 // with the keyboard, and nothing touched, typed or scrolled for a moment. Someone who just sits

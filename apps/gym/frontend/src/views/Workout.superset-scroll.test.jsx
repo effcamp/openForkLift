@@ -8,8 +8,8 @@ import { menuItemsOf } from '../lib/menu-items.js'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
 
-// In the Cards layout a superset is one card, and a tick that moves the marker to the partner
-// centres the partner's next set row. Rating the set instead (RIR or RPE, one picker) closes the
+// In the workout list a superset is one unit, and a tick that moves the marker to the partner
+// brings the partner's exercise block up under the pinned header. Rating the set instead (RIR or RPE, one picker) closes the
 // picker and ticks the set in the same tap, and the sheet's un-pin puts the page back where it
 // stood, now and a frame later (components/Modals.jsx): a scroll asked for in that same commit
 // was undone a few ms later, every time, and the partner's row stayed below the fold. So the
@@ -122,21 +122,14 @@ afterEach(async () => {
 
 describe('the superset card after a rating', () => {
   const superset = () => [lifted('0025', 'g'), lifted('0043', 'g'), lifted('0001', 'h')]
-  const partnerFirstRow = () => container.querySelectorAll('.setrow')[3]
+  const partnerBlock = () => container.querySelector('.ss-ex[data-exidx="1"]')
   // scrollIntoView's `this` is the row it was asked to bring in.
   const watchScrolls = () => { const seen = []; dom.Element.prototype.scrollIntoView = vi.fn(function () { seen.push(this) }); return seen }
   // Where every row stands on a 659 px screen (linkedom lays nothing out): 400 is in view, 889 is
   // below the fold.
   const rowsAt = top => { dom.innerHeight = 659; dom.Element.prototype.getBoundingClientRect = () => ({ top, bottom: top + 44, left: 0, right: 390, width: 390, height: 44 }) }
-  // The height the bars at the top (--sat, --conn) measure at. linkedom lays nothing out, so the
-  // element Workout.jsx sizes by them reports what the test says.
-  const topBars = px => {
-    Object.defineProperty(dom.HTMLElement.prototype, 'offsetHeight', {
-      configurable: true, get() { return this.style?.height === 'calc(var(--sat) + var(--conn))' ? px : 0 },
-    })
-  }
 
-  it.each(['rir', 'rpe'])('%s: the scroll waits for the sheet to hand the page back, then lands on the partner row', async kind => {
+  it.each(['rir', 'rpe'])('%s: the scroll waits for the sheet to hand the page back, then lands on the partner', async kind => {
     await mount(superset(), 0)
     mocks.S = { ...mocks.S, effort: kind }; await rerender()
     const seen = watchScrolls()
@@ -158,7 +151,7 @@ describe('the superset card after a rating', () => {
     // entry the asking render had is under no row ref any more.
     mocks.storeSnapshot().update(s => { s.active.entries[2].sets[0].w = 62.5 }); await rerender()
     await act(async () => { queued[0]() })
-    expect(seen).toEqual([partnerFirstRow()])
+    expect(seen).toEqual([partnerBlock()])
   })
 
   it('a plain tick scrolls at once, as it did', async () => {
@@ -167,7 +160,7 @@ describe('the superset card after a rating', () => {
     await press(container.querySelector('[role="checkbox"]'))
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
-    expect(seen).toEqual([partnerFirstRow()])
+    expect(seen).toEqual([partnerBlock()])
   })
 
   it('unpairing during the wait cancels the queued scroll', async () => {
@@ -187,71 +180,17 @@ describe('the superset card after a rating', () => {
     expect(seen).toEqual([])
   })
 
-  // The effect also runs on mount, on pairing and on a layout switch. Each used to ask for the
-  // same scroll, undone by the sheet those pass through (weigh-in, exercise ⋯, Layout). With the
-  // wait in place they would land, and a session would open with its header off screen.
+  // The effect also runs on mount and on pairing. Neither is a move, so neither scrolls.
   it('does not scroll on mount when the row is on screen', async () => {
     await mount(superset(), 0, {}, () => rowsAt(400))
     expect(dom.Element.prototype.scrollIntoView).not.toHaveBeenCalled()
-  })
-  // Coming back to the session, or a fresh open, with the row below the fold.
-  it('brings a row below the fold back on mount, as it always did', async () => {
-    await mount(superset(), 1, {}, () => rowsAt(889))
-    const scroll = dom.Element.prototype.scrollIntoView
-    expect(scroll).toHaveBeenCalledTimes(1)
-    expect(scroll.mock.contexts[0]).toBe(partnerFirstRow())
   })
   it('does not scroll when two exercises are paired', async () => {
     await mount([lifted('0025'), lifted('0043'), lifted('0001')], 0)
     rowsAt(400); const seen = watchScrolls()
     mocks.storeSnapshot().update(s => { s.active.entries[0].sg = 'g'; s.active.entries[1].sg = 'g' }); await rerender()
-    expect(container.querySelectorAll('.setrow')).toHaveLength(6)
+    expect(container.querySelectorAll('.setrow')).toHaveLength(9)
     expect(seen).toEqual([])
-  })
-  it('does not scroll on List → Cards', async () => {
-    await mount(superset(), 0, { workoutView: 'list' })
-    rowsAt(400); const seen = watchScrolls()
-    mocks.storeSnapshot().update(s => { s.active.workoutView = 'cards' }); await rerender()
-    expect(seen).toEqual([])
-    // …and a marker move after the switch still does, on-screen row or not.
-    await press(container.querySelector('[role="checkbox"]'))
-    await rerender()
-    expect(mocks.S.active.cur).toBe(1)
-    expect(seen).toEqual([partnerFirstRow()])
-  })
-  // The marker moved while the List was up, where this scroll never runs; the switch back to
-  // Cards is not that move. The marker's position is remembered on every run, early return or not.
-  // Ticking a set in the list now brings the next member into view there (a superset is one unit,
-  // so scrolling to `.wl-unit.cur` would not), but switching back to Cards is not itself a move
-  // and must not scroll again.
-  it('a marker moved in the List does not scroll again once Cards comes back', async () => {
-    await mount(superset(), 0, {}, () => rowsAt(400))
-    const seen = watchScrolls()
-    mocks.storeSnapshot().update(s => { s.active.workoutView = 'list' }); await rerender()
-    await press(container.querySelector('[role="checkbox"]'))
-    await rerender()
-    expect(mocks.S.active.cur).toBe(1)
-    // The tick in the list brought the partner's row into view once.
-    expect(seen).toHaveLength(1)
-    const afterListTick = seen.length
-    mocks.storeSnapshot().update(s => { s.active.workoutView = 'cards' }); await rerender()
-    // The switch back to Cards is not a marker move: no further scroll.
-    expect(seen).toHaveLength(afterListTick)
-  })
-  // A session started through the weigh-in sheet, its first block tall enough to push the first
-  // row partly under the tab bar: off screen by the rule above, but the sheet's restore is still
-  // running, and a scroll the marker did not cause never fought that, so it is not asked for.
-  it('does not scroll on mount while a sheet\'s restore is pending, off-screen row or not', async () => {
-    mocks.scrollRestorePending.mockImplementation(() => true)
-    await mount(superset(), 0, {}, () => rowsAt(630))
-    expect(dom.Element.prototype.scrollIntoView).not.toHaveBeenCalled()
-    expect(mocks.afterScrollRestore).not.toHaveBeenCalled()
-    // …while the marker moving inside that same window still asks, through the wait.
-    const seen = watchScrolls()
-    await press(container.querySelector('[role="checkbox"]'))
-    await rerender()
-    expect(mocks.S.active.cur).toBe(1)
-    expect(seen).toEqual([partnerFirstRow()])
   })
   // Exercise ⋯ → Move up: the unit changes place and the marker's index follows it. Not a move,
   // so an on-screen row stays where it is.
@@ -260,23 +199,23 @@ describe('the superset card after a rating', () => {
     const seen = watchScrolls()
     // Through the exercise's own ⋯ menu, as a thumb does it: the move records the marker's new
     // index itself, which is what tells it apart from a real move.
-    await press(container.querySelector('button[aria-label^="More, "]'))
+    await press(container.querySelectorAll('button[aria-label^="More, "]')[1])
     const items = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0])
     await act(async () => { items.find(i => i.label === 'Move up').onClick() })
     await rerender()
     expect(mocks.S.active.entries[0].id).toBe('0025')
     expect(mocks.S.active.cur).toBe(0)
     expect(seen).toEqual([])
-    // …while the tick that moves the marker to the partner still centres its row.
+    // …while the tick that moves the marker to the partner still brings it up.
     await press(container.querySelector('[role="checkbox"]'))
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
-    expect(seen).toEqual([container.querySelectorAll('.setrow')[3]])
+    expect(seen).toEqual([partnerBlock()])
   })
   // Two rows of the same exercise in one superset: the tick from one to the other is a move all
-  // the same (judged by index), so rating the first still centres the second, through the wait,
+  // the same (judged by index), so rating the first still brings up the second, through the wait,
   // with the picker's restore pending.
-  it('rating a set in a same-exercise superset still centres the partner row', async () => {
+  it('rating a set in a same-exercise superset still brings up the partner', async () => {
     await mount([lifted('0025', 'g'), lifted('0025', 'g'), lifted('0001')], 0, {}, () => rowsAt(400))
     mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()
     const seen = watchScrolls()
@@ -290,29 +229,9 @@ describe('the superset card after a rating', () => {
     expect(mocks.S.active.cur).toBe(1)
     expect(queued).toHaveLength(1)
     await act(async () => { queued[0]() })
-    expect(seen).toEqual([partnerFirstRow()])
+    expect(seen).toEqual([partnerBlock()])
   })
   // The installed app runs under the translucent status bar, and the connection bar sits below it
   // while there is no server: a row up there is not on screen.
-  it('a row under the bars at the top counts as off screen', async () => {
-    await mount(superset(), 1, {}, () => { rowsAt(30); topBars(59) })
-    const scroll = dom.Element.prototype.scrollIntoView
-    expect(scroll).toHaveBeenCalledTimes(1)
-    expect(scroll.mock.contexts[0]).toBe(partnerFirstRow())
-    // The element it measured with is gone again.
-    expect([...document.body.children].some(el => el.style?.height === 'calc(var(--sat) + var(--conn))')).toBe(false)
-  })
-  it('the same row is on screen where nothing covers the top', async () => {
-    await mount(superset(), 1, {}, () => { rowsAt(30); topBars(0) })
-    expect(dom.Element.prototype.scrollIntoView).not.toHaveBeenCalled()
-  })
   // The rest and tab bars are fixed over the page: a row under either is not on screen.
-  it('a row under the rest bar counts as off screen', async () => {
-    await mount(superset(), 0, { workoutView: 'list' })
-    rowsAt(400); const seen = watchScrolls()
-    const bar = document.createElement('div'); bar.id = 'timer'; document.body.appendChild(bar)
-    dom.Element.prototype.getBoundingClientRect = function () { return this.id === 'timer' ? { top: 380, bottom: 659 } : { top: 400, bottom: 444 } }
-    mocks.storeSnapshot().update(s => { s.active.workoutView = 'cards' }); await rerender()
-    expect(seen).toEqual([container.querySelectorAll('.setrow')[0]])
-  })
 })

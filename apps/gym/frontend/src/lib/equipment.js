@@ -54,7 +54,7 @@ const ALWAYS_AVAILABLE = 'body weight'
 // "I own no dumbbells" (Settings → Equipment → Dumbbells) filters without a profile of its own:
 // everything but the dumbbell. It stands in as the active profile, so the library, the picker and
 // a routine's missing-equipment flags all filter by it, and their Show all still shows all. No id,
-// so nothing that picks a saved profile (the starter plan's fitting) mistakes it for one.
+// so nothing that picks a saved profile mistakes it for one.
 // The bench without a profile (Settings → Equipment → Bench, `S.bench`): 'adjustable' (the default,
 // so nothing changes for anyone who never says), 'flat' or 'none'. Like the dumbbell switch it
 // stands in as the active profile when no profile filters, everything but what it rules out.

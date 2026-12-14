@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { dateLocale } from '../lib/i18n-core.js'
 import { appBase } from '../lib/api.js'
 import { fmtAgo } from '../lib/format.js'
-import { loadLink, onNutritionChange, link, unlink, refresh, setShown, guessUrl, cleanUrl, fastingNow } from '../lib/sister-nutrition.js'
+import { loadLink, onNutritionChange, link, unlink, refresh, setShown, guessUrl, cleanUrl } from '../lib/sister-nutrition.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from './Icon.jsx'
 import { Section, Row, Switch, Button, TextField } from './ui.jsx'
 
 /* Sister apps (v1.4.5, gm-hooks): Settings → Integrations → Sister apps → openNutrition. Linking
    this device to an openNutrition account, read-only (lib/sister-nutrition.js), what it may show
-   where, and the Home line about the fasting window. openRunning has no app yet: its contract is
+   where. openRunning has no app yet: its contract is
    docs/dev/SISTER_APPS.md, and runs come in through Apple Health / Health Connect meanwhile. */
 
 export const SISTER_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/dev/SISTER_APPS.md'
@@ -61,7 +60,7 @@ function LinkSetup({ close }) {
   }
   return <>
     <Head status="off" />
-    <p className="intg-lead">{t('What you ate next to what you lifted: calories, protein and protein meals in your report and month story, and your fasting window on Home. openGym only reads, it never changes a thing there.')}</p>
+    <p className="intg-lead">{t('What you ate next to what you lifted: calories, protein and protein meals in your report and month story. openGym only reads, it never changes a thing there.')}</p>
     <label className="intg-label" htmlFor="on-url">{t('openNutrition address')}</label>
     <TextField id="on-url" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
       placeholder="https://nutrition.example.com" value={url} onChange={e => setUrl(e.target.value)} />
@@ -106,9 +105,6 @@ function LinkManage({ l, close }) {
       <Row icon="sparkles" iconTint="var(--pink)" title={t('Your month')} subtitle={t('A nutrition card in the month story.')}>
         <Switch aria-label={t('Your month')} checked={l.show.story !== false} onChange={v => setShown('story', v)} />
       </Row>
-      <Row icon="moon" iconTint="var(--indigo)" title={t('Fasting window on Home')} subtitle={t('When a fast runs in openNutrition, Home says until when.')}>
-        <Switch aria-label={t('Fasting window on Home')} checked={l.show.home !== false} onChange={v => setShown('home', v)} />
-      </Row>
     </Section>
     <Button variant="tinted" icon="reset" disabled={busy} onClick={now}>{busy ? t('Checking…') : t('Read now')}</Button>
     <div className="sect-b intg-end">
@@ -125,19 +121,3 @@ function NutritionSheet({ close }) {
 }
 
 export const nutritionSheet = () => useUI.getState().openSheet(close => <NutritionSheet close={close} />)
-
-const clock = ms => { try { return new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) } catch { return new Date(ms).toTimeString().slice(0, 5) } }
-
-/** The Home line under today's session: the fasting window, when linked and allowed. */
-export function FastingLine() {
-  const l = useNutritionLink()
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 60e3); return () => clearInterval(id) }, [])
-  if (!l || l.show.home === false) return null
-  const f = fastingNow(l, now)
-  if (!f || f.kind === 'done') return null
-  const text = f.kind === 'fasting' ? t('Fasting until {0}. Water counts, the bar does not.', clock(f.until))
-    : f.kind === 'window' ? t('Eating window open until {0}.', clock(f.until))
-      : t('Eating window opens at {0}.', clock(f.at))
-  return <div className="small dim fast-line" data-fast={f.kind}><Icon name="moon" /><span>{text}</span></div>
-}

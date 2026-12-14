@@ -23,7 +23,6 @@ import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
-import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { t } from './i18n.js'
 
@@ -88,12 +87,8 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
       ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {})
     })),
-    // How many of its sets have a form video (frontend lib/set-videos.js) — the count only. The
-    // videos themselves, their files and their refs never reach a client of this server.
-    ...(formVideos(e) ? { form_videos: formVideos(e) } : {})
   }
 }
-const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
 // It asks bestSetOf() rather than scanning the rows here, so this table and the per-exercise answer of
@@ -398,8 +393,6 @@ export const getWorkout = {
         return ex.missing ? id : ex.n
       }),
       entries: (w.entries || []).map(e => entryView(e, S)),
-      // The number of sets filmed that day (form videos), nothing about the videos themselves.
-      ...(setVideoCount(w) ? { form_videos: setVideoCount(w) } : {})
     }
   }
 }

@@ -21,7 +21,7 @@ const S = {
 describe('collectNotes', () => {
   const notes = collectNotes(S)
   it('reads every kind, dated ones newest first, then the undated', () => {
-    expect(notes.map(n => n.kind)).toEqual(['set', 'recovery', 'day', 'body', 'workout', 'exercise', 'set', 'standing', 'tip', 'gym', 'gym'])
+    expect(notes.map(n => n.kind)).toEqual(['set', 'day', 'body', 'workout', 'exercise', 'set', 'standing', 'tip', 'gym', 'gym'])
     expect(notes[0]).toMatchObject({ d: '2026-11-02', exId: '0043', text: 'depth ok', setNo: 1, title: 'Legs' })
   })
   it('keeps a workout note together with its exercise and set notes', () => {
@@ -29,9 +29,9 @@ describe('collectNotes', () => {
     expect(oct1.map(n => n.kind)).toEqual(['workout', 'exercise', 'set'])
     expect(oct1[1].pinned).toBe(true)
   })
-  it('skips a cleared day note, a recovery session without a note and a pin at a gym that is gone', () => {
+  it('skips a cleared day note, every recovery session (cut) and a pin at a gym that is gone', () => {
     expect(notes.some(n => n.d === '2026-10-21')).toBe(false)
-    expect(notes.filter(n => n.kind === 'recovery')).toHaveLength(1)
+    expect(notes.filter(n => n.kind === 'recovery')).toHaveLength(0)
     expect(notes.filter(n => n.kind === 'gym').map(n => n.text)).toEqual(['Bench 3 wobbles', 'Locker 12'])
   })
   it('gives a gym pin its gym name and, for an exercise, the exercise', () => {
@@ -49,7 +49,7 @@ describe('filters', () => {
   it('by kind, exercise and dates', () => {
     expect(filterNotes(notes, { kinds: ['set'] })).toHaveLength(2)
     expect(filterNotes(notes, { exId: '0025' }).map(n => n.kind)).toEqual(['exercise', 'set', 'standing', 'tip', 'gym'])
-    expect(filterNotes(notes, { from: '2026-10-10', to: '2026-10-31' }).map(n => n.kind)).toEqual(['recovery', 'day', 'body'])
+    expect(filterNotes(notes, { from: '2026-10-10', to: '2026-10-31' }).map(n => n.kind)).toEqual(['day', 'body'])
   })
   it('a date range leaves out the notes without a day', () => {
     expect(filterNotes(notes, { from: '2000-01-01' }).every(n => n.d)).toBe(true)

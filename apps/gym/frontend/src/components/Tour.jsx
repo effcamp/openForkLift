@@ -35,9 +35,9 @@ const COPY = {
   today: () => [t('Today at a glance'), t('Today’s session lives here. One tap and you’re lifting. On a rest day it says so, no guilt trip.')],
   'go-plan': () => [t('Off to Plan'), t('Your routines live behind this tab. Tap Plan.')],
   'plan-mode': () => [t('Week or rotation'), t('Train on fixed weekdays, or run your routines in a loop where the next one waits for you.')],
-  'plan-views': () => [t('Your routines'), t('Schedule says when, Routines says what. Build your own or grab a starter plan.')],
+  'plan-views': () => [t('Your routines'), t('Schedule says when, Routines says what.')],
   'plan-body': () => [t('Muscles at a glance'), t('The little body shows what each day works, so leg day can’t hide.')],
-  'plan-menu': () => [t('Programmes and sharing'), t('Programmes, starter plans and sharing a plan with a friend live behind this button.')],
+  'plan-menu': () => [t('Programmes and sharing'), t('Programmes and sharing a plan with a friend live behind this button.')],
   'go-library': () => [t('The exercise library'), t('Every exercise is one tap away. Tap Exercises.')],
   'lib-search': () => [t('Find any exercise'), t('Search thousands of exercises in your language. Star your favourites and they float to the top.')],
   'lib-filters': () => [t('Filter it down'), t('Narrow the list by body part, type or the equipment you have.')],
@@ -147,7 +147,7 @@ const nameOf = el => {
 const profileOf = S => ({
   plannedDays: scheduleModeOf(S) !== 'rotation' && Object.values(S.week || {}).some(v => [].concat(v || []).some(id => S.routines.some(r => r.id === id))),
   rest: (S.restSec ?? 90) > 0,
-  swipe: !!workoutControls(S).swipeSets && (S.workoutView || 'cards') !== 'focus',
+  swipe: !!workoutControls(S).swipeSets,
   balance: S.workouts.length > 0 || S.routines.some(r => r.ex?.length),
   workouts: S.workouts.length > 0,
 })

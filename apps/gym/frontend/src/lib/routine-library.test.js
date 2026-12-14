@@ -26,17 +26,16 @@ describe('the routines library in the app', () => {
     expect(await communityEntries({ url: null })).toEqual([])
   })
 
-  it('a question gets the matching built-in and community routines, compact', async () => {
+  it('a question gets the matching community routines, compact', async () => {
     const hits = await routineHits({}, 'bodyweight only, I have a pull-up bar', { url: 'https://x.example/i.json', fetchImpl: fetchOk() })
-    expect(hits.some(h => h.id === 'starter/home-bw')).toBe(true)
     expect(hits.some(h => h.id === 'community/hangboard')).toBe(true)
     expect(hits[0].sessions[0].ex.every(id => typeof id === 'string')).toBe(true)
   })
 
   it('an import is a plan bundle, and an unknown id is nothing', async () => {
-    const b = await importBundle('starter/home-bw', { url: null })
+    const b = await importBundle('community/hangboard', { url: 'https://x.example/i.json', fetchImpl: fetchOk() })
     expect(b.opengym_plan).toBe(1)
-    expect(b.routines.length).toBe(2)
+    expect(b.routines.length).toBe(1)
     expect(await importBundle('nope', { url: null })).toBeNull()
   })
 

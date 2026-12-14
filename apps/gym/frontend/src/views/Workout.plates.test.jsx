@@ -152,15 +152,6 @@ describe('plate line under set rows', () => {
     expect(lines()).toEqual([{ text: 'Load 25 · 5 lb short', moves: null }])
   })
 
-  it('the compact view keeps the stacks and drops the strip/add moves', () => {
-    mount([entry(SQUAT, [warm(70), warm(100), work(145)], { w: 145 })], { workoutView: 'compact' })
-    expect(lines()).toEqual([
-      { text: '10 + 2.5 per side on a 45 lb bar', moves: null },
-      { text: '25 + 2.5 per side', moves: null },
-      { text: '45 + 5 per side', moves: null },
-    ])
-  })
-
   it('the ⋯ menu offers Plate loading with the bar as its summary', () => {
     mount([entry(SQUAT, [work(145)], { w: 145 })])
     const more = [...container.querySelectorAll('button')].find(b => /^More(, |$)/.test(b.getAttribute('aria-label') || b.title || '') && !b.classList.contains('n'))

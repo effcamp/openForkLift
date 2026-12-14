@@ -1,6 +1,6 @@
 // Q6: the notification at the end of a rest names the set waiting, not just "Next set!".
 import { describe, expect, it } from 'vitest'
-import { restNextLine, restOverTitle } from './rest-next.js'
+import { nextSetAfter, restNextLine, restOverTitle } from './rest-next.js'
 
 const S = (entries, over = {}) => ({ unit: 'kg', active: { id: 'a', cur: 0, entries }, ...over })
 const bench = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8, done: true }, { w: 80, r: 8, done: false }] }
@@ -29,5 +29,27 @@ describe('the next set, in a line', () => {
     expect(restNextLine(S([done]), 0)).toBe('')
     expect(restOverTitle('')).toBe('Rest’s over. Next set!')
     expect(restNextLine({}, 0)).toBe('')
+  })
+})
+
+const set = (w, r, done = false, extra = {}) => ({ w, r, done, ...extra })
+const entry = (id, sets, target = { mode: 'reps' }, extra = {}) => ({ id, target, sets, ...extra })
+const BENCH = '0025', SQUAT = '0043'
+
+describe('what comes next after a rest', () => {
+  it('the same exercise, then the next one down the list', () => {
+    const a = { entries: [entry(BENCH, [set(80, 8, true), set(80, 8)]), entry(SQUAT, [set(100, 5)])] }
+    expect(nextSetAfter(a, 0)).toEqual({ idx: 0, i: 1 })
+    a.entries[0].sets[1].done = true
+    expect(nextSetAfter(a, 0)).toEqual({ idx: 1, i: 0 })
+  })
+  it('round and round a superset', () => {
+    const a = { entries: [entry(BENCH, [set(80, 8, true), set(80, 8)], undefined, { sg: 'g' }), entry(SQUAT, [set(100, 5), set(100, 5)], undefined, { sg: 'g' })] }
+    expect(nextSetAfter(a, 0)).toEqual({ idx: 1, i: 0 })
+    a.entries[1].sets[0].done = true
+    expect(nextSetAfter(a, 1)).toEqual({ idx: 0, i: 1 })
+  })
+  it('nothing left, nothing next', () => {
+    expect(nextSetAfter({ entries: [entry(BENCH, [set(80, 8, true)])] }, 0)).toBe(null)
   })
 })

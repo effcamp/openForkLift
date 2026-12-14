@@ -1,5 +1,5 @@
 /* The photo, GIF or video of a custom exercise, the photos and videos of a logged workout and the
- * form video of one set (lib/set-videos.js), as the state holds them — and an exercise's link.
+ * form video of one set (cut, older data only), as the state holds them — and an exercise's link.
  *
  * The state never carries the bytes, only a MediaRef of a few hundred bytes (see the shape
  * below). The bytes live in the device's local media store (lib/media-store.js) and, signed in,
@@ -121,7 +121,7 @@ export function workoutMediaOf(w, max = WORKOUT_MEDIA_MAX) {
 /**
  * Every MediaRef-like object a state holds, as it stands (not normalised): each custom
  * exercise's `media`, each entry of each logged workout's `media` list and of each of its sets'
- * `media` list (a form video, lib/set-videos.js). The one walk behind referencedHashes,
+ * `media` list (a form video, older data only). The one walk behind referencedHashes,
  * referencedFiles and the owed count, so they can never disagree about where media live. The
  * session in progress is not walked: it never syncs (the server drops `active`), so its set
  * videos are uploaded once the workout is saved; until then keptHashes keeps their files here.

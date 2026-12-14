@@ -14,16 +14,13 @@ import { Section, Row, Switch, Segmented, Button } from './ui.jsx'
 // The settings people touch at the gym, without leaving the workout (v1.3.11, opened from the
 // workout's ⋯ → Workout settings). Every row writes the same S.* field as Settings → Workout and
 // Settings → Timer alerts, so a change here sticks for the next session too; nothing in it is
-// for this session only. The one exception to "same as Settings" is Layout: the running session
-// may carry its own layout from the ⋯ menu (S.active.workoutView), and choosing one here clears
-// that, or the saved choice would not show until the next workout.
+// for this session only.
 export function WorkoutSettings({ close }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const canVibrate = vibrateSupported()
   const iPhone = appleTouchDevice()
   const wakeOK = wakeLockSupported()
-  const layout = ['list', 'compact'].includes(S.active?.workoutView || S.workoutView) ? (S.active?.workoutView || S.workoutView) : 'cards'
   const gif = S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'
   const allSettings = () => closeThenNav(close, '/settings/workout')
   return <div className="ws-sheet">
@@ -56,11 +53,6 @@ export function WorkoutSettings({ close }) {
       </Row>}
     </Section>
     <Section>
-      <Row icon="layout" iconTint="var(--blue)" title={t('Layout')}>
-        <Segmented className="seg-inline"
-          options={[{ value: 'cards', label: t('Cards') }, { value: 'list', label: t('List') }, { value: 'compact', label: t('Compact') }]}
-          value={layout} onChange={v => update(s => { s.workoutView = v; if (s.active) delete s.active.workoutView })} />
-      </Row>
       <Row icon="gauge" iconTint="var(--purple)" title={t('Effort per set')}>
         <Segmented className="seg-inline"
           options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
