@@ -26,7 +26,11 @@ export const apps = {
   gym: {
     scope: 'GYM_API',
     // nginx in the web container is the one origin the browser sees.
-    derive: (v) => ({ ORIGIN: `http://localhost:${v.WEB_PORT}` }),
+    derive: (v) => ({
+      ORIGIN: `http://localhost:${v.WEB_PORT}`,
+      // The stack's own Postgres isn't published to the host, so a fixed dev password is enough.
+      POSTGRES_PASSWORD: v.POSTGRES_PASSWORD || 'forklift-dev',
+    }),
     // Behind the web container's nginx the api must trust its X-Forwarded-For (compose defaults to 1).
     drop: ['TRUST_PROXY'],
   },
