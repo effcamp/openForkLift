@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { readForgottenPrefs, writeForgottenPrefs, leaveGymOn, ASK_CHOICES, GRACE_CHOICES, gymReminderOn } from '../lib/forgotten-workout.js'
 import { Row, Section, SelectRow, Switch } from './ui.jsx'
-import { useStore } from '../store/useStore.js'
 
 export const askLabel = m => (m ? t('{0} min', m) : t('Off'))
 
@@ -11,8 +10,6 @@ export default function ForgottenRows({ mobile = true }) {
   const [p, setP] = useState(readForgottenPrefs)
   const set = patch => {
     setP(writeForgottenPrefs(patch))
-    // The native gym reminder keeps the switch and the words with its status: told again now.
-    import('../lib/gym-reminder.js').then(m => m.pushGymStatus(useStore.getState().S, true)).catch(() => {})
   }
   const gym = gymReminderOn()
   return <Section title={t('Forgotten workouts')}

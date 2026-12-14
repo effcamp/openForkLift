@@ -16,10 +16,9 @@ describe('routing a scanned code', () => {
     expect(routeScannedText('https://lib.example/routines/a/', { indexAddress: 'https://lib.example/routines/index.json' })).toMatchObject({ kind: 'library', link: { slug: 'a' } })
   })
 
-  it('sends sticker links to the sticker handler', () => {
-    expect(routeScannedText('https://opengym.ch/nfc?do=checkin&card=c1')).toEqual({ kind: 'tag', url: 'https://opengym.ch/nfc?do=checkin&card=c1' })
-    expect(routeScannedText('opengym.ch/nfc?ex=0025')).toEqual({ kind: 'tag', url: 'https://opengym.ch/nfc?ex=0025' })
-    expect(routeScannedText('opengym://start')).toEqual({ kind: 'tag', url: 'opengym://start' })
+  it('an old NFC sticker link is unknown: the stickers are gone', () => {
+    expect(routeScannedText('https://opengym.ch/nfc?do=checkin&card=c1')).toEqual({ kind: 'unknown', text: 'https://opengym.ch/nfc?do=checkin&card=c1' })
+    expect(routeScannedText('opengym://start')).toEqual({ kind: 'unknown', text: 'opengym://start' })
   })
 
   it('shows anything else back as it was read', () => {

@@ -62,8 +62,7 @@ final class NudgeCheck {
     }
 
     /**
-     * `plain` encrypted with this app's Keystore key, as { iv, sealed } in Base64, or null. Also
-     * keeps the gym reminder's copy of the server and its headers (GymReminder.saveServer).
+     * `plain` encrypted with this app's Keystore key, as { iv, sealed } in Base64, or null.
      */
     static String[] seal(String plain) {
         try {

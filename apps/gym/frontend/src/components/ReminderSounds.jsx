@@ -16,7 +16,6 @@ const TONE_LABEL = { chime: 'Chime (louder)', classic: 'Classic beeps', bell: 'B
 const KIND_COPY = {
   workout: () => [t('Workout reminders'), t('Workout days and the nudge when one slips by.')],
   checkin: () => [t('Check-in reminders'), t('Weigh-ins, measurements and progress photos.')],
-  gym: () => [t('Gym reminder'), t('When you walk into your gym.')],
 }
 
 /** The name of a choice, as the row shows it. */
@@ -70,12 +69,12 @@ export function ReminderSoundSheet({ kind, close }) {
 const soundSheet = kind => useUI.getState().openSheet(close => <ReminderSoundSheet kind={kind} close={close} />)
 
 /** The section on the Reminders page; only where the phone can do it (the Android app). */
-export default function ReminderSounds({ gym = true, built = null }) {
+export default function ReminderSounds({ built = null }) {
   const S = useStore(s => s.S)
   const [ok, setOk] = useState(built)
   useEffect(() => { if (built == null) reminderSoundsBuilt().then(setOk, () => setOk(false)) }, [built])
   if (!ok) return null
-  const kinds = ['workout', 'checkin', ...(gym ? ['gym'] : [])]
+  const kinds = ['workout', 'checkin']
   return <Section title={t('Sounds')} footer={t('Each reminder can sound different, so you know which one it is before you look.')}>
     {kinds.map(k => <Row key={k} icon="bell" iconTint="var(--red)" title={KIND_COPY[k]()[0]} subtitle={KIND_COPY[k]()[1]}
       value={choiceName(S, reminderSoundOf(S, k))} accessory="chevron" onClick={() => soundSheet(k)} />)}

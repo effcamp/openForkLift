@@ -75,36 +75,24 @@ android {
             dimension = "channel"
             isDefault = true
             buildConfigField "String", "CHANNEL", '"sideload"'
-            buildConfigField "boolean", "BACKGROUND_LOCATION", "true"
         }
         play {
             dimension = "channel"
             buildConfigField "String", "CHANNEL", '"play"'
-            buildConfigField "boolean", "BACKGROUND_LOCATION", project.hasProperty('playWithoutBackgroundLocation') ? "false" : "true"
         }
         fdroid {
             dimension = "channel"
             buildConfigField "String", "CHANNEL", '"fdroid"'
-            // The gym reminder needs no Play services (the platform's proximity alerts).
-            buildConfigField "boolean", "BACKGROUND_LOCATION", "true"
         }
         offline {
             dimension = "channel"
             applicationIdSuffix ".offline"
             buildConfigField "String", "CHANNEL", '"offline"'
-            buildConfigField "boolean", "BACKGROUND_LOCATION", "true"
         }
     }
     sourceSets {
         // openGym Offline answers "no packs" like F-Droid.
         offline.java.srcDirs += ['src/fdroid/java']
-    }
-    // Plan B for Google Play's background-location review (docs/APP_STORES.md): with
-    // -PplayWithoutBackgroundLocation the Play build leaves out ACCESS_BACKGROUND_LOCATION, so no
-    // declaration is needed. The app then hides the gym reminder (ChannelPlugin says
-    // BACKGROUND_LOCATION false, lib/channel.js). Off by default.
-    if (project.hasProperty('playWithoutBackgroundLocation')) {
-        sourceSets.play.manifest.srcFile 'src/playNoBackgroundLocation/AndroidManifest.xml'
     }
 }
 

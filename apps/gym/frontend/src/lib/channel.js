@@ -15,25 +15,22 @@ import { setOfflineBuild } from './build-caps.js'
 
 const NATIVE = new Set(['play', 'fdroid', 'offline'])
 
-// The Android answer also says whether this build may ask for background location: a Play build
-// made with -PplayWithoutBackgroundLocation (app/build.gradle, Google Play's plan B) can't, so it
-// has no gym reminder. Every other build (and an older APK that doesn't say) has one.
 let infoP = null
 function channelInfo() {
   return infoP || (infoP = (async () => {
-    if (!MOBILE) return { channel: 'web', gymReminder: false, httpsOnly: false }
+    if (!MOBILE) return { channel: 'web', httpsOnly: false }
     const { Capacitor, registerPlugin } = await import('@capacitor/core')
     const platform = Capacitor.getPlatform()
-    if (platform === 'ios') return { channel: 'appstore', gymReminder: true }
-    if (platform !== 'android') return { channel: 'web', gymReminder: false }
+    if (platform === 'ios') return { channel: 'appstore' }
+    if (platform !== 'android') return { channel: 'web' }
     try {
       const r = await registerPlugin('Channel').get()
       const channel = NATIVE.has(r?.channel) ? r.channel : 'sideload'
-      return { channel, gymReminder: r?.backgroundLocation !== false, httpsOnly: r?.debug === false }
+      return { channel, httpsOnly: r?.debug === false }
     } catch {
-      return { channel: 'sideload', gymReminder: true, httpsOnly: false }
+      return { channel: 'sideload', httpsOnly: false }
     }
-  })().catch(() => ({ channel: 'web', gymReminder: false })))
+  })().catch(() => ({ channel: 'web' })))
 }
 
 export async function getChannel() {
@@ -45,11 +42,6 @@ export async function getChannel() {
  *  mobile bundle in a dev browser are not held to it. */
 export async function httpsOnlyBuild() {
   return (await channelInfo()).httpsOnly === true
-}
-
-/** Whether this phone build can offer the gym reminder (it needs background location). */
-export async function gymReminderBuilt() {
-  return (await channelInfo()).gymReminder
 }
 
 /** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and openGym

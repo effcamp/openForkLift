@@ -9,7 +9,6 @@ import { scanCode, webScanner, MODULE_MISSING } from '../lib/scan.js'
 import { routeScannedText, shownText } from '../lib/scan-route.js'
 import { openRoutinePayload } from './RoutineShare.jsx'
 import { openLibraryLink } from './LibraryLink.jsx'
-import { handleTagLink } from './Nfc.jsx'
 import CameraScan from './CameraScan.jsx'
 
 const ui = () => useUI.getState()
@@ -23,7 +22,6 @@ export async function handleScannedText(text, { indexAddress: at } = {}) {
   const route = routeScannedText(text, { indexAddress: at === undefined ? await indexAddress() : at })
   if (route.kind === 'routine-link') await openRoutinePayload(route.payload)
   else if (route.kind === 'library') await openLibraryLink(route.link)
-  else if (route.kind === 'tag') handleTagLink(route.url)
   else ui().toast(t('That’s not an openGym code: {0}', shownText(route.text) || '?'))
   return route
 }
