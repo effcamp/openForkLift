@@ -267,13 +267,12 @@ that.
 - **Turning it off** asks whether to keep what openGym wrote in Health Connect, as the user's own
   data, or to remove exactly those records.
 - **Where it shows:** Android 14 and later have Health Connect built in. On Android 9–13 it is an
-  app of its own, and the card offers its store page until it is installed. Below Android 9 (the
-  app supports Android 7) Health Connect does not exist and the card is not shown.
+  app of its own, and the card offers its store page until it is installed. On Android 8 (the oldest the
+  app supports, Capacitor 9's minimum) Health Connect does not exist and the card is not shown.
 - **The library:** `androidx.health.connect:connect-client` 1.1.0 (the version is pinned in
   `android/variables.gradle`), called from Java (`HealthConnectPlugin.java`) through `runBlocking`
-  on a worker thread, so the Android project stays Java-only. The library asks for minSdk 26;
-  `tools:overrideLibrary` keeps the app at 24 (Android 7.0) and the plugin checks the version
-  before touching it.
+  on a worker thread, so the Android project stays Java-only. The library asks for minSdk 26,
+  the app's own minimum; the plugin checks for Android 9 before touching it.
 - **Privacy link.** Health Connect's "why does this app ask?" link opens the app through the two
   activity-aliases in the manifest; `MainActivity` then opens the repository's `PRIVACY.md`.
 
@@ -455,7 +454,7 @@ with them; until then the long-press shortcuts are what Android users get.
 
 ## Prerequisites
 
-- Node 22 (the Capacitor 8 CLI needs it)
+- Node 26 (the repo standard; the Capacitor 9 CLI needs 24 or later)
 - **Android:** Android Studio (bundles the SDK, API 37). Java 21 for Gradle.
 - **iOS:** a Mac with Xcode 26 and CocoaPods (`brew install cocoapods`). A free Apple ID
   is enough to run the app on your own iPhone (see below); paid membership is only needed

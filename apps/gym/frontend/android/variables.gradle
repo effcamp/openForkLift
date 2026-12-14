@@ -1,23 +1,23 @@
 ext {
-    minSdkVersion = 24
+    minSdkVersion = 26
     compileSdkVersion = 37
     targetSdkVersion = 37
-    androidxActivityVersion = '1.11.0'
-    androidxAppCompatVersion = '1.7.1'
+    androidxActivityVersion = '1.13.0'
+    androidxAppCompatVersion = '1.8.0'
     androidxCoordinatorLayoutVersion = '1.3.0'
-    androidxCoreVersion = '1.17.0'
-    androidxFragmentVersion = '1.8.9'
+    androidxCoreVersion = '1.19.1'
+    androidxFragmentVersion = '1.9.1'
     coreSplashScreenVersion = '1.2.0'
-    androidxWebkitVersion = '1.14.0'
+    androidxWebkitVersion = '1.18.0'
     junitVersion = '4.13.2'
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
-    cordovaAndroidVersion = '14.0.1'
+    cordovaAndroidVersion = '15.1.0'
     healthConnectVersion = '1.1.0'
     // The check-in code scanner (ScanActivity): CameraX and zxing-cpp, an open-source reader with
     // no network code (never ML Kit: closed source, and it sends usage logs to Google). The same
     // versions as openNutrition's scanner, which it was taken from.
-    androidxCameraVersion = '1.5.2'
-    zxingCppVersion = '3.1.1'
-    guavaVersion = '33.4.8-android'
+    androidxCameraVersion = '1.7.0'
+    zxingCppVersion = '3.2.2'
+    guavaVersion = '33.8.0-android'
 }
