@@ -154,6 +154,15 @@ numbers are FEATURES.md's.
 8. **Food on Home.** Today's food on the gym's Home from the diary, protein meals per day and
    training times; the sister-app link (`lib/sister-nutrition.js`, `SisterApps.jsx`, the gym
    API's nutrition source) goes. §11.
+   _Ported in #108: `components/FoodHome.tsx` (Food today on Home: energy and macros against the
+   day's targets, water, protein meals; a tap opens the Food tab; a Customize card),
+   `components/FoodTraining.tsx` (on the diary day, the session done with its rough cost or the one
+   planned with the usual start and a carbs hint, and the protein meals), `lib/food-training.ts`
+   (nutrition's `proteinFeedings`, `sessionKcal` and `usualStartMinutes`, ported). Training and the
+   body weight are read from the gym's profile on the device, which is the server's records, so no
+   route was needed. The link went: `lib/sister-nutrition.js`, `SisterApps.jsx`, the Integrations
+   card and the report's nutrition section; the gym API's nutrition source had already gone in #36.
+   Nutrition's own `integration/*` routes go with the Next.js app (area 9)._
 9. **Settings, then Next.js goes.** Meal names, the day's start hour, kcal or kJ, imperial units,
    the food export. Then the Next.js pages, nutrition's WebView shell (`apps/nutrition/mobile`)
    and its own login go; `apps/nutrition` keeps its modules and the handlers the one API serves.
