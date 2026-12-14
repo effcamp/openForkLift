@@ -68,7 +68,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   (`api/sessions.ts`), kept in Postgres `core.sessions` like the rest of the server's state. There
   are no passkeys, pairing codes or device links any more, whatever upstream's docs say.
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
-  tests start one per run (`packages/test-postgres/shared.js`) with a database per server started,
+  tests start one per run (`packages/test-postgres/shared.ts`) with a database per server started,
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
 - **Nutrition in this API.** `/api/nutrition/v1/*` runs nutrition's own route handlers from a bundle
   (`api/nutrition.ts`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`

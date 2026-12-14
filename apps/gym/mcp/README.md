@@ -25,6 +25,8 @@ The numbers it answers with are computed by the **same pure functions the React 
 pnpm install   # from the repo root
 ```
 
+The server is TypeScript that Node runs as it is, so it needs Node 26 (the repo's `.nvmrc`).
+
 ### 2. Make an API token
 
 In the app: **Settings → Integrations → API tokens**. Tick the categories the assistant may see,
@@ -40,7 +42,7 @@ Add the server to your LLM client's MCP config. For Claude Desktop, edit
   "mcpServers": {
     "opengym": {
       "command": "node",
-      "args": ["/absolute/path/to/openGym/mcp/src/index.js"],
+      "args": ["/absolute/path/to/openGym/mcp/src/index.ts"],
       "env": {
         "FORKLIFT_URL": "https://gym.example.com",
         "FORKLIFT_TOKEN": "ogt_…"
@@ -94,7 +96,7 @@ An exercise merged into another in the app (an exercise's details → Merge into
 it went into everywhere, also in a workout another device logged against it before it synced.
 
 Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)
-are pre-formatted into human-readable labels in `src/labels.js` so the LLM doesn't need to
+are pre-formatted into human-readable labels in `src/labels.ts` so the LLM doesn't need to
 re-interpret them.
 
 ## Logging workouts

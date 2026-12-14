@@ -1,4 +1,4 @@
-# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): mcp/src/http.js on port 3100,
+# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): mcp/src/http.ts on port 3100,
 # proxied at /mcp by the web container. Built from the repository root, because the tools run
 # the app's own training helpers (frontend/src/lib) the way the stdio server does:
 #
@@ -54,7 +54,7 @@ ENV NODE_ENV=production
 ENV MCP_PORT=3100
 EXPOSE 3100
 USER node
-CMD ["node", "src/http.js"]
+CMD ["node", "src/http.ts"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --spider -q "http://127.0.0.1:${MCP_PORT}/mcp/health" || exit 1

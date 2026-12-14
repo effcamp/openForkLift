@@ -7,7 +7,7 @@ export default defineConfig({
     environment: 'node',
     pool: 'forks',
     // The e2e tests start the gym api, which keeps its state in Postgres: one for the run.
-    globalSetup: ['../../../packages/test-postgres/shared.js'],
+    globalSetup: ['../../../packages/test-postgres/shared.ts'],
     isolate: true,
     reporters: ['default']
   }

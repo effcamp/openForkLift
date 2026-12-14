@@ -3,9 +3,9 @@
 // the zone the phone stamps on the profile (S.tz).
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
-import { withProfile, zoneOf } from '../src/state.js'
-import { TOOLS } from '../src/tools.js'
-import { logWorkout, _resetWriteWindow } from '../src/write-tools.js'
+import { withProfile, zoneOf } from '../src/state.ts'
+import { TOOLS } from '../src/tools.ts'
+import { logWorkout, _resetWriteWindow } from '../src/write-tools.ts'
 
 const HFX = 'America/Halifax'
 const TOKEN = 'ogt_' + 'secret-value'.padEnd(43, 'x')
