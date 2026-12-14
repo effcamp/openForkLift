@@ -41,7 +41,7 @@ const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
-const RP_NAME = process.env.RP_NAME || 'openGym';
+const RP_NAME = process.env.RP_NAME || 'ForkLift';
 // One person uses this server (openForkLift). ADMIN_UIDS still marks a profile from an older
 // instance as its admin; on a new one the first and only profile is the owner.
 const ADMIN_UIDS = (process.env.ADMIN_UIDS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -2174,14 +2174,14 @@ function oauthRoutes() {
       const opts = { issuer: OAUTH_ORIGIN, resource: MCP_RESOURCE };
       if (oauth.isCimdId(q.get('client_id'))) {
         const c = await oauth.resolveCimd(q.get('client_id'), { lookup: CIMD_LOOKUP });
-        if (!c.ok) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('openGym could not start this sign-in: ' + c.error); }
+        if (!c.ok) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('ForkLift could not start this sign-in: ' + c.error); }
         opts.client = c.client;
       }
       const r = oauth.startAuthorize(db, q, oauthPending, Date.now(), opts);
       if (r.ok) return redirectTo(res, `${OAUTH_ORIGIN}/#/connect/${r.request.id}`);
       if (r.redirect) return redirectTo(res, r.redirect);
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end('openGym could not start this sign-in: ' + r.error);
+      res.end('ForkLift could not start this sign-in: ' + r.error);
     },
     'GET /api/oauth/request': async (req, res) => {
       const user = readSession(req);

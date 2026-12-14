@@ -349,7 +349,7 @@ final class WorkoutNotification {
             case "finish": {
                 if (title.isEmpty()) return null;
                 Intent i = new Intent(ctx, MainActivity.class).setAction(Intent.ACTION_VIEW)
-                        .setData(Uri.parse("opengym://start?do=finish"))
+                        .setData(Uri.parse("forklift://start?do=finish"))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 return new Notification.Action.Builder(null, title, PendingIntent.getActivity(ctx, code, i, FLAGS)).build();
             }
@@ -439,11 +439,11 @@ final class WorkoutNotification {
         return new Notification.Action.Builder(null, title, pi).build();
     }
 
-    /** A tap on the card: back to the running workout (lib/widget-links.js, opengym://start). */
+    /** A tap on the card: back to the running workout (lib/widget-links.js, forklift://start). */
     private static PendingIntent openWorkout(Context ctx) {
         Intent i = new Intent(ctx, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("opengym://start"))
+                .setData(Uri.parse("forklift://start"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(ctx, 60, i, FLAGS);
     }

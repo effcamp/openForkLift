@@ -35,7 +35,7 @@ export function browserOf(ua = '') {
  */
 export function environmentOf(ua, { app = false } = {}) {
   const os = osOf(ua)
-  if (app) return ['openGym app', os].filter(Boolean).join(' on ')
+  if (app) return ['ForkLift app', os].filter(Boolean).join(' on ')
   return [browserOf(ua), os].filter(Boolean).join(' on ')
 }
 

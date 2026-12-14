@@ -432,7 +432,7 @@ describe('the calendar', () => {
     vi.setSystemTime(new Date(2026, 11, 24, 9))
     await openDay(24)
     const thanks = host.querySelector('[data-thanks]')
-    expect(thanks.textContent).toContain('openGym would not exist without you')
+    expect(thanks.textContent).toContain('ForkLift would not exist without you')
     expect(thanks.textContent).toContain('Duarte Santos')
     expect(host.querySelector('[data-review]')).toBeNull()
     act(() => host.querySelector('.xm-back').click())
@@ -446,10 +446,10 @@ describe('the calendar', () => {
     expect(host.querySelector('[data-present="icon"]').textContent).toContain('Christmas 2026')
   })
 
-  it('the 5th: openNutrition, with a way to have a look', async () => {
+  it('the 5th: ForkLift Nutrition, with a way to have a look', async () => {
     vi.setSystemTime(new Date(2026, 11, 5, 9))
     await openDay(5)
-    expect(host.querySelector('[data-present="nutrition"]').textContent).toContain('openNutrition')
+    expect(host.querySelector('[data-present="nutrition"]').textContent).toContain('ForkLift Nutrition')
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     act(() => button('Have a look').click())
     expect(open).toHaveBeenCalledWith('https://opennutrition.ch', '_blank', 'noopener,noreferrer')

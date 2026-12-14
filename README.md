@@ -1,6 +1,7 @@
 # openForkLift
 
-A monorepo combining forks of two AGPL-3.0 projects by Duarte Santos:
+ForkLift is one Android app for lifting and food. It is built from forks of two AGPL-3.0 projects by
+Duarte Santos, openGym and openNutrition, and keeps their copyright and licence notices:
 
 | Path | Upstream | Remote |
 |---|---|---|

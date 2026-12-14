@@ -50,9 +50,9 @@ beforeEach(() => {
 })
 
 describe('with no folder chosen', () => {
-  it('writes to Documents/openGym exactly as before and never asks the plugin to write', async () => {
+  it('writes to Documents/ForkLift exactly as before and never asks the plugin to write', async () => {
     await writeAutoBackup({ n: 1 })
-    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 1 })
+    expect(JSON.parse(h.files.get('DOCUMENTS/ForkLift/' + today))).toEqual({ n: 1 })
     expect(methods()).toEqual([])
     expect(await backupFolder()).toEqual({})
   })
@@ -110,12 +110,12 @@ describe('writing into the chosen folder', () => {
     expect([...h.files.keys()].some(k => k.startsWith('DOCUMENTS/'))).toBe(false)
   })
 
-  it('a folder whose permission is gone: the copy goes to Documents/openGym and Settings hears', async () => {
+  it('a folder whose permission is gone: the copy goes to Documents/ForkLift and Settings hears', async () => {
     const heard = []
     onBackupFolderChange(s => heard.push(s))
     h.held = false
     await writeAutoBackup({ n: 3 })
-    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 3 })
+    expect(JSON.parse(h.files.get('DOCUMENTS/ForkLift/' + today))).toEqual({ n: 3 })
     expect(methods()).not.toContain('write')
     expect(saved()).toEqual({ lost: true, lostLabel: 'Sync' })
     expect(heard).toEqual([{ lost: true, lostLabel: 'Sync' }])
@@ -124,13 +124,13 @@ describe('writing into the chosen folder', () => {
   it('a write that fails falls back the same way, and the next copy goes straight to Documents', async () => {
     h.refuse = true
     await writeAutoBackup({ n: 4 })
-    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 4 })
+    expect(JSON.parse(h.files.get('DOCUMENTS/ForkLift/' + today))).toEqual({ n: 4 })
     expect(methods()).not.toContain('prune')
     expect(saved()).toMatchObject({ lost: true })
     h.calls.length = 0
     await writeAutoBackup({ n: 5 })
     expect(methods()).toEqual([])
-    expect(JSON.parse(h.files.get('DOCUMENTS/openGym/' + today))).toEqual({ n: 5 })
+    expect(JSON.parse(h.files.get('DOCUMENTS/ForkLift/' + today))).toEqual({ n: 5 })
   })
 
   it('"Use default folder" puts the warning away', async () => {

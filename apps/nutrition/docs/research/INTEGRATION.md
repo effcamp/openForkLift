@@ -39,7 +39,7 @@ training history. The first integration step has to be a read-only scope in open
 | **D. Shared core package** (CSS kit, i18n helpers, sync protocol, passkey helpers, Capacitor shell bits) | Stops copy-paste drift (charts, SwipeRow, stepper were already copied 1:1). Same look by construction. | Two stacks (openGym: React+Vite+plain JS, Node `http`; openNutrition: Next+TS). Only framework-free pieces share well: CSS tokens, i18n format, sync protocol types, pure maths. | **Yes, but small**: `@opengym/kit` = CSS + icons + pure TS helpers. No shared React components until both use the same build. |
 | E. One app, two modules | Single install, single login, easy cross-features, native app store presence once. | openGym is large and released every 2 weeks; nutrition would slow it and bloat its bundle; contributors and CLA scope mix; AGPL repo gets big. Postgres vs openGym's JSON-file storage clash. | **No** (for now). Revisit only if most users install both. |
 | **F. Apple Health / Health Connect as a neutral bridge** | No server at all. Works for local-only openGym users. Both apps already speak (or will speak) Health. Users own the data. | Native only (no PWA access to HealthKit). Data types are fixed (dietary energy, protein, carbs, fat, water, body mass, workouts, active energy). No "plan" or "routine" types. Latency is whatever the OS gives. | **Yes, for the native apps.** It is the only path for local-only users. |
-| G. Deep links (`opengym://`, `opennutrition://`, plus https universal links) | Cheap, private, no data exchange. Good for "log post-workout protein" and "open my training day". | Navigation only. | **Yes**, trivial once openNutrition ships a Capacitor shell. |
+| G. Deep links (`forklift://`, `opennutrition://`, plus https universal links) | Cheap, private, no data exchange. Good for "log post-workout protein" and "open my training day". | Navigation only. | **Yes**, trivial once openNutrition ships a Capacitor shell. |
 | H. App Groups / shared container (iOS) | Instant local data sharing, widgets for both. | Same Apple team, both native, iOS only, tight coupling, review questions. | **Later and only for widgets.** Health covers the data part. |
 
 ## 3. Recommendation
@@ -154,7 +154,7 @@ openGym redeems it for a `nutrition:read` token.
 - Health writes: dietary energy, protein, carbs, fat, fibre, water, per meal entry with stable IDs (update and
   delete supported, like openGym's `writtenIds/goneIds`). Health reads: body mass, workouts, active energy.
 - Deep links: `opennutrition://track?meal=post_workout&focus=protein`, `opennutrition://day/2026-10-15`;
-  `opengym://today`, `opengym://workout/{id}`. Universal links on each instance domain.
+  `forklift://today`, `forklift://workout/{id}`. Universal links on each instance domain.
 - **Local-only mode** (big one): PGlite already runs the whole schema in WASM. The service modules take
   `(db, user, input)` and are pure enough to run in the client against an IndexedDB PGlite. A
   "no server" build would let local-only openGym users use openNutrition too, with Health as the bridge.

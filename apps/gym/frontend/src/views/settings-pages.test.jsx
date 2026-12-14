@@ -252,7 +252,7 @@ describe('the search lands on a row', () => {
     'gym: Checking…', // the page loading
     'gym-find: Current location', // a search result, not a setting
     'zepp: Install the watch app', // a link to the install guide
-    'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
+    'integrations: ForkLift Nutrition', // brand names, not translated: the Integrations page's own words find them
     'live: Effort', // reads "Effort (RIR)" once effort is on; "Effort per set" answers the word
     // Seasonal rows: only on the page in season (December), so the test failed only then. The
     // themes page's own entry finds them.

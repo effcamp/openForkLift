@@ -24,13 +24,13 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
-            <!-- opengym://r#<routine>: a friend's routine (components/RoutineShare.jsx). Web links
+            <!-- forklift://r#<routine>: a friend's routine (components/RoutineShare.jsx). Web links
                  to a routine name your own server (<server>/#/r/...) and open in the browser. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="opengym" />
+                <data android:scheme="forklift" />
             </intent-filter>
         </activity>
 

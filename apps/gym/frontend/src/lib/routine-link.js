@@ -12,7 +12,7 @@
 // serves the web app and never sees the routine. A link always names your own server: the web
 // app's own address, or in the phone app the server it is paired with. Upstream's public share
 // page is not used: ForkLift never links to or fetches from the upstream website.
-// The same payload also opens the phone app as opengym://r#<payload>.
+// The same payload also opens the phone app as forklift://r#<payload>.
 //
 // Besides the plan file, the bundle carries two things an older app simply ignores: `from`, the
 // sender's name when they chose to add it, and `names`, the English catalogue names of the
@@ -201,7 +201,7 @@ const PAYLOAD_RE = /^\d{1,4}\.[a-z]\.[A-Za-z0-9_-]+$/
 /**
  * The payload of a routine link, or null for anything else. Never throws. Reads
  *   any web app's  .../#/r/P
- *   opengym://r#P  opengym://r/#P
+ *   forklift://r#P  forklift://r/#P
  * (links to upstream's public share page are not read: ForkLift never follows the upstream website)
  */
 export function routinePayloadFromUrl(raw) {
@@ -213,7 +213,7 @@ export function routinePayloadFromUrl(raw) {
   const proto = u.protocol.toLowerCase()
   const route = /^\/r\/([^/?#]+)\/?$/.exec(hash)
   if (route) return ok(route[1])
-  if (proto !== 'opengym:') return null
+  if (proto !== 'forklift:') return null
   const host = (u.hostname || '').toLowerCase()
   const rest = u.pathname.replace(/^\/+/, '').replace(/\/+$/, '')
   if (host !== 'r' || rest) return null

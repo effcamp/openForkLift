@@ -162,7 +162,7 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
             stored = null;
         }
         WidgetLogger.View m = WidgetLogger.view(logger, WidgetLogger.stateFor(logger, stored));
-        v.setOnClickPendingIntent(R.id.widget_root, open(context, "opengym://start", id * 4 + 3));
+        v.setOnClickPendingIntent(R.id.widget_root, open(context, "forklift://start", id * 4 + 3));
         v.setTextViewText(R.id.lg_log, m.allDone ? "" : m.logSet);
         v.setTextColor(R.id.lg_log, accent);
         v.setViewVisibility(R.id.lg_log, m.allDone ? View.GONE : View.VISIBLE);

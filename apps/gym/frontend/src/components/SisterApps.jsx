@@ -9,7 +9,7 @@ import Icon from './Icon.jsx'
 import { Section, Row, Switch, Button, TextField } from './ui.jsx'
 
 /* Sister apps (v1.4.5, gm-hooks): Settings → Integrations → Sister apps → openNutrition. Linking
-   this device to an openNutrition account, read-only (lib/sister-nutrition.js), what it may show
+   this device to a ForkLift Nutrition account, read-only (lib/sister-nutrition.js), what it may show
    where. openRunning has no app yet: its contract is
    docs/dev/SISTER_APPS.md, and runs come in through Apple Health / Health Connect meanwhile. */
 
@@ -27,11 +27,11 @@ export function useNutritionLink(range = null) {
 const ERRORS = {
   url: 'That does not look like an address.',
   code: 'That code did not work. Codes expire after a few minutes, so grab a fresh one.',
-  unreachable: 'openGym could not reach openNutrition there. Check the address, or that this device can see it.',
-  revoked: 'openNutrition said no. The link was revoked there, so link again.',
-  missing: 'That openNutrition does not know this kind of link yet. Create a token there and paste it instead.',
-  notnutrition: 'Something answered, but it was not openNutrition.',
-  busy: 'openNutrition asked to slow down. Try again in a minute.',
+  unreachable: 'ForkLift could not reach ForkLift Nutrition there. Check the address, or that this device can see it.',
+  revoked: 'ForkLift Nutrition said no. The link was revoked there, so link again.',
+  missing: 'That ForkLift Nutrition does not know this kind of link yet. Create a token there and paste it instead.',
+  notnutrition: 'Something answered, but it was not ForkLift Nutrition.',
+  busy: 'ForkLift Nutrition asked to slow down. Try again in a minute.',
   failed: 'Something went wrong. Try again.',
 }
 export const linkErrorText = code => t(ERRORS[code] || ERRORS.failed)
@@ -40,7 +40,7 @@ const host = url => { try { return new URL(url).host } catch { return url } }
 
 function Head({ status }) {
   return <div className="intg-head">
-    <h3 className="intg-h"><Icon name="tree" /><span translate="no">openNutrition</span></h3>
+    <h3 className="intg-h"><Icon name="tree" /><span translate="no">ForkLift Nutrition</span></h3>
     {status && <span className={'intg-pill ' + status}>{t(status === 'connected' ? 'Connected' : status === 'attention' ? 'Needs attention' : 'Off')}</span>}
   </div>
 }
@@ -60,14 +60,14 @@ function LinkSetup({ close }) {
   }
   return <>
     <Head status="off" />
-    <p className="intg-lead">{t('What you ate next to what you lifted: calories, protein and protein meals in your report and month story. openGym only reads, it never changes a thing there.')}</p>
-    <label className="intg-label" htmlFor="on-url">{t('openNutrition address')}</label>
+    <p className="intg-lead">{t('What you ate next to what you lifted: calories, protein and protein meals in your report and month story. ForkLift only reads, it never changes a thing there.')}</p>
+    <label className="intg-label" htmlFor="on-url">{t('ForkLift Nutrition address')}</label>
     <TextField id="on-url" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
       placeholder="https://nutrition.example.com" value={url} onChange={e => setUrl(e.target.value)} />
     <label className="intg-label" htmlFor="on-code">{t('Code or token')}</label>
     <TextField id="on-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="one-time-code"
       placeholder="ABCD1234" value={code} onChange={e => setCode(e.target.value)} />
-    <p className="sect-f" style={{ marginTop: 6 }}>{t('In openNutrition: Settings, Connected apps, Link openGym. Type the code it shows, or paste a token with summary access. The token stays on this device.')}</p>
+    <p className="sect-f" style={{ marginTop: 6 }}>{t('In ForkLift Nutrition: Settings, Connected apps, Link ForkLift. Type the code it shows, or paste a token with summary access. The token stays on this device.')}</p>
     {err && <div className="small" role="alert" style={{ color: 'var(--red-ink)', margin: '4px 0 10px' }}>{err}</div>}
     <Button variant="primary" disabled={busy || !cleanUrl(url) || !code.trim()} onClick={go}>{busy ? t('Checking…') : t('Link')}</Button>
     <div style={{ height: 8 }} />
@@ -84,8 +84,8 @@ function LinkManage({ l, close }) {
     useUI.getState().toast(r?.error ? linkErrorText(r.error) : t('Up to date'))
   }
   const off = () => confirmSheet({
-    title: t('Unlink openNutrition?'),
-    message: t('This device forgets the link and the numbers it read. Nothing changes in openNutrition; revoke the token there too if you like.'),
+    title: t('Unlink ForkLift Nutrition?'),
+    message: t('This device forgets the link and the numbers it read. Nothing changes in ForkLift Nutrition; revoke the token there too if you like.'),
     confirmText: t('Unlink'), danger: true,
     onConfirm: async () => { await unlink(); close(); useUI.getState().toast(t('Unlinked')) },
   })
@@ -98,7 +98,7 @@ function LinkManage({ l, close }) {
         <button className="btn xs tinted" onClick={now} disabled={busy}>{t('Retry')}</button>
       </Row>}
     </Section>
-    <Section title={t('Show it in')} footer={t('Read on this device only. Nothing is written to openNutrition, and nothing it sends goes into your backup or your sync.')}>
+    <Section title={t('Show it in')} footer={t('Read on this device only. Nothing is written to ForkLift Nutrition, and nothing it sends goes into your backup or your sync.')}>
       <Row icon="note" iconTint="var(--indigo)" title={t('Performance report')} subtitle={t('Calories, protein and protein meals for the stretch you print.')}>
         <Switch aria-label={t('Performance report')} checked={l.show.report !== false} onChange={v => setShown('report', v)} />
       </Row>

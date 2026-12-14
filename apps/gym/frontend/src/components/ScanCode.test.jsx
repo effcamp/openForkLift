@@ -34,18 +34,18 @@ describe('a scanned code goes to its handler', () => {
 
   it('an old NFC sticker link is just text now', async () => {
     await handleScannedText('https://opengym.ch/nfc?do=start')
-    expect(m.toasts).toEqual(['That’s not an openGym code: https://opengym.ch/nfc?do=start'])
+    expect(m.toasts).toEqual(['That’s not a ForkLift code: https://opengym.ch/nfc?do=start'])
   })
 
   it('anything else is shown back, not acted on', async () => {
     await handleScannedText('WIFI:S:gym;T:WPA;P:hunter2;;')
-    expect(m.toasts).toEqual(['That’s not an openGym code: WIFI:S:gym;T:WPA;P:hunter2;;'])
+    expect(m.toasts).toEqual(['That’s not a ForkLift code: WIFI:S:gym;T:WPA;P:hunter2;;'])
     expect(m.routine.length + m.tags.length + m.imports.length).toBe(0)
   })
 
   it('an upstream routines-library page is just text now', async () => {
     await handleScannedText('https://opengym.ch/routines/bar-and-floor/#copy')
-    expect(m.toasts).toEqual(['That’s not an openGym code: https://opengym.ch/routines/bar-and-floor/#copy'])
+    expect(m.toasts).toEqual(['That’s not a ForkLift code: https://opengym.ch/routines/bar-and-floor/#copy'])
     expect(m.routine).toEqual([])
   })
 
@@ -60,7 +60,7 @@ describe('a scanned code goes to its handler', () => {
 
   it('the phone app: its own scanner, and a back-out does nothing', async () => {
     m.web = false
-    m.scanned = { value: 'opengym://r#1.j.e30', fmt: 'qrcode' }
+    m.scanned = { value: 'forklift://r#1.j.e30', fmt: 'qrcode' }
     await scanQrCode()
     expect(m.routine).toEqual(['1.j.e30'])
     m.scanned = null

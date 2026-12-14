@@ -112,11 +112,11 @@ describe('the Auto-backup row', () => {
     mocks.folder = { uri: 'content://tree/Sync', label: 'SyncFolder' }
     await mount()
     expect(subtitle()).toContain('“SyncFolder”')
-    expect(subtitle()).not.toContain('Documents/openGym')
+    expect(subtitle()).not.toContain('Documents/ForkLift')
   })
-  it('names Documents/openGym with no folder chosen', async () => {
+  it('names Documents/ForkLift with no folder chosen', async () => {
     mocks.S.autoBackup = true
     await mount()
-    expect(subtitle()).toContain('Documents/openGym')
+    expect(subtitle()).toContain('Documents/ForkLift')
   })
 })

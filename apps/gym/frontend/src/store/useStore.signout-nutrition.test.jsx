@@ -17,7 +17,7 @@ const clone = v => JSON.parse(JSON.stringify(v))
 beforeEach(() => { localStorage.clear(); useStore.setState({ S: { ...clone(DEF), _ts: 1 }, user: null, ready: true }) })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
 
-describe('signing out forgets the openNutrition link', () => {
+describe('signing out forgets the ForkLift Nutrition link', () => {
   it('no cached meals and no token are left for the next account', async () => {
     useStore.getState().setUser({ id: 'u1', name: 'Olga' })
     saveLink({ url: 'https://nutrition.example', days: { '2026-11-05': { kcal: 2100 } }, at: 1 })

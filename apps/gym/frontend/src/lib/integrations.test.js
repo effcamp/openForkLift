@@ -13,7 +13,7 @@ describe('the directory', () => {
     expect(directory(web).map(c => c.id)).toEqual(['health', 'training', 'backup', 'ai', 'sister'])
   })
 
-  it('openNutrition (gm-hooks): this device links itself, no server needed; off until linked, never in the demo', () => {
+  it('ForkLift Nutrition (gm-hooks): this device links itself, no server needed; off until linked, never in the demo', () => {
     expect(cardState('opennutrition', web)).toEqual({ status: 'off', action: 'connect' })
     expect(cardState('opennutrition', { ...web, nutrition: { url: 'https://n.example', at: 1 } })).toEqual({ status: 'connected', action: 'manage' })
     expect(cardState('opennutrition', { ...web, nutrition: { url: 'https://n.example', error: 'revoked' } })).toEqual({ status: 'attention', action: 'manage' })

@@ -449,7 +449,7 @@ created like a plan file's. A newer link format than the app reads asks for an u
 
 | Where | Link | |
 | --- | --- | --- |
-| App | `opengym://r#P` | the `opengym` scheme is already registered (CFBundleURLTypes, the VIEW filter for `opengym:`). Read through `@capacitor/app`'s `appUrlOpen` and `getLaunchUrl` (`useRoutineLinks`, waits until the app is set up) |
+| App | `forklift://r#P` | the `opengym` scheme is already registered (CFBundleURLTypes, the VIEW filter for `opengym:`). Read through `@capacitor/app`'s `appUrlOpen` and `getLaunchUrl` (`useRoutineLinks`, waits until the app is set up) |
 | Web app | `<server>/#/r/P` | read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
 
 ForkLift removed upstream's public share page and its Android App Links (security cleanup item 11):
@@ -480,7 +480,7 @@ show up in Siri, Spotlight and the Shortcuts app with no setup:
 
 | Phrase | Intent | What happens |
 | --- | --- | --- |
-| "Start my workout in openGym" | `StartWorkoutIntent` (opens the app) | hands `opengym://start?today=1` to Capacitor like any link: today's plan through the widget's Start path (`lib/widget-links.js`, weigh-in step included), the running workout if there is one, Home on a rest day |
+| "Start my workout in openGym" | `StartWorkoutIntent` (opens the app) | hands `forklift://start?today=1` to Capacitor like any link: today's plan through the widget's Start path (`lib/widget-links.js`, weigh-in step included), the running workout if there is one, Home on a rest day |
 | "Log my weight in openGym" | `LogWeightIntent` (stays closed) | asks for the number, in the profile's unit from the widget snapshot, 20 to 700 kg or 44 to 1500 lb; writes `{ id, w, unit, at, d }` to `voice.pendingWeighIns` in the App Group's defaults and says "Logged 78.2 kg" |
 | "What's my workout today in openGym" | `TodayWorkoutIntent` (stays closed) | answers from `widget.json` (the widget snapshot, `lib/widgets.js`): the running workout, today's plan, done, or the rest day and what's next |
 | "How's my streak in openGym" | `StreakIntent` (stays closed) | the week streak and whether this week counts yet, from the same snapshot |
@@ -505,14 +505,14 @@ same phrases appear in Settings from `src/locales`; `src/lib/voice-strings.test.
 Swift source, the generated files and the page's packs in step.
 
 **Android** (`res/xml/shortcuts.xml`, labels in `values*/voice_strings.xml` from the same script).
-Touch and hold the icon: **Start workout** (`opengym://start?today=1`), **Log weight**
-(`opengym://weigh-in`) and **Stats** (`opengym://stats`), plain VIEW intents the app already
+Touch and hold the icon: **Start workout** (`forklift://start?today=1`), **Log weight**
+(`forklift://weigh-in`) and **Stats** (`forklift://stats`), plain VIEW intents the app already
 follows. The file is declared with `android.app.shortcuts` on every launcher alias in
 `AndroidManifest.xml` (the launcher reads the enabled one); **a new app icon alias needs that
 meta-data too** (the test checks). The same file holds Google Assistant App Actions:
 `actions.intent.START_EXERCISE` opens today's plan, and the custom
 `custom.actions.intent.LOG_WEIGHT` (English query patterns in `values/voice_actions.xml`) opens
-`opengym://weigh-in?w=<number>`: the weigh-in sheet with the number in, saved by a tap. Assistant
+`forklift://weigh-in?w=<number>`: the weigh-in sheet with the number in, saved by a tap. Assistant
 never logs anything by itself. App Actions only reach users after the app is published on Play
 with them; until then the long-press shortcuts are what Android users get.
 

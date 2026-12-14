@@ -45,8 +45,8 @@ const NOW = Date.parse('2026-11-04T08:00:00Z')
 
 beforeEach(async () => { localStorage.removeItem(NUTRITION_KEY); await unlink() })
 
-describe('sister-nutrition: reading what openNutrition says', () => {
-  it('cleans the address and guesses one from openGym\'s own', () => {
+describe('sister-nutrition: reading what ForkLift Nutrition says', () => {
+  it('cleans the address and guesses one from ForkLift\'s own', () => {
     expect(cleanUrl('nutrition.example.com/')).toBe('https://nutrition.example.com')
     expect(cleanUrl('ftp://x')).toBe(null)
     expect(guessUrl('https://gym.example.com')).toBe('https://nutrition.example.com')
@@ -73,7 +73,7 @@ describe('sister-nutrition: linking', () => {
     expect(loadLink().hint).toBe(m.token.slice(-4))
     expect(Object.keys(loadLink().days)).toEqual(['2026-11-02', '2026-11-03'])
   })
-  it('takes a pasted token as it is (an openNutrition from before the code)', async () => {
+  it('takes a pasted token as it is (a ForkLift Nutrition from before the code)', async () => {
     const m = mockNutrition()
     await link('https://nutrition.example.com', m.token, { fetchFn: m.fetchFn, now: NOW })
     expect(m.asked.map(a => new URL(a.url).pathname)).toEqual(['/api/v1/integration/summary'])
@@ -115,9 +115,9 @@ describe('sister-nutrition: where it shows', () => {
     expect(R.activities).toMatchObject({ n: 1, min: 40, km: 8 })
     expect(reportData(S, { range: 'custom', from: '2026-11-01', to: '2026-11-04', today: '2026-11-04' }).nutrition).toBe(null)
     const html = reportPrintHTML(S, { range: 'custom', from: '2026-11-01', to: '2026-11-04', today: '2026-11-04', nutrition: days })
-    expect(html).toContain('From openNutrition')
+    expect(html).toContain('From ForkLift Nutrition')
     expect(html).toContain('Runs, rides and matches')
-    expect(reportPrintHTML(S, { range: 'custom', from: '2026-11-01', to: '2026-11-04', today: '2026-11-04' })).not.toContain('From openNutrition')
+    expect(reportPrintHTML(S, { range: 'custom', from: '2026-11-01', to: '2026-11-04', today: '2026-11-04' })).not.toContain('From ForkLift Nutrition')
   })
   it('daysIn picks the stretch, oldest first', async () => {
     const m = mockNutrition()
@@ -126,7 +126,7 @@ describe('sister-nutrition: where it shows', () => {
   })
 })
 
-describe('sister-nutrition: openGym Offline', () => {
+describe('sister-nutrition: ForkLift Offline', () => {
   it('never links, reads or shows anything in the build without the network', async () => {
     const { setOfflineBuild, OFFLINE_OFF_CARDS } = await import('./build-caps.js')
     expect(OFFLINE_OFF_CARDS).toContain('opennutrition')

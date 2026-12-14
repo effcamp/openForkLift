@@ -7,7 +7,7 @@ import { directory } from './integrations.js'
 
 afterEach(() => setOfflineBuild(false))
 
-describe('openGym Offline', () => {
+describe('ForkLift Offline', () => {
   it('is off by default and says so to listeners once', () => {
     expect(offlineBuild()).toBe(false)
     expect(networkBuilt()).toBe(true)

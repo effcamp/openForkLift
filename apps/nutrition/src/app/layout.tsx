@@ -7,10 +7,10 @@ import { BOOT_CSS, BOOT_MARKUP } from '@/lib/bootScreen'
 import { BootGate } from '@/components/BootGate'
 
 export const metadata: Metadata = {
-  title: 'openNutrition',
+  title: 'ForkLift Nutrition',
   description: 'Self-hosted nutrition, supplement and body-weight tracking. Your data, your server.',
-  applicationName: 'openNutrition',
-  appleWebApp: { capable: true, title: 'openNutrition', statusBarStyle: 'black-translucent' },
+  applicationName: 'ForkLift Nutrition',
+  appleWebApp: { capable: true, title: 'ForkLift Nutrition', statusBarStyle: 'black-translucent' },
   icons: { icon: '/icons/favicon-32.png', apple: '/icons/apple-touch-icon.png' },
 }
 

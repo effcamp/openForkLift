@@ -69,7 +69,7 @@ function ShareRoutine({ routine, close }) {
         await shareAsPlanFile(st, routine)
         return
       }
-      await shareLink(link.url, t('Here’s my {0} on openGym 💪', name), name)
+      await shareLink(link.url, t('Here’s my {0} on ForkLift 💪', name), name)
     } catch {
       setBusy(false)
       toast(t('Couldn’t make a link for this one.'))
@@ -78,7 +78,7 @@ function ShareRoutine({ routine, close }) {
   return <>
     <h3>{t('Share with a friend')}</h3>
     <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>
-      {t('A link to “{0}”. Your friend taps it and adds it to their own openGym. The routine rides inside the link, no server in between.', name)}
+      {t('A link to “{0}”. Your friend taps it and adds it to their own ForkLift. The routine rides inside the link, no server in between.', name)}
     </div>
     <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', gap: 12 }}>
       <div><div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Include my weights')}</div><div className="small dim">{t('Off: just sets, reps and rest. They pick their own weights.')}</div></div>
@@ -144,8 +144,8 @@ function RoutinePreview({ parsed, close }) {
 }
 
 const LINK_ERRORS = {
-  'too-new': () => t('This link is from a newer openGym. Update the app to open it.'),
-  'no-inflate': () => t('This browser can’t open this link. Try it in the openGym app.'),
+  'too-new': () => t('This link is from a newer ForkLift. Update the app to open it.'),
+  'no-inflate': () => t('This browser can’t open this link. Try it in the ForkLift app.'),
   empty: () => t('Nothing in this routine works here, sorry.'),
 }
 
@@ -188,7 +188,7 @@ const openIncoming = item => openRoutinePayload(item.payload)
 
 /**
  * Listens for routine links for the whole app: the one the web app opened with, a later
- * #/r/... in the address bar, and in the phone app opengym://r#....
+ * #/r/... in the address bar, and in the phone app forklift://r#....
  * One that arrives before the app is set up waits until it is.
  */
 export function useRoutineLinks(ready) {

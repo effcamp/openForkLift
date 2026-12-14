@@ -37,7 +37,7 @@ export const CARDS = [
   {
     id: 'csv', cat: 'training', name: 'Spreadsheet (CSV)', translate: true, icon: 'share', tint: 'var(--green)',
     desc: 'Every set, weigh-in and measurement, for Excel and friends.',
-    syncs: ['One row per set, plus body weight and measurements.', 'openGym can read it back in later.'],
+    syncs: ['One row per set, plus body weight and measurements.', 'ForkLift can read it back in later.'],
   },
   {
     id: 'webdav', cat: 'backup', name: 'WebDAV backup', translate: true, icon: 'cloud', tint: 'var(--blue)',
@@ -50,7 +50,7 @@ export const CARDS = [
     syncs: ['Runs next to your server, or over HTTPS with a token from Settings.', 'Sees and changes only what the token was given.'],
   },
   {
-    id: 'opennutrition', cat: 'sister', name: 'openNutrition', icon: 'tree', tint: 'var(--green)',
+    id: 'opennutrition', cat: 'sister', name: 'ForkLift Nutrition', icon: 'tree', tint: 'var(--green)',
     desc: 'Calories and protein, next to your training.',
     syncs: ['Reads what you ate, never changes it.', 'Shows in your report, your month story and on Home.', 'The link stays on this device.'],
   },

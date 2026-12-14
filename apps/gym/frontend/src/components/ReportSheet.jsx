@@ -48,7 +48,7 @@ export function ReportSheet({ close }) {
     </div>}
     <div className="small dim" style={{ margin: '10px 2px 14px' }} data-report-summary>
       {(r.from === r.to ? fmtDate(r.from, true, true) : fmtDate(r.from, false, true) + ' – ' + fmtDate(r.to, false, true)) + ' · ' + tn('{0} workout', '{0} workouts', count)}
-      {withFood && <><br />{t('With your nutrition from openNutrition.')}</>}
+      {withFood && <><br />{t('With your nutrition from ForkLift Nutrition.')}</>}
     </div>
     <Button variant="primary" icon="note" onClick={make}>{t('Create PDF')}</Button>
   </>

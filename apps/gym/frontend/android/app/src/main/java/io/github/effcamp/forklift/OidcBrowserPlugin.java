@@ -12,7 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * Sign in with the server's identity provider (OIDC) in the system browser (lib/oidc-app.js), as
- * a Custom Tab where the browser has them. The way back is opengym://oidc, which the manifest's
+ * a Custom Tab where the browser has them. The way back is forklift://oidc, which the manifest's
  * opengym intent filter hands to MainActivity, and Capacitor's App plugin passes on as appUrlOpen.
  *
  * No androidx.browser dependency for one intent: the session extra below is what asks a
