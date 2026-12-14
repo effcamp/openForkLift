@@ -34,7 +34,7 @@ import { Button } from './ui.tsx'
 
 // Typed views, until lib/duration.ts is TypeScript.
 const REST_MAX: number = durationJs.REST_MAX
-const clampDuration = durationJs.clampDuration as (sec: unknown, min?: number, max?: number) => number
+const clampDuration = durationJs.clampDuration
 const splitDuration = durationJs.splitDuration as (sec: number) => { m: number; s: number }
 const joinDuration = durationJs.joinDuration as (m: number, s: number, min?: number, max?: number) => number
 const fmtDuration = durationJs.fmtDuration as (sec: number, o?: { off?: string | null }) => string

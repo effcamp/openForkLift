@@ -28,7 +28,7 @@ const size = (v: number) => new Intl.NumberFormat(dateLocale(), { maximumFractio
 
 type RateDir = RateCorridor['dir']
 const corridorOf = (goal: unknown) => rateCorridor(goal as RateGoal | null | undefined)
-const rateOf = (S: State) => weightRate(S.bodyweight as BwEntry[] | undefined)
+const rateOf = (bodyweight: unknown) => weightRate(bodyweight as BwEntry[] | undefined)
 
 const STATUS: Record<string, { text: (dir?: RateDir) => string; color: string } | undefined> = {
   in: { text: () => t('On pace'), color: 'var(--acc-ink)' },
@@ -44,7 +44,7 @@ export const rateText = (rate: Extract<Rate, { enough: true }>, unit: string | u
   t('Trend {0} a week ({1})', signed(rate.perWeek) + ' ' + unit, signed(rate.pct) + ' %')
 
 export default function WeightRate({ S }: { S: State }) {
-  const rate = useMemo(() => rateOf(S), [S.bodyweight])
+  const rate = useMemo(() => rateOf(S.bodyweight), [S.bodyweight])
   const corridor = corridorOf(S.rateGoal)
   if (!rate.enough && !corridor) return null
   const status = rateStatus(rate, S.rateGoal as RateGoal | undefined)
@@ -64,8 +64,8 @@ export default function WeightRate({ S }: { S: State }) {
 }
 
 function RateGoalSheet({ close }: { close: () => void }) {
-  const S = useStore(s => s.S)
-  const rate = rateOf(S)
+  const S: State = useStore(s => s.S)
+  const rate = rateOf(S.bodyweight)
   const had = corridorOf(S.rateGoal)
   const [dir, setDir] = useState<RateDir>(had?.dir || 'lose')
   const [by, setBy] = useState<'%' | 'w'>(had?.by || '%')

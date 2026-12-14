@@ -17,7 +17,7 @@
 // Sleep from several sources overlaps (a watch and a phone both track it), so it is merged as a
 // union of time, never summed. A stretch of sleep belongs to the day it ends on, when it ends before
 // 15:00 (a night's sleep, not an afternoon nap).
-import { addDays, clockOf, dayOf, isDay, today as todayHere } from './time.ts'
+import { addDays, clockOf, dayOf, isDay, isInstant, today as todayHere } from './time.ts'
 
 /** A stretch of sleep from the store: start, end (ms) and a: 0 asleep, 1 awake, 2 in bed. */
 export interface SleepRow {
@@ -111,6 +111,7 @@ export function sleepByDay(sleep: unknown): Record<string, number> {
   const night = (segs: Span[]): Record<string, number> => {
     const out: Record<string, number> = {}
     for (const [s, e] of segs) {
+      if (!isInstant(e)) continue
       if (Number(clockOf(e).slice(0, 2)) >= NAP_FROM_HOUR) continue
       const d = dayOf(e)
       out[d] = (out[d] ?? 0) + (e - s) / 60000
@@ -130,7 +131,7 @@ function perDay(list: unknown, [lo, hi]: Span, how: 'last' | 'mean'): Record<str
   for (const r of (Array.isArray(list) ? list : []) as ({ t?: unknown; v?: unknown } | null)[]) {
     const t = Number(r?.t),
       v = Number(r?.v)
-    if (!(t > 0) || !(v >= lo && v <= hi)) continue
+    if (!(t > 0) || !isInstant(t) || !(v >= lo && v <= hi)) continue
     const d = dayOf(t)
     ;(by[d] ??= []).push([t, v])
   }

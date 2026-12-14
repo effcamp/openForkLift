@@ -9,7 +9,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONObject;
 
 /**
- * Hands the background check its days (frontend lib/nudge-check.js), or takes it back. See
+ * Hands the background check its days (frontend lib/nudge-check.ts), or takes it back. See
  * NudgeCheck for what is kept and NudgeCheckJob for the check.
  *
  * Usage from JS:

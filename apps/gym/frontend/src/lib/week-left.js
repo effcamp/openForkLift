@@ -1,7 +1,7 @@
 // Workouts left this week (#753, thanks @unabomberlive): "2 of 4 left this week" on Home and in
 // the widget snapshot, so the week's plan reads as a countdown and not only as a tally.
 //
-//  - Fixed week (and a planner's coach week): the streak card's own fraction (queue.js
+//  - Fixed week (and a planner's coach week): the streak card's own fraction (queue.ts
 //    weekTally), planned minus done, so the two lines never disagree.
 //  - Rotation: a loop runs by order, not by weekday, so it has no week of its own. With a target
 //    set (Settings → Plan & schedule → Workouts per week, S.weekTarget, 1 to 7) it is that target
@@ -54,7 +54,7 @@ function todayOpen(S, today) {
   let ids
   try { ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today) } catch { return false }
   if (!ids.length) return false
-  const queueIds = queueOf(S)?.ids || []
+  const queueIds = queueOf(S)?.ids ?? []
   const logged = S.workouts.filter(w => w && w.d === today)
   const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return !ids.every(covered)

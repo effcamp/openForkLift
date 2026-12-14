@@ -398,7 +398,7 @@ const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
 // increment" a linear program lives on; an exercise can override it with cfg.inc.
 // (progression.js re-exports this; it lives here so history.js can reach it without a cycle.)
 // The profile's own default step (Settings → Weight step, lib/weight-step.js), one per unit, read
-// here rather than passed through every caller, the way format.js reads the weight decimals;
+// here rather than passed through every caller, the way format.ts reads the weight decimals;
 // App.jsx pushes it whenever `S.wstep` changes. Nothing set keeps the per-lift default below.
 let profileSteps: Partial<Record<'kg' | 'lb', number>> = {}
 export const setProfileSteps = (map: Partial<Record<string, unknown>> | null | undefined): void => {

@@ -748,7 +748,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
             )}
           </div>
           {/* The weekday routines ride along beside a loop (effectiveRoutineIds, history.js) and feed
-          the same tally (weekTally, queue.js), so the days that still add one stay in sight; a
+          the same tally (weekTally, queue.ts), so the days that still add one stay in sight; a
           day whose only routines are in the loop already adds nothing and is left out. */}
           {plannedDays.length > 0 && (
             <>

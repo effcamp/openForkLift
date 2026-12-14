@@ -307,7 +307,7 @@ const daysBefore = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDat
   })
 })
 
-// The week count is calendar arithmetic on local dates: weekKey (format.js) takes noon, so a 23 or
+// The week count is calendar arithmetic on local dates: weekKey (format.ts) takes noon, so a 23 or
 // 25-hour day never moves a date, and the day difference is rounded to whole days.
 describe('week boundaries across the clock changes', () => {
   const run = (startedOn, weekStart = 1) => {

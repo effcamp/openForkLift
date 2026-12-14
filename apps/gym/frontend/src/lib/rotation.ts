@@ -4,7 +4,7 @@
 //
 // REST DAYS AND REPEATS (#536) — the sequence may hold a routine more than once (A→B→C→B→D) and
 // 'rest' entries (a day off between two sessions). A pass (S.queue) is still a SET of sessions,
-// done by routine id (queue.js, and api/queue.js for the reminders, which this never touches), so
+// done by routine id (queue.ts, and api/queue.ts for the reminders, which this never touches), so
 // such a loop runs as SEGMENTS: from `at`, the sessions up to the next rest or the next routine
 // already in the segment. A, B, C, rest, B, D runs as the pass [A, B, C], then one day off, then
 // [B, D]. `at` is where the running segment starts in the sequence. A rest day is a pass that
@@ -27,7 +27,7 @@
 // somebody else's queue that happens to hold the same routine ids.
 //
 // THE ONE-DAY BOUNDARY — a new pass created by a completion starts the day AFTER the workout
-// that closed the old one. The done rule (queue.js) credits a workout dated on or after
+// that closed the old one. The done rule (queue.ts) credits a workout dated on or after
 // `startsOn` whose name matches the routine even when its `start` predates `since` — the
 // fallback for an early or unreliable clock. Without the boundary the session that finished the
 // old pass would immediately tick an item of the new one.
@@ -35,7 +35,7 @@
 import type { Rotation, State, Workout } from '../types/model.ts'
 import { todayISO, uid } from './format.ts'
 import { queueOf, queueView, queueDone, type LiveQueue, type Queue, type QueueState } from './queue.ts'
-import { addDays } from './time.ts'
+import { addDays, isDay } from './time.ts'
 
 /** What the rotation reads and writes of the profile. */
 export type RotationState = QueueState & Partial<Pick<State, 'rotation' | 'scheduleMode' | 'active'>>
@@ -130,7 +130,7 @@ const sinceAfter = (s: RotationState, q: Queue, now: number): number =>
 /**
  * Clears dayPlan pins dated `today` or later that name one of `ids` — a pass no longer owns
  * them (dropped by an edit, thrown away by a restart, or ended outright), so a leftover pin never
- * resurfaces as an "open" pin on a session that isn't this pass's any more (pinState, queue.js)
+ * resurfaces as an "open" pin on a session that isn't this pass's any more (pinState, queue.ts)
  * or, once no queue is left at all, as a plain routine override history.js was never meant to
  * read it as. A refill (refillAfter) does not call it: a day planned ahead for a session of the
  * rotation is the user's plan for the next round too.
@@ -198,7 +198,7 @@ export function saveRotation(
     ...(prev?.strict === true ? { strict: true } : {})
   }
   // A session dropped from the rotation leaves its future pin behind otherwise — dayPlan then
-  // still resolves that date to a session the queue no longer has (pinState/queue.js).
+  // still resolves that date to a session the queue no longer has (pinState/queue.ts).
   sweepPins(
     s,
     (prev?.ids ?? []).filter(id => !ids.includes(id)),
@@ -333,17 +333,18 @@ const latestDay = (today: string): string => dayAfter(today)
 const lastCreditDay = (s: RotationState, today?: string): string | null => {
   const q = queueOf(s)
   if (!q) return null
-  // Without `today` there is no upper bound (the loop's own callers), as before.
+  // Without `today` there is no upper bound (the loop's own callers), as before. A date that is
+  // not a calendar day (a hand-edited backup) bounds nothing: the next pass could not be dated from it.
   const days = creditWindow(s, q)
     .map(w => w.d)
-    .filter(d => !today || d <= latestDay(today))
+    .filter(d => isDay(d) && (!today || d <= latestDay(today)))
   return days.sort().at(-1) ?? null
 }
 
 /**
  * Plan's "Start new pass": throw the current pass away and begin the saved sequence again, right
  * now. Today is its first day, so Home, Start and the day sheet all name its first session as
- * today's, and nothing logged before this moment counts for it (`strict`, queue.js): a session
+ * today's, and nothing logged before this moment counts for it (`strict`, queue.ts): a session
  * done earlier today was the old pass's, even under the same routine name.
  */
 export function startNewPass(s: RotationState, today = todayISO(), now = Date.now()): void {
@@ -442,7 +443,7 @@ export function refillAfter(s: RotationState, w: RotWorkout, today = todayISO(),
       s,
       q,
       [w.d, lastCreditDay(s)]
-        .filter((d): d is string => !!d)
+        .filter((d): d is string => isDay(d))
         .sort()
         .at(-1),
       today,
@@ -457,7 +458,7 @@ export function refillAfter(s: RotationState, w: RotWorkout, today = todayISO(),
   // The same dates as lastCreditDay; with none of them left, the next pass starts today, as an
   // edit's does (saveRotation).
   const bound = [w.d, lastCreditDay(s, today)]
-    .filter((d): d is string => !!d && d <= latestDay(today))
+    .filter((d): d is string => isDay(d) && (d as string) <= latestDay(today))
     .sort()
     .at(-1)
   // The rotation's own label only — never the closing pass's (q.label): once adopted from a

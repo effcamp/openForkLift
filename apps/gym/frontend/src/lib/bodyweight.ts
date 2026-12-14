@@ -3,7 +3,7 @@
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
 import { weekKey } from './format.ts'
 import { addWeighIn, readingsOf, readingAt, timeOf, type WeighInState } from './weigh-ins.ts'
-import { addDays, dayOf, instantAt, isDay } from './time.ts'
+import { addDays, dayOf, instantAt, isDay, isInstant } from './time.ts'
 
 /** One day of the weigh-in log as these helpers read it (lib/weigh-ins.ts WeighInDay). */
 export interface BwEntry {
@@ -86,7 +86,7 @@ export function weighInAt(b: BwEntry): number {
     return readingAt(b.d ?? '', r ? r.at : null)
   }
   const t = Number(b.t)
-  return t > 0 && dayOf(t) === b.d ? t : readingAt(b.d ?? '', null)
+  return t > 0 && isInstant(t) && dayOf(t) === b.d ? t : isDay(b.d) ? readingAt(b.d as string, null) : NaN
 }
 
 // Body weight at a moment, from the weigh-in log: the one rule every screen uses (relative

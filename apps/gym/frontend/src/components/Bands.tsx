@@ -285,7 +285,7 @@ export const bandsSheet = () => useUI.getState().openSheet((close: () => void) =
 export function BandDots({ ids }: { ids?: readonly string[] | null }) {
   const list: unknown = useStore(s => s.S.bands)
   const m = new Map(bandsOf({ bands: list }).map(b => [b.id, b]))
-  const picked = setBandsOf({ bands: ids }) as string[]
+  const picked = setBandsOf({ bands: ids })
   if (!picked.length) return null
   return (
     <span className="banddots" aria-hidden="true">

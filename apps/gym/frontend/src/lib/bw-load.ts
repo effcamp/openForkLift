@@ -7,6 +7,7 @@ import { exerciseOf, isAssisted } from './exercises.ts'
 import { bodyweightAt, type BwEntry } from './bodyweight.ts'
 import { textOf } from './text.ts'
 import { readingAt } from './weigh-ins.ts'
+import { isDay } from './time.ts'
 import type { ExRef } from './exercises.ts'
 
 export const countsBodyweight = (S: { volumeBodyweight?: unknown } | null | undefined): boolean =>
@@ -74,7 +75,7 @@ export function bodyweightFor(
   // the nearest, however far (lib/bodyweight.ts bodyweightAt): a pull-up always moves something.
   const start = w?.start
   const at =
-    typeof start === 'number' && Number.isFinite(start) ? start : readingAt(typeof w?.d === 'string' ? w.d : '', null)
+    typeof start === 'number' && Number.isFinite(start) ? start : isDay(w?.d) ? readingAt(w?.d as string, null) : NaN
   if (!Number.isFinite(at)) {
     const pts = log.filter((b): b is BwEntry => !!b?.d && Number(b.w) > 0)
     return pts.length ? Number(pts.reduce((a, b) => (textOf(b.d) >= textOf(a.d) ? b : a)).w) : 0

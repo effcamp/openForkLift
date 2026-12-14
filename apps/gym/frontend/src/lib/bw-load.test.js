@@ -56,6 +56,9 @@ describe('bodyweightFor: the weigh-in a session was done at', () => {
     // no start time: noon of its day, nine tenths of the way from the 10th (82) to the 20th (84)
     expect(bodyweightFor({ d: '2026-10-19', entries: [] }, S)).toBeCloseTo(83.8, 6)
   })
+  it('with neither a start nor a day: the latest weigh-in', () => {
+    expect(bodyweightFor({ entries: [] }, S)).toBe(84)
+  })
   it('before the first weigh-in or after the latest: the nearest one, however far', () => {
     expect(bodyweightFor(session('2026-09-01', []), S)).toBe(80)
     expect(bodyweightFor(session('2026-12-01', []), S)).toBe(84)

@@ -39,7 +39,7 @@ export function daySessions(S, iso, today = todayISO()) {
  */
 export function daySessionsStatus(S, iso = todayISO()) {
   const logged = (S.workouts || []).filter(w => w.d === iso)
-  const queueIds = queueOf(S)?.ids || []
+  const queueIds = queueOf(S)?.ids ?? []
   const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return daySessions(S, iso).map(ids => {
     const routines = ids.map(id => (S.routines || []).find(r => r.id === id)).filter(Boolean)

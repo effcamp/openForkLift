@@ -139,6 +139,11 @@ describe('like with like', () => {
     expect(entryAs(e, 'total')).toBe(e)
   })
 
+  it('converts a weight stored as text too, as it always read it', () => {
+    const e = entry(BENCH, [set('40', 8)], { dbLoad: 'total' })
+    expect(entryAs(e, 'each').sets[0].w).toBe(20)
+  })
+
   it('leaves the state alone when nothing converts', () => {
     const S = state([workout('2026-10-01', [entry(BENCH, [set(20, 8)])])])
     expect(historyAs(S, BENCH, 'each')).toBe(S)

@@ -7,7 +7,7 @@ const routines = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', nam
 const TODAY = '2026-09-12'
 const NOW = Date.parse(TODAY + 'T10:00:00')
 
-// today/now are passed straight into the functions under test (see rotation.js), so none of
+// today/now are passed straight into the functions under test (see rotation.ts), so none of
 // this needs the system clock or fake timers at all.
 const S = (over = {}) => ({ routines, workouts: [], week: {}, dayPlan: {}, queue: null, rotation: null, ...over })
 // A finished workout on routine `id`, dated `d`. `start` defaults comfortably before NOW — not
@@ -502,7 +502,7 @@ describe('a complete managed pass left behind by a sync merge', () => {
 })
 
 // #536: a loop may hold a routine twice and rest days. It runs as segments, each a pass of the
-// queue as before (so queue.js and the reminders' api/queue.js are untouched); a rest pushes the
+// queue as before (so queue.ts and the reminders' api/queue.ts are untouched); a rest pushes the
 // next segment's start back by a day.
 describe('rest days and repeats (#536)', () => {
   const loop = (sequence, { rotation, ...over } = {}) => S({ scheduleMode: 'rotation', ...over, rotation: { id: 'r1', sequence, label: 'Loop', ...rotation } })

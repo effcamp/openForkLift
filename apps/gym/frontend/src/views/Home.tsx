@@ -85,7 +85,7 @@ export default function Home() {
   // to do, as Start and the progress row already do. A queue session is never "covered" by an
   // earlier workout: the queue only names one it does not count as done yet.
   const loggedToday = S.workouts.filter((w: Workout) => w.d === todayISO())
-  const queueIds = queueOf(S)?.ids || []
+  const queueIds = queueOf(S)?.ids ?? []
   const coveredToday = (id: string) =>
     !queueIds.includes(id) &&
     loggedToday.some((w: Workout) => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
@@ -126,7 +126,7 @@ export default function Home() {
   // A planner-written queue (no rotationId) still names its weekday when it hasn't started yet —
   // that copy predates rotation and stays as it is. Our own rotation has no weekday of its own
   // (lib/rotation.ts): naming one here — including on the pass's own one-day empty gap (THE
-  // ONE-DAY BOUNDARY, rotation.js) or before a first routine is even added — would be the
+  // ONE-DAY BOUNDARY, rotation.ts) or before a first routine is even added — would be the
   // fixed-week model leaking into a schedule that was never weekday-based.
   const liveQ = queueOf(S)
   const plannerQueue = !!queue && !liveQ?.rotationId

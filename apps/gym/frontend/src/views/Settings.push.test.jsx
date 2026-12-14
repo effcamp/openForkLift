@@ -37,7 +37,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(() => new Promise(() => {})), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
 }))
-// The switch is what this file is about, so push.js is a supported browser whose sync with the
+// The switch is what this file is about, so push.ts is a supported browser whose sync with the
 // server each test decides.
 vi.mock('../lib/push.ts', () => ({
   pushSupported: () => true,

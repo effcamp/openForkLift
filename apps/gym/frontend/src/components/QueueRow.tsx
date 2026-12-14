@@ -27,10 +27,10 @@ interface QueueView {
 // The day the Calendar shows next: the first from today on with something planned it has not
 // trained yet, `{ iso, ids }` (those routines), or null. Today a session the queue still has to do
 // stays, whatever was logged: a strict pass does not count a workout from before it started. A day planned for a session the pass already did trains it
-// (pinState, queue.js), which the chips cannot show, so the status line reads the days themselves.
+// (pinState, queue.ts), which the chips cannot show, so the status line reads the days themselves.
 // shortcut: looks four weeks ahead, past that the chips' answer stands; widen if plans go further out.
 function nextPlannedDay(S: State, today: ISODate): { iso: ISODate; ids: string[] } | null {
-  const due = queueRemaining(S, today) as string[]
+  const due = queueRemaining(S, today)
   for (let i = 0; i < 28; i++) {
     const d = new Date(today + 'T12:00:00')
     d.setDate(d.getDate() + i)

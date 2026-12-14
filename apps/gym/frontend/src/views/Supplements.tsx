@@ -43,7 +43,7 @@ function IngredientLine({ i }: { i: SupplementIngredient }) {
   else if (m === 'compound-known')
     note = t(
       'About {0} {1} of {2}, as the element',
-      fmtNum(i.elementalAmount!),
+      fmtNum(i.elementalAmount),
       unitOf(i.nutrientCode!),
       nutrientLabel(i.nutrientCode!)
     )

@@ -38,7 +38,7 @@ const ASSISTANTS = assistantsJs.ASSISTANTS as Assistant[]
 const assistantById = assistantsJs.assistantById as (id: string | null | undefined) => Assistant | null
 const connectorsOf = assistantsJs.connectorsOf as (tokens: ApiToken[] | null) => ConnectorToken[]
 const connectionOf = assistantsJs.connectionOf as (tokens: ApiToken[] | null, id: string) => ConnectorToken | null
-const reachability = assistantsJs.reachability as (address: string) => 'public' | 'http' | 'local'
+const reachability = assistantsJs.reachability
 
 const open = (url: string) => window.open(url, '_blank', 'noopener')
 const POLL_MS = 5000

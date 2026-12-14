@@ -164,7 +164,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
       : shaped
   // `preType` is the routine editor's memory of the slot before a routine type (lib/circuit.ts), not a target.
   const { preType: _preType, ...target } = cfg
-  // Stamped on the session, so the meaning it was logged with stays with it (dumbbells.js).
+  // Stamped on the session, so the meaning it was logged with stays with it (dumbbells.ts).
   if (meaning !== 'as') target.dbLoad = meaning
   // The target says what the rows open at, so it sits on the same rack (rowsOnOwned above).
   if (owned && plan.weight > 0) plan = { ...plan, weight: ownedFloor(owned, plan.weight) }

@@ -1500,7 +1500,7 @@ describe('effectiveRoutineIds — coach queue', () => {
   })
 
   it('a pin is read as of the day asked about: a session logged for a later date has not fulfilled it yet', () => {
-    // The DONE RULE stops at today (queue.js). On Wednesday a D1 dated Thursday, started before
+    // The DONE RULE stops at today (queue.ts). On Wednesday a D1 dated Thursday, started before
     // the apply, has not happened, so Friday's pin still holds; asked on Friday, as the reminder
     // builder asks each date, it is fulfilled and the next session floats in.
     const thu = { ...done('d1'), d: '2026-09-10', start: SINCE - 1 }

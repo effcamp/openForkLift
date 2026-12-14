@@ -72,7 +72,7 @@ function dayOf (S, iso, today) {
     })
     // Logged already (as the Home screen's today row says it): every routine of the day covered
     // by a workout from today. A coach-queue session is never covered that way.
-    const queueIds = queueOf(S)?.ids || []
+    const queueIds = queueOf(S)?.ids ?? []
     const logged = (S.workouts || []).filter(w => w && w.d === today)
     day.done = routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
   }

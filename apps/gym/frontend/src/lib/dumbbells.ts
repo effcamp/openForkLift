@@ -143,7 +143,8 @@ export function meaningFactor(
 const scaleRow = (row: SetRow, f: number): SetRow => {
   if (!isMap(row)) return row
   const out: SetRow = { ...row }
-  if (row.w != null && Number.isFinite(row.w)) out.w = tidy(row.w * f)
+  const w = Number(row.w)
+  if (row.w != null && Number.isFinite(w)) out.w = tidy(w * f)
   if (Array.isArray(row.drops))
     out.drops = row.drops.map(d => (isMap(d) ? { ...d, w: tidy((Number(d.w) || 0) * f) } : d))
   if (isMap(row.sides))

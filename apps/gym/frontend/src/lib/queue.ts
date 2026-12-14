@@ -34,7 +34,7 @@
 // Pins change which session is NEXT, never what counts as DONE, so weekTally, the reminders'
 // tally and whatever a planner reads back are untouched.
 //
-// DONE RULE — kept word for word with the api's reminder copy (api/queue.js), and the rule a
+// DONE RULE — kept word for word with the api's reminder copy (api/queue.ts), and the rule a
 // planner has to mirror, so nobody disagrees about which session is next: a session is done
 // when any FINISHED workout on that routine exists after the week was applied. Missed sets are
 // the planner's business. `S.active` is not in `S.workouts`, so a session in progress never
@@ -53,7 +53,7 @@
 // the reminder builder asks each coming date as if it were today (lib/mobile.js).
 
 import { todayISO, weekKey, weekStartOf } from './format.ts'
-import { dayOf } from './time.ts'
+import { dayOf, isInstant } from './time.ts'
 import { textOf } from './text.ts'
 import type { State, Workout } from '../types/model.ts'
 
@@ -126,7 +126,7 @@ export const queueOf = (S: QueueState | null | undefined): LiveQueue | null => {
   const ids = q.ids.filter((id, i) => q.ids.indexOf(id) === i && routines.some(r => r.id === id))
   if (!ids.length) return null
   const since = q.since ?? 0
-  const startsOn = typeof q.startsOn === 'string' ? q.startsOn : since > 0 ? dayOf(since) : null
+  const startsOn = typeof q.startsOn === 'string' ? q.startsOn : since > 0 && isInstant(since) ? dayOf(since) : null
   if (!startsOn) return null
   return { ...q, ids, startsOn }
 }

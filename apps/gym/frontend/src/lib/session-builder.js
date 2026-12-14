@@ -128,7 +128,7 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   const favs = new Set(favIds(S))
   const skip = new Set(exclude)
   const tiredSet = new Set(allTired ? [] : tired)
-  const eq = profile ? (profile.equipment || []) : []
+  const eq = profile ? (profile.equipment ?? []) : []
   const hasBall = eq.includes('stability ball') || eq.includes('bosu ball')
   const rand = rng(seed)
 
