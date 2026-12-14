@@ -16,50 +16,80 @@
 //
 // Any day can take a line of text ("dinner out" on Friday). The quick picks are for today and the
 // days before: a "Sick" on a future day reads as permission to skip it.
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { todayISO } from './format.ts'
+import type { State } from '../types/model.ts'
 
 /** The quick picks, in the order the sheet shows them. Labels are English source strings. */
-export const DAY_NOTE_TAGS = ['sick', 'travel', 'rest', 'injured']
-export const DAY_NOTE_LABEL = { sick: 'Sick', travel: 'Travelling', rest: 'Rest day', injured: 'Injured' }
+export const DAY_NOTE_TAGS = ['sick', 'travel', 'rest', 'injured'] as const
+export type DayNoteTag = (typeof DAY_NOTE_TAGS)[number]
+export const DAY_NOTE_LABEL: Record<DayNoteTag, string> = {
+  sick: 'Sick',
+  travel: 'Travelling',
+  rest: 'Rest day',
+  injured: 'Injured'
+}
 // Icons the set already has (components/Icon.tsx): under the weather, away, asleep, ouch.
-export const DAY_NOTE_ICON = { sick: 'cloud', travel: 'globe', rest: 'moon', injured: 'warning' }
+export const DAY_NOTE_ICON: Record<DayNoteTag, string> = {
+  sick: 'cloud',
+  travel: 'globe',
+  rest: 'moon',
+  injured: 'warning'
+}
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+/** A day's note as read back: its quick pick, its text, or both. */
+export interface DayNote {
+  tag: DayNoteTag | null
+  text: string
+}
+
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const isTag = (v: unknown): v is DayNoteTag => (DAY_NOTE_TAGS as readonly unknown[]).includes(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 /** A stored entry read back: { tag, text } with the junk left out, or null for none or a cleared one. */
-export function readDayNote(entry) {
+export function readDayNote(entry: unknown): DayNote | null {
   if (!isMap(entry)) return null
-  const tag = DAY_NOTE_TAGS.includes(entry.tag) ? entry.tag : null
+  const tag = isTag(entry.tag) ? entry.tag : null
   const text = typeof entry.text === 'string' ? entry.text.trim().slice(0, NOTE_MAX) : ''
   return tag || text ? { tag, text } : null
 }
 
 /** The note on `iso`, or null. */
-export const dayNoteOf = (S, iso) => readDayNote(isMap(S?.dayNotes) ? S.dayNotes[iso] : null)
+export const dayNoteOf = (S: Partial<State> | null | undefined, iso: string): DayNote | null => {
+  const notes = S?.dayNotes
+  return readDayNote(isMap(notes) ? notes[iso] : null)
+}
 
 /** Whether `iso` is excused: its note has a quick pick. The nudge and the reminder skip such a day. */
-export const excusedOn = (S, iso) => !!dayNoteOf(S, iso)?.tag
+export const excusedOn = (S: Partial<State> | null | undefined, iso: string): boolean => !!dayNoteOf(S, iso)?.tag
 
 /** Whether `iso` can take a note at all: any real date. */
-export const canNoteDay = iso => ISO.test(String(iso || ''))
+export const canNoteDay = (iso: unknown): boolean => ISO.test(String(iso || ''))
 
 /** Whether `iso` can take a quick pick: today or earlier. */
-export const canTagDay = (iso, today = todayISO()) => ISO.test(String(iso || '')) && iso <= today
+export const canTagDay = (iso: unknown, today: string = todayISO()): boolean =>
+  typeof iso === 'string' && ISO.test(iso) && iso <= today
 
 /**
  * S.dayNotes with `iso` set to `note` ({ tag, text }), stamped `now`. An empty note (no tag, no
  * text) is written as a cleared entry, so the removal syncs (see the top of this file).
  */
-export function withDayNote(map, iso, note, now = Date.now()) {
+export function withDayNote(
+  map: unknown,
+  iso: string,
+  note: unknown,
+  now: number = Date.now()
+): Record<string, unknown> {
   const clean = readDayNote(note)
-  const entry = clean ? { ...(clean.tag ? { tag: clean.tag } : {}), ...(clean.text ? { text: clean.text } : {}), _ts: now } : { _ts: now }
+  const entry = clean
+    ? { ...(clean.tag ? { tag: clean.tag } : {}), ...(clean.text ? { text: clean.text } : {}), _ts: now }
+    : { _ts: now }
   return { ...(isMap(map) ? map : {}), [iso]: entry }
 }
 
 /** The label a note reads as in a list or a tooltip: its quick pick, its text, or both. */
-export function dayNoteLine(note, tr = s => s) {
+export function dayNoteLine(note: DayNote | null | undefined, tr: (s: string) => string = s => s): string {
   if (!note) return ''
   const label = note.tag ? tr(DAY_NOTE_LABEL[note.tag]) : ''
   return label && note.text ? `${label} · ${note.text}` : label || note.text

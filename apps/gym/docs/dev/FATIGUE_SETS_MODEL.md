@@ -91,7 +91,7 @@ fixed while 3x/week full-body demo histories barely move.
 Two orthogonal multipliers on top of the phase-1 sets, both causal and bounded:
 
 - **RIR weight per set** (`rirWeightFor`, `estimateSetRir`): logged `rir`/`rpe`
-  (via `effort.js`, `HARD_RIR = 3`) always wins; otherwise RIR is estimated by
+  (via `effort.ts`, `HARD_RIR = 3`) always wins; otherwise RIR is estimated by
   Epley inverse against the exercise's 90-day rolling best anchor
   (`30*(anchor/w-1)-r`, clamped 0..10, null above `REP_CAP = 12`, for
   load-less rows, or assisted work). The anchor itself is RIR-calibrated: each
@@ -129,7 +129,7 @@ on the same day; the direction is the same, the magnitudes now respect quality.
 It now falls back to estimates with the same precedence fatigue uses (logged >
 Epley-inverse vs 90-day anchor > nothing), sharing `anchorsByWorkout` /
 `resolveSetRir` from `recovery.js` (no import cycle: the view wires both,
-`effort.js` takes an injected resolver defaulting to logged-only, so default-path
+`effort.ts` takes an injected resolver defaulting to logged-only, so default-path
 numbers are byte-identical). Well-rated windows (`rated >= MIN_RATED`) keep
 logged numbers; the badge `· estimated` plus the `{rated} · {estimated} of
 {sets}` denominator keep estimates labeled. Two new locale strings in all 16

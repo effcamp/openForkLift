@@ -1,10 +1,10 @@
 import { uid } from './format.ts'
-import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.js'
+import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.ts'
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
-import { sessionsFor } from './progression.js'
+import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest } from './supersetFlow.ts'
-import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.js'
+import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.ts'
 import { isRungRow } from './warmup-snap.ts'
 
 /**
@@ -210,7 +210,7 @@ function setupOf(entry, slot, floor) {
     note: String(target.note || '').trim().slice(0, NOTE_MAX),
   }
   if (modeOf({ ...target, id: entry.id }) !== 'cardio' && target.intensifier?.type !== 'restpause') {
-    // A slot that chose its warm-ups, or a session whose warm-ups were generated (lib/warmup-ramp.js),
+    // A slot that chose its warm-ups, or a session whose warm-ups were generated (lib/warmup-ramp.ts),
     // keeps them as a block of rows; only the older ramp-set slots count them.
     const rows = ownWarmupsChange(slot, entry, floor)
     if (rows !== undefined) { if (rows) out.warmupRows = rows }

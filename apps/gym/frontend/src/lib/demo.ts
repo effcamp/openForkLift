@@ -3,7 +3,7 @@
 // Pages can only serve static files, so there is no API: sign-in, per-profile sync
 // and the admin dashboard all need the Node backend and are simply not part of a demo build.
 // The app therefore stays in guest mode (everything in localStorage) and boots with a seeded
-// example history (demoSeed.js), so the charts, heatmap, streaks and "last time you lifted…"
+// example history (demoSeed.ts), so the charts, heatmap, streaks and "last time you lifted…"
 // pre-fills have something to show instead of an empty shell.
 //
 // Only these three constants are shared with normal builds: Vite replaces VITE_DEMO at build

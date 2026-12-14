@@ -200,7 +200,7 @@ final class WorkoutCard {
         }
     }
 
-    /* ---------- the glance (lib/live-glance.js, LIVE_VERSION 4) ---------- */
+    /* ---------- the glance (lib/live-glance.ts, LIVE_VERSION 4) ---------- */
 
     /** The glance's choices from Settings, or null for a card from before them (the classic card). */
     static JSONObject glance(JSONObject state) {

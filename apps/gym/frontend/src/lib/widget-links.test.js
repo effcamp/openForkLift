@@ -19,7 +19,7 @@ describe('parseWidgetLink', () => {
     }
   })
 
-  it('reads what Siri and Assistant send (lib/voice.js)', () => {
+  it('reads what Siri and Assistant send (lib/voice.ts)', () => {
     expect(parseWidgetLink('forklift://start?today=1')).toEqual({ action: 'start', ids: [], today: true })
     // Routines named win over "today": the link is a widget's then.
     expect(parseWidgetLink('forklift://start?today=1&r=r1')).toEqual({ action: 'start', ids: ['r1'] })

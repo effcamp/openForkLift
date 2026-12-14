@@ -823,7 +823,7 @@ h4.sec{
 .wday .dot.plan{background:var(--label-3)}
 .wday .dot.ovr{background:var(--orange)}
 .wday .dot.done{background:var(--acc)}
-/* a day off with a note on it (#261, lib/day-notes.js): the same colour on every calendar */
+/* a day off with a note on it (#261, lib/day-notes.ts): the same colour on every calendar */
 .wday .dot.noted{background:var(--indigo)}
 .wday:active{background:var(--press-fill)}
 .wday.today .num{
@@ -2062,7 +2062,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* The number is the set's menu (drop / burst / remove); a 24px circle needs a finger-sized hit area. */
 .setrow .n::before{content:'';position:absolute;inset:-10px}
 /* A set taken to failure: a small "F" on the number's corner, in the colour the effort scale
-   gives "nothing left" (effort.js EFFORT_BANDS). */
+   gives "nothing left" (effort.ts EFFORT_BANDS). */
 .setrow .n .failmark,.setrow-side>.n .failmark{position:absolute;top:-5px;inset-inline-end:-6px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:var(--purple);color:#fff;font-size:.5625rem;font-weight:700;line-height:13px;text-align:center;pointer-events:none}
 /* Set vs last time (#907): a small arrow on the set's number, the bottom corner (the failure "F"
    has the top one). A raised chip with a hairline (P11), so it reads over a ticked number's
@@ -3004,7 +3004,7 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 .cal-d i.ovr{background:var(--orange)}
 .cal-d i.noted{background:var(--indigo)}
 .cal-d i.recov{background:var(--teal)}
-/* A day with a run or a match (lib/activities.js). */
+/* A day with a run or a match (lib/activities.ts). */
 .cal-d i.sport{background:var(--blue)}
 /* A note pinned at the active gym (lib/journal.js): the gym's map pin, in teal. */
 .exnote.gym-pin{color:var(--teal-ink)}

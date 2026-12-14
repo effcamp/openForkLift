@@ -218,8 +218,6 @@ overrides:
   '@aparajita/capacitor-secure-storage>@capacitor/ios': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/keyboard': ^9.0.0
 
-packageExtensionsChecksum: sha256-cLN4CMLPqSVDZ9FR+1xIZ0MSE475TnwKIHC/o1lFO14=
-
 importers:
 
   .:
@@ -241,15 +239,9 @@ importers:
 
   apps/gym/api:
     dependencies:
-      '@trpc/server':
-        specifier: ^11.36.7
-        version: 11.36.7(@types/ws@8.18.2)(typescript@7.0.2)
       web-push:
         specifier: ^4.0.0
         version: 4.0.0
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
     devDependencies:
       '@forklift/test-postgres':
         specifier: workspace:*
@@ -1447,29 +1439,6 @@ packages:
 
   '@testcontainers/postgresql@12.2.2':
     resolution: {integrity: sha512-ePhFeUswU6aHJ1HETznfnVKuR0KYtGkMfqE1DTltgSt21WokXFby/I+c7g/fPXSE9sfxfE+GtyoUeohejpVcSA==}
-
-  '@trpc/server@11.36.7':
-    resolution: {integrity: sha512-9DTctn7OzuW7JG42JSLs/9GJmUZsKcDLS6UIlY9wu8086KzlWo+qfWw4MmauNPFn+uIFnTa9Y6V8+T/VXARJvg==}
-    peerDependencies:
-      '@types/aws-lambda': '*'
-      '@types/express': '*'
-      '@types/ws': '*'
-      fastify: '*'
-      next: '*'
-      typescript: '>=5.7.2'
-    peerDependenciesMeta:
-      '@types/aws-lambda':
-        optional: true
-      '@types/express':
-        optional: true
-      '@types/ws':
-        optional: true
-      fastify:
-        optional: true
-      next:
-        optional: true
-      typescript:
-        optional: true
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -4098,11 +4067,6 @@ snapshots:
       - bare-buffer
       - react-native-b4a
       - supports-color
-
-  '@trpc/server@11.36.7(@types/ws@8.18.2)(typescript@7.0.2)':
-    optionalDependencies:
-      '@types/ws': 8.18.2
-      typescript: 7.0.2
 
   '@types/chai@5.2.3':
     dependencies:

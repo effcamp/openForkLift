@@ -20,7 +20,7 @@
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.js'
 import { mergeVitals } from './vitals.ts'
-import { mergeHealthActivities } from './activities.js'
+import { mergeHealthActivities } from './activities.ts'
 import { isoOf } from './format.ts'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.js'
@@ -289,7 +289,7 @@ export const BODY_READS = ['bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr'
 // Vitals (v1.4.5, lib/vitals.ts): sleep, resting heart rate, heart rate variability and steps, one
 // switch for the four, each its own permission in the store's dialog.
 export const VITAL_READS = ['sleep', 'restingHeartRate', 'hrv', 'steps']
-// Sport (v1.4.5, gm-hooks, lib/activities.js): other apps' workouts (a run from Strava or the watch,
+// Sport (v1.4.5, gm-hooks, lib/activities.ts): other apps' workouts (a run from Strava or the watch,
 // a padel match) as activities. One permission: the store's exercise sessions / workouts.
 export const SPORT_READS = ['exercise']
 const readKey = kind => (kind === 'hr' ? 'readHr' : kind === 'body' ? 'readBody' : kind === 'vitals' ? 'readVitals' : kind === 'sport' ? 'readSport' : 'readWeight')
@@ -445,7 +445,7 @@ async function readOnce(getState, force, now, applyFn) {
   }
 
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
-  // the last 30 days the first time. Into the log as activities (lib/activities.js), so they sync,
+  // the last 30 days the first time. Into the log as activities (lib/activities.ts), so they sync,
   // count for the streak when asked and show in the calendar; openGym's own are skipped there.
   if (h.readSport && (force ? now - lastSportRead >= RESUME_EVERY_MS : now - lastSportRead >= READ_EVERY_MS)) {
     try {

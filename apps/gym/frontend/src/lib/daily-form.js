@@ -9,7 +9,7 @@
 //   - "go lighter" is offered only when the answers add up to a rough day, and is never picked
 //     for you: "As planned" stays the default.
 //
-// What it stores, one entry per day, the way day notes do (lib/day-notes.js):
+// What it stores, one entry per day, the way day notes do (lib/day-notes.ts):
 //
 //   S.dayForm = { '2026-11-06': { sleep: 2, energy: 3, sore: 4, stress: 2, lighter: 'load', _ts }, … }
 //

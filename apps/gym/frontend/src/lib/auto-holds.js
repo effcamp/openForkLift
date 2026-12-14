@@ -5,18 +5,18 @@
 // in (3, 2, 1, with the Timer alerts' sound and buzz), the hold starts, at 0 its set is ticked
 // with the planned time, the set's rest starts, and round again. The two sides of a per-side hold
 // keep their short switch pause, and a superset keeps its own turn order: the chain only ever
-// starts the set the workout screen would lead to next (lib/workout-keys.js nextOpenSet).
+// starts the set the workout screen would lead to next (lib/workout-keys.ts nextOpenSet).
 //
 // Only the decisions live here; the timers are store/useUI.js's (rest, count-in, hold) and the
 // ticking is views/Workout.tsx's own tick. Every phase is a start and an end in wall-clock time,
 // never a count of intervals, so a phone that was locked or asleep catches up from the clock: a
 // hold that ran out meanwhile is logged with its planned seconds, at the time it ended, and its
 // rest is as far along as it would have been.
-import { nextOpenSet } from './workout-keys.js'
+import { nextOpenSet } from './workout-keys.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.ts'
 import { pyramidRestFor } from './pyramid.ts'
-import { supersetUnits } from './history.js'
+import { supersetUnits } from './history.ts'
 
 /** The count-in before a hold that starts by itself, in seconds: 3, 2, 1, go. */
 export const COUNT_IN_SEC = 3

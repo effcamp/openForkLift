@@ -5,7 +5,7 @@
 //   forklift://weigh-in      Home with the weigh-in sheet open
 //   forklift://start?r=a,b   starts the next planned workout (those routines), or goes back to
 //                           the one already running
-//   forklift://weigh-in?w=78.2[&u=kg]   the weigh-in sheet with that weight in (Assistant, lib/voice.js)
+//   forklift://weigh-in?w=78.2[&u=kg]   the weigh-in sheet with that weight in (Assistant, lib/voice.ts)
 //   forklift://start?today=1 today's plan as the app has it (Siri, Assistant, the long-press shortcut)
 //   forklift://start?do=finish  the running workout with its Finish sheet open (the live widget's
 //                           Finish button: saving asks what to keep, so it needs the app)
@@ -19,7 +19,7 @@
 // start only starts routines the profile has, and still goes through the weigh-in step, a
 // weigh-in link only fills the sheet in, saved by a tap on Save, and Finish only opens its sheet.
 import { MOBILE } from './mobile.js'
-import { parseSpokenWeight, convertWeight, weightInRange } from './voice.js'
+import { parseSpokenWeight, convertWeight, weightInRange } from './voice.ts'
 
 export const WIDGET_SCHEME = 'forklift'
 

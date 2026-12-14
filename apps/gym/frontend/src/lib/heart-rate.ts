@@ -13,23 +13,34 @@
 //
 //   hr      { avg, max, src, n }  src: 'watch' | 'hc' (Health Connect) | 'ah' (Apple Health),
 //                                 n: how many samples it was worked out from
-import { modeOf } from './history.js'
+import { modeOf } from './history.ts'
 import { isSideSet, dropsOf } from './workout-model.ts'
+import type { Entry, SetRow } from '../types/model.ts'
+
+/** A heart-rate reading over a set or a rest: whole beats per minute. */
+export interface Hr {
+  avg: number
+  max: number
+}
+/** A [ms, bpm] sample. */
+export type HrSample = [number, number]
 
 const BPM_MIN = 25
 const BPM_MAX = 250
 
 /** { avg, max } as whole beats per minute, or null for anything that is not a plausible reading. */
-export function sanitizeHr(v) {
+export function sanitizeHr(v: unknown): Hr | null {
   if (!v || typeof v !== 'object') return null
-  const avg = Math.round(Number(v.avg)), max = Math.round(Number(v.max))
+  const r = v as { avg?: unknown; max?: unknown }
+  const avg = Math.round(Number(r.avg)),
+    max = Math.round(Number(r.max))
   if (!Number.isFinite(avg) || !Number.isFinite(max)) return null
   if (avg < BPM_MIN || avg > BPM_MAX || max < BPM_MIN || max > BPM_MAX || max < avg) return null
   return { avg, max }
 }
 
 /** " ♥ 132/151" after a set's label, or '' for a set without a reading. */
-export function hrLabel(set) {
+export function hrLabel(set: SetRow | null | undefined): string {
   const hr = sanitizeHr(set && set.hr)
   return hr ? ` ♥ ${hr.avg}/${hr.max}` : ''
 }
@@ -57,24 +68,30 @@ const SPARSE_GAP_MS = 20000
 // A tick this far outside the session is not of it (a set edited the next day).
 const SLACK_MS = 60000
 
-const setLen = (row, mode) => {
+const setLen = (row: { min?: unknown; sec?: unknown; r?: unknown } | null | undefined, mode: string): number => {
   if (mode === 'cardio') return (Number(row?.min) || 0) * 60000
   if (mode === 'time') return (Number(row?.sec) || 0) * 1000
-  return Math.min(SET_MAX_MS, Math.max(SET_MIN_MS, (Math.round(Number(row?.r) || 0)) * REP_MS))
+  return Math.min(SET_MAX_MS, Math.max(SET_MIN_MS, Math.round(Number(row?.r) || 0) * REP_MS))
 }
 
 // One item per set that was done and ticked: its key ('entry:set'), its tick and how long it took
 // (both sides of a per-side set, and the drops of a drop set, in it).
-function tickedSets(w) {
-  const out = []
+interface Ticked {
+  key: string
+  tick: number
+  len: number
+}
+function tickedSets(w: { entries?: (Entry | null)[] | null } | null | undefined): Ticked[] {
+  const out: Ticked[] = []
   ;(w?.entries || []).forEach((entry, ei) => {
     if (!entry) return
-    const mode = modeOf({ ...(entry.target || {}), id: entry.id })
-    ;(entry.sets || []).forEach((s, si) => {
+    const mode = modeOf({ ...entry.target, id: entry.id })
+    ;(entry.sets || []).forEach((s: SetRow | null, si) => {
       if (!s) return
       const rows = isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x?.done === true) : s.done === true ? [s] : []
       if (!rows.length) return
-      let tick = -Infinity, len = 0
+      let tick = -Infinity,
+        len = 0
       for (const row of rows) {
         const at = Number.isFinite(Number(row.at)) && Number(row.at) > 0 ? Number(row.at) : Number(s.at)
         if (Number.isFinite(at) && at > tick) tick = at
@@ -89,21 +106,31 @@ function tickedSets(w) {
 
 // The samples in [from, to], or (from, to] with `open`: a set's window and the rest after it
 // share their boundary, the tick, which belongs to the set.
-function stats(samples, from, to, open = false) {
-  let n = 0, sum = 0, max = 0
+function stats(
+  samples: readonly HrSample[],
+  from: number,
+  to: number,
+  open: boolean = false
+): { n: number; hr: Hr | null } {
+  let n = 0,
+    sum = 0,
+    max = 0
   for (const [t, bpm] of samples) {
     if (t < from || (open && t === from) || t > to) continue
-    n++; sum += bpm
+    n++
+    sum += bpm
     if (bpm > max) max = bpm
   }
   return n ? { n, hr: sanitizeHr({ avg: sum / n, max }) } : { n: 0, hr: null }
 }
 
 /** Plausible [ms, bpm] pairs, oldest first. */
-export function cleanSamples(samples) {
-  const out = []
-  for (const x of Array.isArray(samples) ? samples : []) {
-    const t = Number(Array.isArray(x) ? x[0] : x?.t), bpm = Math.round(Number(Array.isArray(x) ? x[1] : x?.bpm))
+export function cleanSamples(samples: unknown): HrSample[] {
+  const out: HrSample[] = []
+  for (const x of Array.isArray(samples) ? (samples as unknown[]) : []) {
+    const o = (x && typeof x === 'object' ? x : {}) as { t?: unknown; bpm?: unknown }
+    const t = Number(Array.isArray(x) ? x[0] : o.t),
+      bpm = Math.round(Number(Array.isArray(x) ? x[1] : o.bpm))
     if (Number.isFinite(t) && t > 0 && bpm >= BPM_MIN && bpm <= BPM_MAX) out.push([t, bpm])
   }
   return out.sort((a, b) => a[0] - b[0])
@@ -117,19 +144,32 @@ export function cleanSamples(samples) {
  * it is (honest rather than interpolated), and only the session has one. Workouts without ticks
  * (logged before v1.3.x, or typed in afterwards) get the session only.
  */
-export function hrFromSamples(w, samples) {
-  const start = Number(w?.start), end = Number(w?.end)
-  const out = { session: null, n: 0, sets: new Map() }
+/** What a session's samples say: the whole session's reading, the samples in it, and each set's. */
+export interface HrRead {
+  session: Hr | null
+  n: number
+  sets: Map<string, { hr?: Hr; restHr?: Hr }>
+}
+export function hrFromSamples(
+  w: { start?: unknown; end?: unknown; entries?: (Entry | null)[] | null } | null | undefined,
+  samples: unknown
+): HrRead {
+  const start = Number(w?.start),
+    end = Number(w?.end)
+  const out: HrRead = { session: null, n: 0, sets: new Map() }
   if (!(start > 0) || !(end > start)) return out
   const all = cleanSamples(samples).filter(([t]) => t >= start && t <= end + LAST_REST_MS)
   const inSession = stats(all, start, end)
   out.session = inSession.n >= 2 ? inSession.hr : null
   out.n = inSession.n
   if (!out.session) return out
-  const gaps = []
-  for (let i = 1; i < all.length; i++) gaps.push(all[i][0] - all[i - 1][0])
+  const gaps: number[] = []
+  all.forEach(([t], i) => {
+    const prev = all[i - 1]
+    if (prev) gaps.push(t - prev[0])
+  })
   gaps.sort((a, b) => a - b)
-  if (!gaps.length || gaps[gaps.length >> 1] > SPARSE_GAP_MS) return out
+  if (!gaps.length || (gaps[gaps.length >> 1] ?? 0) > SPARSE_GAP_MS) return out
   const items = tickedSets(w).filter(x => x.tick >= start - SLACK_MS && x.tick <= end + SLACK_MS)
   let prevTick = start
   const windows = items.map(x => {
@@ -138,7 +178,8 @@ export function hrFromSamples(w, samples) {
     return { ...x, from }
   })
   windows.forEach((x, i) => {
-    const got = {}
+    const got: { hr?: Hr; restHr?: Hr } = {}
+
     if (x.tick - x.from >= WINDOW_MIN_MS) {
       const s = stats(all, x.from, x.tick, true)
       if (s.hr) got.hr = s.hr

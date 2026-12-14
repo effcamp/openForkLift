@@ -67,6 +67,17 @@ export interface SetRow {
   level?: number | null
   /** The set's colour tag, the lifter's own code (lib/set-tags.ts). */
   tag?: string
+  /** A timed per-side hold's limb: plain rows tagged L or R (lib/history.ts buildSets). */
+  side?: 'L' | 'R' | string
+  /** A pyramid's Max set (lib/pyramid.ts). */
+  max?: boolean
+  /** A warm-up rung's share of the work weight, and whether it is one (lib/warmup-snap.ts). */
+  wp?: unknown
+  wb?: boolean
+  /** A note on this one set (lib/set-notes.ts). */
+  note?: string
+  /** The set's own tempo, over the plan's (lib/tempo.ts). */
+  tempo?: string | number | null
   [key: string]: unknown
 }
 
@@ -75,6 +86,35 @@ export interface Entry {
   id: string
   sets: SetRow[]
   note?: string
+  /** The note is about next time: shown again when the exercise comes up (lib/history.ts pinnedNoteFor). */
+  notePin?: boolean
+  /** What the session prescribed, frozen onto the entry. */
+  target?: ExCfg | null
+  /** The routine's own plan for it, before progression moved the target (lib/progression.ts plannedOf). */
+  planned?: ExCfg | null
+  /** Superset id shared by adjacent entries; a circuit may be one entry (`sgCircuit`). */
+  sg?: string
+  /** A circuit's settings (lib/circuit.ts); a circuit may be one exercise. */
+  sgCircuit?: Record<string, unknown>
+  /** The routine this entry was planned by (lib/history.ts entryRoutineId). */
+  rid?: string | null
+  /** Kept out of progression, frozen from its routine's excludeFromProgression. */
+  noProg?: boolean
+  /** A legacy record's top weight, from before every row carried its load. */
+  topW?: number | null
+  [key: string]: unknown
+}
+
+/** A planned intensifier on an exercise (lib/history.ts applyIntensifierPlan). */
+export interface Intensifier {
+  type?: 'dropset' | 'restpause' | 'cluster' | string
+  /** A drop set's drops: on every work set, or 'last'. */
+  on?: string
+  count?: number
+  pct?: number
+  restSec?: number
+  totalReps?: number
+  size?: number
   [key: string]: unknown
 }
 
@@ -96,12 +136,16 @@ export interface Workout {
   entries: Entry[]
   /** Volume as Finish stores it. */
   vol?: number
+  /** A legacy whole-workout flag: every entry kept out of progression. */
+  excludeFromProgression?: boolean
+  /** The running session is an edit of this logged one (lib/session-edit.ts). */
+  editingWorkoutId?: string | null
   [key: string]: unknown
 }
 
-/** An exercise in a routine, with its plan. */
-export interface RoutineSlot {
-  id: string
+/** A planned exercise's settings, as a routine slot, a session's target, or a freestyle config. */
+export interface ExCfg {
+  id?: string
   sets?: number
   reps?: number
   repsMin?: number
@@ -109,7 +153,47 @@ export interface RoutineSlot {
   sec?: number
   m?: number
   note?: string
+  mode?: SetMode | string
+  /** Load, and the top of a rep range when it is not `reps`. */
+  weight?: number | null
+  repsMax?: number | null
+  /** Cardio. */
+  min?: number
+  speed?: number
+  incline?: number | null
+  level?: number
+  /** Per side, and no load of its own (lib/history.ts isPerSide, isBw). */
+  side?: boolean
+  bodyweight?: boolean
+  warmupSets?: number
+  /** Progression policy; 'off' for none. */
+  prog?: string | null
+  bands?: unknown
+  intensifier?: Intensifier | null
+  pyramid?: unknown[]
+  dbLoad?: DbLoad | null
+  lastToFailure?: boolean
+  sg?: string
+  /** A circuit's settings (lib/circuit.ts); a circuit may be one exercise. */
+  sgCircuit?: Record<string, unknown>
+  /** The lifting tempo, '3-1-1-0' (lib/tempo.ts). */
+  tempo?: string | number | null
+  /** The load step (or seconds, for a hold); the catalogue's when missing (lib/progression.ts weightIncrement). */
+  inc?: number | null
+  deloadFactor?: number | null
+  /** Rest between sets, and shorter rests' floor (lib/progression.ts densityRestOf). */
+  restSec?: number
+  restMin?: number
+  /** On a session's target: triple progression's per-set aims, the undulating day, the back-off step. */
+  rowReps?: number[]
+  dup?: number
+  backoffStep?: number
   [key: string]: unknown
+}
+
+/** An exercise in a routine, with its plan. */
+export interface RoutineSlot extends ExCfg {
+  id: string
 }
 
 export interface Routine {
@@ -121,6 +205,8 @@ export interface Routine {
   folder?: string | null
   /** Starred: listed first (lib/routine-favs.ts). */
   fav?: boolean
+  /** The routine's progression policy for exercises that set none (lib/progression.ts policyFor). */
+  prog?: string
   [key: string]: unknown
 }
 
@@ -135,7 +221,7 @@ export interface State {
   workouts: Workout[]
   routines: Routine[]
   /** Weekday plan: which routines each weekday holds. */
-  week?: Partial<Record<Weekday | `${Weekday}`, string[]>>
+  week?: Record<string, string[] | string | undefined>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
   /** The running session, if any. */
@@ -187,6 +273,31 @@ export interface State {
   rotation?: Rotation | null
   /** Holds Rotation selected before it has a queue (lib/rotation.ts scheduleModeOf). */
   scheduleMode?: string
+  /** Settings → Workout → Last time means: 'any' workout, else the same routine. */
+  lastFrom?: string
+  /** The progression rule for a reps exercise whose routine sets none (lib/progression.ts profileRule). */
+  progDefault?: string
+  /** The default rest between sets, in seconds. */
+  restSec?: number
+  /** The standing note per exercise id. */
+  exNotes?: Record<string, string | undefined>
+  /** Exercises logged with bands (lib/bands.ts usesBands). */
+  bandEx?: unknown
+  /** Weigh-ins, oldest first (lib/bodyweight.ts). */
+  bodyweight?: Weighin[]
+  /** Count body weight into bodyweight lifts' volume (lib/bw-load.ts). */
+  volumeBodyweight?: boolean
+  /** Your own bar weight per bar type, kept per unit (lib/bar.ts). */
+  barDefaults?: Partial<Record<string, Partial<Record<string, number>>>>
+  [key: string]: unknown
+}
+
+/** One weigh-in (S.bodyweight): the day, the weight in the profile's unit, and when. */
+export interface Weighin {
+  d: ISODate
+  /** Null for a day whose readings were all removed (lib/weigh-ins.ts). */
+  w: number | null
+  t?: Millis
   [key: string]: unknown
 }
 

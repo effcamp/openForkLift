@@ -2,7 +2,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { scrollToTop } from '../lib/scroll-top.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { countedS } from '../lib/counted-log.js'
+import { countedS } from '../lib/counted-log.ts'
 import { EXIDX as EXIDX_JS, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
 import {
   lastBW,
@@ -17,7 +17,7 @@ import {
   workoutDay,
   workoutAt,
   lifetimeVolume
-} from '../lib/history.js'
+} from '../lib/history.ts'
 import {
   fmtNum,
   fmtDate,
@@ -36,7 +36,7 @@ import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import { groupHidden, linkShown } from '../lib/page-layout.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
-import { LB_KG } from '../lib/units.js'
+import { LB_KG } from '../lib/units.ts'
 import CardioWeekCard from '../components/CardioWeek.tsx'
 import {
   bwSheet,
@@ -74,7 +74,7 @@ import {
   fmtRecoveryShort,
   fmtReadyAt
 } from '../lib/recovery-view.js'
-import { e1rmSeries, best1RM as best1RMJs, formulaOf } from '../lib/onerm.js'
+import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.ts'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
@@ -94,16 +94,16 @@ import {
   HARD_RIR,
   rirOf,
   readsRatingsOnly
-} from '../lib/effort.js'
+} from '../lib/effort.ts'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
 import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.ts'
-import { activityStimuli } from '../lib/activities.js'
+import { activityStimuli } from '../lib/activities.ts'
 import { isoRun } from '../lib/bidi.ts'
-import type { DbLoad, Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
+import type { DbLoad, Entry, ExCfg, Exercise, SetRow, State, Workout } from '../types/model.ts'
 
 /** An exercise's muscle snapshot, kept on an entry for exercises the catalogue no longer has. */
 interface Snapshot {
@@ -118,7 +118,7 @@ interface Snapshot {
   muscleGroups: unknown
 }
 type Snapshotted = Entry & Partial<Snapshot> & { muscleSnapshot?: Partial<Snapshot> }
-/** One entry's rows in a metric mode (lib/history.js metricEntriesForExercise). */
+/** One entry's rows in a metric mode (lib/history.ts metricEntriesForExercise). */
 interface MetricEntry {
   mode: string | null
   entry: Entry
@@ -142,7 +142,7 @@ interface ExPoint {
   y: number
   d: string
   sets: SetRow[]
-  target?: unknown
+  target?: ExCfg | null
 }
 
 /** One weigh-in (S.bodyweight). */
@@ -187,10 +187,6 @@ const perSetSessions = perSetSessionsJs as (
   exId: string,
   opts: { metric?: string; formula?: unknown }
 ) => ReturnType<typeof perSetSessionsJs>
-const best1RM = best1RMJs as (
-  S: State,
-  exId: string
-) => { est: number; w: number; r: number; d: string; t: number } | null
 const bodyweightOf = (S: State) => (S.bodyweight || []) as WeighIn[]
 
 // Set 1 to 5 on the per-set chart — system colours, so each line keeps its hue in dark mode.
@@ -395,7 +391,7 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
   const lang = getLang()
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
-  // Runs and matches (lib/activities.js) load the muscles they use, next to the workouts.
+  // Runs and matches (lib/activities.ts) load the muscles they use, next to the workouts.
   const fatigue = useMemo(
     (): PerMuscle => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }),
     [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]
@@ -852,7 +848,7 @@ function detrainedRows(strength: PerMuscle, workouts: Workout[], now: number, st
 }
 
 // How hard the training was: the half of the picture a volume chart cannot show. Everything
-// is computed in RIR (lib/effort.js) and converted to whichever scale this profile reads.
+// is computed in RIR (lib/effort.ts) and converted to whichever scale this profile reads.
 // Every number carries how much of the training it speaks for: rating is optional and off by
 // default, so a partly rated history is the normal case, and an average without its
 // denominator would quietly speak for sets that were never rated.
@@ -887,9 +883,9 @@ function EffortCard({ S }: { S: State }) {
     }
   }, [anchors, opts])
   // With enough real ratings in the period the card is those ratings alone; the estimate only
-  // stands in for a history with too few, and says what it is (lib/effort.js readsRatingsOnly).
+  // stands in for a history with too few, and says what it is (lib/effort.ts readsRatingsOnly).
   const enoughRated = readsRatingsOnly(S, win)
-  // lib/effort.js passes the set, its workout and its entry; rirOf reads the set alone.
+  // lib/effort.ts passes the set, its workout and its entry; rirOf reads the set alone.
   const read = (enoughRated ? rirOf : resolve) as typeof rirOf
   const sum = effortSummary(S, win, read)
   const weeks = effortWeeks(S, win, read)
@@ -1151,7 +1147,7 @@ export function StatsIndex({ sections }: { sections: { value: string; label: str
 
 export default function Stats() {
   const nav = useNavigate()
-  // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
+  // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.ts).
   // What only says you trained that day, the Activity heatmap by time and Recent workouts, reads
   // the log as it is, like History and the calendar: a workout kept out of progression was still
   // a workout (Discord 2026-11-22: it vanished from both).

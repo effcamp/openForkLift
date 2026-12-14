@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '../lib/history.js'
+import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '../lib/history.ts'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
 import { t, tn, dateLocale } from '../lib/i18n.ts'
 import {
@@ -14,7 +14,7 @@ import {
   workoutDetailSheet
 } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.tsx'
-import { daySessionsStatus } from '../lib/day-sessions.js'
+import { daySessionsStatus } from '../lib/day-sessions.ts'
 import { deriveSessionName } from '../lib/session-merge.js'
 import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
@@ -22,14 +22,14 @@ import CardHead from '../components/CardHead.tsx'
 import QueueRow from '../components/QueueRow.tsx'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { queueOf, queueView, weekTally, pinState } from '../lib/queue.ts'
-import { workoutsLeft } from '../lib/week-left.js'
+import { workoutsLeft } from '../lib/week-left.ts'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 import { scheduleModeOf } from '../lib/rotation.ts'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import { dayNoteOf } from '../lib/day-notes.js'
+import { dayNoteOf } from '../lib/day-notes.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
 import WeightRate from '../components/WeightRate.tsx'
 import { programmeChip } from '../lib/programmes.js'
@@ -70,7 +70,7 @@ export default function Home() {
   const editingSaved = !!S.active?.editingWorkoutId
   const bw = lastBW(S)
   const prevBW = S.bodyweight.length > 1 ? S.bodyweight[S.bodyweight.length - 2] : null
-  const delta = bw && prevBW ? bw.w - prevBW.w : null
+  const delta = bw && prevBW ? (bw.w ?? 0) - (prevBW.w ?? 0) : null
 
   const ws = weekStartOf(S)
   // The first day of the shown week. Named for the role, not for Monday — which day that is
@@ -243,7 +243,7 @@ export default function Home() {
             <div className="week">{strip}</div>
           </>
         )}
-        {/* The week's plan as a countdown (#753, lib/week-left.js): "2 of 4 left this week". */}
+        {/* The week's plan as a countdown (#753, lib/week-left.ts): "2 of 4 left this week". */}
         {left && (
           <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
             {left.left > 0
@@ -269,7 +269,7 @@ export default function Home() {
                 <div className="row" style={{ gap: 9, minWidth: 0 }}>
                   <span className="lrow-i" style={{ background: x.done ? 'var(--surface-3)' : 'var(--acc)' }}>
                     <Icon
-                      name={x.done ? 'checkCircle' : glyphOf(x.routines[0].emoji)}
+                      name={x.done ? 'checkCircle' : glyphOf(x.routines[0]?.emoji)}
                       style={x.done ? { color: 'var(--green)' } : undefined}
                     />
                   </span>
@@ -497,11 +497,11 @@ export default function Home() {
                         <Icon name="target" style={{ fontSize: 'var(--fs-footnote)' }} />
                         <span>
                           {t('Goal')} {fmtNum(S.targetW)} {S.unit} ·{' '}
-                          {Math.abs(S.targetW - bw.w) < 0.05
+                          {Math.abs(S.targetW - (bw.w ?? 0)) < 0.05
                             ? t('reached!')
                             : t(
-                                S.targetW > bw.w ? '{0} to gain' : '{0} to lose',
-                                fmtNum(Math.abs(S.targetW - bw.w)) + ' ' + S.unit
+                                S.targetW > (bw.w ?? 0) ? '{0} to gain' : '{0} to lose',
+                                fmtNum(Math.abs(S.targetW - (bw.w ?? 0))) + ' ' + S.unit
                               )}
                         </span>
                       </div>

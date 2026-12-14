@@ -6,8 +6,8 @@ import {
   dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, bellsIn, entryDbLoad, volumeFactor,
   meaningFactor, entryAs, historyAs, currentDbLoad, withMeaning,
 } from './dumbbells.ts'
-import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.js'
-import { best1RM, is1RMRecord, e1rmSeries } from './onerm.js'
+import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.ts'
+import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
 import { buildPlannedEntry } from './session-start.js'
 import { mergeStates, stampChange } from './sync-merge.js'

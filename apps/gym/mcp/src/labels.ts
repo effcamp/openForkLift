@@ -1,8 +1,8 @@
 // Formatting glue between lib helpers (which speak {0}/{1} templates) and the JSON returned
 // to the LLM.
 import { MUSCLE_NAME, MUSCLES } from '../../frontend/src/lib/muscles.js'
-import { modeOf, fmtSec, setLabel } from '../../frontend/src/lib/history.js'
-import { POLICY_NAME } from '../../frontend/src/lib/progression.js'
+import { modeOf, fmtSec, setLabel } from '../../frontend/src/lib/history.ts'
+import { POLICY_NAME } from '../../frontend/src/lib/progression.ts'
 import { isPyramid, pyramidLabel } from '../../frontend/src/lib/pyramid.ts'
 import { fmtDate, fmtNum, fmtDur } from '../../frontend/src/lib/format.ts'
 import { t } from './i18n.ts'
@@ -14,7 +14,6 @@ export interface Slot extends RoutineSlot {
   min?: number
   speed?: number
   incline?: number | null
-  pyramid?: unknown
   pyramidRest?: unknown
   pyramidWeight?: unknown
   repsMax?: number | null
@@ -22,7 +21,6 @@ export interface Slot extends RoutineSlot {
   deloadFactor?: number | null
   restSec?: number
   prog?: string | null
-  sg?: string | number | null
 }
 
 // Apply {0},{1},… substitutions to the template strings the lib returns.

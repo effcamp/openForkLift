@@ -1,38 +1,56 @@
 import { uid } from './format.ts'
-import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.js'
+import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.ts'
 import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
+import type { Entry, ExCfg, Intensifier, Routine, RoutineSlot, SetRow, State, Workout } from '../types/model.ts'
+
+type Maybe<T> = T | null | undefined
+/** A session to copy from: a logged workout or the running one. */
+type Session = {
+  entries?: Maybe<Maybe<Entry>[]>
+  name?: string
+  routineIds?: Maybe<string[] | string>
+  routineId?: Maybe<string>
+}
+type Side = 'L' | 'R'
+const SIDES: readonly Side[] = ['L', 'R']
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.
-const sessionEntries = session => Array.isArray(session?.entries) ? session.entries : []
+const sessionEntries = (session: Maybe<Session>): Maybe<Entry>[] =>
+  Array.isArray(session?.entries) ? session.entries : []
 
-function groupIds(ex) {
+function groupIds<T extends { sg?: string }>(ex: readonly T[]): T[] {
   const next = ex.map(entry => ({ ...entry }))
   let i = 0
+  const at = (k: number): T => next[k] as T
   while (i < next.length) {
-    const raw = next[i].sg
-    if (raw == null || raw === '') { delete next[i].sg; i++; continue }
+    const raw = at(i).sg
+    if (raw == null || raw === '') {
+      delete at(i).sg
+      i++
+      continue
+    }
     const start = i
-    while (i + 1 < next.length && next[i + 1].sg === raw) i++
+    while (i + 1 < next.length && at(i + 1).sg === raw) i++
     const end = i
-    if (end === start) delete next[start].sg
+    if (end === start) delete at(start).sg
     else {
       const mapped = `sg-${uid()}`
-      for (let j = start; j <= end; j++) next[j].sg = mapped
+      for (let j = start; j <= end; j++) at(j).sg = mapped
     }
     i++
   }
   return next
 }
 
-const scalarGroup = value => {
+const scalarGroup = (value: unknown): string | null => {
   if (typeof value !== 'string' && typeof value !== 'number') return null
   const text = String(value)
   return text ? text : null
 }
 
-const finite = value => Number.isFinite(Number(value)) ? Number(value) : null
-const positive = value => {
+const finite = (value: unknown): number | null => (Number.isFinite(Number(value)) ? Number(value) : null)
+const positive = (value: unknown): number | null => {
   const n = finite(value)
   return n != null && n > 0 ? n : null
 }
@@ -41,29 +59,31 @@ const positive = value => {
 // total into two equal planned sides, so an odd/asymmetric logged total is rounded to the nearest
 // representable even total. The copy keeps the target when only one limb was completed: a flat
 // routine cannot encode partial completion or two different side prescriptions.
-function perSideReps(row, target) {
+function perSideReps(row: SetRow, target: Maybe<ExCfg>): number | null {
   if (!isSideSet(row)) return positive(row?.r)
-  const done = ['L', 'R'].filter(key => row.sides[key]?.done === true)
-  if (done.length === 1) return evenTotal(target?.reps) ?? evenTotal(row.sides[done[0]]?.r)
+  const done = SIDES.filter(key => row.sides[key]?.done === true)
+  const only = done.length === 1 ? done[0] : undefined
+  if (only) return evenTotal(target?.reps) ?? evenTotal(row.sides[only]?.r)
   if (done.length < 2) return null
   return evenTotal(done.reduce((total, key) => total + (positive(row.sides[key]?.r) || 0), 0))
 }
 
-function evenTotal(value) {
+function evenTotal(value: unknown): number | null {
   const n = positive(value)
   return n == null ? null : Math.max(2, 2 * Math.round(n / 2))
 }
 
-function perSideWeight(row) {
+function perSideWeight(row: SetRow): number | null {
   if (!isSideSet(row)) return finite(row?.w)
-  const done = ['L', 'R'].filter(key => row.sides[key]?.done === true)
-  const weights = done.map(key => finite(row.sides[key]?.w)).filter(value => value != null)
+  const done = SIDES.filter(key => row.sides[key]?.done === true)
+  const weights = done.map(key => finite(row.sides[key]?.w)).filter((value): value is number => value != null)
   return weights.length ? Math.max(...weights) : null
 }
 
 // The half of a per-side row that carries the drops (a unilateral drop-set is logged per limb),
 // or the row itself.
-const dropSource = row => (isSideSet(row) ? [row.sides.L, row.sides.R].find(s => dropsOf(s).length) ?? row : row)
+const dropSource = (row: SetRow): SetRow =>
+  isSideSet(row) ? ([row.sides.L, row.sides.R].find(s => dropsOf(s).length) ?? row) : row
 
 // A drop-set that was logged but never planned: a freestyle session, or a history imported from
 // another app, where every drop sits on its set and no target says so. The copy plans what the
@@ -72,34 +92,46 @@ const dropSource = row => (isSideSet(row) ? [row.sides.L, row.sides.R].find(s =>
 // set an every-set one; the count is the last set's, and the step is the average drop it took,
 // on the 5 % grid the routine editor steps in. Drops that skip the last set fit neither, and
 // nothing is planned.
-function loggedDropset(done) {
+function loggedDropset(done: readonly SetRow[]): Intensifier | null {
   const last = done.at(-1)
   if (!last) return null
   const src = dropSource(last)
   const drops = dropsOf(src)
   if (!drops.length) return null
   const chain = [src.w, ...drops.map(d => d.w)].map(Number)
-  const steps = chain.slice(1).map((w, i) => chain[i] > 0 && w < chain[i] ? (1 - w / chain[i]) * 100 : null).filter(p => p != null)
+  const steps = chain
+    .slice(1)
+    .map((w, i) => {
+      const was = chain[i] ?? 0
+      return was > 0 && w < was ? (1 - w / was) * 100 : null
+    })
+    .filter((p): p is number => p != null)
   // Float noise trimmed first: 100 down to 92.5 is 7.4999… and would round to 5, not 10.
-  const avg = steps.length ? Math.round(steps.reduce((a, b) => a + b, 0) / steps.length * 1e6) / 1e6 : null
+  const avg = steps.length ? Math.round((steps.reduce((a, b) => a + b, 0) / steps.length) * 1e6) / 1e6 : null
   const pct = avg != null ? Math.min(90, Math.max(5, Math.round(avg / 5) * 5)) : 20
   const every = done.every(r => dropsOf(dropSource(r)).length)
   return { type: 'dropset', count: drops.length, pct, ...(every ? {} : { on: 'last' }) }
 }
 
-function copiedEntry(entry, source) {
-  const rows = Array.isArray(entry?.sets) ? entry.sets : []
+function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
+  const rows: SetRow[] = Array.isArray(entry?.sets) ? entry.sets : []
   const work = rows.filter(row => !isWarmupRow(row))
-  // A saved entry can retain planned rows after an early finish. Match history.js lastEntryFor:
+  // A saved entry can retain planned rows after an early finish. Match history.ts lastEntryFor:
   // only a fully completed work row may seed the copied target. A partially checked per-side row
   // is still retained by buildCompletedWorkout, but its two-limb state cannot fit a flat routine.
   const done = work.filter(candidate => candidate?.done === true)
   const row = done.at(-1) || null
   const hasTarget = !!entry?.target && typeof entry.target === 'object'
-  const target = hasTarget ? structuredClone(entry.target) : {}
+  const target: ExCfg = hasTarget && entry.target ? structuredClone(entry.target) : {}
   // Copy the mode that was logged, even if the catalogue's default has since changed (#678).
-  const defaults = defaultConfig(entry?.id, modeForEntry(entry, modeOf({ ...target, id: entry?.id })))
-  const cfg = { ...defaults, ...target, id: entry?.id, sets: Math.max(1, setsFromRows({ ...defaults, ...target }, work.length) || 1), warmupSets: rows.filter(isWarmupRow).length }
+  const defaults = defaultConfig(entry?.id as string, modeForEntry(entry, modeOf({ ...target, id: entry?.id })))
+  const cfg: RoutineSlot = {
+    ...defaults,
+    ...target,
+    id: entry?.id as string,
+    sets: Math.max(1, setsFromRows({ ...defaults, ...target }, work.length) || 1),
+    warmupSets: rows.filter(isWarmupRow).length
+  }
   const mode = modeOf(cfg)
   // An entry with no saved setup at all (an imported history) can only say it was per side
   // through its rows. Every done work set logged per side makes the copy per side, the way
@@ -157,24 +189,37 @@ function copiedEntry(entry, source) {
   // What a session stamps on its entries describes that session, not a plan. None of it belongs
   // in a routine: a copied `planned` or `rid` would tell the next session it had been built from
   // another plan or another routine.
-  for (const key of SESSION_ONLY) delete cfg[key]
+  for (const key of SESSION_ONLY) Reflect.deleteProperty(cfg, key)
   return cfg
 }
 
-// `rowReps` is one session's per-set aim under triple progression (progression.js), not a plan.
+// `rowReps` is one session's per-set aim under triple progression (progression.ts), not a plan.
 const SESSION_ONLY = ['planned', 'plan', 'carried', 'rid', 'noProg', 'muscleSnapshot', 'rowReps']
 
 // `routines` are the ones the session was built from, when they still exist: the rule each copied
 // exercise is read under comes from there (see copiedEntry).
-export function routineFromSession(session, name = session?.name, routines = []) {
-  const byId = new Map((Array.isArray(routines) ? routines : []).filter(r => r?.id != null).map(r => [r.id, r]))
-  const ex = groupIds(sessionEntries(session).filter(entry => entry?.sets?.length)
-    .map(entry => copiedEntry(entry, byId.get(entryRoutineId(session, entry)))))
+export function routineFromSession(
+  session: Maybe<Session>,
+  name: unknown = session?.name,
+  routines: Maybe<Maybe<Routine>[]> = []
+): Routine {
+  const byId = new Map(
+    (Array.isArray(routines) ? routines : []).filter((r): r is Routine => r?.id != null).map(r => [r.id, r])
+  )
+  const sourceOf = (entry: Entry) => {
+    const rid = entryRoutineId(session, entry)
+    return rid == null ? undefined : byId.get(rid)
+  }
+  const ex = groupIds(
+    sessionEntries(session)
+      .filter((entry): entry is Entry => !!entry?.sets?.length)
+      .map(entry => copiedEntry(entry, sourceOf(entry)))
+  )
   if (!ex.length) throw new Error('no exercises')
   return { id: uid(), name: String(name || 'Workout').trim() || 'Workout', ex }
 }
 
-export function saveSessionAsRoutine(state, session, name) {
+export function saveSessionAsRoutine(state: Pick<State, 'routines'>, session: Maybe<Session>, name?: unknown): string {
   const routine = routineFromSession(session, name, state.routines)
   state.routines.push(routine)
   return routine.id
@@ -186,27 +231,35 @@ export function saveSessionAsRoutine(state, session, name) {
 // One group per routine (a combined day can add to two), only exercises the routine does not
 // have yet and that had a completed set: a skipped one was not part of the workout. A swap keeps
 // its slot and is not an addition.
-export function routineAdditions(active, routines = []) {
-  const groups = new Map()
+export function routineAdditions(
+  active: Maybe<Session>,
+  routines: Maybe<Maybe<Routine>[]> = []
+): { routineId: string; name: string; ex: RoutineSlot[] }[] {
+  const groups = new Map<string, { routine: Routine; entries: Entry[] }>()
   for (const entry of sessionEntries(active)) {
-    if (entry?.addedInSession !== true || !entry.rid || !(entry.sets || []).some(hasCompletedWork)) continue
+    if (!entry || entry.addedInSession !== true || !entry.rid || !(entry.sets || []).some(hasCompletedWork)) continue
     const routine = (Array.isArray(routines) ? routines : []).find(r => r?.id === entry.rid)
     if (!routine || !Array.isArray(routine.ex) || routine.ex.some(x => x?.id === entry.id)) continue
-    if (!groups.has(routine.id)) groups.set(routine.id, { routine, entries: [] })
-    const list = groups.get(routine.id).entries
+    let group = groups.get(routine.id)
+    if (!group) groups.set(routine.id, (group = { routine, entries: [] }))
+    const list = group.entries
     if (!list.some(e => e.id === entry.id)) list.push(entry)
   }
   // The setup copied the way Save as routine copies it (copiedEntry): sets, reps and weight as
   // done today, never what only described today's session.
   return [...groups.values()].map(({ routine, entries }) => ({
-    routineId: routine.id, name: routine.name, ex: groupIds(entries.map(e => copiedEntry(e, routine))),
+    routineId: routine.id,
+    name: routine.name,
+    ex: groupIds(entries.map(e => copiedEntry(e, routine)))
   }))
 }
 
 /** Append those exercises to the routine (a store draft), skipping any it has by now. Returns how many. */
-export function addToRoutine(routine, ex) {
+export function addToRoutine(routine: Maybe<Routine>, ex: unknown): number {
   if (!routine || !Array.isArray(routine.ex)) return 0
-  const fresh = (Array.isArray(ex) ? ex : []).filter(cfg => cfg?.id != null && !routine.ex.some(x => x?.id === cfg.id))
+  const fresh = (Array.isArray(ex) ? (ex as Maybe<RoutineSlot>[]) : []).filter(
+    (cfg): cfg is RoutineSlot => cfg?.id != null && !routine.ex.some(x => x?.id === cfg.id)
+  )
   // groupIds again: a superset tag of the copies must not collide with one the routine has.
   routine.ex.push(...groupIds(fresh.map(cfg => structuredClone(cfg))))
   return fresh.length
@@ -216,13 +269,16 @@ export function addToRoutine(routine, ex) {
 // years of training, or just trains without routines, starts from what they really did. The
 // newest workout of each name, so a history of two hundred "Push day"s offers one, newest first.
 // Only workouts with an exercise that has sets: those are the ones Save as routine can copy.
-export function routineSources(workouts, limit = 40) {
+export function routineSources(
+  workouts: Maybe<Maybe<Workout>[]>,
+  limit: number = 40
+): { w: Workout; exercises: number }[] {
   const list = (Array.isArray(workouts) ? workouts : [])
-    .filter(w => w && sessionEntries(w).some(e => e?.id && Array.isArray(e.sets) && e.sets.length))
+    .filter((w): w is Workout => !!w && sessionEntries(w).some(e => e?.id && Array.isArray(e.sets) && e.sets.length))
     .map((w, i) => ({ w, i, at: Number(w.start) || Date.parse(w.d || '') || 0 }))
-    .sort((a, b) => (b.at - a.at) || (b.i - a.i))
+    .sort((a, b) => b.at - a.at || b.i - a.i)
   const seen = new Set()
-  const out = []
+  const out: { w: Workout; exercises: number }[] = []
   for (const { w } of list) {
     const name = String(w.name || '').trim()
     const key = name ? 'n:' + name.toLowerCase() : 'd:' + (w.d || '') + ':' + (w.id || '')

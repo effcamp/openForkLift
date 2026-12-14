@@ -1,11 +1,11 @@
 // How a session's exercise entries are built from a routine. Shared by the live start and by
 // "log a past workout", which is the same screen pointed at another day — both must walk up
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
-// Imports both history.js and progression.js (which itself imports history.js); nothing in
+// Imports both history.ts and progression.ts (which itself imports history.ts); nothing in
 // either imports this file, so there is no cycle.
-import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.js'
+import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
-import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.js'
+import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.ts'
 import { dropGrid } from './plates.js'
 import { backoffStepOf, applyBackoff } from './backoff.ts'
 import { dbLoadFor, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
@@ -15,7 +15,7 @@ import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
 import { todayISO } from './format.ts'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.js'
-import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
+import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.ts'
 import { withSessionTarget } from './session-targets.js'
 
 /**
@@ -146,11 +146,11 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
   // AFTER the prescription, back-off and intensifier steps, none of which may rewrite them.
   const warmCarry = carriedWarmups(st, cfg, routine, noProg)
-  // A generated or saved warm-up block (lib/warmup-ramp.js) is built last too, from the weight the
+  // A generated or saved warm-up block (lib/warmup-ramp.ts) is built last too, from the weight the
   // first work set really opens at, on the active gym's plates and dumbbells.
   const block = !warmCarry && ['auto', 'own'].includes(warmupSource(st, cfg).kind)
   const buildOpts = { step: ramp, rid: routine?.id, useTarget: policyKind === 'off' && !fromLast, planReps }
-  // Bands that go up start the reps again from the bottom (history.js seedBands): the heavier band
+  // Bands that go up start the reps again from the bottom (history.ts seedBands): the heavier band
   // is this session's progress, not one rep more on top of it.
   const climbReps = plan.reps != null ? bandClimbReps(st, rowCfg, buildOpts) : 0
   if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, why: undefined }
@@ -172,16 +172,16 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   if (plan.reps != null) target.reps = plan.reps
   if (plan.sec != null) target.sec = plan.sec
   if (plan.sets != null) target.sets = plan.sets
-  // Triple progression's per-set aim (progression.js readSession grades by it). Only a session
+  // Triple progression's per-set aim (progression.ts readSession grades by it). Only a session
   // whose prescription set it carries one: a config that picked one up from a copied target
   // must not have a later session graded against an old day's aims.
   if (Array.isArray(plan.rowReps)) target.rowReps = plan.rowReps
   else delete target.rowReps
   // The step the back-off sets were built with, kept on the session so reading it back
-  // (progression.js readSession) holds each set to its own weight even after the plan changes.
+  // (progression.ts readSession) holds each set to its own weight even after the plan changes.
   if (backoffStep) target.backoffStep = backoffStep
   else delete target.backoffStep
-  // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
+  // Undulating's day (progression.ts DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
   else delete target.dup
   // Shorter rests (density): the rest this session runs on, which the next one steps down from.

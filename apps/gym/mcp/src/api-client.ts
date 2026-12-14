@@ -1,15 +1,12 @@
-/* The one way the MCP server reads and writes: through the ForkLift api, with a scoped token
+/* The one way the MCP server reads and writes: through the openGym api, with a scoped token
    (ogt_…, Settings → API tokens). The api keeps the profile as records in Postgres; its token
-   procedures (tRPC `tokenData.*`, api/trpc/router.ts) hand the token only its categories and write
-   a change as records, over the exact revision it read. Their types come from the api's router, so
-   a change there that this side doesn't follow fails `tsc` here. A server from before tRPC (it
-   answers /api/trpc with its plain 404) is read over the REST routes it has (/api/token/*).
+   routes (/api/token/*) hand the token only its categories and write a change as records, over
+   the exact revision it read.
 
    The token only ever travels over https (plain http to this machine aside), and it is never put
    into a result or an error message. */
 
 import { currentProfile } from './state.ts'
-import type { AppRouterInputs, AppRouterOutputs } from '../../api/trpc/router.ts'
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 // What a session token is made of (api/server.ts makeSession: `uid:exp:ver` and a base64url MAC).
@@ -27,26 +24,6 @@ export interface ApiAnswer {
   status: number
   body: ApiBody | null
 }
-/** What the token's calls answer (api/trpc/router.ts `tokenData`), and a write's 409: the
- *  profile as the server has it now, to merge into and write again. */
-type TokenOutputs = AppRouterOutputs['tokenData']
-export interface Conflict {
-  error: string
-  rev: number
-  state: Record<string, unknown>
-}
-export interface TokenCalls {
-  me: { input: undefined; output: TokenOutputs['me'] }
-  data: { input: undefined; output: TokenOutputs['get'] }
-  rev: { input: undefined; output: TokenOutputs['rev'] }
-  put: { input: AppRouterInputs['tokenData']['put']; output: TokenOutputs['put'] }
-}
-export type TokenCall = keyof TokenCalls
-/** A call's answer: its output, or (a write only) the 409 with the profile as it is now. The body
- *  is the server's JSON, so the callers still check the fields they lean on. */
-export type CallAnswer<K extends TokenCall> =
-  | { status: 200; body: Partial<TokenCalls[K]['output']> | null }
-  | { status: 409; body: Partial<Conflict> | null }
 /** The fields of an answer the MCP server reads; the rest is passed on as it came. */
 export interface ApiBody {
   user?: { id?: unknown; name?: unknown }
@@ -95,81 +72,13 @@ export function apiBase(raw: unknown): string {
 /** Whether a token is a scoped one (Settings → API tokens, api/tokens.ts). */
 export const isScoped = (token: unknown): token is string => typeof token === 'string' && token.startsWith('ogt_')
 
-/** Each call: its tRPC procedure, and the REST route a server from before tRPC has for it. */
-const CALLS: Record<TokenCall, { procedure: string; mutation: boolean; rest: [method: string, path: string] }> = {
-  me: { procedure: 'tokenData.me', mutation: false, rest: ['GET', '/api/token/me'] },
-  data: { procedure: 'tokenData.get', mutation: false, rest: ['GET', '/api/token/data'] },
-  rev: { procedure: 'tokenData.rev', mutation: false, rest: ['GET', '/api/token/data/rev'] },
-  put: { procedure: 'tokenData.put', mutation: true, rest: ['PUT', '/api/token/data'] }
-}
-/** The servers (by base URL) found to have no tRPC, and when: asked over REST for a while, then
- *  over tRPC again, so an MCP server that started before its api was upgraded moves over. */
-const restOnly = new Map<string, number>()
-const REST_RECHECK_MS = 10 * 60000
-const usesRest = (base: string) => {
-  const at = restOnly.get(base)
-  if (at === undefined) return false
-  if (Date.now() - at < REST_RECHECK_MS) return true
-  restOnly.delete(base)
-  return false
-}
-/** What a call is named as in an error message: the procedure, or the REST route it went to. */
-export const callName = (cfg: ApiConfig, call: TokenCall) =>
-  restOnly.has(cfg.base) ? CALLS[call].rest.join(' ') : CALLS[call].procedure
-
-/**
- * One of the token's calls (`tokenData.*`): the answer, or a 409 with the profile as it is now
- * (a write's conflict is the caller's to merge); throws EAUTH, ESCOPE, ERATE, ETOOBIG, EAPI
- * otherwise. `fetchImpl` is for tests.
- */
-export async function apiCall<K extends TokenCall>(
-  cfg: ApiConfig,
-  call: K,
-  {
-    input,
-    timeoutMs = TIMEOUT_MS,
-    fetchImpl = fetch
-  }: { input?: TokenCalls[K]['input']; timeoutMs?: number; fetchImpl?: FetchImpl | undefined } = {}
-): Promise<CallAnswer<K>> {
-  const c = CALLS[call]
-  const opts = { timeoutMs, fetchImpl }
-  if (!usesRest(cfg.base)) {
-    const r = await request(
-      cfg,
-      '/api/trpc/' + c.procedure,
-      c.mutation ? { ...opts, method: 'POST', body: input ?? {} } : opts
-    )
-    const envelope = r.data as TrpcEnvelope | null
-    const trpc = isTrpcError(envelope) || (!!envelope && typeof envelope.result === 'object')
-    // Not a tRPC answer: a server from before tRPC (its plain 404), or something in front of it
-    // that serves its own page there. Its REST routes answer the same calls. An answer that is
-    // neither on a tRPC route (a proxy's 502 page) is still answered by its status below.
-    if (!trpc && (r.status === 404 || (r.status >= 200 && r.status < 300))) {
-      restOnly.set(cfg.base, Date.now())
-    } else {
-      // A tRPC error carries the REST route's message, code and fields (api/trpc/init.ts): put
-      // back into the flat shape the statuses below read.
-      const body = isTrpcError(envelope)
-        ? {
-            error: envelope.error.message,
-            ...(envelope.error.data?.appCode ? { code: envelope.error.data.appCode } : {}),
-            ...envelope.error.data?.extra
-          }
-        : (envelope?.result?.data ?? null)
-      return answer(r.status, body) as CallAnswer<K>
-    }
-  }
-  const [method, path] = c.rest
-  const r = await request(cfg, path, input === undefined ? { ...opts, method } : { ...opts, method, body: input })
-  return answer(r.status, r.data) as CallAnswer<K>
-}
-
-interface TrpcEnvelope {
-  result?: { data?: unknown }
-  error?: { message: string; data?: { appCode?: string | null; extra?: Record<string, unknown> | null } }
-}
-const isTrpcError = (e: TrpcEnvelope | null): e is Required<Pick<TrpcEnvelope, 'error'>> =>
-  !!e && typeof e.error === 'object' && e.error !== null && typeof e.error.message === 'string'
+/** The routes a token reads and writes the profile through (/api/token/*, which hand it only
+ *  its categories). */
+export const profilePaths = (_cfg?: ApiConfig) => ({
+  me: '/api/token/me',
+  data: '/api/token/data',
+  rev: '/api/token/data/rev'
+})
 
 /** { base, token } from the environment, or ENOCONFIG saying what to set. Inside a request the
  *  HTTP server took (http.ts), the token that request carried, whatever the environment says. */
@@ -201,18 +110,20 @@ export function apiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   return { base, token }
 }
 
-/** One request: its status and its JSON (null for anything else). Throws EAPI when the server
- *  can't be reached or redirects. */
-async function request(
+/**
+ * One request. Resolves { status, body } for 2xx and 409 (a conflict is the caller's to merge);
+ * throws EAUTH, ETOOBIG, EAPI otherwise. `fetchImpl` is for tests.
+ */
+export async function apiFetch(
   cfg: ApiConfig,
   path: string,
   {
     method = 'GET',
     body,
-    timeoutMs,
-    fetchImpl
-  }: { method?: string; body?: unknown; timeoutMs: number; fetchImpl: FetchImpl }
-): Promise<{ status: number; data: unknown }> {
+    timeoutMs = TIMEOUT_MS,
+    fetchImpl = fetch
+  }: { method?: string; body?: unknown; timeoutMs?: number; fetchImpl?: FetchImpl | undefined } = {}
+): Promise<ApiAnswer> {
   let res
   try {
     res = await fetchImpl(cfg.base + path, {
@@ -244,40 +155,33 @@ async function request(
       { status: res.status }
     )
   }
-  let data: unknown = null
+  let data: ApiBody | null = null
+  // The server's JSON, read field by field below.
   try {
-    data = await res.json()
+    data = (await res.json()) as ApiBody | null
   } catch {
     /* an HTML error page from a proxy: the status says enough */
   }
-  return { status: res.status, data }
-}
-
-/** { status, body } for 2xx and 409 (a conflict is the caller's to merge); throws EAUTH, ESCOPE,
- *  ERATE, ETOOBIG, EAPI otherwise. */
-function answer(status: number, raw: unknown): ApiAnswer {
-  // The server's JSON, read field by field by the callers.
-  const data = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as ApiBody) : null
-  if ((status >= 200 && status < 300) || status === 409) return { status, body: data }
-  if (status === 401) {
+  if (res.ok || res.status === 409) return { status: res.status, body: data }
+  if (res.status === 401) {
     throw fail(
       'EAUTH',
       'the ForkLift server did not accept this token: it was revoked, it expired, or the profile signed out everywhere. Make a new one in Settings → API tokens.'
     )
   }
-  if (status === 403 && data?.code === 'scope') {
+  if (res.status === 403 && data?.code === 'scope') {
     throw fail(
       'ESCOPE',
       'this token may not make that change: give it "Change directly" for that category in Settings → API tokens (a new token), or make the change in the app. Nothing was saved.',
       { status: 403 }
     )
   }
-  if (status === 429)
+  if (res.status === 429)
     throw fail('ERATE', 'the ForkLift server says this token made too many requests; wait a minute and try again', {
       status: 429
     })
-  if (status === 413)
+  if (res.status === 413)
     throw fail('ETOOBIG', 'the profile is larger than the server accepts in one write (MAX_BODY); nothing was saved')
   const said = data && typeof data.error === 'string' ? `: ${data.error.slice(0, 200)}` : ''
-  throw fail('EAPI', `the ForkLift server answered ${status}${said}`, { status })
+  throw fail('EAPI', `the ForkLift server answered ${res.status}${said}`, { status: res.status })
 }

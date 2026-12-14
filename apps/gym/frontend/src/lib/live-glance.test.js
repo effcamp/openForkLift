@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// The live widget v2 (lib/live-glance.js): what each surface shows for each kind of exercise and
+// The live widget v2 (lib/live-glance.ts): what each surface shows for each kind of exercise and
 // each moment, the settings and their migration from the v1 builder, the payload's size, and the
 // buttons as events applied once, whichever surface they came from.
 vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
-const G = await import('./live-glance.js')
+const G = await import('./live-glance.ts')
 const LL = await import('./live-layout.ts')
 const LA = await import('./live-activity.js')
 const SM = await import('./live-samples.js')

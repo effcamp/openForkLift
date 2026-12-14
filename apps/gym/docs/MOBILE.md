@@ -286,7 +286,7 @@ default, each independent of writing and of the other:
 
 - **Heart rate from your watch.** For each workout finished in the last 24 hours, the heart-rate
   samples between its start and end (+5 min) are read: `HC.readHeartRate({ from, to })` →
-  `{ samples: [[ms, bpm]] }`. `lib/heart-rate.js` `hrFromSamples` splits them over the sets: a set
+  `{ samples: [[ms, bpm]] }`. `lib/heart-rate.ts` `hrFromSamples` splits them over the sets: a set
   ends at its tick (`at`) and lasts as long as its reps (3 s each, 15-120 s), seconds or minutes
   take, never starting before the previous tick (the same estimate as the .fit export); its rest
   runs to the next set. A set gets `hr` / `restHr` (`{ avg, max }`, the Apple Watch fields) only
@@ -407,7 +407,7 @@ Removed in ForkLift (security cleanup item 10): the app has no NFC permission an
 
 Nothing to switch on: the phrases and shortcuts are there once the app is installed. Settings →
 Look & Home → **Siri & Shortcuts** (Android: **Assistant & shortcuts**) lists them
-(`components/VoiceShortcuts.jsx`). The app side is `src/lib/voice.js`.
+(`components/VoiceShortcuts.jsx`). The app side is `src/lib/voice.ts`.
 
 **iPhone, iOS 16 and up** (`ios/App/App/VoiceIntents.swift`, App Intents; the deployment target
 stays 15.5 and everything is `@available(iOS 16.0, *)`). One `AppShortcutsProvider`, so the four

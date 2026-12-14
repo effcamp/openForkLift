@@ -14,7 +14,7 @@ import {
   cleanupSg,
   exLine,
   pickedExerciseConfig
-} from '../lib/history.js'
+} from '../lib/history.ts'
 import { Thumb } from '../components/Media.tsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet } from '../sheets.jsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.ts'
@@ -47,7 +47,7 @@ import {
   POLICY_NAME as POLICY_NAME_JS,
   POLICY_DESC as POLICY_DESC_JS,
   profileRule
-} from '../lib/progression.js'
+} from '../lib/progression.ts'
 import BodyMap from '../components/BodyMap.tsx'
 import { loadOfRoutine, rankOf as rankOfJs, MUSCLE_NAME as MUSCLE_NAME_JS } from '../lib/muscles.js'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
@@ -608,7 +608,7 @@ export default function RoutineEdit() {
   if (!r) return null
   const rex = r.ex as Slot[]
   // The arrows move one exercise (#377): inside its superset, out of it at the edge, and past a
-  // whole neighbouring unit otherwise (lib/history.js moveRoutineEntry). Drag moves supersets whole.
+  // whole neighbouring unit otherwise (lib/history.ts moveRoutineEntry). Drag moves supersets whole.
   const move = (i: number, dir: number) => {
     // Guard before update so a stale/boundary activation cannot trigger persistence or cleanup.
     if (!moveRoutineEntry(rex, i, dir)) return
@@ -900,7 +900,7 @@ export default function RoutineEdit() {
           routine's own targets move, and "No automatic progression" keeps them where they are.
           This switch decides whether the routine's workouts count at all: a deload routine's
           sessions open at its own numbers and are never the baseline the next regular session
-          progresses from (session-start.js, history.js entryExcluded). */}
+          progresses from (session-start.js, history.ts entryExcluded). */}
         <Row
           icon="chartLineSlash"
           iconTint="var(--orange)"
@@ -924,7 +924,7 @@ export default function RoutineEdit() {
           ? t('A deload routine opens at the numbers set here, so the progression above does not apply to it.') +
             ' ' +
             t('The next regular target continues from the last included workout.')
-          : t(POLICY_DESC[(r.prog as string | undefined) || profileRule(S)] || POLICY_DESC.linear) +
+          : t(POLICY_DESC[r.prog || profileRule(S)] || POLICY_DESC.linear) +
             ' ' +
             t('Applies to every exercise in this routine that does not set its own rule.')}
       </div>

@@ -1,4 +1,4 @@
-// The phone's own widget code follows the same rules as the preview (lib/live-glance.js
+// The phone's own widget code follows the same rules as the preview (lib/live-glance.ts
 // glanceView). Java cannot run here, so its source is read for the rules from the 1.4.5 fixes:
 // "Try it" previews that log nothing, and every tap drawn at once on the phone.
 import { describe, it, expect } from 'vitest'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const read = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8')
 const receiver = read('../../android/app/src/main/java/io/github/effcamp/forklift/WorkoutCardReceiver.java')
 const card = read('../../android/app/src/main/java/io/github/effcamp/forklift/WorkoutCard.java')
-const glance = read('./live-glance.js')
+const glance = read('./live-glance.ts')
 const between = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)))
 
 

@@ -6,8 +6,8 @@ import {
 } from './weigh-ins.ts'
 import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
 import { weeklyWeights, weightRate, weighInAt } from './bodyweight.ts'
-import { bodyCSV, csvCounts } from './export-csv.js'
-import { convertStateUnit } from './units.js'
+import { bodyCSV, csvCounts } from './export-csv.ts'
+import { convertStateUnit } from './units.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ms = (d, hm) => new Date(`${d}T${hm}:00`).getTime()

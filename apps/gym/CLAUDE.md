@@ -49,15 +49,11 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Code that exists twice on purpose.** The API image can't import the frontend, so some rules are
   hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.ts`, `lib/queue.ts` and
   `api/queue.ts` (mirrored test cases only), and the workout card's buttons in
-  `android/.../WorkoutCard.java` and `lib/live-glance.js`.
+  `android/.../WorkoutCard.java` and `lib/live-glance.ts`.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
 - **API routes.** `api/server.ts` dispatches through a `routes` object keyed `'METHOD /path'`; a new
-  route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them). The same
-  operations are tRPC procedures (`api/trpc/router.ts`, Zod inputs in `trpc/schemas.ts` with a
-  `.describe()` on every field). An operation is written once, in server.ts's `ops`, and refuses
-  with an `HttpError` (`api/http-error.ts`); its REST route and its procedure both call it. A new
-  API call gets a procedure; a REST route only if an existing client needs one.
+  route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them).
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor over
   `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new
@@ -78,7 +74,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
 - **Dependencies stay few.** The frontend is React, Router and Zustand plus Capacitor plugins; the
-  API has web-push, `@trpc/server` and Zod. A new dependency needs a good reason; raise it before adding one.
+  API has one (web-push). A new dependency needs a good reason; raise it before adding one.
 - **TypeScript step by step.** New files are `.ts`/`.tsx` (strict); imports carry the real extension
   (`./x.ts`) and shared files use erasable syntax only. Data types live in `frontend/src/types/model.ts`.
 - User-facing text is plain and human, with no em dashes. Don't commit `data/`.

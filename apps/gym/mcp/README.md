@@ -151,7 +151,7 @@ as an optional container: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md).
 ## How it reuses the training logic
 
 The MCP server imports the training helpers under `frontend/src/lib/` directly as Node ESM
-and calls the same functions the React UI does (`history.js`, `onerm.js`, `muscles.js`,
+and calls the same functions the React UI does (`history.ts`, `onerm.ts`, `muscles.js`,
 `exercises.js`). The numbers it returns match what the Stats screen shows, because they are
 the same code.
 
@@ -175,7 +175,7 @@ dependencies landed in `frontend/`, no public exports changed.
 cd apps/gym/mcp && pnpm test
 ```
 
-58 cases seeding state from `frontend/src/lib/demoSeed.js` (the same deterministic fixture
+58 cases seeding state from `frontend/src/lib/demoSeed.ts` (the same deterministic fixture
 the public demo runs on). Pins JSON shape and the user-facing edge cases: rest-day override,
 missing routine, zero-workout history, no synced state, superset links, three 1RM formulas.
 "Today" is pinned via `vi.useFakeTimers({ now: ..., toFake: ['Date'] })` so date-dependent

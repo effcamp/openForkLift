@@ -1,13 +1,13 @@
-// Tool-layer tests for mcp/src/tools.ts, seeded from frontend/src/lib/demoSeed.js — the same
+// Tool-layer tests for mcp/src/tools.ts, seeded from frontend/src/lib/demoSeed.ts — the same
 // deterministic fixture the public demo runs on. The pure lib functions have their own 92
 // tests in frontend/src/lib/*.test.js; here we pin JSON shape + the user-facing edge cases
 // (rest-day override, missing routine, zero-workout history, no synced state, superset links).
 import { describe, beforeAll, afterAll, beforeEach, test, expect, vi } from 'vitest'
-import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
+import { buildDemoState } from '../../frontend/src/lib/demoSeed.ts'
 import { EXDB, exOr } from '../../frontend/src/lib/exercises.ts'
 import { _seedStateForTests } from '../src/state.ts'
 import { TOOLS } from '../src/tools.ts'
-import { bestSetOf } from '../../frontend/src/lib/onerm.js'
+import { bestSetOf } from '../../frontend/src/lib/onerm.ts'
 
 // Re-stated here so the assertions stand alone without reaching into lib internals to learn
 // the demo state's exact values.
@@ -178,7 +178,7 @@ describe('get_routine', () => {
     delete S.routines[0].prog
     delete S.routines[0].ex[0].prog
 
-    // policyFor defaults reps to linear (progression.js:73) and RoutineEdit.jsx:59 shows
+    // policyFor defaults reps to linear (progression.ts:73) and RoutineEdit.jsx:59 shows
     // that same default, so reporting 'off' here would misdescribe every untouched routine.
     const r = call('get_routine', { routine_id: S.routines[0].id })
     expect(r.policy).toBe('linear')
@@ -585,7 +585,7 @@ describe('get_workout', () => {
     }]
     const w = call('get_workout', { date: '2026-07-25' })
     expect(w.entries[0].sets[0].label).toBe('60×5')             // reps
-    // 90 sec → 1 min 30 sec → mm:ss label is "1:30" (fmtSec in history.js)
+    // 90 sec → 1 min 30 sec → mm:ss label is "1:30" (fmtSec in history.ts)
     expect(w.entries[1].sets[0].label).toBe('1:30')             // 90 s in mm:ss, no weight
     expect(w.entries[2].sets[0].label).toBe('1:30 · 20')        // weighted plank
     expect(w.entries[3].sets[0].label).toBe('20 min @ 8 km/h')   // cardio
@@ -798,7 +798,7 @@ describe('estimate_1rm', () => {
   })
 
   test('a heavy warm-up is never a PR — the table matches the app, which excludes warm-ups', () => {
-    // The app scans with bestSetOf(), which skips warm-ups (onerm.js). prTable used to gate on
+    // The app scans with bestSetOf(), which skips warm-ups (onerm.ts). prTable used to gate on
     // s.done alone, so a ramp row heavier than the work set became a record the coach reported
     // and the athlete never saw — for the same exercise, from the same state.
     S.workouts = [{

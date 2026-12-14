@@ -18,7 +18,7 @@ import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.js'
 import { buildCombinedEntries } from '../lib/session-merge.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
-import { convertWeight } from '../lib/units.js'
+import { convertWeight } from '../lib/units.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { recordServer } from './record-server.test-helper.js'
 

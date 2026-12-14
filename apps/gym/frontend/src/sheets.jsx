@@ -13,14 +13,14 @@ import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.ts'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.tsx'
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.js'
-import { withDayApart } from './lib/day-sessions.js'
+import { withDayApart } from './lib/day-sessions.ts'
 import { isoRun } from './lib/bidi.ts'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.ts'
-import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine } from './lib/history.js'
+import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine } from './lib/history.ts'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.js'
-import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.js'
+import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep, vibrate } from './lib/sound.ts'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.ts'
 import { nameIn, said } from './lib/a11y-name.ts'
@@ -60,7 +60,7 @@ import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, pl
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.js'
 import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, DEFAULT_TIME } from './lib/weigh-ins.ts'
 import { printWorkout } from './lib/report-print.js'
-import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.js'
+import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.ts'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.js'
 import { setNoteOf, withSetNote, SET_NOTE_MAX } from './lib/set-notes.ts'
@@ -69,8 +69,8 @@ import { StrengthLevelBlock } from './components/StrengthLevel.tsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList } from './lib/dumbbells.ts'
-import { nextStep } from './lib/weight-step.js'
-import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.js'
+import { nextStep } from './lib/weight-step.ts'
+import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.ts'
 import { isBackoff, backoffWeights } from './lib/backoff.ts'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.ts'
@@ -86,12 +86,12 @@ import { refillAfter, restartOnRedo } from './lib/rotation.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
 import { ownExerciseRest } from './lib/supersetFlow.ts'
 import { entryTimes } from './lib/exercise-time.js'
-import { saveSessionAsRoutine, routineAdditions, addToRoutine } from './lib/session-routines.js'
+import { saveSessionAsRoutine, routineAdditions, addToRoutine } from './lib/session-routines.ts'
 import { openExternal } from './components/CustomMedia.tsx'
 import { repeatSessionEntries } from './lib/session-repeat.js'
-import { swapActiveExercise } from './lib/active-exercise-swap.js'
+import { swapActiveExercise } from './lib/active-exercise-swap.ts'
 import WarmupConfig from './components/WarmupConfig.tsx'
-import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
+import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.ts'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.ts'
 import { useAutoMore } from './lib/use-auto-more.ts'
 import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.ts'
@@ -104,15 +104,15 @@ import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, 
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.js'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
 import { stampWorkout } from './lib/sync-merge.js'
-import { hrLabel } from './lib/heart-rate.js'
+import { hrLabel } from './lib/heart-rate.ts'
 import { weeklyWeights } from './lib/bodyweight.ts'
 import { workoutText } from './lib/workout-text.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
-import { activityDays, activitiesOn } from './lib/activities.js'
+import { activityDays, activitiesOn } from './lib/activities.ts'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.tsx'
 import { copyText } from './lib/clipboard.ts'
 import { queueRemaining, pinState } from './lib/queue.ts'
-import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, canTagDay, withDayNote } from './lib/day-notes.js'
+import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, canTagDay, withDayNote } from './lib/day-notes.ts'
 import { isOn } from './lib/modules.ts'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.ts'
@@ -285,7 +285,7 @@ function WeightInput({ value, setValue, unit }) {
 /* ============================ body weight ============================ */
 // A weigh-in has a time (#859): a day can hold several, and the profile's daily value
 // (Settings → Units, lib/weigh-ins.ts) picks the one the charts and the trend use. `edit` opens
-// one weigh-in ({ d, id }) to change; `initial` is a weight an assistant heard (lib/voice.js).
+// one weigh-in ({ d, id }) to change; `initial` is a weight an assistant heard (lib/voice.ts).
 function BwSheet({ onDone, close, initial, edit }) {
   const st = useStore(s => s.S)
   const unit = st.unit
@@ -1171,7 +1171,7 @@ function ExerciseHistory({ exId }) {
   // assisted work) as a % of the body weight then. Only for rep work, and only once two sessions
   // have a body weight to compare with.
   const formula = formulaOf(st)
-  // The 1RM estimate refuses sets above ~12 reps (lib/onerm.js REP_CAP), so a calf raise or a leg
+  // The 1RM estimate refuses sets above ~12 reps (lib/onerm.ts REP_CAP), so a calf raise or a leg
   // press done for 15-20 has none; its curve then follows the heaviest set instead (as Stats does),
   // when that one varies. An assistance machine has no 1RM either, and is always the heaviest set.
   const { pts: rel, top: relTop } = useMemo(() => {
@@ -1895,7 +1895,7 @@ const progressionStepOf = (c, mode, ex, unit) =>
   c.inc >= 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit))
 // Back-off sets step down by the same Step, so a plan using them needs one even with no rule.
 // Bodyweight reps with nothing added (#583) have no load to step: they climb in reps, then sets
-// (lib/progression.js climbsReps), so no step is asked for there.
+// (lib/progression.ts climbsReps), so no step is asked for there.
 const progressionStepIsValid = (step, policy, backoff = false, weightless = false) =>
   weightless || (policy === 'off' && !backoff) || (Number.isFinite(step) && step > 0)
 const weightlessOf = (c, mode, bw) => mode === 'reps' && bw && !(Number(c.weight) > 0)
@@ -2224,7 +2224,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     const withNote = note ? { note } : {}
     // Only written when there are any, so a plan that never asked for warm-ups keeps the exact
     // shape it had — and reads back as 0 either way (buildSets).
-    // The slot's own warm-up choice (lib/warmup-ramp.js): Auto, a block of its own or none, written
+    // The slot's own warm-up choice (lib/warmup-ramp.ts): Auto, a block of its own or none, written
     // only when picked; otherwise the older count, or nothing and the slot follows Settings.
     const warmChoice = warmupModeOf(c)
     const ownRows = warmChoice === 'own' ? ownRowsOf(c) : []
@@ -2586,7 +2586,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       {/* Off keeps the list as `pyramidDraft`, so a stray tap does not lose it before Save
           (save writes neither field unless the toggle is on). */}
       {/* The last work set of every session is marked as taken to failure, like Greyskull's
-          final AMRAP set (workout-model isFailureSet, history.js applyFailurePlan). A pyramid
+          final AMRAP set (workout-model isFailureSet, history.ts applyFailurePlan). A pyramid
           already has its Max set for that. */}
       {!pyramid && <Row icon="gauge" iconTint="var(--purple)" title={t('Last set to failure')}
         subtitle={c.lastToFailure ? t('The last set goes until nothing is left, and counts as all-out effort unless you rate it.') : t('Plan the final set as an all-out one.')}>
@@ -2847,7 +2847,7 @@ function DayOverride({ iso, close }) {
   // that date with the day's routines picked, where the time and the duration can still change.
   const missed = iso < todayISO() && effIds.length > 0 && !workoutsOn(st, iso).length
   const logIt = () => { close(); logPastWorkoutSheet({ iso, routineIds: effIds }) }
-  // The day's note (lib/day-notes.js): one per day, on any day, trained or not. Quiet on
+  // The day's note (lib/day-notes.ts): one per day, on any day, trained or not. Quiet on
   // purpose: a row, not a button.
   const note = dayNoteOf(st, iso)
   const acts = activitiesOn(st, iso)
@@ -2886,7 +2886,7 @@ function DayOverride({ iso, close }) {
         <Icon name={note ? 'pencil' : 'plus'} className="chev" />
       </div>
     </div>}
-    {/* Activities on this day (lib/activities.js): a run, a match. Logged by hand here too. */}
+    {/* Activities on this day (lib/activities.ts): a run, a match. Logged by hand here too. */}
     {(acts.length > 0 || iso <= todayISO()) && <div className="day-note day-recov" style={{ marginBottom: 14 }}>
       {acts.map(a => <ActivityRow key={a.id} a={a} showDate={false} />)}
       {iso <= todayISO() && <div className="item act-row" {...tappable(() => { close(); activitySheet({ day: iso }) })}>
@@ -2910,7 +2910,7 @@ export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso=
 
 // The day's note: a line of text, and on today or an earlier day a quick pick (sick, travelling)
 // that also lets the missed-day nudge skip it. Saving an empty note takes it away (a stamped
-// clear, lib/day-notes.js withDayNote), and so does Remove.
+// clear, lib/day-notes.ts withDayNote), and so does Remove.
 function DayNote({ iso, close }) {
   const noteRef = useRef(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
@@ -3299,7 +3299,7 @@ export const workoutDetailSheet = (w, { again } = {}) => ui().openSheet(close =>
 /* ============================ calendar ============================ */
 function Calendar({ start, close }) {
   const st = useStore(s => s.S)
-  // Days with a run or a match (lib/activities.js): a blue dot of their own.
+  // Days with a run or a match (lib/activities.ts): a blue dot of their own.
   const actDays = useMemo(() => activityDays(st), [st.activities]) // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayISO()
   // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is

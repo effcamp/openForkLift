@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { countedS } from '../lib/counted-log.js'
+import { countedS } from '../lib/counted-log.ts'
 import { exOr } from '../lib/exercises.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import Icon from '../components/Icon.tsx'
 import { Segmented, Stepper, TextField } from '../components/ui.tsx'
 import { exercisePicker } from '../sheets.jsx'
-import { best1RM as best1RMJs, formulaOf } from '../lib/onerm.js'
-import { lastBW, modeOf } from '../lib/history.js'
+import { best1RM as best1RMJs, formulaOf } from '../lib/onerm.ts'
+import { lastBW, modeOf } from '../lib/history.ts'
 import { dropGrid } from '../lib/plates.js'
 import { currentDbLoad } from '../lib/dumbbells.ts'
 import { sexOf } from '../lib/strength-level.js'
@@ -36,13 +36,13 @@ import {
 } from '../lib/calculators.js'
 import type { Exercise, State } from '../types/model.ts'
 
-/** An exercise's best estimated 1RM, and the set it came from (lib/onerm.js best1RM). */
+/** An exercise's best estimated 1RM, and the set it came from (lib/onerm.ts best1RM). */
 interface Best {
   est: number
   w: number
   r: number
 }
-// Typed view, until lib/onerm.js is TypeScript.
+// Typed view, until lib/onerm.ts is TypeScript.
 const best1RM = best1RMJs as (S: State, exId: string, formula?: unknown, as?: unknown) => Best | null
 /** A lift with an estimated 1RM: a chip of the % table. */
 interface Lift {
@@ -95,7 +95,7 @@ export default function Tools() {
   }, [S.workouts, formula]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const bwEntry = lastBW(S)
-  const bwNow = Number(bwEntry?.w) > 0 ? Math.round(Number(bwEntry.w) * 10) / 10 : null
+  const bwNow = Number(bwEntry?.w) > 0 ? Math.round(Number(bwEntry?.w) * 10) / 10 : null
   const measurements = (S.measurements || []) as Record<string, unknown>[]
   const latest = (key: string) => {
     for (let i = measurements.length - 1; i >= 0; i--) {

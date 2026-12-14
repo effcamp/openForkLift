@@ -3,7 +3,7 @@
 // the sample moments run through glanceView for the surfaces this phone has, so a note is never a
 // guess from a formula (the old "No room" notes counted buttons that were not even drawn).
 import { t } from './i18n.ts'
-import { glanceView, islandChips, workButtons } from './live-glance.js'
+import { glanceView, islandChips, workButtons } from './live-glance.ts'
 import { sampleLive } from './live-samples.js'
 import { recordHintsOn } from './set-records.js'
 

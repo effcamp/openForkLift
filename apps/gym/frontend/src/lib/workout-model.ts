@@ -65,7 +65,7 @@ export const isClusterSet = (set: unknown): boolean => isRestPauseSet(set) && ob
 // third `type`: a drop-set or a rest-pause set can be taken to failure as well, so it is its own
 // optional `failure: true` on the row, written only when on. Everything that reads `w`/`r` keeps
 // treating the row as the work set it is (volume, records, progression); only effort reads it, as
-// RIR 0 when nothing was rated by hand (effort.js rirOf). A warm-up is never one, whatever it
+// RIR 0 when nothing was rated by hand (effort.ts rirOf). A warm-up is never one, whatever it
 // carries: the phase decides first, the way it does for every other reader.
 export const isFailureSet = (set: unknown): boolean => {
   const source = objectOf(set)
@@ -234,7 +234,7 @@ export function splitBurstReps(total: unknown): number[] {
 
 // --- one-sided (unilateral) sets (issue #60) -------------------------------------------------
 //
-// A unilateral exercise (cfg.side, see history.js isPerSide) is trained one limb at a time, and
+// A unilateral exercise (cfg.side, see history.ts isPerSide) is trained one limb at a time, and
 // asymmetries are the whole point of tracking it — a stronger right that carries a weaker left is
 // exactly what a single combined row hides. So a per-side row logs each side on its own: weight,
 // reps, effort and its own done tick, held in `sides: { L, R }`.

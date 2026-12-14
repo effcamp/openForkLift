@@ -39,7 +39,7 @@ vi.mock('@capacitor/local-notifications', () => ({
   },
 }))
 
-// Transforming what rest-alert.js pulls in (mobile.js → history.js → exercises.js and its 1 MB
+// Transforming what rest-alert.js pulls in (mobile.js → history.ts → exercises.js and its 1 MB
 // table) takes seconds on a cold worker, and a busy machine pushed that past the first test's
 // timeout. Done here, while the file is collected, no test is billed for it; vi.resetModules()
 // below runs the modules again but keeps their transform, so every import stays a fresh start.

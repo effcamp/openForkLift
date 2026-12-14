@@ -1,5 +1,5 @@
 // "Export as spreadsheet (CSV)" (#647): pick a stretch of days, then the workouts (one row per
-// set) or body weight and measurements (one row per day) as a CSV file (lib/export-csv.js). The
+// set) or body weight and measurements (one row per day) as a CSV file (lib/export-csv.ts). The
 // phone hands the file to the share sheet, the browser downloads it, the same way the JSON backup goes.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -7,13 +7,13 @@ import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { reportRange } from '../lib/report.js'
-import { workoutsCSV, bodyCSV, csvCounts } from '../lib/export-csv.js'
+import { workoutsCSV, bodyCSV, csvCounts } from '../lib/export-csv.ts'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import { Button, Segmented, Row } from './ui.tsx'
 import DateField from './DateField.tsx'
 import type { State } from '../types/model.ts'
 
-// lib/report.js and lib/export-csv.js as they are called here, until they are TypeScript.
+// lib/report.js and lib/export-csv.ts as they are called here, until they are TypeScript.
 interface DateRange {
   from: string | null
   to: string | null

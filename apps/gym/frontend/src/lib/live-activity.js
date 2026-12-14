@@ -23,7 +23,7 @@
 // (android/.../LiveActivityPlugin.java, WorkoutNotification.java, WorkoutCard.java for the moves):
 // the same state, the same queued taps, and the rest after a Log set started natively too.
 //
-// v1.4.5, the glance (lib/live-glance.js, LIVE_VERSION 4): every set says what kind it is and
+// v1.4.5, the glance (lib/live-glance.ts, LIVE_VERSION 4): every set says what kind it is and
 // brings its own words (`kd`, `tv`, `ck`, `bg`, `sh`, `b`, `fr`, `img`, `adj`, see setExtras), and
 // `state.g` carries the few choices from Settings (look, which session details, the clocks, the
 // rest's buttons). The surfaces pick what to draw from the set they show and the moment (a set to
@@ -38,7 +38,7 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum } from './format.ts'
-import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'
+import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.ts'
 import { nextUnfinishedUnit, restSecFor } from './supersetFlow.ts'
@@ -49,11 +49,11 @@ import { accentPair, accentValue } from './accent.ts'
 import { circuitClock } from './circuit.ts'
 import { ACTIONS, REST_ADD_SEC } from './live-layout.ts'
 import { setBandsOf, bandText, bandsOf } from './bands.ts'
-import { glanceOf, kindOf, plainLift, detailsFor, workButtons, restButtons, sessionDetails, detailRoom, bodyweightOf, KINDS } from './live-glance.js'
+import { glanceOf, kindOf, plainLift, detailsFor, workButtons, restButtons, sessionDetails, detailRoom, bodyweightOf, KINDS } from './live-glance.ts'
 import { setValues, sessionValues, heartSource, clip, effortText } from './live-tiles.js'
 import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'
 import { isPaused } from './workout-pause.ts'
-import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.js'
+import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.ts'
 
 export const LIVE_VERSION = 4
 const APPLIED_KEY = 'gym_live_applied'
@@ -118,7 +118,7 @@ const FIELD_OF = { wDown: 'w', wUp: 'w', rDown: 'r', rUp: 'r', effort: 'e' }
 // A detail's key among the set's tile texts (lib/live-tiles.js setValues).
 const DETAIL_TILE = { record: 'pr' }
 
-/** The settings (lib/live-glance.js) and what follows from them for every set: worked out once per update. */
+/** The settings (lib/live-glance.ts) and what follows from them for every set: worked out once per update. */
 export function liveNeeds (S) {
   const G = glanceOf(S)
   return { G, sx: sessionDetails(G), room: detailRoom(G) }
@@ -153,7 +153,7 @@ function setView (S, A, { entryIdx, setIdx, restAfter, unit }, needs = null, wit
 }
 
 /**
- * What a set brings to the glance (lib/live-glance.js), each only when it has something to say:
+ * What a set brings to the glance (lib/live-glance.ts), each only when it has something to say:
  * `kd` its kind; `tv` its texts (weight and reps of a plain lift, so − and + can rewrite the big
  * line on the Lock Screen, and its details); `ck` the details to show, in order; `bg` the big line
  * where it is not weight × reps (a hold's seconds, a carry's metres and load); `sh` a few letters

@@ -14,10 +14,10 @@
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
 import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
-import { supersetUnits, modeOf, barFloor, liveReramp } from './history.js'
+import { supersetUnits, modeOf, barFloor, liveReramp } from './history.ts'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.ts'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
-import { swapActiveExercise } from './active-exercise-swap.js'
+import { swapActiveExercise } from './active-exercise-swap.ts'
 import { dropGrid } from './plates.js'
 import { snapDown } from './warmup-snap.ts'
 import { exView, inEntryUnit } from './ex-unit.js'

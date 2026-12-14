@@ -5,7 +5,7 @@ HTTP. In ForkLift food is part of the app (root FEATURES.md §11): the openNutri
 Integrations card and its report and month-story sections are gone, and today's food shows on Home
 from the app's own diary (`frontend/src/components/FoodHome.tsx`). What is left here is
 **openRunning** (runs and rides, planned, working name) and the activities it would feed:
-`frontend/src/lib/activities.js` (runs and other sport, from any source).
+`frontend/src/lib/activities.ts` (runs and other sport, from any source).
 
 | | Where in openGym | Off by default | Network |
 |---|---|---|---|

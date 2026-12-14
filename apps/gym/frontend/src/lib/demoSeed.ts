@@ -1,26 +1,80 @@
 // The example profile behind the demo build (see demo.js). Imported dynamically, so it stays
 // out of the bundle self-hosters ship.
 import { isoOf, uid } from './format.ts'
-import { modeOf } from './history.js'
-import { emptyMeasurement } from './measurements.ts'
+import { modeOf } from './history.ts'
+import { emptyMeasurement, type MeasurementEntry } from './measurements.ts'
+import type { BodyCompRecord, Entry, Routine, SetRow, State, Weighin, Workout } from '../types/model.ts'
 
 // The three routines the demo trains on, push, pull and legs: [id, sets, reps] per exercise.
-const PPL = [
-  ['Push Day', 'barbell', [['0025', 4, 8], ['0047', 3, 10], ['0426', 3, 10], ['0334', 3, 12], ['0241', 3, 12], ['0251', 3, 10]]],
-  ['Pull Day', 'pullup', [['2330', 4, 10], ['0027', 4, 8], ['1323', 3, 10], ['0031', 3, 10], ['0313', 3, 12]]],
-  ['Leg Day', 'legs', [['0043', 4, 8], ['0085', 3, 10], ['0739', 3, 12], ['0585', 3, 12], ['0586', 3, 12], ['0605', 4, 15]]]
+const PPL: [string, string, [string, number, number][]][] = [
+  [
+    'Push Day',
+    'barbell',
+    [
+      ['0025', 4, 8],
+      ['0047', 3, 10],
+      ['0426', 3, 10],
+      ['0334', 3, 12],
+      ['0241', 3, 12],
+      ['0251', 3, 10]
+    ]
+  ],
+  [
+    'Pull Day',
+    'pullup',
+    [
+      ['2330', 4, 10],
+      ['0027', 4, 8],
+      ['1323', 3, 10],
+      ['0031', 3, 10],
+      ['0313', 3, 12]
+    ]
+  ],
+  [
+    'Leg Day',
+    'legs',
+    [
+      ['0043', 4, 8],
+      ['0085', 3, 10],
+      ['0739', 3, 12],
+      ['0585', 3, 12],
+      ['0586', 3, 12],
+      ['0605', 4, 15]
+    ]
+  ]
 ]
-const demoRoutines = () => PPL.map(([name, emoji, list]) => ({ id: uid(), name, emoji, ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 })) }))
+const demoRoutines = (): Routine[] =>
+  PPL.map(([name, emoji, list]) => ({
+    id: uid(),
+    name,
+    emoji,
+    ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 }))
+  }))
 
 // Starting weight and weekly increment per exercise of those routines (kg).
 // Chest dips are body-weight only here, so they log reps at 0 added weight.
-const PROG = {
-  '0025': [60, 1.25], '0047': [45, 1], '0426': [20, 0.5], '0334': [10, 0.25], '0241': [25, 0.75], '0251': [0, 0],
-  '2330': [50, 1.25], '0027': [50, 1], '1323': [45, 1], '0031': [30, 0.5], '0313': [12, 0.3],
-  '0043': [70, 1.5], '0085': [60, 1.25], '0739': [120, 3], '0585': [45, 1], '0586': [40, 1], '0605': [60, 1.5]
+const PROG: Record<string, [number, number] | undefined> = {
+  '0025': [60, 1.25],
+  '0047': [45, 1],
+  '0426': [20, 0.5],
+  '0334': [10, 0.25],
+  '0241': [25, 0.75],
+  '0251': [0, 0],
+  '2330': [50, 1.25],
+  '0027': [50, 1],
+  '1323': [45, 1],
+  '0031': [30, 0.5],
+  '0313': [12, 0.3],
+  '0043': [70, 1.5],
+  '0085': [60, 1.25],
+  '0739': [120, 3],
+  '0585': [45, 1],
+  '0586': [40, 1],
+  '0605': [60, 1.5]
 }
-const WEEKS = 12                       // how much history to fabricate
-const BW_FROM = 82.4, BW_TO = 78.3     // body-weight trend across those weeks
+const WEEKS = 12 // how much history to fabricate
+const BW_FROM = 82.4,
+  BW_TO = 78.3 // body-weight trend across those weeks
 const TARGET_W = 77
 
 // --- Effort -----------------------------------------------------------------------------
@@ -30,25 +84,23 @@ const TARGET_W = 77
 // back off it, another block going a little deeper than the first.
 const DELOAD_WEEK = 5
 // Reps left in the tank the block is aiming for, by week.
-const weekTarget = wk =>
-  wk === DELOAD_WEEK ? 4.5
-    : wk < DELOAD_WEEK ? 2.8 - wk * 0.3
-      : 2.6 - (wk - DELOAD_WEEK - 1) * 0.26
+const weekTarget = (wk: number): number =>
+  wk === DELOAD_WEEK ? 4.5 : wk < DELOAD_WEEK ? 2.8 - wk * 0.3 : 2.6 - (wk - DELOAD_WEEK - 1) * 0.26
 // Leg day is trained further from failure than the upper body — deliberate, so the muscle
 // map's "hard sets" mode shows a different picture from its all-sets mode.
 const EASY = new Set(['0043', '0085', '0739', '0585', '0586'])
 // One exercise nobody ever rates: partial coverage is the normal case (rating is optional and
 // off by default), and it shows the per-exercise Effort toggle correctly staying away.
 const NEVER_RATED = '0605'
-const UNRATED = 0.1                    // …plus this share of the remaining sets, at random
+const UNRATED = 0.1 // …plus this share of the remaining sets, at random
 // The first weeks are logged in RPE, as if they came out of another app before the profile
-// switched to RIR. A set is never rewritten (see history.js), so the stats have to average a
+// switched to RIR. A set is never rewritten (see history.ts), so the stats have to average a
 // mixed history as one series — the demo should be showing that, not hiding it.
 const RPE_UNTIL = 3
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
 // Deterministic PRNG — the demo should look the same on every visit and in screenshots.
-function rng(seed) {
+function rng(seed: number): () => number {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -57,17 +109,33 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-const round = (w, step) => Math.round(w / step) * step
-const at = (date, h, m) => { const d = new Date(date); d.setHours(h, m, 0, 0); return d.getTime() }
+const round = (w: number, step: number): number => Math.round(w / step) * step
+const at = (date: Date, h: number, m: number): number => {
+  const d = new Date(date)
+  d.setHours(h, m, 0, 0)
+  return d.getTime()
+}
 // The Monday of a date. The effort trend is plotted per calendar week, so the training block
 // has to run on calendar weeks too — a deload counted off the first day of the history would
 // straddle two points and average itself away in both.
-const monday = date => { const d = new Date(date); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(12, 0, 0, 0); return +d }
+const monday = (date: Date): number => {
+  const d = new Date(date)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  d.setHours(12, 0, 0, 0)
+  return +d
+}
 
 // A full example profile: 12 weeks of Mon/Wed/Fri sessions on those routines, with linear
 // progression, the odd missed session, twice-weekly weigh-ins trending toward the goal, and
 // per-set effort ratings on most (not all) of it.
-export function buildDemoState() {
+/** The demo profile: what buildDemoState fills in. */
+export type DemoState = Pick<State, 'routines' | 'week' | 'dayPlan' | 'workouts' | 'bodyweight' | 'exWeights'> & {
+  measurements: MeasurementEntry[]
+  bodyComp: Record<string, BodyCompRecord>
+  targetW: number
+  effort: 'rir'
+}
+export function buildDemoState(): DemoState {
   const rnd = rng(20260723)
   // Measurements draw from their own stream. They are logged on a different cadence than the
   // training they sit next to, so taking them from `rnd` would slide every later draw along —
@@ -75,25 +143,27 @@ export function buildDemoState() {
   // and silently rewrite the demo history that mcp/test/tools.test.js pins exact values against.
   // Anything added here later wants its own generator too, not a share of this one.
   const mrnd = rng(20260724)
-  const [push, pull, legs] = demoRoutines()
-  const byWeekday = { 1: push, 3: pull, 5: legs }
+  const [push, pull, legs] = demoRoutines() as [Routine, Routine, Routine]
+  const byWeekday: Partial<Record<number, Routine>> = { 1: push, 3: pull, 5: legs }
 
   const nowH = new Date().getHours()
-  const today = new Date(); today.setHours(12, 0, 0, 0)
-  const start = new Date(today); start.setDate(start.getDate() - WEEKS * 7)
+  const today = new Date()
+  today.setHours(12, 0, 0, 0)
+  const start = new Date(today)
+  start.setDate(start.getDate() - WEEKS * 7)
 
-  const workouts = []
-  const bodyweight = []
-  const measurements = []
+  const workouts: Workout[] = []
+  const bodyweight: Weighin[] = []
+  const measurements: MeasurementEntry[] = []
   // What a smart scale saved to Health Connect with the weigh-ins (lib/health-read.js addBodyComp).
-  const bodyComp = {}
-  const exWeights = {}
-  const best = {}
+  const bodyComp: Record<string, BodyCompRecord> = {}
+  const exWeights: Record<string, { w: number; d: string }> = {}
+  const best: Record<string, number> = {}
 
   for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
     const day = new Date(d)
     const iso = isoOf(day)
-    const weekIdx = Math.floor((day - start) / (7 * 86400000))
+    const weekIdx = Math.floor((day.getTime() - start.getTime()) / (7 * 86400000))
     const p = Math.min(1, weekIdx / WEEKS)
 
     // weigh-ins: Monday and Thursday mornings
@@ -101,8 +171,20 @@ export function buildDemoState() {
       const w = BW_FROM + (BW_TO - BW_FROM) * p + (rnd() - 0.5) * 0.7
       bodyweight.push({ d: iso, w: Math.round(w * 10) / 10, t: at(day, 7, 30) })
       const tt = at(day, 7, 30)
-      bodyComp['bdemo-fat-' + iso] = { k: 'fat', t: tt, v: Math.round((20.6 - p * 3.8 + Math.sin(tt / 86400000) * 0.2) * 10) / 10, src: 'hc', _ts: tt }
-      bodyComp['bdemo-lean-' + iso] = { k: 'lean', t: tt, v: Math.round((w * (0.794 + p * 0.038)) * 10) / 10, src: 'hc', _ts: tt }
+      bodyComp['bdemo-fat-' + iso] = {
+        k: 'fat',
+        t: tt,
+        v: Math.round((20.6 - p * 3.8 + Math.sin(tt / 86400000) * 0.2) * 10) / 10,
+        src: 'hc',
+        _ts: tt
+      }
+      bodyComp['bdemo-lean-' + iso] = {
+        k: 'lean',
+        t: tt,
+        v: Math.round(w * (0.794 + p * 0.038) * 10) / 10,
+        src: 'hc',
+        _ts: tt
+      }
     }
 
     // A fortnightly tape check gives every measurement chart enough points to be useful in
@@ -129,14 +211,14 @@ export function buildDemoState() {
 
     const routine = byWeekday[day.getDay()]
     if (!routine) continue
-    if (rnd() < 0.09) continue                      // life happens — a few missed sessions
-    if (iso === isoOf(today) && nowH < 18) continue   // leave today's session to try out, unless it's already evening
+    if (rnd() < 0.09) continue // life happens — a few missed sessions
+    if (iso === isoOf(today) && nowH < 18) continue // leave today's session to try out, unless it's already evening
 
-    const prs = []
+    const prs: string[] = []
     const blockWk = Math.round((monday(day) - monday(start)) / (7 * 86400000))
     const rir0 = weekTarget(blockWk)
     const scale = blockWk < RPE_UNTIL ? 'rpe' : 'rir'
-    const entries = routine.ex.map((cfg, exIdx) => {
+    const entries: Entry[] = routine.ex.map((cfg, exIdx) => {
       const [base, inc] = PROG[cfg.id] || [20, 0.5]
       const step = base >= 40 ? 2.5 : 1.25
       // The deload pulls the weight back too — effort dropping on its own would look like the
@@ -144,17 +226,26 @@ export function buildDemoState() {
       const back = blockWk === DELOAD_WEEK ? 0.88 : 1
       const w = base ? Math.max(step, round((base + inc * weekIdx) * back, step)) : 0
       const rateable = modeOf(cfg) === 'reps' && cfg.id !== NEVER_RATED
-      const sets = []
-      for (let i = 0; i < cfg.sets; i++) {
+      const sets: SetRow[] = []
+      const nSets = cfg.sets ?? 0,
+        reps = cfg.reps ?? 0
+      for (let i = 0; i < nSets; i++) {
         // last set is where reps usually start slipping
-        const drop = i === cfg.sets - 1 && rnd() < 0.55 ? (rnd() < 0.4 ? 2 : 1) : 0
-        const s = { w, r: Math.max(4, cfg.reps - drop), done: true }
-        const rir = clamp(round(rir0
-          + (cfg.sets - 1 - i) * 0.6      // a first set sits further from failure than a last
-          - exIdx * 0.12                  // …and fatigue accumulates across the session
-          + (EASY.has(cfg.id) ? 1.2 : 0)
-          - (drop ? 0.5 : 0)              // reps slipping is the set that ran out of room
-          + (rnd() - 0.5), 0.5), 0, 6)
+        const drop = i === nSets - 1 && rnd() < 0.55 ? (rnd() < 0.4 ? 2 : 1) : 0
+        const s: SetRow = { w, r: Math.max(4, reps - drop), done: true }
+        const rir = clamp(
+          round(
+            rir0 +
+              (nSets - 1 - i) * 0.6 - // a first set sits further from failure than a last
+              exIdx * 0.12 + // …and fatigue accumulates across the session
+              (EASY.has(cfg.id) ? 1.2 : 0) -
+              (drop ? 0.5 : 0) + // reps slipping is the set that ran out of room
+              (rnd() - 0.5),
+            0.5
+          ),
+          0,
+          6
+        )
         if (rateable && rnd() > UNRATED) {
           // RPE's floor of 6 is a convention about which sets are worth rating, so an easy
           // set logged in RPE genuinely loses the distance it was from failure.
@@ -163,38 +254,50 @@ export function buildDemoState() {
         }
         sets.push(s)
       }
-      if (w > (best[cfg.id] || 0)) { best[cfg.id] = w; prs.push(cfg.id) }
+      if (w > (best[cfg.id] || 0)) {
+        best[cfg.id] = w
+        prs.push(cfg.id)
+      }
       exWeights[cfg.id] = { w: Math.max(w, exWeights[cfg.id]?.w || 0), d: iso }
       return { id: cfg.id, sets, topW: w || null }
     })
 
-    const bw = bodyweight.length ? bodyweight[bodyweight.length - 1].w : BW_FROM
+    const bw = bodyweight[bodyweight.length - 1]?.w ?? BW_FROM
     const startMs = at(day, 18, 5 + Math.floor(rnd() * 25))
-    const w = {
-      id: uid(), d: iso, start: startMs, end: startMs + (46 + Math.floor(rnd() * 26)) * 60000,
-      routineId: routine.id, name: routine.name, bw,
+    const w: Workout = {
+      id: uid(),
+      d: iso,
+      start: startMs,
+      end: startMs + (46 + Math.floor(rnd() * 26)) * 60000,
+      routineId: routine.id,
+      name: routine.name,
+      bw,
       entries,
-      prs: weekIdx === 0 ? [] : prs   // the very first session isn't a PR party
+      prs: weekIdx === 0 ? [] : prs // the very first session isn't a PR party
     }
-    w.vol = entries.reduce((v, e) => v + e.sets.reduce((n, s) => n + s.w * s.r, 0), 0)
+    w.vol = entries.reduce((v, e) => v + e.sets.reduce((n, s) => n + (s.w ?? 0) * (s.r ?? 0), 0), 0)
     workouts.push(w)
   }
 
   // A visitor should always have something to press "Start" on, so if they land on a rest day
   // the next routine in the rotation is moved onto today — which also shows off rescheduling.
-  const dayPlan = {}
+  const dayPlan: Record<string, string> = {}
   const tIso = isoOf(today)
   if (!byWeekday[today.getDay()] && !workouts.some(w => w.d === tIso)) {
     const order = [push, pull, legs]
-    const lastName = workouts.length ? workouts[workouts.length - 1].name : legs.name
-    dayPlan[tIso] = order[(order.findIndex(r => r.name === lastName) + 1) % order.length].id
+    const lastName = workouts.length ? workouts[workouts.length - 1]?.name : legs.name
+    dayPlan[tIso] = (order[(order.findIndex(r => r.name === lastName) + 1) % order.length] as Routine).id
   }
 
   return {
     routines: [push, pull, legs],
     week: { 1: push.id, 3: pull.id, 5: legs.id },
     dayPlan,
-    workouts, bodyweight, measurements, exWeights, bodyComp,
+    workouts,
+    bodyweight,
+    measurements,
+    exWeights,
+    bodyComp,
     targetW: TARGET_W,
     // The history is rated, so the demo turns the column on and the stats get a scale to
     // label their aggregates with instead of guessing one (see displayScale).

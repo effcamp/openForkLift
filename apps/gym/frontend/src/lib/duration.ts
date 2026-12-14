@@ -6,7 +6,7 @@ import { t, tn } from './i18n.ts'
 
 // The rest timer's range: 0 is "no rest timer", 15 minutes the most a wheel offers.
 export const REST_MAX = 15 * 60
-// A rest-pause burst's rest: never 0 (lib/history.js clamps it to 5 s), five minutes at most.
+// A rest-pause burst's rest: never 0 (lib/history.ts clamps it to 5 s), five minutes at most.
 export const REST_PAUSE_MIN = 5
 export const REST_PAUSE_MAX = 5 * 60
 

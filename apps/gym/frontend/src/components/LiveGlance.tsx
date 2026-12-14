@@ -1,46 +1,10 @@
 import Icon from './Icon.tsx'
 import { BrandMark } from './BrandLogo.tsx'
 import { t } from '../lib/i18n.ts'
-import { islandChips as islandChipsJs } from '../lib/live-glance.js'
+import { islandChips, type GlanceChip, type GlanceClock, type GlanceStep, type GlanceView } from '../lib/live-glance.ts'
 import { useState, type SyntheticEvent } from 'react'
 
-/** A clock of the view (lib/live-glance.js glanceView). */
-export interface GlanceClock {
-  kind: 'rest' | 'hold' | 'countin' | 'elapsed'
-  endsAt?: number | null
-  left?: number | null
-  start?: number
-}
-export interface GlanceChip {
-  k: string
-  t: string
-}
-export interface GlanceStep {
-  f: string
-  t: string
-}
-/** What a surface draws (lib/live-glance.js glanceView). */
-export interface GlanceView {
-  phase: 'work' | 'hold' | 'rest' | 'switch' | 'done'
-  clock: GlanceClock | null
-  since: number | null
-  heading: string
-  title: string
-  next?: string
-  sub: string
-  big: string
-  chips: GlanceChip[]
-  note: string
-  progress: number | null
-  buttons: string[]
-  steps: GlanceStep[]
-  logWords: boolean
-  paused: boolean
-  /** "3/12": sets done of all, for the island's pill when the set has no short line. */
-  count?: string
-  /** The exercise's still, when the picture is on. */
-  still?: string | null
-}
+export type { GlanceChip, GlanceClock, GlanceStep, GlanceView }
 type Words = Record<string, string | undefined>
 /** A unit's first set in the activity's state: which exercise comes after this one. */
 interface UnitStart {
@@ -61,10 +25,7 @@ export interface LiveGlanceData {
   }
 }
 
-// Typed views, until lib/live-glance.js is TypeScript.
-const islandChips = islandChipsJs as (view: GlanceView) => GlanceChip[]
-
-// The glance as each surface draws it (lib/live-glance.js glanceView), for the preview in Settings
+// The glance as each surface draws it (lib/live-glance.ts glanceView), for the preview in Settings
 // and the strip on the workout screen. The Swift views (ios/App/App/WidgetViews.swift, the
 // "glance" part) and Android's notification (WorkoutNotification.glanceCard) follow the same
 // rules from the same payload, so what you see here is what the phone shows.

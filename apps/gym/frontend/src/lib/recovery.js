@@ -1,9 +1,9 @@
 import { EXIDX, isAssisted } from './exercises.ts'
-import { modeOf, workoutAt } from './history.js'
+import { modeOf, workoutAt } from './history.ts'
 import { MUSCLES, musclesOf } from './muscles.js'
 import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
-import { estimate1RM, REP_CAP } from './onerm.js'
-import { rirOf, HARD_RIR } from './effort.js'
+import { estimate1RM, REP_CAP } from './onerm.ts'
+import { rirOf, HARD_RIR } from './effort.ts'
 
 // Fatigue stimulus in effective hard sets, not tonnage: hypertrophy dose-response
 // tracks sets near failure (~5-30 reps), while tonnage overweights heavy compounds
@@ -96,8 +96,8 @@ export function halfLifeDecay(ageMs, halfLifeMs) {
   return 0.5 ** (ageMs / halfLifeMs)
 }
 
-// The v2 data contract has one timestamp per workout, not per set. history.js owns the rule
-// (workoutAt) so fatigue, strength, effort.js and Stats all read the same stimulus time: a
+// The v2 data contract has one timestamp per workout, not per set. history.ts owns the rule
+// (workoutAt) so fatigue, strength, effort.ts and Stats all read the same stimulus time: a
 // start of 0 is a real timestamp, and a date-only workout is local noon rather than UTC
 // midnight, which is the previous day west of Greenwich.
 const workoutTimestamp = workoutAt
@@ -220,7 +220,7 @@ function loadKgFor(ex, entry, set, workout, opts = {}, row = set) {
 
 /**
  * How much of a hard set a proximity-to-failure reading is worth. Logged effort
- * (`rir`/`rpe` via effort.js) always wins; otherwise the RIR is estimated against
+ * (`rir`/`rpe` via effort.ts) always wins; otherwise the RIR is estimated against
  * the exercise's 90-day rolling best (see `estimateSetRir`). At or near failure a
  * set counts full, far from it no less than the floor: easy work still moves blood.
  *
@@ -262,7 +262,7 @@ export function estimateSetRir(set, anchorKg, unit) {
 // row flagged as warm-up without a logged effort is far from failure by definition and
 // costs the floor weight even when no anchor exists yet to estimate it from);
 // drop-set drops count as extra sets; rest-pause `clusters` are NOT extra because
-// the row's own set already totals every burst (see applyIntensifierPlan/history.js).
+// the row's own set already totals every burst (see applyIntensifierPlan/history.ts).
 // Cardio rows scale by duration; timed holds still count as one set. Each set is
 // scaled by its RIR weight: logged effort first, estimated RIR second, full credit
 // when intensity is unknowable (rings, load-less imports). Anchors come
@@ -304,7 +304,7 @@ function sessionEffSets(workout, anchors, opts = {}) {
 // estimate inverts this same formula, so the set that set the anchor reads RIR 0. Session-local, so a
 // 90-day-old import can never reweight today's anchor - only sessions inside the
 // anchor window ending at the scored session contribute. Assistance work has no
-// 1RM (the load is help received) and stays out, matching onerm.js.
+// 1RM (the load is help received) and stays out, matching onerm.ts.
 //
 // A logged rating calibrates the anchor: done plus left is the set's true rep
 // capacity, so the estimate runs on effective reps (a set taken to failure adds
@@ -435,7 +435,7 @@ function fatigueStimuli(workouts, current, opts = {}) {
       byMuscle[slug].push({ slug, timestamp: item.timestamp, stimulus: stimulus / FATIGUE_SETS_PER_UNIT * gain })
     }
   }
-  // Sport outside the gym (lib/activities.js activityStimuli: a run, a football match), already in
+  // Sport outside the gym (lib/activities.ts activityStimuli: a run, a football match), already in
   // hard-set equivalents per muscle. No acute:chronic gain (there is no lifting history to adapt
   // against), the same per-session cap as a workout, the same causal window.
   for (const a of opts.activities || []) {
@@ -472,7 +472,7 @@ function fatigueValue(events, now, slug) {
 /**
  * Calculate current per-muscle fatigue from completed sets in the recent window.
  *
- * Stimulus time is history.js `workoutAt`: `workout.start`, falling back to the workout date
+ * Stimulus time is history.ts `workoutAt`: `workout.start`, falling back to the workout date
  * `workout.d` read as local noon. Each completed
  * set contributes the exercise's `musclesOf` weights in quality-weighted effective-set units
  * (logged RIR first, Epley-inverse estimate against the 90-day rolling best second, full
@@ -490,7 +490,7 @@ function fatigueValue(events, now, slug) {
  * @param {number} now Current time in milliseconds; injected to keep this function deterministic.
  * @param {{unit?: string, bodyweightKg?: number, activities?: Array}} options Profile unit for unstamped loads and the
  * profile bodyweight (kg) for bodyweight exercises; both are supplied at the UI boundary. `activities`
- * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use.
+ * is lib/activities.ts activityStimuli(S): runs and matches, loading the muscles they use.
  * @returns {Record<string, number>} Fatigue values keyed by every drawable muscle slug.
  */
 export function fatigueOf(workouts, now, opts = {}) {

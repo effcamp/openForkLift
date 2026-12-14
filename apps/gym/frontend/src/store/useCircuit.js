@@ -16,7 +16,7 @@ import {
 } from '../lib/circuit.ts'
 import { cueWords } from '../lib/circuit-copy.ts'
 import { supersetMeta } from '../lib/superset-meta.ts'
-import { modeOf, supersetUnits } from '../lib/history.js'
+import { modeOf, supersetUnits } from '../lib/history.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { beep, chime, vibrate, unlock } from '../lib/sound.ts'

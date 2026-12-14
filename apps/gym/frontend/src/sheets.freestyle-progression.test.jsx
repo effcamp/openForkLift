@@ -13,7 +13,7 @@ import { exConfigSheet } from './sheets.jsx'
 import { bindUI } from './components/ui.tsx'
 import { buildSessionEntry, buildPlannedEntry } from './lib/session-start.js'
 import { buildCompletedWorkout } from './lib/finish-workout.js'
-import { freestyleConfig, pickedExerciseConfig } from './lib/history.js'
+import { freestyleConfig, pickedExerciseConfig } from './lib/history.ts'
 import { isWarmupRow } from './lib/workout-model.ts'
 
 const BENCH = '0025'

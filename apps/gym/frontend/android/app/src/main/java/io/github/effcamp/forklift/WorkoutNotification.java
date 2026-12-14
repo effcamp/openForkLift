@@ -256,7 +256,7 @@ final class WorkoutNotification {
     }
 
     /**
-     * The glance (lib/live-glance.js, v1.4.5): what the set it shows and the moment call for, as
+     * The glance (lib/live-glance.ts, v1.4.5): what the set it shows and the moment call for, as
      * text (so Android 16 can still promote it to a Live Update, which a custom view cannot be). The
      * exercise and its set with the details, or during a rest or a hold the clock and what's next;
      * the still as the large icon when asked for; the one clock a notification has (the rest, the

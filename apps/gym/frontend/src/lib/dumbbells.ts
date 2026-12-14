@@ -30,7 +30,7 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.ts is imported, so history.js, progression.js and plates.js can all use
+// Only lib/exercises.ts is imported, so history.ts, progression.ts and plates.js can all use
 // this file without a cycle.
 
 import type { DbLoad, Entry, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
@@ -425,7 +425,7 @@ export function ownedDeload(ws: readonly number[] | null | undefined, w: number,
   )
 }
 /**
- * The owned weights either side of an ideal load, for the Epley deload (progression.js
+ * The owned weights either side of an ideal load, for the Epley deload (progression.ts
  * selectDeloadCandidate): the nearest at or under it and the nearest at or over it, never above
  * `max` (or at it, when `strict`).
  */

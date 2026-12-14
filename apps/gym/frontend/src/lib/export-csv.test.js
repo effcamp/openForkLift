@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvField, workoutsCSV, workoutRows, bodyCSV, WORKOUT_COLUMNS } from './export-csv.js'
+import { csvField, workoutsCSV, workoutRows, bodyCSV, WORKOUT_COLUMNS } from './export-csv.ts'
 import { parseCSV } from '../test-utils/csv.js'
 
 // Local times, the way the app stores a workout's start and end.

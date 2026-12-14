@@ -59,7 +59,7 @@ beforeAll(async () => {
   localStorage.clear()
   localStorage.setItem('gym_state_v1', JSON.stringify(V1_STATE))
   ;({ useStore, DEF } = await import('./store/useStore.js'))
-  H = await import('./lib/history.js')
+  H = await import('./lib/history.ts')
   views = {
     History: (await import('./views/History.tsx')).default,
     Stats: (await import('./views/Stats.tsx')).default,

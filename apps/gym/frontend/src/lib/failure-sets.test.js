@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { isFailureSet, toggleFailure, makeSideSet } from './workout-model.ts'
-import { rirOf, effortSummary, effortHistogram, isHardSet, hasEffort } from './effort.js'
+import { rirOf, effortSummary, effortHistogram, isHardSet, hasEffort } from './effort.ts'
 import { resolveSetRir, anchorsByWorkout } from './recovery.js'
-import { setLabel, workoutVolume, applyFailurePlan, applyIntensifierPlan, copyRowAt, makeWarmupAt } from './history.js'
+import { setLabel, workoutVolume, applyFailurePlan, applyIntensifierPlan, copyRowAt, makeWarmupAt } from './history.ts'
 import { buildSessionEntries } from './session-start.js'
-import { readSession, nextPrescription } from './progression.js'
+import { readSession, nextPrescription } from './progression.ts'
 import { workoutText } from './workout-text.js'
 import { finishCompare } from './finish-compare.js'
 

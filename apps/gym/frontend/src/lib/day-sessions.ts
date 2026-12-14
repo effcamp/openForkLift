@@ -4,18 +4,22 @@
 // morning and ankle work in the evening, each with its own Start, each done on its own.
 //
 // Pure, read from S: Home's today rows, the Start button and the start picker all use it.
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
 import { queueOf } from './queue.ts'
 import { todayISO } from './format.ts'
+import type { Routine, State, Workout } from '../types/model.ts'
 
-const weekdayOf = iso => new Date(iso + 'T12:00:00').getDay()
+const weekdayOf = (iso: string): number => new Date(iso + 'T12:00:00').getDay()
 
 /** Whether the weekday of `iso` trains its routines one at a time. */
-export const dayApart = (S, iso) => !!(S?.weekApart && S.weekApart[weekdayOf(iso)] === true)
+export const dayApart = (S: Partial<State> | null | undefined, iso: string): boolean => {
+  const apart = S?.weekApart
+  return !!(apart && typeof apart === 'object' && (apart as Record<number, unknown>)[weekdayOf(iso)] === true)
+}
 
 /** S.weekApart with `day` (0 to 6) set apart or back together; a false key is dropped. */
-export function withDayApart(map, day, apart) {
-  const out = { ...(map && typeof map === 'object' && !Array.isArray(map) ? map : {}) }
+export function withDayApart(map: unknown, day: number, apart: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...(map && typeof map === 'object' && !Array.isArray(map) ? map : {}) }
   if (apart) out[day] = true
   else delete out[day]
   return out
@@ -26,7 +30,7 @@ export function withDayApart(map, day, apart) {
  * combined day (the way it always was), one per routine on a day trained separately. [] on a
  * rest day.
  */
-export function daySessions(S, iso, today = todayISO()) {
+export function daySessions(S: State, iso: string, today: string = todayISO()): string[][] {
   const ids = effectiveRoutineIds(S, iso, today)
   if (!ids.length) return []
   return dayApart(S, iso) ? ids.map(id => [id]) : [ids]
@@ -37,19 +41,31 @@ export function daySessions(S, iso, today = todayISO()) {
  * logged today that covers every routine of the session, else null. A coach-week session is never
  * covered by an earlier workout (the queue only names one it does not count as done yet).
  */
-export function daySessionsStatus(S, iso = todayISO()) {
+export interface DaySession {
+  ids: string[]
+  routines: Routine[]
+  done: Workout | null
+}
+export function daySessionsStatus(S: State, iso: string = todayISO()): DaySession[] {
   const logged = (S.workouts || []).filter(w => w.d === iso)
   const queueIds = queueOf(S)?.ids ?? []
-  const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
+  const covered = (id: string) =>
+    !queueIds.includes(id) &&
+    logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return daySessions(S, iso).map(ids => {
-    const routines = ids.map(id => (S.routines || []).find(r => r.id === id)).filter(Boolean)
-    const doneW = routines.length && routines.every(r => covered(r.id)) ? logged.filter(w => ids.some(id => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))).at(-1) || null : null
+    const routines = ids.map(id => (S.routines || []).find(r => r.id === id)).filter((r): r is Routine => !!r)
+    const doneW =
+      routines.length && routines.every(r => covered(r.id))
+        ? logged
+            .filter(w => ids.some(id => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id)))
+            .at(-1) || null
+        : null
     return { ids, routines, done: doneW }
   })
 }
 
 /** The session the Start button begins today: the first one not done yet with exercises in it, else null. */
-export function nextSessionIds(S, iso = todayISO()) {
+export function nextSessionIds(S: State, iso: string = todayISO()): string[] | null {
   const s = daySessionsStatus(S, iso).find(x => !x.done && x.routines.some(r => (r.ex || []).length))
   return s ? s.ids : null
 }

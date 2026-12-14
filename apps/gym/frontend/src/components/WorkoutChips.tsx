@@ -4,7 +4,7 @@ import type { Entry } from '../types/model.ts'
 import Icon from './Icon.tsx'
 import { exOr } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
-import { exerciseChips } from '../lib/exercise-chips.js'
+import { exerciseChips } from '../lib/exercise-chips.ts'
 import { revealChip } from '../lib/use-sheet-keyboard.ts'
 import { t } from '../lib/i18n.ts'
 
@@ -18,7 +18,7 @@ import { t } from '../lib/i18n.ts'
 // moves the page under your thumb, and it scrolls sideways on its own (the .chips strip rules in
 // index.css), never the page.
 // Functions, so each word is a literal t() call the string checks can see.
-/** One chip: an exercise, or a superset's exercises (lib/exercise-chips.js). */
+/** One chip: an exercise, or a superset's exercises (lib/exercise-chips.ts). */
 export interface WorkoutChip {
   key: string
   unit: number[]

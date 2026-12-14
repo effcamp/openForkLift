@@ -2,15 +2,33 @@
 // a key, drives the session on a screen nobody wants to touch mid-set: a Raspberry Pi on the
 // gym wall, a laptop on the bench. Space or Enter ticks the next set; ← and → go to the previous
 // or next exercise. Only the decisions live here; views/Workout.tsx listens and acts on them.
-import { supersetUnits, unitOf } from './history.js'
+import { supersetUnits, unitOf } from './history.ts'
 import { nextUnfinishedUnit } from './supersetFlow.ts'
 import { isSideSet } from './workout-model.ts'
+import type { Entry } from '../types/model.ts'
+
+/** The parts of a KeyboardEvent read here (tests pass plain objects). */
+export interface KeyLike {
+  key?: string
+  defaultPrevented?: boolean
+  repeat?: boolean
+  isComposing?: boolean
+  altKey?: boolean
+  ctrlKey?: boolean
+  metaKey?: boolean
+  shiftKey?: boolean
+  target?: unknown
+}
+type Closest = { closest?: unknown; isContentEditable?: unknown }
+export type KeyAction = 'tick' | 'prev' | 'next'
 
 // Where a key belongs to the element rather than to the workout: every text field (the arrows
 // move the caret there), and the controls that use the arrows themselves.
-const OWNS_KEYS = 'input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="textbox"],[role="slider"],[role="spinbutton"]'
+const OWNS_KEYS =
+  'input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="textbox"],[role="slider"],[role="spinbutton"]'
 // What Space and Enter press when focus is on it.
-const CONTROL = 'button,a[href],summary,[role="button"],[role="checkbox"],[role="switch"],[role="menuitem"],[role="tab"],[role="option"]'
+const CONTROL =
+  'button,a[href],summary,[role="button"],[role="checkbox"],[role="switch"],[role="menuitem"],[role="tab"],[role="option"]'
 
 /**
  * What a key press means on the workout screen: 'tick', 'prev', 'next', or null when it is not
@@ -25,20 +43,29 @@ const CONTROL = 'button,a[href],summary,[role="button"],[role="checkbox"],[role=
  * `rtl` mirrors the arrows: in a right-to-left language the exercises run from right to left like
  * the text, and the next card comes in from the left (components/SwipeCards.jsx), so ← is next.
  */
-export function workoutKeyAction(event, { tabbed = false, rtl = false } = {}) {
+export function workoutKeyAction(
+  event: KeyLike | null | undefined,
+  { tabbed = false, rtl = false }: { tabbed?: boolean; rtl?: boolean } = {}
+): KeyAction | null {
   if (!event || event.defaultPrevented || event.repeat || event.isComposing) return null
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null
-  const target = event.target
-  const within = selector => !!(target && typeof target.closest === 'function' && target.closest(selector))
+  const target = event.target && typeof event.target === 'object' ? (event.target as Closest) : null
+  const within = (selector: string): boolean => {
+    const closest = target?.closest
+    return typeof closest === 'function' && !!(closest as (s: string) => unknown).call(target, selector)
+  }
   if (target?.isContentEditable || within(OWNS_KEYS)) return null
   switch (event.key) {
     case ' ':
     case 'Spacebar':
     case 'Enter':
       return tabbed && within(CONTROL) ? null : 'tick'
-    case 'ArrowLeft': return rtl ? 'next' : 'prev'
-    case 'ArrowRight': return rtl ? 'prev' : 'next'
-    default: return null
+    case 'ArrowLeft':
+      return rtl ? 'next' : 'prev'
+    case 'ArrowRight':
+      return rtl ? 'prev' : 'next'
+    default:
+      return null
   }
 }
 
@@ -52,18 +79,23 @@ export function workoutKeyAction(event, { tabbed = false, rtl = false } = {}) {
  * same one the superset and finish flow would reach (nextUnfinishedUnit, which wraps round to
  * one skipped earlier). A unilateral set is ticked a side at a time, left first.
  */
-export function nextOpenSet(entries, cur) {
+export function nextOpenSet(
+  entries: readonly (Entry | null)[] | null | undefined,
+  cur: unknown
+): { idx: number; i: number; side?: 'L' | 'R'; current: boolean } | null {
   if (!Array.isArray(entries) || !entries.length) return null
-  const at = Number.isInteger(cur) ? Math.min(Math.max(cur, 0), entries.length - 1) : 0
+  const at = typeof cur === 'number' && Number.isInteger(cur) ? Math.min(Math.max(cur, 0), entries.length - 1) : 0
   const units = supersetUnits(entries)
   const unit = unitOf(units, at)
   const pos = Math.max(0, unit.indexOf(at))
   const order = [...unit.slice(pos), ...unit.slice(0, pos), ...(nextUnfinishedUnit(entries, units, at) || [])]
   for (const idx of order) {
-    const sets = Array.isArray(entries[idx]?.sets) ? entries[idx].sets : []
-    const i = sets.findIndex(s => !s?.done)
+    const sets = entries[idx]?.sets
+    const list = Array.isArray(sets) ? sets : []
+    const i = list.findIndex(s => !s?.done)
     if (i < 0) continue
-    const set = sets[i]
+    const set = list[i]
+
     const current = unit.includes(idx)
     return isSideSet(set) ? { idx, i, side: set.sides.L.done ? 'R' : 'L', current } : { idx, i, current }
   }

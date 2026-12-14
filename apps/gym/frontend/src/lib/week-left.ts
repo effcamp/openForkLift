@@ -17,18 +17,22 @@
 import { weekTally, queueOf } from './queue.ts'
 import { scheduleModeOf } from './rotation.ts'
 import { weekKey, weekStartOf, todayISO } from './format.ts'
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
+import type { State } from '../types/model.ts'
 
 export const WEEK_TARGET_MAX = 7
 
 /** The rotation's weekly target, 1 to 7, or null when none is set. */
-export function weekTargetOf(S) {
+export function weekTargetOf(S: Partial<State> | null | undefined): number | null {
   const n = Math.round(Number(S?.weekTarget))
   return n >= 1 && n <= WEEK_TARGET_MAX ? n : null
 }
 
 /** `{ left, of, done }` for the week `today` is in, or null when there is no plan to count down. */
-export function workoutsLeft(S, today = todayISO()) {
+export function workoutsLeft(
+  S: Partial<State> | null | undefined,
+  today: string = todayISO()
+): { left: number; of: number; done: number } | null {
   if (!S) return null
   const st = { ...S, routines: S.routines || [], workouts: S.workouts || [], week: S.week || {} }
   const q = queueOf(st)
@@ -42,20 +46,31 @@ export function workoutsLeft(S, today = todayISO()) {
     return { left: Math.max(0, of - done), of, done }
   }
   let tally
-  try { tally = weekTally(st, today) } catch { return null }
-  if (!(tally?.planned > 0)) return null
+  try {
+    tally = weekTally(st, today)
+  } catch {
+    return null
+  }
+  if (!tally || !(tally.planned > 0)) return null
   const left = Math.max(0, tally.planned - tally.done, todayOpen(st, today) ? 1 : 0)
   return { left, of: tally.planned, done: tally.done }
 }
 
 // Whether today has a planned routine that no workout logged today covers. A coach week's session
 // is never covered by another workout (the queue only names one it does not count as done yet).
-function todayOpen(S, today) {
-  let ids
-  try { ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today) } catch { return false }
+function todayOpen(S: State, today: string): boolean {
+  let ids: string[]
+
+  try {
+    ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today)
+  } catch {
+    return false
+  }
   if (!ids.length) return false
   const queueIds = queueOf(S)?.ids ?? []
   const logged = S.workouts.filter(w => w && w.d === today)
-  const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
+  const covered = (id: string) =>
+    !queueIds.includes(id) &&
+    logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return !ids.every(covered)
 }

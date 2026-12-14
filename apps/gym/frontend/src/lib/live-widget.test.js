@@ -11,7 +11,7 @@ const LA = await import('./live-activity.js')
 const T = await import('./live-tiles.js')
 const J = await import('./live-adjust.js')
 const LL = await import('./live-layout.ts')
-const G = await import('./live-glance.js')
+const G = await import('./live-glance.ts')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })

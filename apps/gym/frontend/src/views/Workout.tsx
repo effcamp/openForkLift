@@ -55,7 +55,7 @@ import {
   exNoteFor,
   setsRepsOf,
   sessionVolume
-} from '../lib/history.js'
+} from '../lib/history.ts'
 import {
   cleanNum,
   fmtNum,
@@ -140,13 +140,13 @@ import {
   setNoteSheet
 } from '../sheets.jsx'
 import { afterScrollRestore } from '../components/Modals.tsx'
-import { effortColor } from '../lib/effort.js'
+import { effortColor } from '../lib/effort.ts'
 import Elapsed from '../components/Elapsed.tsx'
 import LinkSign, { showLinkSign } from '../components/LinkSign.tsx'
 import LiveCard from '../components/LiveCard.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Check, NumberField } from '../components/ui.tsx'
-import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.js'
+import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { rpeAs } from '../lib/programmes.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
@@ -158,7 +158,7 @@ import {
   keepOwnWarmups,
   replaceSlotExercise
 } from '../lib/routines.js'
-import { ownRowsLine } from '../lib/warmup-ramp.js'
+import { ownRowsLine } from '../lib/warmup-ramp.ts'
 // Opened in the same tick as the menu closes, like every other sheet from that menu: a sheet that
 // opened a moment later (after a dynamic import) took the menu's history entry with it on close.
 import { splitLabel } from '../lib/gym-split.ts'
@@ -204,9 +204,9 @@ import {
   canMoveActiveWorkoutEntry,
   moveActiveWorkoutEntry,
   moveActiveWorkoutUnitTo
-} from '../lib/active-workout-order.js'
+} from '../lib/active-workout-order.ts'
 import { useListReorder as useListReorderJs } from '../lib/use-list-reorder.ts'
-import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
+import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.ts'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { startOrPreview } from '../components/StartSheets.tsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.ts'
@@ -215,7 +215,7 @@ import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
-import { formulaOf } from '../lib/onerm.js'
+import { formulaOf } from '../lib/onerm.ts'
 import {
   recordBaseline,
   entryRecords,
@@ -436,7 +436,7 @@ function StartChooser() {
               <div className="muted small">{exCount(todayRoutines.reduce((n, r) => n + r.ex.length, 0))}</div>
             </div>
             <span className="lrow-i" style={{ width: 38, height: 38, borderRadius: 9, fontSize: 'var(--fs-title2)' }}>
-              <Icon name={glyphOf(todayRoutines[0].emoji)} />
+              <Icon name={glyphOf(todayRoutines[0]?.emoji)} />
             </span>
           </div>
           <Button variant="primary" icon="play" onClick={() => startOrPreview(todayIds)}>
@@ -462,7 +462,7 @@ function StartChooser() {
 }
 
 // The open warm-ups follow the first work set when its weight changes mid-workout (#156,
-// lib/history.js liveReramp): 100 → 110 and the rungs not done yet move with it, on this gym's
+// lib/history.ts liveReramp): 100 → 110 and the rungs not done yet move with it, on this gym's
 // plates. A rung you typed yourself or already did stays. `e` is the entry in its own unit.
 function rerampOpen(s: SetRow, e: Entry, i: number) {
   if (!e?.sets || isWarmupRow(e.sets[i]) || e.sets.findIndex(x => !isWarmupRow(x)) !== i) return
@@ -642,7 +642,7 @@ function ExerciseBlock({
       return addDrop(row, { w: nextDropWeight(base, pct, dropGrid(S, { ...entry.target, id: entry.id })), r: row.r })
     })
   // A rest-pause row's own reps are always the total across every burst (see
-  // applyIntensifierPlan/history.js) — clusters are the breakdown of that total, not extra on
+  // applyIntensifierPlan/history.ts) — clusters are the breakdown of that total, not extra on
   // top of it — so adding, removing or editing one keeps `r` in step by the same delta.
   const addBurstRow = (i: number) =>
     mutSet(i, (row: SetRow) => {
@@ -1150,7 +1150,7 @@ function ExerciseBlock({
                 }))
               : []),
             { icon: 'sunrise', label: t('Add warm-up set'), onClick: onAddWarmup },
-            // Today's warm-ups as the routine's own from now on (#525, lib/warmup-ramp.js).
+            // Today's warm-ups as the routine's own from now on (#525, lib/warmup-ramp.ts).
             onKeepWarmups && {
               icon: 'sunrise',
               label: t('Keep these warm-ups'),
@@ -2197,17 +2197,17 @@ function ExerciseBlock({
               {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}
               {!pairTail && recordLine(i)}
               {/* The set's own note (lib/set-notes.ts): a quiet line under the row, a tap edits it. */}
-              {!pairTail && setNoteOf(s as { note?: unknown }) && (
+              {!pairTail && setNoteOf(s) && (
                 <button
                   type="button"
                   className="setnote-line"
-                  aria-label={t('Edit note') + ': ' + setNoteOf(s as { note?: unknown })}
+                  aria-label={t('Edit note') + ': ' + setNoteOf(s)}
                   onClick={() =>
                     setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))
                   }
                 >
                   <Icon name="note" />
-                  <span>{setNoteOf(s as { note?: unknown })}</span>
+                  <span>{setNoteOf(s)}</span>
                 </button>
               )}
               {/* Drop-sets and rest-pause bursts extend this same row — no long rest, no new set.
@@ -2465,7 +2465,7 @@ export function undoDeleteSet(token: UndoToken) {
   setUI({ setFlash: { idx: at, i, id: ++flashSeq } })
   return true
 }
-/** "One more like this one": a copy of set `i` right below it (lib/history.js copyRowAt). */
+/** "One more like this one": a copy of set `i` right below it (lib/history.ts copyRowAt). */
 export function copyActiveSet(idx: number, i: number) {
   const e = useStore.getState().S.active?.entries?.[idx]
   if (!e?.sets?.[i]) return false
@@ -2536,7 +2536,7 @@ function ActiveWorkout() {
     })
   })()
   const cur = Number.isInteger(A.cur) ? Math.min(Math.max(A.cur, 0), Math.max(0, A.entries.length - 1)) : 0
-  const unit = A.entries.length ? unitOf(units, cur) : []
+  const unit: readonly number[] = A.entries.length ? unitOf(units, cur) : []
   const isSuperset = unit.length > 1
   // The workout is one layout, the list: every unit stacked so the whole session is visible and
   // scrollable (FEATURES.md, decided 2026-12-13; the cards, compact and focus layouts are gone).
@@ -2563,10 +2563,11 @@ function ActiveWorkout() {
     const live = useStore.getState().S.active
     if (!live || live.editingWorkoutId || live.backfill || circuitAutoOpened.has(live.id)) return
     const us = supersetUnits(live.entries || [])
-    if (us.length !== 1 || !circuitOf(live.entries, us[0], { onTarget: true })) return
+    const only = us.length === 1 ? us[0] : undefined
+    if (!only || !circuitOf(live.entries, only, { onTarget: true })) return
     if (live.entries.some((e: LiveEntry) => e.sets?.some(x => x.done))) return
     circuitAutoOpened.add(live.id)
-    if (!useCircuit.getState().run) useCircuit.getState().openAt(us[0][0])
+    if (!useCircuit.getState().run) useCircuit.getState().openAt(only[0])
   }, [A.id])
   // A finished unit you tapped open again to look at or fix (Discord: "minimize completed exercises
   // so I view only what I have yet to do"). This screen's own memory: a reload folds it back.
@@ -2847,7 +2848,7 @@ function ActiveWorkout() {
         e.sets[i]!.weightOrigin = WEIGHT_ORIGIN_MANUAL
         // Only the later sets that still held this set's old weight follow (#1166): a pyramid's
         // or last time's per-set loads stay their own.
-        e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, { prev })
+        e.sets = cascadeWeight(e.sets, i, v as number | null, undefined, e.target?.backoffStep, { prev })
         rerampOpen(useStore.getState().S, e, i)
       }
       // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
@@ -2917,7 +2918,7 @@ function ActiveWorkout() {
       s.active.entries = unpairSuperset(s.active.entries, idx)
     })
   // `member`: the exercise ⋯ menu's move, which reorders a superset member inside its superset
-  // (lib/active-workout-order.js moveActiveWorkoutEntry). The buttons below the exercise move the
+  // (lib/active-workout-order.ts moveActiveWorkoutEntry). The buttons below the exercise move the
   // whole unit. Both return the same index permutation, so everything below remaps the same way.
   const moveUnitAt = (at: number, direction: number, member = false) => {
     const ui = useUI.getState()
@@ -2963,7 +2964,7 @@ function ActiveWorkout() {
   // "Don't count for progression" from an exercise's ⋯ menu (Discord, asierlama: an injury day).
   // It stamps the entry's `noProg`, the flag a deload routine freezes onto its entries: the saved
   // workout keeps it (finish-workout.js), and the next prescription and "last time" read past
-  // this entry (history.js entryExcluded). This exercise, this session; the routine is untouched.
+  // this entry (history.ts entryExcluded). This exercise, this session; the routine is untouched.
   // Unlike a deload's, its rows keep the prescription through any rebuild (builtOutOfProgression),
   // so switching it off again leaves the numbers this session should count at. Counting one
   // exercise again also ends "the whole workout" from the header ⋮ (lib/session-noprog.ts).
@@ -2981,7 +2982,7 @@ function ActiveWorkout() {
     update((s: Live) => setSessionNoProg(s.active, !sessionNoProg(s.active), e => routineKeepsOut(e as LiveEntry)))
   // Warm-ups added in the session, and the rest or note edited on the exercise's settings sheet
   // from inside it, belong to this session only: the routine is the plan, and finishing never
-  // edits it (lib/session-routines.js). This is the explicit way to keep them — an item in the
+  // edits it (lib/session-routines.ts). This is the explicit way to keep them — an item in the
   // exercise's ⋯ menu, there only while the routine's slot says something else than the session
   // did. Sets, reps and weight are not part of it (routineChangesFromEntry).
   const restWord = (v: unknown) =>
@@ -3811,7 +3812,7 @@ function ActiveWorkout() {
 
       const freshUnits = supersetUnits(fresh.entries)
       const freshUnit = freshUnits.find(u => u.includes(idx))
-      const freshUnitDone = freshUnit?.every((ui: number) => fresh.entries[ui].sets.every((x: SetRow) => x.done))
+      const freshUnitDone = !!freshUnit?.every((ui: number) => fresh.entries[ui].sets.every((x: SetRow) => x.done))
       const nextUnit = freshUnitDone ? nextUnfinishedUnit(fresh.entries, freshUnits, idx) : null
       const freshWorkoutDone = freshUnitDone && !nextUnit
       // The rest this set has earned: the exercise's own restSec when it set one, the global
@@ -4129,7 +4130,7 @@ function ActiveWorkout() {
       </div>
     ) : null
 
-  // Hardware keys (issue #133, lib/workout-keys.js): Space or Enter ticks the next set, ← and →
+  // Hardware keys (issue #133, lib/workout-keys.ts): Space or Enter ticks the next set, ← and →
   // switch exercise. The listener is added once and calls the handler of the latest render, so
   // toggle() and navigateUnit() always see the session as it is now.
   const tabbed = useRef(false)

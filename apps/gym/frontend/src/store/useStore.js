@@ -12,7 +12,7 @@ import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.ts'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
-import { convertStateUnit } from '../lib/units.js'
+import { convertStateUnit } from '../lib/units.ts'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
@@ -98,7 +98,7 @@ export const DEF = {
   // The weekly-rate corridor on the body-weight card (#759, lib/bodyweight.ts rateCorridor).
   rateGoal: null,
   bodyweight: [], routines: [], week: {}, dayPlan: {},
-  // A note per day off (#261): { [iso]: { tag, text, _ts } } (lib/day-notes.js). A noted day is
+  // A note per day off (#261): { [iso]: { tag, text, _ts } } (lib/day-notes.ts). A noted day is
   // excused from the missed-day nudge; each day merges on its own stamp (lib/sync-merge.js).
   dayNotes: {},
   // The daily-form check-in before a workout (v1.4.5): { [iso]: { sleep, energy, sore, stress, lighter, _ts } }
@@ -242,14 +242,14 @@ export const DEF = {
   // and the weight too for an exercise with progression off (nothing else decides it).
   // Absent reads as 'plan' too, which is what the MCP bridge sees on a raw state file.
   startFrom: 'plan',
-  // Warm-ups that build themselves from the work weight (Settings → Workout, lib/warmup-ramp.js):
+  // Warm-ups that build themselves from the work weight (Settings → Workout, lib/warmup-ramp.ts):
   // 'off', 'compounds' or 'all'. Absent reads as off, the way every plan worked before.
   warmupAuto: 'off',
-  // Where "last time" is read from (Settings → During a workout, lib/history.js lastAcrossRoutines,
+  // Where "last time" is read from (Settings → During a workout, lib/history.ts lastAcrossRoutines,
   // #770): 'routine' is the routine's own last session of the exercise, as it has been since #216;
   // 'any' is its newest session in any workout. Absent reads as 'routine'.
   lastFrom: 'routine',
-  // The rule of a reps exercise whose routine sets none (Settings → Fine-tuning, lib/progression.js
+  // The rule of a reps exercise whose routine sets none (Settings → Fine-tuning, lib/progression.ts
   // profileRule). Absent reads as 'linear' too, the way the app always behaved.
   progDefault: 'linear',
   // Per-language choice for translated exercise names: whether the original English name is
@@ -1692,7 +1692,7 @@ export const useStore = create((set, get) => {
       get().update(S => { removed = deleteEditedWorkout(S) })
       return removed
     },
-    // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.js); off,
+    // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.ts); off,
     // only the label changes. Either way the choice is stamped (`unitSet`), so a merge with a
     // copy still in the old unit brings that copy over rather than mixing the two (lib/sync-merge.js),
     // and a conversion goes to the server at once, as an ordinary conditional push: another device
@@ -2168,7 +2168,7 @@ export const useStore = create((set, get) => {
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").
     // Dynamic import so the generator never ships in a self-hosted bundle.
     async resetDemo() {
-      const { buildDemoState } = await import('../lib/demoSeed.js')
+      const { buildDemoState } = await import('../lib/demoSeed.ts')
       markOwed(false)
       persist(Object.assign(clone(DEF), { accent: NEW_ACCENT }, buildDemoState()), false)
       // The demo's photos and videos were only ever in this browser, and the reset takes them too.

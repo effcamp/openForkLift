@@ -13,7 +13,7 @@
 // problem to put to the user instead of a workout filed under the wrong lift.
 import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio } from './exercises.ts'
 import { exerciseCandidates, importId, bpFromName } from './exercise-match.ts'
-import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.js'
+import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'

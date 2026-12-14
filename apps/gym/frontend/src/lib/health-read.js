@@ -1,7 +1,7 @@
 // What openGym takes back from the phone's health hub (#544, #127): Health Connect on Android,
 // Apple Health on the iPhone. Two things, each behind its own switch in Settings:
 //
-//   - the heart rate during a finished workout, per set and for the session (lib/heart-rate.js
+//   - the heart rate during a finished workout, per set and for the session (lib/heart-rate.ts
 //     works out which samples belong to which set), for every watch that saves to the hub;
 //   - weigh-ins other apps saved there (a smart scale's, Garmin's, Withings', Samsung's...).
 //
@@ -13,7 +13,7 @@
 //   - openGym's own records in the hub (what it wrote there itself) are never read back as new;
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
 //     lib/health-connect.js healthRecords leaves it out).
-import { hrFromSamples, sanitizeHr } from './heart-rate.js'
+import { hrFromSamples, sanitizeHr } from './heart-rate.ts'
 import { stampWorkout } from './sync-merge.js'
 import { isoOf } from './format.ts'
 import { addWeighIn, readingsOf, timeOf, hashId } from './weigh-ins.ts'

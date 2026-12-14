@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
-import { glanceOf } from '../lib/live-glance.js'
+import { glanceOf } from '../lib/live-glance.ts'
 import { buildLiveActivity } from '../lib/live-activity.js'
 import { GlanceStrip, stripContent } from './LiveGlance.tsx'
 

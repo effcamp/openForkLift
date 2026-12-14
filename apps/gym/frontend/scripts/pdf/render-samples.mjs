@@ -40,7 +40,7 @@ const server = await createServer({
 const load = p => server.ssrLoadModule(p)
 const core = await load('/src/lib/i18n-core.js')
 const { registerCustom } = await load('/src/lib/exercises.js')
-const { buildDemoState } = await load('/src/lib/demoSeed.js')
+const { buildDemoState } = await load('/src/lib/demoSeed.ts')
 const report = await load('/src/lib/report-print.js')
 
 async function useLang(l) {

@@ -7,7 +7,7 @@
 // (a one-element list) and freestyle (an empty list → no entries, no rid).
 //
 // Imported only by sheets.jsx and views/Workout.tsx; imports session-start.js (which pulls in
-// history.js + progression.js). Nothing in that chain imports this file, so there is no cycle.
+// history.ts + progression.ts). Nothing in that chain imports this file, so there is no cycle.
 import { buildSessionEntries } from './session-start.js'
 
 /**

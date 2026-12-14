@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LADDERS, allLadders, ladderOf, nextRung, prevRung, reachedRung, saveLadder, deleteLadder, ownLadders } from './ladders.ts'
-import { nextPrescription, POLICIES_FOR, LADDER_TOP } from './progression.js'
+import { nextPrescription, POLICIES_FOR, LADDER_TOP } from './progression.ts'
 import { EXIDX } from './exercises.ts'
 import { buildPlannedEntry } from './session-start.js'
 

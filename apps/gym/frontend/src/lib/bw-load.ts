@@ -1,6 +1,6 @@
 // Body weight in the volume of bodyweight lifts (#794), Settings → Units → "Count body weight
 // in bodyweight lifts", off by default. A pull-up session otherwise reads 0 kg however many
-// were done. Only volume follows the switch (lib/history.js sessionVolume): records, e1RM and
+// were done. Only volume follows the switch (lib/history.ts sessionVolume): records, e1RM and
 // progression keep reading the logged load, so a weigh-in never turns into a fake record and
 // an old pull-up stays comparable with today's.
 import { exerciseOf, isAssisted } from './exercises.ts'
@@ -71,7 +71,7 @@ export function bodyweightFor(
     ? (S.bodyweight as (BwEntry | null | undefined)[])
     : []
   // When it started; a session with no start time sits at noon of its day, as workoutAt has it
-  // (lib/history.js, which imports this file). Between two weigh-ins, the line between them; else
+  // (lib/history.ts, which imports this file). Between two weigh-ins, the line between them; else
   // the nearest, however far (lib/bodyweight.ts bodyweightAt): a pull-up always moves something.
   const start = w?.start
   const at =

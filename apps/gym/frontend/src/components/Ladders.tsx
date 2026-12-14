@@ -13,7 +13,7 @@ import {
   STEPS_MAX,
   NAME_MAX
 } from '../lib/ladders.ts'
-import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.js'
+import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.ts'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.ts'
@@ -34,7 +34,7 @@ const allLadders = allLaddersJs as (S: State) => Ladder[]
 
 /* Skill ladders (lib/ladders.ts): bodyweight chains from easier to harder. Exercises → Ladders
    lists each one with the rungs you reached, and Train it puts the next rung into a routine on
-   the Skill ladder rule (lib/progression.js), which names the rung after it once every set hits
+   the Skill ladder rule (lib/progression.ts), which names the rung after it once every set hits
    the top. Your own chains are made and edited here too. */
 
 // The built-in chains' names, here inside t() so every language has them (check-source-strings).

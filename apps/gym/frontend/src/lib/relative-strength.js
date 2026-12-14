@@ -9,10 +9,10 @@
  * The best is taken either as an estimated 1RM ('e1rm') or as the heaviest set ('top').
  * Pure, so the chart and the tests read the same thing. */
 import { isAssisted } from './exercises.ts'
-import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
+import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
 import { onLifter } from './structuralBalance.js'
 import { isSideSet } from './workout-model.ts'
-import { estimate1RM, formulaOf } from './onerm.js'
+import { estimate1RM, formulaOf } from './onerm.ts'
 import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.ts'
 import { bodyweightAt as bwAt } from './bodyweight.ts'
 

@@ -24,7 +24,7 @@
 //
 // TARGETS WIN WHILE IT RUNS. session-start.js asks programmeSlot for every planned exercise of a
 // routine the programme schedules. A %1RM resolves against the exercise's best estimated 1RM
-// (onerm.js best1RM, the profile's formula), snapped to the exercise's own step or to the weights
+// (onerm.ts best1RM, the profile's formula), snapped to the exercise's own step or to the weights
 // you own (dumbbells, a machine's stack): that weight replaces whatever the progression policy or
 // "Your last session" would have opened with, and the reps are the routine's. An RPE target is
 // shown with it and leaves the weight to the policy. A deload week without a %1RM takes the policy's
@@ -32,7 +32,7 @@
 import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.ts'
 import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.ts'
-import { best1RM } from './onerm.js'
+import { best1RM } from './onerm.ts'
 import { t } from './i18n-core.ts'
 
 export const MAX_WEEKS = 16

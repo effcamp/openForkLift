@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // A workout kept out of progression (Discord 2026-11-22) is left out of volume, 1RM and balance
-// (lib/counted-log.js), but it was still a workout: the Activity heatmap by time, Recent
+// (lib/counted-log.ts), but it was still a workout: the Activity heatmap by time, Recent
 // workouts and the streak show it, as History and the calendar do.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'

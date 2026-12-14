@@ -6,9 +6,9 @@ import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from 
 import { Button } from '../components/ui.tsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
-import { dayNoteOf } from '../lib/day-notes.js'
+import { dayNoteOf } from '../lib/day-notes.ts'
 import { todayISO } from '../lib/format.ts'
-import { activitiesOf } from '../lib/activities.js'
+import { activitiesOf } from '../lib/activities.ts'
 import { ActivityRow } from '../components/ActivitySheet.tsx'
 import type { State, Workout } from '../types/model.ts'
 
@@ -21,7 +21,7 @@ export type HistoryRow =
   | { d: string; act: Activity; w?: undefined; note?: undefined }
 
 // Newest first: every workout, and in between them every day you left a note on, trained or not
-// (one day note: the note is about the day). An activity (a run, a match: lib/activities.js) is
+// (one day note: the note is about the day). An activity (a run, a match: lib/activities.ts) is
 // always its own row. Notes on days still to come wait until their day is here.
 export function historyRows(S: State, today: string = todayISO()): HistoryRow[] {
   const notes = Object.keys(S.dayNotes || {})

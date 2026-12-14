@@ -5,7 +5,7 @@
 // them; a reading that does not hold up is never written; a saved workout patched later is stamped
 // so a sync keeps the change.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { sanitizeHr, hrLabel } from './heart-rate.js'
+import { sanitizeHr, hrLabel } from './heart-rate.ts'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { mergeStates } from './sync-merge.js'
 

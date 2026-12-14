@@ -1,7 +1,7 @@
 // The floating coach week (`S.queue`): the week's sessions are an ordered list, and the first
 // one not done yet is "today's session" on whatever day you next train. No weekday is attached
 // to any of them — the weekday model (`S.week` / `S.dayPlan`) stays for the routines you plan
-// yourself, and effectiveRoutineIds (history.js) puts the two side by side.
+// yourself, and effectiveRoutineIds (history.ts) puts the two side by side.
 //
 //   S.queue = null | {
 //     ids:      string[]      routine ids in slot order = the week's sessions
@@ -24,7 +24,7 @@
 // PINS — a session can be given a day. The day sheet writes the per-date override that already
 // exists (`S.dayPlan[iso] = <queue routine id>`); nothing new is stored. A pin re-dates the
 // session: on its day it is the day's session (the weekday's own routines ride along, as on any
-// queue day — effectiveRoutineIds in history.js), on every other day from today on the floating
+// queue day — effectiveRoutineIds in history.ts), on every other day from today on the floating
 // rule skips it, and once it is done — on its day or early — the pin is fulfilled and reads as no
 // override. A pin on a past date is stale: the session floats again. A pin dated today or later
 // on a session the pass already counts done is not fulfilled by that alone: the day trains what
@@ -187,7 +187,7 @@ const nextOn = (S: QueueState, remaining: readonly string[], on: string, today: 
 /**
  * Is `iso` the day the queue speaks for, with sessions still to do? True even when queueNext is
  * null there because every remaining session is pinned to another day: the planner's weekday
- * pointers stay hidden behind the queue on that day (history.js) whatever it answers.
+ * pointers stay hidden behind the queue on that day (history.ts) whatever it answers.
  */
 export function queueLiveOn(S: QueueState, iso: string, today: string): boolean {
   const q = queueOf(S)
