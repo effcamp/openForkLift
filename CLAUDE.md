@@ -31,6 +31,10 @@ number.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - **Check user-facing changes in the app** before calling them done: `e2e/README.md` and the
   `validate-in-browser` skill (recorded browser session, per-worktree port).
+- **Lint, format, types** ([docs/LINTING.md](docs/LINTING.md)): `pnpm check` from the root before you
+  push (Biome format check, Oxlint with type-aware rules, `tsc` 7 everywhere); `pnpm format` fixes the
+  formatting. New lint problems fail; ones the code already had sit in `oxlint-baseline.json`, which
+  only shrinks: after fixing some, run `pnpm lint --prune` and commit it.
 - **Gym tests in the inner loop**: from `apps/gym/frontend`, run `pnpm test:changed` (or
   `pnpm test:related <files>`, `pnpm test:watch`) instead of the full 3 to 4 minute suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they

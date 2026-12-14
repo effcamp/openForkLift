@@ -32,7 +32,9 @@ node scripts/catalogue/build.mjs --check
 node scripts/build-coach-assets.mjs --check
 ```
 
-There is no linter or formatter config here; match the surrounding code's style, naming and comment
+Lint and format from the repo root (root docs/LINTING.md): `pnpm lint` (Oxlint, against its
+baseline) and `pnpm format` (Biome, TypeScript files only). JavaScript files aren't formatted yet;
+match the surrounding code's style, naming and comment
 density.
 
 ## Rules that the code won't tell you
