@@ -1,5 +1,5 @@
 /* The media routes on a real server.js in a child process: sessions, CSRF, CORS, the throttle,
-   the headers a stored file is served with, the config block, the PUT /api/data hook, admin
+   the headers a stored file is served with, the config block, the hook on the profile's records, admin
    delete, and what is left on disk after each refusal. Caps are lowered through the MEDIA_*
    variables where a test needs to cross one. media-receive.test.js and media-gc.test.js cover
    the store itself in-process. */
@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, putProfile, recordsReady } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,7 +36,7 @@ async function start(t, env = {}) {
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [
-      { id: U1, name: 'Ana', created: new Date().toISOString() },
+      { id: U1, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true },
       { id: U2, name: 'Bo', created: new Date().toISOString() },
       { id: ADMIN, name: 'Admin', created: new Date().toISOString(), admin: true }
     ],
@@ -52,11 +52,13 @@ async function start(t, env = {}) {
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
+  await recordsReady(h.api, cookie(U1));
   h.put = (bytes, { uid = U1, declare = 'image/jpeg', hash = M.sha(bytes), headers } = {}) =>
     fetch(`${h.api}/api/media/${hash}`, { method: 'PUT', headers: { ...(headers || cookie(uid)), 'Content-Type': declare }, body: bytes });
   h.get = (hash, uid = U1, headers) => fetch(`${h.api}/api/media/${hash}`, { headers: headers || cookie(uid) });
   h.post = (route, body, uid = U1) => fetch(`${h.api}${route}`, { method: 'POST', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  h.pushState = (state, uid = U1) => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
+  // The profile as a device writes it (records), which the media store's bookkeeping follows.
+  h.pushState = (state, uid = U1) => putProfile(h.api, cookie(uid), state);
   h.files = uid => { try { return fs.readdirSync(path.join(h.uploads, uid)).filter(n => !n.startsWith('.')).sort(); } catch { return []; } };
   h.tmp = uid => { try { return fs.readdirSync(path.join(h.uploads, uid, '.tmp')); } catch { return []; } };
   h.stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
@@ -337,10 +339,10 @@ test('a state push starts the grace of a dropped file, and /sweep removes it at 
   const a = M.jpeg(), b = M.jpeg(2000);
   await h.put(a);
   await h.put(b);
-  assert.equal((await h.pushState(refState(M.sha(a), M.sha(b)))).status, 200);
+  await h.pushState(refState(M.sha(a), M.sha(b)));
   const gc = () => JSON.parse(fs.readFileSync(path.join(h.uploads, U1, '.gc.json'), 'utf8'));
   assert.deepEqual(gc(), {}, 'both referenced: no marks');
-  assert.equal((await h.pushState(refState(M.sha(a)))).status, 200);
+  await h.pushState(refState(M.sha(a)));
   assert.deepEqual(Object.keys(gc()), [M.sha(b)]);
 
   const r = await h.post('/api/media/sweep', {});
@@ -352,18 +354,13 @@ test('a state push starts the grace of a dropped file, and /sweep removes it at 
   assert.match(audit, /"ev":"media\.sweep"/);
 });
 
-test('/sweep with a state that does not parse removes nothing', async t => {
+test('/sweep for a profile with no records removes nothing', async t => {
   const h = await start(t);
   const a = M.jpeg();
   await h.put(a, { uid: U2 });
-  fs.writeFileSync(path.join(h.dataDir, `state-${U2}.json`), '{"customEx": [tor');
   const r = await h.post('/api/media/sweep', {}, U2);
   assert.equal(r.status, 200);
   assert.equal((await r.json()).removed, 0);
-  assert.deepEqual(h.files(U2), [`${M.sha(a)}.jpg`]);
-  // And with no state file at all.
-  fs.unlinkSync(path.join(h.dataDir, `state-${U2}.json`));
-  assert.equal((await (await h.post('/api/media/sweep', {}, U2)).json()).removed, 0);
   assert.deepEqual(h.files(U2), [`${M.sha(a)}.jpg`]);
 });
 
@@ -375,22 +372,18 @@ test('the sweep route has its own budget of 10 an hour', async t => {
   assert.equal((await r.json()).code, 'locked');
 });
 
-test('PUT /api/data still answers 200 when the media bookkeeping fails', async t => {
+test('a write of records still answers 200 when the media bookkeeping fails', async t => {
   const h = await start(t);
   const a = M.jpeg();
   await h.put(a);
   const gcPath = path.join(h.uploads, U1, '.gc.json');
   fs.rmSync(gcPath, { force: true });
   fs.mkdirSync(gcPath);                          // a write to it now throws
-  const r = await h.pushState(refState());
-  assert.equal(r.status, 200);
-  assert.equal((await r.json()).ok, true);
-  // The line goes to stderr before the reply, but the test hears the two on separate pipes: on a
-  // busy machine the reply can be read first.
+  await h.pushState(refState());                 // throws unless every change came back ok
   for (let i = 0; i < 100 && !/media noteState/.test(h.log); i++) await new Promise(res => setTimeout(res, 20));
   assert.match(h.log, /media noteState/);
-  const saved = JSON.parse(fs.readFileSync(path.join(h.dataDir, `state-${U1}.json`), 'utf8'));
-  assert.equal(saved._rev, 1, 'the state itself was saved');
+  const synced = await (await fetch(`${h.api}/api/gym/sync`, { headers: cookie(U1) })).json();
+  assert.ok(synced.records.some(r => r.kind === 'setting' && r.id === 'unit'), 'the profile itself was saved');
 });
 
 test('folders are 0700 and files 0600', async t => {

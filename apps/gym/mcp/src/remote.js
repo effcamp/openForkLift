@@ -1,10 +1,8 @@
-/* The profile read through the api instead of the data folder (#880): with OPENGYM_URL and
-   OPENGYM_TOKEN and no OPENGYM_DATA on stdio, and always over HTTP (http.js). The MCP server then
-   needs no access to ./data, which holds every profile on the instance, and can run anywhere.
-
-   A scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which hands it only its
-   categories; a paired session reads the app's own /api/me and /api/data. Either way the document
-   is fetched again only when the revision moved (one small request per tool call otherwise). */
+/* The profile read through the api (#880), on stdio with OPENGYM_URL and OPENGYM_TOKEN and over
+   HTTP (http.js) alike: a scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which
+   hands it only its categories, put back together from the server's records. The profile is
+   fetched again only when the revision (the records' cursor) moved: one small request per tool
+   call otherwise. */
 import { apiFetch, profilePaths, isScoped } from './api-client.js'
 
 const err = (code, message) => Object.assign(new Error(message), { code })
@@ -13,7 +11,7 @@ const err = (code, message) => Object.assign(new Error(message), { code })
 export function createRemoteProfile(cfg, { fetchImpl } = {}) {
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
-  let user = null, scopes = null, state, rev = null, wid = null
+  let user = null, scopes = null, state, rev = null
   return {
     get scoped() { return isScoped(cfg.token) },
     /** Whose profile and what the token may do; asked once, then kept, unless `fresh` (the HTTP
@@ -31,16 +29,15 @@ export function createRemoteProfile(cfg, { fetchImpl } = {}) {
       await this.me()
       if (state !== undefined && rev !== null) {
         const r = await apiFetch(cfg, paths.rev, opts)
-        if (r.body?.rev === rev && (r.body?.wid || null) === wid) return
+        if (r.body?.rev === rev) return
       }
       const r = await apiFetch(cfg, paths.data, opts)
       state = r.body?.state && typeof r.body.state === 'object' ? r.body.state : null
       rev = typeof r.body?.rev === 'number' ? r.body.rev : 0
-      wid = typeof r.body?.wid === 'string' ? r.body.wid : (state && typeof state._wid === 'string' ? state._wid : null)
     },
     /** What withProfile() takes. A copy each time: the tools may shape what they read. */
     snapshot() {
-      return { state: state ? structuredClone(state) : null, user, scopes, api: cfg, invalidate: () => { rev = null } }
+      return { state: state ? structuredClone(state) : null, rev, user, scopes, api: cfg, invalidate: () => { rev = null } }
     },
     invalidate() { rev = null },
   }

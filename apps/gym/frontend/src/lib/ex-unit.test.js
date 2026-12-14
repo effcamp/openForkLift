@@ -11,7 +11,6 @@ import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.js'
 import { weightIncrement, stepWeight } from './progression.js'
 import { pctWeight } from './programmes.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
-import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 import { EXIDX } from './exercises.js'
 import { workoutText } from './workout-text.js'
 import { cleanNum } from './format.js'
@@ -307,7 +306,6 @@ describe('the profile switch', () => {
 describe('sync', () => {
   it('is a stamped map on both sides: key union, the later pick wins, a clear included', () => {
     expect(STAMPED_MAPS).toContain('exUnit')
-    expect(API_STAMPED_MAPS).toEqual(STAMPED_MAPS)
     const a = { unit: 'kg', _ts: 10, exUnit: { ...withExUnit({}, BENCH, 'lb', 5), ...withExUnit({}, CURL, 'lb', 9) } }
     const b = { unit: 'kg', _ts: 20, exUnit: { ...withExUnit({}, BENCH, null, 8), ...withExUnit({}, FLY, 'lb', 3) } }
     const m = mergeStates(b, a)

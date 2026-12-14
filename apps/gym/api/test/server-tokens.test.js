@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -36,6 +36,8 @@ async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-tokens-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: USERS, creds: [], subs: [] })));
+  // u_t_1 owns the server (ADMIN_UIDS): its document from before records is imported on start.
+  // u_t_2 is not the owner and has no profile.
   for (const u of USERS) fs.writeFileSync(path.join(dataDir, `state-${u.id}.json`), JSON.stringify(STATE(u.id)));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -50,6 +52,8 @@ async function startServer(t, env = {}) {
     const r = await fetch(h.api + p, { method, headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers, body: body && JSON.stringify(body) });
     return { status: r.status, body: await r.json().catch(() => null), headers: r.headers };
   };
+  await recordsReady(h.api, page('u_t_1'));
+  h.profile = async () => readProfile(h.api, page('u_t_1'));
   return h;
 }
 const page = (uid, sv) => ({ Cookie: `gymsid=${mintSession(uid, sv)}`, 'Sec-Fetch-Site': 'same-origin' });
@@ -91,8 +95,7 @@ test('a token is no session: every other route refuses it', async t => {
     const r = await h.call(m, p, { headers: bearer(token), body });
     assert.ok([401, 404].includes(r.status), `${m} ${p} answered ${r.status}`);
   }
-  const S = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_1.json'), 'utf8'));
-  assert.equal(S.unit, 'kg', 'nothing was written');
+  assert.equal((await h.profile()).S.unit, 'kg', 'nothing was written');
 });
 
 test('reads only its categories, writes only its keys, over the exact revision, on its own profile', async t => {
@@ -108,18 +111,20 @@ test('reads only its categories, writes only its keys, over the exact revision, 
 
   const r = await h.call('GET', '/api/token/data', { headers: bearer(ro) });
   assert.equal(r.status, 200);
-  assert.equal(r.body.rev, 3);
+  const rev0 = (await h.profile()).cursor;
+  assert.equal(r.body.rev, rev0, 'the revision is the records\' cursor');
   assert.ok(r.body.state.workouts && r.body.state.unit);
   for (const k of ['routines', 'bodyweight', 'measurements', 'dayPhotos', 'coach', 'gymCards', 'lastGymCardId']) assert.equal(k in r.body.state, false, k);
   assert.equal(r.body.state.workouts[0].name, 'u_t_1');
   // A uid anywhere in the request changes nothing: the token names the profile.
   const sneaky = await h.call('GET', '/api/token/data?uid=u_t_2', { headers: { ...bearer(ro), Cookie: `gymsid=${mintSession('u_t_2')}` } });
   assert.equal(sneaky.body.state.workouts[0].name, 'u_t_1');
-  assert.equal((await h.call('GET', '/api/token/data', { headers: bearer(other) })).body.state.workouts[0].name, 'u_t_2');
-  assert.equal((await h.call('GET', '/api/token/data/rev', { headers: bearer(ro) })).body.rev, 3);
+  // Only the owner has a profile.
+  assert.deepEqual((await h.call('GET', '/api/token/data', { headers: bearer(other) })).body, { state: null, rev: 0 });
+  assert.equal((await h.call('GET', '/api/token/data/rev', { headers: bearer(ro) })).body.rev, rev0);
 
   // A read-only token writes nothing.
-  const w0 = await h.call('PUT', '/api/token/data', { headers: bearer(ro), body: { state: { workouts: [] }, baseRev: 3 } });
+  const w0 = await h.call('PUT', '/api/token/data', { headers: bearer(ro), body: { state: { workouts: [] }, baseRev: rev0 } });
   assert.equal(w0.status, 403);
   assert.equal(w0.body.code, 'scope');
   // No blind writes.
@@ -129,22 +134,27 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   const sent = { ...p0.body.state, routines: [...p0.body.state.routines, { id: 'r2', name: 'Pull', ex: [] }], week: { 1: ['r1'], 3: ['r2'] } };
   const bad = await h.call('PUT', '/api/token/data', { headers: bearer(plans), body: { state: { ...sent, workouts: [] }, baseRev: p0.body.rev } });
   assert.equal(bad.status, 403);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_1.json'), 'utf8'))._rev, 3);
+  assert.equal((await h.profile()).cursor, rev0);
   // The same without it: saved, the rest of the profile untouched.
-  const ok = await h.call('PUT', '/api/token/data', { headers: bearer(plans), body: { state: sent, baseRev: p0.body.rev, baseWid: p0.body.wid } });
+  const ok = await h.call('PUT', '/api/token/data', { headers: bearer(plans), body: { state: sent, baseRev: p0.body.rev } });
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
-  assert.equal(ok.body.rev, 4);
-  const S = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_1.json'), 'utf8'));
+  const { S, cursor } = await h.profile();
+  assert.equal(ok.body.rev, cursor);
+  assert.ok(cursor > rev0);
   assert.deepEqual(S.routines.map(x => x.id), ['r1', 'r2']);
   assert.deepEqual(S.week[3], ['r2']);
   assert.equal(S.coach.chat[0].text, 'private');
   assert.ok(S.dayPhotos['a'.repeat(64)]);
   assert.equal(S.bodyweight.length, 1);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_2.json'), 'utf8')).routines.length, 1, 'the other profile is untouched');
+  // Only what the token changed was written: the new routine and the plan's day.
+  const { body: changed } = await h.call('GET', `/api/gym/sync?since=${rev0}`, { headers: page('u_t_1') });
+  assert.deepEqual(changed.records.map(x => `${x.kind}:${x.id}`).sort(), ['routine:r2', 'setting:week']);
+  // A token on another profile writes nothing: there is none.
+  assert.equal((await h.call('PUT', '/api/token/data', { headers: bearer(other), body: { state: { workouts: [] }, baseRev: 0 } })).body.code, 'not-synced');
   // An old revision: 409 with the current scoped document, nothing written.
-  const stale = await h.call('PUT', '/api/token/data', { headers: bearer(plans), body: { state: { ...sent, routines: [] }, baseRev: 3 } });
+  const stale = await h.call('PUT', '/api/token/data', { headers: bearer(plans), body: { state: { ...sent, routines: [] }, baseRev: rev0 } });
   assert.equal(stale.status, 409);
-  assert.equal(stale.body.rev, 4);
+  assert.equal(stale.body.rev, cursor);
   assert.equal('coach' in stale.body.state, false);
   // The sharing log shows the write and the look.
   const log = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'share', 'u_t_1.json'), 'utf8')).log;
@@ -184,10 +194,11 @@ test('rate limited per token, and API_TOKENS=off takes the routes away', async t
   assert.ok(+r.headers.get('retry-after') > 0);
   // Writes have their own budget (a fresh token: every request spends the minute's too).
   const { body: { token: wtok } } = await h.call('POST', '/api/tokens', { headers: page('u_t_1'), body: { scopes: { bodyweight: 'apply' } } });
-  const S = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_1.json'), 'utf8'));
-  const w = n => h.call('PUT', '/api/token/data', { headers: bearer(wtok), body: { state: { bodyweight: [...S.bodyweight, { d: '2026-11-0' + n, w: 79 }] }, baseRev: S._rev + (n - 2) } });
-  assert.equal((await w(2)).status, 200);
-  assert.equal((await w(3)).status, 429);
+  const { S, cursor } = await h.profile();
+  const w = (n, baseRev) => h.call('PUT', '/api/token/data', { headers: bearer(wtok), body: { state: { bodyweight: [...S.bodyweight, { d: '2026-11-0' + n, w: 79 }] }, baseRev } });
+  const first = await w(2, cursor);
+  assert.equal(first.status, 200);
+  assert.equal((await w(3, first.body.rev)).status, 429);
 
   const off = await startServer(t, { API_TOKENS: 'off' });
   assert.equal((await off.call('GET', '/api/tokens', { headers: page('u_t_1') })).status, 404);

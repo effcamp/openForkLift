@@ -11,12 +11,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, putProfile, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const UID = 'u_nudge_1';
-const USERS = [{ id: UID, name: 'One', created: new Date().toISOString() }];
+const USERS = [{ id: UID, name: 'One', created: new Date().toISOString(), admin: true, owner: true }];
 const sub = { userId: UID, endpoint: 'https://localhost/x', keys: { p256dh: 'p', auth: 'a' }, created: new Date().toISOString() };
 
 function mintSession(uid) {
@@ -38,7 +38,9 @@ async function startServer(t, subs = [sub]) {
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
-  h.write = state => fs.writeFileSync(path.join(dataDir, 'state-' + UID + '.json'), JSON.stringify(state));
+  const cookie = { Cookie: `gymsid=${mintSession(UID)}` };
+  await recordsReady(h.api, cookie);
+  h.write = state => putProfile(h.api, cookie, state);
   h.db = () => readServerDb(dataDir);
   return h;
 }
@@ -70,7 +72,7 @@ async function until(pred, ms = 15000) {
 test('fires once on the evening of a missed planned day, in the user\'s zone', async t => {
   const tz = zoneAt(20);
   const h = await startServer(t);
-  h.write(missedToday(tz));
+  await h.write(missedToday(tz));
   await until(() => firings(h.log) > 0);
   assert.equal(firings(h.log), 1, h.log);
   await wait(1200);  // several more ticks: once per local date
@@ -95,13 +97,13 @@ test('silent outside the evening, on a rest day, on a trained day, and when swit
     ['back-off: 3 missed days in a row already', missedToday(eve, { workouts: [{ id: 'w0', d: daysAgo(eve, 4), routineId: 'r1' }] })],
   ];
   for (const [name, state] of cases) {
-    h.write(state);
+    await h.write(state);
     await wait(700);
     assert.equal(firings(h.log), 0, `${name}:\n${h.log}`);
   }
   assert.equal((await h.db()).users[0].lastNudge, undefined);
   // …and the same server does fire once the day really is a missed one
-  h.write(missedToday(eve));
+  await h.write(missedToday(eve));
   await until(() => firings(h.log) > 0);
   assert.equal(firings(h.log), 1, h.log);
 });
@@ -119,7 +121,7 @@ test('no push subscription, or a workout on screen right now: no nudge', async t
     body: JSON.stringify({ active: true, name: 'Push Day', startedAt: Date.now() })
   });
   assert.equal(live.status, 200);
-  h.write(missedToday(tz));
+  await h.write(missedToday(tz));
   await wait(1000);
   assert.equal(firings(h.log), 0, `a session is under way:\n${h.log}`);
   // the session ends without a workout being saved: the nudge is owed again
