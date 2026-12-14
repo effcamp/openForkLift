@@ -71,7 +71,7 @@ numbers are FEATURES.md's.
    choose an amount in the food's own portions, its package, grams or millilitres, and log it into
    a meal; tap an entry to change its amount, unit or meal, or delete it with Undo. §8: diary by
    day and meal, entry snapshots and honest totals, food search, recent. Online only; metric units.
-   _Done in this PR's area: `views/Food.tsx`, `views/FoodAdd.tsx`, `components/FoodAmountSheet.tsx`,
+   _Ported in #84: `views/Food.tsx`, `views/FoodAdd.tsx`, `components/FoodAmountSheet.tsx`,
    `lib/food-amount.ts` (the amount maths, ported from nutrition's `calc.ts` and `units.ts`),
    `lib/food-day.ts`, `lib/food-api.ts`._
 2. **Faster logging.** Frequent foods, favourites, recent searches, eat again, repeat yesterday,
