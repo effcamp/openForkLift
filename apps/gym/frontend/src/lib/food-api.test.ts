@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addEntry, addMyServing, lookupBarcode, againOf, decideCheckIn, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getCheckIn, getDay, getTargets, getTargetsInfo, liveProviders, patchSettings, putTargets, recentSearches, removeMyServing, searchFoods, setFavourite, _setTransport, updateEntry } from './food-api.ts'
+import { addEntry, lookupBarcode, companions, copyEntries, deleteSavedMeal, logSavedMeal, saveMeal, savedMeals, addMyServing, againOf, decideCheckIn, deleteEntry, describeMeal, duplicateEntry, externalSearch, foodError, frequentFoods, getCheckIn, getDay, getTargets, getTargetsInfo, liveProviders, patchSettings, putTargets, recentSearches, removeMyServing, searchFoods, setFavourite, _setTransport, updateEntry } from './food-api.ts'
 import type { DiaryEntry } from '../types/food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
@@ -140,6 +140,27 @@ describe('the shortcuts', () => {
       ['POST', '/api/nutrition/v1/diary/entries/e1/duplicate', {}],
     ])
     expect(calls[4]!.opts!.headers).toEqual({ 'Idempotency-Key': 'k' })
+  })
+})
+
+describe('logging again', () => {
+  it('copies a meal or a day once per tap, and reads companions and saved meals', async () => {
+    const calls = record({ entries: [{ id: 'c1' }], meals: { lunch: [] }, items: [] })
+    expect(await copyEntries({ fromDate: '2026-12-13', toDate: '2026-12-14', fromMeal: 'lunch', toMeal: 'lunch' }, 'k')).toEqual([{ id: 'c1' }])
+    expect(await companions('2026-12-14')).toEqual({ lunch: [] })
+    await savedMeals()
+    await saveMeal('Oats', ['e1', 'e2'])
+    expect(await logSavedMeal('m1', '2026-12-14', 'breakfast')).toEqual([{ id: 'c1' }])
+    await deleteSavedMeal('m1')
+    expect(calls.map(c => [c.opts?.method, c.path, c.opts?.body && JSON.parse(c.opts.body)])).toEqual([
+      ['POST', '/api/nutrition/v1/diary/copy', { fromDate: '2026-12-13', toDate: '2026-12-14', fromMeal: 'lunch', toMeal: 'lunch' }],
+      [undefined, '/api/nutrition/v1/diary/companions?date=2026-12-14', undefined],
+      [undefined, '/api/nutrition/v1/saved-meals', undefined],
+      ['POST', '/api/nutrition/v1/saved-meals', { name: 'Oats', entryIds: ['e1', 'e2'] }],
+      ['POST', '/api/nutrition/v1/saved-meals/m1/log', { date: '2026-12-14', mealSlot: 'breakfast' }],
+      ['DELETE', '/api/nutrition/v1/saved-meals/m1', undefined],
+    ])
+    expect(calls[0]!.opts!.headers).toEqual({ 'Idempotency-Key': 'k' })
   })
 })
 
