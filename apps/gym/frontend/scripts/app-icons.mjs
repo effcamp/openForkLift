@@ -9,7 +9,7 @@
  *   public/icon-512.png, icon-maskable-512.png, icon-192.png  the PWA manifest's icons
  *   public/icon-180.png, favicon-32.png                       apple-touch icon and favicon
  *   public/badge-96.png                                       the notification badge (white on clear)
- *   src/lib/brand-glyph.ts                                    the picture as data, for BrandLogo.jsx
+ *   src/lib/brand-glyph.ts                                    the picture as data, for BrandLogo.tsx
  *   android/app/src/main/res/mipmap-<dpi>/ic_launcher{,_round,_foreground}.png
  *   android/app/src/main/res/mipmap-anydpi-v26/ic_launcher{,_round}.xml
  *   android/app/src/main/res/values/app_icons.xml             the adaptive icon's background colour
@@ -240,7 +240,7 @@ export const SPLASHES = [
   ]),
 ]
 
-/** resources/icon.svg as data for BrandLogo.jsx: its shapes without the background square, each
+/** resources/icon.svg as data for BrandLogo.tsx: its shapes without the background square, each
  *  marked `cut` when it is drawn in the background colour (BrandMark masks those out). */
 export function brandGlyph(svg = iconSvg()) {
   const body = svg.replace(/<!--[\s\S]*?-->/g, '')
@@ -263,7 +263,7 @@ export function brandBox() {
 }
 const brandGlyphTs = () => `// Written by scripts/app-icons.mjs from resources/icon.svg: the app icon's picture without its
 // background, in the icon's 512 grid. \`cut\` shapes are drawn in the background colour there, so
-// BrandLogo.jsx masks them out of the lime ones.
+// BrandLogo.tsx masks them out of the lime ones.
 
 export interface GlyphShape {
   tag: 'rect' | 'circle' | 'polygon' | 'polyline' | 'line'

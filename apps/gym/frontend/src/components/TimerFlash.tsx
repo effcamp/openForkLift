@@ -7,12 +7,16 @@ import { useUI } from '../store/useUI.js'
 export default function TimerFlash() {
   const id = useUI(s => s.timerFlashId)
   useEffect(() => {
-    if (!id) return
+    if (!id) return undefined
     const de = document.documentElement
     const original = de.dataset.theme
     const opposite = original === 'light' ? 'dark' : 'light'
     const steps = [opposite, original, opposite, original]
-    const timers = steps.map((theme, i) => setTimeout(() => { de.dataset.theme = theme }, i * 600))
+    const timers = steps.map((theme, i) =>
+      setTimeout(() => {
+        de.dataset.theme = theme
+      }, i * 600)
+    )
     return () => {
       timers.forEach(clearTimeout)
       de.dataset.theme = original

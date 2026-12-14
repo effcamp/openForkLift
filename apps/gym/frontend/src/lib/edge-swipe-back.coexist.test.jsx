@@ -5,7 +5,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import SwipeRow from '../components/SwipeRow.jsx'
+import SwipeRow from '../components/SwipeRow.tsx'
 import { Slider } from '../components/ui.tsx'
 import { installEdgeSwipeBack } from './edge-swipe-back.js'
 

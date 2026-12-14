@@ -1,32 +1,51 @@
 import { Component, createRef } from 'react'
+import type { ReactNode } from 'react'
+
+interface AnchorProps {
+  /** The collapsed units' keys, comma-separated. */
+  collapsed: string
+  enabled?: boolean
+  children?: ReactNode
+}
+interface Snapshot {
+  anchor: HTMLElement
+  top: number
+  fold?: boolean
+}
 
 // A layout-effect cleanup is too late to measure the old DOM. React's snapshot lifecycle
 // brackets the collapse itself, including changes made while the Layout sheet locks the body.
-export default class WorkoutScrollAnchor extends Component {
-  root = createRef()
+export default class WorkoutScrollAnchor extends Component<AnchorProps> {
+  root = createRef<HTMLDivElement>()
 
-  getSnapshotBeforeUpdate(prev) {
+  getSnapshotBeforeUpdate(prev: AnchorProps): Snapshot | null {
     if (prev.collapsed === this.props.collapsed) return null
     const root = this.root.current
+    if (!root) return null
     const top = Math.max(0, root.querySelector('.whdr')?.getBoundingClientRect().bottom || 0)
     const collapsing = new Set(this.props.collapsed.split(',').filter(k => !prev.collapsed.split(',').includes(k)))
-    const visible = [...root.querySelectorAll('.wl-unit')].filter(el => {
+    const visible = [...root.querySelectorAll<HTMLElement>('.wl-unit')].filter(el => {
       const rect = el.getBoundingClientRect()
       return rect.bottom > top && rect.top < window.innerHeight
     })
     // A finished tile that folds on screen keeps its top (or lands just under the header when
     // it started above it), so its summary stays in view and everything after it moves up
     // (#642). Otherwise the first surviving tile holds still; a collapsed summary works too.
-    const folding = visible.find(el => collapsing.has(el.dataset.unitKey))
+    const folds = (el: HTMLElement) => el.dataset.unitKey !== undefined && collapsing.has(el.dataset.unitKey)
+    const folding = visible.find(folds)
     if (folding) return { anchor: folding, top: Math.max(top, folding.getBoundingClientRect().top), fold: true }
-    const anchor = visible.find(el => !collapsing.has(el.dataset.unitKey)) || visible[0]
+    const anchor = visible.find(el => !folds(el)) ?? visible[0]
     return anchor ? { anchor, top: anchor.getBoundingClientRect().top } : null
   }
 
-  componentDidUpdate(prev, state, snapshot) {
+  componentDidUpdate(_prev: AnchorProps, _state: unknown, snapshot: Snapshot | null) {
     if (!snapshot) return
     const root = this.root.current
-    if (!snapshot.anchor.isConnected) { root.style.paddingBottom = ''; return }
+    if (!root) return
+    if (!snapshot.anchor.isConnected) {
+      root.style.paddingBottom = ''
+      return
+    }
     const body = document.body
     const locked = body.style.position === 'fixed'
     const delta = snapshot.anchor.getBoundingClientRect().top - snapshot.top
@@ -42,7 +61,10 @@ export default class WorkoutScrollAnchor extends Component {
     // A folding tile near the page end is the exception: holding its top would need a blank
     // strip under it (Discord, after #642). The page settles at its end instead, and the
     // summary, being the last of what is left, slides down but stays in view.
-    if (snapshot.fold && space) { target = Math.max(0, height - window.innerHeight); space = 0 }
+    if (snapshot.fold && space) {
+      target = Math.max(0, height - window.innerHeight)
+      space = 0
+    }
     root.style.paddingBottom = space ? `${space}px` : ''
     if (locked) body.style.top = `${-target}px`
     else if (delta || oldSpace !== space || target !== y) {
@@ -53,6 +75,10 @@ export default class WorkoutScrollAnchor extends Component {
   }
 
   render() {
-    return <div ref={this.root} className="narrow" style={{ overflowAnchor: this.props.enabled ? 'none' : undefined }}>{this.props.children}</div>
+    return (
+      <div ref={this.root} className="narrow" style={{ overflowAnchor: this.props.enabled ? 'none' : undefined }}>
+        {this.props.children}
+      </div>
+    )
   }
 }

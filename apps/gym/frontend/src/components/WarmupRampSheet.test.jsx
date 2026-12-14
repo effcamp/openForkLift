@@ -12,7 +12,7 @@ vi.mock('../store/useStore.js', () => {
   useStore.getState = () => ({ S: mocks.S, update })
   return { useStore }
 })
-import WarmupRampSheet, { rampLine } from './WarmupRampSheet.jsx'
+import WarmupRampSheet, { rampLine } from './WarmupRampSheet.tsx'
 
 let host, root
 beforeEach(() => { mocks.S = {}; host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host) })
