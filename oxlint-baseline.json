@@ -3101,11 +3101,7 @@
   },
   "apps/gym/mcp/test/write-tools.test.js": {
    "eslint(no-unused-vars)": 1,
-   "typescript(consistent-return)": 2,
-   "typescript(no-misused-promises)": 1
-  },
-  "apps/gym/mcp/test/zone.test.js": {
-   "typescript(no-misused-promises)": 1
+   "typescript(consistent-return)": 2
   },
   "apps/gym/scripts/catalogue/build.mjs": {
    "eslint(no-unused-vars)": 1,

@@ -3,6 +3,7 @@
 // revision moved, and that two profiles read at once stay apart (withProfile).
 import { describe, test, expect, afterEach } from 'vitest'
 import http from 'node:http'
+import { asTrpc } from './trpc-stub.js'
 import { createRemoteProfile } from '../src/remote.ts'
 import { withProfile, getState, getUser } from '../src/state.ts'
 import { listRoutines } from '../src/tools.ts'
@@ -10,10 +11,10 @@ import { toolAllowed, ALL_TOOLS, TOOL_NEEDS } from '../src/server.ts'
 
 let srv
 afterEach(() => srv?.close())
-function stub(docs) {
+function stub(docs, { trpc = true } = {}) {
   const hits = []
-  srv = http.createServer((req, res) => {
-    hits.push(req.method + ' ' + req.url)
+  srv = http.createServer((req, res) => { hits.push(req.method + ' ' + req.url); route(req, res) })
+  const route = asTrpc((req, res) => {
     const send = (c, b) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)) }
     const who = docs[(req.headers.authorization || '').slice(7)]
     if (!who) return send(401, { error: 'no' })
@@ -21,7 +22,7 @@ function stub(docs) {
     if (req.url.endsWith('/data/rev')) return send(200, { rev: who.rev })
     if (req.url.endsWith('/data')) return send(200, { state: who.doc, rev: who.rev })
     send(404, {})
-  })
+  }, { trpc })
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r({ base: `http://127.0.0.1:${srv.address().port}`, hits })))
 }
 const doc = name => ({ unit: 'kg', routines: [{ id: 'r1', name, ex: [] }], _rev: 1 })
@@ -34,16 +35,35 @@ describe('remote profile', () => {
     const t = createRemoteProfile({ base, token: TOK })
     await t.refresh()
     await t.refresh()
-    expect(hits).toEqual(['GET /api/token/me', 'GET /api/token/data', 'GET /api/token/data/rev'])
+    expect(hits).toEqual(['GET /api/trpc/tokenData.me', 'GET /api/trpc/tokenData.get', 'GET /api/trpc/tokenData.rev'])
     expect(t.snapshot().scopes).toEqual({ plans: 'view' })
     docs[TOK].rev = 5
     docs[TOK].doc = doc('B2')
     await t.refresh()
-    expect(hits.slice(3)).toEqual(['GET /api/token/data/rev', 'GET /api/token/data'])
+    expect(hits.slice(3)).toEqual(['GET /api/trpc/tokenData.rev', 'GET /api/trpc/tokenData.get'])
     expect(t.snapshot().state.routines[0].name).toBe('B2')
     t.invalidate()
     await t.refresh()
-    expect(hits.at(-1)).toBe('GET /api/token/data')
+    expect(hits.at(-1)).toBe('GET /api/trpc/tokenData.get')
+  })
+
+  test('a server from before tRPC is read over its REST routes, asked once', async () => {
+    const TOK = 'ogt_' + 'y'.repeat(43)
+    const { base, hits } = await stub({ [TOK]: { id: 'u3', doc: doc('C'), rev: 2 } }, { trpc: false })
+    const t = createRemoteProfile({ base, token: TOK })
+    await t.refresh()
+    await t.refresh()
+    expect(hits).toEqual(['GET /api/trpc/tokenData.me', 'GET /api/token/me', 'GET /api/token/data', 'GET /api/token/data/rev'])
+    expect(t.snapshot().state.routines[0].name).toBe('C')
+  })
+
+  test('a page served at /api/trpc by something in front of the api is not taken for an answer', async () => {
+    const TOK = 'ogt_' + 'z'.repeat(43)
+    const { base, hits } = await stub({ [TOK]: { id: 'u4', doc: doc('D'), rev: 3 } }, { trpc: 'html' })
+    const t = createRemoteProfile({ base, token: TOK })
+    await t.refresh()
+    expect(hits).toEqual(['GET /api/trpc/tokenData.me', 'GET /api/token/me', 'GET /api/token/data'])
+    expect(t.snapshot().user.id).toBe('u4')
   })
 
   test('the tools read the profile of the request in hand, concurrently', async () => {
