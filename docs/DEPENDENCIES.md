@@ -1,0 +1,73 @@
+# Dependencies
+
+How dependency updates reach the repo, and what to do when a security fix can't wait (#99).
+
+## The week rule
+
+Most supply-chain attacks (a hijacked maintainer account publishing a poisoned version) are found
+and the version pulled within days. So nothing new comes in until it is **a week old**:
+
+- **Dependabot** (`.github/dependabot.yml`) proposes a version only after a 7-day `cooldown`.
+- **pnpm** refuses to install a version younger than `minimumReleaseAge: 10080` minutes (7 days),
+  set in `pnpm-workspace.yaml`. It covers transitive packages and installs by hand (`pnpm add`,
+  `pnpm update`), and `pnpm install --frozen-lockfile` checks every lockfile entry against it, so the
+  Release workflow and the image builds enforce it too.
+
+If `pnpm add foo` fails with "within the minimumReleaseAge cutoff", take the newest version that is
+a week old (`pnpm add foo@<version>`), or wait.
+
+## Dependabot
+
+Every Monday, for each ecosystem:
+
+| Ecosystem | Where | Grouping |
+| --- | --- | --- |
+| npm (the one pnpm workspace, catalog included) | `/` | one PR for all minor and patch updates; each major alone |
+| Gradle | `apps/gym/frontend/android` | one PR for minor and patch; each major alone |
+| Docker base images | `apps/gym/api`, `apps/gym/mcp`, `apps/gym/web` | one PR |
+| Docker Compose images (Postgres) | `apps/gym` | one PR for minor and patch; a Postgres major alone |
+| GitHub Actions (pinned to commit SHAs) | `/` | one PR |
+
+PR titles start with `chore(deps)`, so the squash-merged commit follows Conventional Commits. A
+major is a piece of work, not housekeeping (see #90 for what Capacitor 9 or Vitest 5 took): read its
+upgrade guide, run what it touches, and for Capacitor build the APK and try it on a phone.
+
+Not covered, so check these by hand when you bump the matching thing:
+
+- Node itself stays on 26 (`.nvmrc`, `engines`); `node` image and `@types/node` majors are ignored
+  until we decide to move.
+- `POSTGRES_IMAGE` in `packages/test-postgres/index.js` should follow the compose file's Postgres.
+- `@aparajita/capacitor-secure-storage` has no Capacitor 9 release; the `overrides` in
+  `pnpm-workspace.yaml` point its Capacitor dependencies at 9. Drop them when it ships one.
+
+The folders under `apps/` move as the rewrite deletes upstream code: keep the directories in
+`dependabot.yml` in step.
+
+## Weekly audit
+
+The *Audit* workflow (`.github/workflows/audit.yml`) runs `pnpm audit --audit-level high` every
+Monday and can be run by hand. pnpm 12 writes `pnpm-lock.yaml` as two YAML documents, which GitHub's
+dependency graph can misread, so a Dependabot alert may never appear for an npm package. The audit
+asks the npm registry directly; a red run means a high or critical advisory matches the lockfile.
+
+## A security fix that can't wait
+
+The cooldown only delays *version* updates. In order:
+
+1. **Dependabot security updates** open a fix PR as soon as an advisory lands, with no cooldown.
+   They need *Dependabot alerts* and *Dependabot security updates* on under Settings → Code
+   security. Merge it once it passes. Dependabot runs pnpm with our `minimumReleaseAge`, so a fix
+   published days ago can fail its install; then add the step 2 exclude to its branch.
+2. **No advisory yet, or Dependabot missed it** (see the audit above): bump the package by hand in a
+   PR. pnpm will refuse the new version for its first week, so add the exact version to
+   `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` in the same PR:
+
+   ```yaml
+   minimumReleaseAgeExclude:
+     - some-package@1.2.4
+   ```
+
+   Say why in the PR, and remove the entry once the version is a week old.
+3. **Want Dependabot to open the PR anyway:** add the package to that ecosystem's
+   `cooldown.exclude` in `dependabot.yml`, let it open the PR, then remove the exclude once it has
+   merged. The pnpm exclude from step 2 is still needed for the install.
