@@ -812,7 +812,7 @@ function audit(req, ev, f = {}) {
   }
   if (f.target) { rec.tgt = f.target.id; rec.tname = String(f.target.name || '').slice(0, 40); }
   if (f.msg) rec.msg = String(f.msg).slice(0, 120);
-  // What a failed proof of ownership was guarding (proveOwner): 'email', 'passkey-add', …
+  // What a failed proof of ownership was guarding: 'password' (the current one, before a change).
   if (f.act) rec.act = String(f.act).slice(0, 40);
   const ip = clientIp(req);
   if (ip) rec.ip = ip;
@@ -905,7 +905,7 @@ function strikeAddress(req, kind) {
   if (lock) audit(req, 'auth.throttled', { ok: false, msg: kind });
 }
 
-// A failure on a route anyone can call without a session (passkey sign-in and sign-up, pairing)
+// A failure on a route anyone can call without a session (password sign-in and sign-up)
 // is audited like any other, but only the first few per address and event a minute, and only so
 // many from everybody together. The log keeps the newest AUDIT_MAX rows, so without this a few
 // thousand junk requests (no Origin needed: these routes are CSRF-exempt) pushed every sign-in,
@@ -1966,7 +1966,7 @@ const server = http.createServer(async (req, res) => {
     // Logged, not audited: this is reachable without a session, and an audit entry per attempt
     // would let anyone fill the log. An operator who has genuinely mis-set ORIGIN needs to see
     // the mismatch, and the container log is where they will look.
-    // The answer carries ORIGIN too (the app shows it, see passkeyError in lib/api.js): it is no
+    // The answer carries ORIGIN too (the app shows it, see refusal in lib/api.js): it is no
     // secret, and a hostile page cannot read a response CORS never allowed it.
     console.warn(originHint(key, req.headers.origin, ORIGIN, req.headers['sec-fetch-site']));
     return json(res, 403, { error: 'cross-origin request refused', code: 'origin-mismatch', expected: ORIGIN });

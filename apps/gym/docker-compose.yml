@@ -24,7 +24,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Passkey auth + per-user data (Node, no framework).
+  # Sign-in, sync and the food handlers (Node, no framework).
   # image: our prebuilt image (docker compose pull). build: from source (docker compose up --build).
   api:
     image: ghcr.io/effcamp/forklift-gym-api:${FORKLIFT_VERSION:-stable}
@@ -52,11 +52,11 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     volumes:
-      - ./data:/data         # users, passkeys, per-user state, session secret — BACK THIS UP
+      - ./data:/data         # session secret, audit log, VAPID keys: BACK THIS UP
                              # (and uploads/: the photos and videos of custom exercises)
 
   # Builds the React frontend (multi-stage) and serves it, proxying /api → api
-  # and the exercise animations, which are part of the image. Single origin for passkeys.
+  # and the exercise animations, which are part of the image. One origin for the session cookie.
   web:
     image: ghcr.io/effcamp/forklift-gym-web:${FORKLIFT_VERSION:-stable}
     build:
