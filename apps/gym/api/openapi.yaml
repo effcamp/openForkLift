@@ -130,6 +130,14 @@ tags:
       (apps/nutrition/src/app/api/v1), served here for the owner on the same database
       (docs/WAVE3.md, step 2.4). Request and answer bodies are as those handlers define them.
       Nutrition's own sign-in, accounts, admin, pairing and Web Push are not served.
+  - name: trpc
+    description: >-
+      The same operations as tRPC procedures (api/trpc/router.ts), beside the routes here while
+      the app moves over: queries are GET with `?input=` (JSON), mutations POST with a JSON body,
+      and either takes a batch (`/api/trpc/auth.me,system.config?batch=1`). Each procedure's input
+      is a Zod schema with a description of every field; the router is their reference, not this
+      file. A refusal answers with the REST route's status, its message, and its code in
+      `error.data.appCode`.
   - name: tokens
     description: >-
       Scoped tokens (docs/API_TOKENS.md): a key a profile makes in Settings for one program, an
@@ -834,6 +842,45 @@ paths:
               example: { error: "your current password is not right", code: "current-wrong" }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
+
+  /api/trpc/{path}:
+    parameters:
+      - name: path
+        in: path
+        required: true
+        description: One procedure (`sync.pull`), or several joined by commas with `batch=1`.
+        schema: { type: string }
+    get:
+      tags: [trpc]
+      operationId: trpcQuery
+      summary: Call tRPC queries
+      parameters:
+        - { name: input, in: query, required: false, description: The input as JSON (with batch=1, an object keyed by index)., schema: { type: string } }
+        - { name: batch, in: query, required: false, schema: { type: string, enum: ['1'] } }
+      responses:
+        '200': { description: 'The result, `{ result: { data } }`, or a list of them for a batch.' }
+        '207': { description: A batch whose calls answered with different statuses. }
+        '400': { description: The input did not match the procedure's schema (`error.data.issues`). }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such procedure. }
+    post:
+      tags: [trpc]
+      operationId: trpcMutation
+      summary: Call tRPC mutations
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, description: 'The input (with batch=1, an object keyed by index).' }
+      responses:
+        '200': { description: 'The result, `{ result: { data } }`, or a list of them for a batch.' }
+        '207': { description: A batch whose calls answered with different statuses. }
+        '400': { description: The input did not match the procedure's schema (`error.data.issues`). }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: A browser request from another origin (`origin-mismatch`). }
+        '404': { description: No such procedure. }
+        '413': { description: The body is over the API's cap. }
+        '415': { description: The body is not JSON. }
 
   /api/nutrition/v1/{path}:
     parameters:

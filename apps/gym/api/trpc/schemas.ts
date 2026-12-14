@@ -1,0 +1,133 @@
+/* The input of every procedure (router.ts), as Zod schemas. Each field says what it is in
+   .describe(), so the same schemas can later define the MCP server's tools.
+
+   These check the shape; the operations behind them (server.ts `ops`) still check the meaning
+   (a real calendar date, a push key of the right length, a scope the token may have), with the
+   same messages and codes the REST routes answer, and clamp what they always clamped (a name's
+   length, a rest's hour). Unknown fields are dropped, not refused, so an older server takes a
+   newer app's calls. */
+import { z } from 'zod'
+import { TOKEN_LEVELS } from '../tokens.ts'
+
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .describe('A calendar day on the device, YYYY-MM-DD.')
+
+/** A short id the app makes once per install (lib/device-id), so a rest timer's push reaches only
+ * the phone or browser that started it. */
+const deviceId = z.string().max(64).optional().describe('This device’s id, so a push meant for it reaches only it.')
+
+export const revokeSessionInput = z.object({
+  id: z.string().min(1).describe('The id of the session to end, from account.sessions.')
+})
+
+const level = z.enum(TOKEN_LEVELS).describe("'off', 'view' (read) or 'apply' (read and change).")
+export const createTokenInput = z.object({
+  name: z.string().default('').describe('A name to tell the token apart by, such as the program using it.'),
+  scopes: z
+    .object({
+      workouts: level.optional(),
+      plans: level.optional(),
+      bodyweight: level.optional(),
+      measurements: level.optional(),
+      notes: level.optional()
+    })
+    .describe('What the token may do, by category. A category left out is off.'),
+  days: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe('How many days the token lasts: 7, 30, 90 or 365, or 0 for until revoked. 90 if left out.')
+})
+export const revokeTokensInput = z.object({
+  id: z.string().optional().describe('The token to revoke, from tokens.list. Left out, every token is revoked.')
+})
+
+export const tokenWriteInput = z.object({
+  state: z
+    .record(z.string(), z.unknown())
+    .describe(
+      'The profile as the token may write it: the keys of its categories, as tokenData.get returned them, with the changes made.'
+    ),
+  baseRev: z
+    .number()
+    .int()
+    .min(0)
+    .describe(
+      'The `rev` tokenData.get returned: the write is refused with a conflict if the profile has moved on since.'
+    )
+})
+
+export const nudgeCheckInput = z.object({
+  date: day.describe('The day to check, YYYY-MM-DD in the device’s time zone.')
+})
+
+export const syncPullInput = z.object({
+  since: z
+    .number()
+    .int()
+    .min(0)
+    .default(0)
+    .describe('The cursor the device last got from the server; 0 for everything.'),
+  limit: z.number().int().min(1).max(5000).default(1000).describe('The most records one page holds (1 to 5000).')
+})
+
+const change = z.object({
+  opId: z.string().describe('A unique id of this change, so sending it twice applies it once.'),
+  kind: z.string().describe('The kind of record, such as workout, routine or setting (packages/db records.ts).'),
+  id: z.string().describe('The record’s id within its kind.'),
+  baseVersion: z.number().int().min(0).describe('The version of the record the device last saw; 0 for a new record.'),
+  at: z.number().describe('When the device made the change, ms since the epoch.'),
+  ord: z.number().nullable().optional().describe('Where the record sits in its list, for kinds kept in order.'),
+  data: z.unknown().optional().describe('The record itself; left out when deleting.'),
+  deleted: z.boolean().optional().describe('True to delete the record.')
+})
+export const syncPushInput = z.object({
+  // A change that does not match is passed on as it came (.catch), not refused with the rest:
+  // the server marks that one change `invalid` and applies the others, as the REST route does, so
+  // one bad record on a phone cannot hold up its whole queue.
+  changes: z
+    .array(change.catch(ctx => ctx.value as z.infer<typeof change>))
+    .max(500)
+    .describe('The changes to write, at most 500. A change that lost to a later edit comes back `kept`.')
+})
+
+export const pushSubscribeInput = z.object({
+  subscription: z
+    .object({
+      endpoint: z.string().describe('The push service address the browser gave.'),
+      keys: z.object({
+        p256dh: z.string().describe('The subscription’s public key, base64url.'),
+        auth: z.string().describe('The subscription’s auth secret, base64url.')
+      })
+    })
+    .describe('The browser’s push subscription (PushSubscription.toJSON()).'),
+  deviceId
+})
+export const pushEndpointInput = z.object({
+  endpoint: z.string().describe('The push service address of the subscription.')
+})
+export const restTimerInput = z.object({
+  seconds: z.number().min(1).describe('How long the rest is, in seconds; at most an hour is kept.'),
+  deviceId,
+  next: z.string().optional().describe('What comes after the rest, shown in the push, such as the next set.')
+})
+export const cancelRestTimerInput = z.object({ deviceId })
+
+export const activityInput = z.object({
+  active: z.boolean().describe('True while a workout is on screen; false when it left the screen.'),
+  reason: z
+    .string()
+    .optional()
+    .describe(
+      'Why it left: hidden (the app went to the background) keeps it listed a little longer; navigated, closed or anything else drops it.'
+    ),
+  name: z.string().optional().describe('The workout’s name.'),
+  exIdx: z.number().optional().describe('Which exercise is on, counting from 0.'),
+  exTotal: z.number().optional().describe('How many exercises the workout has.'),
+  setsDone: z.number().optional().describe('Sets done so far.'),
+  setsTotal: z.number().optional().describe('Sets in the whole workout.'),
+  startedAt: z.number().optional().describe('When the workout started, ms since the epoch.')
+})
