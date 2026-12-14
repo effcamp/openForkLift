@@ -32,3 +32,17 @@
 | image gym-api | 325.2 MB | 327 MB | +1% |
 | image gym-web | 147.3 MB | 147.3 MB | 0% |
 | image gym-mcp | 297 MB | 296.9 MB | 0% |
+
+## Release workflow on GitHub
+
+Release run [49325780171](https://github.com/effcamp/openForkLift/actions/runs/49325780171) (the 0.1.0 release, `a4ad09058`) against test release [49362181007](https://github.com/effcamp/openForkLift/actions/runs/49362181007) of this branch. GitHub's runners vary from run to run, and the later run had warm caches, so read these as rough.
+
+| Job | 0.1.0 | This branch | Change |
+|---|---:|---:|---:|
+| whole run (wall) | 388 s | 308 s | -21% |
+| checks: typecheck → format, lint, typecheck | 21 s | 34 s | +62% (lint is new) |
+| checks: gym-frontend shards (slowest) | 90 s | 72 s | -20% |
+| checks: gym-api | 110 s | 141 s | +28% |
+| checks: e2e | 81 s | 64 s | -21% |
+| apk (sideload) | 209 s | 117 s | -44% |
+| images (slowest) | 95 s | 81 s | -15% |
