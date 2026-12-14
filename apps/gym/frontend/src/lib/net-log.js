@@ -67,7 +67,7 @@ export function hostsOf(list) {
 // Resource-timing entries the wrappers below already counted.
 const WRAPPED = new Set(['fetch', 'xmlhttprequest', 'beacon', 'other'])
 
-/** Starts listening (main.jsx, phone app). Safe to call twice. `win` for the tests. */
+/** Starts listening (start.jsx, phone app). Safe to call twice. `win` for the tests. */
 export function startNetLog(win = globalThis) {
   if (started || !win) return
   started = true

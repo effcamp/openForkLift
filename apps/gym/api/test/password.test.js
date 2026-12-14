@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {
   hashPassword, verifyPassword, needsRehash, passwordProblem, nameKey
-} from '../password.js';
+} from '../password.ts';
 
 test('a hash is a versioned argon2id string with its own salt, and only the password verifies', async () => {
   const a = await hashPassword('correct horse battery');

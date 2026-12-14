@@ -30,7 +30,7 @@
  * Pure functions over a `db` and two in-memory maps; server.js mounts the routes. */
 import crypto from 'node:crypto';
 import https from 'node:https';
-import { TOKEN_CATEGORIES, TOKEN_LEVELS, TOKEN_DAYS, cleanTokenScopes, rotateToken, sameHash } from './tokens.js';
+import { TOKEN_CATEGORIES, TOKEN_LEVELS, TOKEN_DAYS, cleanTokenScopes, rotateToken, sameHash } from './tokens.ts';
 
 export const CLIENTS_MAX = 300;
 export const REQUEST_TTL_MS = 10 * 60000;
