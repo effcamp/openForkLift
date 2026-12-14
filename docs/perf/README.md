@@ -40,3 +40,4 @@ How to read them:
 |---|---|---|---|
 | [baseline](baseline.md) | 2026-12-14 | `a4ad09058` | `main` at the 0.1.0 release, before the dependency bumps (#119 to #129): TypeScript 7 (`tsc`) checks the `.ts` files only; no linter or formatter |
 | [tooling](tooling.md) | 2026-12-14 | `9ac3cfc92` | Oxlint (type-aware) + Biome + `tsc` 7 in every package (chore/oxlint-biome), on `main` after the dependency bumps; [compared with baseline](baseline-vs-tooling.md) |
+| [server-ts](server-ts.md) | 2026-12-14 | `44835a35e` | Phase 2 midway: the API, the MCP server and test-postgres all TypeScript, and the app-logic and screens passes under way; [compared with tooling](tooling-vs-server-ts.md) |
