@@ -134,3 +134,31 @@
 .food-mealmenu{display:flex;flex-direction:column;gap:8px}
 .food-mealmenu .chips{flex-wrap:wrap;margin:0}
 .food-saved{gap:8px}
+/* Lifting next to food (components/FoodTraining.tsx, area 8): the day's training as chips, the
+   protein meals as dots, and today's food on Home (components/FoodHome.tsx). */
+.food-train{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.food-train-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 11px;border:0;border-radius:99px;background:var(--surface-2);color:var(--label-2);font:inherit;font-size:var(--fs-footnote)}
+.food-train-chip .ic,.food-train-chip svg{width:15px;height:15px;flex:none;color:var(--acc-ink)}
+.food-train-chip.done{background:var(--acc-soft);color:var(--acc-ink);font-weight:500}
+.food-train-chip.rest svg{color:var(--indigo)}
+button.food-train-chip:disabled{opacity:1;cursor:default}
+.food-pmeals{margin-top:12px;padding-top:12px;border-top:.5px solid var(--sep)}
+.food-pmeals-h{display:flex;align-items:center;gap:10px}
+.food-pmeals-h>span:first-child{flex:1;min-width:0}
+.food-pmeals-dots{display:inline-flex;gap:5px}
+.food-pmeals-dots i{width:10px;height:10px;border-radius:50%;background:var(--surface-3)}
+.food-pmeals-dots i.on{background:var(--teal)}
+.food-pmeals p{margin:3px 0 0}
+.food-pmeals.compact{font-size:var(--fs-footnote)}
+.food-home .pbar{height:6px}
+.food-home-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.food-home-m{display:flex;flex-direction:column;gap:3px;min-width:0}
+.food-home-m b{font-weight:600;font-variant-numeric:tabular-nums;font-size:var(--fs-subhead)}
+.food-home-m.food-protein .pbar i{background:var(--teal)}
+.food-home-m.food-carbohydrate .pbar i{background:var(--orange)}
+.food-home-m.food-fat .pbar i{background:var(--blue)}
+.food-home-m.over b{color:var(--orange-ink)}
+.food-home-water{display:flex;align-items:center;gap:6px;margin-top:12px}
+.food-home-water svg{width:16px;height:16px;color:var(--blue)}
+.food-home-water .muted{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.food-home .card-head{margin-bottom:10px}

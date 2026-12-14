@@ -1,8 +1,8 @@
 // Small secrets on the phone: the platform's secure storage (the Keychain on iOS, the
 // Keystore-backed EncryptedSharedPreferences on Android) and nowhere else. Never in S (which syncs
 // and exports), never in localStorage (which the WebView evicts and any page on the same origin can
-// read). Users: lib/cf-access.js (the Cloudflare Access service token) and lib/sister-nutrition.js
-// (the nutrition link's token). Upstream kept the AI Coach's API key here too; the Coach is cut.
+// read). User: lib/cf-access.js (the Cloudflare Access service token). Upstream kept the AI Coach's
+// API key and the sister-app link's token here too; both are cut.
 //
 // The plugin is imported lazily and every call is wrapped: on a plain web dev run it stores
 // to localStorage by its own admission, and in a test there is no platform at all. In both
