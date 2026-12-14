@@ -24,6 +24,16 @@
     "compose:gym": "node scripts/compose.mjs gym",
     "env": "node scripts/dev.mjs --print",
     "with-env": "node scripts/dev.mjs --exec",
-    "test:scripts": "node --test scripts/"
+    "test:scripts": "node --test scripts/",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck",
+    "lint": "node scripts/lint.mjs",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "typecheck": "pnpm -r --if-present run typecheck"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009"
   }
 }
