@@ -1,13 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
-  <!-- App-icon source == the PWA icon (public/icon-512.png), geometry traced 1:1 so the
-       native app, the home-screen PWA and the website favicon all show the same icon.
-       Generate platform icons + splash via `npx @capacitor/assets generate` — docs/MOBILE.md. -->
+  <!-- The ForkLift app icon: a forklift pressing a barbell overhead, lime on the app's near-black.
+       The one source of every icon, favicon, splash and the in-app mark: scripts/app-icons.mjs
+       draws them all from it (docs/MOBILE.md). Only rect, circle, line, polyline and polygon, in
+       these two colours (the alternate icons swap them for theirs); shapes in the background colour
+       cut into the lime ones. Keep everything within about 228 of the centre: Android cuts the icon
+       to a circle and only promises the middle 66 dp of its 72. -->
   <rect width="512" height="512" fill="#0c0e12"/>
-  <g fill="#a3e635">
-    <rect x="80" y="242" width="352" height="28"/>
-    <rect x="80" y="199" width="36" height="114"/>
-    <rect x="131" y="169" width="47" height="174"/>
-    <rect x="334" y="169" width="47" height="174"/>
-    <rect x="396" y="199" width="36" height="114"/>
-  </g>
+  <!-- the forklift, facing right: body, cab frame, wheels in their arches -->
+  <polygon points="102,390 102,318 125,299 161,299 168,327 287,327 287,390" fill="#a3e635"/>
+  <polyline points="175,327 183,237 274,237 274,327" fill="none" stroke="#a3e635" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="147" cy="390" r="38" fill="#0c0e12"/>
+  <circle cx="247" cy="390" r="38" fill="#0c0e12"/>
+  <circle cx="147" cy="390" r="29" fill="#a3e635"/>
+  <circle cx="147" cy="390" r="10" fill="#0c0e12"/>
+  <circle cx="247" cy="390" r="29" fill="#a3e635"/>
+  <circle cx="247" cy="390" r="10" fill="#0c0e12"/>
+  <!-- the mast, the carriage and its fork -->
+  <rect x="287" y="172" width="25" height="226" fill="#a3e635"/>
+  <rect x="312" y="185" width="14" height="63" fill="#a3e635"/>
+  <rect x="312" y="236" width="101" height="13" fill="#a3e635"/>
+  <!-- the barbell, held high: the bar, then a big and a small plate each side -->
+  <rect x="94" y="156" width="324" height="16" fill="#a3e635"/>
+  <rect x="116" y="111" width="32" height="106" fill="#a3e635"/>
+  <rect x="152" y="128" width="20" height="74" fill="#a3e635"/>
+  <rect x="341" y="128" width="20" height="74" fill="#a3e635"/>
+  <rect x="364" y="111" width="32" height="106" fill="#a3e635"/>
 </svg>
