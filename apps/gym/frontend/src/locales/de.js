@@ -6583,4 +6583,11 @@ export default {
   "{0} kcal": "{0} kcal",
   "{0} of {1} kcal": "{0} of {1} kcal",
   "{0} today, usually around {1}": "{0} today, usually around {1}",
+  "Do not send “{0}”?": "Do not send “{0}”?",
+  "It has not reached the server yet.": "It has not reached the server yet.",
+  "OK": "OK",
+  "These could not be saved: {0}": "These could not be saved: {0}",
+  "Waiting to send": "Waiting to send",
+  "Waiting to send: {0}. The totals count them once the server has them.": "Waiting to send: {0}. The totals count them once the server has them.",
+  "You are offline. This is the day as this device last saw it.": "You are offline. This is the day as this device last saw it.",
 }

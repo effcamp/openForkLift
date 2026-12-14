@@ -19,8 +19,9 @@ import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { daysCount, drinkText, energyNum, energyText, energyUnitLabel, foodsCount, macroLabel, macroNum, mealLabel, measureText } from '../lib/food-labels.ts'
 import { dayNoteOf } from '../lib/day-notes.js'
-import { DayNoteRow } from '../sheets.jsx'
+import { DayNoteRow, confirmSheet } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
+import { isPending } from '../lib/food-outbox.ts'
 import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
 import { WaterCard } from '../components/FoodWater.tsx'
@@ -74,7 +75,15 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
   const food = useFood()
   const b = basisOf(e.snapshot)
   const kcal = kcalOf(e.nutrients)
-  const open = () => foodAmountSheet({
+  const waiting = isPending(e.id)
+  // a food still waiting has no amounts from the server to change: it can only be taken back
+  const takeBack = () => confirmSheet({
+    title: t('Do not send “{0}”?', e.name),
+    message: t('It has not reached the server yet.'),
+    confirmText: t('Delete'), danger: true,
+    onConfirm: () => { food.remove(e).catch(err => toast((err as Error).message)) },
+  })
+  const open = () => waiting ? takeBack() : foodAmountSheet({
     name: e.name, brand: e.brand, basis: b, amount: e.amount, unit: e.unit, meal: e.mealSlot, meals, action: t('Save'),
     onSave: async c => { await food.update(e, { amount: c.amount, unit: c.unit, mealSlot: c.meal }) },
     onDuplicate: () => {
@@ -91,13 +100,28 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
   return <button type="button" className="lrow tap food-entry" onClick={open}>
     <span className="lrow-m">
       <span className="lrow-t">{e.name}</span>
-      <span className="lrow-s">{[e.brand, amountLabel(b, e.amount, e.unit, fmtNum)].filter(Boolean).join(' · ')}</span>
+      <span className="lrow-s">{waiting ? t('Waiting to send') : [e.brand, amountLabel(b, e.amount, e.unit, fmtNum)].filter(Boolean).join(' · ')}</span>
     </span>
-    <span className="lrow-v">{kcal == null ? '–' : energyNum(kcal)}</span>
+    <span className="lrow-v">{kcal == null || waiting ? '–' : energyNum(kcal)}</span>
   </button>
 }
 
 const errText = (e: unknown) => (e as Error).message
+
+/** What waits to be sent, and what the server would not take once it was. */
+function Waiting() {
+  const n = useFood(s => s.outbox.length)
+  const refused = useFood(s => s.refused)
+  if (!n && !refused.length) return null
+  return <>
+    {n > 0 && <div className="muted small food-note food-waiting">{t('Waiting to send: {0}. The totals count them once the server has them.', n)}</div>}
+    {refused.length > 0 && <div className="card food-error">
+      <div>{t('These could not be saved: {0}', refused.join(', '))}</div>
+      <div style={{ height: 10 }} />
+      <Button size="sm" onClick={() => useFood.getState().clearRefused()}>{t('OK')}</Button>
+    </div>}
+  </>
+}
 
 /** Copies a meal or a day into `date`, says how many, and offers Undo for all of them. */
 async function copyInto(c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }) {
@@ -160,7 +184,7 @@ function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: str
   const amount = c.unit === 'g' || c.unit === 'ml' ? measureText(c.amount, c.unit) : `${fmtNum(c.amount)} ×`
   const add = async () => {
     try {
-      const e = await useFood.getState().add({ date, mealSlot: meal, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' })
+      const e = await useFood.getState().add({ date, mealSlot: meal, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' }, c.name)
       toast(t('Logged {0}', c.name), { action: t('Undo'), onAction: () => { useFood.getState().remove(e).catch(err => toast(errText(err))) } })
     } catch (e) { toast(errText(e)) }
   }
@@ -294,6 +318,7 @@ export default function Food() {
       {date > today && <PlannedDay />}
       {date === today && <CheckInDue />}
       {error && <div className="muted small food-note">{error}</div>}
+      <Waiting />
       {repeat > 0 && <Button variant="tinted" icon="repeat" className="food-repeat" onClick={() => copyInto({ fromDate: prev, toDate: date })}>
         {date === today ? t('Repeat yesterday · {0}', foodsCount(repeat)) : t('Repeat the day before · {0}', foodsCount(repeat))}
       </Button>}

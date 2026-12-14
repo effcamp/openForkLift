@@ -40,7 +40,7 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
   const logAll = async () => {
     setBusy(true)
     try {
-      await useFood.getState().addMany(chosen.map(i => ({ date, mealSlot: meal, foodId: i.food!.id, amount: i.amount!, unit: i.unit, sourceKind: 'search' as const })))
+      await useFood.getState().addMany(chosen.map(i => ({ date, mealSlot: meal, foodId: i.food!.id, amount: i.amount!, unit: i.unit, sourceKind: 'search' as const })), chosen.map(i => i.food!.name))
       close()
       onLogged(chosen.length, meal)
     } catch (e) { toast((e as Error).message) }
