@@ -20,7 +20,7 @@ What a release publishes:
 | Tag `vX.Y.Z` | on that merge commit |
 | GitHub Release, notes from the commits | Releases page, marked *latest* |
 | `forklift-gym-api`, `forklift-gym-web`, `forklift-gym-mcp`, `forklift-nutrition`, `forklift-nutrition-tools` | `ghcr.io/effcamp/forklift-<name>:X.Y.Z` and `:stable` |
-| Android APK | _Phase 2: not built yet; the build already signs when given the key ([below](#android-signing-key))_ |
+| Android APK `openforklift-X.Y.Z.apk` (+ `.sha256`), signed ([below](#the-apk)) | attached to the GitHub Release |
 
 ## Test the pipeline
 
@@ -35,7 +35,7 @@ versions under each package's *Package settings → Manage versions* (or leave t
 
 `scripts/release-version.mjs` (tests beside it): highest `vX.Y.Z` tag, bumped by the commits since then.
 `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major. It also prints the Android
-`version_code` (`major*10000 + minor*100 + patch`) for the APK job to come. Try it locally:
+`version_code` (`major*10000 + minor*100 + patch`) the APK carries. Try it locally:
 
 ```sh
 node scripts/release-version.mjs --notes /tmp/notes.md   # release=…, version=…, tag=…
@@ -94,8 +94,8 @@ keytool asks for the password. The certificate ends up readable inside every APK
 (a path), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and, optionally, `ANDROID_KEY_PASSWORD`
 (defaults to the store password). With them set, every release build (`assembleSideloadRelease`, …)
 is signed with the key; without them it stays unsigned (`app-*-release-unsigned.apk`), as for local
-and F-Droid builds. Setting only some of them fails the build. The APK job (Phase 2) decodes the secret
-to a temporary file outside the checkout and passes its path:
+and F-Droid builds. Setting only some of them fails the build. The `apk` job decodes the secret to a
+temporary file outside the checkout and passes its path:
 
 ```sh
 printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -104,3 +104,38 @@ ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew assembleSideloadRelea
 
 Check a signed APK with `apksigner verify --print-certs <apk>` (in the SDK's `build-tools/<version>/`):
 its certificate SHA-256 must stay the same from release to release.
+
+## The APK
+
+The `apk` job runs beside `images`, after the checks. It sets up JDK 21 and the SDK packages for
+`compileSdk`, then runs `scripts/release-apk.sh <version> <version_code> <out-dir>`:
+
+1. builds the gym web app for the phone (`build:mobile`, with `APP_BUILD=<version>`) and syncs it into
+   `apps/gym/frontend/android`;
+2. runs `assembleSideloadRelease` with `-PforkliftVersionName=<version>` and
+   `-PforkliftVersionCode=<version_code>` (a local build without them keeps the numbers in `build.gradle`);
+3. checks with `aapt2` that the APK says `io.github.effcamp.forklift`, that versionName and that
+   versionCode, and with `apksigner` that it is signed;
+4. writes `openforklift-<version>.apk` and its `.sha256`.
+
+`publish` attaches both to the GitHub Release, and the job summary prints the signing certificate's
+SHA-256. Compare it with the last release's: it must never change. A real release refuses to start
+without the `ANDROID_*` secrets. A test release without them still builds and attaches
+`openforklift-<version>-unsigned.apk`.
+
+Phones get it through [Obtainium](https://github.com/ImranR98/Obtainium): add the repository's
+Releases page as the source, and it offers each new APK. Pre-releases (test runs) are off unless you
+tick them.
+
+Build it on a dev machine the same way (docs/DEV_ENVIRONMENT.md, *Building the Android app*). With a
+throwaway key it shows the signing works without touching the real one:
+
+```sh
+keytool -genkeypair -keystore /tmp/throwaway.jks -storetype PKCS12 -alias forklift \
+  -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Throwaway" -storepass throwaway-pass
+ANDROID_HOME=/opt/android-sdk ANDROID_KEYSTORE_FILE=/tmp/throwaway.jks \
+  ANDROID_KEYSTORE_PASSWORD=throwaway-pass ANDROID_KEY_ALIAS=forklift \
+  scripts/release-apk.sh 0.1.0-rc.1 100 /tmp/apk
+```
+
+Afterwards `git checkout apps/gym/frontend/android/capacitor.settings.gradle`: `cap sync` rewrites it.

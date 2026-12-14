@@ -2,7 +2,7 @@
 
 A map of the code for people about to change it. For running an instance, read
 [SELF_HOSTING.md](SELF_HOSTING.md); for the phone apps, [MOBILE.md](MOBILE.md) and
-[APP_STORES.md](APP_STORES.md).
+[RELEASES.md](../../../docs/RELEASES.md).
 
 ## The big picture
 
@@ -192,4 +192,4 @@ flowchart LR
 ```
 
 GitHub is the home of the project. GitLab is a fast-forward-only mirror. Release steps are in
-[APP_STORES.md](APP_STORES.md) and the [changelog](../CHANGELOG.md) format is described at its top.
+[RELEASES.md](../../../docs/RELEASES.md) and the [changelog](../CHANGELOG.md) format is described at its top.

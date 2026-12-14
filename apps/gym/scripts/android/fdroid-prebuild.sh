@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The web part of the F-Droid build (flavour "fdroid", docs/APP_STORES.md), run by F-Droid's
+# The web part of the F-Droid build (flavour "fdroid"), run by F-Droid's
 # recipe before Gradle (fdroiddata: metadata/io.github.effcamp.forklift.yml, "prebuild"):
 #   1. installs the frontend's packages exactly as locked and builds the phone bundle, with the
 #      repository's 180 px animations only (no APP_MEDIA_DIR);
