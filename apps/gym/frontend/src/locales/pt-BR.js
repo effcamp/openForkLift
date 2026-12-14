@@ -4,6 +4,7 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "The MCP server, API tokens and the openNutrition link.": "O servidor MCP, os tokens de API e o link com o openNutrition.",
   "Have a look": "Dar uma olhada",
   "News about it lands in #announcements on the openGym Discord. Come say hi.": "As novidades chegam no #announcements do Discord do openGym. Passa lá e dá um oi.",
   "Join the Discord": "Entrar no Discord",

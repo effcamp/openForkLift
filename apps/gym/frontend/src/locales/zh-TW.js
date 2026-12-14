@@ -3997,6 +3997,7 @@ export default {
   "Training and body": "訓練與身體",
   "Watch": "手錶",
   "Webhooks for Home Assistant and friends, and the MCP server.": "給 Home Assistant 等工具用的 Webhook，以及 MCP 伺服器。",
+  "The MCP server, API tokens and the openNutrition link.": "MCP 伺服器、API 權杖與 openNutrition 連結。",
   "Weigh-ins, measurements, progress photos and your weight goal.": "體重紀錄、身體測量、進度照片和你的體重目標。",
   "Your membership codes on Home, and NFC stickers that start a workout.": "首頁上的會員條碼，以及一碰就開始訓練的 NFC 貼紙。",
   "Your own mix. Flip the switches below.": "你自己的組合。撥動下面的開關。",

@@ -295,9 +295,9 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Webhooks (Home Assistant, n8n, ntfy) | Signed POST on workout finished / record / weigh-in | `gym/api/integrations/`, `docs/INTEGRATIONS.md`, `docs/HOME_ASSISTANT.md` | cut | Decided 2026-12-13: cut (security decision) |
-| Strava | OAuth provider, runs and rides | `gym/api/integrations/providers/strava.js` | cut | Health Connect brings activities in |
-| Calendar feed (ICS) | Subscribe to your plan in a calendar app | `gym/api/integrations/calendar.js`, `docs/CALENDAR.md` | cut | Decided 2026-12-13: cut |
+| Webhooks (Home Assistant, n8n, ntfy) | Signed POST on workout finished / record / weigh-in | `gym/api/integrations/`, `docs/INTEGRATIONS.md`, `docs/HOME_ASSISTANT.md` | cut | Decided 2026-12-13: cut (security decision). Removed (security cleanup, item 8) |
+| Strava | OAuth provider, runs and rides | `gym/api/integrations/providers/strava.js` | cut | Health Connect brings activities in. Removed (security cleanup, item 8) |
+| Calendar feed (ICS) | Subscribe to your plan in a calendar app | `gym/api/integrations/calendar.js`, `docs/CALENDAR.md` | cut | Decided 2026-12-13: cut. Removed (security cleanup, item 8) |
 | Garmin .fit export | Export a workout as a FIT file | `lib/fit-export.js` | cut | Health Connect covers export |
 | WebDAV backup | Back up to a WebDAV folder | `lib/webdav.js`, `docs/WEBDAV_BACKUP.md` | cut | Nightly `pg_dump` on the NAS |
 | Backup folder on the phone | Auto-backup JSON into a phone folder | `BackupFolderPlugin.java`, `lib/mobile.js` | keep | Decided 2026-12-13: keep |

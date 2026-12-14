@@ -254,7 +254,7 @@ describe('the search lands on a row', () => {
     'gym-find: Current location', // a search result, not a setting
     'voice: Try it', // plays a sample
     'zepp: Install the watch app', // a link to the install guide
-    'integrations: Strava', 'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
+    'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
     'live: Effort', // reads "Effort (RIR)" once effort is on; "Effort per set" answers the word
     // Seasonal rows: only on the page in season (December), so the test failed only then. The
     // themes page's own entry finds them.
