@@ -2,7 +2,7 @@
 // server-side per user, same as everything else under /api).
 import { api } from './api.js'
 
-// main.jsx registers the service worker on https only, so on any other origin there is no
+// start.jsx registers the service worker on https only, so on any other origin there is no
 // worker and `navigator.serviceWorker.ready` never settles — the toggle looked usable and hung.
 const secureOrigin = () => typeof location === 'undefined' || location.protocol === 'https:'
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && secureOrigin()

@@ -3,7 +3,7 @@
    springs forward at 02:00 on 2027-03-14 and falls back at 02:00 on 2027-11-07. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { instantAt, isZone, wallClock, zoneOf } from '../zone.js';
+import { instantAt, isZone, wallClock, zoneOf } from '../zone.ts';
 
 const HFX = 'America/Halifax';
 const iso = ms => new Date(ms).toISOString();

@@ -26,7 +26,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { syncDir, syncFile } from './durable.js';
+import { syncDir, syncFile } from './durable.ts';
 
 export const HASH_RE = /^[0-9a-f]{64}$/;
 const MB = 1024 * 1024;          // every *_MB setting means MiB; the client uses the same unit
@@ -713,7 +713,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       // rename and the cache update below are synchronous, so this check cannot be overtaken.
       const now2 = intact(e, hash, got.size);
       if (now2) { touch(e, hash); return existed(hash, now2); }
-      // The bytes are on disk before the name is, and the name before the answer (durable.js).
+      // The bytes are on disk before the name is, and the name before the answer (durable.ts).
       syncFile(tmp);
       const damaged = e.hashes.get(hash);
       if (damaged) {
