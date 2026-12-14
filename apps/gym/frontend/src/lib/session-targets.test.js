@@ -5,7 +5,6 @@ import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { modeOf, isPerSide } from './history.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
-import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 
 const helpers = { modeOf, isPerSide }
 const DAY = '2026-11-09'
@@ -109,7 +108,6 @@ describe('session targets (#972)', () => {
 
   it('syncs per target on both sides', () => {
     expect(STAMPED_MAPS).toContain('sessionTargets')
-    expect(API_STAMPED_MAPS).toEqual(STAMPED_MAPS)
     const m = mergeStates({ _ts: 1, sessionTargets: { t1: target({ _ts: 9, used: 'w1' }) } }, { _ts: 2, sessionTargets: { t1: target({ _ts: 3 }), t2: target({ _ts: 4 }) } })
     expect(m.sessionTargets.t1.used).toBe('w1')
     expect(m.sessionTargets.t2).toBeTruthy()

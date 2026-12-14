@@ -1,7 +1,5 @@
-// #261: a note on a day you did not train. The helpers, how two devices merge their notes, and
-// that the server's copy of the sync rules (api/sync-stamps.js) treats the map the same way.
+// #261: a note on a day you did not train. The helpers, and how two devices merge their notes.
 import { describe, expect, it } from 'vitest'
-import * as Server from '../../../api/sync-stamps.js'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, canTagDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from './day-notes.js'
 import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange, STAMPED_MAPS } from './sync-merge.js'
 import { NOTE_MAX } from './history.js'
@@ -117,20 +115,6 @@ describe('day notes across devices', () => {
     const server = base({ dayNotes: withDayNote({}, '2026-10-01', { tag: 'sick' }, 5) })
     const local = base({ dayNotes: { ...withDayNote({}, '2026-10-01', { tag: 'rest' }, 9), ...withDayNote({}, '2026-10-02', { tag: 'travel' }, 9), '2026-10-03': { _ts: 9 } } })
     expect(localExtras(local, server).setup).toBe(1)
-  })
-
-  it('the server\'s sync rules know the map: same list, same highest stamp, never stamped as a setting', () => {
-    expect(Server.STAMPED_MAPS).toEqual(STAMPED_MAPS)
-    const doc = { _ts: 5, dayNotes: { '2026-10-01': { tag: 'sick', _ts: 77 } } }
-    expect(Server.highestStamp(doc)).toBe(77)
-    expect(highestStamp(doc)).toBe(77)
-    // an older app (no stamps of its own) pushing over a copy with notes: the notes come back
-    // from the stored copy, and no `edited.dayNotes` stamp is made up for them
-    const cur = { _ts: 10, unit: 'kg', workouts: [], dayNotes: { '2026-10-01': { tag: 'sick', _ts: 9 } } }
-    const next = { _ts: 11, unit: 'kg', workouts: [], restSec: 60 }
-    Server.stampPut(cur, next, { overRead: true, now: 20 })
-    expect(next.dayNotes).toEqual(cur.dayNotes)
-    expect(next.edited?.dayNotes).toBeUndefined()
   })
 })
 

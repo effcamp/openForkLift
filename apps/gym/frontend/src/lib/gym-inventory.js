@@ -14,7 +14,7 @@
 //     from S and keeps doing so, so switching the gym switches all of it without touching them;
 //   - an older app (1.4.3 and before) reads and edits those same fields and keeps working on the
 //     gym that is active, while the other gyms' copies sit in profile fields it never touches
-//     (its merge keeps an entry's unknown fields, and so does the server's, api/sync-stamps.js);
+//     (its merge keeps an entry's unknown fields);
 //   - the sync needs no new rule: the profile fields merge field by field like any other entry
 //     field (sync-merge.js mergeEntry), the top-level ones as they always did.
 //

@@ -60,8 +60,7 @@ density.
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`api/records.js` `cachedProfile`); the API token routes and the MCP
-  server read and write records too. `api/sync-stamps.js` is unused by the server and goes with the
-  frontend tests that still compare `lib/sync-merge.js` against it.
+  server read and write records too.
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
   (`api/sessions.js`), kept in Postgres `core.sessions` like the rest of the server's state. There

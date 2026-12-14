@@ -7,7 +7,6 @@ import { baseWeightFor, rowLoad, dropGrid } from './plates.js'
 import { barFloor } from './history.js'
 import { convertStateUnit } from './units.js'
 import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.js'
-import * as Server from '../../../api/sync-stamps.js'
 import { EXDB } from './exercises-data.js'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id
@@ -131,13 +130,6 @@ describe('sync', () => {
       expect(m.barDefaults).toEqual({ kg: { barbell: 15 } })
       expect(m.workouts.map(w => w.id)).toEqual(['w1'])
     }
-  })
-
-  it('the server puts it back for a writer that does not know it', () => {
-    const cur = clone(base); cur.barDefaults = { kg: { barbell: 15 } }; cur.edited = { barDefaults: T + 1000 }; cur._ts = T + 1000
-    const old = clone(base); old.restSec = 60; old._ts = T + 2000
-    Server.stampPut(cur, old, { overRead: true, now: T + 3000 })
-    expect(old.barDefaults).toEqual({ kg: { barbell: 15 } })
   })
 
   it('a restored backup brings it back', () => {

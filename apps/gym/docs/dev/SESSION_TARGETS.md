@@ -7,8 +7,8 @@ outside planner, without touching the routine or its progression. Code:
 ## Shape
 
 A stamped map on the profile document, one entry per target, merged per id like `exUnit`
-(`lib/sync-merge.js` / `api/sync-stamps.js` `STAMPED_MAPS`). Write it with the normal sync
-(`GET /api/data`, change, `PUT /api/data` with the revision you read; on 409 merge and retry).
+(`lib/sync-merge.js` `STAMPED_MAPS`). Each entry syncs as a record over `/api/gym/sync`
+(`packages/db/src/records.ts`).
 Give every entry a fresh `_ts` (ms) when you write it, or the newer copy on a device wins.
 
 ```json
