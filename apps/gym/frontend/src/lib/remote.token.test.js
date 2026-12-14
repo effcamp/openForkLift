@@ -78,4 +78,20 @@ describe('the device token lives in secure storage', () => {
     file = { mode: 'local' }
     expect(await R.loadRemote()).toEqual({ mode: 'local' })
   })
+
+  it('takes the new token the server hands over and drops the old one', async () => {
+    await R.connect('gym.example.com', 'pw')
+    auth.mockClear()
+    await R.adoptDeviceToken('fls_next')
+    expect(store.get(KEY)).toBe('fls_next')
+    expect(JSON.stringify(file)).not.toContain('fls_')
+    expect((await R.loadRemote()).token).toBe('fls_next')
+    expect(auth).toHaveBeenCalledWith('https://gym.example.com', 'fls_next')
+  })
+
+  it('ignores a token when the phone is not paired', async () => {
+    await R.adoptDeviceToken('fls_next')
+    expect(store.has(KEY)).toBe(false)
+    expect(file).toBe(null)
+  })
 })

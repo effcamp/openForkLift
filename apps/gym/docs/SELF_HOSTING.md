@@ -75,9 +75,9 @@ you're poking at the API directly:
   carries, so "sign out everywhere" invalidates it too — and a phone has no passkey to sign
   back in with, so every paired phone has to be **paired again** afterwards. The phone says
   so ("Your server no longer accepts this phone") and keeps its data until it is.
-- The token lasts `SESSION_DAYS` like a cookie, but renews itself: `GET /api/me`, which the
-  app calls on every start, answers a bearer token past half its lifetime with a fresh
-  `token` carrying the account's current session version. Revocation is unaffected.
+- The phone's device token ends after `DEVICE_IDLE_DAYS` (180) without a use, and renews
+  itself: once it is `DEVICE_ROTATE_DAYS` (30) old, `GET /api/me`, which the app calls on
+  every start, answers with its replacement in `deviceToken` (root docs/WAVE2_DESIGN.md).
 - The server reflects `Access-Control-Allow-Origin` for any request that sends an `Origin`
   header, so the app's own WebView origin can call the API cross-origin. It never sends
   `Access-Control-Allow-Credentials`, so this doesn't let a browser read your cookie session

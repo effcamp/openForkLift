@@ -20,7 +20,7 @@ import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
-import { loadRemote, forgetRemote, connect, normalizeServerUrl } from '../lib/remote.js'
+import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
@@ -2192,6 +2192,9 @@ export const useStore = create((set, get) => {
           try {
             const me = await api('/api/me')   // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
+            // The server replaces a device token once it is a month old (api/sessions.js): the new
+            // one is kept from here on, and the old one stops working once the server sees it used.
+            if (me.deviceToken) await adoptDeviceToken(me.deviceToken).catch(() => {})
             get().setUser(me.user)
             // The paired server's /api/config, the same one the web boot reads.
             await get().loadConfig()

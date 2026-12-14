@@ -32,8 +32,9 @@ info:
     ### Sessions
     A session token is 32 random bytes; the server keeps only its SHA-256, with the kind
     (`browser` or `device`), a label, and when it was made and last used. A browser session
-    lasts `SESSION_DAYS` (default 90) from its last use; a device token does not expire while
-    it is used. `GET /api/sessions` lists them and `POST /api/sessions/revoke` ends one;
+    lasts `SESSION_DAYS` (default 90) from its last use; a device token ends after
+    `DEVICE_IDLE_DAYS` (default 180) unused, and once it is `DEVICE_ROTATE_DAYS` (default 30) old
+    `GET /api/me` hands the app its replacement in `deviceToken`. `GET /api/sessions` lists them and `POST /api/sessions/revoke` ends one;
     `POST /api/logout/all` and a password change end them all.
 
     ### CSRF
@@ -263,6 +264,12 @@ paths:
                 type: object
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
+                  deviceToken:
+                    type: string
+                    description: |
+                      Only for a device token at least `DEVICE_ROTATE_DAYS` (30) old: its
+                      replacement. The app stores it and sends it from then on; the old token
+                      keeps working until the new one is first used, then stops.
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/logout:

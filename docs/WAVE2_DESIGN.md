@@ -43,8 +43,13 @@ recovery codes. Nutrition has its own users, passkeys, passwords and database se
 - **Browser sign-in.** Name and password give an HttpOnly session cookie (`__Host-` on HTTPS).
 - **Phone sign-in.** The app asks for the server address and the password, and gets a
   **device token**: 32 random bytes, sent as `Authorization: Bearer`, stored on the server only
-  as its SHA-256 with a label ("Pixel 9"), when it was made and when it was last used. It does
-  not expire while it is used. Settings lists the devices and can revoke one.
+  as its SHA-256 with a label ("Pixel 9"), when it was made and when it was last used. It ends
+  after 180 days without a use (`DEVICE_IDLE_DAYS`), and once it is 30 days old
+  (`DEVICE_ROTATE_DAYS`) `GET /api/me` hands the app a replacement, saved before it is sent, which
+  takes over at its first use. Until then the old one keeps working, so a lost answer costs
+  nothing (another is offered a day later), and it lasts ten minutes past the switch for the
+  requests the app had already started (#100). Settings lists
+  the devices and can revoke one.
 - **Browser sessions use the same table** as device tokens, with a `kind` of `browser` and a
   90-day sliding expiry. One table and one check serve every request; "sign out everywhere"
   deletes the rows. This replaces the gym's stateless cookies, which could only be revoked all

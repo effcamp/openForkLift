@@ -66,10 +66,9 @@ or Settings → Account → **"Connect to my server"** later) to finish. Notes:
   handling the CORS preflight itself, adding a second `Access-Control-Allow-Origin`, or SSO /
   forward-auth on `/api/`. openGym answers the preflight and does its own sign-in; see
   [Phone app and CORS](SELF_HOSTING.md#phone-app-and-cors) for the fixes and a `curl` self-check.
-- The token lasts `SESSION_DAYS` (90 by default, see `docs/SELF_HOSTING.md`) and renews
-  itself: every time the app starts, a token past half its life is swapped for a fresh one.
-  A phone that is used at all never runs out; one left unopened for longer than
-  `SESSION_DAYS` has to be paired again.
+- The device token renews itself: once it is `DEVICE_ROTATE_DAYS` (30) old, the app gets a
+  fresh one at its next start. A phone that is used at all never runs out; one left unopened
+  for longer than `DEVICE_IDLE_DAYS` (180) has to sign in again.
 - "Sign out everywhere" (Settings → Account, in the browser) revokes a paired app's access
   too: it's the same signed session token either way, just delivered over a header instead
   of a cookie. The phone has no passkey to sign back in with, so it has to be **paired
@@ -118,7 +117,7 @@ status bar says so on every screen, and stays until the condition is gone:
 | *Offline. Your changes are saved on this device…* | No answer at all: no network, the server is down, or it did not answer within 20 s (60 s for an upload). | Nothing, it syncs by itself once the server is reachable. **Try again** checks at once. |
 | *Your server answered with an error (HTTP 502)…* | The server (or the proxy in front of it) answered with an error. The code is the one the server sent. | Check the server and its proxy logs; **Try again** once it is back. A 413 means the proxy's upload limit is too small (`client_max_body_size`). |
 | *Your server's address answered with something other than openGym (HTTP 200)…* | Something else answered in the server's place, typically a proxy's sign-in page or a catch-all that serves the web app for `/api/*`. | Let `/api/*` through to the openGym API unchanged, including the `Authorization` header. |
-| *Your server no longer accepts this phone…* | The server refused the phone's token (401): "sign out everywhere", the account disabled, a `data/secret` that was replaced, a token older than `SESSION_DAYS`, or a proxy with its own login that rejects `Authorization: Bearer`. | **Pair again**: in a signed-in browser open Settings → "Pair the mobile app" and enter the new code. The address is already filled in. |
+| *Your server no longer accepts this phone…* | The server refused the phone's token (401): "sign out everywhere", the account disabled, a `data/secret` that was replaced, a phone unused for `DEVICE_IDLE_DAYS`, or a proxy with its own login that rejects `Authorization: Bearer`. | **Pair again**: in a signed-in browser open Settings → "Pair the mobile app" and enter the new code. The address is already filled in. |
 | *This phone is no longer paired with your server…* | A phone that an earlier version of the app unpaired by itself after its token was refused. The address is gone. | **Pair again**, typing the address. |
 | *On this phone only, not connected to a server* | Local mode, chosen at first launch or after Disconnect. Said quietly. | Nothing, or **Connect** to pair with a server. |
 
