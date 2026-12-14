@@ -48,9 +48,9 @@ import Toast from './components/Toast.tsx'
 import SyncBanner from './components/SyncBanner.tsx'
 import RestTimer from './components/RestTimer.tsx'
 import TimerFlash from './components/TimerFlash.tsx'
-import Login from './views/Login.jsx'
-import MobileOnboarding from './views/MobileOnboarding.jsx'
-import PermissionSteps from './views/PermissionSteps.jsx'
+import Login from './views/Login.tsx'
+import MobileOnboarding from './views/MobileOnboarding.tsx'
+import PermissionSteps from './views/PermissionSteps.tsx'
 import Home from './views/Home.jsx'
 import Plan from './views/Plan.jsx'
 import Workout from './views/Workout.jsx'
@@ -70,10 +70,10 @@ function lazyView(load) {
     return View ? <View {...props} /> : <Suspense fallback={null}><Lazy {...props} /></Suspense>
   }
 }
-const Connect = lazyView(() => import('./views/Connect.jsx'))
+const Connect = lazyView(() => import('./views/Connect.tsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
-const Assistants = lazyView(() => import('./views/Assistants.jsx'))
-const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'))
+const Assistants = lazyView(() => import('./views/Assistants.tsx'))
+const StructuralBalance = lazyView(() => import('./views/StructuralBalance.tsx'))
 const Tools = lazyView(() => import('./views/Tools.jsx'))
 const Journal = lazyView(() => import('./views/Journal.jsx'))
 // The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
@@ -83,9 +83,9 @@ const RoutineEdit = lazyView(() => import('./views/RoutineEdit.jsx'))
 const Programmes = lazyView(() => import('./views/Programmes.jsx'))
 const ProgrammeEdit = lazyView(() => import('./views/Programmes.jsx').then(m => ({ default: m.ProgrammeEdit })))
 const Stats = lazyView(() => import('./views/Stats.jsx'))
-const History = lazyView(() => import('./views/History.jsx'))
-const Library = lazyView(() => import('./views/Library.jsx'))
-const Muscles = lazyView(() => import('./views/Muscles.jsx'))
+const History = lazyView(() => import('./views/History.tsx'))
+const Library = lazyView(() => import('./views/Library.tsx'))
+const Muscles = lazyView(() => import('./views/Muscles.tsx'))
 // The food diary (root docs/WAVE3.md step 3): nutrition's screens, moving over area by area.
 const Food = lazyView(() => import('./views/Food.tsx'))
 const FoodAdd = lazyView(() => import('./views/FoodAdd.tsx'))

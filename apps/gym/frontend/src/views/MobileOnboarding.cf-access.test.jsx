@@ -13,7 +13,7 @@ vi.mock('../lib/cf-access.js', () => ({
   loadCfAccess: async () => cf.stored,
   saveCfAccess: (...a) => cf.save(...a)
 }))
-import { CfAccessSheet } from './MobileOnboarding.jsx'
+import { CfAccessSheet } from './MobileOnboarding.tsx'
 
 let root, host
 const type = (el, value) => act(() => {

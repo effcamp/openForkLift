@@ -29,7 +29,7 @@ vi.mock('../lib/media-sync.js', () => ({ syncMedia: vi.fn() }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false }))
 vi.mock('../lib/api.js', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
-vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
+vi.mock('../views/MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 
 const { leaveServer, OwedSheet } = await import('./ServerSync.tsx')
 

@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { _setLangState } from '../lib/i18n-core.js'
-import { ConnectSheet } from './MobileOnboarding.jsx'
+import { ConnectSheet } from './MobileOnboarding.tsx'
 
 let root, host
 const type = (el, value) => act(() => {

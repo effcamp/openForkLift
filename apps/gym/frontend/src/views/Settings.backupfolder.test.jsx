@@ -49,7 +49,7 @@ vi.mock('../components/BackupFolderRow.tsx', async () => {
     autoBackupSubtitle: real.autoBackupSubtitle,
   }
 })
-vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
+vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   loadStarterPlan: vi.fn(), confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(),

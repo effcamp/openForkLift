@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 // that could not wrap: at 360 px "By muscle" broke in two and Ladders ran off the screen.
 describe('the Library header buttons', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
-  const jsx = readFileSync(resolve(process.cwd(), 'src/views/Library.jsx'), 'utf8')
+  const jsx = readFileSync(resolve(process.cwd(), 'src/views/Library.tsx'), 'utf8')
   it('wrap as a row and keep each label on one line', () => {
     expect(jsx).toContain('className="row lib-hdr-btns"')
     expect(css).toMatch(/\.hdr\.lib-hdr \.lib-hdr-btns\{flex-wrap:wrap;row-gap:6px;min-width:0\}/)
