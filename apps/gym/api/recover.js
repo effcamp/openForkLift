@@ -1,45 +1,52 @@
 #!/usr/bin/env node
-/* A one-time recovery code for the owner who lost every way in (#584), from the server itself.
- * The admin dashboard that could also make one is gone (one profile per server).
+/* A new password for the owner who forgot it, set from the server itself.
  *
- *   docker compose exec api node recover.js "Their name"
- *   docker compose exec api node recover.js --id <profile id>     when several share the name
+ *   docker compose exec api node recover.js
  *
- * The person enters the code on the sign-in screen ("Lost access?" → "I have a code", or "Use a
- * code from your other device"); the device they enter it on gets a new passkey for the profile
- * and is signed in. The code works once, for a day; making it signs the profile out everywhere.
+ * Asks for the new password twice (not echoed) and hands it to the running server over its
+ * admin socket (admin-socket.js): the server keeps its data in memory and would overwrite any
+ * change made to db.json behind its back. Run it where the server runs, as the same user (in the
+ * Docker image, `docker compose exec api` does exactly that). Setting it signs the profile out
+ * everywhere: every browser and phone signs in again with the new password.
  *
- * This asks the running server (admin-socket.js): the server keeps its data in memory and would
- * overwrite any change made to db.json behind its back. Run it where the server runs, as the same
- * user (in the Docker image, `docker compose exec api` does exactly that).
+ * Without a terminal (a script), the password is read from the first line of stdin.
  */
+import readline from 'node:readline';
 import { askAdminSocket, socketPath } from './admin-socket.js';
 
-const args = process.argv.slice(2);
-let id = null;
-const words = [];
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--id') id = args[++i] || null;
-  else if (!args[i].startsWith('-')) words.push(args[i]);
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log('usage: node recover.js     (asks for the new password)');
+  process.exit(0);
 }
-const name = words.join(' ').trim();
 
-if ((!name && !id) || args.includes('--help') || args.includes('-h')) {
-  console.log('usage: node recover.js "<profile name>"   |   node recover.js --id <profile id>');
-  process.exit(name || id ? 0 : 2);
+function ask(prompt) {
+  return new Promise(resolve => {
+    const tty = process.stdin.isTTY;
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: !!tty });
+    if (tty) {
+      // Nothing typed is shown: only the prompt is written.
+      rl._writeToOutput = s => { if (s.includes(prompt)) process.stdout.write(prompt); };
+    }
+    rl.question(prompt, a => { rl.close(); if (tty) process.stdout.write('\n'); resolve(a); });
+  });
+}
+
+let pw;
+if (process.stdin.isTTY) {
+  pw = await ask('New password: ');
+  const again = await ask('Same password again: ');
+  if (pw !== again) { console.error('The two did not match. Nothing changed.'); process.exit(1); }
+} else {
+  pw = (await ask('')).replace(/\r$/, '');
 }
 
 try {
-  const r = await askAdminSocket({ cmd: 'recover', ...(id ? { id } : { name }) });
-  if (r.code) {
-    console.log(`Recovery code for "${r.name}" (${r.id}${r.owner ? ', owner' : r.admin ? ', admin' : ''}):\n`);
-    console.log(`    ${r.code}\n`);
-    console.log(`Valid once, until ${new Date(r.expires).toISOString()}. Every session of the profile has been signed out.`);
-    console.log('On the sign-in screen: "Lost access?" -> "I have a code". The device gets a new passkey and is signed in.');
+  const r = await askAdminSocket({ cmd: 'password', password: pw });
+  if (r.ok) {
+    console.log(`New password set for "${r.name}". Every browser and phone has been signed out; sign in with the new password.`);
     process.exit(0);
   }
-  console.error(r.error || 'the server did not make a code');
-  for (const m of r.matches || []) console.error(`  --id ${m.id}   "${m.name}"${m.owner ? ' (owner)' : m.admin ? ' (admin)' : ''}, created ${m.created || 'unknown'}`);
+  console.error(r.error || 'the server did not set it');
   process.exit(1);
 } catch (e) {
   if (e.code === 'ENOENT' || e.code === 'ECONNREFUSED') {

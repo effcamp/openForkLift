@@ -276,7 +276,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Queued writes with idempotency keys | Nutrition's offline queue, duplicates dropped | `nut/src/lib/client` | keep | The pattern for every module's outbox |
 | Offline banner, connection states | Shows when working offline | `components/SyncBanner.jsx` | keep | Small |
 | Phone-only mode (no server) | gym: local store; nutrition: embedded server on PGlite | `nut/local/`, `nut/mobile/…/OnServerPlugin.java` | cut | We always have the NAS; the outbox covers offline. PGlite-in-app is heavy |
-| Device pairing (one-time code / QR) | New device gets a long-lived session token | `gym/api/device-link.js`, `/api/pair/*`; `nut/api/v1/auth/device-code` | keep | Basis of the one device token (PLAN) |
+| Device pairing (one-time code / QR) | New device gets a long-lived session token | `gym/api/device-link.js`, `/api/pair/*`; `nut/api/v1/auth/device-code` | rewrite | Done in gym: the phone signs in with the password and gets a device token (`/api/login/device`, `api/sessions.js`); codes and device links cut |
 | Passkeys, password login | WebAuthn sign-in | `gym/api/passkeys-store.js`, `password.js`; `nut/api/v1/auth/passkey*` | cut | Decided 2026-12-13: no passkeys. One login: device tokens, plus a password for a browser |
 | OIDC sign-in | External identity provider | `gym/api/oidc/` | cut | Single user |
 | Scoped API tokens | `ogt_` tokens with scopes, for scripts and MCP | `gym/api/tokens.js`, `docs/API_TOKENS.md`; `nut/api/v1/me/tokens` | keep | MCP and automation need them |

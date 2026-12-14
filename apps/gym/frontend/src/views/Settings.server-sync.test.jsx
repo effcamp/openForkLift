@@ -44,7 +44,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
 vi.mock('../lib/api.js', () => ({
-  api: vi.fn(() => Promise.resolve({})), webauthnOK: () => true, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  api: vi.fn(() => Promise.resolve({})), passwordLogin: vi.fn(), passwordRegister: vi.fn(), IS_ANDROID: false,
 }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
@@ -100,14 +100,14 @@ describe('Server & sync', () => {
     expect(rowByTitle(b, 'gym.example.com').textContent).toContain('Signed in as andi')
     expect(rowByTitle(b, 'All synced').textContent).toContain('Last synced: 5 minutes ago')
     expect(rowByTitle(b, 'Disconnect')).toBeTruthy()          // the phone's own rows sit in the block
-    expect(rowByTitle(b, 'Pair again')).toBeUndefined()       // nothing to fix
+    expect(rowByTitle(b, 'Sign in')).toBeUndefined()       // nothing to fix
 
     await act(async () => { rowByTitle(b, 'Sync now').click() })
     expect(mocks.syncNow).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All synced')
   })
 
-  it('refused by the server: says so, how much is waiting, and offers "Pair again" with the address filled in', async () => {
+  it('refused by the server: says so, how much is waiting, and offers "Sign in" with the address filled in', async () => {
     mocks.sync = sync('auth', { auth: true, pending: true, lastSynced: Date.now() - 2 * 86400000, lastError: { status: 401, code: 'auth' } })
     mocks.unsynced = { owed: true, count: 3 }
     const page = mount(<Settings page="account" />)
@@ -115,7 +115,7 @@ describe('Server & sync', () => {
     const status = rowByTitle(b, 'The server refuses this phone')
     expect(status.textContent).toContain('Last synced: 2 days ago')
     expect(status.textContent).toContain('Not on your server yet: 3 changes')
-    act(() => rowByTitle(b, 'Pair again').click())
+    act(() => rowByTitle(b, 'Sign in').click())
     const sheet = openSheet().querySelector('.connect')
     expect(sheet.dataset.url).toBe(BASE)
     expect(sheet.dataset.again).toBe('true')
@@ -133,7 +133,7 @@ describe('Server & sync', () => {
     const b = block(page)
     expect(rowByTitle(b, 'Server address unknown').textContent).toContain('Signed in as andi')
     expect([...b.querySelectorAll('.lrow-t')].filter(el => el.textContent === 'This phone is not connected to a server.')).toHaveLength(1)
-    expect(rowByTitle(b, 'Pair again')).toBeTruthy()
+    expect(rowByTitle(b, 'Sign in')).toBeTruthy()
   })
 
   it('a browser with a server error shows the HTTP code; one that never synced here says so', () => {
@@ -253,7 +253,7 @@ describe('leaving the server', () => {
     expect(mocks.navs).toEqual(['/home'])
   })
 
-  it('refused by the server, "Try again" makes way for "Pair again" — pairing is what brings the changes over', async () => {
+  it('refused by the server, "Try again" makes way for "Sign in": signing in again is what brings the changes over', async () => {
     mocks.sync = sync('auth', { auth: true, pending: true, lastError: { status: 401, code: 'auth' } })
     mocks.disconnectServer.mockResolvedValueOnce({ owed: true, count: null })
     const page = mount(<Settings page="account" />)
@@ -262,10 +262,10 @@ describe('leaving the server', () => {
     const sheet = openSheet()
     expect(sheet.textContent).toContain('Some changes on this device have not reached your server.')
     expect(buttonByText(sheet, 'Try again')).toBeUndefined()
-    // The sentence names the button that is there (it said "Try again" beside "Pair again").
-    expect(sheet.textContent).toContain('Pair again, or export a backup first.')
+    // The sentence names the button that is there.
+    expect(sheet.textContent).toContain('Sign in again, or export a backup first.')
     expect(sheet.textContent).not.toContain('Try again')
-    act(() => buttonByText(sheet, 'Pair again').click())
+    act(() => buttonByText(sheet, 'Sign in').click())
     expect(openSheet().querySelector('.connect').dataset.again).toBe('true')
   })
 
@@ -279,7 +279,7 @@ describe('leaving the server', () => {
     const sheet = openSheet()
     expect(sheet.textContent).toContain('Sign in again, or export a backup first.')
     expect(sheet.textContent).not.toContain('Try again')
-    expect(buttonByText(sheet, 'Sign in with passkey')).toBeTruthy()
+    expect(buttonByText(sheet, 'Sign in')).toBeTruthy()
   })
 
   it('a server that is only out of reach still offers Try again, and says so', async () => {
@@ -304,7 +304,7 @@ describe('leaving the server', () => {
     expect(mocks.toast).toHaveBeenLastCalledWith('Couldn’t keep a copy of the changes on this device. Nothing was removed.')
   })
 
-  it('browser: Sign out checks first too, and "Sign out everywhere" says paired phones have to be paired again', async () => {
+  it('browser: Sign out checks first too, and "Sign out everywhere" says every phone signs in again', async () => {
     mocks.MOBILE = false
     mocks.signOut.mockResolvedValueOnce({ owed: true, count: 4 })
     const page = mount(<Settings page="account" />)
@@ -319,33 +319,9 @@ describe('leaving the server', () => {
     expect(mocks.navs).toEqual(['/home'])
 
     act(() => rowByTitle(page, 'Sign out everywhere').click())
-    expect(confirm().message).toContain('Phones paired with it are disconnected and have to be paired again.')
+    expect(confirm().message).toContain('Signs this profile out on every browser and phone, including this one. Sign in again with your password.')
     mocks.signOutAll.mockRejectedValueOnce(new Error('HTTP 502'))
     await act(async () => { await confirm().onConfirm() })
     expect(mocks.toast).toHaveBeenLastCalledWith('Couldn’t sign out everywhere. You’re still signed in.')
-  })
-})
-
-/* "Delete my account" (App Store rule 5.1.1(v)): wherever there is a server account, a paired
-   phone or a signed-in browser, and nowhere there is none. Once it is gone, Settings goes home. */
-describe('deleting the account', () => {
-  it('a paired phone and a signed-in browser both have the row; it goes home once the account is gone', async () => {
-    const phone = mount(<Settings page="account" />)
-    expect(rowByTitle(phone, 'Delete my account')).toBeTruthy()
-
-    mocks.MOBILE = false
-    const page = mount(<Settings page="account" />)
-    act(() => rowByTitle(page, 'Delete my account').click())
-    const done = mocks.sheets.at(-1).render(() => {}).props.done
-    done()
-    expect(mocks.navs).toEqual(['/home'])
-  })
-
-  it('no account, no row: a phone kept local, and a guest in a browser', async () => {
-    mocks.user = null
-    mocks.sync = sync('local', { server: null })
-    expect(rowByTitle(mount(<Settings page="account" />), 'Delete my account')).toBeUndefined()
-    mocks.MOBILE = false
-    expect(rowByTitle(mount(<Settings page="account" />), 'Delete my account')).toBeUndefined()
   })
 })

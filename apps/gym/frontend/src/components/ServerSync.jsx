@@ -7,22 +7,17 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { fmtAgo, changeCount } from '../lib/format.js'
-import { passkeyLogin, passkeyError, webauthnOK } from '../lib/api.js'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import { offlineBuild } from '../lib/build-caps.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { DEMO } from '../lib/demo.js'
 import { askAddDeviceData, menuSheet, confirmSheet } from '../sheets.jsx'
 import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
-import { passwordOn, openPasswordSignIn } from './PasswordAuth.jsx'
+import { openPasswordSignIn } from './PasswordAuth.jsx'
 import { Section, Row, Button } from './ui.jsx'
 
 const ui = () => useUI.getState()
 const toast = m => ui().toast(m)
-// Whether this browser has a way to sign in at all: a passkey, or a password on an instance that
-// offers one (#118) — which is also what a browser without passkey support has left.
-const pwOn = () => passwordOn(useStore.getState?.()?.config)
-const canSignIn = () => webauthnOK() || pwOn()
 
 // "gym.example.com" out of the base URL the store keeps (a subpath stays: it is part of which
 // server this is). Anything unparseable is shown as it is.
@@ -103,13 +98,13 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
       if (mobile && offline) return { tone: 'quiet', icon: 'lock', action: null, line: t('ForkLift Offline: on this phone, and only here'), banner: null }
       return mobile
         ? { tone: 'quiet', icon: 'lock', action: 'connect', line: t('On this phone only, not connected to a server'), banner: null }
-        : { tone: 'quiet', icon: 'lock', action: canSignIn() ? 'signin' : null, line: t('Guest mode: your data lives only in this browser.'), banner: t('Guest mode: your data lives only in this browser.') }
+        : { tone: 'quiet', icon: 'lock', action: 'signin', line: t('Guest mode: your data lives only in this browser.'), banner: t('Guest mode: your data lives only in this browser.') }
   }
 }
 
 // The word on the indicator's button: the view's own `label` when it has one (null for none),
 // else the action's.
-export const actionLabel = view => (view.label !== undefined ? view.label : ({ retry: t('Try again'), pair: t('Pair again'), signin: t('Sign in'), connect: t('Connect') })[view.action] || null)
+export const actionLabel = view => (view.label !== undefined ? view.label : ({ retry: t('Try again'), pair: t('Sign in'), signin: t('Sign in'), connect: t('Connect') })[view.action] || null)
 
 // "Sync now": whatever is waiting goes, the server's copy is checked, and the answer is said.
 export async function syncNowWithToast() {
@@ -120,7 +115,8 @@ export async function syncNowWithToast() {
 }
 
 // A phone whose server refuses it, or that an earlier version unpaired: the connect sheet, with
-// the address it had where it still has one. The same account merges what the phone kept.
+// the address it had where it still has one, asking for the password again. The same account
+// merges what the phone kept.
 export function pairAgain() {
   const server = useStore.getState().sync?.server || ''
   ui().openSheet(close => <ConnectSheet close={close} initialUrl={server} again />)
@@ -129,23 +125,9 @@ export function connectServer() {
   ui().openSheet(close => <ConnectSheet close={close} />)
 }
 
-// A browser whose session ended, or a guest: the passkey sign-in, and the same account merges
-// what this browser kept (adoptProfile). On an instance with passwords the sign-in sheet comes
-// first, with the passkey one tap away on it: which of the two this account has is not
-// something this browser can know.
-export function signInAgain() {
-  if (pwOn()) { openPasswordSignIn(webauthnOK() ? passkeySignIn : undefined); return }
-  return passkeySignIn()
-}
-export async function passkeySignIn() {
-  const st = useStore.getState()
-  try {
-    const u = await passkeyLogin()
-    st.setUser(u, { adopt: true })
-    await st.adoptProfile(askAddDeviceData)
-    toast(t('Welcome back, {0}', u.name))
-  } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast(passkeyError(e, t('Sign-in failed'))) }
-}
+// A browser whose session ended, or a guest: the password sign-in, and the same account merges
+// what this browser kept (adoptProfile).
+export const signInAgain = () => openPasswordSignIn()
 
 /* ---------------------------------------------------------- leaving the server ---------------
    Disconnect (phone), Sign out and Sign out everywhere (browser) never wipe changes the server
@@ -217,16 +199,13 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
     </div>}
     {media > 0 && <div style={{ marginBottom: 6, fontWeight: 600 }}>{tn('{0} photo or video has not reached your server yet.', '{0} photos or videos have not reached your server yet.', media)}</div>}
     {(tried || refused) && view && <div className="small" style={{ color: 'var(--red)', marginBottom: 6 }}>{view.line}</div>}
-    {/* It names the button below it: Try again, or Pair again / Sign in where the server refuses. */}
+    {/* It names the button below it: Try again, or Sign in where the server refuses. */}
     <div className="muted small" style={{ marginBottom: 18, lineHeight: 1.5 }}>
       {refused
-        ? (MOBILE
-          ? t('Pair again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.')
-          : t('Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'))
+        ? t('Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.')
         : t('Try again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.')}
     </div>
-    {refused && MOBILE && <><button className="btn primary" disabled={busy} onClick={() => { close(); pairAgain() }}>{t('Pair again')}</button><div style={{ height: 8 }} /></>}
-    {refused && !MOBILE && canSignIn() && <><button className="btn primary" disabled={busy} onClick={() => { close(); signInAgain() }}>{pwOn() ? t('Sign in') : t('Sign in with passkey')}</button><div style={{ height: 8 }} /></>}
+    {refused && <><button className="btn primary" disabled={busy} onClick={() => { close(); MOBILE ? pairAgain() : signInAgain() }}>{t('Sign in')}</button><div style={{ height: 8 }} /></>}
     {!refused && <><button className="btn primary" disabled={busy} onClick={retry}>{busy ? t('Syncing…') : t('Try again')}</button><div style={{ height: 8 }} /></>}
     {media > 0 && exportBackupZip
       ? <Button icon="share" disabled={busy} onClick={exportBackupZip}>{t('Export with photos & videos (.zip)')}</Button>
@@ -248,7 +227,6 @@ export function ServerSyncSection({ children }) {
   const user = useStore(s => s.user)
   const sync = useStore(s => s.sync)
   useStore(s => s.S)   // the count of waiting changes follows every edit
-  useStore(s => s.config)   // whether "Sign in" may offer a password
   const unsynced = useStore(s => s.unsyncedChanges)
   const online = useOnline()
   const [busy, setBusy] = useState(false)
@@ -278,9 +256,7 @@ export function ServerSyncSection({ children }) {
     <Row icon="reset" iconTint="var(--acc)" title={busy ? t('Syncing…') : t('Sync now')} onClick={now} />
     {MOBILE && <Row icon="key" iconTint="var(--orange)" title={t('Cloudflare Access')} accessory="chevron"
       onClick={() => ui().openSheet(close => <CfAccessSheet close={close} server={sync.server || ''} />)} />}
-    {sync.status === 'auth' && (MOBILE
-      ? <Row icon="qr" iconTint="var(--indigo)" title={t('Pair again')} subtitle={t('Your changes are kept here, and merged into your account once it is paired again.')} accessory="chevron" onClick={pairAgain} />
-      : canSignIn() && <Row icon={pwOn() ? 'person' : 'fingerprint'} iconTint="var(--blue)" title={pwOn() ? t('Sign in') : t('Sign in with passkey')} subtitle={t('Your changes are kept here, and merged into your account once you are signed in again.')} accessory="chevron" onClick={signInAgain} />)}
+    {sync.status === 'auth' && <Row icon="key" iconTint="var(--blue)" title={t('Sign in')} subtitle={t('Your changes are kept here, and merged into your account once you are signed in again.')} accessory="chevron" onClick={MOBILE ? pairAgain : signInAgain} />}
     {/* another account's, kept when this one signed in over a copy that still owed them */}
     <KeptChangesRows />
     {children}

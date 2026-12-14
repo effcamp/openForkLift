@@ -20,8 +20,7 @@ import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
-import { linkTokenFromSearch, stripLinkFromUrl } from '../lib/device-link.js'
-import { loadRemote, chooseLocal, forgetRemote, connect, normalizeServerUrl, renewToken } from '../lib/remote.js'
+import { loadRemote, chooseLocal, forgetRemote, connect, normalizeServerUrl } from '../lib/remote.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
@@ -57,7 +56,7 @@ const STASH_FILE = 'opengym-stash.json'
 // A browser sign-out whose request never reached the server. The session cookie is HttpOnly, so
 // only the server's answer to /api/logout takes it out of the browser; until that answer comes,
 // boot sends the logout again instead of asking /api/me, which would sign the browser straight
-// back in with no passkey or password. Any sign-in replaces the cookie and clears the mark.
+// back in without the password. Any sign-in replaces the cookie and clears the mark.
 const LOGOUT_OWED_KEY = 'gym_logout_owed'
 // A sign-in (or a phone's pairing) whose question about this device's own entries has not been
 // answered yet (adoptProfile): { uid, rejoined, alwaysAsk }. Until it is, nothing syncs — the copy
@@ -1543,9 +1542,6 @@ export const useStore = create((set, get) => {
       if (owesPush && get().user && get().ready) { clearTimeout(pushTm); pushTm = setTimeout(() => get().pushState(), 1500) }
       checkRev(true)
     },
-    // A one-time device-link code this page was opened with (?link=, #95), until it is redeemed.
-    // Never persisted: the code is good for minutes and belongs to this one visit.
-    linkCode: null,
 
     // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
     // touched carries the time of it, for a conflict to keep the version edited last.
@@ -2068,11 +2064,11 @@ export const useStore = create((set, get) => {
       await chooseLocal()
       set({ needsMobileOnboarding: false, permSteps: true })
     },
-    // Redeems the pairing code shown in the browser (Settings → "Pair the mobile app") and
-    // switches this device over to that account, same as signing in on the web does — the same
-    // account pairing again merges what the phone kept (adoptProfile).
-    async connectToServer(url, code, ask) {
-      const user = await connect(url, code)   // throws on a bad URL/expired code — caller shows it
+    // Signs the phone in with the owner's password (or creates the server's profile, with
+    // `name`) and switches this device over to that account, same as signing in on the web does:
+    // the same account coming back merges what the phone kept (adoptProfile).
+    async connectToServer(url, password, ask, { name = '' } = {}) {
+      const user = await connect(url, password, { name })   // throws on a bad URL or password: the caller shows it
       await get().afterConnect(user, url, ask)
     },
     async afterConnect(user, url, ask) {
@@ -2122,30 +2118,6 @@ export const useStore = create((set, get) => {
       return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
     },
 
-    // Settings → "Delete my account": the server removes the profile and everything of it
-    // (POST /api/account/delete, `name` typed back to confirm, `proof` the owner's: a passkey
-    // assertion or the current password, from ProveOwner in components/PasswordAuth.jsx), then
-    // this device ends where a sign-out leaves it, and a phone goes back to local-only as a
-    // disconnect does. Nothing is kept aside: there is no account left for kept changes or a
-    // running workout to come back to. The request is not swallowed: refused (the name, the
-    // proof, the last admin) or not answered, nothing here changes and the caller says why.
-    async deleteAccount(name, proof = {}) {
-      const uid = get().user?.id
-      await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
-      await stopTimers()
-      const all = await readStashes()
-      const key = stashKey(serverBase(), uid)
-      if (all[key]) { delete all[key]; await writeStashes(all) }
-      await clearLocalSession()
-      if (MOBILE) {
-        await forgetRemote()
-        setPairedBase(null)
-        setSync({ server: null })
-        get().setGuest(true)
-        set({ ready: true })
-      }
-    },
-
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").
     // Dynamic import so the generator never ships in a self-hosted bundle.
     async resetDemo() {
@@ -2174,9 +2146,6 @@ export const useStore = create((set, get) => {
           try {
             const me = await api('/api/me')   // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
-            // A token past half its life comes back renewed: kept, it never runs out on a phone
-            // that is used at all.
-            if (typeof me.token === 'string' && me.token) await renewToken(remote, me.token)
             get().setUser(me.user)
             // The paired server's /api/config, the same one the web boot reads.
             await get().loadConfig()
@@ -2240,11 +2209,6 @@ export const useStore = create((set, get) => {
         finishBoot()
         return
       }
-      // Opened from a device-link QR code (#95): the code comes off the address at once — a reload,
-      // a bookmark or a shared screenshot of the address bar must not carry it around — and waits
-      // here for the sheet that redeems it (App.jsx, components/Passkeys.jsx).
-      const linkCode = linkTokenFromSearch(window.location.search)
-      if (linkCode) { stripLinkFromUrl(); set({ linkCode }) }
       // The browser has no "continue without account" any more (one profile per server, signed
       // in): a browser still in guest mode from before goes to the sign-in screen, and signing in
       // asks about what it kept here (adoptProfile). Only the phone's local mode and the demo

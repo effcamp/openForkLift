@@ -72,7 +72,7 @@
       "enabled": false
     },
     {
-      "description": "Backend, api/package.json (@simplewebauthn/server, web-push).",
+      "description": "Backend, api/package.json (web-push).",
       "matchManagers": [
         "npm"
       ],

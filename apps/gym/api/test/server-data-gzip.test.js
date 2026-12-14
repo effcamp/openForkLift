@@ -16,7 +16,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -24,7 +24,7 @@ const UID = 'u_gzip_1';
 
 function mintSession(uid) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
-  return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
+  return tokenFor(payload);
 }
 const plain = { Cookie: `gymsid=${mintSession(UID)}`, 'Content-Type': 'application/json' };
 const gzipped = { ...plain, 'Content-Encoding': 'gzip' };
@@ -32,12 +32,12 @@ const gzipped = { ...plain, 'Content-Encoding': 'gzip' };
 async function startServer(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-gzip-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: UID, name: 'One', created: new Date().toISOString() }], creds: [], subs: []
-  }));
+  })));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' }
   });
   const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
@@ -121,7 +121,7 @@ test('bad gzip: a body that says gzip and is not, or is cut short, is a 400', as
 test('only PUT /api/data unzips, and only for a session', async t => {
   const h = await startServer(t);
   const small = gz({ cid: 'nope' });
-  const other = await fetch(`${h.api}/api/login/verify`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body: small });
+  const other = await fetch(`${h.api}/api/login/password`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body: small });
   assert.equal(other.status, 400);
   assert.equal((await other.json()).error, 'invalid json', 'read as the bytes it is, never unzipped');
   const anon = await fetch(`${h.api}/api/data`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body: small });

@@ -6,73 +6,48 @@ openapi: 3.1.0
 info:
   title: openGym API
   version: 1.4.6
-  summary: Passkey (WebAuthn) auth + per-user state storage for openGym
+  summary: The owner's password, sessions and device tokens, and per-user state storage
   description: |
     The backend of the ForkLift gym app (forked from openGym), a free, open-source
-    gym & body-weight tracker. A plain Node server, no framework, JSON-file storage,
-    HMAC-signed session cookies.
+    gym & body-weight tracker. A plain Node server, no framework, JSON-file storage.
 
     ### Authentication
-    Sign-in is by **passkey** (WebAuthn, via `@simplewebauthn/server`). A successful
-    `register/verify` or `login/verify` sets the session cookie; every authenticated
-    route then works with that cookie. The paired mobile app has no shared cookie jar,
-    so it redeems a short pairing code (`/api/pair/redeem`) for the *same* signed token
-    and sends it as `Authorization: Bearer <token>` instead.
-
-    An instance started with `PASSWORD_LOGIN=1` also offers **name-and-password
-    sign-in** (tag `password`): opt-in per profile, scrypt-hashed, throttled, with no
-    reset by e-mail. A profile may also add an e-mail
-    address to sign in with instead of its name (`/api/account/email`); no mail is ever
-    sent to it. Its routes set exactly the same cookie. With the flag off (the default)
-    every one of them answers 404.
+    One profile per server, the owner, and one way in: its **password** (scrypt-hashed,
+    throttled, no reset by e-mail; `recover.js` sets a new one on the server). A browser
+    signs in with `POST /api/login/password` and gets a session cookie. The phone app signs
+    in with `POST /api/login/device` and gets a **device token**, which it sends as
+    `Authorization: Bearer <token>`. Both are rows in one sessions table (see *Sessions*).
 
     ### Throttling
-    The `password` routes are counted per client address: at most 60 requests a minute
-    across them, and wrong answers (a password, an e-mail address already in use) pause the address from the 21st on, for 30 s,
-    doubling up to 15 min. Wrong passwords also pause the *account* they were tried
-    against from the 6th on, for 1 min doubling up to 1 h (the same pause whether the account
-    was named by its name or its e-mail), and an identifier that names no account is
-    paused the same way, as typed. A password check counts from the moment it
-    starts, so checks sent at once get no more tries than checks sent one by one. A
-    paused caller gets `429 {"error": …, "code": "locked", "retryAfter": <s>}` with a
-    `Retry-After` header. Passkey sign-up and sign-in and the pairing routes are not
-    throttled (their failures reach the audit log at most ten a minute per address).
-    The two routes that redeem a one-time device link (tag `passkeys`) share
-    the per-address budget, and wrong codes pause the address for link redemption only,
-    from the 21st on. Adding or removing a passkey in Settings
-    (`POST /api/account/passkeys/options`, `DELETE /api/account/passkeys`) and making a
-    device code (`POST /api/account/device-link`) spend the per-address budget too, and a
-    current password given there as proof counts like one given at sign-in.
+    The sign-in, sign-up and password-change routes are counted per client address: at most
+    60 requests a minute across them, and wrong passwords pause the address from the 21st on,
+    for 30 s, doubling up to 15 min. Wrong passwords also pause the *account* from the 6th on,
+    for 1 min doubling up to 1 h. A password check counts from the moment it starts, so
+    checks sent at once get no more tries than checks sent one by one. A paused caller gets
+    `429 {"error": …, "code": "locked", "retryAfter": <s>}` with a `Retry-After` header.
     The address is the socket's, or with `TRUST_PROXY=1` the one a trusted proxy put in
     `CF-Connecting-IP` / the last `X-Forwarded-For` entry / `X-Real-IP`; IPv6 clients are
     counted by /64. Counters live in memory and reset on restart.
 
     ### Sessions
-    The cookie/bearer value is `<payload>.<hmac>` where the payload is
-    `<uid>:<expiry-ms>:<session-version>`, signed with a per-instance secret
-    (HMAC-SHA256). Sessions last `SESSION_DAYS` (default 90). `POST /api/logout/all`
-    bumps the user's session version, which invalidates every token ever issued for
-    the account.
+    A session token is 32 random bytes; the server keeps only its SHA-256, with the kind
+    (`browser` or `device`), a label, and when it was made and last used. A browser session
+    lasts `SESSION_DAYS` (default 90) from its last use; a device token does not expire while
+    it is used. `GET /api/sessions` lists them and `POST /api/sessions/revoke` ends one;
+    `POST /api/logout/all` and a password change end them all.
 
     ### CSRF
     State-changing browser requests must come from the app's own origin. The server
     checks `Sec-Fetch-Site` (falling back to `Origin` vs the configured `ORIGIN`);
     a mismatch is refused with `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":ORIGIN}` on any
-    non-GET route, the passkey routes included. Exempt: `pair/redeem`, which the mobile
-    app calls from its own origin (the code in the body is the credential, and the token
-    comes back in the body, never as a cookie), and any request a Bearer token
-    authenticates by itself: a valid session token, with no session cookie beside it, on
-    any route but the sign-in ones — the four passkey routes, the password and reset-code
-    routes and the two device-link routes, which act on the credential in the body, never
-    on a Bearer. A cross-origin request whose Bearer does not buy the exemption is refused
-    before any handler runs: `401 {"error":"not signed in"}` when that Bearer does not
-    verify and is the only credential (a paired app whose token was revoked or expired),
-    the 403 otherwise.
-    The passkey routes were exempt before, on the grounds that the challenge id is a
-    credential; but it is bound to nothing else, so a hostile page could complete the
-    attacker's own passkey sign-in in the victim's browser (login CSRF) and the answer
-    set the victim's session to the attacker's account. The password routes are **not**
-    exempt for the same reason: a hostile page knows a valid name and password of its own.
+    non-GET route. Exempt: `POST /api/login/device` and `POST /api/register/device`, which
+    the phone app calls from its own origin (the token comes back in the body, never as a
+    cookie), and any request a Bearer token authenticates by itself: a valid session token,
+    with no session cookie beside it, on any route but the sign-in ones. A cross-origin
+    request whose Bearer does not buy the exemption is refused before any handler runs:
+    `401 {"error":"not signed in"}` when that Bearer does not verify and is the only
+    credential (an app whose token was revoked), the 403 otherwise. The browser's password
+    routes are **not** exempt: a cross-site form must not sign a browser in or out (login CSRF).
 
     ### Environment-dependent behavior
     - One profile per server: registration is open only while the server has no profile
@@ -82,8 +57,6 @@ info:
     - `AUDIT_LOG` (default on), `AUDIT_MAX` (default 5000 events), `AUDIT_DAYS`
       (default 90), `AUDIT_IP` (`off` | `net` | `full`, default off) shape the audit
       log in `<DATA_DIR>/audit.log`.
-    - `PASSWORD_LOGIN=1`: adds the `password` routes and `password_login: true` in
-      `GET /api/config`. Off by default.
     - `DEFAULT_LANG` (e.g. `pt-BR`; unset by default): `default_lang` in `GET /api/config`,
       the language of the sign-in screen and of every profile that never picked one.
     - `TRUST_PROXY=1`: the throttle reads the client address from proxy headers (set by
@@ -99,7 +72,7 @@ info:
     - Every response body is JSON with `Cache-Control: no-store`. The one exception is
       `GET /api/media/{hash}`, which answers with the stored file itself
       (`Cache-Control: private, no-store`).
-    - Errors are always `{"error": "<human-readable message>"}`. The `password`, throttle and
+    - Errors are always `{"error": "<human-readable message>"}`. The sign-in, throttle and
       `media` routes add a stable `code` for the client to word in its own language.
     - Unknown method+path pairs return `404 {"error":"not found"}`; an unhandled
       exception returns `500 {"error":"server error"}`.
@@ -132,17 +105,7 @@ tags:
   - name: meta
     description: Health and public configuration
   - name: auth
-    description: Passkey (WebAuthn) registration and login, sessions
-  - name: pairing
-    description: Mobile-app pairing (code from a signed-in browser tab)
-  - name: password
-    description: >-
-      Optional name-and-password sign-in (`PASSWORD_LOGIN=1`). Every route here is a 404
-      while the flag is off.
-  - name: passkeys
-    description: >-
-      More than one passkey on a profile: list, add, rename, remove, plus one-time device
-      links, which let another device of the same person add a passkey of its own.
+    description: The owner's password, sign-in for a browser or the phone app, sessions
   - name: data
     description: Per-user state sync (the whole app state as one JSON blob)
   - name: push
@@ -225,8 +188,8 @@ paths:
       summary: Instance configuration
       description: |
         The flags the login screen needs before anyone is signed in: `signup_open` (true
-        only while the server has no profile), `password_login`, which is there only when
-        `PASSWORD_LOGIN=1`, and `default_lang`, which is there only when `DEFAULT_LANG` is set.
+        only while the server has no profile), and `default_lang`, which is there only when
+        `DEFAULT_LANG` is set.
 
         `media` is there unless the instance runs with `MEDIA_UPLOADS=0`, for everybody: the
         caps are not a secret, and its absence is how the app knows this server does not
@@ -259,13 +222,6 @@ paths:
                       True when `PUT /api/data` takes a gzipped body (`Content-Encoding: gzip`).
                       Sent to a signed-in caller only. Since v1.4.6; absent on an older server,
                       where the app sends the body plain.
-                  password_login:
-                    type: boolean
-                    const: true
-                    description: >-
-                      Present (and true) only when the instance runs with
-                      PASSWORD_LOGIN=1; the client then offers name-and-password
-                      sign-in next to passkeys.
                   default_lang:
                     type: string
                     example: pt-BR
@@ -287,14 +243,11 @@ paths:
       operationId: getMe
       summary: Who am I?
       description: |
-        Resolves the current session to a user. A paired phone (bearer token) whose token is
-        past half of `SESSION_DAYS` also receives a fresh `token` to use from now on; it carries
-        the account's current session version, so "sign out everywhere" revokes it like the old
-        one. Cookie sessions never get one.
+        Resolves the current session (cookie or device token) to the owner.
 
-        Without a session the answer is `401`, on every version. The web app reads
-        `signed_in` in `GET /api/config` first and does not ask here when that is `false`,
-        so a signed-out start logs no failed request.
+        Without a session the answer is `401`. The web app reads `signed_in` in
+        `GET /api/config` first and does not ask here when that is `false`, so a signed-out
+        start logs no failed request.
       responses:
         '200':
           description: A valid session.
@@ -304,221 +257,20 @@ paths:
                 type: object
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
-                  token: { type: string, description: 'Bearer sessions past half their lifetime only: the renewed token.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /api/register/options:
-    post:
-      tags: [auth]
-      operationId: registerOptions
-      summary: 'Start passkey registration (WebAuthn ceremony, step 1)'
-      description: |
-        Returns `PublicKeyCredentialCreationOptions` (from
-        `@simplewebauthn/server`'s `generateRegistrationOptions`) plus a challenge id
-        `cid`. The client passes `options` to
-        `navigator.credentials.create()` (or `@simplewebauthn/browser`'s
-        `startRegistration`) and sends the result to `/api/register/verify` together
-        with the `cid`. Challenges are one-shot and expire after 5 minutes.
-
-        No session required.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name]
-              properties:
-                name:
-                  type: string
-                  maxLength: 40
-                  description: Display name for the new profile (trimmed, max 40 chars).
-            example: { name: "Ada" }
-      responses:
-        '200':
-          description: Ceremony options.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  cid:
-                    type: string
-                    description: One-shot challenge id, echo it back to /api/register/verify.
-                  options:
-                    $ref: '#/components/schemas/WebAuthnRegistrationOptions'
-        '400':
-          description: '`name` missing/empty.'
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "name required" }
-        '403':
-          description: '`closed`: the server already has its profile (one profile per server).'
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "this server already has its profile", code: "closed" }
-
-  /api/register/verify:
-    post:
-      tags: [auth]
-      operationId: registerVerify
-      summary: 'Finish passkey registration (WebAuthn ceremony, step 2)'
-      description: |
-        Verifies the authenticator's attestation response against the stored
-        challenge (`verifyRegistrationResponse`), creates the user + credential, and
-        signs the caller in (sets the session cookie). Sign-up is checked again here: if
-        another profile was made since step 1, the answer is `403 closed`. The first profile
-        is the owner.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [cid, credential]
-              properties:
-                cid:
-                  type: string
-                  description: The challenge id from /api/register/options.
-                credential:
-                  $ref: '#/components/schemas/WebAuthnRegistrationCredential'
-      responses:
-        '200':
-          description: Registered and signed in. The session cookie is set.
-          headers:
-            Set-Cookie:
-              description: >-
-                Session cookie (`__Host-gymsid` on HTTPS deployments, `gymsid` over
-                plain http). HttpOnly, SameSite=Lax, Max-Age = SESSION_DAYS.
-              schema: { type: string }
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  user: { $ref: '#/components/schemas/SessionUser' }
-        '400':
-          description: >-
-            Challenge expired/replayed, or the attestation did not verify (wrong
-            origin/RP ID, malformed response…). The message is human-readable.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "challenge expired, try again", code: "challenge-expired" }
-        '403':
-          description: '`closed`: the server already has its profile (one profile per server).'
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "this server already has its profile", code: "closed" }
-        '409':
-          description: This credential id is already registered.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "credential already registered" }
-
-  /api/login/options:
-    post:
-      tags: [auth]
-      operationId: loginOptions
-      summary: 'Start passkey login (WebAuthn ceremony, step 1)'
-      description: |
-        Returns `PublicKeyCredentialRequestOptions`
-        (`generateAuthenticationOptions` with an empty `allowCredentials`; discoverable
-        credentials / resident keys are required at registration, so the browser offers
-        the user their passkeys itself) plus a one-shot challenge id `cid`.
-        Takes no request body.
-      security: []
-      responses:
-        '200':
-          description: Ceremony options.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  cid: { type: string }
-                  options:
-                    $ref: '#/components/schemas/WebAuthnAuthenticationOptions'
-
-  /api/login/verify:
-    post:
-      tags: [auth]
-      operationId: loginVerify
-      summary: 'Finish passkey login (WebAuthn ceremony, step 2)'
-      description: |
-        Verifies the assertion (`verifyAuthenticationResponse`), updates the signature
-        counter, and signs the caller in (sets the session cookie).
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [cid, credential]
-              properties:
-                cid:
-                  type: string
-                  description: The challenge id from /api/login/options.
-                credential:
-                  $ref: '#/components/schemas/WebAuthnAuthenticationCredential'
-      responses:
-        '200':
-          description: Signed in. The session cookie is set.
-          headers:
-            Set-Cookie:
-              description: Session cookie (see /api/register/verify).
-              schema: { type: string }
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  user: { $ref: '#/components/schemas/SessionUser' }
-        '400':
-          description: Challenge expired/replayed, or the assertion did not verify.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "not verified" }
-        '403':
-          description: The account has been disabled by an admin.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "this account has been disabled", code: "disabled" }
-        '404':
-          description: The passkey's credential id is unknown to this instance.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "unknown passkey, create a profile first", code: "unknown-credential" }
-        '500':
-          description: Credential exists but its user record is missing (corrupt db).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "user missing" }
 
   /api/logout:
     post:
       tags: [auth]
       operationId: logout
-      summary: Sign out (this device)
+      summary: Sign out (this browser or device)
       description: >-
-        Clears the session cookie. Always succeeds: an invalid or missing session is
-        a no-op. The token itself stays cryptographically valid until it expires; use
-        /api/logout/all to revoke tokens.
+        Ends the caller's session: its row is deleted, so the token stops working wherever a
+        copy of it is, and the cookie is cleared. Always succeeds: a missing session is a no-op.
       security: []
       responses:
         '200':
-          description: Cookie cleared.
+          description: Session ended, cookie cleared.
           headers:
             Set-Cookie:
               description: Expires the session cookie(s).
@@ -536,15 +288,13 @@ paths:
       operationId: logoutAll
       summary: Sign out everywhere
       description: |
-        Bumps the account's session version, which invalidates **every** cookie and
-        Bearer token ever issued for it, on every device, including a copy someone
-        walked off with. Passkeys are untouched; signing back in works immediately.
-        Also clears the caller's own cookie. Unredeemed pairing codes for the account
-        are voided too, and its Web Push subscriptions are removed, so no device keeps
-        getting its notifications.
+        Ends **every** session and device token of the account, this one included, and every
+        scoped token and assistant connection. The password is untouched; signing back in works
+        immediately. Also removes the account's Web Push subscriptions, so no device keeps
+        getting its notifications, and clears the caller's own cookie.
       responses:
         '200':
-          description: All sessions revoked.
+          description: All sessions ended.
           headers:
             Set-Cookie:
               description: Expires the caller's session cookie(s).
@@ -554,145 +304,57 @@ paths:
               schema: { $ref: '#/components/schemas/Ok' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
-  /api/account/delete:
-    post:
+  /api/sessions:
+    get:
       tags: [auth]
-      operationId: accountDelete
-      summary: Delete your own account and everything of yours
-      description: |
-        The signed-in account removes itself for good, the user record, their passkeys, their push
-        subscriptions, their live presence, their training history file, their
-        uploaded photos and videos (`DATA_DIR/uploads/<uid>/`) and any Coach credential
-        stored for them. Not reversible. The body carries the account's name, typed back
-        by its owner, and the same proof as setting a password (see OwnerProof): a
-        passkey assertion made for this request, or the current password while
-        `PASSWORD_LOGIN` is on. A paired phone (Bearer token) cannot hold a passkey for
-        the server, so for a profile with no password that counts the pairing itself is
-        the proof (audited as `device`; the app asks the phone's own screen lock first);
-        a profile with one sends the current password from the phone too. Cookie
-        sessions always need the proof. The name and the last-admin rule are checked
-        before the proof is asked. The last admin is refused while any other profile remains (the
-        instance would be left with nobody to run it); the only profile on an instance
-        may delete itself. Clears the caller's cookie; every other session and Bearer
-        token of the account stops working with it. Audited as `auth.account.delete`,
-        with the name and the proof it was made with (`passkey`, `password`, `device`); a refused proof as
-        `auth.proof.fail` with `act: account-delete`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/OwnerProof'
-                - type: object
-                  required: [name]
-                  properties:
-                    name: { type: string, description: 'The account name, exactly (surrounding spaces are ignored).' }
-            example: { name: "Ada", current: "correct horse battery staple" }
+      operationId: listSessions
+      summary: Every browser and device signed in
+      description: >-
+        Newest use first. `current` marks the caller's own. No token or hash is ever listed.
       responses:
         '200':
-          description: The account and everything of theirs is gone.
-          headers:
-            Set-Cookie:
-              description: Expires the caller's session cookie(s).
-              schema: { type: string }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Ok' }
-        '400':
-          description: '`confirm-name`: the name is missing or is not this account''s.'
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "type the account name to confirm", code: "confirm-name" }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '409':
-          description: '`last-admin`: the only admin, with other profiles still on the instance.'
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "the last admin cannot leave while other profiles remain", code: "last-admin" }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
-  /api/pair/create:
-    post:
-      tags: [pairing]
-      operationId: pairCreate
-      summary: Mint a pairing code for the mobile app
-      description: |
-        Called from an already signed-in browser tab (Settings → "Pair the mobile
-        app"). Returns an 8-character code (alphabet without 0/O/1/I) the phone
-        redeems within 5 minutes via /api/pair/redeem. One-shot. One live code per
-        profile: minting a new one retires the previous one. Same proof as a device
-        link (a passkey assertion made for this request, or the current password while
-        password sign-in is on), since the phone token a code turns into is renewed for
-        as long as it is used. Audited as `auth.pair.create`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OwnerProof' }
-      responses:
-        '200':
-          description: A fresh pairing code.
+          description: The sessions.
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  code:
-                    type: string
-                    description: 8 chars from ABCDEFGHJKLMNPQRSTUVWXYZ23456789.
-              example: { code: "K7WQ2MZP" }
+                  sessions:
+                    type: array
+                    items: { $ref: '#/components/schemas/Session' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
 
-  /api/pair/redeem:
+  /api/sessions/revoke:
     post:
-      tags: [pairing]
-      operationId: pairRedeem
-      summary: Redeem a pairing code for a Bearer token
-      description: |
-        Called from the mobile app with the code shown in the browser. No session
-        required: the code *is* the credential (one-shot, 5-minute TTL). Returns the
-        same HMAC-signed session token the cookie would carry; the app sends it as
-        `Authorization: Bearer <token>` from then on. CSRF-exempt.
-      security: []
+      tags: [auth]
+      operationId: revokeSession
+      summary: Sign one browser or device out
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [code]
+              required: [id]
               properties:
-                code:
-                  type: string
-                  description: The pairing code (case-insensitive).
-            example: { code: "K7WQ2MZP" }
+                id: { type: string, description: The session's id from GET /api/sessions. }
       responses:
         '200':
-          description: Paired.
+          description: Ended.
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  token:
-                    type: string
-                    description: Signed session token, valid for SESSION_DAYS.
-                  user: { $ref: '#/components/schemas/SessionUser' }
+              schema: { $ref: '#/components/schemas/Ok' }
         '400':
-          description: >-
-            Code unknown, already used, expired, or the account behind it is gone or
-            disabled (deliberately the same message for all of these).
+          description: No id.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "invalid or expired code", code: "pair-invalid" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No session of this account has that id.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /api/tokens:
     get:
@@ -871,24 +533,15 @@ paths:
         '401': { $ref: '#/components/responses/TokenRefused' }
   /api/login/password:
     post:
-      tags: [password]
+      tags: [auth]
       operationId: loginPassword
-      summary: Sign in with a profile name or e-mail and a password
+      summary: Sign a browser in with the owner's password
       description: |
-        Only a profile that has set a password can sign in this way. The identifier is the
-        profile's display name or the e-mail address it added (`POST /api/account/email`),
-        compared trimmed, NFKC-normalised and case-insensitively. Send it as `identifier`
-        (what the app sends), `name` (the original field, still accepted) or `email`. In
-        `identifier` and `name`, a value with an `@` is looked up as an e-mail first and
-        then as a name; `email` is looked up only as an e-mail.
-        A wrong password, an unknown name and a name whose profile has no password all get
-        the same `401` after the same scrypt work, so neither the answer nor its timing says
-        which names exist. So does a password that was right when its check started but
-        was changed, reset or removed before the check finished. Five wrong passwords for an
-        account are free and the sixth pauses it, whichever identifier they named it by (see *Throttling*); passkey
-        sign-in is never paused by this. Sets the
-        same session cookie as `/api/login/verify`. **Not** CSRF-exempt.
-      security: []
+        The server has one profile, so only the password is asked; a `name` or `identifier`
+        an older app sends is ignored. A wrong password, and any password before the owner
+        exists, get the same `401` after the same scrypt work. Five wrong passwords are free
+        and the sixth pauses sign-in (see *Throttling*). Sets the session cookie. **Not**
+        CSRF-exempt.
       requestBody:
         required: true
         content:
@@ -896,22 +549,16 @@ paths:
             schema:
               type: object
               required: [password]
-              description: One of `identifier`, `name` or `email`, and the password.
               properties:
-                identifier: { type: string, description: A profile name or an e-mail address. }
-                name: { type: string, description: 'The original field: a profile name, or an e-mail address.' }
-                email: { type: string, description: An e-mail address only. }
                 password: { type: string, maxLength: 256 }
-            examples:
-              byName: { value: { identifier: "Ada", password: "correct horse battery staple" } }
-              byEmail: { value: { identifier: "ada@example.com", password: "correct horse battery staple" } }
-              legacy: { value: { name: "Ada", password: "correct horse battery staple" } }
+            example: { password: "correct horse battery staple" }
+      security: []
       responses:
         '200':
           description: Signed in. The session cookie is set.
           headers:
             Set-Cookie:
-              description: Session cookie (see /api/register/verify).
+              description: The session cookie.
               schema: { type: string }
           content:
             application/json:
@@ -920,17 +567,70 @@ paths:
                 properties:
                   user: { $ref: '#/components/schemas/SessionUser' }
         '400':
-          description: Name or password missing.
+          description: The password is missing.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "name and password required", code: "missing" }
+              example: { error: "password required", code: "missing" }
         '401':
-          description: Wrong name or password. Deliberately one answer for every cause.
+          description: Wrong password, or no owner yet. One answer, after the same work.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "wrong name or password", code: "bad-credentials" }
+              example: { error: "wrong password", code: "bad-credentials" }
+        '403':
+          description: The right password for a disabled account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this account has been disabled", code: "disabled" }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
+
+  /api/login/device:
+    post:
+      tags: [auth]
+      operationId: loginDevice
+      summary: Sign the phone app in with the owner's password
+      description: |
+        Like `POST /api/login/password`, but for the phone app: the answer carries a device
+        token in the body and sets no cookie. The token does not expire while it is used and
+        is listed in `GET /api/sessions` under `label`. CSRF-exempt: the app calls it from its
+        own WebView origin, and nothing in the answer is readable cross-site.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, maxLength: 256 }
+                label: { type: string, maxLength: 60, description: 'What the device is called in the list, such as "Pixel 9".' }
+            example: { password: "correct horse battery staple", label: "Pixel 9" }
+      security: []
+      responses:
+        '200':
+          description: Signed in. The device token is in the body.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
+                  token: { type: string, description: 'The device token, to send as `Authorization: Bearer`.' }
+        '400':
+          description: The password is missing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "password required", code: "missing" }
+        '401':
+          description: Wrong password, or no owner yet. One answer, after the same work.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "wrong password", code: "bad-credentials" }
         '403':
           description: The right password for a disabled account.
           content:
@@ -942,18 +642,14 @@ paths:
 
   /api/register/password:
     post:
-      tags: [password]
+      tags: [auth]
       operationId: registerPassword
-      summary: Create a profile with a name and password
+      summary: Create the owner from a browser
       description: |
-        For browsers that cannot make a passkey (plain http on a LAN address, some Firefox
-        setups). Creates the profile and signs it in. Like passkey registration it is open
-        only while the server has no profile (`403 closed` otherwise, checked before and
-        again after hashing). The password must be 10–256 characters and not one of the
-        passwords guessing scripts try first. An optional `email` is stored as the profile's
-        sign-in e-mail (see `POST /api/account/email`); one that is not an address is refused
-        with `400 email-invalid`. **Not** CSRF-exempt.
-      security: []
+        The server's first start: makes the one profile with a name and a password and signs
+        the browser in. Open only while the server has no profile (`403 closed` otherwise,
+        checked before and again after hashing). The password must be 10 to 256 characters
+        and not one of the passwords guessing scripts try first. **Not** CSRF-exempt.
       requestBody:
         required: true
         content:
@@ -964,14 +660,13 @@ paths:
               properties:
                 name: { type: string, maxLength: 40 }
                 password: { type: string, minLength: 10, maxLength: 256 }
-                email: { type: string, maxLength: 254, description: Optional sign-in e-mail. }
-            example: { name: "Ada", password: "correct horse battery staple" }
+      security: []
       responses:
         '200':
-          description: Registered and signed in. The session cookie is set.
+          description: The owner exists and is signed in. The session cookie is set.
           headers:
             Set-Cookie:
-              description: Session cookie (see /api/register/verify).
+              description: The session cookie.
               schema: { type: string }
           content:
             application/json:
@@ -982,36 +677,72 @@ paths:
         '400':
           description: >-
             The password breaks the policy with `too-short` (under 10 characters), `too-long`
-            (over 256) or `too-common`; a field is `missing`; or `email-invalid`: the
-            `email` given is not an e-mail address.
+            (over 256) or `too-common`, or a field is `missing`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              examples:
-                policy: { value: { error: "this password is too easy to guess", code: "too-common" } }
-                email: { value: { error: "that is not an e-mail address", code: "email-invalid" } }
+              example: { error: "this password is too easy to guess", code: "too-common" }
         '403':
-          description: '`closed`: the server already has its profile (one profile per server).'
+          description: '`closed`: the server already has its owner.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "this server already has its profile", code: "closed" }
-        '409':
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
+
+  /api/register/device:
+    post:
+      tags: [auth]
+      operationId: registerDevice
+      summary: Create the owner from the phone app
+      description: |
+        Like `POST /api/register/password`, from the phone app: the answer carries a device
+        token and sets no cookie. CSRF-exempt, like `POST /api/login/device`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, password]
+              properties:
+                name: { type: string, maxLength: 40 }
+                password: { type: string, minLength: 10, maxLength: 256 }
+                label: { type: string, maxLength: 60 }
+      security: []
+      responses:
+        '200':
+          description: The owner exists and the device is signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
+                  token: { type: string, description: 'The device token, to send as `Authorization: Bearer`.' }
+        '400':
           description: >-
-            `name-taken` (see NameTaken) or `email-taken`: the e-mail is in use by another
-            profile.
+            The password breaks the policy with `too-short` (under 10 characters), `too-long`
+            (over 256) or `too-common`, or a field is `missing`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "another profile already uses this e-mail address", code: "email-taken" }
+              example: { error: "this password is too easy to guess", code: "too-common" }
+        '403':
+          description: '`closed`: the server already has its owner.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this server already has its profile", code: "closed" }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
 
   /api/account/password:
     get:
-      tags: [password]
+      tags: [auth]
       operationId: getAccountPassword
-      summary: Whether this profile has a password
+      summary: When the password was set
       responses:
         '200':
           description: The profile's password state.
@@ -1022,517 +753,43 @@ paths:
                 properties:
                   set: { type: boolean }
                   setAt: { oneOf: [{ type: string }, { type: 'null' }], description: ISO timestamp. }
-                  passkeys: { type: integer, description: 'How many passkeys the profile has; 0 means the password cannot be removed.' }
-                  name: { type: string, description: The name to sign in with. }
-                  nameTaken:
-                    type: boolean
-                    description: Another profile already signs in with this name, so no password can be set here.
-                  email:
-                    oneOf: [{ type: string }, { type: 'null' }]
-                    description: The e-mail this profile may sign in with (POST /api/account/email), or null.
-              example: { set: true, setAt: "2026-09-23T10:00:00.000Z", passkeys: 1, name: "Ada", nameTaken: false, email: "ada@example.com" }
+                  name: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
-      tags: [password]
+      tags: [auth]
       operationId: setAccountPassword
-      summary: Set or change this profile's password
+      summary: Change the password
       description: |
-        Proof first: `current` when the profile has a password, or a passkey assertion made
-        for this request (`cid` from `POST /api/login/options`, `credential` signed by one of
-        *this* profile's passkeys). The passkey is the only way to set a first password, and the way to
-        replace a forgotten one. A session alone is never enough. Wrong `current` values
-        count toward the same pause as wrong sign-ins. On success the session version is
-        bumped, which ends every other session and pending pairing code of the account; the
-        caller's own continues on a fresh cookie, or a fresh `token` for a Bearer caller.
+        Takes the current password as proof: a session alone is never enough. Wrong `current`
+        values count toward the same pause as wrong sign-ins. On success every other session,
+        device token, scoped token and assistant connection ends; the caller's own carries on.
+        A forgotten password is replaced on the server with `recover.js`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [next]
+              required: [next, current]
               properties:
                 next: { type: string, minLength: 10, maxLength: 256 }
                 current: { type: string }
-                cid: { type: string }
-                credential: { $ref: '#/components/schemas/WebAuthnAuthenticationCredential' }
       responses:
         '200':
           description: Saved. Other sessions have ended.
-          headers:
-            Set-Cookie:
-              description: A fresh session cookie for this browser (cookie callers).
-              schema: { type: string }
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  token: { type: string, description: 'Bearer callers only: the token to use from now on.' }
+              schema: { $ref: '#/components/schemas/Ok' }
         '400': { $ref: '#/components/responses/PasswordPolicy' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
-          description: >-
-            No acceptable proof: `current-required`, `current-wrong`, `passkey-required`
-            (no password yet, so a passkey has to confirm), or `passkey` (the assertion did
-            not verify or belongs to another profile).
+          description: '`current-required` or `current-wrong`.'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "your current password is not right", code: "current-wrong" }
-        '409': { $ref: '#/components/responses/NameTaken' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
-    delete:
-      tags: [password]
-      operationId: removeAccountPassword
-      summary: Remove this profile's password
-      description: >-
-        Refused while the profile has no passkey: the password would be its last way in.
-        Otherwise the body carries the same proof setting one takes: `current`, the
-        password itself, or a passkey assertion made for this request (`cid` from
-        `POST /api/login/options`, `credential` signed by one of *this* profile's
-        passkeys). A session alone is never enough: a stolen cookie must not take away
-        the owner's way in where passkeys do not work. The last-way-in refusal comes before
-        the proof is checked, and is checked again after it. Wrong `current` values count
-        toward the same pause as wrong sign-ins. Existing sessions are left alone
-        (`POST /api/logout/all` ends them). A profile without a password gets 200 as well,
-        with no proof asked. Audited as `auth.password.remove`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OwnerProof' }
-      responses:
-        '200':
-          description: Removed (or there was none).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Ok' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '409':
-          description: The password is the profile's only way in.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "the password is the only way into this profile", code: "last-way-in" }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-
-  /api/account/email:
-    post:
-      tags: [password]
-      operationId: setAccountEmail
-      summary: Set, change or remove the e-mail this profile may sign in with
-      description: |
-        An e-mail address to type at `POST /api/login/password` instead of the profile
-        name. No mail is ever sent to it (there is no verification and no reset mail), so it is only an identifier. Stored
-        trimmed, NFKC-normalised and lower-cased; at most 254 characters; unique across
-        every profile, and never another password-holding profile's name. An empty or null
-        `email` removes it (as `DELETE` does).
-
-        The body carries the same proof as setting a password (see OwnerProof): a session
-        alone is never enough. Saving the address the profile already has answers 200 with
-        no proof asked. An address in use by another profile is refused only after the
-        proof, with `409 email-taken`, and counts against the caller's address and account
-        (20 free, then 30 s doubling to 15 min), so the answer never costs less than a
-        passkey prompt or a password check, and runs out after a few tries. It says an
-        address is in use somewhere on this instance, never by whom. Audited as
-        `auth.email.set` / `auth.email.change` with the address masked (`a…@e…`).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/OwnerProof'
-                - type: object
-                  properties:
-                    email:
-                      oneOf: [{ type: string, maxLength: 254 }, { type: 'null' }]
-            example: { email: "ada@example.com", current: "correct horse battery staple" }
-      responses:
-        '200':
-          description: Saved (or removed).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  email: { oneOf: [{ type: string }, { type: 'null' }], description: The address as stored. }
-              example: { ok: true, email: "ada@example.com" }
-        '400':
-          description: Not an e-mail address.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "that is not an e-mail address", code: "email-invalid" }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '409':
-          description: Another profile already uses this address.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "another profile already uses this e-mail address", code: "email-taken" }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-    delete:
-      tags: [password]
-      operationId: removeAccountEmail
-      summary: Remove the e-mail this profile may sign in with
-      description: >-
-        The profile then signs in by its name only. Takes the same proof as setting one
-        (OwnerProof); a profile without an e-mail gets 200 with none asked. Audited as
-        `auth.email.remove`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OwnerProof' }
-      responses:
-        '200':
-          description: Removed (or there was none).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ok: { type: boolean, const: true }
-                  email: { type: 'null' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-
-  /api/account/passkeys:
-    get:
-      tags: [passkeys]
-      operationId: listPasskeys
-      summary: This profile's passkeys
-      description: >-
-        Every passkey that signs this profile in, without key material. `created` and
-        `lastUsed` are null for a passkey made before they were recorded.
-      responses:
-        '200':
-          description: The list, and what it allows.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PasskeyList' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-    delete:
-      tags: [passkeys]
-      operationId: removePasskey
-      summary: Remove one passkey
-      description: |
-        Refused while it is the profile's last way in: its only passkey, and no password
-        that can sign in (a password counts only while `PASSWORD_LOGIN` is on). Otherwise
-        the body carries the same proof adding one takes (`OwnerProof`): a session alone is
-        never enough, since a stolen cookie could otherwise choose which of the owner's
-        passkeys is left. Any of the profile's passkeys may confirm, the one being removed
-        included. The 404 and 409 refusals come before the proof is checked, and the
-        last-way-in rule is checked again after it. Audited as `auth.passkey.remove`. An
-        unused device code of the profile is dropped too, so one made with the removed
-        passkey cannot add another afterwards.
-
-        Sessions are not tied to the passkey that opened them, so a session it already
-        opened carries on; `POST /api/logout/all` ends those.
-      parameters:
-        - name: id
-          in: query
-          required: true
-          description: The passkey's `id` from the list (its WebAuthn credential id).
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OwnerProof' }
-      responses:
-        '200':
-          description: Removed. The list as it is now.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/PasskeyList'
-                  - type: object
-                    properties:
-                      ok: { type: boolean, const: true }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '404':
-          description: No passkey of this profile has that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "passkey not found", code: "not-found" }
-        '409':
-          description: It is the profile's last way in.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "this passkey is the only way into this profile", code: "last-way-in" }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-
-  /api/account/passkeys/options:
-    post:
-      tags: [passkeys]
-      operationId: addPasskeyOptions
-      summary: 'Add a passkey (step 1): prove it is you, get creation options'
-      description: |
-        A session alone is never enough to add a way in that outlives "sign out
-        everywhere". The body carries the same proof `POST /api/account/password` takes:
-        a passkey assertion made for this request (`cid` from `POST /api/login/options`,
-        `credential` signed by one of *this* profile's passkeys), or `current`, the
-        profile's password, only while `PASSWORD_LOGIN` is on. With it off, a password
-        kept from before is not checked at all and the answer is `passkey-required`, so a
-        password-only profile has to move onto a passkey while the flag is still on. Wrong
-        passwords count toward the sign-in pause.
-
-        The options use the profile's own user handle and list its passkeys in
-        `excludeCredentials`, so an authenticator that already holds one refuses. The
-        challenge is good for 5 minutes, for this profile, and only while the session
-        version is unchanged.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OwnerProof' }
-      responses:
-        '200':
-          description: Ceremony options.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  cid: { type: string, description: 'One-shot challenge id for /api/account/passkeys/verify.' }
-                  options: { $ref: '#/components/schemas/WebAuthnRegistrationOptions' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '409': { $ref: '#/components/responses/PasskeyLimit' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-
-  /api/account/passkeys/verify:
-    post:
-      tags: [passkeys]
-      operationId: addPasskeyVerify
-      summary: 'Add a passkey (step 2): store the new one'
-      description: >-
-        Verifies the attestation against the challenge from step 1 and stores the passkey
-        on this profile. Audited as `auth.passkey.add`, with the proof that allowed it.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [cid, credential]
-              properties:
-                cid: { type: string }
-                credential: { $ref: '#/components/schemas/WebAuthnRegistrationCredential' }
-                name: { type: string, maxLength: 40, description: 'A label of the owner''s choosing ("Work laptop").' }
-      responses:
-        '200':
-          description: Added. The list as it is now.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/PasskeyList'
-                  - type: object
-                    properties:
-                      ok: { type: boolean, const: true }
-        '400':
-          description: Challenge expired, replayed or made for another profile, or the attestation did not verify.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "challenge expired, try again", code: "challenge-expired" }
-        '401':
-          description: >-
-            Not signed in, including a session that was ended ("sign out everywhere", a
-            new password) after step 1.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "not signed in" }
-        '409':
-          description: '`credential-exists` (that passkey is already registered) or `passkey-limit`.'
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "credential already registered", code: "credential-exists" }
-
-  /api/account/passkeys/rename:
-    post:
-      tags: [passkeys]
-      operationId: renamePasskey
-      summary: Name one passkey
-      description: An empty name clears it; the app then shows a numbered "Passkey n".
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: string }
-                name: { type: string, maxLength: 40 }
-      responses:
-        '200':
-          description: Renamed. The list as it is now.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/PasskeyList'
-                  - type: object
-                    properties:
-                      ok: { type: boolean, const: true }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: No passkey of this profile has that id.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "passkey not found", code: "not-found" }
-
-  /api/account/device-link:
-    post:
-      tags: [passkeys]
-      operationId: createDeviceLink
-      summary: Make a one-time device link
-      description: |
-        For adding another device of the same person: returns a code of 12 characters from
-        the pairing alphabet (60 bits), which the app also shows as a QR code of
-        `<app>?link=<code>`. The other device redeems it with `/api/device-link/*` by
-        creating a passkey of its own. The code is shown once, stored only as a SHA-256,
-        good for 10 minutes and for one passkey; a newer one replaces it, and signing out
-        everywhere, a new password or a disable drop it. Same proof as
-        adding a passkey. Audited as `auth.link.create`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OwnerProof' }
-      responses:
-        '200':
-          description: The code, once.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  code: { type: string }
-                  expires: { type: number, description: Expiry (ms). }
-              example: { code: "K7WQ-2MZP-4HXA", expires: 1790000000000 }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '409': { $ref: '#/components/responses/PasskeyLimit' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-
-  /api/device-link/options:
-    post:
-      tags: [passkeys]
-      operationId: deviceLinkOptions
-      summary: 'Redeem a device link (step 1): check the code, get creation options'
-      description: |
-        Called on the other device, which has no session: the code is the credential.
-        Returns creation options for the profile the code belongs to, and that profile's
-        id and name. Does not use the code up, so a dismissed passkey prompt can be tried again.
-        Wrong codes count toward a per-address pause of link redemption (see
-        *Throttling*). **Not** CSRF-exempt.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code: { type: string, description: 'Case, spaces and dashes are ignored.' }
-            example: { code: "K7WQ-2MZP-4HXA" }
-      responses:
-        '200':
-          description: Ceremony options.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  cid: { type: string }
-                  options: { $ref: '#/components/schemas/WebAuthnRegistrationOptions' }
-                  id: { type: string, description: "The profile's id (also the options' user handle). Names are not unique; this is what tells two profiles apart." }
-                  name: { type: string, description: The profile this device is being added to. }
-                  recovery: { type: boolean, description: 'Present (true) when the code is a recovery code (recover.js).' }
-        '400': { $ref: '#/components/responses/LinkInvalid' }
-        '409': { $ref: '#/components/responses/PasskeyLimit' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
-  /api/device-link/verify:
-    post:
-      tags: [passkeys]
-      operationId: deviceLinkVerify
-      summary: 'Redeem a device link (step 2): store the passkey and sign this device in'
-      description: |
-        Verifies the attestation against the challenge from step 1 (which must have been
-        made for this very code), stores the passkey on the code's profile, burns the code
-        and sets the session cookie; the passkey just made is what signs the device in.
-        Of two requests racing with one code, one wins. Audited as `auth.link.ok` (a recovery
-        code as `auth.recovery.ok`), and every refusal as `auth.link.fail`. A recovery code
-        also works on a profile at the passkey limit: the passkey used longest ago is removed
-        to make room. **Not** CSRF-exempt.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code, cid, credential]
-              properties:
-                code: { type: string }
-                cid: { type: string }
-                credential: { $ref: '#/components/schemas/WebAuthnRegistrationCredential' }
-                name: { type: string, maxLength: 40 }
-      responses:
-        '200':
-          description: Added and signed in.
-          headers:
-            Set-Cookie:
-              description: Session cookie (see /api/register/verify).
-              schema: { type: string }
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  user: { $ref: '#/components/schemas/SessionUser' }
-        '400':
-          description: >-
-            `link-invalid` (see below), a challenge that expired or was made for another
-            code, or an attestation that did not verify.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "that code is wrong, used or expired", code: "link-invalid" }
-        '409':
-          description: '`credential-exists` or `passkey-limit`.'
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "credential already registered", code: "credential-exists" }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /api/data:
     get:
@@ -2440,18 +1697,18 @@ components:
       in: cookie
       name: gymsid
       description: |
-        HMAC-signed session cookie, set by `register/verify` / `login/verify`.
-        On HTTPS deployments it is issued as **`__Host-gymsid`** (host-locked,
-        Secure); the unprefixed `gymsid` is what a plain-http `localhost` instance
-        uses, and is still accepted for pre-upgrade sessions. HttpOnly + SameSite=Lax;
-        browser clients never handle the value directly.
+        A browser's session token, set by `POST /api/login/password` or
+        `POST /api/register/password`. On HTTPS deployments it is issued as
+        **`__Host-gymsid`** (host-locked, Secure); the unprefixed `gymsid` is what a
+        plain-http `localhost` instance uses. HttpOnly + SameSite=Lax; browser clients
+        never handle the value directly.
     bearerAuth:
       type: http
       scheme: bearer
       description: >-
-        The same signed session token, carried as `Authorization: Bearer <token>` by
-        the paired mobile app (obtained from `POST /api/pair/redeem`). Bearer requests
-        skip the CSRF origin check; a browser never attaches this header on its own.
+        A device token, carried as `Authorization: Bearer <token>` by the phone app
+        (obtained from `POST /api/login/device`). Bearer requests skip the CSRF origin
+        check; a browser never attaches this header on its own.
 
     tokenAuth:
       type: http
@@ -2504,42 +1761,16 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: "this password is too easy to guess", code: "too-common" }
-    NameTaken:
-      description: >-
-        Another profile already signs in with this name, or holds it with a reset code
-        that has not been used or expired yet.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: "another profile already signs in with this name", code: "name-taken" }
-
-    ProofRefused:
-      description: >-
-        No acceptable proof that the owner is here: `passkey-required` (no password that
-        counts, because none is set or `PASSWORD_LOGIN` is off, so a passkey has to confirm),
-        `passkey` (the assertion did not verify, belongs to another profile, or was made
-        for another challenge, one handed out for another ceremony or one already used),
-        `current-required` or `current-wrong`.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: "confirm with your passkey first", code: "passkey-required" }
-    PasskeyLimit:
-      description: The profile already has the most passkeys it can have (20).
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: "a profile can have at most 20 passkeys", code: "passkey-limit" }
-    LinkInvalid:
-      description: >-
-        The code is wrong, used, replaced or expired, or its profile is gone or disabled:
-        one answer for all of them.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: "that code is wrong, used or expired", code: "link-invalid" }
-
   schemas:
+    Session:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [browser, device] }
+        label: { type: string }
+        created: { type: integer, description: Epoch ms. }
+        lastUsed: { type: integer, description: Epoch ms. }
+        current: { type: boolean, description: The caller's own session. }
     TokenScopes:
       type: object
       description: Per category `off`, `view` or `apply` (notes at most `view`). Missing is `off`.
@@ -2583,51 +1814,6 @@ components:
       properties:
         ok: { type: boolean, const: true }
 
-    PasskeyList:
-      type: object
-      properties:
-        passkeys:
-          type: array
-          items:
-            type: object
-            properties:
-              id: { type: string, description: WebAuthn credential id (base64url). }
-              name: { oneOf: [{ type: string }, { type: 'null' }] }
-              created: { oneOf: [{ type: string }, { type: 'null' }], description: ISO timestamp. }
-              lastUsed: { oneOf: [{ type: string }, { type: 'null' }], description: 'ISO timestamp of the last sign-in or confirmation with it.' }
-              transports: { type: array, items: { type: string } }
-        password:
-          type: boolean
-          description: >-
-            The profile has a password and `PASSWORD_LOGIN` is on, so `current` can prove
-            an addition or a removal.
-        lastWayIn:
-          type: boolean
-          description: Removing any one passkey would be refused (409 `last-way-in`).
-        deleteBlocked:
-          type: string
-          enum: [last-admin]
-          description: >-
-            Present when deleting this profile (`POST /api/account/delete`) would be refused
-            before any proof is checked: `last-admin`, the only admin while other profiles
-            remain. The delete sheet says so before asking for a passkey or the password; the
-            delete itself still checks.
-      example:
-        passkeys: [{ id: "g3Xq…", name: "Laptop", created: "2026-09-23T10:00:00.000Z", lastUsed: "2026-09-23T10:00:00.000Z", transports: [internal] }]
-        password: false
-        lastWayIn: true
-
-    OwnerProof:
-      type: object
-      description: >-
-        Either a passkey assertion made for this request (`cid` + `credential`), or the
-        profile's current password (`current`), which counts only while `PASSWORD_LOGIN`
-        is on. Each assertion is good for one request: its challenge is spent by it.
-      properties:
-        cid: { type: string, description: 'From POST /api/login/options.' }
-        credential: { $ref: '#/components/schemas/WebAuthnAuthenticationCredential' }
-        current: { type: string }
-
     SessionUser:
       type: object
       description: The caller's identity, as returned by /api/me and the sign-in routes.
@@ -2639,95 +1825,6 @@ components:
         oidc: { type: boolean, description: Present (true) when the profile is linked to the configured identity provider. }
       example: { id: "Zk3q9XyPbA2LmN0v", name: "Ada", admin: false }
 
-    # ------------------------------------------------------------------ WebAuthn
-    # These mirror @simplewebauthn/server v13's JSON shapes (themselves the W3C
-    # WebAuthn Level 3 JSON serialization). Clients normally never build them by
-    # hand; @simplewebauthn/browser converts them to/from the navigator.credentials
-    # calls. Documented loosely on purpose; the library owns the details.
-    WebAuthnRegistrationOptions:
-      type: object
-      description: >-
-        PublicKeyCredentialCreationOptionsJSON. Pass to
-        `startRegistration()` (@simplewebauthn/browser) or decode for
-        `navigator.credentials.create()`. Resident keys are required; attestation
-        is `none`.
-      properties:
-        challenge: { type: string, description: base64url }
-        rp:
-          type: object
-          properties:
-            name: { type: string }
-            id: { type: string, description: The RP_ID the instance is configured with. }
-        user:
-          type: object
-          properties:
-            id: { type: string, description: base64url user handle }
-            name: { type: string }
-            displayName: { type: string }
-        pubKeyCredParams: { type: array, items: { type: object } }
-        authenticatorSelection:
-          type: object
-          properties:
-            residentKey: { type: string, const: required }
-            userVerification: { type: string, const: preferred }
-        attestation: { type: string, const: none }
-      additionalProperties: true
-
-    WebAuthnRegistrationCredential:
-      type: object
-      description: >-
-        RegistrationResponseJSON: the value `startRegistration()` resolves with
-        (the created credential plus the authenticator's attestation response),
-        sent back verbatim.
-      properties:
-        id: { type: string, description: base64url credential id }
-        rawId: { type: string }
-        type: { type: string, const: public-key }
-        response:
-          type: object
-          properties:
-            clientDataJSON: { type: string, description: base64url }
-            attestationObject: { type: string, description: base64url }
-            transports:
-              type: array
-              items: { type: string }
-              description: e.g. ["internal", "hybrid"], stored for later logins.
-          additionalProperties: true
-      additionalProperties: true
-
-    WebAuthnAuthenticationOptions:
-      type: object
-      description: >-
-        PublicKeyCredentialRequestOptionsJSON. Pass to `startAuthentication()`.
-        `allowCredentials` is empty: the browser offers the user's discoverable
-        passkeys itself.
-      properties:
-        challenge: { type: string, description: base64url }
-        rpId: { type: string }
-        userVerification: { type: string, const: preferred }
-        allowCredentials: { type: array, items: { type: object }, description: Always empty. }
-      additionalProperties: true
-
-    WebAuthnAuthenticationCredential:
-      type: object
-      description: >-
-        AuthenticationResponseJSON: the value `startAuthentication()` resolves
-        with, sent back verbatim.
-      properties:
-        id: { type: string, description: base64url credential id }
-        rawId: { type: string }
-        type: { type: string, const: public-key }
-        response:
-          type: object
-          properties:
-            clientDataJSON: { type: string }
-            authenticatorData: { type: string }
-            signature: { type: string }
-            userHandle: { type: string }
-          additionalProperties: true
-      additionalProperties: true
-
-    # ------------------------------------------------------------------ state sync
     State:
       type: object
       description: |

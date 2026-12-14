@@ -17,16 +17,17 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
+import { tokenFor, withSessions } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
-const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
+const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
 if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `pnpm install` (repo root) before the MCP tests in CI')
 
 const SECRET = crypto.randomBytes(32).toString('hex')
 const UID = 'u_oauth_a'
 const cookie = () => {
   const payload = `${UID}:${Date.now() + 86400000}:0:c`
-  return 'gymsid=' + payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url')
+  return 'gymsid=' + tokenFor(payload)
 }
 const DOC = {
   unit: 'kg', restSec: 120,
@@ -68,11 +69,11 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     origin = `http://localhost:${front.address().port}`
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-oauth-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString() }], creds: [], subs: [], invites: [] }))
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString() }], creds: [], subs: [], invites: [] })))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
     child = spawn(process.execPath, ['server.js'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, RP_ID: 'localhost', MCP: 'on' },
+      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, MCP: 'on' },
     })
     child.stderr.on('data', d => { log += d })
     apiPort = await new Promise((resolve, reject) => {

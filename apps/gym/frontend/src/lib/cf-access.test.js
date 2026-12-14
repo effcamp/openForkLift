@@ -15,7 +15,7 @@ vi.mock('@aparajita/capacitor-secure-storage', () => ({
   }
 }))
 
-import { api, pairRedeem, setRemoteAuth, cfAccessRefusal } from './api.js'
+import { api, deviceSignIn, setRemoteAuth, cfAccessRefusal } from './api.js'
 import { accessHeaders, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.js'
 import { forgetRemote } from './remote.js'
 
@@ -39,7 +39,7 @@ describe('the Cloudflare Access token on the phone', () => {
     const fetch = ok({ token: 'T', user: { id: 'u' } })
     vi.stubGlobal('fetch', fetch)
     await saveCfAccess({ clientId: 'id', clientSecret: 'secret', server: GYM })
-    await pairRedeem('https://gym.example.com', 'ABCD')
+    await deviceSignIn('https://gym.example.com', 'ABCD')
     expect(fetch.mock.calls[0][1].headers).toMatchObject({ 'CF-Access-Client-Id': 'id', 'CF-Access-Client-Secret': 'secret' })
   })
 
@@ -72,7 +72,7 @@ describe('the Cloudflare Access token on the phone', () => {
     await saveCfAccess({ clientId: 'id', clientSecret: 'secret', server: GYM + '/' })
     // a pairing typed for another server, another port or plain http: no token
     for (const other of ['https://evil.example.net', 'https://gym.example.com:8443', 'http://gym.example.com']) {
-      await pairRedeem(other, 'ABCD')
+      await deviceSignIn(other, 'ABCD')
       setRemoteAuth(other, 'TOKEN')
       await api('/api/data/rev')
     }
@@ -96,7 +96,7 @@ describe('the Cloudflare Access token on the phone', () => {
     expect(await loadCfAccess({ pairedBase: GYM })).toBe(null)
     const fetch = ok({ token: 'T', user: { id: 'u' } })
     vi.stubGlobal('fetch', fetch)
-    await pairRedeem(GYM, 'ABCD')
+    await deviceSignIn(GYM, 'ABCD')
     expect(fetch.mock.calls[0][1].headers['CF-Access-Client-Id']).toBeUndefined()
   })
 
@@ -106,8 +106,8 @@ describe('the Cloudflare Access token on the phone', () => {
     expect(JSON.parse(backing.get('cfAccess')).origin).toBe(GYM)
     const fetch = ok({ token: 'T', user: { id: 'u' } })
     vi.stubGlobal('fetch', fetch)
-    await pairRedeem('https://other.example.net', 'ABCD')
-    await pairRedeem(GYM, 'ABCD')
+    await deviceSignIn('https://other.example.net', 'ABCD')
+    await deviceSignIn(GYM, 'ABCD')
     expect(fetch.mock.calls[0][1].headers['CF-Access-Client-Id']).toBeUndefined()
     expect(fetch.mock.calls[1][1].headers['CF-Access-Client-Id']).toBe('id')
   })
@@ -117,7 +117,7 @@ describe('the Cloudflare Access token on the phone', () => {
     expect(await loadCfAccess()).toEqual({ clientId: 'id', clientSecret: 'secret', origin: '' })
     const fetch = ok({ token: 'T', user: { id: 'u' } })
     vi.stubGlobal('fetch', fetch)
-    await pairRedeem(GYM, 'ABCD')
+    await deviceSignIn(GYM, 'ABCD')
     expect(fetch.mock.calls[0][1].headers['CF-Access-Client-Id']).toBeUndefined()
   })
 })

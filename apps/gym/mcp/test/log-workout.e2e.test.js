@@ -9,16 +9,17 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { tokenFor, withSessions } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
-const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
+const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
 if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `pnpm install` (repo root) before the MCP tests in CI')
 
 const SECRET = crypto.randomBytes(32).toString('hex')
 const UID = 'u_mcp_1'
 const mint = uid => {
   const payload = `${uid}:${Date.now() + 86400000}:0`
-  return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url')
+  return tokenFor(payload)
 }
 const TOKEN = mint(UID)
 const at = (d, hh) => new Date(`${d}T${hh}:00`).getTime()
@@ -43,11 +44,11 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-e2e-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString() }], creds: [], subs: [], invites: [] }))
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString() }], creds: [], subs: [], invites: [] })))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
     child = spawn(process.execPath, ['server.js'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' },
+      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' },
     })
     child.stderr.on('data', d => { log += d })
     // The boot line names the port the child bound (api/test/helpers.mjs boundPort): address and

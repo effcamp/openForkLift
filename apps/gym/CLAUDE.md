@@ -58,13 +58,14 @@ density.
 - **Sync.** A device PUTs its state with the revision it last saw; on 409 the client merges field by
   field (`lib/sync-merge.js`, every change stamped) and retries. Keep new fields stamped so the newest
   edit wins and deletions stay deleted.
-- **Passkeys.** WebAuthn is bound to an exact hostname (`RP_ID`) and needs HTTPS except on localhost.
-  Read `apps/gym/docs/SELF_HOSTING.md` (the env-var contract) before changing auth, session or notification
-  code.
+- **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
+  cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
+  (`api/sessions.js`). There are no passkeys, pairing codes or device links any more, whatever
+  upstream's docs say.
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
 - **Dependencies stay few.** The frontend is React, Router and Zustand plus Capacitor plugins; the
-  API has two dependencies. A new dependency needs a good reason; raise it before adding one.
+  API has one (web-push). A new dependency needs a good reason; raise it before adding one.
 - **TypeScript step by step.** New files are `.ts`/`.tsx` (strict); imports carry the real extension
   (`./x.ts`) and shared files use erasable syntax only. Data types live in `frontend/src/types/model.ts`.
 - User-facing text is plain and human, with no em dashes. Don't commit `data/`.
