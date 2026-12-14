@@ -1,10 +1,11 @@
-// Server-side sessions. The browser holds a random 256-bit token in an HttpOnly cookie; the
-// database holds only its SHA-256, so a leaked database cannot be replayed as cookies.
+// Who is calling. Served by the one API (apps/gym/api), the caller is the owner the gym API signed in,
+// and that is the one local user. Nutrition's own tests sign in with a session cookie instead: the
+// database keeps only the SHA-256 of its token.
 import { createHash, randomBytes } from 'node:crypto'
-import { and, eq, gt, isNull, lt } from 'drizzle-orm'
+import { and, eq, gt, lt } from 'drizzle-orm'
 import type { Db } from '@/db'
-import { apiTokens, sessions, users } from '@/db/schema'
-import { config, cookieSecure } from './config'
+import { sessions, users } from '@/db/schema'
+import { config } from './config'
 import { hostAuth } from './host'
 import { HttpError } from './http'
 
@@ -31,29 +32,6 @@ export async function createSession(db: Db, userId: string, userAgent: string | 
   return { token, expiresAt }
 }
 
-export function sessionCookie(token: string, expiresAt: Date): string {
-  const parts = [`${SESSION_COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Expires=${expiresAt.toUTCString()}`]
-  if (cookieSecure()) parts.push('Secure')
-  return parts.join('; ')
-}
-
-/**
- * Set on a new account until the setup survey is finished or skipped, so the proxy can send it
- * straight to /welcome instead of flashing Today first. Not a secret: it only picks a screen.
- */
-export const SETUP_COOKIE = 'on_setup'
-export function setupCookie(pending: boolean): string {
-  const parts = [`${SETUP_COOKIE}=${pending ? '1' : ''}`, 'Path=/', 'SameSite=Lax', pending ? 'Max-Age=2592000' : 'Max-Age=0']
-  if (cookieSecure()) parts.push('Secure')
-  return parts.join('; ')
-}
-
-export function clearSessionCookie(): string {
-  const parts = [`${SESSION_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0']
-  if (cookieSecure()) parts.push('Secure')
-  return parts.join('; ')
-}
-
 export function readCookie(req: Request, name: string): string | null {
   const header = req.headers.get('cookie')
   if (!header) return null
@@ -67,43 +45,21 @@ export function readCookie(req: Request, name: string): string | null {
 
 export interface AuthContext {
   user: User
-  via: 'session' | 'token'
-  scopes: string[] | null
+  via: 'session'
   sessionId?: string
 }
 
-/** Resolve the caller from the session cookie (or an API token). Returns null when anonymous. */
+/** Resolve the caller: the one API's signed-in owner, else a session cookie. Null when anonymous. */
 export async function authenticate(db: Db, req: Request): Promise<AuthContext | null> {
   // Served by the one API: it signed the caller in, and the owner is the one local user.
   const host = hostAuth.getStore()
   if (host) {
     if (!host.signedIn) return null
     const { localUser } = await import('@/modules/account/local')
-    return { user: await localUser(db), via: 'session', scopes: null }
+    return { user: await localUser(db), via: 'session' }
   }
-  const authz = req.headers.get('authorization')
-  if (authz?.startsWith('Bearer ')) {
-    const hash = sha256(authz.slice(7).trim())
-    const rows = await db
-      .select({ user: users, token: apiTokens })
-      .from(apiTokens)
-      .innerJoin(users, eq(users.id, apiTokens.userId))
-      .where(and(eq(apiTokens.tokenHash, hash), isNull(apiTokens.revokedAt)))
-      .limit(1)
-    if (!rows[0]) return null
-    await db.update(apiTokens).set({ lastUsedAt: new Date() }).where(eq(apiTokens.id, rows[0].token.id))
-    return { user: rows[0].user, via: 'token', scopes: rows[0].token.scopes }
-  }
-
   const token = readCookie(req, SESSION_COOKIE)
-  const viaCookie = token ? await sessionUser(db, token) : null
-  if (viaCookie) return viaCookie
-  // LOGIN_REQUIRED=false: nobody signs in, so whoever reaches the server is its one local user
-  if (!config().LOGIN_REQUIRED) {
-    const { localUser } = await import('@/modules/account/local')
-    return { user: await localUser(db), via: 'session', scopes: null }
-  }
-  return null
+  return token ? await sessionUser(db, token) : null
 }
 
 async function sessionUser(db: Db, token: string): Promise<AuthContext | null> {
@@ -123,14 +79,12 @@ async function sessionUser(db: Db, token: string): Promise<AuthContext | null> {
       .set({ lastSeenAt: new Date(), expiresAt: new Date(Date.now() + config().SESSION_DAYS * DAY) })
       .where(eq(sessions.id, id))
   }
-  return { user: row.user, via: 'session', scopes: null, sessionId: id }
+  return { user: row.user, via: 'session', sessionId: id }
 }
 
-/** Session-only access to the full app. API tokens are limited to the scopes they were granted. */
-export async function requireUser(db: Db, req: Request, scope?: string): Promise<AuthContext> {
+export async function requireUser(db: Db, req: Request): Promise<AuthContext> {
   const ctx = await authenticate(db, req)
   if (!ctx) throw new HttpError(401, 'unauthenticated', 'Sign in required')
-  if (ctx.via === 'token' && (!scope || !ctx.scopes?.includes(scope))) throw new HttpError(403, 'insufficient_scope', 'This token cannot access this resource')
   return ctx
 }
 

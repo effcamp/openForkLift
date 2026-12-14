@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { GET as sources } from '@/app/api/v1/analytics/sources/route'
 import { POST as add } from '@/app/api/v1/diary/entries/route'
-import { POST as createToken } from '@/app/api/v1/me/tokens/route'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -41,12 +40,5 @@ describe('good sources of a nutrient', () => {
   it('has no list for things you should eat less of', async () => {
     expect((await call(sources, 'GET', '/x?nutrient=sodium', { cookie: ida.cookie })).status).toBe(400)
     expect((await call(sources, 'GET', '/x?nutrient=gold', { cookie: ida.cookie })).status).toBe(400)
-  })
-
-  it('an app token (summary:read) sees no food names from the diary', async () => {
-    const tok = await call(createToken, 'POST', '/x', { cookie: ida.cookie, body: { name: 'app', scopes: ['summary:read'] } })
-    const r = await call(sources, 'GET', `/x?nutrient=iron&date=${TODAY}`, { headers: { authorization: `Bearer ${tok.json.token}` } })
-    expect(r.status).toBe(200)
-    expect(r.json.mine).toEqual([])
   })
 })

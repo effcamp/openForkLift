@@ -8,14 +8,12 @@ import { z } from 'zod'
 import { DRI_CODES } from '@/lib/nutrients/dri'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import type { Db } from '@/db'
-import { checkInvite, claimInvite } from './invites'
 import {
   aiAnalyses,
   apiTokens,
   diaryEntries,
   favouriteFoods,
   foods,
-  invites,
   nutritionTargets,
   recentSearches,
   recipeIngredients,
@@ -36,7 +34,6 @@ import {
 } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
-import { DUMMY_HASH, hashPassword, verifyPassword } from '@/server/password'
 import type { User } from '@/server/session'
 import { LOCALE_IDS, type Locale } from '@/i18n/locales'
 
@@ -71,82 +68,25 @@ function localizeSlots(slots: UserSettings['mealSlots'], from: string, to: strin
   return slots.map((s) => (a[s.id] && a[s.id] === s.name && b[s.id] ? { ...s, name: b[s.id] } : s))
 }
 
-export const registerSchema = z.object({
-  email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
-  password: z.string().min(10, 'Use at least 10 characters').max(256),
-  displayName: z.string().trim().min(1).max(60),
-  locale: z.enum(LOCALE_IDS).optional(),
-  /** needed when registration is closed: a code from the admin */
-  invite: z.string().max(64).optional(),
-})
-
-export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().max(254),
-  password: z.string().max(256),
-})
-
-export async function register(db: Db, input: z.infer<typeof registerSchema>): Promise<User> {
-  // refuse before the slow password hash when this sign-up has no way in anyway
-  await registrationGate(db, input.invite)
-  return createAccount(db, { email: input.email, displayName: input.displayName, locale: input.locale, invite: input.invite, passwordHash: await hashPassword(input.password) })
-}
-
-export type RegistrationMode = 'open' | 'invite' | 'closed'
-
 /**
- * Who may make an account right now. The first account is always allowed (it becomes the admin).
- * After that: everyone when REGISTRATION_OPEN, otherwise only with an invite code. A server that
- * runs without sign-in has its one local user and takes no sign-ups at all.
+ * A user row with the default settings. The one API has a single local user (local.ts); nutrition's
+ * own sign-up and sign-in went with its Next.js app (docs/WAVE3.md, step 3), so this is what the
+ * tests use to make the people they sign in as (tests/helpers.ts).
  */
-export async function registrationMode(db: Db): Promise<{ mode: RegistrationMode; first: boolean }> {
-  if (!config().LOGIN_REQUIRED) return { mode: 'closed', first: false }
+export async function createUser(db: Db, input: { email: string; displayName: string; locale?: Locale }): Promise<User> {
   const [{ n }] = await db.select({ n: count() }).from(users)
-  if (n === 0) return { mode: 'open', first: true }
-  return { mode: config().REGISTRATION_OPEN ? 'open' : 'invite', first: false }
-}
-
-/** Throws unless a sign-up with this invite code (or none) may go ahead. Uses nothing up. */
-export async function registrationGate(db: Db, invite?: string): Promise<{ needsInvite: boolean; first: boolean }> {
-  const { mode, first } = await registrationMode(db)
-  if (mode === 'open') return { needsInvite: false, first }
-  if (mode === 'closed') throw new HttpError(403, 'registration_closed', 'Registration is closed on this server')
-  if (!invite?.trim()) throw new HttpError(403, 'invite_required', 'This server needs an invite code to sign up')
-  await checkInvite(db, invite)
-  return { needsInvite: true, first }
-}
-
-/** A new account, with a password or (passkey sign-up) without one. The first one administers the server. */
-export async function createAccount(db: Db, input: { id?: string; email: string; displayName: string; locale?: Locale; passwordHash: string | null; invite?: string }): Promise<User> {
-  const gate = await registrationGate(db, input.invite)
-  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1)
-  if (existing[0]) throw new HttpError(409, 'email_taken', 'An account with this email already exists')
-  // the invite is used up in the same transaction as the insert: if the account is not created,
-  // the code still works, and two people racing for one code cannot both get in
-  return db.transaction(async (txRaw) => {
-    const tx = txRaw as unknown as Db
-    const inviteId = gate.needsInvite ? await claimInvite(tx, input.invite) : null
-    const [u] = await tx
-      .insert(users)
-      .values({
-        ...(input.id ? { id: input.id } : {}),
-        email: input.email,
-        passwordHash: input.passwordHash,
-        displayName: input.displayName,
-        // the first account on a fresh server administers it (moderation of contributions)
-        role: gate.first ? 'admin' : 'user',
-        locale: input.locale ?? 'en',
-        settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', input.locale ?? 'en') },
-      })
-      .returning()
-    if (inviteId) await tx.update(invites).set({ usedBy: u.id }).where(eq(invites.id, inviteId))
-    return u
-  })
-}
-
-export async function login(db: Db, input: z.infer<typeof loginSchema>): Promise<User> {
-  const [u] = await db.select().from(users).where(eq(users.email, input.email)).limit(1)
-  const ok = await verifyPassword(input.password, u?.passwordHash ?? DUMMY_HASH)
-  if (!u || !ok) throw new HttpError(401, 'invalid_credentials', 'Email or password is wrong')
+  const locale = input.locale ?? 'en'
+  const [u] = await db
+    .insert(users)
+    .values({
+      email: input.email,
+      passwordHash: null,
+      displayName: input.displayName,
+      role: n === 0 ? 'admin' : 'user',
+      locale,
+      settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', locale) },
+    })
+    .returning()
   return u
 }
 
@@ -254,17 +194,6 @@ export async function updateMe(db: Db, user: User, input: z.infer<typeof updateM
   return u
 }
 
-export const changePasswordSchema = z.object({ current: z.string().max(256).default(''), next: z.string().min(10).max(256) })
-
-export async function changePassword(db: Db, user: User, input: z.infer<typeof changePasswordSchema>, keepSessionId?: string) {
-  // a passkey-only account sets its first password without one to confirm
-  if (user.passwordHash && !(await verifyPassword(input.current, user.passwordHash))) throw new HttpError(401, 'invalid_credentials', 'Current password is wrong')
-  await db.update(users).set({ passwordHash: await hashPassword(input.next), updatedAt: new Date() }).where(eq(users.id, user.id))
-  // sign out every other device
-  const all = await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, user.id))
-  for (const s of all) if (s.id !== keepSessionId) await db.delete(sessions).where(eq(sessions.id, s.id))
-}
-
 export const targetsSchema = z.object({
   effectiveFrom: z.iso.date(),
   targets: z.object({
@@ -348,22 +277,4 @@ export async function exportUserData(db: Db, user: User) {
     recentSearches: await db.select().from(recentSearches).where(eq(recentSearches.userId, uid)),
     apiTokens: (await db.select().from(apiTokens).where(eq(apiTokens.userId, uid))).map(({ tokenHash: _h, ...t }) => t),
   }
-}
-
-/**
- * Delete the account and everything owned by it. Rows cascade from users; contributed catalogue
- * foods that are already public stay (anonymised, created_by -> null) because other people's
- * diaries and recipes may reference them; pending contributions are removed.
- */
-export async function deleteAccount(db: Db, user: User, password: string, uploadDir: string, passkeyOwner?: string) {
-  // proof that the owner is here: the password, or for a passkey-only account a fresh passkey tap
-  const ok = user.passwordHash ? await verifyPassword(password, user.passwordHash) : passkeyOwner === user.id
-  if (!ok) throw new HttpError(401, 'invalid_credentials', user.passwordHash ? 'Password is wrong' : 'Confirm with your passkey')
-  await db.transaction(async (tx) => {
-    const pending = await tx.select({ id: foods.id, status: foods.status }).from(foods).where(eq(foods.createdBy, user.id))
-    const drop = pending.filter((f) => f.status !== 'active').map((f) => f.id)
-    if (drop.length) await tx.delete(foods).where(inArray(foods.id, drop))
-    await tx.delete(users).where(eq(users.id, user.id))
-  })
-  await rm(path.join(uploadDir, 'meal-photos', user.id), { recursive: true, force: true })
 }

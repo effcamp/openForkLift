@@ -8,8 +8,6 @@ import { GET as getFood } from '@/app/api/v1/foods/[id]/route'
 import { GET as barcode } from '@/app/api/v1/barcode/[code]/route'
 import { GET as recent } from '@/app/api/v1/foods/recent-searches/route'
 import { GET as duplicates } from '@/app/api/v1/foods/[id]/duplicates/route'
-import { GET as pending } from '@/app/api/v1/admin/contributions/route'
-import { POST as review } from '@/app/api/v1/admin/contributions/[id]/route'
 import { clearBarcodeCaches, searchFoods, upsertFoods, type SearchInput } from '@/modules/foods/service'
 import { normalizeOffProduct } from '@/modules/sources/off'
 import { englishFor, vietnameseTokens } from '@/modules/foods/terms'
@@ -239,7 +237,7 @@ describe('barcode lookup', () => {
 })
 
 describe('contributions and moderation', () => {
-  it('a contribution is visible to its author only until approved', async () => {
+  it('a contribution is visible to its author only', async () => {
     const r = await call(contribute, 'POST', '/x', {
       cookie: alice.cookie,
       body: { name: 'Hüttenkäse Nature', brand: 'Alpenhof', barcode: '7610000000004', basisUnit: 'g', nutrients: { energy: 98, protein: 12, fat: 4.3 }, servings: [{ label: '1 cup', quantity: 200, unit: 'g' }] },
@@ -252,11 +250,6 @@ describe('contributions and moderation', () => {
     // Alice can log it by barcode right away; Bob cannot see it yet
     expect((await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '7610000000004' } })).json.origin).toBe('local')
 
-    expect((await call(pending, 'GET', '/x', { cookie: alice.cookie })).status).toBe(403)
-    const list = await call(pending, 'GET', '/x', { cookie: admin.cookie })
-    expect(list.json.items.map((f: { id: string }) => f.id)).toContain(id)
-    await call(review, 'POST', '/x', { cookie: admin.cookie, params: { id }, body: { decision: 'approve' } })
-    expect((await call(getFood, 'GET', '/x', { cookie: bob.cookie, params: { id } })).status).toBe(200)
   })
   it('refuses a duplicate barcode, a bad barcode and missing energy', async () => {
     const dup = await call(contribute, 'POST', '/x', { cookie: bob.cookie, body: { name: 'Copy', barcode: '3017620422003', basisUnit: 'g', nutrients: { energy: 1 } } })

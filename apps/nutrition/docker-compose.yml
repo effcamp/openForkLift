@@ -1,57 +1,24 @@
 # openForkLift: images are ours (ghcr.io/effcamp/forklift-*), never upstream's. Until our release
-# workflow publishes them, a pull fails and compose builds from source instead (`docker compose up --build`).
+# workflow publishes them, a pull fails and compose builds from source instead (`docker compose run --build`).
 # FORKLIFT_VERSION in .env pins a release (e.g. 1.4.0); unset follows `stable`.
 
-# openNutrition with PostgreSQL. Quick start:
-#   cp .env.example .env   # set POSTGRES_PASSWORD at least
-#   docker compose up -d
-#   docker compose --profile tools run --rm tools pnpm db:seed
+# Nutrition's one-off jobs, run against the gym stack's Postgres (the gym API serves nutrition's
+# handlers and migrates its tables on start). Set DATABASE_URL in .env (see .env.example), then:
+#   docker compose run --rm tools pnpm db:seed               # bundled USDA foods + supplement labels
+#   docker compose run --rm tools pnpm import:usda /imports/<file>.json
 
 services:
-  db:
-    image: postgres:19-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-opennutrition}
-      POSTGRES_USER: ${POSTGRES_USER:-opennutrition}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-    volumes:
-      - pgdata:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  app:
-    build: { context: ., target: app, additional_contexts: { workspace: ../.. } }
-    image: ghcr.io/effcamp/forklift-nutrition:${FORKLIFT_VERSION:-stable}
-    restart: unless-stopped
-    depends_on:
-      db: { condition: service_healthy }
-    # FORKLIFT_ENV_FILE: set by scripts/compose.mjs for local dev; a deployment uses the .env here.
-    env_file: ${FORKLIFT_ENV_FILE:-.env}
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-opennutrition}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-opennutrition}
-      UPLOAD_DIR: /data/uploads
-    ports:
-      - "${PUBLISH_HOST:+${PUBLISH_HOST}:}${APP_PORT:-3000}:3000"
-    volumes:
-      - uploads:/data
-
-  # One-off jobs: seed, imports, migrations. Mount ./imports for dataset files.
   tools:
-    profiles: ["tools"]
     build: { context: ., target: tools, additional_contexts: { workspace: ../.. } }
     image: ghcr.io/effcamp/forklift-nutrition-tools:${FORKLIFT_VERSION:-stable}
-    depends_on:
-      db: { condition: service_healthy }
-    env_file: ${FORKLIFT_ENV_FILE:-.env}
+    env_file: .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-opennutrition}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-opennutrition}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env to the gym stack's Postgres}
     volumes:
       - ./imports:/app/imports:ro
+    networks: [gym]
 
-volumes:
-  pgdata:
-  uploads:
+networks:
+  gym:
+    external: true
+    name: ${GYM_NETWORK:-opengym_default}

@@ -11,8 +11,9 @@ number.
 - **This is a rewrite.** `apps/gym` and `apps/nutrition` are upstream reference code (squashed subtrees),
   deleted part by part as replacements land. Don't `git subtree pull`; follow upstream with
   `git fetch upstream-gym main` / `upstream-nutrition` and the review process in PLAN.md.
-- `apps/gym/CLAUDE.md` covers the gym app. `apps/nutrition` has no agent file yet: start from its
-  `CONTRIBUTING.md` and `docs/DEVELOPMENT.md`, and trust the code where upstream docs disagree.
+- `apps/gym/CLAUDE.md` covers the gym app. `apps/nutrition` is only the food backend now (its
+  handlers run inside the gym API): start from its `README.md` and `docs/DEVELOPMENT.md`, and trust
+  the code where upstream docs disagree.
 - **The repo is public.** Never commit real hostnames, domains, IPs, tokens or other secrets. Use
   placeholders (`example.com`, `<SERVER_IP>`, `<LAN_SUBNET>`); real values go only in the
   deployment's `.env`, which is gitignored.

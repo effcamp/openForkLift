@@ -23,15 +23,10 @@ export const SLOT_SIZE = 100
 export const MAX_SLOT = 99
 export const PORTS = {
   WEB_PORT: 0, //            gym web (nginx) published by apps/gym/docker-compose.yml
-  APP_PORT: 1, //            nutrition app published by apps/nutrition/docker-compose.yml
   GYM_API__PORT: 2, //       gym api run natively (root scripts pass it to the api as PORT)
   GYM_MCP_PORT: 3, //        gym mcp when run directly
   GYM_WEB__PORT: 10, //      gym frontend dev server (vite)
-  NUTRITION__PORT: 11, //    nutrition dev server (next dev)
   E2E_PORT: 20, //           app under test in e2e/ (Playwright and the browse recorder)
-  MOCK_OFF_PORT: 21, //      nutrition e2e stand-in for Open Food Facts
-  MOCK_OPENGYM_PORT: 22, //  nutrition e2e stand-in for openGym
-  NUTRITION_E2E_PORT: 23, // apps/nutrition's own Playwright app server
   POSTGRES_PORT: 30, //      a Postgres published to the host, if a stack needs one
 }
 
@@ -50,8 +45,8 @@ export function envBlock(name, slot) {
     `WORKTREE_NAME=${name}`,
     `WORKTREE_SLOT=${slot}`,
     `COMPOSE_PROJECT_NAME=forklift-${name}`,
-    // SCOPE__NAME reaches that service as NAME (see docs/ENV.md); ORIGIN and APP_URL are derived
-    // from these ports in .env, so they aren't written here.
+    // SCOPE__NAME reaches that service as NAME (see docs/ENV.md); ORIGIN is derived from these
+    // ports in .env, so it isn't written here.
     ...Object.entries(p).map(([k, v]) => `${k}=${v}`),
     END,
   ]

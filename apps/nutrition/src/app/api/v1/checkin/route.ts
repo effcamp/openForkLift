@@ -9,7 +9,7 @@ const day = (req: Request, fallback?: string) => clientToday(new URL(req.url).se
 
 /** The expenditure estimate, the proposal for this week and past check-ins. */
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req, 'summary:read')
+  const { db, user } = await withUser(req)
   return json(await checkInState(db, user, day(req)))
 })
 

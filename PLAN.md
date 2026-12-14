@@ -158,8 +158,8 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
 ### Images
 
 One image per service, `ghcr.io/effcamp/forklift-<service>`, public, `linux/amd64` only:
-`gym-api`, `gym-web`, `gym-mcp`, `nutrition` and `nutrition-tools` (nutrition's one-off migrate, seed and
-import jobs; the `nutrition` image migrates by itself on start). Tags: `X.Y.Z` (fixed) and `stable`
+`gym-api`, `gym-web`, `gym-mcp` and `nutrition-tools` (nutrition's one-off migrate, seed and
+import jobs; the gym API serves nutrition's handlers and migrates its tables on start). Tags: `X.Y.Z` (fixed) and `stable`
 (the latest release). The compose files use `${FORKLIFT_VERSION:-stable}`, so a server follows `stable`
 or pins a version. The labels are ours (source, licence, version, revision), not upstream's. Postgres
 stays a stock image; the data lives in the server's volumes, never in our images.
@@ -246,7 +246,8 @@ Absorbing openScale itself is possible (both are open source) but not worth it u
 - **Avoid loops**: the app also *writes* workouts and nutrition to Health Connect (both upstreams do).
   When reading, skip records whose data origin is our own package.
 - Start from upstream's two native plugins (`apps/gym/frontend/android/…` and
-  `apps/nutrition/mobile/android/…/OnHealthPlugin.java`) and merge them into one.
+  `apps/nutrition/mobile/android/…/OnHealthPlugin.java`, deleted with the WebView shell; git
+  history has it) and merge them into one.
 
 ---
 

@@ -17,7 +17,6 @@
  *                                                             Android 13's themed icons (#311)
  *   android/app/src/main/res/drawable{,-port,-land}{,-night}{,-<dpi>}/splash.png
  *                                                             the launch screen before Android 12
- *   ../../nutrition/public/icons/*                            the nutrition app's web icons
  *
  * Usage: node scripts/app-icons.mjs            write everything
  *        node scripts/app-icons.mjs --check    exit 1 when a committed file differs from a fresh draw */
@@ -28,7 +27,6 @@ import { fileURLToPath } from 'node:url'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const RES = 'android/app/src/main/res'
-const NUTRITION = '../../nutrition/public/icons'
 
 // Launcher icon in px per density (48 dp), and the adaptive layer (108 dp) beside it.
 export const DENSITIES = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
@@ -317,12 +315,6 @@ ${colors.join('\n')}
   out.push(['public/favicon-32.png', () => paint(icon, 32, 32, { radius: 7 })])
   out.push(['public/badge-96.png', () => paint(silhouette(), 96, 96, { mask: true })])
   out.push(['src/lib/brand-glyph.ts', brandGlyphTs])
-  // The nutrition app's web icons: the same icon, rounded where a browser shows it as is.
-  out.push([`${NUTRITION}/icon-192.png`, () => paint(icon, 192, 192, { radius: 43 })])
-  out.push([`${NUTRITION}/icon-512.png`, () => paint(icon, 512, 512, { radius: 114 })])
-  out.push([`${NUTRITION}/maskable-512.png`, () => paint(icon, 512, 512, { glyph: 410 })])
-  out.push([`${NUTRITION}/apple-touch-icon.png`, () => paint(icon, 180, 180)])
-  out.push([`${NUTRITION}/favicon-32.png`, () => paint(icon, 32, 32, { radius: 7 })])
   return out
 }
 

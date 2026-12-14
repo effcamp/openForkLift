@@ -9,18 +9,14 @@ const devVars = {
   HOST: '127.0.0.1',
   PORT: '1',
   DATA_DIR: '.data/gym',
-  DATABASE_URL: 'pglite:.data/nutrition',
+  DATABASE_URL: 'postgres://forklift@127.0.0.1:5433/forklift',
   UPLOAD_DIR: '.data/uploads',
   GYM_API__PORT: '3000',
   GYM_API__TRUST_PROXY: '0',
   GYM_WEB__PORT: '8080',
   GYM_WEB__API_TARGET: 'http://localhost:3000',
-  NUTRITION__PORT: '3001',
-  NUTRITION__TRUST_PROXY: 'false',
   ORIGIN: 'http://localhost:8080',
-  APP_URL: 'http://localhost:3001',
   WEB_PORT: '8081',
-  APP_PORT: '3002',
   SESSION_DAYS: '30',
 }
 
@@ -37,24 +33,11 @@ test('gym: native-only names are dropped, ORIGIN follows WEB_PORT', () => {
   assert.equal(env.FORKLIFT_ENV_FILE, '/repo/.data/compose/gym.env')
 })
 
-test('nutrition: APP_URL follows APP_PORT, scoped TRUST_PROXY is kept, a dev password is set', () => {
-  const env = composeEnv('nutrition', devVars, { root })
-  assert.equal(env.APP_URL, 'http://localhost:3002')
-  assert.equal(env.PORT, undefined)
-  assert.equal(env.TRUST_PROXY, 'false')
-  assert.equal(env.POSTGRES_PASSWORD, 'forklift-dev')
-  assert.equal(env.COMPOSE_PROJECT_NAME, 'forklift_nutrition')
-  assert.equal(composeEnv('nutrition', { ...devVars, POSTGRES_PASSWORD: 'mine' }, { root }).POSTGRES_PASSWORD, 'mine')
-})
-
 test("a worktree's ports and project name carry through", () => {
-  const wt = { ...devVars, COMPOSE_PROJECT_NAME: 'forklift-a', WEB_PORT: '20100', APP_PORT: '20101' }
+  const wt = { ...devVars, COMPOSE_PROJECT_NAME: 'forklift-a', WEB_PORT: '20100' }
   const gym = composeEnv('gym', wt, { root })
   assert.equal(gym.COMPOSE_PROJECT_NAME, 'forklift-a_gym')
   assert.equal(gym.ORIGIN, 'http://localhost:20100')
-  const nut = composeEnv('nutrition', wt, { root })
-  assert.equal(nut.COMPOSE_PROJECT_NAME, 'forklift-a_nutrition')
-  assert.equal(nut.APP_URL, 'http://localhost:20101')
 })
 
 test('PUBLISH_HOST falls back to loopback when HOST is unset', () => {

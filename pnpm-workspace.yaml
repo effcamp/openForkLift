@@ -9,23 +9,16 @@ packages:
   - apps/gym/frontend
   - apps/gym/mcp
   - apps/nutrition
-  - apps/nutrition/mobile
 # Install scripts are off unless listed here (pnpm asks with `pnpm approve-builds`). esbuild's
-# checks its platform binary; the rest aren't needed: core-js and protobufjs only print or check,
-# sharp ships prebuilt, cpu-features and ssh2 are
-# optional native speedups under Testcontainers.
+# checks its platform binary; the rest aren't needed: core-js and protobufjs only print or check, and
+# cpu-features and ssh2 are optional native speedups under Testcontainers.
 allowBuilds:
   core-js: false
   cpu-features: false
   esbuild: true
   protobufjs: false
-  sharp: false
   ssh2: false
 # @playwright/cli offers agent skills; the repo keeps its own (.claude/skills/validate-in-browser).
 permissions:
   '@playwright/cli':
     skills: false
-overrides:
-  # typescript-eslint asks for TypeScript 7.1's API as an optional peer; nutrition's
-  # @typescript/native is 7.0 and only runs the type-check (PLAN.md, Tooling). Same as under npm.
-  '@typescript-eslint/typescript-estree>@typescript/native:peer': '7'

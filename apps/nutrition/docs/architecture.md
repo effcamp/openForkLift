@@ -1,5 +1,9 @@
 # Architecture
 
+> **ForkLift:** this is upstream's description. The Next.js UI, sign-in, admin, push and the phone
+> shell are gone; what stays is the API half (route handlers, `src/modules`, `src/db`), served by the
+> gym API. See [../README.md](../README.md) and the root docs/WAVE3.md.
+
 One Next.js (App Router) application: React UI and a versioned JSON API (`/api/v1/...`) in the same
 process, PostgreSQL through Drizzle ORM, Zod for every input. No microservices.
 

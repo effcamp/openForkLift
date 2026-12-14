@@ -58,11 +58,18 @@ export function cookieFrom(res: { headers: Headers }): string {
 }
 
 let n = 0
-/** Register a fresh user through the real route and return its cookie. */
+/**
+ * A fresh user and a session cookie for it. Nutrition's own sign-up went with its Next.js app; the
+ * one API signs its owner in itself (src/server/host.ts), and a cookie session is how these tests
+ * act as different people.
+ */
 export async function signUp(name = 'user'): Promise<{ cookie: string; id: string; email: string }> {
-  const { POST } = await import('@/app/api/v1/auth/register/route')
+  const { getDb } = await import('@/db')
+  const { createUser } = await import('@/modules/account/service')
+  const { createSession, SESSION_COOKIE } = await import('@/server/session')
+  const db = await getDb()
   const email = `${name}${++n}-${Date.now()}@example.test`
-  const r = await call(POST, 'POST', '/api/v1/auth/register', { body: { email, password: 'correct horse battery', displayName: name } })
-  if (r.status !== 201) throw new Error('signUp failed: ' + JSON.stringify(r.json))
-  return { cookie: cookieFrom(r), id: r.json.user.id, email }
+  const u = await createUser(db, { email, displayName: name })
+  const { token } = await createSession(db, u.id, null)
+  return { cookie: `${SESSION_COOKIE}=${token}`, id: u.id, email }
 }

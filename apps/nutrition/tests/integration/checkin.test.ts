@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { GET as state, POST as decide } from '@/app/api/v1/checkin/route'
 import { POST as add } from '@/app/api/v1/diary/entries/route'
-import { POST as weigh } from '@/app/api/v1/body-weights/route'
+import { upsertWeight } from '@/modules/analytics/service'
 import { GET as getTargets, PUT as putTargets } from '@/app/api/v1/me/targets/route'
 import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { eq } from 'drizzle-orm'
@@ -32,7 +32,7 @@ describe('weekly check-in', () => {
     // 6 weeks: 2000 kcal a day, weight down 0.1 kg a day => burn ~2770 kcal
     for (let n = 42; n >= 1; n--) {
       if (n % 5 !== 0) await call(add, 'POST', '/x', { cookie: alice.cookie, body: { date: day(n), mealSlot: 'lunch', custom: { name: 'Food', nutrients: { energy: 2000, protein: 170 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
-      if (n % 2 === 0) await call(weigh, 'POST', '/x', { cookie: alice.cookie, body: { date: day(n), weightKg: 90 - (42 - n) * 0.1 } })
+      if (n % 2 === 0) await upsertWeight(h.db, alice.id, { date: day(n), weightKg: 90 - (42 - n) * 0.1 })
     }
     const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
     expect(r.json.ready).toBe(true)

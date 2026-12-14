@@ -5,13 +5,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { call, freshDb, signUp } from '../helpers'
-import { resetRateLimits } from '@/server/ratelimit'
 
 const ROOT = join(__dirname, '../../src/app/api/v1')
-// routes that reach out to other servers or wait on a model even with a valid body: no value in fuzzing them here
-const SKIP = new Set(['integration/opengym/discover', 'integration/opengym/sync', 'push/test', 'admin/ai/test', 'admin/ai/models'])
+
 // meant to work without a session
-const PUBLIC = new Set(['health', 'sources', 'supplements/compounds', 'auth/login', 'auth/register', 'auth/logout', 'auth/config', 'auth/passkey', 'auth/passkey/options', 'integration/pair/redeem'])
+const PUBLIC = new Set(['sources', 'supplements/compounds'])
 
 function routes(dir = ROOT): string[] {
   const out: string[] = []
@@ -23,7 +21,6 @@ function routes(dir = ROOT): string[] {
   return out.sort()
 }
 
-const TOKEN_READS = new Set(['integration/summary', 'analytics/nutrients', 'analytics/sources', 'checkin'])
 const BAD_BODIES: unknown[] = [null, [], 'text', 42, { date: '2026-02-30', amount: -1, id: 'x'.repeat(5000) }, { mealSlot: { $ne: 1 }, foodId: '../../etc', nutrients: { energy: 'NaN' } }]
 const PARAMS = ['not-a-uuid', '00000000-0000-0000-0000-000000000000', "'; drop table users; --", '..%2F..', '9'.repeat(400)]
 
@@ -41,10 +38,10 @@ afterAll(async () => {
   await h.close()
 })
 
-const list = routes().filter((r) => !SKIP.has(r))
+const list = routes()
 
 describe('route sweep', () => {
-  it('finds the routes', () => expect(list.length).toBeGreaterThan(60))
+  it('finds the routes', () => expect(list.length).toBeGreaterThan(40))
 
   it.each(list)('%s: no session, no data, no 500', async (r) => {
     const mod = await import(`@/app/api/v1/${r}/route`)
@@ -90,7 +87,6 @@ describe('one account never reaches another', () => {
   const take = (v: unknown) => { if (typeof v === 'string') ids.push(v) }
 
   beforeAll(async () => {
-    resetRateLimits() // the sweep above used up the sign-up allowance
     alice = await signUp('alice')
     bob = await signUp('bob')
     const a = { cookie: alice.cookie }
@@ -109,15 +105,9 @@ describe('one account never reaches another', () => {
     take(st.json.item?.id ?? st.json.stack?.id ?? st.json.id)
     const it = await call((await C('intakes')).POST, 'POST', '/x', { ...a, body: { supplementId: s.json.supplement.id, servings: 1, date: '2026-10-01' } })
     take(it.json.intake?.id ?? it.json.item?.id)
-    const bw = await call((await C('body-weights')).POST, 'POST', '/x', { ...a, body: { date: '2026-10-01', weightKg: 70 } })
-    take(bw.json.item?.id)
-    const ms = await call((await C('measurements')).POST, 'POST', '/x', { ...a, body: { date: '2026-10-01', kind: 'waist', value: 80 } })
-    take(ms.json.item?.id)
     const sv = await call((await C('me/servings')).POST, 'POST', '/x', { ...a, body: { foodId: food.json.food.id, label: 'my bowl', quantity: 60, unit: 'g' } })
     take(sv.json.serving?.id)
-    const tk = await call((await C('me/tokens')).POST, 'POST', '/x', { ...a, body: { name: 'x', scopes: ['summary:read'] } })
-    take(tk.json.record?.id ?? tk.json.token?.id)
-    expect(ids.length).toBeGreaterThanOrEqual(11)
+    expect(ids.length).toBeGreaterThanOrEqual(8)
   })
 
   it('every route with an id answers 4xx to the other account and leaks nothing', async () => {
@@ -146,27 +136,9 @@ describe('one account never reaches another', () => {
   it('search, barcode and lists never show the other account\'s own food', async () => {
     const s = await call((await C('foods')).GET, 'GET', '/x?q=Alice%20secret', { cookie: bob.cookie })
     expect(JSON.stringify(s.json)).not.toMatch(/Alice secret/)
-    for (const r of ['foods/recent', 'favourites', 'recipes', 'saved-meals', 'stack', 'me/servings', 'me/tokens', 'body-weights', 'measurements', 'supplements']) {
+    for (const r of ['foods/recent', 'favourites', 'recipes', 'saved-meals', 'stack', 'me/servings', 'supplements']) {
       const res = await call((await C(r)).GET, 'GET', `/x?from=2026-09-01&to=2026-10-31&q=Alice`, { cookie: bob.cookie })
       expect(JSON.stringify(res.json), r).not.toMatch(/Alice (secret|stew|breakfast|powder)|my bowl/)
-    }
-  })
-
-  it('a summary:read token reaches the summary and nothing else', async () => {
-    const tk = await call((await C('me/tokens')).POST, 'POST', '/x', { cookie: alice.cookie, body: { name: 'og', scopes: ['summary:read'] } })
-    const auth = { authorization: `Bearer ${tk.json.token}` }
-    for (const r of list) {
-      const mod = await C(r)
-      const params = Object.fromEntries([...r.matchAll(/\[(\w+)\]/g)].map((x) => [x[1], ids[0]]))
-      for (const m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const) {
-        if (typeof mod[m] !== 'function') continue
-        const res = await call(mod[m], m, '/x?from=2026-09-01&to=2026-10-31&nutrient=vitamin_c&date=2026-10-01', { headers: auth, params, body: m === 'GET' || m === 'DELETE' ? undefined : {} })
-        // the read-only views a linked app may use: totals only, never a food name
-        if (m === 'GET' && TOKEN_READS.has(r)) {
-          expect(res.status, r).toBe(200)
-          expect(JSON.stringify(res.json), r).not.toMatch(/Alice secret/)
-        } else if (!PUBLIC.has(r) && r !== 'sources' && r !== 'supplements/compounds') expect([400, 401, 403, 404], `${m} ${r} -> ${res.status}`).toContain(res.status)
-      }
     }
   })
 })
