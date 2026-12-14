@@ -338,7 +338,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] Nutrition module in the app: diary, barcode scan (the app's zxing-cpp scanner, CodeScannerPlugin, already reads EAN/UPC), foods,
       recipes, targets, built offline-first with an outbox
 - [ ] Port UI from openNutrition's React components where it saves time
-- [ ] Retire the openNutrition Next.js pages; nutrition-api is API only
+- [x] Retire the openNutrition Next.js pages; nutrition-api is API only (#110)
 
 ### Phase 6: Health Connect
 - [ ] One merged native plugin: read (changes token, background) and write (workouts, nutrition)

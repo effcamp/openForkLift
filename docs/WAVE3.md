@@ -177,6 +177,12 @@ numbers are FEATURES.md's.
    settings in use, and every food screen and Home's food card follow them. The formulas on "How
    your numbers are calculated" stay in kcal. Nutrition's export no longer has the gym's weigh-ins,
    measurements and notes._
+   _Next.js retired in #110: the pages, components, proxy, service worker, i18n packs, the WebView
+   shell (`mobile/`, `local/`), sign-in, register, passkeys, invites, tokens, admin, push, the openGym
+   pairing and integration routes, and the body routes all went. `apps/nutrition` keeps
+   `src/app/api/v1` (48 handlers, all served now), `src/modules`, `src/db`, the seed and import
+   scripts and the `nutrition-tools` image; the `nutrition` image, `dev:nutrition` and
+   `compose:nutrition` went._
 
 **Cut on the way** (FEATURES.md): nutrition's welcome survey, What's new, the getting-started card
 and update card, its admin, about, privacy and offline pages, sign-in and register, its service
