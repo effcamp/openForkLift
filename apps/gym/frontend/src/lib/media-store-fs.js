@@ -21,7 +21,7 @@
  * Big files cross the native bridge as base64 in 3 MB pieces (writeFile, then appendFile), never
  * as one 50 MB string.
  */
-import { MEDIA_MIMES } from './media-refs.js'
+import { MEDIA_MIMES } from './media-refs.ts'
 import { sniffKind } from './media-sniff.js'
 import { sha256Hex } from './sha256.js'
 

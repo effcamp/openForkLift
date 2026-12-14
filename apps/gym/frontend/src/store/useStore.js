@@ -4,9 +4,9 @@ import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.js'
 import { syncGymInventory } from '../lib/gym-inventory.js'
-import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
+import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
 import { rememberDefaultLang } from '../lib/default-lang.js'
-import { stateJson } from '../lib/state-json.js'
+import { stateJson } from '../lib/state-json.ts'
 import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.js'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.js'
@@ -14,20 +14,20 @@ import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
 import { convertStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
-import { keptHashes } from '../lib/media-refs.js'
+import { keptHashes } from '../lib/media-refs.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
-import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
+import { countChanges, syncFingerprint } from '../lib/sync-changes.ts'
 import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
 import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.js'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
-import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
+import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
-import { WC_DEFAULT } from '../lib/workout-controls.js'
+import { WC_DEFAULT } from '../lib/workout-controls.ts'
 import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.js'
-import { registerExerciseAliases } from '../lib/exercise-aliases.js'
+import { registerExerciseAliases } from '../lib/exercise-aliases.ts'
 import { pushSupported, disablePush } from '../lib/push.js'
 
 const KEY = 'gym_state_v1'
@@ -51,7 +51,7 @@ const DIRTY_KEY = 'gym_dirty'          // the saved copy owes the server a chang
 // (lib/sync-legacy.js), holding the fingerprint that app last agreed on with the server.
 const LEGACY_KEY = 'gym_legacy_owed'
 const SYNCED_AT_KEY = 'gym_synced_at'  // when this device and the server last held the same copy
-const SYNCED_FP_KEY = 'gym_synced_fp'  // a fingerprint of that copy (lib/sync-changes.js)
+const SYNCED_FP_KEY = 'gym_synced_fp'  // a fingerprint of that copy (lib/sync-changes.ts)
 // Changes a forced sign-out or disconnect kept on this device, by server and account, until it
 // reaches that server as that account again. On a phone also a file beside the state mirror.
 const STASH_KEY = 'gym_stash'
@@ -106,7 +106,7 @@ export const DEF = {
   // asked once, then true or false.
   dayForm: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
-  // the field's unit (lib/measurements.js); merged like weigh-ins (lib/sync-merge.js).
+  // the field's unit (lib/measurements.ts); merged like weigh-ins (lib/sync-merge.js).
   measurements: [], measurementEnabled: null, customMeasurements: [],
   // Lengths in 'cm' or 'in' (#932), whatever the weight unit; null goes with it (lb → in).
   measureUnit: null,
@@ -162,7 +162,7 @@ export const DEF = {
   // belongs to one exercise in one plan, and from a session note, which belongs to one day.
   exNotes: {}, exAliases: {}, exShownName: {},
   // Favourite exercise ids (issue #6) — sorted to the top of the picker/Library. Personal, so
-  // it syncs with the profile but is never part of a shared plan bundle (lib/favourites.js).
+  // it syncs with the profile but is never part of a shared plan bundle (lib/favourites.ts).
   favEx: [],
   // First day of the week as a getDay() index — 1 Monday, 0 Sunday. Monday is the default so
   // every profile written before this setting existed keeps the week it has been looking at.

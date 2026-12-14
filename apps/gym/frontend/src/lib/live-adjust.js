@@ -1,4 +1,4 @@
-// The live widget's − and + buttons (lib/live-layout.js ACTIONS wDown/wUp, rDown/rUp, effort):
+// The live widget's − and + buttons (lib/live-layout.ts ACTIONS wDown/wUp, rDown/rUp, effort):
 // what each steps through for the set shown, worked out here with the workout screen's own rules
 // (the exercise's weight step or the profile's, the bells you own, reps in twos on a per-side
 // exercise, the effort scale of the profile). A surface away from the page (the Lock Screen,
@@ -12,7 +12,7 @@ import { modeOf, repStep, EFFORT, effortOf } from './history.js'
 import { weightIncrement, stepWeight } from './progression.js'
 import { ownedWeightsFor, stepOwned } from './dumbbells.js'
 import { shownWeight, exUnitOf } from './ex-unit.js'
-import { isSideSet, syncSideAggregate } from './workout-model.js'
+import { isSideSet, syncSideAggregate } from './workout-model.ts'
 
 export const LADDER = 12
 // The Lock Screen gets fewer steps either side: its update has to fit in 4 KB.

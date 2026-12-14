@@ -1,6 +1,6 @@
 import { uid } from './format.js'
 import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.js'
-import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.js'
+import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.
@@ -63,7 +63,7 @@ function perSideWeight(row) {
 
 // The half of a per-side row that carries the drops (a unilateral drop-set is logged per limb),
 // or the row itself.
-const dropSource = row => (isSideSet(row) ? [row.sides.L, row.sides.R].find(s => dropsOf(s).length) || row : row)
+const dropSource = row => (isSideSet(row) ? [row.sides.L, row.sides.R].find(s => dropsOf(s).length) ?? row : row)
 
 // A drop-set that was logged but never planned: a freestyle session, or a history imported from
 // another app, where every drop sits on its set and no target says so. The copy plans what the

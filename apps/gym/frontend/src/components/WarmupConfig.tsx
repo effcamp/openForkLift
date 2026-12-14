@@ -17,7 +17,7 @@ import {
   MAX_OWN_WARMUPS,
   OWN_PCT_MAX
 } from '../lib/warmup-ramp.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { isAssisted } from '../lib/exercises.js'
 import { isoRun } from '../lib/bidi.js'
 import type { Exercise, RoutineSlot, SetRow, State } from '../types/model.ts'

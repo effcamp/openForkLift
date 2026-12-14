@@ -13,10 +13,10 @@
 // What counts for an activity: a cardio exercise by its name (the catalogue's or your own) and its
 // equipment, and an activity (lib/activities.js: Health, Strava through Health, an import, by hand)
 // by its sport. Everything that is cardio counts for "any". Pure, from the profile.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { doneUnits, workoutDay } from './history.js'
 import { EXIDX, isCardio, exerciseOf } from './exercises.js'
-import { kindOfName } from './cardio-kind.js'
+import { kindOfName } from './cardio-kind.ts'
 export { kindOfName }
 import { activitiesOf } from './activities.js'
 import { distanceKmOf, distUnitOf } from './distance.js'
@@ -57,7 +57,7 @@ export const SUGGESTED_MIN = 150
 
 /* ---------------------------------------------------------------- activity ---- */
 
-// A name to a kind lives in lib/cardio-kind.js (a leaf, so lib/history.js can ask it too).
+// A name to a kind lives in lib/cardio-kind.ts (a leaf, so lib/history.js can ask it too).
 const exOf = (S, id) => (Array.isArray(S?.customEx) ? S.customEx.find(c => c && c.id === id) : null) || exerciseOf(id) || null
 
 /** The kind a logged entry is, from its exercise: null when it is not one of the kinds. */

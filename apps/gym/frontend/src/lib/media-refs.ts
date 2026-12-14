@@ -21,11 +21,49 @@
 
 export const HASH_RE = /^[0-9a-f]{64}$/
 
+export type MediaKind = 'image' | 'gif' | 'video' | 'audio'
+/** The small still shown for a video. */
+export interface MediaPoster {
+  hash: string
+  mime: string
+  size: number
+  width: number
+  height: number
+}
+/** A file the state refers to (see the header), as normalizeMediaRef rebuilds it. */
+export interface MediaRef extends MediaPoster {
+  kind: MediaKind
+  dur?: number
+  codec?: string
+  poster?: MediaPoster
+  at: number
+  local?: true
+}
+/** One file the sync moves: what the state says about it. */
+export interface MediaFile {
+  hash: string
+  mime: unknown
+  size: unknown
+  poster: boolean
+}
+interface MediaType {
+  kind: MediaKind
+  category: 'still' | 'video' | 'audio'
+  ext: string
+  playExt: string
+}
+type Obj = Record<string, unknown>
+/** A ref as a state holds it, not yet checked. */
+export type RawRef = Obj
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+const isHashed = (r: unknown): r is Obj & { hash: string } =>
+  !!r && typeof r === 'object' && typeof (r as Obj).hash === 'string' && HASH_RE.test((r as Obj).hash as string)
+
 /* The eight types that are ever stored, the same list as api/media.js MEDIA_TYPES. `playExt` is
    the name a file gets in the phone's own folder: the WebView's local server types a file by its
    extension, and it hands out .mov as something the <video> element will not play, while the same
    bytes named .mp4 play (a MOV and an MP4 are the same container). */
-export const MEDIA_MIMES = {
+export const MEDIA_MIMES: Record<string, MediaType> = {
   'image/jpeg': { kind: 'image', category: 'still', ext: 'jpg', playExt: 'jpg' },
   'image/png': { kind: 'image', category: 'still', ext: 'png', playExt: 'png' },
   'image/webp': { kind: 'image', category: 'still', ext: 'webp', playExt: 'webp' },
@@ -38,8 +76,8 @@ export const MEDIA_MIMES = {
   'audio/wav': { kind: 'audio', category: 'audio', ext: 'wav', playExt: 'wav' }
 }
 // A poster is always a still this app encoded itself, so only the two formats the encoder writes.
-const POSTER_MIMES = new Set(['image/webp', 'image/jpeg'])
-export const CODECS = ['avc1', 'hvc1', 'av01', 'vp09', 'vp8', 'vp9', 'other']
+const POSTER_MIMES = new Set<unknown>(['image/webp', 'image/jpeg'])
+export const CODECS: readonly string[] = ['avc1', 'hvc1', 'av01', 'vp09', 'vp8', 'vp9', 'other']
 
 const MB = 1024 * 1024
 const MAX_SIZE = 200 * MB
@@ -47,12 +85,12 @@ const MAX_EDGE = 16384
 const MAX_DUR = 3600
 const MAX_URL = 2048
 
-const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi
+const intIn = (v: unknown, lo: number, hi: number): v is number =>
+  Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi
 
-function cleanPoster(p) {
-  if (!p || typeof p !== 'object') return null
-  if (typeof p.hash !== 'string' || !HASH_RE.test(p.hash)) return null
-  if (!POSTER_MIMES.has(p.mime)) return null
+function cleanPoster(p: unknown): MediaPoster | null {
+  if (!isHashed(p)) return null
+  if (!POSTER_MIMES.has(p.mime) || typeof p.mime !== 'string') return null
   if (!intIn(p.size, 1, MAX_SIZE) || !intIn(p.width, 1, MAX_EDGE) || !intIn(p.height, 1, MAX_EDGE)) return null
   return { hash: p.hash, mime: p.mime, size: p.size, width: p.width, height: p.height }
 }
@@ -63,30 +101,39 @@ function cleanPoster(p) {
  * size outside 1 B..200 MB, a dimension outside 1..16384, a length outside 0..3600 s, or a codec
  * nobody knows. A malformed poster is dropped on its own; the main file still stands.
  */
-export function normalizeMediaRef(ref) {
-  if (!ref || typeof ref !== 'object' || Array.isArray(ref)) return null
+export function normalizeMediaRef(ref: unknown): MediaRef | null {
+  if (!isObj(ref)) return null
   const type = typeof ref.mime === 'string' ? MEDIA_MIMES[ref.mime] : null
-  if (!type || ref.kind !== type.kind) return null
+  if (!type || ref.kind !== type.kind || typeof ref.mime !== 'string') return null
   if (typeof ref.hash !== 'string' || !HASH_RE.test(ref.hash)) return null
   if (!intIn(ref.size, 1, MAX_SIZE) || !intIn(ref.width, 1, MAX_EDGE) || !intIn(ref.height, 1, MAX_EDGE)) return null
-  const out = { kind: ref.kind, hash: ref.hash, mime: ref.mime, size: ref.size, width: ref.width, height: ref.height }
+  // Keys in the order a ref always had (`at` after the optional fields): the state's JSON stays the same.
+  const out: Omit<MediaRef, 'at'> & { at?: number } = {
+    kind: type.kind,
+    hash: ref.hash,
+    mime: ref.mime,
+    size: ref.size,
+    width: ref.width,
+    height: ref.height
+  }
   if (ref.dur != null) {
     if (typeof ref.dur !== 'number' || !Number.isFinite(ref.dur) || ref.dur < 0 || ref.dur > MAX_DUR) return null
     out.dur = Math.round(ref.dur * 10) / 10
   }
   if (ref.codec != null) {
-    if (ref.kind !== 'video' || !CODECS.includes(ref.codec)) return null
+    if (ref.kind !== 'video' || typeof ref.codec !== 'string' || !CODECS.includes(ref.codec)) return null
     out.codec = ref.codec
   }
   const poster = cleanPoster(ref.poster)
   if (poster) out.poster = poster
   out.at = typeof ref.at === 'number' && Number.isFinite(ref.at) && ref.at > 0 ? Math.round(ref.at) : 0
   if (ref.local === true) out.local = true
-  return out
+  return out as MediaRef
 }
 
 /** The media of a custom exercise as it may be shown, or null. */
-export const mediaOf = ex => (ex && ex.media ? normalizeMediaRef(ex.media) : null)
+export const mediaOf = (ex: { media?: unknown } | null | undefined): MediaRef | null =>
+  ex?.media ? normalizeMediaRef(ex.media) : null
 
 /**
  * How many photos and videos one logged workout keeps. Every ref travels in the whole-document
@@ -104,10 +151,10 @@ export const WORKOUT_MEDIA_MAX = 6
  * order they were added in. A reading, never a rewrite: the list on the record keeps whatever
  * this leaves out (lib/workout-media.js edits it as it stands).
  */
-export function workoutMediaOf(w, max = WORKOUT_MEDIA_MAX) {
-  const raw = w && typeof w === 'object' && Array.isArray(w.media) ? w.media : []
-  const out = []
-  const seen = new Set()
+export function workoutMediaOf(w: unknown, max: number = WORKOUT_MEDIA_MAX): MediaRef[] {
+  const raw: unknown[] = isObjLike(w) && Array.isArray(w.media) ? w.media : []
+  const out: MediaRef[] = []
+  const seen = new Set<string>()
   for (const r of raw) {
     const m = normalizeMediaRef(r)
     if (!m || seen.has(m.hash)) continue
@@ -126,37 +173,45 @@ export function workoutMediaOf(w, max = WORKOUT_MEDIA_MAX) {
  * session in progress is not walked: it never syncs (the server drops `active`), so its set
  * videos are uploaded once the workout is saved; until then keptHashes keeps their files here.
  */
-export function stateMediaRefs(state) {
-  const out = []
-  if (!state || typeof state !== 'object') return out
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
-  for (const c of Array.isArray(state.customEx) ? state.customEx : []) {
+// An object or an array: the workout list readers only ask for a field, as they always did.
+const isObjLike = (v: unknown): v is Obj => !!v && typeof v === 'object'
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+
+export function stateMediaRefs(state: unknown): RawRef[] {
+  const out: RawRef[] = []
+  if (!isObjLike(state)) return out
+  for (const c of arr(state.customEx)) {
     if (isObj(c) && isObj(c.media)) out.push(c.media)
   }
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) {
+  for (const w of arr(state.workouts)) {
     if (!isObj(w) || !Array.isArray(w.media)) continue
-    for (const m of w.media) if (isObj(m)) out.push(m)
+    for (const m of w.media as unknown[]) if (isObj(m)) out.push(m)
   }
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) out.push(...setRefsOf(w))
+  for (const w of arr(state.workouts)) out.push(...setRefsOf(w))
   // Progress photos filed under a day rather than a workout (lib/day-photos.js, #557).
-  if (isObj(state.dayPhotos)) for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) out.push(e.m)
+  if (isObj(state.dayPhotos)) {
+    for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) out.push(e.m)
+  }
   // Sounds of one's own (lib/user-sounds.js): sounds[] = { id, name, m, _ts }.
-  for (const e of Array.isArray(state.sounds) ? state.sounds : []) if (isObj(e) && isObj(e.m)) out.push(e.m)
+  for (const e of arr(state.sounds)) if (isObj(e) && isObj(e.m)) out.push(e.m)
   // Your own photo or video on a built-in exercise (lib/ex-media.js): exMedia[<id>] = { m, show, _ts }.
-  if (isObj(state.exMedia)) for (const e of Object.values(state.exMedia)) if (isObj(e) && isObj(e.m)) out.push(e.m)
+  if (isObj(state.exMedia)) {
+    for (const e of Object.values(state.exMedia)) if (isObj(e) && isObj(e.m)) out.push(e.m)
+  }
   // The profile picture (lib/avatar.js): avatar = { m } (a preset has no file).
   if (isObj(state.avatar) && isObj(state.avatar.m)) out.push(state.avatar.m)
   return out
 }
 
 // The refs on the sets of one workout (saved or in progress), as they stand.
-function setRefsOf(w) {
-  const out = []
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
+function setRefsOf(w: unknown): RawRef[] {
+  const out: RawRef[] = []
   if (!isObj(w) || !Array.isArray(w.entries)) return out
-  for (const e of w.entries) {
+  for (const e of w.entries as unknown[]) {
     if (!isObj(e) || !Array.isArray(e.sets)) continue
-    for (const s of e.sets) if (isObj(s) && Array.isArray(s.media)) for (const m of s.media) if (isObj(m)) out.push(m)
+    for (const s of e.sets as unknown[]) {
+      if (isObj(s) && Array.isArray(s.media)) for (const m of s.media as unknown[]) if (isObj(m)) out.push(m)
+    }
   }
   return out
 }
@@ -168,9 +223,11 @@ function setRefsOf(w) {
  * poster hash counts on its own as long as it is well-formed, and a workout's list counts past
  * its cap, because this set decides what is KEPT, and keeping too much is the safe side.
  */
-export function referencedHashes(state) {
-  const out = new Set()
-  const add = r => { if (r && typeof r === 'object' && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash) }
+export function referencedHashes(state: unknown): Set<string> {
+  const out = new Set<string>()
+  const add = (r: unknown) => {
+    if (isHashed(r)) out.add(r.hash)
+  }
   for (const m of stateMediaRefs(state)) {
     add(m)
     add(m.poster)
@@ -184,10 +241,17 @@ export function referencedHashes(state) {
  * local clean-up, a sign-out's wipe and the stash go by this, so a set filmed an hour into a long
  * workout is still there when it is saved.
  */
-export function keptHashes(state) {
+export function keptHashes(state: unknown): Set<string> {
   const out = referencedHashes(state)
-  const add = r => { if (r && typeof r === 'object' && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash) }
-  if (state && typeof state === 'object') for (const m of setRefsOf(state.active)) { add(m); add(m.poster) }
+  const add = (r: unknown) => {
+    if (isHashed(r)) out.add(r.hash)
+  }
+  if (isObjLike(state)) {
+    for (const m of setRefsOf(state.active)) {
+      add(m)
+      add(m.poster)
+    }
+  }
   return out
 }
 
@@ -199,12 +263,15 @@ export function keptHashes(state) {
  * describe it the same way unless someone edited one by hand (an exercise's picture added to a
  * workout too is one file).
  */
-export function referencedFiles(state, { refs = stateMediaRefs(state) } = {}) {
-  const posters = new Map()
-  const mains = new Map()
+export function referencedFiles(
+  state: unknown,
+  { refs = stateMediaRefs(state) }: { refs?: RawRef[] } = {}
+): MediaFile[] {
+  const posters = new Map<string, MediaFile>()
+  const mains = new Map<string, MediaFile>()
   for (const m of refs) {
     const p = m.poster
-    if (p && typeof p === 'object' && typeof p.hash === 'string' && HASH_RE.test(p.hash) && !posters.has(p.hash)) {
+    if (isHashed(p) && !posters.has(p.hash)) {
       posters.set(p.hash, { hash: p.hash, mime: p.mime, size: p.size, poster: true })
     }
     if (typeof m.hash === 'string' && HASH_RE.test(m.hash) && !mains.has(m.hash)) {
@@ -221,15 +288,26 @@ export function referencedFiles(state, { refs = stateMediaRefs(state) } = {}) {
  * server does not say it keeps them (`sets` false: GET /api/config without media.sets, whose GC
  * would sweep them). A file another ref names without those reasons still goes.
  */
-export function uploadableFiles(state, { sets = true, sounds = true, avatar = true } = {}) {
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
-  const setRefs = new Set(state && typeof state === 'object' && Array.isArray(state.workouts) ? state.workouts.flatMap(setRefsOf) : [])
+export function uploadableFiles(
+  state: unknown,
+  { sets = true, sounds = true, avatar = true }: { sets?: boolean; sounds?: boolean; avatar?: boolean } = {}
+): MediaFile[] {
+  const setRefs = new Set(
+    isObjLike(state) && Array.isArray(state.workouts) ? (state.workouts as unknown[]).flatMap(setRefsOf) : []
+  )
   // A sound of one's own goes only to a server that says it keeps them (media.sounds, v1.4.5):
   // an older one would refuse the WAV and sweep it.
   // The profile picture likewise (media.avatar, v1.4.5): an older server's GC would sweep it, so
   // there it stays on the device that has it.
-  const avatarRef = state && typeof state === 'object' && isObj(state.avatar) ? state.avatar.m : null
-  const refs = stateMediaRefs(state).filter(m => isObj(m) && m.local !== true && (sets || !setRefs.has(m)) && (sounds || m.kind !== 'audio') && (avatar || m !== avatarRef))
+  const avatarRef = isObjLike(state) && isObj(state.avatar) ? state.avatar.m : null
+  const refs = stateMediaRefs(state).filter(
+    m =>
+      isObj(m) &&
+      m.local !== true &&
+      (sets || !setRefs.has(m)) &&
+      (sounds || m.kind !== 'audio') &&
+      (avatar || m !== avatarRef)
+  )
   return referencedFiles(state, { refs })
 }
 
@@ -240,7 +318,7 @@ export function uploadableFiles(state, { sets = true, sounds = true, avatar = tr
  * custom app scheme) is refused rather than guessed at. It runs at save and again at render,
  * because a plan file or a backup can bring any string in.
  */
-export function cleanUrl(raw) {
+export function cleanUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   let s = raw.trim()
   if (!s || s.length > MAX_URL) return null
@@ -254,8 +332,12 @@ export function cleanUrl(raw) {
   // localhost or an IP address.
   const authority = /^https?:\/\/([^/?#]*)/i.exec(s)?.[1] || ''
   if (/\s/.test(authority)) return null
-  let u
-  try { u = new URL(s) } catch { return null }
+  let u: URL
+  try {
+    u = new URL(s)
+  } catch {
+    return null
+  }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
   if (!u.hostname || u.username || u.password) return null
   if (!plausibleHost(u.hostname)) return null
@@ -266,9 +348,9 @@ export function cleanUrl(raw) {
 // lookbehind: Safari only parses those from 16.4, and on iOS 15.5 to 16.3 that one literal kept
 // the whole app on its splash (scripts/check-bundle-syntax.mjs now fails the build on it).
 const LABEL = /^(?!-)[a-z0-9-]{1,63}$/i
-const plausibleLabel = l => LABEL.test(l) && !l.endsWith('-')
-function plausibleHost(host) {
-  if (host.startsWith('[') && host.endsWith(']')) return true               // IPv6
+const plausibleLabel = (l: string): boolean => LABEL.test(l) && !l.endsWith('-')
+function plausibleHost(host: string): boolean {
+  if (host.startsWith('[') && host.endsWith(']')) return true // IPv6
   const h = host.replace(/\.$/, '').toLowerCase()
   if (h === 'localhost') return true
   const labels = h.split('.')
@@ -281,7 +363,7 @@ function plausibleHost(host) {
 const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'vimeo.com', 'tiktok.com', 'instagram.com']
 
 /** 'video' for a link to a video site, 'link' for anything else, null for no usable link. */
-export function linkKind(url) {
+export function linkKind(url: unknown): 'video' | 'link' | null {
   const u = cleanUrl(url)
   if (!u) return null
   const host = new URL(u).hostname.toLowerCase()
@@ -289,7 +371,7 @@ export function linkKind(url) {
 }
 
 /** m:ss for a length in seconds ("0:07", "1:05"). */
-export function fmtClip(sec) {
+export function fmtClip(sec: unknown): string {
   const s = Math.max(0, Math.round(Number(sec) || 0))
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 }

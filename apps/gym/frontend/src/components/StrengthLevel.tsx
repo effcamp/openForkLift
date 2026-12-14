@@ -21,7 +21,7 @@ import {
 } from '../lib/strength-level.js'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
-import { isOn } from '../lib/modules.js'
+import { isOn } from '../lib/modules.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import type { Exercise, State } from '../types/model.ts'
 

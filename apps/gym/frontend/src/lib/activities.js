@@ -21,7 +21,7 @@
 // came from the health store keeps its id (derived from the store's own id), so reading it again
 // never makes a second one, and a removed one is never brought back (the stamp stays).
 import { NOTE_MAX } from './history.js'
-import { hashId } from './weigh-ins.js'
+import { hashId } from './weigh-ins.ts'
 
 export const SPORTS = ['run', 'ride', 'swim', 'hike', 'row', 'ski', 'football', 'racket', 'ball', 'climb', 'fight', 'yoga', 'dance', 'other']
 export const SPORT_LABEL = {

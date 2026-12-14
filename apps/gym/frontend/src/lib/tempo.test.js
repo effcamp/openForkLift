@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeTempo, parseTempo, tempoOf, repSec, tutSec, tempoSteps, stepAt, X_SEC } from './tempo.js'
+import { normalizeTempo, parseTempo, tempoOf, repSec, tutSec, tempoSteps, stepAt, X_SEC } from './tempo.ts'
 
 describe('tempo (#572)', () => {
   it('reads the usual ways of writing a tempo', () => {
@@ -54,7 +54,7 @@ describe('tempo (#572)', () => {
 
 describe('guideReps', () => {
   it('one side’s reps on a per-side set, else the set’s, the plan’s or 8', async () => {
-    const { guideReps } = await import('./tempo.js')
+    const { guideReps } = await import('./tempo.ts')
     expect(guideReps({ r: 12, sides: { L: { r: 6, done: false }, R: { r: 6, done: false } } })).toBe(6)
     expect(guideReps({ r: 12, sides: { L: { r: 6, done: true }, R: { r: 7, done: false } } })).toBe(7)
     expect(guideReps({ r: 10 }, { reps: 8 })).toBe(10)

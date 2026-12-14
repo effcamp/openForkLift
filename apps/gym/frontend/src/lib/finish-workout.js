@@ -1,12 +1,12 @@
 // The persisted boundary for a finished session. Keep this pure so compatibility tests can
 // exercise the exact shape the UI writes without mounting React or mutating store state.
-import { stopAt, pauseSpans, pausedBetween } from './workout-pause.js'
+import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.js'
-import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.js'
+import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { beatsWeight, betterWeight } from './exercises.js'
 import { is1RMRecord } from './onerm.js'
 import { entryDbLoad } from './dumbbells.js'
-import { cleanBrand } from './gym-split.js'
+import { cleanBrand } from './gym-split.ts'
 
 // planSec is live-session bookkeeping: a hold displaced before it finished puts its plan aside so
 // the row still knows what it is asking for (Workout.startTimed). A finished session keeps only
@@ -48,7 +48,7 @@ function finishedRow(set) {
 // (the leftover set ticked at home the next morning), or ticks that came in one burst, seconds
 // apart (catching up a few sets in a row after the workout, not sets with rests between them).
 // Those stay logged but do not stretch the clock. Time paused on purpose (#976,
-// lib/workout-pause.js) is never a break.
+// lib/workout-pause.ts) is never a break.
 export const FORGOTTEN_GAP_MS = 20 * 60 * 1000
 export const LONG_BREAK_MS = 2 * 60 * 60 * 1000
 const BURST_MS = 20 * 1000
@@ -116,7 +116,7 @@ export function sessionPrs(H, entries, { formula } = {}) {
   return { prs, e1prs }
 }
 
-// `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, lib/gym-split.js),
+// `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, lib/gym-split.ts),
 // for an entry that does not carry one yet.
 export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor } = {}) {
   const entries = (active?.entries || []).map(entry => {

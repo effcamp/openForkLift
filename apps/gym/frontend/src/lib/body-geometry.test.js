@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import RAW from './body-paths.js'
+import RAW from './body-paths.ts'
 import GEO, { BODY_SPLIT, regionLevel } from './body-geometry.js'
 import { MUSCLES } from './muscles.js'
 

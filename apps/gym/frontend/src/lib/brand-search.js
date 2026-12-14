@@ -1,9 +1,9 @@
 // Search finds an exercise by the machine brand you gave it at a gym (#1082, thanks @lodepav,
-// whose #1211 had the idea). Brands live on exercises kept per gym (lib/gym-split.js, S.exGym) and
+// whose #1211 had the idea). Brands live on exercises kept per gym (lib/gym-split.ts, S.exGym) and
 // on the entries logged on them. "Life Fitness", "lifefitness" and "life fit" all reach it; words
 // of the search that are not part of the brand narrow by name, so "life fitness press" keeps the
 // presses. A brand word needs two letters, so "a" does not reach every brand. Nothing is stored.
-import { cleanBrand } from './gym-split.js'
+import { cleanBrand } from './gym-split.ts'
 import { searchExercises } from './exercises.js'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)

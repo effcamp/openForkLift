@@ -28,7 +28,7 @@ import Icon from './Icon.tsx'
 import ExerciseViewToggle from './ExerciseViewToggle.tsx'
 import { Button, Segmented } from './ui.tsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
-import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.js'
+import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.ts'
 import type { Exercise, State } from '../types/model.ts'
 
 // Typed views, until those lib files are TypeScript.
@@ -146,7 +146,7 @@ export default function MuscleExplorer({
   )
   const { opts: eqOpts, on: eqOn, list: byEq } = byEquipment(base, eq)
   // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order.
-  const exercises = sortFavouritesFirst(byEq, S) as Exercise[]
+  const exercises = sortFavouritesFirst<Exercise>(byEq, S)
   const choose = (ex: Exercise) => (onPick ? onPick(ex) : onDetail?.(ex))
   // The live count and the × of the Library's search (#338): the count while a search or a
   // filter narrows the muscle's list, the × while there is text.

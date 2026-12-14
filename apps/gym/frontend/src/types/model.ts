@@ -10,7 +10,7 @@ export type ISODate = string
 export type Millis = number
 export type WeightUnit = 'kg' | 'lb'
 
-/** Prep or the real thing (lib/workout-model.js phaseForSet). Legacy rows say `warmup: true`. */
+/** Prep or the real thing (lib/workout-model.ts phaseForSet). Legacy rows say `warmup: true`. */
 export type SetPhase = 'work' | 'warmup'
 /** What shape a row is beyond warm-up/work (docs/dev/SET_TYPES.md). */
 export type SetShape = 'straight' | 'dropset' | 'restpause'
@@ -50,17 +50,19 @@ export interface SetRow {
   rir?: number | null
   rpe?: number | null
   failure?: boolean
-  /** A per-side set: each side's own numbers (the row's w and r are their aggregate). */
-  sides?: { L: SideSet; R: SideSet }
-  [key: string]: unknown
-}
-
-/** One side of a per-side set. */
-export interface SideSet {
-  w?: number | null
-  r?: number | null
-  sec?: number | null
-  done?: boolean
+  /** A per-side (unilateral) row's two limbs (issue #60); the row's own w/r/done mirror them. */
+  sides?: { L: SetRow; R: SetRow }
+  /** 'manual' when the load was changed by hand, so a cascade leaves it alone. */
+  weightOrigin?: string
+  /** A warm-up whose load, reps or length was set by hand (#525). */
+  edited?: boolean
+  /** A rest-pause row's activation set taken to the bursts. */
+  act?: boolean
+  /** Cardio: minutes, speed, incline and level. */
+  min?: number | null
+  speed?: number | null
+  incline?: number | null
+  level?: number | null
   [key: string]: unknown
 }
 
@@ -113,6 +115,8 @@ export interface Routine {
   ex: RoutineSlot[]
   /** Plan's folder for it (a block, a goal, or Archive). */
   folder?: string | null
+  /** Starred: listed first (lib/routine-favs.ts). */
+  fav?: boolean
   [key: string]: unknown
 }
 
@@ -136,6 +140,10 @@ export interface State {
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
   recapSeen?: string | null
+  /** Favourite exercises (catalogue or custom ids), floated to the top of pickers (lib/favourites.ts). */
+  favEx?: string[]
+  /** The workout screen's optional control groups, by name (lib/workout-controls.ts). */
+  wc?: Partial<Record<string, boolean>>
   /** Your own exercises. */
   customEx?: Exercise[]
   /** The confirmed working weight per exercise id. */
@@ -176,6 +184,8 @@ export interface Exercise {
   img?: string
   /** A custom exercise's link. */
   url?: string
+  /** A custom exercise's own photo or video, as stored (lib/media-refs.ts normalizes it). */
+  media?: unknown
   custom?: boolean
   /** exOr's stand-in for an id the catalogue lacks. */
   missing?: boolean

@@ -2,7 +2,7 @@
 // out of the bundle self-hosters ship.
 import { isoOf, uid } from './format.js'
 import { modeOf } from './history.js'
-import { emptyMeasurement } from './measurements.js'
+import { emptyMeasurement } from './measurements.ts'
 
 // The three routines the demo trains on, push, pull and legs: [id, sets, reps] per exercise.
 const PPL = [

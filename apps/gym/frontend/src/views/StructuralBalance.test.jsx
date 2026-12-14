@@ -7,7 +7,7 @@ import { useUI } from '../store/useUI.js'
 import StructuralBalance from './StructuralBalance.jsx'
 import Stats from './Stats.jsx'
 import { buildDemoState } from '../lib/demoSeed.js'
-import { TEMPLATE_LIST } from '../lib/structuralBalanceTemplates.js'
+import { TEMPLATE_LIST } from '../lib/structuralBalanceTemplates.ts'
 
 const navSpy = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => navSpy }))

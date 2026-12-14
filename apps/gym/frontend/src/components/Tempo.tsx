@@ -5,46 +5,35 @@ import { t } from '../lib/i18n.js'
 import { queueTones, unlock, vibrate } from '../lib/sound.js'
 import {
   normalizeTempo,
-  parseTempo as parseTempoJs,
-  tempoSteps as tempoStepsJs,
-  stepAt as stepAtJs,
+  parseTempo,
+  tempoSteps,
+  stepAt,
   tutSec,
-  PHASES as PHASES_JS,
+  PHASES,
   PHASE_LABEL,
-  PHASE_FREQ
-} from '../lib/tempo.js'
+  PHASE_FREQ,
+  type StepAt,
+  type TempoPhase as Phase
+} from '../lib/tempo.ts'
 import { Section, Row, Switch, Button, Stepper } from './ui.tsx'
 import Icon from './Icon.tsx'
 import type { State } from '../types/model.ts'
 
-type Phase = 'down' | 'bottom' | 'up' | 'top'
 type Digits = Record<Phase, number>
 
-/** One phase of one rep, `at` seconds into the set (lib/tempo.js tempoSteps). */
-interface TempoStep {
-  rep: number
-  phase: Phase
-  at: number
-  sec: number
-}
+/** Where the guide is (lib/tempo.ts stepAt), or the count-in before it. */
+type GuideAt = StepAt | { countIn: number; done?: undefined }
 
-/** Where the guide is (lib/tempo.js stepAt), or the count-in before it. */
-interface GuideAt {
-  done?: boolean
-  step?: TempoStep
-  left?: number
-  countIn?: number
-}
-
-// Typed views, until lib/tempo.js is TypeScript.
-const PHASES = PHASES_JS as Phase[]
-const parseTempo = parseTempoJs as (raw: unknown) => (Digits & { x: Phase[] }) | null
-const tempoSteps = tempoStepsJs as (raw: unknown, reps: number) => TempoStep[]
-const stepAt = stepAtJs as (steps: TempoStep[], elapsed: number) => GuideAt
+/** The parts of a GuideAt the stage reads, each there or not. */
+const partsOf = (w: GuideAt | null) => ({
+  countIn: w && 'countIn' in w ? w.countIn : undefined,
+  step: w && 'step' in w ? w.step : undefined,
+  left: w && 'left' in w ? w.left : undefined
+})
 
 /* Tempo (#572): the editor for a tempo like 3-1-1-0 (an exercise's, or one set's) and the guide
    that counts a set through it, with a tone and a buzz at each phase so the phone can sit on the
-   floor. lib/tempo.js holds the rules; this file only draws them. */
+   floor. lib/tempo.ts holds the rules; this file only draws them. */
 
 const PRESETS = ['3-1-1-0', '2-0-1-0', '3-0-1-0', '4-0-1-0', '2-1-2-1', '5-0-X-0']
 const DIGIT_LABEL: Record<Phase, string> = {
@@ -260,6 +249,7 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoG
   const where: GuideAt | null =
     t0 == null ? null : elapsed < 0 ? { countIn: Math.ceil(-elapsed) } : stepAt(steps, elapsed)
   const done = where?.done === true
+  const at = partsOf(where)
   const tut = tutSec(tempo, reps)
   return (
     <>
@@ -269,24 +259,24 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoG
           {name}
         </div>
       )}
-      <div className={'tempo-stage' + (where?.step ? ' ph-' + where.step.phase : '')} role="timer" aria-live="polite">
+      <div className={'tempo-stage' + (at.step ? ' ph-' + at.step.phase : '')} role="timer" aria-live="polite">
         {t0 == null && (
           <>
             <div className="tempo-phase">{t('{0} reps', reps)}</div>
             <div className="tempo-sub">{t('{0} s under tension', tut)}</div>
           </>
         )}
-        {where?.countIn != null && (
+        {at.countIn != null && (
           <>
-            <div className="tempo-count">{where.countIn}</div>
+            <div className="tempo-count">{at.countIn}</div>
             <div className="tempo-sub">{t('Get set')}</div>
           </>
         )}
-        {where?.step && (
+        {at.step && (
           <>
-            <div className="tempo-phase">{t((PHASE_LABEL as Record<Phase, string>)[where.step.phase])}</div>
-            <div className="tempo-count">{where.left}</div>
-            <div className="tempo-sub">{t('Rep {0} of {1}', where.step.rep, reps)}</div>
+            <div className="tempo-phase">{t(PHASE_LABEL[at.step.phase])}</div>
+            <div className="tempo-count">{at.left}</div>
+            <div className="tempo-sub">{t('Rep {0} of {1}', at.step.rep, reps)}</div>
           </>
         )}
         {done && (

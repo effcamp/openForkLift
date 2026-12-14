@@ -19,7 +19,7 @@ let root
 // in this file paid the cold import and timed out, while every later test passed on the
 // component's warm CACHE. Import it here so the wait covers rendering, not module loading,
 // and the file stops depending on how fast the machine is.
-beforeAll(() => import('../lib/body-paths.js'))
+beforeAll(() => import('../lib/body-paths.ts'))
 
 beforeEach(() => {
   container = document.createElement('div')

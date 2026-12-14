@@ -3,13 +3,13 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { todayISO, fmtDate } from '../lib/format.js'
-import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from '../lib/delete-workouts.js'
+import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from '../lib/delete-workouts.ts'
 import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Row, Switch } from './ui.tsx'
 import type { State, Workout } from '../types/model.ts'
 
-// lib/delete-workouts.js, with the cut-off date its JavaScript defaults hide from the types.
+// lib/delete-workouts.ts, with the cut-off date its JavaScript defaults hide from the types.
 type Cut = { before?: string }
 const toDelete = workoutsToDelete as (S: State, o: Cut) => Workout[]
 const deleteOnly = deleteWorkoutsOnly as (s: State, o: Cut) => Workout[]
@@ -23,7 +23,7 @@ interface DeleteWorkoutsOpts {
 // Settings → Data → Delete workouts only (gm-journal): a clean slate for the log without losing the
 // plan. What goes and what stays is said in plain words, a backup is offered first (and is the
 // button you meet first), and an Undo stays on screen for a while after. The deleting itself is an
-// ordinary change through the store (lib/delete-workouts.js), so the sync records every removal
+// ordinary change through the store (lib/delete-workouts.ts), so the sync records every removal
 // and the other devices drop the same workouts.
 
 function DeleteWorkouts({ close, onBackup, signedIn }: DeleteWorkoutsOpts & { close: () => void }) {

@@ -4,7 +4,7 @@
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
 import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.js'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.js'
 import { dropGrid } from './plates.js'
 import { backoffStepOf, applyBackoff } from './backoff.js'
@@ -49,7 +49,7 @@ const carriedWarmupRow = (row, mode) => {
 
 /**
  * Puts a carried warm-up block in front of the finished work rows. Only the rows you set by hand
- * (`edited`, lib/workout-model.js markWarmupEdited) keep last time's numbers; an automatic rung in
+ * (`edited`, lib/workout-model.ts markWarmupEdited) keep last time's numbers; an automatic rung in
  * the block is built again with insertWarmupRow, so it still ramps toward today's work weight
  * instead of freezing at the one it was made for. The block's length is last time's.
  */

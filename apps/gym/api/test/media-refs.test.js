@@ -1,5 +1,5 @@
 /* referencedHashes() decides which stored files the server keeps. The app has its own copy
-   (frontend/src/lib/media-refs.js) deciding which local files the device keeps, and the two must
+   (frontend/src/lib/media-refs.ts) deciding which local files the device keeps, and the two must
    never disagree: a hash the server counts and the device does not is a file one side deletes
    while the other still shows it. Both are tested against this one fixture. */
 import { test } from 'node:test';

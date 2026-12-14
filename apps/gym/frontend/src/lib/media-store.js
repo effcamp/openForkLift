@@ -23,7 +23,7 @@
  * only ever made from `new Blob([blob], { type })` with the stored, allowlisted media type: a
  * blob: URL typed text/html would run as this origin if anyone navigated to it.
  */
-import { MEDIA_MIMES } from './media-refs.js'
+import { MEDIA_MIMES } from './media-refs.ts'
 import { MOBILE } from './mobile.js'
 import { idbBackend } from './media-store-idb.js'
 import { fsBackend } from './media-store-fs.js'

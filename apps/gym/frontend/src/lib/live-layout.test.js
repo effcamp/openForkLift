@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import * as L from './live-layout.js'
+import * as L from './live-layout.ts'
 
-// The live widget's layout (lib/live-layout.js): one model for every surface, always valid,
+// The live widget's layout (lib/live-layout.ts): one model for every surface, always valid,
 // and each platform's room enforced, with a reason for what does not fit.
 
 const lay = over => L.normalizeLayout({ ...L.PRESETS.default, ...over })

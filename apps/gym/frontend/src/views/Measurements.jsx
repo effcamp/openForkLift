@@ -10,7 +10,7 @@ import {
   toMeasurementDisplay, normalizeMeasurementsState, CUSTOM_MEASUREMENT_UNITS, customMeasurementUnits,
   measurementUnitLabel, zeroIsReading, lengthUnitOf, BP_KEY, pairKeys, bpOf, bpText, bpSeries, bpProblem,
   MEASUREMENT_NOTE_MAX,
-} from '../lib/measurements.js'
+} from '../lib/measurements.ts'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
@@ -78,7 +78,7 @@ function MeasurementLog({ sourceDate, close }) {
       const raw = values[field.key]
       const shown = measurementUnit(lengthUnitOf(S), field)
       const percent = shown === '%'
-      const value = raw == null || (raw === 0 && !zeroIsReading(shown)) ? null : Math.round(+raw * 10) / 10
+      const value = raw == null || (raw === 0 && !zeroIsReading(shown)) ? null : Math.round(raw * 10) / 10
       if (percent && value != null && (value < 0 || value > 100)) {
         toast(field.key === 'bodyFat' ? t('Body fat must be between 0 and 100%.') : t('{0} must be between 0 and 100%.', field.label)); return
       }

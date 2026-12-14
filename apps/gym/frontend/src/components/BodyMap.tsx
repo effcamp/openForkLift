@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.js'
 import { t } from '../lib/i18n.js'
-import { regionLevel } from '../lib/body-geometry-level.js'
+import { regionLevel } from '../lib/body-geometry-level.ts'
 
 // Front and back views of a body, each muscle shaded by how hard it was worked.
 //
@@ -17,6 +17,8 @@ import { regionLevel } from '../lib/body-geometry-level.js'
 interface BodyView {
   vb: string
   p: Record<string, string[] | undefined>
+  /** Heads that light up with a neighbour (lib/body-geometry.js, regionLevel). */
+  blend?: Record<string, string[]>
 }
 type BodyPaths = Record<string, { front: BodyView; back: BodyView } | undefined>
 
