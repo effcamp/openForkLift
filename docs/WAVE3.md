@@ -95,6 +95,10 @@ numbers are FEATURES.md's.
    searches, most protein per kcal, external search, quick entry, describe your meal, own portions,
    duplicate an entry (`views/FoodAdd.tsx`, `components/QuickEntrySheet.tsx`,
    `components/DescribeSheet.tsx`, `lib/food-shortcuts.ts`)._
+   _Ported in #94 (the day): repeat yesterday, the same meal as the day before, copy a meal from
+   the day before or to the next days, save a meal and Saved meals on the add screen, "usually
+   with" (`views/Food.tsx`, `lib/food-copy.ts`). Left for later areas: a recipe from a meal
+   (area 4) and meal plans (area 7)._
 3. **Barcode and missing products.** The app's own scanner (CodeScannerPlugin, `CameraScan.jsx`)
    to `/barcode/:code`, Nutri-Score and NOVA, adding a product from its label (no moderation
    queue). §9.
