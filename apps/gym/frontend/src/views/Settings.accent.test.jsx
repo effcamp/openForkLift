@@ -3,7 +3,6 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
-import { searchSettings } from './settings-pages.js'
 import { setRestAccent } from '../lib/rest-alert.js'
 import { readableIn } from '../lib/accent.js'
 
@@ -175,9 +174,4 @@ describe('Settings: your own accent colour', () => {
     expect(own().classList.contains('unset')).toBe(true)
   })
 
-  it('the settings search finds it', () => {
-    for (const q of ['custom color', 'own color', 'picker', 'hex']) {
-      expect(searchSettings(q, {}).map(h => h.title), q).toContain('Accent color')
-    }
-  })
 })

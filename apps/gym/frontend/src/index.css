@@ -3542,7 +3542,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sp-title{text-align:center;font-weight:600;font-size:var(--fs-body);line-height:1.2;margin:0;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-wrap:balance}
 .sp-root-title{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);margin:2px 0 10px}
-.sp-search{margin-bottom:18px}
 /* the account card on top of the root: a big round avatar, the name, one line under it */
 .lrow.sp-acct{padding-block:12px;gap:14px}
 .sp-avatar{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:1.875rem;
@@ -3602,10 +3601,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .lrow.sp-root-row:has(.lrow-v) .lrow-c{grid-column:3;grid-row:1 / span 2}
 }
 .lrow.dis .lrow-i,.lrow.dis .lrow-t,.lrow.dis .sw{opacity:.45}
-/* a row a search result jumped to: a short accent wash that fades out */
-.lrow.sp-flash,.btn.sp-flash{animation:spflash 1.8s ease}
-@keyframes spflash{0%,45%{background:var(--acc-soft)}100%{background:transparent}}
-.sp-empty{color:var(--label-2);text-align:center;padding:28px 12px;line-height:1.4}
 
 /* ------------------------------------------------- Integrations (v1.4.4) -- */
 /* A card is a settings row: the icon and words are one button (the detail sheet), the action a

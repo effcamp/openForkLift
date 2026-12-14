@@ -51,7 +51,6 @@ vi.mock('../sheets.jsx', () => ({
 vi.mock('../components/CsvExportSheet.jsx', () => ({ csvExportSheet: vi.fn() }))
 
 import IntegrationsPage from './Integrations.jsx'
-import { searchSettings } from './settings-pages.js'
 
 let host, root, sheetHost, sheetRoot
 beforeEach(() => {
@@ -142,17 +141,3 @@ describe('the cards', () => {
   })
 })
 
-describe('the Settings search', () => {
-  it('finds the page and its cards by what people type', () => {
-    const ctx = { user: null, mobile: false, demo: false }
-    const tr = s => s
-    expect(searchSettings('integrations', ctx, tr)[0]).toMatchObject({ page: 'integrations', isPage: true })
-    expect(searchSettings('garmin', ctx, tr).map(h => h.title)).toContain('Garmin')
-    for (const q of ['webhook', 'strava', 'calendar feed', 'hevy api']) {
-      expect(searchSettings(q, { user: { id: 'u', admin: true }, mobile: false, apiTokens: true }, tr).map(h => h.title)).not.toEqual(expect.arrayContaining(['Webhooks', 'Strava', 'Calendar feed', 'Hevy', 'Import from Hevy']))
-    }
-    // On a phone the health store is its own page, found under Integrations.
-    const phone = searchSettings('healthkit', { mobile: true, ios: true }, tr)
-    expect(phone[0]).toMatchObject({ page: 'apple-health', trail: 'Settings' })
-  })
-})
