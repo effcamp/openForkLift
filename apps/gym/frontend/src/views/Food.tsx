@@ -5,6 +5,9 @@
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
 // meal of the day before; ⋯ on a meal copies it from the day before or to the next days, or saves
 // it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
+// What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now and this week so
+// far; days up to a week ahead are planned, with the shopping list; the meal plan's saved meals
+// wait in their meal on their weekdays until eaten.
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -22,6 +25,8 @@ import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
 import { WaterCard } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
+import { PlanMeal, PlannedDay, PlannedRow, WeekSoFar, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
+import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import { Button, Icon, Row, Section, TextField } from '../components/typed.ts'
 import type { Companion, DayTargets, DiaryDay, DiaryEntry, DiaryMeal, NutrientTotals } from '../types/food.ts'
 import './food.css'
@@ -142,6 +147,7 @@ function MealMenu({ meal, date, close }: { meal: DiaryMeal; date: string; close:
         <Button size="sm" variant="tinted" disabled={busy} onClick={save}>{t('Save')}</Button>
       </div>
       <div className="muted small">{t('Log these {0} again in one tap, from Saved meals when you add food.', foodsCount(meal.entries.length))}</div>
+      <PlanMeal meal={meal} date={date} close={close} />
     </>}
   </div>
 }
@@ -165,7 +171,7 @@ function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: str
   </button>
 }
 
-function Meals({ day, date, before, comp }: { day: DiaryDay; date: string; before: DiaryDay | null; comp: Record<string, Companion[]> }) {
+function Meals({ day, date, before, comp, planned }: { day: DiaryDay; date: string; before: DiaryDay | null; comp: Record<string, Companion[]>; planned: Record<string, PlannedFor> }) {
   const nav = useNavigate()
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
   const prev = shiftDay(date, -1)
@@ -176,6 +182,7 @@ function Meals({ day, date, before, comp }: { day: DiaryDay; date: string; befor
       const was = mealBefore(m, before)
       const wasKcal = was ? kcalOf(was.subtotal.totals) : null
       const usual = comp[m.id] ?? []
+      const plan = planned[m.id] ?? []
       return <section key={m.id} className="sect food-meal" aria-label={mealLabel(m)}>
         <div className="food-meal-h">
           <h2 className="sect-t">{mealLabel(m)}</h2>
@@ -184,8 +191,9 @@ function Meals({ day, date, before, comp }: { day: DiaryDay; date: string; befor
             onClick={() => useUI.getState().openSheet((close: () => void) => <MealMenu meal={m} date={date} close={close} />)}><Icon name="more" /></button>
           <button type="button" className="iconbtn" aria-label={t('Add to {0}', mealLabel(m))} onClick={() => nav(`/food/add?date=${date}&meal=${encodeURIComponent(m.id)}`)}><Icon name="plus" /></button>
         </div>
-        {(m.entries.length > 0 || was || usual.length > 0) && <div className="sect-b">
-          {was && <button type="button" className="lrow tap food-entry food-offer" onClick={() => copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })}>
+        {(m.entries.length > 0 || was || usual.length > 0 || plan.length > 0) && <div className="sect-b">
+          {plan.map(x => <PlannedRow key={x.p.id} p={x.p} meal={x.meal} date={date} />)}
+          {was && !plan.length && <button type="button" className="lrow tap food-entry food-offer" onClick={() => copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })}>
             <span className="food-offer-i" aria-hidden="true"><Icon name="repeat" /></span>
             <span className="lrow-m"><span className="lrow-t">{again}</span><span className="lrow-s">{shortNames(was.entries)}</span></span>
             <span className="lrow-v muted">{wasKcal == null ? '' : fmtNum(wasKcal)}</span>
@@ -223,7 +231,8 @@ export default function Food() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const today = todayISO()
-  const date = dayFrom(params.get('date'), today)
+  // the past, today and up to a week of planning; anything further in the address lands on today
+  const date = withinPlan(dayFrom(params.get('date'), today), today)
   const { day, targets, training, loading, error } = useFood(dayState(date))
   const load = useFood(s => s.load)
   const S = useStore(s => s.S)
@@ -243,6 +252,18 @@ export default function Food() {
     return () => { live = false }
   }, [date, day, withFood])
   const repeat = repeatCount(day, before)
+  // the meal plan: saved meals set to this weekday, each in its meal until eaten
+  const food = useFood()
+  const onPlan = plannedOn(food.user?.settings.mealPlan, date)
+  useEffect(() => { if (!useFood.getState().user) useFood.getState().loadUser().catch(() => {}) }, [])
+  useEffect(() => { if (onPlan.length && !useFood.getState().savedMeals) useFood.getState().loadSavedMeals().catch(() => {}) }, [onPlan.length])
+  const entries = day?.meals.flatMap(m => m.entries) ?? []
+  const planned: Record<string, PlannedFor> = {}
+  for (const p of onPlan) {
+    const meal = food.savedMeals?.find(x => x.id === p.mealId)
+    if (meal && day && !isLogged(p, entries)) (planned[p.slot] ??= []).push({ p, meal })
+  }
+  const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
   const go = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
 
   return <div className="narrow food">
@@ -251,7 +272,7 @@ export default function Food() {
       <div className="hdr-actions">
         <button type="button" className="iconbtn" aria-label={t('Previous day')} onClick={() => go(shiftDay(date, -1))}><Icon name="chevronLeft" /></button>
         {date !== today && <Button size="sm" onClick={() => go(today)}>{t('Today')}</Button>}
-        <button type="button" className="iconbtn" aria-label={t('Next day')} onClick={() => go(shiftDay(date, 1))}><Icon name="chevronRight" /></button>
+        <button type="button" className="iconbtn" aria-label={t('Next day')} disabled={date >= lastPlanDay(today)} onClick={() => go(shiftDay(date, 1))}><Icon name="chevronRight" /></button>
         <button type="button" className="iconbtn" aria-label={t('Targets')} onClick={() => nav('/food/targets')}><Icon name="target" /></button>
       </div>
     </div>
@@ -265,13 +286,16 @@ export default function Food() {
 
     {day && <>
       <Totals totals={day.totals.combined} targets={targets} training={training} />
+      {date === today && <WeekSoFar today={today} />}
+      {date > today && <PlannedDay />}
       {date === today && <CheckInDue />}
       {error && <div className="muted small food-note">{error}</div>}
       {repeat > 0 && <Button variant="tinted" icon="repeat" className="food-repeat" onClick={() => copyInto({ fromDate: prev, toDate: date })}>
         {date === today ? t('Repeat yesterday · {0}', foodsCount(repeat)) : t('Repeat the day before · {0}', foodsCount(repeat))}
       </Button>}
       <WaterCard day={day} date={date} goal={targets?.water} />
-      <Meals day={day} date={date} before={before} comp={comp} />
+      {date === today && <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />}
+      <Meals day={day} date={date} before={before} comp={comp} planned={planned} />
       <div style={{ height: 8 }} />
       <Button icon="plus" onClick={() => nav(`/food/add?date=${date}`)}>{t('Add food')}</Button>
       <SupplementsToday date={date} />
@@ -279,6 +303,8 @@ export default function Food() {
 
     {day && <div className="food-daynote"><Section>
       <Row icon="chart" title={t('Vitamins and minerals')} subtitle={t('What you get enough of, and what you do not')} accessory="chevron" onClick={() => nav('/food/nutrients')} />
+      <Row icon="calendar" title={t('Meal plan')} subtitle={t('Saved meals on set days, ticked off when eaten')} accessory="chevron" onClick={() => nav('/food/plan')} />
+      <Row icon="list" title={t('Shopping list')} subtitle={t('Everything planned for the next days, added up')} accessory="chevron" onClick={() => nav('/food/shopping')} />
     </Section></div>}
 
     {note && <div className="food-daynote"><DayNoteRow iso={date} note={note} /></div>}
