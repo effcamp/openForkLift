@@ -11,8 +11,6 @@ export default function ForgottenRows({ mobile = true }) {
   const [p, setP] = useState(readForgottenPrefs)
   const set = patch => {
     setP(writeForgottenPrefs(patch))
-    // The native gym reminder keeps the switch and the words with its status: told again now.
-    import('../lib/gym-reminder.js').then(m => m.pushGymStatus(useStore.getState().S, true)).catch(() => {})
   }
   const gym = gymReminderOn()
   return <Section title={t('Forgotten workouts')}
