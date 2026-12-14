@@ -12,18 +12,20 @@ Local development reads its settings from two files at the repo root:
 
 ```sh
 pnpm install             # every service's dependencies (once per checkout, from the repo root)
-pnpm dev                 # db, gym-api, gym-web and nutrition together, output prefixed
+pnpm dev                 # db, gym-api and gym-web together, output prefixed
 pnpm dev:gym             # db + gym-api + gym-web
-pnpm dev:gym-api         # one service; also dev:db, dev:gym-web, dev:nutrition
+pnpm dev:gym-api         # one service; also dev:db, dev:gym-web
 pnpm run env gym-api     # print what a service gets, secrets shown as <set>
-pnpm with-env nutrition -- pnpm db:migrate        # any command, with a service's env, in its folder
+pnpm with-env nutrition -- pnpm db:seed           # any command, with a service's env, in its folder
 pnpm with-env - -- node some-script.mjs           # `-`: repo root, no service scope
-pnpm compose:gym up -d --build                    # an app's Docker stack, same env (see below)
-pnpm compose:nutrition down -v
+pnpm compose:gym up -d --build                    # the app's Docker stack, same env (see below)
+pnpm compose:gym down -v
 ```
 
-With the defaults: the gym app is on <http://localhost:8080> (Vite, proxying `/api` to gym-api on
-3000) and nutrition on <http://localhost:3001>. Local data goes to `.data/` (gitignored).
+With the defaults: the app is on <http://localhost:8080> (Vite, proxying `/api` to gym-api on
+3000, which also serves nutrition's handlers under `/api/nutrition/v1`). Local data goes to `.data/`
+(gitignored). `nutrition` is not a server any more: it is there for `pnpm with-env nutrition -- …`, to
+run nutrition's scripts (migrate, seed, catalogue imports) against the same Postgres.
 
 `db` is the one Postgres (docs/WAVE3.md) as a Docker container on `POSTGRES_PORT` (5433, or your
 worktree's), bound to 127.0.0.1 and trusting local connections, so `GYM_API__DATABASE_URL` carries
@@ -48,10 +50,9 @@ ports, so parallel checkouts don't collide:
 # .claude/worktrees/<name>/.env.local
 GYM_API__PORT=3010
 GYM_WEB__PORT=8090
-NUTRITION__PORT=3011
 ```
 
-Everything built from a port (`ORIGIN`, `APP_URL`, the Vite proxy target, …) follows, because values
+Everything built from a port (`ORIGIN`, the Vite proxy target, …) follows, because values
 are expanded after the layers are merged.
 
 ## Writing values
@@ -62,7 +63,7 @@ are expanded after the layers are merged.
   one service as `NAME` and wins over a plain `NAME`. Scopes: `GYM_API`, `GYM_WEB`, `NUTRITION`. To
   override a scoped value, use the same scoped name; a plain `PORT` in your shell will not beat
   `GYM_API__PORT`.
-- Paths (`DATA_DIR`, `UPLOAD_DIR`, a `pglite:` `DATABASE_URL`) are relative to the repo root and made
+- Paths (`DATA_DIR`, a `pglite:` `DATABASE_URL`) are relative to the repo root and made
   absolute before the service starts in its own folder.
 - No secrets in `.env`: `pnpm test:scripts` fails if a `*_SECRET`, `*_PASSWORD`, `*_TOKEN` or
   `*_API_KEY` there has a value, or a URL carries credentials.
@@ -74,26 +75,27 @@ are expanded after the layers are merged.
   dependencies; Node's own `util.parseEnv`).
 - **Not the services' own test suites.** gym-api's tests start servers with `...process.env` and
   expect a clean environment; run them from the service folder as before (`pnpm test`).
-- **Docker Compose for development**, through `pnpm compose:gym` / `compose:nutrition`
+- **Docker Compose for development**, through `pnpm compose:gym`
   (`scripts/compose.mjs`; anything after the script name goes to `docker compose`). It merges the same layers,
-  takes the app's scope (`GYM_API`, `NUTRITION`), and then:
+  takes the app's scope (`GYM_API`), and then:
   - drops names only the native dev servers use (`PORT`, `HOST`, `DATA_DIR`, `DATABASE_URL`,
     `UPLOAD_DIR`, `API_TARGET`, `API_ORIGIN`; and the gym api's `TRUST_PROXY`, which the compose file
     sets for its nginx), so the containers keep their own ports and data paths;
-  - sets `ORIGIN` from `WEB_PORT` (gym) and `APP_URL` from `APP_PORT` (nutrition), the ports the
-    stacks publish; a fixed dev `POSTGRES_PASSWORD` unless you set one in `.env.local`;
+  - sets `ORIGIN` from `WEB_PORT`, the port the stack publishes; a fixed dev `POSTGRES_PASSWORD`
+    unless you set one in `.env.local`;
   - publishes ports on `HOST` (`127.0.0.1` by default) through `PUBLISH_HOST`;
   - names the project `<COMPOSE_PROJECT_NAME>_<app>` (`forklift_gym`, or `forklift-<worktree>_gym`).
 
   The result is written to `.data/compose/<app>.env` and passed to Compose both as `--env-file` and
   as the services' `env_file` (`FORKLIFT_ENV_FILE`). Values that hold a `'` or a newline can't be
   passed and stop the script. The shell still wins inside Compose for the `${…}` in the compose file.
-- **Not Docker Compose deployments.** Run plainly, `apps/gym/docker-compose.yml` and
-  `apps/nutrition/docker-compose.yml` read a `.env` next to themselves (copied from the `.env.example`
-  beside them, which also lists every option each upstream service has) and publish on every
-  interface, as before. A deployment's `.env` holds real hostnames and secrets and lives only on the
+- **Not Docker Compose deployments.** Run plainly, `apps/gym/docker-compose.yml` reads a `.env` next
+  to itself (copied from the `.env.example` beside it; nutrition's options are listed in
+  `apps/nutrition/.env.example` and go in the same file) and publishes on every interface, as before.
+  `apps/nutrition/docker-compose.yml` is only nutrition's one-off tools job (seed, imports) against
+  that stack's Postgres. A deployment's `.env` holds real hostnames and secrets and lives only on the
   server. The future `deploy/` stack gets its own `.env.example`.
-- Next.js and Vite still read `.env` files in their own folders. There are none; keep it that way and
+- Vite still reads `.env` files in its own folder. There are none; keep it that way and
   put settings in the root files.
 
 ## CI (later)

@@ -312,10 +312,12 @@ describe('offline retries (Idempotency-Key)', () => {
 
 describe('idempotency: one key, one route', () => {
   it('the same key on another write is a new write, and a push claim never answers for a client', async () => {
-    const { POST: addWeight } = await import('@/app/api/v1/body-weights/route')
+    const { POST: addSupplement } = await import('@/app/api/v1/supplements/route')
+    const { POST: addIntake } = await import('@/app/api/v1/intakes/route')
     const { idempotencyKeys } = await import('@/db/schema')
     const body = { date: '2026-03-05', mealSlot: 'breakfast', foodId: oats, amount: 40, unit: 'g', sourceKind: 'search' }
-    const w = await call(addWeight, 'POST', '/api/v1/body-weights', { cookie: alice.cookie, body: { date: '2026-03-05', weightKg: 71 }, headers: { 'idempotency-key': 'same-1' } })
+    const sup = await call(addSupplement, 'POST', '/api/v1/supplements', { cookie: alice.cookie, body: { name: 'Powder', category: 'other', form: 'powder', servingQuantity: 5, servingUnit: 'g', ingredients: [] } })
+    const w = await call(addIntake, 'POST', '/api/v1/intakes', { cookie: alice.cookie, body: { supplementId: sup.json.supplement.id, servings: 1, date: '2026-03-05' }, headers: { 'idempotency-key': 'same-1' } })
     expect(w.status).toBe(201)
     const e = await call(add, 'POST', '/api/v1/diary/entries', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'same-1' } })
     expect(e.status).toBe(201)

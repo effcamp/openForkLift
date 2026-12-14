@@ -143,7 +143,7 @@ jobs:
           - { name: gym-frontend 3/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=3/4 }
           - { name: gym-frontend 4/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=4/4 }
           - name: nutrition
-            run: pnpm -C apps/nutrition lint && pnpm -C apps/nutrition typecheck && pnpm -C apps/nutrition test
+            run: pnpm -C apps/nutrition typecheck && pnpm -C apps/nutrition test
           # Playwright smoke specs on a phone-sized Chromium (e2e/README.md). Chromium itself comes
           # from the cache step below; --with-deps still installs its system libraries.
           - name: e2e
@@ -185,7 +185,6 @@ jobs:
           - { image: gym-api, context: apps/gym/api, file: apps/gym/api/Dockerfile, target: default, description: "ForkLift gym API" }
           - { image: gym-web, context: apps/gym, file: apps/gym/web/Dockerfile, target: "", description: "ForkLift gym web app (nginx)" }
           - { image: gym-mcp, context: apps/gym, file: apps/gym/mcp/Dockerfile, target: "", description: "ForkLift MCP server" }
-          - { image: nutrition, context: apps/nutrition, file: apps/nutrition/Dockerfile, target: app, description: "ForkLift nutrition app" }
           - { image: nutrition-tools, context: apps/nutrition, file: apps/nutrition/Dockerfile, target: tools, description: "ForkLift nutrition migrations, seed and imports (one-off jobs)" }
     name: image (${{ matrix.image }})
     steps:
@@ -367,7 +366,7 @@ jobs:
       - name: Move :stable to ${{ needs.plan.outputs.version }}
         if: needs.plan.outputs.test == 'false'
         run: |
-          for image in gym-api gym-web gym-mcp nutrition nutrition-tools; do
+          for image in gym-api gym-web gym-mcp nutrition-tools; do
             docker buildx imagetools create --tag "${IMAGE_PREFIX}${image}:stable" "${IMAGE_PREFIX}${image}:${VERSION}"
           done
 
@@ -375,7 +374,7 @@ jobs:
         run: |
           {
             echo "Published [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG), with $(cd apk && ls ./*.apk | sed 's|^\./||')."
-            for image in gym-api gym-web gym-mcp nutrition nutrition-tools; do
+            for image in gym-api gym-web gym-mcp nutrition-tools; do
               echo "- \`${IMAGE_PREFIX}${image}:${VERSION}\`"
             done
             if [ "${{ needs.plan.outputs.test }}" = false ]; then echo; echo ":stable now points at $VERSION."; fi

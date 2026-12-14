@@ -7,9 +7,9 @@ export interface Ctx {
   user: User
 }
 
-export async function withUser(req: Request, scope?: string): Promise<Ctx> {
+export async function withUser(req: Request): Promise<Ctx> {
   const db = await getDb()
-  const auth = await requireUser(db, req, scope)
+  const auth = await requireUser(db, req)
   return { db, auth, user: auth.user }
 }
 
@@ -19,5 +19,5 @@ export async function withAdmin(req: Request): Promise<Ctx> {
   return { db, auth, user: auth.user }
 }
 
-/** Route context type for dynamic segments in Next 16 (params is a promise). */
+/** Route context type for dynamic segments in the route handlers (params is a promise, as Next.js passed it). */
 export type Params<T extends Record<string, string>> = { params: Promise<T> }

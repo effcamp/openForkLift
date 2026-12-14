@@ -4,8 +4,8 @@
 // containers and volumes (scripts/worktree.mjs).
 //
 //   pnpm compose:gym up -d --build            any docker compose arguments after the app
-//   pnpm compose:nutrition logs -f app
-//   pnpm compose:nutrition down -v
+//   pnpm compose:gym logs -f api
+//   pnpm compose:gym down -v
 //
 // It writes the merged env for that app to .data/compose/<app>.env and hands it to compose twice:
 // with --env-file, for the ${…} in docker-compose.yml (ports, project name), and as the services'
@@ -34,16 +34,7 @@ export const apps = {
     // Behind the web container's nginx the api must trust its X-Forwarded-For (compose defaults to 1).
     drop: ['TRUST_PROXY'],
   },
-  nutrition: {
-    scope: 'NUTRITION',
-    derive: (v) => ({
-      APP_URL: `http://localhost:${v.APP_PORT}`,
-      // The stack's own Postgres isn't published to the host, so a fixed dev password is enough.
-      // Set POSTGRES_PASSWORD in .env.local to use another.
-      POSTGRES_PASSWORD: v.POSTGRES_PASSWORD || 'forklift-dev',
-    }),
-    drop: [],
-  },
+
 }
 
 /** The env one app's stack gets, from the env files only (the shell still wins inside compose). */

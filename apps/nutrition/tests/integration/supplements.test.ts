@@ -164,24 +164,6 @@ describe('supplements in daily totals', () => {
   })
 })
 
-describe('dose reminders', () => {
-  it('the reminder pass finds opted-in users and their open doses without a device to send to', async () => {
-    const { PATCH: patchMe } = await import('@/app/api/v1/me/route')
-    const { supplementTick } = await import('@/modules/push/service')
-    const carol = await signUp('carol')
-    await call(patchMe, 'PATCH', '/x', { cookie: carol.cookie, body: { settings: { supplementReminders: true, timezone: 'UTC' } } })
-    await call(addStack, 'POST', '/x', { cookie: carol.cookie, body: { supplementId: d3Id, schedule: { times: ['08:00'], days: [], servings: 1 } } })
-    // 08:03 UTC: the 08:00 dose is due, but carol has no device, so nothing goes out
-    expect(await supplementTick(h.db, new Date('2026-05-04T08:03:00Z'))).toBe(0)
-    // the reminder is claimed in the database, so a restart cannot send it a second time
-    const { idempotencyKeys } = await import('@/db/schema')
-    const claims = await h.db.select().from(idempotencyKeys)
-    expect(claims.filter((c) => c.key === 'push:supp:2026-05-04:08:00')).toHaveLength(1)
-    await supplementTick(h.db, new Date('2026-05-04T08:05:00Z'))
-    expect((await h.db.select().from(idempotencyKeys)).filter((c) => c.key.startsWith('push:supp:'))).toHaveLength(1)
-  })
-})
-
 describe('search keys of supplements stored before the đ fold', () => {
   it('migration 0018 repairs them, so "dau ca" finds "Dầu cá"', async () => {
     await h.db.update(supplements).set({ name: 'Dầu cá Omega 3', searchText: 'au ca omega 3' }).where(eq(supplements.id, wheyId))

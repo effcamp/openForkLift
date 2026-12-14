@@ -5,7 +5,7 @@
 //   pnpm dev                         every service below, output prefixed with its name
 //   pnpm dev:gym-api                 one service
 //   pnpm run env gym-api             print what that service would get (secrets hidden)
-//   pnpm with-env nutrition -- pnpm db:migrate
+//   pnpm with-env nutrition -- pnpm db:seed
 //                                    any command, with that service's environment, in its folder
 //                                    (use `-` instead of a service for the repo root, unscoped)
 
@@ -53,11 +53,12 @@ export const services = {
     paths: [],
     command: (env) => [bin('apps/gym/frontend', 'vite'), ['--port', env.PORT, '--strictPort', '--host', env.HOST]]
   },
+  // Not a server of its own any more (the gym API serves its handlers): only for `pnpm with-env
+  // nutrition -- …`, nutrition's scripts (migrate, seed, imports) with its environment.
   nutrition: {
     dir: 'apps/nutrition',
-    paths: ['DATABASE_URL', 'UPLOAD_DIR'],
-    mkdirs: ['UPLOAD_DIR'],
-    command: (env) => [bin('apps/nutrition', 'next'), ['dev', '-p', env.PORT, '-H', env.HOST]]
+    paths: [],
+    command: null
   }
 }
 
@@ -163,7 +164,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     child.on('error', (e) => { console.error(e.message); process.exitCode = 127 })
   } else {
     if (!argv.length) usage()
-    const ids = argv.includes('all') ? Object.keys(services) : argv.map(known)
+    const ids = argv.includes('all') ? Object.keys(services).filter((id) => services[id].command) : argv.map(known)
+    const idle = ids.filter((id) => !services[id].command)
+    if (idle.length) { console.error(`${idle.join(', ')}: not a server; use pnpm with-env ${idle[0]} -- <command>`); process.exit(2) }
     startServices(ids)
   }
 }

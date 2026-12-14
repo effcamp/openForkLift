@@ -191,7 +191,7 @@ Health Connect (openScale) and manual entry.
 | Barcode scanner | Camera scan → local catalogue → Open Food Facts | `nut/mobile/android/…/OnScanPlugin.java`, `ScanActivity.java`, `/api/v1/barcode/[code]`; gym has ML Kit scanning too (`gym/lib/scan.js`) | rewrite | One ML Kit scanner in the merged app; server lookup chain kept |
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
 | Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
-| Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user) |
+| Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user). The admin queue went in #110; adding a product stays |
 | Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | cut | Decided 2026-12-13: no AI photo features |
 | USDA FoodData Central | Bundled foods (seed) | `nut/seed/`, `scripts/import/usda.ts` | keep | Base database |
 | Open Food Facts | Barcode lookups, optional bulk import | `scripts/import/off.ts`, `docs/data-sources.md` | keep | Barcodes |
@@ -250,7 +250,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Coach cohort comparison | Compare with others on the instance | `gym/api/coach/cohort.js` | cut | Multi-user |
 | AI meal photo | Ollama or OpenAI-compatible estimates a meal from a photo | `/api/v1/ai/analyze`, `docs/ai-ollama.md` | cut | Decided 2026-12-13: won't be used |
 | Claude Code bridge for meal photos | Uses a Claude plan through Claude Code, no API key | `nut/scripts/claude-code-bridge.mjs`, `docs/CLAUDE_CODE.md` | cut | Goes with AI meal photos |
-| Admin AI settings | Provider config UI | `/api/v1/admin/ai` | cut | Env config is enough |
+| Admin AI settings | Provider config UI | `/api/v1/admin/ai` | cut | Env config is enough. Deleted in #110 |
 
 ## 14. Health Connect and health data
 
@@ -258,7 +258,7 @@ one app and one database, so the link itself goes; the features built on it stay
 |---|---|---|---|---|
 | Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.js`, `lib/active-energy.js` | rewrite | Into the merged plugin (PLAN Phase 6) |
 | Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect. Removed in Wave 1 |
-| Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin |
+| Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin. The shell's `OnHealthPlugin.java` deleted in #110 (git history has it) |
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.js` | rewrite | Becomes the general reader (changes token, background) |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.js` | keep | Pure matching logic; data via the new reader |
 | Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.js` | rewrite | We **do** want these synced to health-api (the opposite of upstream's choice) |
@@ -275,14 +275,14 @@ one app and one database, so the link itself goes; the features built on it stay
 | Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | `lib/sync-merge.js`, `gym/api/sync-stamps.js` | rewrite | Decided 2026-12-13: move to per-record sync with an outbox, same as nutrition |
 | Queued writes with idempotency keys | Nutrition's offline queue, duplicates dropped | `nut/src/lib/client` | keep | The pattern for every module's outbox |
 | Offline banner, connection states | Shows when working offline | `components/SyncBanner.jsx` | keep | Small |
-| Phone-only mode (no server) | gym: local store; nutrition: embedded server on PGlite | `nut/local/`, `nut/mobile/…/OnServerPlugin.java` | cut | We always have the NAS; the outbox covers offline. PGlite-in-app is heavy |
+| Phone-only mode (no server) | gym: local store; nutrition: embedded server on PGlite | `nut/local/`, `nut/mobile/…/OnServerPlugin.java` | cut | We always have the NAS; the outbox covers offline. PGlite-in-app is heavy. Nutrition's `local/` and the shell deleted in #110 |
 | Device pairing (one-time code / QR) | New device gets a long-lived session token | `gym/api/device-link.js`, `/api/pair/*`; `nut/api/v1/auth/device-code` | rewrite | Done in gym: the phone signs in with the password and gets a device token (`/api/login/device`, `api/sessions.js`); codes and device links cut |
-| Passkeys, password login | WebAuthn sign-in | `gym/api/passkeys-store.js`, `password.js`; `nut/api/v1/auth/passkey*` | cut | Decided 2026-12-13: no passkeys. One login: device tokens, plus a password for a browser |
+| Passkeys, password login | WebAuthn sign-in | `gym/api/passkeys-store.js`, `password.js`; `nut/api/v1/auth/passkey*` | cut | Decided 2026-12-13: no passkeys. One login: device tokens, plus a password for a browser. Nutrition's sign-in, register and passkeys deleted in #110 |
 | OIDC sign-in | External identity provider | `gym/api/oidc/` | cut | Single user |
-| Scoped API tokens | `ogt_` tokens with scopes, for scripts and MCP | `gym/api/tokens.js`, `docs/API_TOKENS.md`; `nut/api/v1/me/tokens` | keep | MCP and automation need them |
+| Scoped API tokens | `ogt_` tokens with scopes, for scripts and MCP | `gym/api/tokens.js`, `docs/API_TOKENS.md`; `nut/api/v1/me/tokens` | keep | MCP and automation need them. Nutrition's own tokens (`me/tokens`) deleted in #110; the gym's stay |
 | OAuth server | Lets Claude/ChatGPT connect as a connector | `gym/api/oauth.js`, `views/Connect.jsx`, `views/Assistants.jsx` | keep | Needed for the remote MCP connector (Phase 7) |
-| Guest mode, accounts, delete account | Multiple profiles, guest, self-delete | `gym/api/server.js`, `components/DeleteAccount.jsx` | cut | Single user |
-| Admin dashboard, invites, roles, audit log | Instance admin | `views/Admin*.jsx`, `/api/admin/*`; `nut/api/v1/admin/invites` | cut | Single user |
+| Guest mode, accounts, delete account | Multiple profiles, guest, self-delete | `gym/api/server.js`, `components/DeleteAccount.jsx` | cut | Single user. Nutrition's accounts and delete went in #110 |
+| Admin dashboard, invites, roles, audit log | Instance admin | `views/Admin*.jsx`, `/api/admin/*`; `nut/api/v1/admin/invites` | cut | Single user. Nutrition's admin and invites deleted in #110 |
 | Rate limiting, net guard | Sign-in throttle, SSRF guard for outbound calls | `gym/api/rate-limit.js`, `net-guard.js` | keep | Cheap safety once anything is exposed through the tunnel |
 | Sessions list | See and revoke sessions | `nut/api/v1/me/sessions`, `components/DevicesSheet.jsx` | keep | Revoke a lost phone |
 
@@ -323,7 +323,7 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Notifications: reminders | Rest timer, workout reminder, nutrition reminders (evening log, weigh-in, protein check, weekly summary), quiet hours | `gym/api/push-messages.js`, `nut/api/v1/push`, settings | rewrite | Local Android notifications instead of Web Push from the server |
+| Notifications: reminders | Rest timer, workout reminder, nutrition reminders (evening log, weigh-in, protein check, weekly summary), quiet hours | `gym/api/push-messages.js`, `nut/api/v1/push`, settings | rewrite | Local Android notifications instead of Web Push from the server. Nutrition's Web Push deleted in #110 |
 | Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.js` | keep | Decided 2026-12-13: keep for now; revisit |
 | Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
 | Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.jsx`, `lib/barcode.js`, `lib/qr.js` | keep | Decided 2026-12-13: keep for now; revisit |
@@ -353,8 +353,8 @@ one app and one database, so the link itself goes; the features built on it stay
 | Modules (switch areas on/off) | Hide whole feature areas | `lib/modules.js`, `docs/MODULES.md` | cut | Single user: don't build what you don't want. Removed in #67: every area is on; `lib/modules.js` keeps only what a build lacks (Offline: Integrations) |
 | i18n | 26 languages (gym), 9 (nutrition) | `gym/frontend/src/locales/`, `nut/src/…` | rewrite | Decided 2026-12-13: English only, strings kept in a catalogue |
 | Units | kg/lb, cm/in, kcal/kJ, metric/imperial | `lib/units.js`; nutrition settings | keep | Needed whichever you use. Food: kcal/kJ and metric/imperial in Settings → Food (#109) |
-| Tour, tutorials, What's new, getting-started card | Onboarding | `components/Tour.jsx`, `components/WhatsNew.jsx`; `nut/(onboard)/welcome` | cut | Single user. Gym tour, tutorials and What's new removed in #64; nutrition's welcome goes with Wave 3 |
-| Demo mode / demo seed | Example data | `lib/demo.js`, `lib/demoSeed.js`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only |
+| Tour, tutorials, What's new, getting-started card | Onboarding | `components/Tour.jsx`, `components/WhatsNew.jsx`; `nut/(onboard)/welcome` | cut | Single user. Gym tour, tutorials and What's new removed in #64; nutrition's welcome goes with Wave 3. Nutrition's welcome deleted with its app in #110 |
+| Demo mode / demo seed | Example data | `lib/demo.js`, `lib/demoSeed.js`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only. Nutrition's `scripts/demo.ts` went with its app in #110 |
 | Seasonal themes, advent calendar | Halloween, Christmas | `lib/seasonal.js`, `lib/advent.js` | cut | Fluff. Removed in #59 with `lib/prizes.js`, the Christmas app icon and the snow globe; the Halloween app icon, the pumpkin, gift and Santa-hat glyphs and the last seasonal comments went in #65 |
 | Bug report, sponsor links, sister-apps card | Community chrome | `lib/bug-report.js`, `components/SisterApps.jsx` | cut | Not ours. Bug report and the openRunning line removed in #64; `SisterApps.jsx` stays as the ForkLift Nutrition link |
 | Settings search | Search all settings | `views/settings-pages.js` | cut | Fewer settings, no need. Removed in #64 |

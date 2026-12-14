@@ -2,13 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { GET as historyRoute } from '@/app/api/v1/analytics/history/route'
 import { GET as ringsRoute } from '@/app/api/v1/analytics/rings/route'
-import { GET as weights, POST as addWeight } from '@/app/api/v1/body-weights/route'
-import { DELETE as delWeight } from '@/app/api/v1/body-weights/[id]/route'
 import { POST as add } from '@/app/api/v1/diary/entries/route'
 import { PUT as putTargets } from '@/app/api/v1/me/targets/route'
-import { GET as listTokens, POST as createToken } from '@/app/api/v1/me/tokens/route'
-import { DELETE as revoke } from '@/app/api/v1/me/tokens/[id]/route'
-import { GET as summary } from '@/app/api/v1/integration/summary/route'
 import { GET as me } from '@/app/api/v1/me/route'
 import { isoWeek } from '@/modules/analytics/service'
 
@@ -91,49 +86,6 @@ describe('rings', () => {
     // days before the first targets are measured against those first targets
     const early = await call(ringsRoute, 'GET', '/api/v1/analytics/rings?from=2026-08-30&to=2026-08-30', { cookie: alice.cookie })
     expect(early.json.days[0].targets).toEqual({ energy: 2400, protein: 160 })
-  })
-})
-
-describe('body weight', () => {
-  it('upserts one value per day and deletes', async () => {
-    await call(addWeight, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-05', weightKg: 82.4 } })
-    const second = await call(addWeight, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-05', weightKg: 82.1 } })
-    await call(addWeight, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-07', weightKg: 81.9 } })
-    const list = await call(weights, 'GET', '/api/v1/body-weights?from=2026-10-01&to=2026-10-31', { cookie: alice.cookie })
-    expect(list.json.items.map((w: { weightKg: number }) => w.weightKg)).toEqual([82.1, 81.9])
-    expect((await call(delWeight, 'DELETE', '/x', { cookie: bob.cookie, params: { id: second.json.item.id } })).status).toBe(404)
-    expect((await call(addWeight, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-05', weightKg: 5 } })).status).toBe(400)
-  })
-})
-
-describe('integration tokens (future openGym link)', () => {
-  it('a scoped token reads the summary and nothing else', async () => {
-    const c = await call(createToken, 'POST', '/x', { cookie: alice.cookie, body: { name: 'openGym', scopes: ['summary:read'] } })
-    expect(c.status).toBe(201)
-    const token = c.json.token as string
-    expect(token.startsWith('on_')).toBe(true)
-    const list = await call(listTokens, 'GET', '/x', { cookie: alice.cookie })
-    expect(JSON.stringify(list.json)).not.toContain(token)
-    expect(list.json.items[0].hint).toBe(token.slice(-4))
-
-    const auth = { authorization: `Bearer ${token}` }
-    const s = await call(summary, 'GET', '/api/v1/integration/summary?from=2026-10-05&to=2026-10-08', { headers: auth })
-    expect(s.status).toBe(200)
-    expect(s.json.schema).toBe('opennutrition.summary.v1')
-    expect(s.json.days.map((d: { date: string }) => d.date)).toEqual(['2026-10-05', '2026-10-06', '2026-10-08'])
-    expect(s.json.days[1].complete).toBe(false)
-    expect(s.json.bodyWeights.length).toBe(2)
-    expect(JSON.stringify(s.json)).not.toContain('"Meal"') // no individual foods (proteinMeals is a count)
-
-    expect((await call(me, 'GET', '/x', { headers: auth })).status).toBe(403)
-    expect((await call(createToken, 'POST', '/x', { headers: auth, body: { name: 'escalate', scopes: ['summary:read'] } })).status).toBe(403)
-
-    await call(revoke, 'DELETE', '/x', { cookie: alice.cookie, params: { id: c.json.record.id } })
-    expect((await call(summary, 'GET', '/api/v1/integration/summary?from=2026-10-05&to=2026-10-08', { headers: auth })).status).toBe(401)
-  })
-  it('rejects unknown scopes and forged tokens', async () => {
-    expect((await call(createToken, 'POST', '/x', { cookie: alice.cookie, body: { name: 'x', scopes: ['diary:write'] } })).status).toBe(400)
-    expect((await call(summary, 'GET', '/api/v1/integration/summary?from=2026-10-05&to=2026-10-08', { headers: { authorization: 'Bearer on_forged' } })).status).toBe(401)
   })
 })
 

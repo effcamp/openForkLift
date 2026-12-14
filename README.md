@@ -14,7 +14,7 @@ squash commit records which upstream commit was imported.
 ## Layout
 
 ```
-apps/nutrition/   openNutrition (Next.js + Drizzle/PGlite, mobile/)
+apps/nutrition/   openNutrition's food backend (route handlers, Drizzle), served by the gym API
 apps/gym/         openGym (api, frontend, web, mcp, …)
 packages/         shared code, as the two apps are merged (empty for now)
 ```

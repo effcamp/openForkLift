@@ -1,4 +1,4 @@
-// LOGIN_REQUIRED=false: a server without sign-in. There is exactly one user, the "local user":
+// The one user. Served by the one API, the owner the gym API signed in is nutrition's "local user":
 // the admin that already exists (the oldest one), or a fresh account made on the first request.
 // It has no password, so nobody can sign in to it from outside by guessing one.
 import { asc, eq, sql } from 'drizzle-orm'

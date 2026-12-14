@@ -12,36 +12,10 @@ easy to run at home. Contributions that keep it that way are very welcome.
 - **Quick questions:** the [Discord](https://discord.gg/e62jY6fwVb) (the openGym server, which openNutrition
   shares).
 
-## Project layout
+## Project layout and running
 
-```
-src/app/        Next.js App Router: the screens in (app)/, sign-in in (auth)/, the API in api/v1/
-src/modules/    The domain, one folder per area (diary, foods, supplements, checkin, sources, ...):
-                services with the rules, used by the API routes
-src/components/ Shared UI (sheets, rows, rings, the tab bar)
-src/lib/        Pure helpers used by both sides (units, dates, the maths behind targets)
-src/i18n/       English, German, French, Italian, Spanish, Portuguese, Vietnamese, Simplified and Traditional Chinese
-src/server/     Sessions, passwords, request helpers, rate limits, idempotency
-src/db/         Drizzle schema; migrations live in drizzle/
-local/          The on-phone app: the same server running inside the Android/iPhone app (local/README.md)
-mobile/         The Capacitor shells for Android and iPhone
-seed/           Bundled open food data (USDA Foundation Foods, NIH DSLD labels)
-tests/, e2e/    Vitest unit and integration tests, Playwright flows
-docs/           Architecture, data sources, AI setup, backups, limitations
-```
-
-[docs/architecture.md](docs/architecture.md) explains how the pieces fit together.
-
-## Running for development
-
-```bash
-npm ci
-npm run dev              # http://localhost:3000, Postgres in-process (pglite) unless DATABASE_URL says otherwise
-npm run db:seed          # the bundled foods and supplement labels
-npm test                 # unit and integration tests (Vitest, pglite)
-npm run typecheck && npm run lint
-npm run build && npm run test:e2e   # the Playwright flows run against a production build
-```
+See [README.md](README.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). In ForkLift this folder is
+only the food backend; the screens are in `apps/gym/frontend`.
 
 ## Guidelines
 

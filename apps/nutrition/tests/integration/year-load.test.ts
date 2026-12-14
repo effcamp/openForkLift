@@ -51,10 +51,8 @@ describe('a year of entries', () => {
   it.each([
     ['analytics/history?from=' + FROM + '&to=' + TO, 4000],
     ['analytics/rings?from=' + FROM + '&to=' + TO, 4000],
-    ['integration/summary?from=' + FROM + '&to=' + TO, 4000],
     ['analytics/nutrients?from=2026-10-01&to=' + TO, 3000],
     ['checkin?date=' + TO, 4000],
-    ['body-weights?from=' + FROM + '&to=' + TO, 2000],
     ['foods/recent', 2000],
     ['me/export', 8000],
   ])('%s', async (path, ceiling) => {
@@ -70,8 +68,6 @@ describe('a year of entries', () => {
   })
 
   it('the year views are complete: 365 days, every one logged', async () => {
-    const r = await timed('integration/summary?from=' + FROM + '&to=' + TO)
-    expect(r.json.days).toHaveLength(365)
     const rings = await timed('analytics/rings?from=' + FROM + '&to=' + TO)
     expect(rings.json.days).toHaveLength(365)
     expect(rings.json.days.every((d: { values: { energy?: number } }) => (d.values.energy ?? 0) > 2000)).toBe(true)

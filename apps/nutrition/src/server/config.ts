@@ -9,15 +9,7 @@ const bool = (def: boolean) =>
 
 const schema = z.object({
   APP_URL: z.string().default('http://localhost:3000'),
-  /** WebAuthn relying party for passkeys; defaults to the host in APP_URL. Set it to the shared
-   * parent domain to use the same passkeys as openGym on a sibling subdomain. */
-  RP_ID: z.string().optional(),
   SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
-  REGISTRATION_OPEN: bool(true),
-  /** false = no sign-in at all: whoever can reach the server is its one user. Only for a server
-   * that nothing but you can reach (home network, VPN). */
-  LOGIN_REQUIRED: bool(true),
-  COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
   TRUST_PROXY: bool(false),
 
   /** Shown on /privacy: who runs this server and how to reach them. */
@@ -28,9 +20,6 @@ const schema = z.object({
 
   /** openGym server to suggest when linking body weight; otherwise guessed from APP_URL (gym.<domain>). */
   OPENGYM_URL: z.string().optional(),
-  /** Browser origins allowed to call the integration routes (summary, pairing redeem), comma
-   * separated, e.g. the openGym web app. Defaults to the origin of OPENGYM_URL. Never "*". */
-  INTEGRATION_ORIGINS: z.string().optional(),
 
   OFF_ENABLED: bool(true),
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
@@ -48,8 +37,6 @@ const schema = z.object({
   COMMERCIAL_BARCODE_PROVIDER: z.string().optional(),
   COMMERCIAL_BARCODE_API_KEY: z.string().optional(),
 
-  UPLOAD_DIR: z.string().default('./uploads'),
-  MAX_UPLOAD_MB: z.coerce.number().min(1).max(50).default(10),
 })
 
 export type Config = z.infer<typeof schema>
@@ -62,14 +49,4 @@ export function config(): Config {
 /** Tests change env between cases. */
 export function resetConfig() {
   cached = null
-}
-
-/** Sign-in is on unless the operator turned it off for a private single-user server. */
-export const loginRequired = () => config().LOGIN_REQUIRED
-
-export function cookieSecure(): boolean {
-  const c = config()
-  if (c.COOKIE_SECURE === 'true') return true
-  if (c.COOKIE_SECURE === 'false') return false
-  return c.APP_URL.startsWith('https://')
 }
