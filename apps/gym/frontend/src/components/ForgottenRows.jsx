@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { readForgottenPrefs, writeForgottenPrefs, leaveGymOn, ASK_CHOICES, GRACE_CHOICES, gymReminderOn } from '../lib/forgotten-workout.js'
 import { Row, Section, SelectRow, Switch } from './ui.jsx'
-import { useStore } from '../store/useStore.js'
 
 export const askLabel = m => (m ? t('{0} min', m) : t('Off'))
 

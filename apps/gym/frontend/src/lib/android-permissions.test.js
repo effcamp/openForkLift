@@ -1,0 +1,25 @@
+// What the Android app may ask for (security cleanup, PR #5 item 10): no location of any kind, no
+// microphone and no NFC. The camera stays (barcodes, the check-in card), and so do notifications
+// and the Health Connect permissions. Checked in every flavour's manifest.
+import { describe, expect, it } from 'vitest'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+
+const src = new URL('../../android/app/src/', import.meta.url)
+const manifests = readdirSync(src).map(d => new URL(`${d}/AndroidManifest.xml`, src)).filter(existsSync)
+const BANNED = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE_LOCATION', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'android.permission.NFC']
+
+describe('Android permissions', () => {
+  it('no manifest asks for location, the microphone or NFC', () => {
+    expect(manifests.length).toBeGreaterThan(0)
+    for (const m of manifests) {
+      const xml = readFileSync(m, 'utf8')
+      for (const p of BANNED) expect(xml, `${m.pathname} ${p}`).not.toMatch(new RegExp(`uses-permission[^>]*${p.replace(/\./g, '\\.')}"`))
+      expect(xml).not.toContain('android.nfc.action')
+      expect(xml).not.toContain('foregroundServiceType="location"')
+    }
+  })
+
+  it('keeps the camera', () => {
+    expect(readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')).toContain('android.permission.CAMERA')
+  })
+})

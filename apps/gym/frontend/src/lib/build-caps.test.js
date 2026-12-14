@@ -5,7 +5,6 @@ import { setOfflineBuild, offlineBuild, networkBuilt, subscribeBuildCaps, OFFLIN
 import { isOn, moduleBuilt, presetOf, applyPreset } from './modules.js'
 import { youtubeId, youtubeSearchUrl, youtubeLinks } from './youtube.js'
 import { directory } from './integrations.js'
-import { findPlaces, addressAt } from './gym-places.js'
 
 afterEach(() => setOfflineBuild(false))
 
@@ -43,8 +42,6 @@ describe('openGym Offline', () => {
     expect(youtubeSearchUrl(ex)).toBe(null)
     expect(youtubeId('https://youtu.be/dQw4w9WgXcQ')).toBe(null)
     expect(youtubeLinks('see https://youtu.be/dQw4w9WgXcQ')).toEqual([])
-    expect(await findPlaces('gym zurich', { suggest: () => { throw new Error('asked the network') } })).toEqual([])
-    expect(await addressAt({ lat: 47, lng: 8 })).toBe(null)
   })
 
   it('leaves only the cards that work without a network on Integrations', () => {

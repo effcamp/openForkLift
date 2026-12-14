@@ -19,7 +19,6 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../sheets.jsx', () => ({ planImportSheet: b => m.imports.push(b), confirmSheet: o => m.confirms.push(o) }))
 vi.mock('./RoutineShare.jsx', () => ({ openRoutinePayload: async p => { m.routine.push(p); return true } }))
-vi.mock('./Nfc.jsx', () => ({ handleTagLink: u => { m.tags.push(u); return true } }))
 vi.mock('../lib/scan.js', () => ({ MODULE_MISSING: 'module-missing', webScanner: async () => m.web, scanCode: async () => { if (m.scanned instanceof Error) throw m.scanned; return m.scanned } }))
 vi.mock('../lib/routine-library.js', () => ({ indexUrl: () => 'https://opengym.ch/routines/index.json', communityEntries: async () => [{ url: 'https://opengym.ch/routines/bar-and-floor/', author: 'Ana' }] }))
 
@@ -43,9 +42,9 @@ describe('a scanned code goes to its handler', () => {
     expect(m.routine).toEqual(['1.j.e30'])
   })
 
-  it('a sticker link does what the sticker does', async () => {
+  it('an old NFC sticker link is just text now', async () => {
     await handleScannedText('https://opengym.ch/nfc?do=start', { indexAddress: null })
-    expect(m.tags).toEqual(['https://opengym.ch/nfc?do=start'])
+    expect(m.toasts).toEqual(['That’s not an openGym code: https://opengym.ch/nfc?do=start'])
   })
 
   it('anything else is shown back, not acted on', async () => {
@@ -73,9 +72,9 @@ describe('a scanned code goes to its handler', () => {
 
   it('the phone apps: ML Kit’s scanner, and a back-out does nothing', async () => {
     m.web = false
-    m.scanned = { value: 'opengym.ch/nfc?ex=0025', fmt: 'qrcode' }
+    m.scanned = { value: 'opengym.ch/r#1.j.e30', fmt: 'qrcode' }
     await scanQrCode()
-    expect(m.tags).toEqual(['https://opengym.ch/nfc?ex=0025'])
+    expect(m.routine).toEqual(['1.j.e30'])
     m.scanned = null
     await scanQrCode()
     expect(m.toasts).toEqual([])

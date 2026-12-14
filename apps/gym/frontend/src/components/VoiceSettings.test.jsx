@@ -93,7 +93,8 @@ describe('Settings → Timer alerts → Voice', () => {
     expect(mocks.S.cueLines.restOver).toEqual(['Break’s over. Move it!', 'Back on the bar. That was not a request.'])
   })
   it('never asks for the microphone: no record button, only a file to pick', async () => {
-    const src = (await import('node:fs')).readFileSync(new URL('./VoiceSettings.jsx', import.meta.url), 'utf8')
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('src/components/VoiceSettings.jsx', 'utf8')   // vitest runs from frontend/
     expect(src).not.toMatch(/getUserMedia|MediaRecorder/)
   })
 })
