@@ -109,7 +109,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.js`, `lib/exercise-merge.js`, `lib/similar-exercises.js` | keep | Small, useful after imports |
 | kg or lb per exercise | Unit per exercise | `lib/ex-unit.js` | keep | Some machines are in lb |
 | Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.js` | keep | Decided 2026-12-13: keep; revisit after real use |
-| YouTube links | Link a video to an exercise | `lib/youtube.js` | keep | Trivial |
+| YouTube links | Link a video to an exercise | `lib/youtube.js` | cut | Security cleanup (item 8): the embedded player and "Watch on YouTube" search are removed; a video link of an exercise still opens outside the app |
 
 ## 5. Progression, equipment and warm-ups
 
@@ -308,7 +308,7 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Workout import from other apps | FitNotes, Strong, Hevy (CSV/API), Anneal, Liftosaur, StrongLifts, Fitbod, JEFIT | `lib/import-csv.js`, `lib/import-hevy.js`, `lib/import-apps.js`, `docs/DATA_IMPORTS.md` | cut | Decided 2026-12-13: cut, no importers (Hevy also cut by the security decision) |
+| Workout import from other apps | FitNotes, Strong, Hevy (CSV/API), Anneal, Liftosaur, StrongLifts, Fitbod, JEFIT | `lib/import-csv.js`, `lib/import-hevy.js`, `lib/import-apps.js`, `docs/DATA_IMPORTS.md` | cut | Decided 2026-12-13: cut, no importers (Hevy also cut by the security decision). The Hevy API import is removed (security cleanup, item 8); the file importers are still to cut |
 | Food import from other apps | MyFitnessPal, Cronometer, Lose It!, FatSecret, preview + undo | `nut/src/lib/import/`, `/api/v1/imports` | cut | Decided 2026-12-13: cut |
 | Body-weight import (Apple Health export) | Weight history | `gym/lib/import-*` | cut | Health Connect + openScale history covers it |
 | Export everything as JSON | Full backup per app | gym settings, `nut/api/v1/me/export` | rewrite | One export across all schemas |

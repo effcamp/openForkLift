@@ -20,9 +20,8 @@ describe('Settings in openGym Offline', () => {
     const titles = (q, c) => searchSettings(q, c, tr).map(h => h.title)
     expect(titles('connect to my server', phone)).toContain('Connect to my server')
     expect(titles('connect to my server', offline)).not.toContain('Connect to my server')
-    expect(titles('hevy', offline)).not.toContain('Import from Hevy')
-    expect(titles('hevy', offline)).not.toContain('Hevy')
-    expect(titles('hevy', phone)).toContain('Import from Hevy')
+    // The Hevy API import is gone everywhere (security cleanup), not only offline.
+    expect(titles('hevy', phone)).not.toContain('Import from Hevy')
     expect(titles('check for updates', offline)).toEqual([])
     expect(titles('network log', offline)).toContain('Network log')
   })

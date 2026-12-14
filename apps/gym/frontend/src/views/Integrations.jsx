@@ -10,7 +10,7 @@ import { fmtAgo } from '../lib/format.js'
 import { platformNow } from '../lib/platform-now.js'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.js'
 import { directory, cardState, CARD, PILL, WORKS_WITH } from '../lib/integrations.js'
-import { importFromApp, importFromHevy, menuSheet } from '../sheets.jsx'
+import { importFromApp, menuSheet } from '../sheets.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
@@ -110,7 +110,6 @@ export default function IntegrationsPage({ android = false, ios = false }) {
       case 'apple-health': case 'health-connect':
         if (status === 'device') return infoSheet(card, t('This one lives in the openGym phone app: Apple Health on iPhone, Health Connect on Android.'))
         return nav('/settings/' + card.id)
-      case 'hevy': return importFromHevy()
       case 'files': return fileRef.current?.click()
       case 'csv': return csvExportSheet()
       case 'webdav': return webdavSheet()

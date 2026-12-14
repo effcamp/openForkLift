@@ -130,13 +130,12 @@ ENV MEDIA_UPLOAD_MAX=112m
 ENV MCP_BACKEND=mcp
 ENV MCP_PORT=3100
 # Sent on every page and file. Scripts run only from this origin, plus the one inline script in
-# frontend/index.html by its hash (src/lib/csp.test.js keeps the two in step). The only frame
-# allowed is the privacy-enhanced YouTube player (youtube-nocookie.com) an exercise's video link
-# plays in, and only after a tap (the print frame, lib/print-doc.js, has no address, so frame-src
-# never applies to it). connect-src stays open to any https: and http: address: the device talks
+# frontend/index.html by its hash (src/lib/csp.test.js keeps the two in step). No frames at all
+# (frame-src 'none'; the YouTube player was removed): the print frame, lib/print-doc.js, has no
+# address, so frame-src never applies to it. connect-src stays open to any https: and http: address: the device talks
 # to servers the person chose (WebDAV backup, the openNutrition link). Behind a proxy that injects a script of its own (analytics), set this to a
 # policy that allows it, or to "frame-ancestors 'none'" for the old header.
-ENV CONTENT_SECURITY_POLICY="default-src 'self'; script-src 'self' 'sha256-G6hveK3W3qL6wotsg9mMbpCvPnzXurSHhi8Jb3TS2Vc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+ENV CONTENT_SECURITY_POLICY="default-src 'self'; script-src 'self' 'sha256-G6hveK3W3qL6wotsg9mMbpCvPnzXurSHhi8Jb3TS2Vc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # Probe the port nginx was actually told to listen on (NGINX_PORT is configurable, so a
 # hardcoded http://localhost/ breaks on any instance that changed it), and address it as
