@@ -11,7 +11,7 @@
 // does not have, comes back as a problem with candidates instead of a guess.
 import { resolveExercise } from './log-workout.js'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
-import { deleteRoutine } from './routines.js'
+import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'

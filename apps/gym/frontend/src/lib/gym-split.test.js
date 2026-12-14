@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.ts'
 import { lastEntryFor } from './history.ts'
 import { nextPrescription } from './progression.ts'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 
 // 0160 is a cable row in the catalogue; the numbers are what matters here.

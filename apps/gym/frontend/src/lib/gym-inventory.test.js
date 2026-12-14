@@ -5,11 +5,11 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { EXDB } from './exercises-data.js'
 import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.js'
-import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.js'
+import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
 import { barTypeWeight } from './bar.ts'
 import { mergeStates, stampChange } from './sync-merge.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id
 const CURL = EXDB.find(e => e.eq === 'dumbbell' && /curl/.test(e.n)).id

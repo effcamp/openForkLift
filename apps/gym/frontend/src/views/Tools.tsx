@@ -10,9 +10,9 @@ import { Segmented, Stepper, TextField } from '../components/ui.tsx'
 import { exercisePicker } from '../sheets.jsx'
 import { best1RM as best1RMJs, formulaOf } from '../lib/onerm.ts'
 import { lastBW, modeOf } from '../lib/history.ts'
-import { dropGrid } from '../lib/plates.js'
+import { dropGrid } from '../lib/plates.ts'
 import { currentDbLoad } from '../lib/dumbbells.ts'
-import { sexOf } from '../lib/strength-level.js'
+import { sexOf } from '../lib/strength-level.ts'
 import { lengthUnitOf } from '../lib/measurements.ts'
 import { distUnitOf, distLabel } from '../lib/distance.ts'
 import { isoRun } from '../lib/bidi.ts'
@@ -57,7 +57,7 @@ type Sex = 'male' | 'female'
 // saved except your height, which nothing else in the app knows and every body formula needs.
 // Stats → More → Tools.
 
-// The big three for a powerlifting total, by catalogue id (as lib/strength-level.js grades them).
+// The big three for a powerlifting total, by catalogue id (as lib/strength-level.ts grades them).
 const TOTAL_LIFTS: Record<string, string[]> = { squat: ['0043', '3593'], bench: ['0025'], deadlift: ['0032', '0117'] }
 const MI_KM = 1.609344
 

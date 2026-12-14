@@ -1,7 +1,7 @@
 // Timed holds that run themselves: the pure decisions (which hold comes next, what a hold logs,
 // when the chain waits, what a locked phone is told). The clocks are store/useUI.auto-holds.test.js.
 import { describe, expect, it } from 'vitest'
-import { COUNT_IN_SEC, autoHoldsFor, chainCues, forecastHolds, heldSec, holdPlanSec, nextAutoHold, phaseLeft, resumedEnd, shouldWait } from './auto-holds.js'
+import { COUNT_IN_SEC, autoHoldsFor, chainCues, forecastHolds, heldSec, holdPlanSec, nextAutoHold, phaseLeft, resumedEnd, shouldWait } from './auto-holds.ts'
 
 const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })
 const timedEntry = (id, sets, target = {}, extra = {}) => ({ id, target: { mode: 'time', ...target }, sets, ...extra })

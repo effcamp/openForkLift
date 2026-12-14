@@ -165,6 +165,8 @@ export interface ExCfg {
   /** Per side, and no load of its own (lib/history.ts isPerSide, isBw). */
   side?: boolean
   bodyweight?: boolean
+  /** An assistance machine: more weight is easier (lib/exercises.ts isAssisted). */
+  assisted?: boolean
   warmupSets?: number
   /** Progression policy; 'off' for none. */
   prog?: string | null
@@ -272,7 +274,11 @@ export interface State {
   /** The saved rotation (lib/rotation.ts); the live pass is S.queue (lib/queue.ts). */
   rotation?: Rotation | null
   /** Holds Rotation selected before it has a queue (lib/rotation.ts scheduleModeOf). */
-  scheduleMode?: string
+  scheduleMode?: string | null
+  /** Training programmes by id, as stored (lib/programmes.ts normalizeProgramme reads them). */
+  programmes?: Record<string, unknown>
+  /** The running programme (lib/programmes.ts). */
+  programme?: ProgrammeRun | null
   /** Settings → Workout → Last time means: 'any' workout, else the same routine. */
   lastFrom?: string
   /** The progression rule for a reps exercise whose routine sets none (lib/progression.ts profileRule). */
@@ -287,6 +293,8 @@ export interface State {
   bodyweight?: Weighin[]
   /** Count body weight into bodyweight lifts' volume (lib/bw-load.ts). */
   volumeBodyweight?: boolean
+  /** An exercise's own bar weight, in the profile's unit; 0 is no bar (lib/bar.ts, lib/ex-unit.ts). */
+  barWeights?: Record<string, number | undefined>
   /** Your own bar weight per bar type, kept per unit (lib/bar.ts). */
   barDefaults?: Partial<Record<string, Partial<Record<string, number>>>>
   [key: string]: unknown
@@ -375,5 +383,23 @@ export interface BodyCompRecord {
   v: number
   /** Where it came from: 'hc' Health Connect, 'ah' Apple Health. */
   src?: string
+  [key: string]: unknown
+}
+
+/** The running programme (S.programme, lib/programmes.ts): which one, since when, and the plan it replaced. */
+export interface ProgrammeRun {
+  id?: string
+  startedOn?: ISODate
+  pausedOn?: ISODate
+  /** The round it is in, and the %1RM points every round so far added. */
+  cycle?: number
+  bump?: number
+  /** The schedule from before the programme, put back when it ends. */
+  saved?: {
+    week?: State['week']
+    scheduleMode?: string | null
+    rotation?: Rotation | null
+    pass?: boolean
+  } | null
   [key: string]: unknown
 }

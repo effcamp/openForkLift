@@ -1,5 +1,5 @@
 // Deload weeks without a programme (1.4.5, gm-progress). A programme has its own deload weeks
-// (lib/programmes.js); this is for everyone who just trains their routines: every N weeks one
+// (lib/programmes.ts); this is for everyone who just trains their routines: every N weeks one
 // lighter week, or one suggested when the numbers (and, if you log it, how you feel) say so.
 //
 //   S.deloadCycle = { every: 4..12 | 0, from: weekKey, auto: true, shift: [weekKey], extra: [weekKey], skip: [weekKey], dismissed: weekKey }

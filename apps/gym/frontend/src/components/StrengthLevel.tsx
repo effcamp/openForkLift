@@ -1,4 +1,4 @@
-// Strength level per lift (lib/strength-level.js): the block in an exercise's details, the Stats
+// Strength level per lift (lib/strength-level.ts): the block in an exercise's details, the Stats
 // card, and the small "About you" sheet (sex and year of birth) the levels read.
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -18,14 +18,14 @@ import {
   LEVELS,
   LEVEL_NAME as LEVEL_NAME_JS,
   sexOf
-} from '../lib/strength-level.js'
+} from '../lib/strength-level.ts'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
 import { isOn } from '../lib/modules.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import type { Exercise, State } from '../types/model.ts'
 
-/** One lift's level (lib/strength-level.js strengthLevel). */
+/** One lift's level (lib/strength-level.ts strengthLevel). */
 interface StrengthLevel {
   lift: string
   level: number
@@ -40,7 +40,7 @@ interface StrengthLevel {
   perBell: boolean
 }
 
-// Typed views of the readers, until lib/strength-level.js is TypeScript.
+// Typed views of the readers, until lib/strength-level.ts is TypeScript.
 const strengthLevel = strengthLevelJs as (S: State, exId: string) => StrengthLevel | null
 const strengthLevels = strengthLevelsJs as (S: State) => (StrengthLevel & { id: string })[]
 const LEVEL_NAME: Record<string, string | undefined> = LEVEL_NAME_JS

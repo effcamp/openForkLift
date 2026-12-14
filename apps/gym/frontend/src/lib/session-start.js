@@ -6,17 +6,17 @@
 import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.ts'
-import { dropGrid } from './plates.js'
+import { dropGrid } from './plates.ts'
 import { backoffStepOf, applyBackoff } from './backoff.ts'
 import { dbLoadFor, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
 import { isAssisted } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
-import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
-import { isDeloadDay, deloadSets } from './deload-cycle.js'
+import { programmeSlot, pctWeight, programmeStatus } from './programmes.ts'
+import { isDeloadDay, deloadSets } from './deload-cycle.ts'
 import { todayISO } from './format.ts'
-import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.js'
+import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.ts'
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.ts'
-import { withSessionTarget } from './session-targets.js'
+import { withSessionTarget } from './session-targets.ts'
 
 /**
  * Where a planned session's reps come from (Settings → During a workout). 'plan', the default:
@@ -111,11 +111,11 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // plates exist), not the unit default; a timed exercise's `inc` is seconds, so it keeps the
   // default for its optional load.
   const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st.unit) : defaultIncrement(cfg.id, st.unit)
-  // A running programme's target for this exercise this week (lib/programmes.js) replaces the
+  // A running programme's target for this exercise this week (lib/programmes.ts) replaces the
   // policy's prescription: the weight from the %1RM, the reps from the routine, so neither the
   // policy nor "Your last session" moves numbers the programme set.
   const slot = noProg ? null : programmeSlot(stored, routine?.id, cfg.id, stored?.active?.d || todayISO())
-  // A deload week of your own (lib/deload-cycle.js), with no programme running: fewer work sets,
+  // A deload week of your own (lib/deload-cycle.ts), with no programme running: fewer work sets,
   // the weight and reps where they were, and the session kept out of progression (the caller
   // reads `deload`). Only a lifting exercise of a routine; a timed hold or cardio trains as usual.
   const iso = stored?.active?.d || todayISO()
@@ -198,7 +198,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   return { target, plan, sets, planned: plannedOf(cfg), ...(carried ? { carried: true } : {}), ...(slot?.deload || cycle ? { deload: true } : {}) }
 }
 
-// An exercise with a weight unit of its own (#657, lib/ex-unit.js) is built in that unit: on the
+// An exercise with a weight unit of its own (#657, lib/ex-unit.ts) is built in that unit: on the
 // state as it sees it, so the progression's step, the warm-up ramp, the plates and a programme's
 // %1RM land on that unit's grid. What comes out is stored back in the profile's unit, the
 // numbers of the config it was built from kept as they were.
@@ -314,7 +314,7 @@ export function buildSessionEntries(st, r) {
     // A programme's deload week stays out of progression, as a deload routine does.
     return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true } : {}) }
   })
-  // The rows a coach or planner set for this routine on this day (#972, lib/session-targets.js),
+  // The rows a coach or planner set for this routine on this day (#972, lib/session-targets.ts),
   // in place of the prescription's; the routine and its targets stay what they built.
   return withSessionTarget(st, r, entries, st?.active?.d || todayISO(), TARGET_HELPERS)
 }

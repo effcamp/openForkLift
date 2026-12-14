@@ -9,11 +9,28 @@
 import { entriesForExercise, completedRepsOf, workoutAt } from './history.ts'
 import { phaseForSet, modeForSet, hasCompletedWork, isSideSet } from './workout-model.ts'
 import { estimate1RM } from './onerm.ts'
+import type { SetRow, Workout } from '../types/model.ts'
+
+export interface PerSetPoint {
+  n: number
+  y: number
+  w: number
+  r: number
+}
+export interface PerSetSession {
+  t: number
+  d: string
+  sets: PerSetPoint[]
+}
+export interface PerSetLine {
+  n: number
+  points: { t: number; y: number; d: string }[]
+}
 
 export const PER_SET_MAX = 5
 
-const doneSides = set => [set.sides.L, set.sides.R].filter(side => side?.done === true)
-const weightOf = set => (isSideSet(set) ? Math.max(0, ...doneSides(set).map(side => Number(side.w) || 0)) : Number(set.w) || 0)
+const doneSides = (set: SetRow & { sides: { L: SetRow; R: SetRow } }): SetRow[] => [set.sides.L, set.sides.R].filter(side => side?.done === true)
+const weightOf = (set: SetRow): number => (isSideSet(set) ? Math.max(0, ...doneSides(set).map(side => Number(side.w) || 0)) : Number(set.w) || 0)
 
 /** Each session with plottable sets: [{ t, d, sets: [{ n, y, w, r }] }], in workout order.
  *  `metric`: 'weight' (default), 'reps', or 'e1rm' — the estimated 1RM of the set itself, which
@@ -21,11 +38,15 @@ const weightOf = set => (isSideSet(set) ? Math.max(0, ...doneSides(set).map(side
  *  and the rep that went missing in the last set is the thing to see. A set past the estimate's
  *  rep cap has no point, as on the Est. 1RM curve. A per-side set is estimated from one side's
  *  reps, not both added up. */
-export function perSetSessions(workouts, exId, { metric = 'weight', formula } = {}) {
-  const out = []
+export function perSetSessions(
+  workouts: Workout[] | null | undefined,
+  exId: string,
+  { metric = 'weight', formula }: { metric?: string; formula?: string } = {}
+): PerSetSession[] {
+  const out: PerSetSession[] = []
   for (const w of workouts || []) {
     let n = 0
-    const sets = []
+    const sets: PerSetPoint[] = []
     for (const entry of entriesForExercise(w, exId)) {
       const target = entry.target || entry
       for (const set of Array.isArray(entry.sets) ? entry.sets : []) {
@@ -45,15 +66,15 @@ export function perSetSessions(workouts, exId, { metric = 'weight', formula } = 
 
 /** One line per set number for the chart, at most PER_SET_MAX of them: { lines, hidden }, where
  *  `hidden` counts the set numbers left out, so the card can say so instead of dropping them quietly. */
-export function perSetLines(sessions) {
-  const byN = new Map()
+export function perSetLines(sessions: PerSetSession[]): { lines: PerSetLine[]; hidden: number } {
+  const byN = new Map<number, PerSetLine['points']>()
   for (const s of sessions) {
     for (const set of s.sets) {
       if (!byN.has(set.n)) byN.set(set.n, [])
-      byN.get(set.n).push({ t: s.t, y: set.y, d: s.d })
+      byN.get(set.n)?.push({ t: s.t, y: set.y, d: s.d })
     }
   }
-  const all = [...byN.keys()].sort((a, b) => a - b).map(n => ({ n, points: byN.get(n) }))
+  const all = [...byN.keys()].sort((a, b) => a - b).map(n => ({ n, points: byN.get(n) ?? [] }))
   const lines = all.slice(0, PER_SET_MAX)
   return { lines, hidden: all.length - lines.length }
 }
@@ -61,16 +82,16 @@ export function perSetLines(sessions) {
 /** The set that most often is the first to fall below set 1, as { n, count, of } — `of` being
  *  the sessions with a set 1 and at least one more. Null with fewer than three such sessions (too
  *  few to call it a pattern) or when no session dropped. Ties go to the earlier set. */
-export function dropOffSet(sessions) {
-  const multi = sessions.filter(s => s.sets.length >= 2 && s.sets[0].n === 1)
+export function dropOffSet(sessions: PerSetSession[]): { n: number; count: number; of: number } | null {
+  const multi = sessions.filter(s => s.sets.length >= 2 && s.sets[0]?.n === 1)
   if (multi.length < 3) return null
-  const counts = new Map()
+  const counts = new Map<number, number>()
   for (const s of multi) {
-    const first = s.sets[0].y
+    const first = s.sets[0]?.y ?? 0
     const drop = s.sets.slice(1).find(set => set.y < first)
     if (drop) counts.set(drop.n, (counts.get(drop.n) || 0) + 1)
   }
-  let best = null
+  let best: { n: number; count: number } | null = null
   for (const [n, count] of counts) {
     if (!best || count > best.count || (count === best.count && n < best.n)) best = { n, count }
   }

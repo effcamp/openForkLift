@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from './history.ts'
 import { totalsOf, reportData } from './report.js'
-import { exerciseHistory } from './exercise-history.js'
+import { exerciseHistory } from './exercise-history.ts'
 import { workoutText } from './workout-text.js'
 
 const BENCH = '0025'

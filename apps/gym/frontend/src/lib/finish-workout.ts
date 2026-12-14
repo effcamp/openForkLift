@@ -95,7 +95,7 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
 }
 
 // The records a finished session set, one decision for the finish summary, the saved workout's
-// `prs` and the live trophy on a set (lib/set-records.js): a load PR is a load that beats every
+// `prs` and the live trophy on a set (lib/set-records.ts): a load PR is a load that beats every
 // load in the history before it (on an assistance machine, less help), read the way this session
 // logs a dumbbell weight (lib/dumbbells.ts). Kept here so the live mark and the summary can never
 // disagree about what counts.

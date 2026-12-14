@@ -5,7 +5,7 @@
 import { t } from './i18n.ts'
 import { glanceView, islandChips, workButtons } from './live-glance.ts'
 import { sampleLive } from './live-samples.js'
-import { recordHintsOn } from './set-records.js'
+import { recordHintsOn } from './set-records.ts'
 
 export const KIND_SAMPLE = { lift: 'strength', band: 'band', hold: 'hold', cardio: 'cardio', carry: 'carry' }
 const STEP_KEYS = ['wDown', 'wUp', 'rDown', 'rUp']

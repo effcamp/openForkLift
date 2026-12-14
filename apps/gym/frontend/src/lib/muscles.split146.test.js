@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { MUSCLES, MUSCLE_NAME, canonicalMuscle, muscleWeightsOf, musclesOf, muscleGroupsOf, matchesMuscleGroups, exerciseMuscleSnapshot, loadOf, slugWeight, expandSlug, GENERIC } from './muscles.js'
+import { MUSCLES, MUSCLE_NAME, canonicalMuscle, muscleWeightsOf, musclesOf, muscleGroupsOf, matchesMuscleGroups, exerciseMuscleSnapshot, loadOf, slugWeight, expandSlug, GENERIC } from './muscles.ts'
 import { EXDB, EXIDX } from './exercises.ts'
 import { targetOf } from './muscle-targets.js'
 

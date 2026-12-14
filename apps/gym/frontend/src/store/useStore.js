@@ -119,7 +119,7 @@ export const DEF = {
   // to keep Rotation selected, and the weekday grid hidden, from the moment it's chosen in
   // Settings/Plan through to the first routine being added — there's no queue yet to derive it from.
   scheduleMode: null,
-  // Programmes (#159, lib/programmes.js): { [id]: programme }, merged per programme, and the one
+  // Programmes (#159, lib/programmes.ts): { [id]: programme }, merged per programme, and the one
   // running ({ id, startedOn, pausedOn?, cycle, bump, saved }) or null. Starting one writes its
   // schedule into `week` or `rotation` above, so everything that reads those follows it.
   programmes: {}, programme: null,
@@ -148,7 +148,7 @@ export const DEF = {
   // that a profile which never chose (loaded state is overlaid on DEF, on every path: local,
   // server pull, backup import) still falls back to the `showRir` boolean this replaced and
   // keeps the column it had. See effortOf.
-  // nudge/tone: the missed-workout nudge (lib/nudge.js), opt-in, rides on the reminder.
+  // nudge/tone: the missed-workout nudge (lib/nudge.ts), opt-in, rides on the reminder.
   reminder: { on: false, time: '08:00', tz: null, nudge: false, tone: 'friendly' }, effort: null, autoBackup: false,
   // Equipment profiles (issue: filter Library/picker/routines by what you actually own —
   // e.g. "Home" vs "Gym" — building on the session-only equipment filter from issue #6).
@@ -183,13 +183,13 @@ export const DEF = {
   // starts from. Not in DEF on purpose: absent means the built-in bars, and a plain setting
   // like restSec for the sync (stamped as a whole in `edited`).
   // Plate inventory, per unit: { lb: { 45: 1, 35: 1, …, _ts }, kg: { … } } — pairs of each size
-  // you own (lib/plates.js), stamped with when the list was last changed so a sync keeps the
+  // you own (lib/plates.ts), stamped with when the list was last changed so a sync keeps the
   // later one (lib/sync-merge.js). Kept per unit: a 45 lb plate is not a 20.4 kg one, so a unit
   // switch shows the other unit's inventory instead of converting this one. Absent for a unit,
   // or a list with no sizes = the standard set, plenty of each. Display only, like barWeights.
   plates: {},
   // How an exercise is plate-loaded when the equipment does not say, keyed by exercise id:
-  // { kind: 'pairs' | 'single' | 'none' | null, _ts } (lib/plates.js loadKindFor). A plate-loaded
+  // { kind: 'pairs' | 'single' | 'none' | null, _ts } (lib/plates.ts loadKindFor). A plate-loaded
   // leg press is 'single'; a barbell you never load plates on is 'none'. Absent or null = derived
   // from the equipment. Stamped like the plate list, for the same reason.
   loadKind: {},
@@ -205,7 +205,7 @@ export const DEF = {
   // (lib/dumbbells.ts, issue #688). Absent or empty = the increment decides, as before.
   stackWeights: {},
   // An exercise's own weight unit, keyed by exercise id: { unit: 'kg' | 'lb' | null, _ts }
-  // (lib/ex-unit.js, issue #657). Shown and typed in that unit, still stored in the profile's.
+  // (lib/ex-unit.ts, issue #657). Shown and typed in that unit, still stored in the profile's.
   // Absent or null = the profile's unit. Stamped like dbLoad.
   exUnit: {},
   // Gym check-in cards (see views/CheckIn.tsx). Each is a membership

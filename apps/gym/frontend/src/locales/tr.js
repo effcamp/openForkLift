@@ -2094,7 +2094,7 @@ export default {
   'This folder can’t be used for backups.': 'Bu klasör yedekler için kullanılamıyor.',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift artık “{0}” klasörüne yazamıyor, bu yüzden kopyalar yeniden Documents/ForkLift klasörüne gidiyor. Geri dönmek için klasörü yeniden seç.',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift artık seçilen klasöre yazamıyor, bu yüzden kopyalar yeniden Documents/ForkLift klasörüne gidiyor. Geri dönmek için klasörü yeniden seç.',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Planlı bir antrenmanı atladığımda beni dürt',
   'Nudge tone': 'Dürtme tonu',
   'Friendly': 'Samimi',

@@ -25,7 +25,7 @@
 // everything back as it was.
 import { stampWorkout } from './sync-merge.js'
 import { betterWeight, isCustomEx, EXIDX } from './exercises.ts'
-import { exerciseMuscleSnapshot } from './muscles.js'
+import { exerciseMuscleSnapshot } from './muscles.ts'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.ts'
 import { NOTE_MAX } from './history.ts'
 

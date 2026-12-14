@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { strengthLevel, strengthLevels, ageCoefficient, thresholdsFor, levelAt, liftOf, ageOf } from './strength-level.js'
+import { strengthLevel, strengthLevels, ageCoefficient, thresholdsFor, levelAt, liftOf, ageOf } from './strength-level.ts'
 
 const BENCH = '0025', DB_BENCH = '0289', CURL_X = '0001'
 const wk = (d, id, w, r, extra = {}) => ({ id: d + id, d, start: new Date(d + 'T10:00:00').getTime(), entries: [{ id, target: { mode: 'reps' }, sets: [{ w, r, done: true }], ...extra }] })

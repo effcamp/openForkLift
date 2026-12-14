@@ -2115,7 +2115,7 @@ export default {
   'This folder can’t be used for backups.': 'Den här mappen kan inte användas för backuper.',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift kan inte längre skriva till ”{0}”, så kopiorna hamnar i Documents/ForkLift igen. Välj mappen igen för att byta tillbaka.',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift kan inte längre skriva till den valda mappen, så kopiorna hamnar i Documents/ForkLift igen. Välj mappen igen för att byta tillbaka.',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Påminn mig när jag hoppar över ett planerat pass',
   'Nudge tone': 'Ton i påminnelsen',
   'Friendly': 'Vänlig',

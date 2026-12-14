@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NUDGE_COPY, NUDGE_TONES, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
+import { NUDGE_COPY, NUDGE_TONES, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.ts'
 import { buildNudgeNotifications } from './mobile.js'
 
 // The same rules as api/nudge.js (api/test/nudge.test.js holds the mirror of these cases):

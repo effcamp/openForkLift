@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   deloadCycleOf, setDeloadEvery, deloadWhy, isDeloadDay, nextDeloadWeek, pushBack, skipDeload, addDeload,
   dismissSuggestion, deloadSets, performanceTrend, formTrend, deloadSuggestion, setDailyFormSource, dailyFormScores, setDeloadAuto,
-} from './deload-cycle.js'
+} from './deload-cycle.ts'
 import { buildSessionEntries } from './session-start.js'
 
 const sess = (d, id, w, r = 5) => ({ id: d + id, d, entries: [{ id, sets: [{ w, r, done: true }, { w, r, done: true }] }] })

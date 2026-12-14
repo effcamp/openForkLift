@@ -1,6 +1,6 @@
 // The parts of openGym a user would name, and which files belong to each. Used by
 // test-report.mjs to count tests and coverage per area, for test files and source files alike
-// (frontend/src/lib/plates.js and plates.test.js both land in "Plates & equipment").
+// (frontend/src/lib/plates.ts and plates.test.js both land in "Plates & equipment").
 //
 // First match wins, so the narrow areas come before the broad ones. A file that matches
 // nothing is "Other UI" for the frontend's views/components and "Other" elsewhere; if an

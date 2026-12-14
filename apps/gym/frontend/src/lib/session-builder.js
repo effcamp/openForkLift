@@ -21,7 +21,7 @@
 // `cfg` is a routine entry ({ id, sets, reps | sec, weight, mode, restSec }), so the session can
 // be started at once or saved as a routine.
 import { allExercises, everydayScore, isClassicEx, isCardio, isHold, isBodyweightEq, isLoadedEq, isCustomEx } from './exercises.ts'
-import { musclesOf, MUSCLE_NAME } from './muscles.js'
+import { musclesOf, MUSCLE_NAME } from './muscles.ts'
 import { shownMuscles } from './muscle-filter.js'
 import { activeProfile, exAvailable } from './equipment.ts'
 import { fatigueOf, LB_TO_KG } from './recovery.js'

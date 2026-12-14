@@ -1,8 +1,8 @@
 import Icon from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
-import { recordHintText } from '../lib/set-records.js'
+import { recordHintText } from '../lib/set-records.ts'
 
-// The record marks of lib/set-records.js, in the workout, in History and on the day's workout.
+// The record marks of lib/set-records.ts, in the workout, in History and on the day's workout.
 // A record is said in words, not only with the trophy, so each kind reads as the claim it is.
 
 /** The words for one record kind. On an assistance machine the load is help, so less is more. */

@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore, DEF } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exConfigSheet, barWeightSheet, dumbbellInventorySheet } from './sheets.jsx'
-import { withExUnit } from './lib/ex-unit.js'
+import { withExUnit } from './lib/ex-unit.ts'
 import { bindUI } from './components/ui.tsx'
 import { EXIDX } from './lib/exercises.ts'
 

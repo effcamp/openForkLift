@@ -11,7 +11,7 @@ import { fmtNum, cleanNum } from './format.ts'
 import { modeOf, repStep, EFFORT, effortOf } from './history.ts'
 import { weightIncrement, stepWeight } from './progression.ts'
 import { ownedWeightsFor, stepOwned } from './dumbbells.ts'
-import { shownWeight, exUnitOf } from './ex-unit.js'
+import { shownWeight, exUnitOf } from './ex-unit.ts'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 
 export const LADDER = 12

@@ -25,13 +25,16 @@ import { isoOf } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
 import { queueLiveOn } from './queue.ts'
 import { excusedOn } from './day-notes.ts'
+import type { State } from '../types/model.ts'
 
-export const NUDGE_TONES = ['friendly', 'guilt', 'drill']
+export type NudgeTone = 'friendly' | 'guilt' | 'drill'
+
+export const NUDGE_TONES: readonly NudgeTone[] = ['friendly', 'guilt', 'drill']
 export const NUDGE_MAX_MISSES = 3
 export const NUDGE_LOOKBACK_DAYS = 14
 const EVENING = 20 * 60, LATEST = 21 * 60 + 30, AFTER_REMINDER = 120
 
-export const NUDGE_COPY = {
+export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> = {
   friendly: {
     title: 'Everything okay?',
     lines: [
@@ -61,23 +64,24 @@ export const NUDGE_COPY = {
   },
 }
 
-export const toneOf = r => (NUDGE_TONES.includes(r?.tone) ? r.tone : 'friendly')
+const isTone = (v: unknown): v is NudgeTone => (NUDGE_TONES as readonly unknown[]).includes(v)
+export const toneOf = (r: { tone?: unknown } | null | undefined): NudgeTone => (isTone(r?.tone) ? r.tone : 'friendly')
 
-const hhmmToMin = v => {
+const hhmmToMin = (v: string | null | undefined): number => {
   const m = /^(\d{2}):(\d{2})$/.exec(v || '')
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
 }
 
 /** Minutes after midnight the nudge is owed from, or null when that would be after 21:30. */
-export function nudgeMinute(reminderTime) {
+export function nudgeMinute(reminderTime: string | null | undefined): number | null {
   const r = hhmmToMin(reminderTime)
   const at = Math.max(EVENING, Number.isNaN(r) ? 0 : r + AFTER_REMINDER)
   return at > LATEST ? null : at
 }
 
-const dayBefore = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1); return isoOf(d) }
-const logged = (S, iso) => (S.workouts || []).some(w => w?.d === iso)
-const norm = S => ({
+const dayBefore = (iso: string): string => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1); return isoOf(d) }
+const logged = (S: State, iso: string): boolean => (S.workouts || []).some(w => w?.d === iso)
+const norm = (S: Partial<State> | null | undefined): State => ({
   ...S,
   routines: Array.isArray(S?.routines) ? S.routines.filter(Boolean) : [],
   workouts: Array.isArray(S?.workouts) ? S.workouts.filter(Boolean) : [],
@@ -86,7 +90,7 @@ const norm = S => ({
 
 // The routine ids `iso` missed, or [] when it is not a missed day. Each date is asked as if it
 // were today, as the reminder does: a coach week's session is due every day until it is done.
-function missed(S, iso) {
+function missed(S: State, iso: string): string[] {
   if (logged(S, iso) || excusedOn(S, iso)) return []
   const ids = effectiveRoutineIds(S, iso, iso)
   if (!ids.length) return []
@@ -99,7 +103,7 @@ function missed(S, iso) {
  * a row since the last workout (back-off). Workouts dated after `iso` are not looked at, so the
  * phone can ask about future dates and get the back-off of a break that simply goes on.
  */
-export function nudgeFor(state, iso) {
+export function nudgeFor(state: Partial<State> | null | undefined, iso: string): string[] | null {
   const S = norm(state)
   const ids = missed(S, iso)
   if (!ids.length) return null
@@ -113,4 +117,4 @@ export function nudgeFor(state, iso) {
 }
 
 /** The day's line index: by date, so a day keeps its line and consecutive days rotate. */
-export const lineIndex = (iso, n) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000) % n
+export const lineIndex = (iso: string, n: number): number => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000) % n

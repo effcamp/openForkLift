@@ -31,42 +31,66 @@
 // workout says so (refusalsFor), and the routine builds as it always does. A target for another
 // day does nothing at all.
 import { convertExact, EXACT_STORE } from './units.ts'
+import type { Entry, ExCfg, Routine, SetRow, State } from '../types/model.ts'
+
+type Rec = Record<string, unknown>
+/** A target as stored in S.sessionTargets (its fields are checked by checkTarget), with its id. */
+export type StoredTarget = Rec & { id: string; rid?: unknown; d?: unknown; unit?: unknown; by?: unknown; _ts?: unknown }
+/** A prescribed row once checkTarget has passed it. */
+export interface TargetRow {
+  w?: number | null
+  r?: number
+  sec?: number
+  rest?: number | null
+  warmup?: boolean
+}
+export interface TargetSlot {
+  mode: string
+  rows: TargetRow[]
+}
+export type TargetCheck = { ok: true; slots: Map<number, TargetSlot> } | { ok: false; errors: string[] }
+/** history.ts's modeOf and isPerSide, passed in so this file stays free of them. */
+export interface TargetHelpers {
+  modeOf: (cfg: ExCfg | undefined) => string
+  isPerSide: (cfg: ExCfg | undefined) => boolean
+}
+type TargetRoutine = Pick<Routine, 'id' | 'ex'> & { name?: string }
 
 // The longest rest a row may ask for: lib/duration.ts REST_MAX (that file pulls in the locales,
 // this one is read while a session is built; session-targets.test.js holds the two together).
 export const REST_MAX = 15 * 60
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 export const TARGET_MAX_ROWS = 20
 const MAX_W = 2000
 const BY_MAX = 40
 
 /** The targets for routine `rid` on day `d` not used yet, newest first, with their ids. */
-export function targetsFor(S, rid, d) {
+export function targetsFor(S: Partial<State> | null | undefined, rid: string, d: string): StoredTarget[] {
   const all = isMap(S?.sessionTargets) ? S.sessionTargets : {}
   return Object.entries(all)
-    .filter(([, x]) => isMap(x) && x.rid === rid && x.d === d && !x.used && !x.off)
-    .map(([id, x]) => ({ ...x, id }))
-    .sort((a, b) => (b._ts || 0) - (a._ts || 0))
+    .filter((kv): kv is [string, Rec] => isMap(kv[1]) && kv[1].rid === rid && kv[1].d === d && !kv[1].used && !kv[1].off)
+    .map(([id, x]): StoredTarget => ({ ...x, id }))
+    .sort((a, b) => (Number(b._ts) || 0) - (Number(a._ts) || 0))
 }
 
-const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi
-const numIn = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+const intIn = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi
+const numIn = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
 
 /**
  * Checks a target against the routine it is for and the profile. `{ ok: true, slots }` with the
  * rows per routine position, or `{ ok: false, errors }` in plain words. `modeOf(cfg)` and
  * `isPerSide(cfg)` come from the caller (lib/history.ts), so this file stays free of them.
  */
-export function checkTarget(target, routine, { modeOf, isPerSide }) {
-  const errors = []
+export function checkTarget(target: unknown, routine: TargetRoutine | null | undefined, { modeOf, isPerSide }: TargetHelpers): TargetCheck {
+  const errors: string[] = []
   if (!isMap(target)) return { ok: false, errors: ['not a target'] }
   if (!routine || target.rid !== routine.id) errors.push('it is for another routine')
   if (typeof target.d !== 'string' || !ISO.test(target.d)) errors.push('its day is not a date (YYYY-MM-DD)')
   if (target.unit !== 'kg' && target.unit !== 'lb') errors.push('it does not say whether its weights are kg or lb')
-  const list = Array.isArray(target.ex) ? target.ex : []
+  const list: unknown[] = Array.isArray(target.ex) ? target.ex : []
   if (!list.length) errors.push('it names no exercises')
-  const slots = new Map()
+  const slots = new Map<number, TargetSlot>()
   const exs = routine?.ex || []
   list.forEach((t, k) => {
     const where = `exercise ${k + 1}`
@@ -80,7 +104,7 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
     const mode = modeOf(cfg)
     if (mode === 'cardio') { errors.push(`${t.id} is cardio, which a target cannot set`); return }
     if (isPerSide(cfg)) { errors.push(`${t.id} is logged per side, which a target cannot set`); return }
-    const rows = Array.isArray(t.rows) ? t.rows : []
+    const rows: unknown[] = Array.isArray(t.rows) ? t.rows : []
     if (!rows.length || rows.length > TARGET_MAX_ROWS) { errors.push(`${t.id} needs 1 to ${TARGET_MAX_ROWS} rows`); return }
     let bad = ''
     rows.forEach((r, i) => {
@@ -93,16 +117,17 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
       else if (r.warmup != null && typeof r.warmup !== 'boolean') bad = `row ${i + 1} has a warmup that is not true or false`
     })
     if (bad) { errors.push(`${t.id}: ${bad}`); return }
-    if (!rows.some(r => r.warmup !== true)) { errors.push(`${t.id} has warm-ups but no working rows`); return }
-    slots.set(at, { mode, rows })
+    const ok = rows as TargetRow[]
+    if (!ok.some(r => r.warmup !== true)) { errors.push(`${t.id} has warm-ups but no working rows`); return }
+    slots.set(at, { mode, rows: ok })
   })
   return errors.length ? { ok: false, errors } : { ok: true, slots }
 }
 
 /** One prescribed row as a session row, its weight in the profile's unit. */
-function rowOf(r, mode, from, to) {
+function rowOf(r: TargetRow, mode: string, from: unknown, to: 'kg' | 'lb'): SetRow {
   const w = r.w == null ? 0 : from === to ? r.w : convertExact(r.w, from, to, EXACT_STORE)
-  const row = mode === 'time' ? { sec: r.sec, w, done: false } : { w, r: r.r, done: false }
+  const row: SetRow = mode === 'time' ? { sec: r.sec, w, done: false } : { w, r: r.r, done: false }
   if (r.warmup === true) Object.assign(row, { phase: 'warmup', warmup: true, edited: true })
   if (r.rest != null) row.restSec = r.rest
   return row
@@ -113,7 +138,13 @@ function rowOf(r, mode, from, to) {
  * `entries` are buildSessionEntries' own, in the routine's order. Returns them unchanged when
  * there is no target for the day or it was refused.
  */
-export function withSessionTarget(S, routine, entries, d, helpers) {
+export function withSessionTarget(
+  S: Partial<State> | null | undefined,
+  routine: TargetRoutine | null | undefined,
+  entries: Entry[],
+  d: string,
+  helpers: TargetHelpers
+): Entry[] {
   const [target] = routine ? targetsFor(S, routine.id, d) : []
   if (!target) return entries
   const checked = checkTarget(target, routine, helpers)
@@ -124,8 +155,10 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     if (!slot) return e
     const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
     const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
-    const { carried: _carried, ...rest } = e
-    return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
+    // Not a destructure: Omit<> on Entry's index signature would drop its known keys.
+    const rest: Entry = { ...e }
+    delete rest.carried
+    return { ...rest, sets: [...warm, ...work] as SetRow[], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
   })
 }
 
@@ -133,10 +166,16 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
  * Why today's targets for these routines were refused, `[{ id, routine, errors }]`, for the start
  * of a workout to say. Only today's: a target for another day is not a problem, just not today's.
  */
-export function refusalsFor(S, routines, d, helpers) {
-  const out = []
+export function refusalsFor(
+  S: Partial<State> | null | undefined,
+  routines: readonly (TargetRoutine | null | undefined)[] | null | undefined,
+  d: string,
+  helpers: TargetHelpers
+): { id: string; routine: string; errors: string[] }[] {
+  const out: { id: string; routine: string; errors: string[] }[] = []
   for (const r of routines || []) {
-    const [target] = r ? targetsFor(S, r.id, d) : []
+    if (!r) continue
+    const [target] = targetsFor(S, r.id, d)
     if (!target) continue
     const checked = checkTarget(target, r, helpers)
     if (!checked.ok) out.push({ id: target.id, routine: r.name || '', errors: checked.errors })
@@ -145,11 +184,21 @@ export function refusalsFor(S, routines, d, helpers) {
 }
 
 /** S.sessionTargets with the targets a finished workout used marked as used by it, stamped. */
-export function markUsed(map, entries, workoutId, now = Date.now()) {
+export function markUsed<M>(
+  map: M,
+  entries: readonly ({ sessionTarget?: unknown } | null | undefined)[] | null | undefined,
+  workoutId: unknown,
+  now: number = Date.now()
+): M {
   if (!isMap(map)) return map
-  const ids = new Set((entries || []).map(e => e?.sessionTarget?.id).filter(id => typeof id === 'string' && isMap(map[id])))
+  const m: Rec = map
+  const ids = new Set(
+    (entries || [])
+      .map(e => (isMap(e?.sessionTarget) ? e.sessionTarget.id : undefined))
+      .filter((id): id is string => typeof id === 'string' && isMap(m[id]))
+  )
   if (!ids.size) return map
-  const out = { ...map }
-  for (const id of ids) out[id] = { ...map[id], used: String(workoutId ?? true), _ts: now }
-  return out
+  const out: Rec = { ...m }
+  for (const id of ids) out[id] = { ...(m[id] as Rec), used: String(workoutId ?? true), _ts: now }
+  return out as M
 }

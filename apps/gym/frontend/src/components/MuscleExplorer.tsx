@@ -10,7 +10,7 @@ import {
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
-import { MUSCLES, MUSCLE_NAME as MUSCLE_NAME_JS, musclesOf as musclesOfJs } from '../lib/muscles.js'
+import { MUSCLES, MUSCLE_NAME as MUSCLE_NAME_JS, musclesOf as musclesOfJs } from '../lib/muscles.ts'
 import {
   MUSCLE_GROUPS,
   groupTerm,

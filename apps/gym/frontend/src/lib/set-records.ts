@@ -4,7 +4,7 @@
 //
 // Four kinds, kept apart because they are different claims:
 //   weight  the heaviest load ever (on an assistance machine, the least help). The same decision
-//           the finish summary and the saved `prs` make (lib/finish-workout.js isWeightPr).
+//           the finish summary and the saved `prs` make (lib/finish-workout.ts isWeightPr).
 //   reps    the most reps at this weight or heavier (on an assistance machine, at this much help
 //           or less). Only once there is something at that weight to beat: a weight never lifted
 //           before is a weight record, not a rep record.
@@ -105,7 +105,7 @@ export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return []
   const kinds = []
-  // The load test of lib/finish-workout.js isWeightPr, against the running best: a first load
+  // The load test of lib/finish-workout.ts isWeightPr, against the running best: a first load
   // (nothing loaded before) is not a record here, as it is not one anywhere on this set.
   if (w > 0 && base.weight > 0 && beatsWeight(base.exId, w, base.weight)) kinds.push('weight')
   const rec = repsRecordAt(base, w)
@@ -249,7 +249,7 @@ export function repRecordTable(S, exId, { as = 'as', formula = DEFAULT_FORMULA, 
   return rows
 }
 
-/** The words of the line before a set (lib/set-records.js recordHint), or null. */
+/** The words of the line before a set (lib/set-records.ts recordHint), or null. */
 export function recordHintText(hint) {
   if (!hint) return null
   const parts = []

@@ -39,7 +39,7 @@ import {
   copyRoutine as copyRoutineJs,
   deleteRoutine,
   replaceSlotExercise as replaceSlotExerciseJs
-} from '../lib/routines.js'
+} from '../lib/routines.ts'
 import { markEntryUndone } from '../lib/sync-merge.js'
 import { speedUnitOf } from '../lib/speed.ts'
 import {
@@ -49,8 +49,8 @@ import {
   profileRule
 } from '../lib/progression.ts'
 import BodyMap from '../components/BodyMap.tsx'
-import { loadOfRoutine, rankOf as rankOfJs, MUSCLE_NAME as MUSCLE_NAME_JS } from '../lib/muscles.js'
-import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
+import { loadOfRoutine, rankOf as rankOfJs, MUSCLE_NAME as MUSCLE_NAME_JS } from '../lib/muscles.ts'
+import { viewTarget, exUnitOf } from '../lib/ex-unit.ts'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.ts'
 import { vibrate } from '../lib/sound.ts'
 import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.ts'
@@ -620,7 +620,7 @@ export default function RoutineEdit() {
     })
   }
   // Replace (#110): the picker chooses what goes into slot `i`, and the slot keeps its sets, reps,
-  // weight and the rest (lib/routines.js replaceSlotExercise). "+" on a picker row replaces at
+  // weight and the rest (lib/routines.ts replaceSlotExercise). "+" on a picker row replaces at
   // once; tapping the row opens the new exercise's settings at those numbers first, the way the
   // add flow does. One pick and the picker closes — it is a chooser here, not a stack you keep
   // adding from. A slot that is no longer the exercise the sheet was opened on is left alone.

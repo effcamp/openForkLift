@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
 import { workoutVolume, sessionVolume, lifetimeVolume } from './history.ts'
-import { exerciseHistory } from './exercise-history.js'
+import { exerciseHistory } from './exercise-history.ts'
 import { instantAt } from './time.ts'
 
 const PULLUP = '0652', DIP = '0251', PUSHUP = '0662', KNEE_PUSHUP = '1182', INCLINE = '0493', DECLINE = '0279'

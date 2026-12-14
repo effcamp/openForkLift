@@ -17,7 +17,7 @@ import { platformNow } from '../lib/platform-now.ts'
 import { ACTIONS } from '../lib/live-layout.ts'
 import * as liveActivityJs from '../lib/live-activity.js'
 import { openAppSettings } from '../lib/app-settings.js'
-import { recordHintsOn as recordHintsOnJs } from '../lib/set-records.js'
+import { recordHintsOn as recordHintsOnJs } from '../lib/set-records.ts'
 import {
   glanceOf,
   glanceView,

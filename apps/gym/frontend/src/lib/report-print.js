@@ -11,7 +11,7 @@ import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n-co
 import { speedUnitOf } from './speed.ts'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
 import { reportData, workSetsOf } from './report.js'
-import { viewEntry, exUnitOf } from './ex-unit.js'
+import { viewEntry, exUnitOf } from './ex-unit.ts'
 import { SPORT_LABEL } from './activities.ts'
 import { isoRun } from './bidi.ts'
 

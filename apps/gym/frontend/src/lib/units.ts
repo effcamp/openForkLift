@@ -23,7 +23,7 @@ export function convertWeight<V>(value: V, from: unknown, to: unknown): V | numb
   return Math.round((v / LB_PER_KG) * 4) / 4
 }
 
-// An exercise with a weight unit of its own (#657, lib/ex-unit.js) is shown and typed in that unit
+// An exercise with a weight unit of its own (#657, lib/ex-unit.ts) is shown and typed in that unit
 // while its weights are still stored in the profile's. Those convert exactly, not to a plate grid:
 // 45 lb on a kg profile is stored as 20.4117 kg and reads back as 45 lb. Four places in storage,
 // three on screen (EXACT_VIEW): a number typed in the other unit then comes back exactly as typed.
@@ -73,7 +73,7 @@ export function convertBodyWeight<V>(value: V, from: unknown, to: unknown): V | 
 }
 
 // Every weight in a set, a target or an entry, walked through `c`. The kg ↔ lb switch below
-// passes the plate-grid rounding; a per-exercise unit (lib/ex-unit.js) passes an exact one, and
+// passes the plate-grid rounding; a per-exercise unit (lib/ex-unit.ts) passes an exact one, and
 // hands `c` the same field of `prev` (the copy the value was made from) so a number that was not
 // touched can be kept as it was stored. `cInc` is the converter for an increment, which a
 // per-exercise unit snaps to the other unit's usual step rather than converting to the gram.
@@ -226,9 +226,9 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
       ])
     ) as State['exWeights']
 
-  if (S.barWeights) out.barWeights = convBarWeights(S.barWeights, from, to, S.barDefaults, convOf)
+  if (S.barWeights) out.barWeights = convBarWeights(S.barWeights, from, to, S.barDefaults, convOf) as State['barWeights']
   // The plate inventory (S.plates) is carried over as it is, not converted: it is kept per unit
-  // (lib/plates.js), because a 45 lb plate does not become a 20.4 kg one. After the switch the
+  // (lib/plates.ts), because a 45 lb plate does not become a 20.4 kg one. After the switch the
   // rows load from the new unit's own list, or the standard set until you count yours, and
   // switching back finds the old list as you left it. The dumbbell list (S.dumbbells) and your
   // bars (S.barDefaults) are kept per unit the same way. The load kinds (S.loadKind) and what a

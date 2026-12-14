@@ -1,11 +1,11 @@
 // One note per day (docs/WAVE2_DESIGN.md, one day note): a quick pick ("Sick", "Travelling") and
 // a line of your own, on any day, trained or not. The note is about the day, not about training,
 // so Wave 3's food screens show the same one. Only a quick pick excuses the day: the missed-day
-// nudge (lib/nudge.js, and its server copy api/nudge.js) and the workout-day reminder leave it
+// nudge (lib/nudge.ts, and its server copy api/nudge.js) and the workout-day reminder leave it
 // alone. A line of text alone ("dinner out") does not. The calendar, the heatmap and the week
 // strip show a note instead of an empty planned day.
 //
-// Stored per day, the way a plate-loading choice is (lib/plates.js):
+// Stored per day, the way a plate-loading choice is (lib/plates.ts):
 //
 //   S.dayNotes = { '2026-10-08': { tag: 'sick', text: 'Flu, back Monday', _ts }, … }
 //

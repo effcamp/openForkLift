@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { todayISO, fmtDate, weekKey, weekStartOf } from '../lib/format.ts'
-import { programmeStatus } from '../lib/programmes.js'
+import { programmeStatus } from '../lib/programmes.ts'
 import {
   deloadCycleOf,
   deloadWhy,
@@ -18,12 +18,12 @@ import {
   setDeloadAuto,
   EVERY_CHOICES,
   DELOAD_SET_SHARE
-} from '../lib/deload-cycle.js'
+} from '../lib/deload-cycle.ts'
 import CardHead from './CardHead.tsx'
 import { Button, Row, Segmented, Switch } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
-/* Deload weeks without a programme (lib/deload-cycle.js). Home says it when this week or next
+/* Deload weeks without a programme (lib/deload-cycle.ts). Home says it when this week or next
    week is one, with a one-tap way to move it, and asks when the numbers (and the daily form,
    when it is logged) say a lighter week would help. Settings → Advanced → Deload weeks sets the
    rhythm. No card at all with a programme running: its own weeks decide. */

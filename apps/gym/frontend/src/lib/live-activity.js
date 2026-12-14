@@ -39,7 +39,7 @@ import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
-import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
+import { viewRow, exUnitTag, exUnitOf } from './ex-unit.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { nextUnfinishedUnit, restSecFor } from './supersetFlow.ts'
 import { speedUnitOf, fmtSpeed } from './speed.ts'
@@ -311,7 +311,7 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
   // replaces while it runs: its rests and get ready count down as a rest, its timed work as a hold.
   const cc = circuitClock(hold && hold.circuit)
   const rest = cc ? (cc.kind === 'rest' ? cc : null) : timer && !timer.ready && timer.kind !== 'switch' ? timer : null
-  // A hold counting down, or the 3-2-1 before one (lib/auto-holds.js): the Lock Screen counts it
+  // A hold counting down, or the 3-2-1 before one (lib/auto-holds.ts): the Lock Screen counts it
   // down like the rest, under its own word, and offers Stop auto beside Log set while a chain runs.
   const ci = !cc && hold && hold.countIn
   const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null

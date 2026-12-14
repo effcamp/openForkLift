@@ -26,7 +26,7 @@ import { applyAdapt } from './session-changes.js'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
 import { setSessionNoProg } from './session-noprog.ts'
 import { isOn } from './modules.ts'
-import { setDailyFormSource } from './deload-cycle.js'
+import { setDailyFormSource } from './deload-cycle.ts'
 
 export const FORM_KEYS = ['sleep', 'energy', 'sore', 'stress']
 // The two that read the other way round: 5 is bad.
@@ -154,7 +154,7 @@ export function goLighter(s, kind) {
 export const canGoLighter = (active, kind) => lighterChanges(active, kind).length > 0
 
 /**
- * The check-ins as the automatic deload suggestion reads them (lib/deload-cycle.js, docs/dev/
+ * The check-ins as the automatic deload suggestion reads them (lib/deload-cycle.ts, docs/dev/
  * DELOAD_WEEKS.md): the days from `from` to `to` (inclusive) with an answer, each as its form score
  * turned into 0 (rough) to 1 (great). With the Health module off there is no daily form to read.
  */

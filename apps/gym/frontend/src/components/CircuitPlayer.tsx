@@ -8,7 +8,7 @@ import { useCircuit } from '../store/useCircuit.js'
 import { t, tn } from '../lib/i18n.ts'
 import { EXIDX as EXIDX_JS } from '../lib/exercises.ts'
 import { exerciseNameText, fmtNum } from '../lib/format.ts'
-import { viewRow, exUnitOf } from '../lib/ex-unit.js'
+import { viewRow, exUnitOf } from '../lib/ex-unit.ts'
 import {
   cleanCircuit,
   compareResult,

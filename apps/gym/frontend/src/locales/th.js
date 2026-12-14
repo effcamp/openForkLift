@@ -2105,7 +2105,7 @@ export default {
   'This folder can’t be used for backups.': 'ใช้โฟลเดอร์นี้สำหรับสำรองข้อมูลไม่ได้',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift เขียนลงใน “{0}” ไม่ได้แล้ว สำเนาจึงกลับไปเก็บที่ Documents/ForkLift เลือกโฟลเดอร์อีกครั้งเพื่อกลับไปใช้',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift เขียนลงในโฟลเดอร์ที่เลือกไม่ได้แล้ว สำเนาจึงกลับไปเก็บที่ Documents/ForkLift เลือกโฟลเดอร์อีกครั้งเพื่อกลับไปใช้',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'สะกิดฉันเมื่อข้ามการออกกำลังกายที่วางแผนไว้',
   'Nudge tone': 'น้ำเสียงการสะกิด',
   'Friendly': 'เป็นมิตร',

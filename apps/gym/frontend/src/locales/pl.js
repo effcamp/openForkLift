@@ -2094,7 +2094,7 @@ export default {
   'This folder can’t be used for backups.': 'Tego folderu nie można użyć do kopii zapasowych.',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift nie może już zapisywać w „{0}”, więc kopie znów trafiają do Documents/ForkLift. Wybierz folder ponownie, aby do niego wrócić.',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift nie może już zapisywać w wybranym folderze, więc kopie znów trafiają do Documents/ForkLift. Wybierz folder ponownie, aby do niego wrócić.',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Szturchnij mnie, gdy opuszczę zaplanowany trening',
   'Nudge tone': 'Ton szturchnięcia',
   'Friendly': 'Przyjazny',

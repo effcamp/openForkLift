@@ -25,14 +25,28 @@ import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
 import { fmtNum } from './format.ts'
 import { fmtSec } from './history.ts'
+import type { LastEntry } from './history.ts'
+import type { Entry, SetRow, State, Workout } from '../types/model.ts'
+
+/** One set against its counterpart (setTrend). */
+export interface Trend {
+  dir: number
+  by: 'w' | 'r' | 'e1rm' | 'sec' | 'min' | 'speed'
+  delta: number
+}
+export interface TrendOpts {
+  mode?: string
+  assisted?: boolean
+  formula?: string
+}
 
 const EPS = 1e-6
-const num = v => Number(v) || 0
-const sign = n => (n > EPS ? 1 : n < -EPS ? -1 : 0)
-const doneOf = s => (isSideSet(s) ? s.sides.L.done === true && s.sides.R.done === true : s?.done === true)
+const num = (v: unknown): number => Number(v) || 0
+const sign = (n: number): number => (n > EPS ? 1 : n < -EPS ? -1 : 0)
+const doneOf = (s: SetRow): boolean => (isSideSet(s) ? s.sides.L.done === true && s.sides.R.done === true : s?.done === true)
 
 /** Whether the arrows are shown (Settings → Workout → Compare sets with last time). On unless switched off. */
-export const setTrendOn = S => S?.setTrend !== false
+export const setTrendOn = (S: Partial<State> | null | undefined): boolean => S?.setTrend !== false
 
 /**
  * One set against its counterpart: `{ dir, by, delta }` or null when there is nothing honest to
@@ -40,7 +54,11 @@ export const setTrendOn = S => S?.setTrend !== false
  * assisted machine the help), 'r' (reps), 'e1rm', 'sec' (a hold), 'min' or 'speed' (cardio).
  * `delta` is the raw difference of that measure (today minus last time), for the label.
  */
-export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula } = {}) {
+export function setTrend(
+  cur: SetRow | null | undefined,
+  prev: SetRow | null | undefined,
+  { mode = 'reps', assisted = false, formula }: TrendOpts = {}
+): Trend | null {
   if (!cur || !prev || isWarmupRow(cur) || isWarmupRow(prev)) return null
   if (mode === 'time') {
     const a = num(cur.sec), b = num(prev.sec)
@@ -79,8 +97,12 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
  * done work sets of last time, in order), as an array aligned with `entry.sets`; null where a
  * row has none (a warm-up, a set not done, a set with no counterpart).
  */
-export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
-  const rows = Array.isArray(entry?.sets) ? entry.sets : []
+export function setTrendsFor(
+  entry: Entry,
+  last: Pick<LastEntry, 'sets' | 'target'> | null | undefined,
+  { formula, mode, assisted }: TrendOpts = {}
+): (Trend | null)[] {
+  const rows: (SetRow | null | undefined)[] = Array.isArray(entry?.sets) ? entry.sets : []
   const prev = Array.isArray(last?.sets) ? last.sets.filter(s => s && !isWarmupRow(s)) : []
   if (!prev.length) return rows.map(() => null)
   const cfg = { ...(entry.target || {}), id: entry.id }
@@ -102,20 +124,20 @@ export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
  * Last time as of a saved workout `w`: the log as it stood before it (the workouts that came
  * earlier), asked the way the workout screen asks (lastEntryFor, by the entry's own routine).
  */
-export function lastTimeBefore(S, w, entry) {
+export function lastTimeBefore(S: State, w: Workout, entry: Entry): LastEntry | null {
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
   return lastEntryFor({ ...S, workouts: before }, entry.id, entryRoutineId(w, entry))
 }
 
 /** The glyph for a trend. */
-export const trendGlyph = tr => (!tr ? '' : tr.dir > 0 ? '↑' : tr.dir < 0 ? '↓' : '=')
+export const trendGlyph = (tr: Trend | null | undefined): string => (!tr ? '' : tr.dir > 0 ? '↑' : tr.dir < 0 ? '↓' : '=')
 
 /**
  * What a trend says out loud, for the screen reader and the tooltip: "2.5 kg more than last
  * time", "1 rep fewer than last time", "Same as last time". `unit` is the weight unit shown.
  */
-export function trendLabel(tr, unit = 'kg') {
+export function trendLabel(tr: Trend | null | undefined, unit: string = 'kg'): string {
   if (!tr) return ''
   if (tr.dir === 0) return t('Same as last time')
   const up = tr.dir > 0

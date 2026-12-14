@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import BodyMap from './BodyMap.tsx'
-import { loadOfRoutine } from '../lib/muscles.js'
+import { loadOfRoutine } from '../lib/muscles.ts'
 import type { Routine } from '../types/model.ts'
 
 // A thumbnail of what one or more routines hit, for list rows (Plan's routines, Home's Today).

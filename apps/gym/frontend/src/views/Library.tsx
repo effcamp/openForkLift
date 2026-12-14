@@ -14,7 +14,7 @@ import {
   warmSearch,
   similarExercises
 } from '../lib/exercises.ts'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { NotHereButton } from '../components/MachinePicker.tsx'
 import { bestWeightFor } from '../lib/history.ts'
@@ -32,7 +32,7 @@ import { useAutoMore } from '../lib/use-auto-more.ts'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.ts'
 import type { Exercise } from '../types/model.ts'
 
-// Typed view, until lib/muscles.js is TypeScript.
+// Typed view, until lib/muscles.ts is TypeScript.
 const MUSCLE_NAMES: Record<string, string | undefined> = MUSCLE_NAME
 /** The Filters sheet's choices, worked out from the picks it is given. */
 interface FilterOpts {

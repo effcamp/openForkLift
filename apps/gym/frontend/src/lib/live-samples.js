@@ -6,7 +6,7 @@
 import { t, tn } from './i18n.ts'
 import { buildLiveActivity, LIVE_BUDGET } from './live-activity.js'
 import { glanceOf, detailsFor } from './live-glance.ts'
-import { recordHintsOn } from './set-records.js'
+import { recordHintsOn } from './set-records.ts'
 import { starterBands, bandsOf } from './bands.ts'
 
 const MIN = 60e3

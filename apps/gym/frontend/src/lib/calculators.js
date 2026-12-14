@@ -3,7 +3,7 @@
 // its edges. Every formula names where it comes from, and the tests check each against published
 // values.
 import { estimate1RM, DEFAULT_FORMULA } from './onerm.ts'
-import { repFactor } from './set-records.js'
+import { repFactor } from './set-records.ts'
 import { snapDown } from './warmup-snap.ts'
 
 export const LB_PER_KG = 2.2046226218

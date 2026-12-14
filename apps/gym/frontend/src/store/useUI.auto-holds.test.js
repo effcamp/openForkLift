@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Timed holds that run themselves (lib/auto-holds.js): the clocks. Rest over, 3-2-1, the hold, its
+// Timed holds that run themselves (lib/auto-holds.ts): the clocks. Rest over, 3-2-1, the hold, its
 // set logged with the planned time, the rest, round again; Pause, Restart, Stop auto, an early
 // Done, a sheet in the way, and a phone that was locked through all of it (timestamps, not ticks).
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
@@ -10,7 +10,7 @@ vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate,
 
 import { useUI, bindAuto } from './useUI.js'
 import { useStore } from './useStore.js'
-import { nextAutoHold } from '../lib/auto-holds.js'
+import { nextAutoHold } from '../lib/auto-holds.ts'
 
 const REST = 60
 const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })

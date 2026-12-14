@@ -1,4 +1,4 @@
-// The recovery hint on Home: the friendly reverse of the missed-workout nudge (lib/nudge.js).
+// The recovery hint on Home: the friendly reverse of the missed-workout nudge (lib/nudge.ts).
 // Where the nudge says "you skipped", this says what has rested and what has not, read off the
 // same fatigue model the Stats muscle map shows (lib/recovery.js fatigueOf). One hint at a time,
 // never more than one line of advice, and never a "don't train":
@@ -17,7 +17,7 @@
 // "recovering" band below it is normal training and says nothing. Only people who train get a
 // hint: three workouts in the last 30 days, so a new profile is not told its back is neglected.
 // The card can be put away for the day (S.recoveryHintDay) and switched off (S.recoveryHint).
-import { loadOfWorkouts, loadOfRoutine } from './muscles.js'
+import { loadOfWorkouts, loadOfRoutine } from './muscles.ts'
 import { workoutAt, effectiveRoutines } from './history.ts'
 import { t } from './i18n.ts'
 import { DAYN, fmtDate, todayISO } from './format.ts'

@@ -34,7 +34,7 @@ export function accentColors(key) {
 }
 
 // `cues`: alerts that follow this one by themselves, `[{ dt, title }]` with `dt` in ms after `at`
-// (timed holds that run themselves, lib/auto-holds.js chainCues): the count-in, the go and the end
+// (timed holds that run themselves, lib/auto-holds.ts chainCues): the count-in, the go and the end
 // of each hold, rung by the phone while the page sleeps. The native side books each one when the
 // one before it rang, so a skip or a paused rest moves them all (RestAlert.java, RestAlertPlugin.swift).
 // `countdown: false` books the alert without the rest's countdown card (a count-in or a hold has

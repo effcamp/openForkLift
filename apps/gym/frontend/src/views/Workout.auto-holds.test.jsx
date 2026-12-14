@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Timed holds that run themselves, on the real workout screen and store (lib/auto-holds.js): one
+// Timed holds that run themselves, on the real workout screen and store (lib/auto-holds.ts): one
 // tap on the first hold, and the rest of the exercise runs by itself; the other side of a per-side
 // hold after its switch pause; the chain moving on to a timed exercise after it and stopping at a
 // reps one; Stop auto; and a phone that was locked through a whole hold.

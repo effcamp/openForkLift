@@ -1,5 +1,5 @@
 // Plan → Programmes (#159): the list, a programme's weeks, and the running one's controls. The
-// model is lib/programmes.js; this screen only ever writes through it.
+// model is lib/programmes.ts; this screen only ever writes through it.
 import { useState } from 'react'
 import { useNavigate, useParams, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -14,41 +14,10 @@ import { effortOf, modeOf, isBw } from '../lib/history.ts'
 import { exOr } from '../lib/exercises.ts'
 import { weightIncrement } from '../lib/progression.ts'
 import { REST } from '../lib/rotation.ts'
-import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.js'
-import * as programmesJs from '../lib/programmes.js'
+import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.ts'
 import type { RoutineSlot, State } from '../types/model.ts'
 
-/** One lift's target for a week: a %1RM, an RPE or both. */
-interface WeekTarget {
-  pct?: number
-  rpe?: number
-}
-/** One week of a programme, as stored (lib/programmes.js cleanWeek). */
-interface Week {
-  deload?: boolean
-  rpe?: number | null
-  t?: Record<string, WeekTarget | undefined>
-}
-/** A programme: its weeks, and a schedule of weekdays or a loop. */
-interface Programme {
-  id: string
-  name: string
-  weeks: Week[]
-  sequence?: string[]
-  days?: Partial<Record<number, string[]>>
-  [key: string]: unknown
-}
-/** Where the running programme stands (lib/programmes.js programmeStatus). */
-interface ProgrammeStatus {
-  programme: Programme
-  week: number
-  weeks: number
-  done: boolean
-  paused: boolean
-  current: Week | null
-}
-// Typed views, until lib/programmes.js is TypeScript.
-const {
+import {
   saveProgramme,
   deleteProgramme,
   startProgramme,
@@ -60,18 +29,19 @@ const {
   pctWeight,
   cleanPct,
   programmeChip,
+  programmesOf,
+  programmeById,
+  programmeStatus,
+  newProgramme,
+  resizeWeeks,
+  stepWeek,
+  cleanWeek,
+  currentSchedule,
+  rpeAs,
   MAX_WEEKS,
   REPEAT_BUMP
-} = programmesJs
-const programmesOf = programmesJs.programmesOf as (S: State) => Programme[]
-const programmeById = programmesJs.programmeById as (S: State, id: string | undefined) => Programme | null
-const programmeStatus = programmesJs.programmeStatus as (S: State) => ProgrammeStatus | null
-const newProgramme = programmesJs.newProgramme as (S: State, name: string, weeks: number) => Programme
-const resizeWeeks = programmesJs.resizeWeeks as (weeks: Week[], n: number) => Week[]
-const stepWeek = programmesJs.stepWeek as (week: Week | undefined) => Week
-const cleanWeek = programmesJs.cleanWeek as (w: unknown) => Week
-const currentSchedule = programmesJs.currentSchedule as (S: State) => Pick<Programme, 'sequence' | 'days'>
-const rpeAs = programmesJs.rpeAs as (rpe: number, effort: unknown) => { k: string; v: number }
+} from '../lib/programmes.ts'
+import type { Programme, ProgTarget as WeekTarget, ProgWeek as Week } from '../lib/programmes.ts'
 
 const RPES = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 const rpeText = (rpe: number, S: State) => {
@@ -304,7 +274,7 @@ function WeekSheet({ id, index, close }: { id: string; index: number; close: () 
   const p = programmeById(S, id)
   if (!p || !p.weeks[index]) return null
   const w = p.weeks[index]
-  const setWeek = (fn: (w: Week) => Week) =>
+  const setWeek = (fn: (w: Week) => unknown) =>
     update((s: State) => {
       const cur = programmeById(s, id)
       if (!cur) return
@@ -477,7 +447,7 @@ export function ProgrammeEdit() {
       danger: true,
       onConfirm: () => {
         update((s: State) => {
-          deleteProgramme(s, id)
+          if (id) deleteProgramme(s, id)
         })
         nav('/plan/programmes')
       }

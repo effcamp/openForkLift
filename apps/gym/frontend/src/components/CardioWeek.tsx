@@ -2,7 +2,7 @@
 // set itself (1.4.5): any cardio or one activity (a run, a swim, the rower), in minutes, distance or
 // sessions. The first goal is the big number and the bars; the others sit under it as small rows.
 // 150 minutes is what the health advice usually names, and what a first goal starts at.
-// The sums and the goals are lib/cardio-goals.js.
+// The sums and the goals are lib/cardio-goals.ts.
 import { useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -24,12 +24,12 @@ import {
   toShown as toShownJs,
   fromShown as fromShownJs,
   suggestedShown as suggestedShownJs
-} from '../lib/cardio-goals.js'
+} from '../lib/cardio-goals.ts'
 import Icon from './Icon.tsx'
 import { Button, Row, Section, Segmented, Stepper } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
-/** A weekly goal (lib/cardio-goals.js): an activity, a unit (min, km, n) and the stored amount. */
+/** A weekly goal (lib/cardio-goals.ts): an activity, a unit (min, km, n) and the stored amount. */
 interface CardioGoal {
   kind: string
   unit: string
@@ -50,7 +50,7 @@ interface CardioWeek {
   by: Record<string, Record<string, number | undefined> | undefined>
 }
 
-// Typed views, until lib/cardio-goals.js is TypeScript.
+// Typed views, until lib/cardio-goals.ts is TypeScript.
 const KIND_LABEL: Record<string, string | undefined> = KIND_LABEL_JS
 const KIND_ICON: Record<string, string | undefined> = KIND_ICON_JS
 const GOAL_MAX: Record<string, number | undefined> = GOAL_MAX_JS

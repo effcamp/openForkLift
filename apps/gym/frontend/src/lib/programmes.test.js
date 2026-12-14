@@ -5,12 +5,12 @@ import {
   normalizeProgramme, programmesOf, newProgramme, saveProgramme, deleteProgramme, resizeWeeks, stepWeek,
   programmeStatus, startProgramme, pauseProgramme, resumeProgramme, endProgramme, repeatProgramme,
   programmeSlot, pctWeight, programmeRoutineIds, MAX_WEEKS, rpeAs, cleanWeek,
-} from './programmes.js'
+} from './programmes.ts'
 import { buildSessionEntries } from './session-start.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { queueOf } from './queue.ts'
-import { progressionGuidance } from './progression-copy.js'
+import { progressionGuidance } from './progression-copy.ts'
 import { todayISO } from './format.ts'
 
 // A fixed clock for the whole file, local noon on a Wednesday: every date here is a calendar date

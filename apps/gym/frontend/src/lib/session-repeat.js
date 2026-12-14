@@ -11,7 +11,7 @@ import { EXIDX } from './exercises.ts'
 import { routineFromSession } from './session-routines.ts'
 import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { dropGrid } from './plates.js'
+import { dropGrid } from './plates.ts'
 import { ownedWeightsFor, rowsOnOwned } from './dumbbells.ts'
 import { weightIncrement, defaultIncrement } from './progression.ts'
 

@@ -18,9 +18,9 @@ import { supersetUnits, modeOf, barFloor, liveReramp } from './history.ts'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.ts'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
 import { swapActiveExercise } from './active-exercise-swap.ts'
-import { dropGrid } from './plates.js'
+import { dropGrid } from './plates.ts'
 import { snapDown } from './warmup-snap.ts'
-import { exView, inEntryUnit } from './ex-unit.js'
+import { exView, inEntryUnit } from './ex-unit.ts'
 import { isAssisted, EXIDX } from './exercises.ts'
 import { joinSessionNoProg } from './session-noprog.ts'
 
@@ -116,7 +116,7 @@ const HANDLERS = {
   weight(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
     const factor = 1 + c.pct / 100
-    // In the exercise's own unit (lib/ex-unit.js), so the rounding lands on its plates.
+    // In the exercise's own unit (lib/ex-unit.ts), so the rounding lands on its plates.
     inEntryUnit(s, idx, e => {
       const cfg = { ...(e.target || {}), id: e.id }
       const V = exView(s, e.id)

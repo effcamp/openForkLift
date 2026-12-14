@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Deload weeks on Home (lib/deload-cycle.js): this week's, next week's, and the suggestion.
+// Deload weeks on Home (lib/deload-cycle.ts): this week's, next week's, and the suggestion.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

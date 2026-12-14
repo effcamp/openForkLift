@@ -2,7 +2,7 @@
 //
 // An equipment profile ("Home", "Big gym", Settings → Equipment) has always said which kinds of kit
 // a place has. Since 1.4.4 it also keeps that place's inventories, in the same shapes the settings
-// had before (lib/plates.js, lib/dumbbells.ts, lib/bar.ts), as fields of the profile entry:
+// had before (lib/plates.ts, lib/dumbbells.ts, lib/bar.ts), as fields of the profile entry:
 //
 //   equipProfiles: [{ id, name, equipment, accV, plates, dumbbells, barDefaults, stackWeights, _ts, _f }]
 //
@@ -30,8 +30,8 @@
 //     top-level copy, which is what an older app edits.
 // With no profile at all nothing here does anything: the top-level fields are the inventory.
 import { t } from './i18n-core.ts'
-import { dropGrid } from './plates.js'
-import { exConverted } from './ex-unit.js'
+import { dropGrid } from './plates.ts'
+import { exConverted } from './ex-unit.ts'
 import { modeOf } from './history.ts'
 
 export const INV_KEYS = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
@@ -141,7 +141,7 @@ export function syncGymInventory(S, prev = null, now = Date.now()) {
 }
 
 // A live session remembers the gym it is done at (`active.gym`), and so does the workout it is
-// saved as (lib/finish-workout.js): its plate lines read that gym's plates when it is edited later.
+// saved as (lib/finish-workout.ts): its plate lines read that gym's plates when it is edited later.
 // A past workout logged after the fact, or one being edited, keeps what it had.
 function tagSession(S) {
   const a = S.active
@@ -215,7 +215,7 @@ const tidy = w => Math.round(w * 1000) / 1000
 /**
  * After a switch mid-workout: every set not done yet moved onto what the new gym has, the heaviest
  * load at or under the planned one that its plates, dumbbells or the machine's stack make (the
- * drop-set grid, lib/plates.js dropGrid). Exercises that the inventory does not touch, sets already
+ * drop-set grid, lib/plates.ts dropGrid). Exercises that the inventory does not touch, sets already
  * done and exercises kept in a unit of their own stay as they are. Mutates S.active (a draft's);
  * returns how many sets moved.
  */
