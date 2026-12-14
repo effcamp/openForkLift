@@ -53,6 +53,11 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    cookies are dropped. The Next.js app keeps running the same files until step 3 retires it._
 5. **JSON gone.** The server's readers of the document read records; the document sync and
    `/api/data` go.
+   _App side: the app syncs only through `/api/gym/sync` and reads the server's profile from its
+   records (sign-in, backup import, reset). A sign-in to the account the copy already belongs to
+   syncs record by record without asking; a converting unit switch pulled from another device
+   converts this copy first, so what it logged in the old unit goes up converted. `sync-merge.js`
+   keeps its stamping helpers, which the app still uses._
 
 ## The database package (`packages/db`)
 
