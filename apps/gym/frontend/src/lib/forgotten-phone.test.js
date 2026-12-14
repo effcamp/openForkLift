@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The phone's side of Forgotten workouts (lib/forgotten-phone.js): the card, the finish nobody
+// The phone's side of Forgotten workouts (lib/forgotten-phone.ts): the card, the finish nobody
 // answered, Keep going, a gym leave from the native side and its notification's answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ const fakeNotifications = {
     addListener: async (name, fn) => { ln.listeners[name] = fn; return { remove () {} } },
 }
 
-import { startForgotten, checkForgotten, keepGoing, noteLeftGym, _resetForgottenPhone, forgottenCopy } from './forgotten-phone.js'
+import { startForgotten, checkForgotten, keepGoing, noteLeftGym, _resetForgottenPhone, forgottenCopy } from './forgotten-phone.ts'
 import { readForgottenState, writeForgottenPrefs, FORGOTTEN_STATE_KEY } from './forgotten-workout.ts'
 
 const MIN = 60000

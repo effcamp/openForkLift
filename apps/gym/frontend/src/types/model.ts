@@ -310,8 +310,17 @@ export interface State {
   barWeights?: Record<string, number | undefined>
   /** Your own bar weight per bar type, kept per unit (lib/bar.ts). */
   barDefaults?: Partial<Record<string, Partial<Record<string, number>>>>
+  /** The body figure and sex-specific standards ('female' or 'male'). */
+  body?: string
+  /** Structural balance: the table shown (lib/structuralBalanceTemplates.ts). */
+  balanceTemplate?: string
+  /** Structural balance: each role's chosen exercise, keyed "template:role" (lib/structuralBalance.ts). */
+  balanceOverrides?: Record<string, BalanceOverride | undefined>
   [key: string]: unknown
 }
+
+/** One role's chosen exercise, `id: null` once back on its default; a bare id from the first builds. */
+export type BalanceOverride = string | { id: string | null; _ts?: Millis }
 
 /** One weigh-in (S.bodyweight): the day, the weight in the profile's unit, and when. */
 export interface Weighin {

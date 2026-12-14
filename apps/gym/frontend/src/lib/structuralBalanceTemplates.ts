@@ -28,7 +28,7 @@ export const BORDERLINE_BAND_PCT = 5
 //   evaluationMode 'load-ratio' | 'bodyweight-ratio' | 'rep-count'
 //   exerciseIds    curated whitelist, most-preferred variant first — resolveCurrent() picks the
 //                  user's best-data variant among these (overridable per-role via
-//                  S.balanceOverrides, see structuralBalance.js)
+//                  S.balanceOverrides, see structuralBalance.ts)
 //   anchorRoleId   load-ratio only: the role this one is compared against, within the same
 //                  template. The anchor role itself has no anchorRoleId and targetPct: 100.
 //   targetPct      load-ratio (% of anchor's 1RM) / bodyweight-ratio (% of bodyweight)
@@ -36,7 +36,7 @@ export const BORDERLINE_BAND_PCT = 5
 //                    the same exercise — picked when S.body === 'female'
 //   reps             bodyweight-ratio only: how many reps the source's load is for ("body
 //                    weight for 12"). A set is read as the load it shows for that many reps
-//                    before it is compared (structuralBalance.js loadAtReps)
+//                    before it is compared (structuralBalance.ts loadAtReps)
 //   repsTarget       rep-count only: target rep count at bodyweight
 //   repsTargetFemale rep-count only, when the source gives a distinct female rep target
 
@@ -195,7 +195,7 @@ export const TEMPLATES = {
         // closest mechanical relative (eccentric knee flexion, foot anchored) — an
         // approximation, not the same exercise. The 1-rep target is the Nordic curl's own,
         // not recalibrated for the substitute. Users can override this via the exercise
-        // picker (see structuralBalance.js's exerciseIdsFor) if they'd rather map it elsewhere.
+        // picker (see structuralBalance.ts's exerciseIdsFor) if they'd rather map it elsewhere.
         exerciseIds: ['3193'], // glute-ham raise
         repsTarget: 1
       },

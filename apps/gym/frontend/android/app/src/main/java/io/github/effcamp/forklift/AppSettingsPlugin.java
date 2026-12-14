@@ -9,7 +9,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Opens this app's page in the system settings (lib/app-settings.js), for a permission or a
+ * Opens this app's page in the system settings (lib/app-settings.ts), for a permission or a
  * notification switch the app can't turn on by itself.
  */
 @CapacitorPlugin(name = "AppSettings")

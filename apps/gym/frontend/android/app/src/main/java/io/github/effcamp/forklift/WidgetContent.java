@@ -9,7 +9,7 @@ import org.json.JSONObject;
  * the widget was set to show, as plain text and a link. No Android in here, so the JVM tests can
  * run it (WidgetContentTest).
  *
- * The links are the app's own (lib/widget-links.js): forklift://home, stats, weigh-in and
+ * The links are the app's own (lib/widget-links.ts): forklift://home, stats, weigh-in and
  * start?r=<routine ids>. Keep the three in step.
  */
 final class WidgetContent {

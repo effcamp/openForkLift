@@ -17,6 +17,66 @@ import { argb } from './format.ts'
 import { accentPair } from './accent.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'
 import { REST_SOUNDS } from './rest-sounds.ts'
+import type { PluginListenerHandle } from '@capacitor/core'
+
+/** A spoken or shown cue during the rest: `dt` ms before its end. */
+export interface RestCue {
+  dt: number
+  title: string
+}
+/** What arming a rest alert takes (armRestAlert, buildRestAlert). */
+export interface RestAlertOpts {
+  title?: string | null
+  countdownTitle?: string | null
+  totalSec?: number | null
+  accent?: unknown
+  sound?: boolean
+  classic?: boolean
+  tone?: string | null
+  vibrate?: boolean
+  alarmBuzz?: boolean
+  lightScreen?: boolean
+  cues?: unknown
+  countdown?: boolean
+}
+/** The alarm as RestAlertPlugin (Android) and RestAlertPlugin.swift take it. */
+export interface RestAlert {
+  id: number
+  channelId: string
+  title: string
+  countdownTitle: string
+  pause: string
+  resume: string
+  minus: string
+  plus: string
+  skip: string
+  accent: number
+  ink: number
+  totalMs: number
+  at: number
+  allowWhileIdle: boolean
+  sound: boolean
+  tone: string
+  classic: boolean
+  vibrate: boolean
+  alarmBuzz: boolean
+  lightScreen: boolean
+  localOnly: boolean
+  visibility: string
+  importance: string
+  cues: RestCue[]
+  countdown: boolean
+}
+/** What the native timer reports back: a pause, a skip, ±15 s, the end. */
+export type NativeRestEvent = Record<string, unknown>
+interface RestAlertPlugin {
+  schedule(o: Record<string, unknown>): Promise<void>
+  cancel(o: { id: number }): Promise<void>
+  hold(o: { id: number; leftMs: number; totalMs: number }): Promise<void>
+  buzz(o: { pattern: number[] }): Promise<void>
+  tone(o: { kind: string; onSilent: boolean; at?: number }): Promise<void>
+  addListener(event: 'rest', fn: (ev: NativeRestEvent) => void): Promise<PluginListenerHandle>
+}
 
 export const REST_ALERT_ID = 42
 export const REST_CHANNEL_ID = 'rest-over'
@@ -28,7 +88,7 @@ export const REST_QUIET_CHANNEL_ID = 'rest-over-quiet'
 // One object the native side schedules. Public + high is what the notification shade can show.
 // The lock screen follows the user's notification settings.
 // `key` is a preset's key or the user's own colour as '#rrggbb' (lib/accent.ts accentValue).
-export function accentColors(key) {
+export function accentColors(key: unknown): { accent: number; ink: number } {
   const { accent, ink } = accentPair(key)
   return { accent: argb(accent), ink: argb(ink) }
 }
@@ -40,20 +100,40 @@ export function accentColors(key) {
 // `countdown: false` books the alert without the rest's countdown card (a count-in or a hold has
 // none: the card's buttons are the rest's).
 const MAX_CUES = 16
-export function buildCues(cues) {
+export function buildCues(cues: unknown): RestCue[] {
   if (!Array.isArray(cues)) return []
-  return cues
-    .filter(c => c && Number.isFinite(c.dt) && c.dt >= 0 && typeof c.title === 'string')
+  return (cues as (RestCue | null)[])
+    .filter((c): c is RestCue => !!c && Number.isFinite(c.dt) && c.dt >= 0 && typeof c.title === 'string')
     .slice(0, MAX_CUES)
     .map(c => ({ dt: Math.round(c.dt), title: c.title }))
 }
 
-export function buildRestAlert({ at, title, countdownTitle, totalSec, accent, sound = true, classic = false, tone = null, vibrate = true, alarmBuzz = false, lightScreen = true, cues = null, countdown = true, now = Date.now() } = {}) {
+export function buildRestAlert({
+  at,
+  title,
+  countdownTitle,
+  totalSec,
+  accent,
+  sound = true,
+  classic = false,
+  tone = null,
+  vibrate = true,
+  alarmBuzz = false,
+  lightScreen = true,
+  cues = null,
+  countdown = true,
+  now = Date.now()
+}: RestAlertOpts & { at?: unknown; now?: number } = {}): RestAlert | null {
   if (typeof at !== 'number' || !(at > now)) return null
   // Settings → Sound (#306): one of lib/sound.ts REST_SOUNDS; without one, `classic` decides, as before.
   // 'u:<hash>': a sound of one's own (lib/user-sounds.ts), which the native side plays from its file.
-  const kind = Object.hasOwn(REST_SOUNDS, tone) || /^u:[0-9a-f]{64}$/.test(tone || '') ? tone : classic === true ? 'classic' : 'chime'
-  const totalMs = Math.max(1000, Math.round((totalSec > 0 ? totalSec : (at - now) / 1000) * 1000))
+  const kind =
+    tone != null && (Object.hasOwn(REST_SOUNDS, tone) || /^u:[0-9a-f]{64}$/.test(tone || ''))
+      ? tone
+      : classic === true
+        ? 'classic'
+        : 'chime'
+  const totalMs = Math.max(1000, Math.round((totalSec != null && totalSec > 0 ? totalSec : (at - now) / 1000) * 1000))
   const colors = accentColors(accent)
   return {
     id: REST_ALERT_ID,
@@ -86,7 +166,7 @@ export function buildRestAlert({ at, title, countdownTitle, totalSec, accent, so
     visibility: 'public',
     importance: 'high',
     cues: buildCues(cues),
-    countdown: countdown !== false,
+    countdown: countdown !== false
   }
 }
 
@@ -96,9 +176,12 @@ export function buildRestAlert({ at, title, countdownTitle, totalSec, accent, so
 let chain = Promise.resolve()
 let token = 0
 
-const enqueue = fn => {
+const enqueue = <T>(fn: () => Promise<T>): Promise<T> => {
   const run = chain.then(fn, fn)
-  chain = run.then(() => {}, () => {})
+  chain = run.then(
+    () => {},
+    () => {}
+  )
   return run
 }
 
@@ -106,61 +189,96 @@ const enqueue = fn => {
 // travels inside an object because a Capacitor plugin proxy answers `then` with a native call that
 // never settles, so a promise resolved with the bare proxy hangs for good (the Coach hang, #42).
 // Anything but the phone app gets null and registers nothing.
-let pluginP = null
-const restPlugin = () => pluginP || (pluginP = (async () => {
-  if (!(await nativePlatform())) return null
-  const { registerPlugin } = await import('@capacitor/core')
-  return { RestAlert: registerPlugin('RestAlert') }
-})().catch(() => null))
+let pluginP: Promise<{ RestAlert: RestAlertPlugin } | null> | null = null
+const restPlugin = (): Promise<{ RestAlert: RestAlertPlugin } | null> =>
+  pluginP ||
+  (pluginP = (async () => {
+    if (!(await nativePlatform())) return null
+    const { registerPlugin } = await import('@capacitor/core')
+    return { RestAlert: registerPlugin<RestAlertPlugin>('RestAlert') }
+  })().catch(() => null))
 
 // Resolves true only when the phone scheduled the end itself. Callers use false as
 // "fall back to the server push": the web, and a failed schedule.
-export function armRestAlert(at, opts = {}) {
+export function armRestAlert(at: number, opts: RestAlertOpts = {}): Promise<boolean> {
   if (!MOBILE) return Promise.resolve(false)
   const mine = ++token
-  const alert = buildRestAlert({ at, title: opts.title, countdownTitle: opts.countdownTitle, totalSec: opts.totalSec, accent: opts.accent, sound: opts.sound, classic: opts.classic === true, tone: opts.tone, vibrate: opts.vibrate !== false, alarmBuzz: !!opts.alarmBuzz, lightScreen: opts.lightScreen !== false, cues: opts.cues, countdown: opts.countdown !== false })
+  const alert = buildRestAlert({
+    at,
+    title: opts.title,
+    countdownTitle: opts.countdownTitle,
+    totalSec: opts.totalSec,
+    accent: opts.accent,
+    sound: opts.sound,
+    classic: opts.classic === true,
+    tone: opts.tone,
+    vibrate: opts.vibrate !== false,
+    alarmBuzz: !!opts.alarmBuzz,
+    lightScreen: opts.lightScreen !== false,
+    cues: opts.cues,
+    countdown: opts.countdown !== false
+  })
   if (!alert) return Promise.resolve(false)
   // Outside the chain and never awaited: the alarm, its tone and the alarm buzz do not need the
   // notification permission, and a dialog left open while the phone is put away must not hold
   // the alarm back until the rest is long over.
-  askNotifPermissionOnce()
+  void askNotifPermissionOnce()
   return enqueue(async () => {
     let kind = 'failed'
-    try { kind = await deliver(alert) } catch { kind = 'failed' }
+    try {
+      kind = await deliver(alert)
+    } catch {
+      kind = 'failed'
+    }
     if (mine !== token) return false
     return kind === 'native'
   })
 }
 
-export function disarmRestAlert() {
+export function disarmRestAlert(): void {
   token++
   if (!MOBILE) return
-  enqueue(async () => {
-    try { await cancelDelivered() } catch { /* the next arm replaces this alarm */ }
+  void enqueue(async () => {
+    try {
+      await cancelDelivered()
+    } catch {
+      /* the next arm replaces this alarm */
+    }
   })
 }
 
 // The rest was paused in the app (#193): the notification stops its clock at the time held and
 // offers Resume, and the alarm for the old end is called off. Resuming arms it again for the new
 // end like any other rest; time added or taken while paused holds it again at the new figure.
-export function holdRestAlert(leftSec, totalSec) {
+export function holdRestAlert(leftSec: number, totalSec: number): void {
   token++
   if (!MOBILE) return
-  enqueue(async () => {
+  void enqueue(async () => {
     const p = await restPlugin()
-    if (p) await p.RestAlert.hold({ id: REST_ALERT_ID, leftMs: Math.max(1, leftSec) * 1000, totalMs: Math.max(1, totalSec) * 1000 })
+    if (p)
+      await p.RestAlert.hold({
+        id: REST_ALERT_ID,
+        leftMs: Math.max(1, leftSec) * 1000,
+        totalMs: Math.max(1, totalSec) * 1000
+      })
   })
 }
 
 // What the notification's own buttons did (pause, ±15s, skip), for useUI to mirror in the bar.
-let onNativeRest = null
-export function bindNativeRest(cb) { onNativeRest = cb }
+let onNativeRest: ((ev: NativeRestEvent) => void) | null = null
+export function bindNativeRest(cb: ((ev: NativeRestEvent) => void) | null): void {
+  onNativeRest = cb
+}
 
 // Caught: in the iOS app before it had the plugin this listener rejected at startup with nobody
 // to catch it. The iPhone's notification has no buttons, so it never fires there.
 if (MOBILE) {
   restPlugin()
-    .then(p => p && p.RestAlert.addListener('rest', ev => { if (onNativeRest) onNativeRest(ev) }))
+    .then(p =>
+      p?.RestAlert.addListener('rest', ev => {
+        if (onNativeRest) onNativeRest(ev)
+      })
+    )
     .catch(() => {})
 }
 
@@ -168,9 +286,13 @@ if (MOBILE) {
 // once it did, false anywhere it cannot (the web, a failed call) for the caller to buzz the
 // ordinary way instead. iOS has no patterns: the phone buzzes once. Never resolves with the plugin
 // itself — see restPlugin.
-export function buzzAsAlarm(pattern) {
+export function buzzAsAlarm(pattern: unknown): Promise<boolean> {
   if (!MOBILE) return Promise.resolve(false)
-  const p = Array.isArray(pattern) ? pattern.filter(n => Number.isFinite(n) && n >= 0).map(Math.round) : (Number.isFinite(pattern) && pattern > 0 ? [Math.round(pattern)] : [])
+  const p = Array.isArray(pattern)
+    ? (pattern as number[]).filter(n => Number.isFinite(n) && n >= 0).map(Math.round)
+    : typeof pattern === 'number' && Number.isFinite(pattern) && pattern > 0
+      ? [Math.round(pattern)]
+      : []
   if (!p.length) return Promise.resolve(false)
   return restPlugin()
     .then(plugin => (plugin ? plugin.RestAlert.buzz({ pattern: p }).then(() => true) : false))
@@ -185,9 +307,15 @@ export function buzzAsAlarm(pattern) {
 // `at`: the end this tone is for (a rest's or a hold's endsAt). The Android side rings each end
 // once, so a page that thawed late after the alarm already rang it stays quiet (#1007); it then
 // still resolves true, since the end was heard and the page's own chime must not stand in.
-export function toneNative(kind, { onSilent = false, at = 0 } = {}) {
+export function toneNative(
+  kind: unknown,
+  { onSilent = false, at = 0 }: { onSilent?: boolean; at?: number } = {}
+): Promise<boolean> {
   if (!MOBILE) return Promise.resolve(false)
-  const args = { kind: String(kind || 'chime'), onSilent: onSilent === true }
+  const args: { kind: string; onSilent: boolean; at?: number } = {
+    kind: String(kind || 'chime'),
+    onSilent: onSilent === true
+  }
   if (Number.isFinite(at) && at > 0) args.at = Math.round(at)
   return restPlugin()
     .then(plugin => (plugin ? plugin.RestAlert.tone(args).then(() => true) : false))
@@ -198,11 +326,23 @@ export function toneNative(kind, { onSilent = false, at = 0 } = {}) {
 // Android lets an app ask again after a "Don't allow", and asking on every rest would pop the
 // dialog between every set. Settings → Notifications in the system is where it changes later.
 export const NOTIF_ASKED_KEY = 'gym_rest_notif_asked'
-let askP = null
-const readAsked = () => { try { return localStorage.getItem(NOTIF_ASKED_KEY) } catch { return null } }
-const writeAsked = v => { try { localStorage.setItem(NOTIF_ASKED_KEY, v) } catch { /* asked again next launch */ } }
+let askP: Promise<boolean> | null = null
+const readAsked = (): string | null => {
+  try {
+    return localStorage.getItem(NOTIF_ASKED_KEY)
+  } catch {
+    return null
+  }
+}
+const writeAsked = (v: string): void => {
+  try {
+    localStorage.setItem(NOTIF_ASKED_KEY, v)
+  } catch {
+    /* asked again next launch */
+  }
+}
 
-export function askNotifPermissionOnce() {
+export function askNotifPermissionOnce(): Promise<boolean> {
   if (askP) return askP
   askP = (async () => {
     try {
@@ -226,9 +366,11 @@ export function askNotifPermissionOnce() {
 }
 
 // Test seam: a fresh launch.
-export function _resetNotifAsk() { askP = null }
+export function _resetNotifAsk(): void {
+  askP = null
+}
 
-async function deliver(alert) {
+async function deliver(alert: RestAlert): Promise<'expired' | 'skipped' | 'native'> {
   // The end passed while the call waited its turn (a slow bridge, a frozen WebView): nothing to
   // ring any more, and the plugin would refuse it ("at must be in the future").
   if (!(alert.at > Date.now())) return 'expired'
@@ -264,12 +406,12 @@ async function deliver(alert) {
     accent: alert.accent,
     ink: alert.ink,
     cues: alert.cues,
-    countdown: alert.countdown,
+    countdown: alert.countdown
   })
   return 'native'
 }
 
-async function cancelDelivered() {
+async function cancelDelivered(): Promise<void> {
   const p = await restPlugin()
   if (p) await p.RestAlert.cancel({ id: REST_ALERT_ID })
 }

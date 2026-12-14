@@ -439,7 +439,7 @@ final class WorkoutNotification {
         return new Notification.Action.Builder(null, title, pi).build();
     }
 
-    /** A tap on the card: back to the running workout (lib/widget-links.js, forklift://start). */
+    /** A tap on the card: back to the running workout (lib/widget-links.ts, forklift://start). */
     private static PendingIntent openWorkout(Context ctx) {
         Intent i = new Intent(ctx, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)

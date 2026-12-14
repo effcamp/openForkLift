@@ -16,16 +16,9 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import type { MediaRef } from '../lib/media-refs.ts'
-import { mediaStore as mediaStoreJs } from '../lib/media-store.js'
+import { mediaStore } from '../lib/media-store.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { limitsFrom, fmtMB } from '../lib/media-limits.ts'
-
-/** The local media store, as far as the picker uses it (lib/media-store.js). */
-interface MediaStore {
-  ready: () => Promise<unknown>
-  persistent: boolean
-  put: (hash: string, blob: Blob, meta: { mime: string; pending: boolean }) => Promise<unknown>
-}
 
 /** What lib/media-ingest.js gives back for a file. */
 interface Ingested {
@@ -45,7 +38,7 @@ interface MediaError {
 }
 
 // Typed views, until those lib files are TypeScript.
-const mediaStore = mediaStoreJs as unknown as MediaStore
+
 interface Ingest {
   ingestMediaFile: (file: File | Blob, limits: unknown) => Promise<Ingested>
 }

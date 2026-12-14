@@ -4,28 +4,44 @@
 // calls this with every theme it resolves to. Android: BarIconsPlugin.java flips the icons dark on
 // light and back (from Android 15, where the page is under the bars). iOS: Capacitor's own
 // SystemBars plugin does the same for the status bar.
+import type { SystemBarsStyle } from '@capacitor/core'
 import { MOBILE } from './mobile.ts'
 
 // Registered once, and kept inside an object: a Capacitor plugin proxy answers `then` with a native
 // call that never settles, so a promise resolved with the bare proxy would hang (the Coach hang, #42).
-let pluginP = null
-const barsPlugin = () => pluginP || (pluginP = (async () => {
-  if (!MOBILE) return null
-  const { Capacitor, registerPlugin, SystemBars } = await import('@capacitor/core')
-  const platform = Capacitor.getPlatform()
-  if (platform === 'android') {
-    const icons = registerPlugin('BarIcons')
-    return { setLight: light => icons.setStyle({ light }), setAccent: accent => icons.setAccent({ accent }) }
-  }
-  if (platform === 'ios' && SystemBars) {
-    return { setLight: light => SystemBars.setStyle({ style: light ? 'LIGHT' : 'DARK' }) }
-  }
-  return null
-})().catch(() => null))
+interface Bars {
+  setLight(light: boolean): Promise<void>
+  setAccent?(accent: string): Promise<void>
+}
+let pluginP: Promise<Bars | null> | null = null
+const barsPlugin = (): Promise<Bars | null> =>
+  pluginP ||
+  (pluginP = (async () => {
+    if (!MOBILE) return null
+    const { Capacitor, registerPlugin, SystemBars } = await import('@capacitor/core')
+    const platform = Capacitor.getPlatform()
+    if (platform === 'android') {
+      const icons = registerPlugin<{
+        setStyle(o: { light: boolean }): Promise<void>
+        setAccent(o: { accent: string }): Promise<void>
+      }>('BarIcons')
+      return {
+        setLight: (light: boolean) => icons.setStyle({ light }),
+        setAccent: (accent: string) => icons.setAccent({ accent })
+      }
+    }
+    if (platform === 'ios' && SystemBars) {
+      return {
+        setLight: (light: boolean) => SystemBars.setStyle({ style: (light ? 'LIGHT' : 'DARK') as SystemBarsStyle })
+      }
+    }
+    return null
+  })().catch(() => null))
 
-let last = null
-export async function setSystemBarsLight(light) {
-  light = !!light
+let last: boolean | null = null
+export async function setSystemBarsLight(lightIn: unknown): Promise<void> {
+  const light = !!lightIn
+
   if (last === light) return
   last = light
   try {
@@ -39,8 +55,8 @@ export async function setSystemBarsLight(light) {
 // The accent for what Android draws itself on top of the page: the text selection handles and a
 // native field's caret (#980; BarIconsPlugin.setAccent, AccentTheme.java). A preset key or the
 // user's own '#rrggbb'. iOS takes the page's caret-color and ::selection as they are.
-let lastAccent = null
-export async function setSystemAccent(accent) {
+let lastAccent: string | null = null
+export async function setSystemAccent(accent: unknown): Promise<void> {
   if (typeof accent !== 'string' || lastAccent === accent) return
   lastAccent = accent
   try {

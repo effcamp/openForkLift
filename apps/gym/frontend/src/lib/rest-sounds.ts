@@ -1,6 +1,6 @@
 // The end-of-rest sounds (Settings → Sound, #306) as data: what lib/sound.ts chime() plays
 // through Web Audio, and what android/.../RestTone.java renders, number for number, for a locked
-// phone. Kept apart from lib/sound.ts so the store, Settings and the native alarm (lib/rest-alert.js)
+// phone. Kept apart from lib/sound.ts so the store, Settings and the native alarm (lib/rest-alert.ts)
 // can read the choice without the audio code. See lib/sound.ts chime() for how a sound is played.
 /** A note: frequency in Hz, length and start in seconds, and the frequency it glides to. */
 export type Note = [number, number, number] | [number, number, number, number]

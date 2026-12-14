@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { exportBackupZip, readBackupFile, backupImportError, storeBackupMedia, sanitizeCustomMedia, BACKUP_JSON } from './backup-media.js'
-import { createMediaStore, memoryBackend } from './media-store.js'
+import { createMediaStore, memoryBackend } from './media-store.ts'
 import { zipStore, readZip } from './zip.ts'
 import { sha256Hex } from './sha256.ts'
 import { jpeg, png, mp4 } from './media-samples.test-util.js'

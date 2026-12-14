@@ -21,7 +21,7 @@ import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { beep, chime, vibrate, unlock } from '../lib/sound.ts'
 import { MOBILE } from '../lib/mobile.ts'
-import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
+import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.ts'
 import { accentValue } from '../lib/accent.ts'
 
 const KEY = 'gym_circuit_v1'

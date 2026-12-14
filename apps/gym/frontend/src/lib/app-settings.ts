@@ -3,12 +3,15 @@
 // or when it could not be opened.
 import { MOBILE } from './mobile.ts'
 
-export async function openAppSettings() {
+export async function openAppSettings(): Promise<boolean> {
   if (!MOBILE) return false
   try {
     const { Capacitor, registerPlugin } = await import('@capacitor/core')
     if (Capacitor.getPlatform() !== 'android') return false
-    await registerPlugin('AppSettings').open()
+    await registerPlugin<{ open(): Promise<void> }>('AppSettings').open()
+
     return true
-  } catch { return false }
+  } catch {
+    return false
+  }
 }

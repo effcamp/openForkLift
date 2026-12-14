@@ -298,7 +298,7 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
         return bmp;
     }
 
-    /** A tap: the app, at the screen the link names (lib/widget-links.js reads it). */
+    /** A tap: the app, at the screen the link names (lib/widget-links.ts reads it). */
     static PendingIntent open(Context context, String link, int requestCode) {
         Intent i = new Intent(context, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)

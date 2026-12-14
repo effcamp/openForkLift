@@ -4,22 +4,32 @@
 // (The forgotten-workout rule asks at 45 min, but never runs on the web or with "Never".)
 import { useEffect, useState } from 'react'
 import { idleSince } from './forgotten-workout.ts'
+import type { Workout } from '../types/model.ts'
+
+/** The running workout, with the clocks this reads. */
+type Active = Workout & { reopenedAt?: number; pausedAt?: unknown }
 
 export const QUIET_MS = 15 * 60 * 1000
 
 /** When the lock should go, as a time in ms; 0 while a rest or hold is counting down. */
-export const quietAt = (A, { touchAt = 0, resting = false } = {}) =>
-  resting ? 0 : idleSince(A, { activeAt: Math.max(Number(A?.reopenedAt) || 0, touchAt) }) + QUIET_MS
+export const quietAt = (
+  A: Active | null | undefined,
+  { touchAt = 0, resting = false }: { touchAt?: number; resting?: boolean } = {}
+): number => (resting ? 0 : idleSince(A, { activeAt: Math.max(Number(A?.reopenedAt) || 0, touchAt) }) + QUIET_MS)
 
 /** True once the running workout has been quiet for QUIET_MS; a tap or any change turns it off. */
-export function useQuiet(A, resting) {
+export function useQuiet(A: Active | null | undefined, resting: boolean): boolean {
   const [quiet, setQuiet] = useState(false)
   // a set, a start, a reopen: anything that moves the clock re-arms it
   const since = A ? idleSince(A, { activeAt: A.reopenedAt }) : 0
   useEffect(() => {
-    if (!A) { setQuiet(false); return }
-    let touchAt = Date.now()   // a rest ending or a resume lands here too, and counts as a touch
-    let timer
+    if (!A) {
+      setQuiet(false)
+      return
+    }
+    let touchAt = Date.now() // a rest ending or a resume lands here too, and counts as a touch
+    let timer: ReturnType<typeof setTimeout> | undefined
+
     const arm = () => {
       clearTimeout(timer)
       const at = quietAt(A, { touchAt, resting })
@@ -27,10 +37,13 @@ export function useQuiet(A, resting) {
       setQuiet(!!at && wait <= 0)
       if (at && wait > 0) timer = setTimeout(arm, wait)
     }
-    const touch = () => { touchAt = Date.now(); arm() }
+    const touch = () => {
+      touchAt = Date.now()
+      arm()
+    }
     arm()
     document.addEventListener('pointerdown', touch, true)
-    document.addEventListener('input', touch, true)   // typing a note is not a tap
+    document.addEventListener('input', touch, true) // typing a note is not a tap
     document.addEventListener('visibilitychange', touch)
     return () => {
       clearTimeout(timer)

@@ -1,4 +1,4 @@
-/* The phone's backend for lib/media-store.js: plain files in the app's own folder.
+/* The phone's backend for lib/media-store.ts: plain files in the app's own folder.
  *
  *   Library/opengym-media/<hash>.<playExt>   one file per photo, GIF or video
  *   Library/opengym-media/index.json          { hash: { mime, size, putAt, shownAt, pending, rejected } }

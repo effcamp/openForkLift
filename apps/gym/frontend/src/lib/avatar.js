@@ -6,7 +6,7 @@
  *
  * The bytes never go into the state: it is one document every device downloads whole, and the
  * server rewrites it on every save. The picture lives where every other photo of the profile does,
- * in the device's media store (lib/media-store.js), and signed in on the server under the profile's
+ * in the device's media store (lib/media-store.ts), and signed in on the server under the profile's
  * own uploads folder (api/media.js, whose GC keeps state.avatar.m). Only the hash travels in the
  * state, so the picture follows the account to every device, and the stamped settings merge
  * (lib/sync-merge.js stampEdits) keeps the one set last. A server that does not say it keeps

@@ -13,7 +13,7 @@
 //   - no plan for today and none to follow (freestyle): the region still recovering, and the
 //     other one as the idea for today; else the main group left alone longest, once it is 7+ days.
 //
-// "Fatigued" is the map's own band (above 0.5, lib/recovery-view.js fatigueStateOf); the
+// "Fatigued" is the map's own band (above 0.5, lib/recovery-view.ts fatigueStateOf); the
 // "recovering" band below it is normal training and says nothing. Only people who train get a
 // hint: three workouts in the last 30 days, so a new profile is not told its back is neglected.
 // The card can be put away for the day (S.recoveryHintDay) and switched off (S.recoveryHint).

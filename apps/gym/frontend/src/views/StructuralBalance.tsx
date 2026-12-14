@@ -8,28 +8,13 @@ import { nameIn } from '../lib/a11y-name.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
 import { exercisePicker, bwSheet } from '../sheets.jsx'
-import { computeBalance as computeBalanceJs, overrideKey, withOverride } from '../lib/structuralBalance.js'
+import { computeBalance, overrideKey, withOverride } from '../lib/structuralBalance.ts'
 import { balanceStatusView } from '../lib/structuralBalance-view.ts'
 import { TEMPLATES, TEMPLATE_LIST, DEFAULT_TEMPLATE_ID, EVALUATION_MODES } from '../lib/structuralBalanceTemplates.ts'
 import type { Exercise, State } from '../types/model.ts'
 
 type TemplateId = keyof typeof TEMPLATES
 type Role = (typeof TEMPLATES)[TemplateId]['roles'][number]
-/** One role's score, as lib/structuralBalance.js works it out. */
-interface BalanceResult {
-  roleId: string
-  configuredExerciseId: string | null
-  mappedExerciseId: string | null
-  targetPct: number
-  isOverridden: boolean
-  current: { exId: string; r: number } | null
-  actualPct: number | null
-  status: string
-  needsBodyweight: boolean
-  needsAnchor: boolean
-}
-// Typed view, until lib/structuralBalance.js is TypeScript.
-const computeBalance = computeBalanceJs as (S: State, template: (typeof TEMPLATES)[TemplateId]) => BalanceResult[]
 
 const STATUS_COLOR: Record<string, string | undefined> = {
   // Words, so the ink shades: the fills were 2:1 and less on the light theme's white card.

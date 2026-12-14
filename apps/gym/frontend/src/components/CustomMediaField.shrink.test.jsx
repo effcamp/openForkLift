@@ -19,7 +19,7 @@ vi.mock('../lib/video-shrink.ts', () => ({
   shouldShrink: f => f.size > 10,
   shrinkVideo: async (f, { onProgress }) => { onProgress(0.5); await new Promise(r => setTimeout(r, 5)); return { size: 5, type: 'video/mp4', small: true } },
 }))
-vi.mock('../lib/media-store.js', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
+vi.mock('../lib/media-store.ts', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
 vi.mock('../store/useUI.js', () => {
   const useUI = sel => sel({ toast: h.toast })
   useUI.getState = () => ({ toast: h.toast })

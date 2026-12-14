@@ -80,7 +80,7 @@ flowchart TB
   survive a reload.
 - **Logic in `lib/`.** Anything that decides what you lift next, or reads a logged session back, is
   a pure function with a test beside it. Views stay thin.
-- **Platform switches.** `lib/mobile.ts` (`MOBILE`), `lib/channel.js` (APK or store build) and the
+- **Platform switches.** `lib/mobile.ts` (`MOBILE`), `lib/channel.ts` (APK or store build) and the
   `VITE_DEMO` flag for the demo. Native code is only reached through Capacitor plugins.
 
 ## Sync
@@ -153,7 +153,7 @@ packages are put together and signed on the release machine (`scripts/android/bu
 - **Widgets and the Live Activity** (`ios/App/OpenGymWidgets`): the page writes a small snapshot to
   the App Group (`lib/widgets.js` → `WidgetBridgePlugin.swift`), the widgets read it. On Android the
   same snapshot goes to SharedPreferences (`WidgetBridgePlugin.java`) and `OpenGymWidgetProvider.java`
-  draws the Home Screen widget. A tap opens an `forklift://` link the page routes (`lib/widget-links.js`).
+  draws the Home Screen widget. A tap opens an `forklift://` link the page routes (`lib/widget-links.ts`).
 - **Animation packs** (`ios/App/AnimationPacksDownloader`, `AnimationPacksPlugin.swift`): the
   sharper animation sizes as Apple-hosted Background Assets.
 

@@ -415,7 +415,7 @@ show up in Siri, Spotlight and the Shortcuts app with no setup:
 
 | Phrase | Intent | What happens |
 | --- | --- | --- |
-| "Start my workout in openGym" | `StartWorkoutIntent` (opens the app) | hands `forklift://start?today=1` to Capacitor like any link: today's plan through the widget's Start path (`lib/widget-links.js`, weigh-in step included), the running workout if there is one, Home on a rest day |
+| "Start my workout in openGym" | `StartWorkoutIntent` (opens the app) | hands `forklift://start?today=1` to Capacitor like any link: today's plan through the widget's Start path (`lib/widget-links.ts`, weigh-in step included), the running workout if there is one, Home on a rest day |
 | "Log my weight in openGym" | `LogWeightIntent` (stays closed) | asks for the number, in the profile's unit from the widget snapshot, 20 to 700 kg or 44 to 1500 lb; writes `{ id, w, unit, at, d }` to `voice.pendingWeighIns` in the App Group's defaults and says "Logged 78.2 kg" |
 | "What's my workout today in openGym" | `TodayWorkoutIntent` (stays closed) | answers from `widget.json` (the widget snapshot, `lib/widgets.js`): the running workout, today's plan, done, or the rest day and what's next |
 | "How's my streak in openGym" | `StreakIntent` (stays closed) | the week streak and whether this week counts yet, from the same snapshot |

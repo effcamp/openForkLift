@@ -107,7 +107,7 @@ import { stampWorkout } from './lib/sync-merge.js'
 import { hrLabel } from './lib/heart-rate.ts'
 import { weeklyWeights } from './lib/bodyweight.ts'
 import { workoutText } from './lib/workout-text.ts'
-import { gymNoteText, withGymNote } from './lib/journal.js'
+import { gymNoteText, withGymNote } from './lib/journal.ts'
 import { activityDays, activitiesOn } from './lib/activities.ts'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.tsx'
 import { copyText } from './lib/clipboard.ts'
@@ -3688,7 +3688,7 @@ function ExerciseNote({ entryIdx, close }) {
   const [note, setNote] = useState(entry?.note || '')
   const [pin, setPin] = useState(!!entry?.notePin)
   const [standing, setStanding] = useState(entry ? (st.exNotes?.[entry.id] || '') : '')
-  // Only true at one gym ("seat 4" on that brand of machine): pinned at the active gym (lib/journal.js).
+  // Only true at one gym ("seat 4" on that brand of machine): pinned at the active gym (lib/journal.ts).
   const gym = !editing ? activeGym(st) : null
   const [atGym, setAtGym] = useState(gym && entry ? gymNoteText(st, gym.id, entry.id) : '')
   useEffect(() => { if (!entry) close() }, [!entry])

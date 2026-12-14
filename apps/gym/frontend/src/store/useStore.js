@@ -15,7 +15,7 @@ import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stam
 import { convertStateUnit } from '../lib/units.ts'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.ts'
-import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
+import { mediaStore, mediaStoreInUse } from '../lib/media-store.ts'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.ts'
 import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
@@ -267,7 +267,7 @@ export const DEF = {
   logRef: 'last',
   // Structural Balance (views/StructuralBalance.tsx): which built-in ratio template is active,
   // and per-role exercise overrides keyed by `${templateId}:${roleId}` — see
-  // lib/structuralBalance.js's overrideKey(). An override (`{ id, _ts }`, `id: null` once
+  // lib/structuralBalance.ts's overrideKey(). An override (`{ id, _ts }`, `id: null` once
   // cleared) replaces that role's curated exercise-id whitelist with a single user-chosen
   // exercise id; the stamp is what lets a sync keep the choice made last (lib/sync-merge.js).
   balanceTemplate: DEFAULT_TEMPLATE_ID, balanceOverrides: {},

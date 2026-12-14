@@ -53,12 +53,12 @@ import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.ts'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
 import { referencedFiles } from '../lib/media-refs.ts'
-import { mediaStore } from '../lib/media-store.js'
+import { mediaStore } from '../lib/media-store.ts'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
-import { getChannel } from '../lib/channel.js'
+import { getChannel } from '../lib/channel.ts'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.ts'
 import {
   confirmSheet,
@@ -303,7 +303,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
 
   useEffect(() => {
-    // Which native build this is (lib/channel.js). Off the mobile build there is nothing to ask.
+    // Which native build this is (lib/channel.ts). Off the mobile build there is nothing to ask.
     if (!MOBILE) return
     isAndroid().then(async ok => {
       setAndroid(ok)
@@ -3078,8 +3078,8 @@ async function clearMediaAfterReset(signedIn: boolean) {
     if (now.sync?.status === 'ok' && now.config?.media)
       await api('/api/media/sweep', { method: 'POST', body: '{}' }).catch(() => {})
   }
-  const keep = typeof st.stashedMediaHashes === 'function' ? await st.stashedMediaHashes() : new Set()
-  await (mediaStore as { retainOnly: (keep: Set<string>) => Promise<void> }).retainOnly(keep)
+  const keep: Set<string> = typeof st.stashedMediaHashes === 'function' ? await st.stashedMediaHashes() : new Set()
+  await mediaStore.retainOnly(keep)
 }
 
 /* Settings → Data → "Photos & videos": how much of the server's space they take and what is still

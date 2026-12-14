@@ -992,7 +992,7 @@ export function stationSuggestions(
 /* ---------- the phone asleep ---------- */
 
 /**
- * The boundaries the phone rings while the page sleeps (lib/rest-alert.js cues): the end of the
+ * The boundaries the phone rings while the page sleeps (lib/rest-alert.ts cues): the end of the
  * current fixed step at `at`, then the next fixed ones, as `{ at, title, cues: [{ dt, title }] }`.
  * Stops at an open step (a reps station of a circuit), where only a tap moves on. AMRAP with an
  * open station: just the cap. null when nothing is fixed. `words` names the steps (i18n lives

@@ -10,7 +10,7 @@
  * Pure, so the chart and the tests read the same thing. */
 import { isAssisted } from './exercises.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
-import { onLifter } from './structuralBalance.js'
+import { onLifter } from './structuralBalance.ts'
 import { isSideSet } from './workout-model.ts'
 import { estimate1RM, formulaOf } from './onerm.ts'
 import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.ts'
@@ -53,7 +53,7 @@ export function relativeSeries(S, exId, { basis = 'e1rm', formula = formulaOf(S)
     if (!(bw > 0)) continue
     let best = 0, viaHelp = false
     for (const entry of entriesForExercise(workoutAs(workout, exId, as), exId)) {
-      // The same reading as the structural balance (lib/structuralBalance.js onLifter): the entry's
+      // The same reading as the structural balance (lib/structuralBalance.ts onLifter): the entry's
       // own flag, else the exercise, and belt-and-vest pull-ups and dips, whose logged weight is
       // the plate on the belt, so body weight is part of the load there too.
       const kind = { assisted: isAssisted(entry), bodyweight: onLifter(entry) }

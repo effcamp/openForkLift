@@ -4,7 +4,7 @@
 // dialog (App Review 5.1.1(iv): our screen must never let the real ask be skipped). Shown
 // once per device, never for a permission already granted or one the OS will not ask for again,
 // never off the phone app. Continue goes through the same request the first rest makes
-// (rest-alert.js), so the first rest does not ask a second time.
+// (rest-alert.ts), so the first rest does not ask a second time.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -34,7 +34,7 @@ vi.mock('../store/useStore.js', () => {
 
 const { default: PermissionSteps } = await import('./PermissionSteps.tsx')
 const { pendingSteps, SEEN_KEY } = await import('../lib/onboarding-perms.js')
-const { NOTIF_ASKED_KEY, _resetNotifAsk } = await import('../lib/rest-alert.js')
+const { NOTIF_ASKED_KEY, _resetNotifAsk } = await import('../lib/rest-alert.ts')
 
 let host, root
 beforeEach(() => {
@@ -71,7 +71,7 @@ describe('the screen', () => {
     await click(button('Continue'))
     expect(h.requests).toBe(1)
     expect(h.finish).toHaveBeenCalledTimes(1)
-    // The first rest does not ask again: the answer is on record where rest-alert.js looks.
+    // The first rest does not ask again: the answer is on record where rest-alert.ts looks.
     expect(localStorage.getItem(NOTIF_ASKED_KEY)).toBe('granted')
     expect(JSON.parse(localStorage.getItem(SEEN_KEY))).toEqual(['notifications'])
   })

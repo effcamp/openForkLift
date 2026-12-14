@@ -353,7 +353,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 @keyframes viewpush-rtl{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes viewpop-rtl{from{transform:translateX(28%);opacity:.7}to{transform:none;opacity:1}}
 #app:has(> .page.vpush),#app:has(> .page.vpop){overflow-x:clip}
-/* The page an edge swipe back returns to (App.jsx Page `under`, lib/edge-swipe-back.js): laid
+/* The page an edge swipe back returns to (App.jsx Page `under`, lib/edge-swipe-back.ts): laid
    out where #app lays out a page, fixed under the current one, at the scroll position it was
    left at (.page-in is moved up by it), hidden until the finger has committed to the swipe. */
 #app > .page.under{
@@ -3006,7 +3006,7 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 .cal-d i.recov{background:var(--teal)}
 /* A day with a run or a match (lib/activities.ts). */
 .cal-d i.sport{background:var(--blue)}
-/* A note pinned at the active gym (lib/journal.js): the gym's map pin, in teal. */
+/* A note pinned at the active gym (lib/journal.ts): the gym's map pin, in teal. */
 .exnote.gym-pin{color:var(--teal-ink)}
 .wk-gym-pin{margin:0 2px 10px}
 /* A recovery session's row (components/RecoverySheet.jsx): the teal of its calendar dot. */
@@ -3676,7 +3676,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .exfix-link{display:inline-flex;align-items:center;gap:5px;margin:14px 0 4px;color:var(--label-3);text-decoration:none}
 .list .similar-label{margin:16px 2px 6px;grid-column:1/-1}
 
-/* The edge swipe back (lib/edge-swipe-back.js): the page follows the finger, the one it goes
+/* The edge swipe back (lib/edge-swipe-back.ts): the page follows the finger, the one it goes
    back to slides in underneath with a shade over it. The sliding page's own ground reaches the
    screen's edges (--eb-*: how far #app's padding and margins leave it short of them). */
 .edge-back-shade{position:fixed;inset:0;background:#000;opacity:.35;pointer-events:none;z-index:1}

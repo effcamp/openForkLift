@@ -34,7 +34,7 @@ beforeEach(() => {
 
 describe('system bars follow the theme on Android', () => {
   it('asks for dark icons on light and light icons on dark, once per change', async () => {
-    const { setSystemBarsLight } = await import('./system-bars.js')
+    const { setSystemBarsLight } = await import('./system-bars.ts')
     await setSystemBarsLight(true)
     await setSystemBarsLight(true)
     await setSystemBarsLight(false)
@@ -43,7 +43,7 @@ describe('system bars follow the theme on Android', () => {
 
   it('on iOS, Capacitor\'s SystemBars sets the status bar style', async () => {
     h.platform = 'ios'
-    const { setSystemBarsLight } = await import('./system-bars.js')
+    const { setSystemBarsLight } = await import('./system-bars.ts')
     await setSystemBarsLight(true)
     await setSystemBarsLight(false)
     expect(h.calls).toEqual([['ios.setStyle', { style: 'LIGHT' }], ['ios.setStyle', { style: 'DARK' }]])
@@ -51,14 +51,14 @@ describe('system bars follow the theme on Android', () => {
 
   it('stays quiet in a browser shell', async () => {
     h.platform = 'web'
-    const { setSystemBarsLight } = await import('./system-bars.js')
+    const { setSystemBarsLight } = await import('./system-bars.ts')
     await setSystemBarsLight(true)
     expect(h.calls).toEqual([])
   })
 
   it('an APK without the plugin is not an error', async () => {
     h.fail = true
-    const { setSystemBarsLight } = await import('./system-bars.js')
+    const { setSystemBarsLight } = await import('./system-bars.ts')
     await expect(setSystemBarsLight(true)).resolves.toBeUndefined()
   })
 
@@ -76,7 +76,7 @@ describe('system bars follow the theme on Android', () => {
 
 describe('the accent reaches what Android draws itself (#980)', () => {
   it('sends each accent once, a preset key or an own colour', async () => {
-    const { setSystemAccent } = await import('./system-bars.js')
+    const { setSystemAccent } = await import('./system-bars.ts')
     await setSystemAccent('sky')
     await setSystemAccent('sky')
     await setSystemAccent('#123456')
@@ -86,11 +86,11 @@ describe('the accent reaches what Android draws itself (#980)', () => {
 
   it('iOS has nothing to set natively, and an old APK is no error', async () => {
     h.platform = 'ios'
-    let m = await import('./system-bars.js')
+    let m = await import('./system-bars.ts')
     await m.setSystemAccent('sky')
     expect(h.calls).toEqual([])
     vi.resetModules(); h.platform = 'android'; h.fail = true
-    m = await import('./system-bars.js')
+    m = await import('./system-bars.ts')
     await expect(m.setSystemAccent('sky')).resolves.toBeUndefined()
   })
 

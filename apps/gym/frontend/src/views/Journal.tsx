@@ -7,7 +7,25 @@ import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i1
 import { exOr } from '../lib/exercises.ts'
 import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
-import * as journalJs from '../lib/journal.js'
+import {
+  collectNotes,
+  filterNotes,
+  normFilter,
+  filterIsEmpty,
+  kindCounts,
+  notedExercises,
+  foldersOf,
+  withFolder,
+  withGymNote,
+  gymNoteText,
+  EXERCISE_KINDS,
+  ANY_EX,
+  FOLDERS_MAX,
+  NOTE_KINDS,
+  NOTE_KIND_LABEL,
+  NOTE_KIND_ICON
+} from '../lib/journal.ts'
+import type { JournalFolder, JournalNote, NoteFilter } from '../lib/journal.ts'
 import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.ts'
 import { DAY_NOTE_ICON as DAY_NOTE_ICON_JS } from '../lib/day-notes.ts'
 import { copyText } from '../lib/clipboard.ts'
@@ -18,37 +36,8 @@ import { Button, SearchField, TextField } from '../components/ui.tsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.jsx'
 import type { EquipProfile, State, Workout } from '../types/model.ts'
 
-/** One note as the journal lists it (lib/journal.js collectNotes). */
-interface Note {
-  key: string
-  kind: string
-  text: string
-  d: string | null
-  title?: string
-  exId?: string
-  wid?: string
-  gymId?: string
-  routineId?: string
-  setNo?: number
-  pinned?: boolean
-  media?: boolean
-  tag?: string
-}
-/** A narrowing of the notes: by words, kinds, exercise, dates, photos. */
-interface NoteFilter {
-  q?: string
-  kinds?: string[]
-  exId?: string
-  from?: string
-  to?: string
-  media?: boolean
-}
-/** A saved filter. */
-interface Folder {
-  id: string
-  name: string
-  filter: NoteFilter
-}
+type Note = JournalNote
+type Folder = JournalFolder
 /** One row of a menu sheet. */
 interface MenuItem {
   icon: string
@@ -59,25 +48,9 @@ interface MenuItem {
   on?: true
 }
 
-// Typed views, until lib/journal.js is TypeScript.
-const { withFolder, withGymNote, gymNoteText, EXERCISE_KINDS, ANY_EX, FOLDERS_MAX } = journalJs
-const NOTE_KINDS = journalJs.NOTE_KINDS
-const NOTE_KIND_LABEL: Record<string, string | undefined> = journalJs.NOTE_KIND_LABEL
-const NOTE_KIND_ICON: Record<string, string | undefined> = journalJs.NOTE_KIND_ICON
 const DAY_NOTE_ICON: Record<string, string | undefined> = DAY_NOTE_ICON_JS
-const collectNotes = journalJs.collectNotes as (S: State) => Note[]
-const filterNotes = journalJs.filterNotes as unknown as (
-  notes: Note[],
-  filter: NoteFilter,
-  nameOf: (id: string) => string
-) => Note[]
-const normFilter = journalJs.normFilter as (f: NoteFilter) => NoteFilter
-const filterIsEmpty = journalJs.filterIsEmpty as (f: NoteFilter) => boolean
-const kindCounts = journalJs.kindCounts as (notes: Note[]) => Record<string, number | undefined>
-const notedExercises = journalJs.notedExercises as (notes: Note[]) => { id: string; count: number }[]
-const foldersOf = journalJs.foldersOf as (S: State) => Folder[]
 
-// The journal (Stats → More → Journal; lib/journal.js reads the notes): one feed of everything you
+// The journal (Stats → More → Journal; lib/journal.ts reads the notes): one feed of everything you
 // ever wrote down, newest first, with the always-on notes, the routine tips and the gym pins after
 // the dated ones. Narrow it by kind, by exercise, by dates or by words; keep a narrowing you use as
 // a folder (a saved filter, so a note is never in one place only). Tap a note to read it whole,

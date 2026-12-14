@@ -15,7 +15,7 @@ import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { loadRemoteFile, saveRemoteFile } from './mobile.ts'
 import { clearCfAccess } from './cf-access.ts'
-import { httpsOnlyBuild } from './channel.js'
+import { httpsOnlyBuild } from './channel.ts'
 import { t } from './i18n-core.ts'
 
 // A release APK talks to its server over https only: Android refuses cleartext for it

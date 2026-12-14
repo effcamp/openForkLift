@@ -13,7 +13,7 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.js'
+import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
 import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.js'
 import { DEF, useStore } from './useStore.js'
 import { recordServer } from './record-server.test-helper.js'

@@ -1,4 +1,4 @@
-// What a weigh-in link (forklift://weigh-in?w=78.2, lib/widget-links.js) and Home's today row
+// What a weigh-in link (forklift://weigh-in?w=78.2, lib/widget-links.ts) and Home's today row
 // read: a spoken or typed weight, checked and converted, and the routines planned for today.
 // Siri, Assistant and the long-press shortcuts that used to send them are cut.
 import { effectiveRoutines } from './history.ts'
