@@ -930,7 +930,7 @@ function startOrAdd(update, name, cfgs, close) {
       added = true
       s.active.entries.push(...entries.map(e => joinSessionNoProg(s.active, e)))
     } else {
-      s.active = { id: uid(), d: todayISO(), start: Date.now(), routineIds: [], name, bw: null, cur: 0, entries, workoutView: s.workoutView || 'cards' }
+      s.active = { id: uid(), d: todayISO(), start: Date.now(), routineIds: [], name, bw: null, cur: 0, entries }
     }
   })
   if (added) { useUI.getState().toast(t('Added to this workout. Finish strong!')); return }
