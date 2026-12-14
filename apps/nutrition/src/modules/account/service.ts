@@ -12,9 +12,6 @@ import { checkInvite, claimInvite } from './invites'
 import {
   aiAnalyses,
   apiTokens,
-  bodyMeasurements,
-  dayNotes,
-  bodyWeights,
   diaryEntries,
   favouriteFoods,
   foods,
@@ -346,9 +343,7 @@ export async function exportUserData(db: Db, user: User) {
     supplements: mySupps.map((s) => ({ ...s, ingredients: suppIngr.filter((i) => i.supplementId === s.id) })),
     supplementStack: await db.select().from(userSupplements).where(eq(userSupplements.userId, uid)),
     supplementIntakes: await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(supplementIntakes.date),
-    bodyWeights: await db.select().from(bodyWeights).where(eq(bodyWeights.userId, uid)).orderBy(bodyWeights.date),
-    dayNotes: await db.select().from(dayNotes).where(eq(dayNotes.userId, uid)).orderBy(dayNotes.date),
-    bodyMeasurements: await db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, uid)).orderBy(bodyMeasurements.date),
+    // weigh-ins, measurements and day notes are the gym's records, in the gym app's backup
     aiAnalyses: (await db.select().from(aiAnalyses).where(eq(aiAnalyses.userId, uid))).map(({ imagePath: _p, ...a }) => a),
     recentSearches: await db.select().from(recentSearches).where(eq(recentSearches.userId, uid)),
     apiTokens: (await db.select().from(apiTokens).where(eq(apiTokens.userId, uid))).map(({ tokenHash: _h, ...t }) => t),

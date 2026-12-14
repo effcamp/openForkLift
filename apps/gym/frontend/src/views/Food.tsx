@@ -12,12 +12,12 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { useFood, dayState } from '../store/useFood.ts'
+import { useFood, useFoodPrefs, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
+import { fmtDate, fmtNum } from '../lib/format.js'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
-import { daysCount, foodsCount, macroLabel, mealLabel } from '../lib/food-labels.ts'
+import { daysCount, drinkText, energyNum, energyText, energyUnitLabel, foodsCount, macroLabel, macroNum, mealLabel, measureText } from '../lib/food-labels.ts'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { DayNoteRow } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
@@ -29,6 +29,7 @@ import { PlanMeal, PlannedDay, PlannedRow, WeekSoFar, WhatFits, type PlannedFor 
 import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import { Button, Icon, Row, Section, TextField } from '../components/typed.ts'
 import type { Companion, DayTargets, DiaryDay, DiaryEntry, DiaryMeal, NutrientTotals } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -46,8 +47,8 @@ function Totals({ totals, targets, training }: { totals: NutrientTotals; targets
   const lines = macroLines(totals, targets)
   return <div className="card food-totals">
     {lines.map(l => {
-      const value = l.value == null ? '–' : (l.atLeast ? '≥ ' : '') + fmtNum(Math.round(l.value))
-      const of = l.target != null ? ' / ' + fmtNum(Math.round(l.target)) : ''
+      const value = l.value == null ? '–' : (l.atLeast ? '≥ ' : '') + macroNum(l.code, l.value)
+      const of = l.target != null ? ' / ' + macroNum(l.code, l.target) : ''
       const unit = l.code === 'energy' ? '' : ' g'
       return <div key={l.code} className={'food-macro food-' + l.code + (l.over ? ' over' : '')}>
         <div className="pbar-t"><span>{macroLabel(l.code)}</span><span className="pbar-n">{value}{of}{unit}</span></div>
@@ -61,7 +62,7 @@ function Totals({ totals, targets, training }: { totals: NutrientTotals; targets
       <Button size="sm" variant="tinted" onClick={() => nav('/food/targets/setup')}>{t('Set your targets')}</Button>
     </div>}
     {targets && training?.training != null && training.delta !== 0 && <div className="muted small food-note">
-      {training.training ? t('Training day: {0} kcal more', fmtNum(training.delta)) : t('Rest day: {0} kcal less', fmtNum(Math.abs(training.delta)))}
+      {training.training ? t('Training day: {0} more', energyText(training.delta)) : t('Rest day: {0} less', energyText(Math.abs(training.delta)))}
     </div>}
     {lines.some(l => l.atLeast) && <div className="muted small food-note">{t('≥ means some foods do not say how much they hold.')}</div>}
   </div>
@@ -90,7 +91,7 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
       <span className="lrow-t">{e.name}</span>
       <span className="lrow-s">{[e.brand, amountLabel(b, e.amount, e.unit, fmtNum)].filter(Boolean).join(' · ')}</span>
     </span>
-    <span className="lrow-v">{kcal == null ? '–' : fmtNum(kcal)}</span>
+    <span className="lrow-v">{kcal == null ? '–' : energyNum(kcal)}</span>
   </button>
 }
 
@@ -154,7 +155,7 @@ function MealMenu({ meal, date, close }: { meal: DiaryMeal; date: string; close:
 
 /** A food that usually comes with one in the meal: + logs it at its usual portion. */
 function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: string }) {
-  const amount = c.unit === 'g' || c.unit === 'ml' ? `${fmtNum(Math.round(c.amount))} ${c.unit}` : `${fmtNum(c.amount)} ×`
+  const amount = c.unit === 'g' || c.unit === 'ml' ? measureText(c.amount, c.unit) : `${fmtNum(c.amount)} ×`
   const add = async () => {
     try {
       const e = await useFood.getState().add({ date, mealSlot: meal, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' })
@@ -167,7 +168,7 @@ function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: str
       <span className="lrow-t">{c.name}</span>
       <span className="lrow-s">{t('Usually with {0} · {1}', c.with.split(',')[0]!, amount)}</span>
     </span>
-    <span className="lrow-v muted">{c.energy == null ? '' : fmtNum(Math.round(c.energy))}</span>
+    <span className="lrow-v muted">{c.energy == null ? '' : energyNum(c.energy)}</span>
   </button>
 }
 
@@ -175,7 +176,7 @@ function Meals({ day, date, before, comp, planned }: { day: DiaryDay; date: stri
   const nav = useNavigate()
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
   const prev = shiftDay(date, -1)
-  const again = date === todayISO() ? t('Same as yesterday') : t('Same as the day before')
+  const again = date === foodToday() ? t('Same as yesterday') : t('Same as the day before')
   return <>
     {day.meals.map(m => {
       const kcal = kcalOf(m.subtotal.totals)
@@ -186,7 +187,7 @@ function Meals({ day, date, before, comp, planned }: { day: DiaryDay; date: stri
       return <section key={m.id} className="sect food-meal" aria-label={mealLabel(m)}>
         <div className="food-meal-h">
           <h2 className="sect-t">{mealLabel(m)}</h2>
-          {m.entries.length > 0 && <span className="muted small">{(m.subtotal.flags.energy === 'partial' ? '≥ ' : '') + (kcal == null ? '–' : fmtNum(kcal))} {t('kcal')}</span>}
+          {m.entries.length > 0 && <span className="muted small">{(m.subtotal.flags.energy === 'partial' ? '≥ ' : '') + (kcal == null ? '–' : energyNum(kcal))} {energyUnitLabel()}</span>}
           <button type="button" className="iconbtn" aria-label={t('More for {0}', mealLabel(m))}
             onClick={() => useUI.getState().openSheet((close: () => void) => <MealMenu meal={m} date={date} close={close} />)}><Icon name="more" /></button>
           <button type="button" className="iconbtn" aria-label={t('Add to {0}', mealLabel(m))} onClick={() => nav(`/food/add?date=${date}&meal=${encodeURIComponent(m.id)}`)}><Icon name="plus" /></button>
@@ -196,7 +197,7 @@ function Meals({ day, date, before, comp, planned }: { day: DiaryDay; date: stri
           {was && !plan.length && <button type="button" className="lrow tap food-entry food-offer" onClick={() => copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })}>
             <span className="food-offer-i" aria-hidden="true"><Icon name="repeat" /></span>
             <span className="lrow-m"><span className="lrow-t">{again}</span><span className="lrow-s">{shortNames(was.entries)}</span></span>
-            <span className="lrow-v muted">{wasKcal == null ? '' : fmtNum(wasKcal)}</span>
+            <span className="lrow-v muted">{wasKcal == null ? '' : energyNum(wasKcal)}</span>
           </button>}
           {m.entries.map(e => <EntryRow key={e.id} e={e} meals={meals} />)}
           {usual.map(c => <CompanionRow key={c.foodId} c={c} date={date} meal={m.id} />)}
@@ -204,7 +205,7 @@ function Meals({ day, date, before, comp, planned }: { day: DiaryDay; date: stri
       </section>
     })}
     {day.drinks.entries.length > 0 && <section className="sect food-meal" aria-label={t('Drinks')}>
-      <div className="food-meal-h"><h2 className="sect-t">{t('Drinks')}</h2><span className="muted small">{fmtNum(day.drinks.ml)} ml</span></div>
+      <div className="food-meal-h"><h2 className="sect-t">{t('Drinks')}</h2><span className="muted small">{drinkText(day.drinks.ml)}</span></div>
       <div className="sect-b">{day.drinks.entries.map(e => <EntryRow key={e.id} e={e} meals={meals} />)}</div>
     </section>}
   </>
@@ -216,7 +217,7 @@ function CheckInDue() {
   const [due, setDue] = useState(false)
   useEffect(() => {
     let live = true
-    getCheckIn(todayISO()).then(s => { if (live) setDue(s.due && !!s.proposal) }, () => {})
+    getCheckIn(foodToday()).then(s => { if (live) setDue(s.due && !!s.proposal) }, () => {})
     return () => { live = false }
   }, [])
   if (!due) return null
@@ -230,7 +231,7 @@ function CheckInDue() {
 export default function Food() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const today = todayISO()
+  const today = foodToday()
   // the past, today and up to a week of planning; anything further in the address lands on today
   const date = withinPlan(dayFrom(params.get('date'), today), today)
   const { day, targets, training, loading, error } = useFood(dayState(date))
@@ -255,7 +256,7 @@ export default function Food() {
   // the meal plan: saved meals set to this weekday, each in its meal until eaten
   const food = useFood()
   const onPlan = plannedOn(food.user?.settings.mealPlan, date)
-  useEffect(() => { if (!useFood.getState().user) useFood.getState().loadUser().catch(() => {}) }, [])
+  useFoodPrefs()
   useEffect(() => { if (onPlan.length && !useFood.getState().savedMeals) useFood.getState().loadSavedMeals().catch(() => {}) }, [onPlan.length])
   const entries = day?.meals.flatMap(m => m.entries) ?? []
   const planned: Record<string, PlannedFor> = {}

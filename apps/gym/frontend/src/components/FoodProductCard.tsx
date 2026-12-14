@@ -6,7 +6,7 @@ import { fmtNum } from '../lib/format.js'
 import { basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { novaOf, nutriScoreOf } from '../lib/food-barcode.ts'
 import { MACROS } from '../lib/food-day.ts'
-import { macroLabel, mealLabel } from '../lib/food-labels.ts'
+import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import { useFood } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.js'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
@@ -53,7 +53,7 @@ export function ProductCard({ food, onLog }: { food: Food; onLog: () => void }) 
         <div className="food-amount-macros">
           {MACROS.map(code => {
             const v = per[code]
-            return <div key={code}><b>{typeof v === 'number' ? fmtNum(Math.round(v)) : '–'}</b><span className="muted small">{macroLabel(code)}</span></div>
+            return <div key={code}><b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b><span className="muted small">{macroLabel(code)}</span></div>
           })}
         </div>
       </>}

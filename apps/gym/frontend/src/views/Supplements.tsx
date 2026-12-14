@@ -8,7 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useSupplements, stackState } from '../store/useSupplements.ts'
 import { t } from '../lib/i18n.js'
-import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '../lib/format.js'
+import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.js'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import { HISTORY_DAYS, WEEK, addTime, dueDoses, lineMeaning, nextTake, scheduleFrom, toggleDay } from '../lib/supplements.ts'
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
@@ -16,6 +16,7 @@ import * as api from '../lib/supplement-api.ts'
 import { doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import { Button, EmptyState, Icon, SearchField, Stepper, Switch, TextField } from '../components/typed.ts'
 import type { DsldHit, Intake, StackItem, Supplement, SupplementIngredient } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -245,7 +246,7 @@ function History({ date, version }: { date: string; version: unknown }) {
 export default function Supplements() {
   const nav = useNavigate()
   const [params] = useSearchParams()
-  const today = todayISO()
+  const today = foodToday()
   const date = dayFrom(params.get('date'), today)
   const { items, error, loading } = useSupplements(stackState(date))
   const load = useSupplements(s => s.load)

@@ -14,11 +14,11 @@ export const GET = route(async (req) => {
     if (!CSV_KINDS.includes(kind as CsvKind)) throw new HttpError(400, 'bad_kind', `kind must be one of ${CSV_KINDS.join(', ')}`)
     const csv = await exportCsv(db, user, kind as CsvKind)
     return new Response('\uFEFF' + csv, {
-      headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="opennutrition-${kind}-${day}.csv"`, 'cache-control': 'no-store' },
+      headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="forklift-food-${kind}-${day}.csv"`, 'cache-control': 'no-store' },
     })
   }
   const data = await exportUserData(db, user)
-  const name = `opennutrition-export-${day}.json`
+  const name = `forklift-food-${day}.json`
   return new Response(JSON.stringify(data, null, 2), {
     headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store' },
   })

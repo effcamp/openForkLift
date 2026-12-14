@@ -5,6 +5,7 @@
 // views/Food.tsx, FoodShopping.tsx and FoodMealPlan.tsx.
 import { shiftDay } from './food-day.ts'
 import type { MealPlanItem, ShoppingItem } from '../types/food.ts'
+import { FL_OZ_ML, OZ_G, type UnitSystem } from './food-prefs.ts'
 
 export type { MealPlanItem, ShoppingItem }
 
@@ -22,16 +23,24 @@ export function shoppingRange(today: string, days: number): { from: string; to: 
   return { from: shiftDay(today, 1), to: shiftDay(today, Math.min(PLAN_DAYS, days)) }
 }
 
-/** "350 g", "1.2 kg", "2 l"; an entry without a weight (a quick entry) says how often it is planned: "2 ×". */
-export function shoppingAmount(i: ShoppingItem, fmt: (n: number) => string = String): string {
+/**
+ * "350 g", "1.2 kg", "2 l"; with imperial amounts "12.3 oz", "2.6 lb", "59 fl oz". An entry without a
+ * weight (a quick entry) says how often it is planned: "2 ×".
+ */
+export function shoppingAmount(i: ShoppingItem, fmt: (n: number) => string = String, system: UnitSystem = 'metric'): string {
   if (i.quantity === null || !i.unit) return `${fmt(i.times)} ×`
+  if (system === 'imperial') {
+    if (i.unit === 'ml') return `${fmt(Math.round(i.quantity / FL_OZ_ML))} fl oz`
+    const oz = i.quantity / OZ_G
+    return oz >= 16 ? `${fmt(Math.round(oz / 1.6) / 10)} lb` : `${fmt(Math.round(oz * 10) / 10)} oz`
+  }
   if (i.quantity >= 1000) return `${fmt(Math.round(i.quantity / 100) / 10)} ${i.unit === 'g' ? 'kg' : 'l'}`
   return `${fmt(Math.round(i.quantity))} ${i.unit}`
 }
 
 /** The list as text for a note: one "- name: amount" line each. */
-export const shoppingText = (items: ShoppingItem[], fmt?: (n: number) => string): string =>
-  items.map(i => `- ${i.name}: ${shoppingAmount(i, fmt)}`).join('\n')
+export const shoppingText = (items: ShoppingItem[], fmt?: (n: number) => string, system: UnitSystem = 'metric'): string =>
+  items.map(i => `- ${i.name}: ${shoppingAmount(i, fmt, system)}`).join('\n')
 
 /** A line of the list, the same whatever its amount: what ticking it off remembers. */
 export const shoppingKey = (i: ShoppingItem): string => `${i.name}|${i.unit ?? ''}`

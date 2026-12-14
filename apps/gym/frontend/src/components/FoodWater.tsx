@@ -5,7 +5,9 @@
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
-import { useFood } from '../store/useFood.ts'
+import { useFood, useFoodPrefs } from '../store/useFood.ts'
+import { glassesMl, mlFrom, volumeIn } from '../lib/food-prefs.ts'
+import { energyNum, energyUnitLabel, volumeText, volumeUnitLabel } from '../lib/food-labels.ts'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { DRINKS, QUICK_WATER, drinkEntry, drinkNutrients, isPlain, sizeFor, thirdOf, waterProgress, type DrinkKind } from '../lib/drinks.ts'
@@ -20,7 +22,7 @@ async function logDrink(d: DrinkKind, ml: number, date: string): Promise<void> {
   const name = drinkName(d.id)
   const food = useFood.getState()
   const entry: DiaryEntry = await food.add(drinkEntry(d, ml, date, name, t('Typical values per 100 ml, an estimate')))
-  toast(t('{0}: {1} ml logged', name, fmtNum(ml)), {
+  toast(t('{0}: {1} logged', name, volumeText(ml)), {
     action: t('Undo'),
     onAction: () => { food.remove(entry).catch(err => toast((err as Error).message)) },
   })
@@ -28,7 +30,9 @@ async function logDrink(d: DrinkKind, ml: number, date: string): Promise<void> {
 
 function DrinkSheet({ date, close }: { date: string; close: () => void }) {
   const [kind, setKind] = useState<DrinkKind>(DRINKS[0]!)
-  const [ml, setMl] = useState<number | null>(250)
+  // kept in ml; typed in ml or fl oz, as the settings say
+  const system = useFoodPrefs().unitSystem
+  const [ml, setMl] = useState<number | null>(glassesMl(system)[0])
   const [busy, setBusy] = useState(false)
   const n = ml ? drinkNutrients(kind, ml) : {}
   const third = thirdOf(kind)
@@ -48,22 +52,22 @@ function DrinkSheet({ date, close }: { date: string; close: () => void }) {
     </div>
     <div className="muted small food-amount-h">{t('How much')}</div>
     <div className="chips food-chips" role="group" aria-label={t('How much')}>
-      {kind.sizes.map(s => <button key={s} type="button" className={'chip nocap' + (ml === s ? ' on' : '')} aria-pressed={ml === s} onClick={() => setMl(s)}>{fmtNum(s)} ml</button>)}
+      {kind.sizes.map(s => <button key={s} type="button" className={'chip nocap' + (ml === s ? ' on' : '')} aria-pressed={ml === s} onClick={() => setMl(s)}>{volumeText(s)}</button>)}
     </div>
     <div className="food-amount-row">
-      <NumberField className="food-amount-n" value={ml} nullable onChange={v => setMl(v == null ? null : Math.max(0, Math.round(v)))} aria-label={t('Amount in ml')} />
-      <span>ml</span>
+      <NumberField className="food-amount-n" value={ml == null ? null : volumeIn(ml, system)} nullable onChange={v => setMl(v == null ? null : Math.max(0, mlFrom(v, system)))} aria-label={t('Amount')} />
+      <span>{volumeUnitLabel()}</span>
     </div>
     {!isPlain(kind) && <>
       <div className="food-amount-macros food-drink-macros">
-        <div><b>{num(n.energy)}</b><span className="muted small">{t('kcal')}</span></div>
+        <div><b>{n.energy == null ? '0' : energyNum(n.energy)}</b><span className="muted small">{energyUnitLabel()}</span></div>
         <div><b>{num(n.sugars, 1)} g</b><span className="muted small">{t('Sugars')}</span></div>
         {third && <div><b>{num(n[third], 1)} {third === 'caffeine' ? 'mg' : 'g'}</b><span className="muted small">{third === 'caffeine' ? t('Caffeine') : t('Alcohol')}</span></div>}
       </div>
       <p className="muted small">{t('Typical values, logged as an estimate. For exact ones, search for the product.')}</p>
     </>}
     <div style={{ height: 12 }} />
-    <Button variant="primary" icon="glass" onClick={log} disabled={busy || !ml}>{t('Log {0} ml', fmtNum(ml ?? 0))}</Button>
+    <Button variant="primary" icon="glass" onClick={log} disabled={busy || !ml}>{t('Log {0}', volumeText(ml ?? 0))}</Button>
   </div>
 }
 
@@ -75,7 +79,9 @@ export function drinkSheet(date: string): void {
 export function WaterCard({ day, date, goal }: { day: DiaryDay; date: string; goal: number | null | undefined }) {
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
+  const system = useFoodPrefs().unitSystem
   const p = waterProgress(day.drinks.ml, goal)
+  const v = (ml: number) => fmtNum(volumeIn(ml, system))
   const quick = async (ml: number) => {
     setBusy(true)
     try { await logDrink(DRINKS[0]!, ml, date) }
@@ -85,7 +91,7 @@ export function WaterCard({ day, date, goal }: { day: DiaryDay; date: string; go
   return <section className="card food-water" aria-labelledby="food-water-h">
     <div className="pbar-t">
       <span id="food-water-h" className="food-water-t"><Icon name="glass" />{t('Water')}</span>
-      <span className="pbar-n">{fmtNum(p.ml)}{p.goal != null ? ' / ' + fmtNum(p.goal) : ''} ml</span>
+      <span className="pbar-n">{v(p.ml)}{p.goal != null ? ' / ' + v(p.goal) : ''} {volumeUnitLabel()}</span>
     </div>
     {p.share != null && <span className="pbar" role="progressbar" aria-label={t('Water')} aria-valuemin={0} aria-valuemax={p.goal!} aria-valuenow={Math.min(p.ml, p.goal!)}>
       <i style={{ '--p': p.share } as CSSProperties} />
@@ -93,11 +99,11 @@ export function WaterCard({ day, date, goal }: { day: DiaryDay; date: string; go
     <div className="muted small food-note">
       {p.goal == null
         ? t('No water goal yet.')
-        : p.done ? t('Goal reached') : t('{0} ml to go', fmtNum(p.left!))}
-      {day.drinks.mealMl > 0 && <> {t('{0} ml of it with meals.', fmtNum(day.drinks.mealMl))}</>}
+        : p.done ? t('Goal reached') : t('{0} to go', volumeText(p.left!))}
+      {day.drinks.mealMl > 0 && <> {t('{0} of it with meals.', volumeText(day.drinks.mealMl))}</>}
     </div>
     <div className="food-actions">
-      {QUICK_WATER.map(ml => <Button key={ml} size="sm" variant="tinted" icon="plus" disabled={busy} onClick={() => quick(ml)}>{fmtNum(ml)} ml</Button>)}
+      {(system === 'imperial' ? glassesMl(system) : QUICK_WATER).map(ml => <Button key={ml} size="sm" variant="tinted" icon="plus" disabled={busy} onClick={() => quick(ml)}>{volumeText(ml)}</Button>)}
       <Button size="sm" icon="glass" onClick={() => drinkSheet(date)}>{t('Other drink')}</Button>
     </div>
     {p.goal == null && <Button size="sm" variant="ghost" icon="target" onClick={() => nav('/food/targets')}>{t('Set a water goal')}</Button>}

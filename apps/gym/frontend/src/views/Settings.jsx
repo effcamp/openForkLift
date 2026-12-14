@@ -58,6 +58,8 @@ import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.jsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer, connectServer } from '../components/ServerSync.jsx'
 import { PasswordRow, SessionsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
+import FoodSettings from './FoodSettings.tsx'
+import { useFood } from '../store/useFood.ts'
 import { warmupAutoOf } from '../lib/warmup-ramp.js'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.js'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
@@ -99,6 +101,9 @@ export function SettingsRoute() {
   if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
   return <Settings key={page || 'root'} page={page || null} />
 }
+
+// The Food row's value: "kcal · g", "kJ · oz".
+const foodPreview = p => (p.energyUnit === 'kj' ? 'kJ' : t('kcal')) + ' · ' + (p.unitSystem === 'imperial' ? 'oz' : 'g')
 
 // "Mon" / "Sun" in the app's language, for the Plan & schedule row's preview.
 const shortWeekday = day => {
@@ -313,6 +318,7 @@ export default function Settings({ page = null }) {
   const on = id => isOn(S, id)
   const mode = scheduleModeOf(S)
   const activeProfile = (S.equipProfiles || []).find(p => p.id === S.activeEquipId)
+  const foodPrefs = useFood(s => s.prefs)
   const themeLabel = { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview = {
@@ -323,6 +329,7 @@ export default function Settings({ page = null }) {
     units: () => (S.unit || 'kg') + ' · ' + (LANGS[lang] || lang),
     equipment: () => (S.equipFilterOn && activeProfile ? activeProfile.name : activeEquipment(S)?.name || t('Everything')),
     look: () => themeLabel,
+    food: () => foodPreview(foodPrefs),
     data: () => '',
     integrations: () => '',
     about: () => 'v' + __APP_VERSION__,
@@ -407,6 +414,7 @@ export default function Settings({ page = null }) {
     'health-connect': () => <HealthPage key="health-connect" S={S} toast={toast} android />,
     network: () => <NetworkLogPage />,
     live: () => <LiveWidgetSettings />,
+    food: () => <FoodSettings />,
     'live-custom': () => <LiveWidgetCustomise />,
     workout: () => <>
       {/* Warm-ups that build themselves from the work weight (#156, lib/warmup-ramp.js). Off by

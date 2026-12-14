@@ -8,6 +8,7 @@ import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-a
 import { findIngredient } from '../lib/food-library-api.ts'
 import { EmptyState, SearchField } from './typed.ts'
 import type { Food } from '../types/food.ts'
+import { energyNum } from '../lib/food-labels.ts'
 
 const SEARCH_DELAY_MS = 250
 
@@ -40,7 +41,7 @@ function Picker({ initial, onPick, close }: { initial: string; onPick: (f: Food)
       return <button key={f.id} type="button" className="lrow tap food-entry" onClick={() => { close(); onPick(f) }}>
         <span className="lrow-m"><span className="lrow-t">{f.name}</span>
           <span className="lrow-s">{[f.brand, amountLabel(b, s.amount, s.unit, fmtNum)].filter(Boolean).join(' · ')}</span></span>
-        <span className="lrow-v">{typeof kcal === 'number' ? fmtNum(Math.round(kcal)) : '–'}</span>
+        <span className="lrow-v">{typeof kcal === 'number' ? energyNum(kcal) : '–'}</span>
       </button>
     })}</div>}
   </div>

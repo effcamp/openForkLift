@@ -2,9 +2,10 @@
 // every diary with. A meal someone named themselves keeps its own name.
 import { t } from './i18n-core.js'
 import { fmtNum } from './format.js'
+import { amountIn, drinkIn, energyIn, foodPrefs, volumeIn, type FoodPrefs } from './food-prefs.ts'
 
 export function macroLabel(code: string): string {
-  if (code === 'energy') return t('kcal')
+  if (code === 'energy') return energyUnitLabel()
   if (code === 'protein') return t('Protein')
   if (code === 'carbohydrate') return t('Carbs')
   if (code === 'fat') return t('Fat')
@@ -47,3 +48,35 @@ export const nutrientLabel = (code: string): string => (NUTRIENTS[code] ?? (() =
 
 /** A vitamin or mineral amount: "14 mg", "2.4 µg" (one decimal under 10). */
 export const amountText = (v: number, unit: string): string => `${fmtNum(v < 10 ? Math.round(v * 10) / 10 : Math.round(v))} ${unit}`
+
+// ------------------------------------------------- energy and amounts, as the settings say --
+
+/** The energy unit as shown: kcal (in the app's language) or kJ. */
+export const energyUnitLabel = (p: FoodPrefs = foodPrefs()): string => (p.energyUnit === 'kj' ? 'kJ' : t('kcal'))
+
+/** An energy as a whole number in the unit shown ("2,000" or "8,368"), from kcal. */
+export const energyNum = (kcal: number, p: FoodPrefs = foodPrefs()): string => fmtNum(Math.round(energyIn(kcal, p.energyUnit)))
+
+/** An energy with its unit: "2,000 kcal" or "8,368 kJ", from kcal. */
+export const energyText = (kcal: number, p: FoodPrefs = foodPrefs()): string => `${energyNum(kcal, p)} ${energyUnitLabel(p)}`
+
+/** A weight or volume as it reads with the setting: "115 g", "4.1 oz", "8.5 fl oz". */
+export function measureText(q: number, unit: 'g' | 'ml', p: FoodPrefs = foodPrefs()): string {
+  const m = amountIn(q, unit, p.unitSystem)
+  return `${fmtNum(m.value)} ${m.unit}`
+}
+
+/** A day's drinks or a water goal: "2.5 l", "750 ml" or "68 fl oz". */
+export function drinkText(ml: number, p: FoodPrefs = foodPrefs()): string {
+  const m = drinkIn(ml, p.unitSystem)
+  return `${fmtNum(m.value)} ${m.unit}`
+}
+
+/** The unit drinks are typed in. */
+export const volumeUnitLabel = (p: FoodPrefs = foodPrefs()): string => (p.unitSystem === 'imperial' ? 'fl oz' : 'ml')
+
+/** A macro's number as shown beside macroLabel: energy in the unit shown, grams whole. */
+export const macroNum = (code: string, v: number): string => (code === 'energy' ? energyNum(v) : fmtNum(Math.round(v)))
+
+/** A drink's amount as typed and logged: "250 ml" or "8 fl oz" (kept in ml either way). */
+export const volumeText = (ml: number, p: FoodPrefs = foodPrefs()): string => `${fmtNum(volumeIn(ml, p.unitSystem))} ${volumeUnitLabel(p)}`

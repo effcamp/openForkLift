@@ -8,7 +8,6 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useFood, dayState } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { todayISO } from '../lib/format.js'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
@@ -16,6 +15,7 @@ import { lookupBarcode } from '../lib/food-api.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
 import { Button, EmptyState, Icon } from '../components/typed.ts'
 import type { BarcodeLookup } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-barcode.css'
 
@@ -30,7 +30,7 @@ export default function FoodBarcode() {
   const nav = useNavigate()
   const { code: raw } = useParams()
   const [params] = useSearchParams()
-  const today = todayISO()
+  const today = foodToday()
   const date = dayFrom(params.get('date'), today)
   const mealParam = params.get('meal')
   const format = formatOf(params.get('format'))

@@ -134,3 +134,11 @@
 .food-mealmenu{display:flex;flex-direction:column;gap:8px}
 .food-mealmenu .chips{flex-wrap:wrap;margin:0}
 .food-saved{gap:8px}
+
+/* Settings → Food: a meal's name with its move and remove buttons */
+.food-slot { gap: 4px; }
+.food-slot-in { flex: 1; min-width: 0; }
+.food-slot-save { gap: 8px; }
+.food-danger { color: var(--red); }
+/* height in feet and inches: two short fields side by side */
+.food-t-ft { width: 3.5em; }
