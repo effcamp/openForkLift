@@ -11,9 +11,7 @@ Pick the part that matches what you're doing. If you just have a question, try t
 | [Modules](MODULES.md) | You want a leaner app (just training, or training and body), or wonder what switching a module off hides and keeps |
 | [Phone app](MOBILE.md) | You want the iPhone app, the Apple Watch or the Android APK, or to connect the app to your own server |
 | [Importing data](DATA_IMPORTS.md) | You're coming from FitNotes, Strong, Hevy or Apple Health, or sharing a plan with someone |
-| [Integrations](INTEGRATIONS.md) | You want Apple Health, Health Connect, your watch or scale, or a webhook to Home Assistant, n8n or ntfy |
 | [Backup to WebDAV](WEBDAV_BACKUP.md) | You want a daily copy in your own Nextcloud or WebDAV folder, and to restore it on a new phone |
-| [Calendar feed](CALENDAR.md) | Your planned sessions (and finished workouts) should show up in Apple, Google or Outlook calendar |
 
 The [live demo](https://opengym.ch/demo/) is the real app with example data, nothing
 to install.
@@ -24,12 +22,10 @@ to install.
 |---|---|
 | [Self-hosting](SELF_HOSTING.md) | You're setting up an instance. Start here: running it, passkeys and HTTPS, users, backups, updates, troubleshooting |
 | [HTTPS at home](SELF_HOSTING_HTTPS.md) | You want valid certificates on your LAN without exposing the server to the internet |
-| [Home Assistant](HOME_ASSISTANT.md) | You run Home Assistant and want openGym in its sidebar, already signed in, with sensors and services (a community add-on) |
 | [MCP server](../mcp/README.md) | You want Claude Desktop, Cursor or another AI client to read your training history |
 | [MCP over HTTPS](MCP_REMOTE.md) | Claude, ChatGPT or another assistant should use openGym's tools at `/mcp` (sign in with openGym, or a token) |
 | [Routines library index](ROUTINES_LIBRARY.md) | You want to publish routines the AI Coach can suggest and import |
 | [API tokens](API_TOKENS.md) | A program (an assistant, a planner, a script) should see or change only some of your data |
-| [Integrations](INTEGRATIONS.md) | You're turning on webhooks (`INTEGRATIONS`), or letting them reach your home network |
 | [Security](../SECURITY.md) | You host it for other people, or want to report a vulnerability |
 
 All settings live in `.env`; [`.env.example`](../.env.example) explains each one, and the

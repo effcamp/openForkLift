@@ -7,7 +7,6 @@ import {
 } from './sister-nutrition.js'
 import { reportData } from './report.js'
 import { reportPrintHTML } from './report-print.js'
-import { monthStats, monthCards, monthExtras } from './month-story.js'
 
 // A stand-in openNutrition: the summary it serves today (opennutrition.summary.v1), plus the
 // additive fields of docs/dev/SISTER_APPS.md (proteinMeals) and the pairing redeem.
@@ -119,16 +118,6 @@ describe('sister-nutrition: where it shows', () => {
     expect(html).toContain('From openNutrition')
     expect(html).toContain('Runs, rides and matches')
     expect(reportPrintHTML(S, { range: 'custom', from: '2026-11-01', to: '2026-11-04', today: '2026-11-04' })).not.toContain('From openNutrition')
-  })
-  it('the month story gets a sport card and a fuel card', () => {
-    const S = { workouts: [{ id: 'w', d: '2026-11-02', start: Date.parse('2026-11-02T17:00:00'), end: Date.parse('2026-11-02T18:00:00'), entries: [] }], unit: 'kg',
-      activities: { a: { d: '2026-11-03', sport: 'football', min: 90 } } }
-    const st = monthStats(S, '2026-11', '2026-11-20')
-    const ids = monthCards(st, S, monthExtras(S, '2026-11', days)).map(c => c.id)
-    expect(ids).toContain('sport')
-    expect(ids).toContain('food')
-    expect(ids.indexOf('food')).toBeLessThan(ids.indexOf('summary'))
-    expect(monthCards(st, S, monthExtras(S, '2026-11', null)).map(c => c.id)).not.toContain('food')
   })
   it('daysIn picks the stretch, oldest first', async () => {
     const m = mockNutrition()

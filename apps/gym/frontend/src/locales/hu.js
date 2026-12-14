@@ -4007,6 +4007,7 @@ export default {
   "Training and body": "Edzés és test",
   "Watch": "Óra",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Webhookok a Home Assistanthez és társaihoz, plusz az MCP-szerver.",
+  "The MCP server, API tokens and the openNutrition link.": "Az MCP-szerver, az API-tokenek és az openNutrition-kapcsolat.",
   "Weigh-ins, measurements, progress photos and your weight goal.": "Mérések, testméretek, fejlődési fotók és a testsúlycélod.",
   "Your membership codes on Home, and NFC stickers that start a workout.": "A tagsági kódjaid a Kezdőlapon, és NFC-matricák, amik elindítanak egy edzést.",
   "Your own mix. Flip the switches below.": "A saját keveréked. Kapcsolgasd lent a kapcsolókat.",

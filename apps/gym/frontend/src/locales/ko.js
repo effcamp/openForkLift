@@ -4004,6 +4004,7 @@ export default {
   "Training and body": "운동과 몸",
   "Watch": "워치",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Home Assistant 등을 위한 웹훅과 MCP 서버.",
+  "The MCP server, API tokens and the openNutrition link.": "MCP 서버, API 토큰, openNutrition 연결.",
   "Weigh-ins, measurements, progress photos and your weight goal.": "체중 기록, 신체 치수, 진행 사진, 체중 목표.",
   "Your membership codes on Home, and NFC stickers that start a workout.": "홈의 회원 코드와 운동을 시작하는 NFC 스티커.",
   "Your own mix. Flip the switches below.": "나만의 조합. 아래 스위치를 켜고 꺼 보세요.",

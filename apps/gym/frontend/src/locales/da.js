@@ -3963,6 +3963,7 @@ export default {
   "Training and body": "Træning og krop",
   "Watch": "Ur",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Webhooks til Home Assistant og venner, og MCP-serveren.",
+  "The MCP server, API tokens and the openNutrition link.": "MCP-serveren, API-tokens og linket til openNutrition.",
   "Weigh-ins, measurements, progress photos and your weight goal.": "Vejninger, mål, fremskridtsfotos og dit vægtmål.",
   "Your membership codes on Home, and NFC stickers that start a workout.": "Dine medlemskoder på Hjem og NFC-klistermærker, der starter en træning.",
   "Your own mix. Flip the switches below.": "Dit eget mix. Slå kontakterne nedenfor til og fra.",

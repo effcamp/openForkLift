@@ -384,7 +384,7 @@ function calendarHTML(R) {
     [t('Active days'), `${fmtNum(s.activeDays)} / ${fmtNum(R.range.days)}`],
     [t('Workouts per week'), fmtNum(R.perWeek)],
     [t('Most days in a row'), fmtNum(s.longestDays)],
-    [t('Week streak'), fmtNum(s.weeks ?? s.longestWeeks)],
+    [t('Week streak'), fmtNum(s.longestWeeks)],
   ]
   const legend = `<div class="legend">${esc(t('Less'))} ${[0, 1, 2, 3, 4].map(l => `<i class="lg l${l}"></i>`).join('')} ${esc(t('More'))}</div>`
   return `<div class="cal-wrap"><div>${calendarSVG(R.calendar, R.weekStart)}${legend}</div>`

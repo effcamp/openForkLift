@@ -63,14 +63,6 @@ describe('the log sheet', () => {
     expect(readingsOf(dayOf(todayISO())).map(r => r.at)).toEqual(['06:30', '22:00'])
   })
 
-  it('the check-in before a workout saves at now, with no time to pick', () => {
-    bwSheet({ required: true })
-    const log = mountTopSheet()
-    expect(log.querySelector('input[type="time"]')).toBeNull()
-    act(() => { button(log, 'Save & start workout').click() })
-    expect(readingsOf(dayOf(todayISO()))[0].at).toBe(timeOf(Date.now()))
-  })
-
   it('takes a weight an assistant heard', () => {
     bwSheet({ initial: 77.26 })
     expect(mountTopSheet().querySelector('.bw-read input').value).toContain('77.3')

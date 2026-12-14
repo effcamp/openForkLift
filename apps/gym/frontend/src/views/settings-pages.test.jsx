@@ -253,7 +253,7 @@ describe('the search lands on a row', () => {
     'gym: Checking…', // the page loading
     'gym-find: Current location', // a search result, not a setting
     'zepp: Install the watch app', // a link to the install guide
-    'integrations: Strava', 'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
+    'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
     'live: Effort', // reads "Effort (RIR)" once effort is on; "Effort per set" answers the word
     // Seasonal rows: only on the page in season (December), so the test failed only then. The
     // themes page's own entry finds them.
@@ -321,7 +321,7 @@ describe('the search lands on a row', () => {
     expect(searchSettings('webdav', { ...web, offline: true }, tr)).toEqual([])
     for (const [q, title] of [['rest before the next', 'Rest before the next exercise'], ['new exercises', 'New exercises start with'],
       ['timed holds', 'Timed holds start by themselves'], ['muscle map', 'Muscle map at the top'],
-      ['pull-up volume', 'Count body weight in bodyweight lifts'], ['sport', 'Sport counts for the streak']]) {
+      ['pull-up volume', 'Count body weight in bodyweight lifts']]) {
       expect(searchSettings(q, web, tr).map(h => h.title), q).toContain(title)
     }
     expect(searchSettings('sync', web, tr).map(h => h.title)).toContain('Sync now')
@@ -413,8 +413,13 @@ describe('the pages', () => {
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
+<<<<<<< HEAD
     expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp',
       'Collapse completed exercises', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
+=======
+    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
+      'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Start button', 'Preview before starting', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
+>>>>>>> origin/main
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
     expect(rowTitled('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)

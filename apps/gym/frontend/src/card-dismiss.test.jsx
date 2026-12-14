@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Card dismiss pass (1.4.4): a card or row that opens something and also holds a control of its own
-// (the recap's ×, the streak's weekly-sets line, Add to my plan, the picker's quick add, Plan, a past
+// (the week card's weekly-sets line, Add to my plan, the picker's quick add, Plan, a past
 // workout's picture, the routine editor's rail) is not itself a button. Its primary is a real button
 // stretched over it (.tap-main) and the other control is a sibling above it. A tap on the control
 // does only that control's job, a tap on the card opens it, and nothing interactive sits inside
@@ -11,7 +11,6 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { todayISO } from './lib/format.js'
-import { RecapHomeCard } from './components/Recap.jsx'
 import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.jsx'
 import Library from './views/Library.jsx'
 import MuscleExplorer from './components/MuscleExplorer.jsx'
@@ -55,46 +54,14 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }); vi.useRealTimers() })
 
-describe('the recap card on Home', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-10-26T09:00:00'))   // a Monday
-    useStore.setState(s => ({ S: { ...s.S, weekStart: 1, workouts: [bench('2026-10-20'), bench('2026-10-22')] } }))
-  })
-  it('is not a button: its text is, named by the title, and the × is a sibling', () => {
-    const host = render(<RecapHomeCard S={useStore.getState().S} />)
-    const card = host.querySelector('.recap-card')
-    expect(card.getAttribute('role')).toBeNull()
-    expect(card.hasAttribute('tabindex')).toBe(false)
-    const main = card.querySelector('.tap-main')
-    expect(main.tagName).toBe('BUTTON')
-    expect(nameOf(main)).toBe('Your week')
-    expect(main.getAttribute('aria-describedby')).toBeTruthy()
-    const x = card.querySelector('[aria-label="Put it away"]')
-    expect(main.contains(x)).toBe(false)
-    expect(nestedInteractive(host)).toEqual([])
-  })
-  it('a tap on the × only puts it away; a tap on the card only opens the sheet', () => {
-    const host = render(<RecapHomeCard S={useStore.getState().S} />)
-    act(() => host.querySelector('[aria-label="Put it away"]').click())
-    expect(useStore.getState().S.recapSeen).toBe('w:2026-10-19')
-    expect(sheets()).toBe(0)
-    useStore.setState(s => ({ S: { ...s.S, recapSeen: null } }))
-    const again = render(<RecapHomeCard S={useStore.getState().S} />)
-    act(() => again.querySelector('.recap-card .tap-main').click())
-    expect(sheets()).toBe(1)
-    expect(useStore.getState().S.recapSeen).toBe(null)
-  })
-})
-
-describe('Home: the streak card and check-in', () => {
+describe('Home: the week card and check-in', () => {
   const mount = patch => {
     useStore.setState(s => ({ S: { ...s.S, routines: [], workouts: [bench(todayISO())], homeMuscleSets: true, ...patch } }))
     return render(<Home />)
   }
   it('the weekly-sets line opens Stats → Lifts and not the calendar; the card opens the calendar', () => {
     const host = mount()
-    const card = host.querySelector('.streak-card')
+    const card = host.querySelector('.week-card')
     expect(card.getAttribute('role')).toBeNull()
     act(() => card.querySelector('.wsets-home').click())
     expect(navSpy).toHaveBeenCalledWith('/stats?section=lifts')

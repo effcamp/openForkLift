@@ -9,8 +9,7 @@
 //     profile from before 1.4.4 keeps every surface it had. The one exception is the gym check-in,
 //     which had a switch of its own before (S.checkIn): until Modules decides, that one does.
 //   - Off hides the module's surfaces (cards, Stats parts, Settings pages and rows, search hits,
-//     notifications, widget fields) and pauses what it would send (health sync, the
-//     webhooks). It never deletes anything: switched back on, it is all
+//     notifications, widget fields) and pauses what it would send (health sync). It never deletes anything: switched back on, it is all
 //     there, and the paused syncs catch up.
 //   - The MCP server reads the data whatever the modules say: hiding is about the
 //     screen, the data is the same (docs/MODULES.md).
@@ -34,10 +33,8 @@ export const MODULES = [
     desc: 'Weigh-ins, measurements, progress photos and your weight goal.' },
   { id: 'health', group: 'body', icon: 'heart', tint: 'var(--red)', title: 'Health',
     desc: 'Apple Health or Health Connect, heart rate and recovery tips.' },
-  { id: 'motivation', group: 'extras', icon: 'flame', tint: 'var(--orange)', title: 'Motivation',
-    desc: 'Streaks, challenges, badges, recaps and your year in openGym.' },
-  { id: 'integrations', group: 'extras', icon: 'webhook', tint: 'var(--indigo)', title: 'Integrations',
-    desc: 'Webhooks for Home Assistant and friends, and the MCP server.' },
+  { id: 'integrations', group: 'extras', icon: 'plug', tint: 'var(--indigo)', title: 'Integrations',
+    desc: 'The MCP server, API tokens and the openNutrition link.' },
   { id: 'seasonal', group: 'extras', icon: 'pumpkin', tint: 'var(--orange)', title: 'Seasonal themes',
     desc: 'Halloween and friends, little extras for the time of year. All optional.' },
 ]

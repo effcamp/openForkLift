@@ -4083,6 +4083,7 @@ export default {
   "Training and body": "ট্রেনিং ও শরীর",
   "Watch": "ঘড়ি",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Home Assistant-এর মতো টুলের জন্য ওয়েবহুক, আর MCP সার্ভার।",
+  "The MCP server, API tokens and the openNutrition link.": "MCP সার্ভার, API টোকেন এবং openNutrition লিংক।",
   "Weigh-ins, measurements, progress photos and your weight goal.": "ওজন মাপা, মাপ, প্রগ্রেসের ছবি আর আপনার ওজনের লক্ষ্য।",
   "Your membership codes on Home, and NFC stickers that start a workout.": "হোমে আপনার মেম্বারশিপ কোড, আর ওয়ার্কআউট শুরু করা NFC স্টিকার।",
   "Your own mix. Flip the switches below.": "নিজের মতো সাজান। নিচের সুইচগুলো চালু বা বন্ধ করুন।",

@@ -1,6 +1,6 @@
-/* Where this server may connect out to. Moved out of server.js (v1.4.4) so the push sender and
-   the integrations (integrations/, the outbound webhooks) judge an address by the same rules.
-   The reasoning for push lives next to its sender in server.js; the rules themselves are here. */
+/* Where this server may connect out to: the push sender, and the MCP connector sign-in's client
+   metadata fetch (server.js CIMD_LOOKUP). The reasoning for push lives next to its sender in
+   server.js; the rules themselves are here. */
 import dns from 'node:dns';
 import net from 'node:net';
 
@@ -117,78 +117,22 @@ export function pushEndpointError(raw) {
   return null;
 }
 
-/* ---------- outbound integrations (integrations/, v1.4.4) ----------
-   A webhook URL is chosen by whoever is signed in, exactly like a push endpoint, so it gets the
-   same rules: https only, and never a private, loopback or link-local address, judged in the
-   lookup the request itself uses (DNS rebinding) and, for a literal address, before every send.
+/* ---------- outbound fetches to the public internet ----------
+   A URL someone else chose (a connector's client metadata document) is fetched from the public
+   internet only: never a private, loopback or link-local address, judged in the lookup the
+   request itself uses, so a name that resolves into the server's own network (DNS rebinding) is
+   refused too. */
 
-   One door the push sender does not have: Home Assistant, Node-RED and n8n usually live on the
-   same home network as openGym. INTEGRATIONS_ALLOW_LAN=1 opens exactly that, a home network's
-   addresses (below) and plain http:// to them, never anything else: loopback, link-local (cloud
-   metadata sits at 169.254.169.254), multicast and the reserved blocks stay shut whatever the
-   setting. Plain http:// is only ever allowed towards such an address, so a webhook cannot send
-   a workout unencrypted across the internet. ALLOWED_PRIVATE_IPS (push) counts here too. */
-
-// A home network: the RFC 1918 blocks, CGNAT (100.64.0.0/10, where Tailscale and friends hand
-// out addresses) and IPv6 unique local (fc00::/7), the IPv4-mapped forms included.
-export function isLanAddr(ip) {
-  const v = String(ip).toLowerCase().replace(/^\[|\]$/g, '');
-  const m4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v);
-  if (m4) {
-    const a = +m4[1], b = +m4[2];
-    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  const g = ipv6Groups(v);
-  if (!g) return false;
-  if (g.slice(0, 5).every(x => x === 0) && g[5] === 0xffff) return isLanAddr(`${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`);
-  return (g[0] & 0xfe00) === 0xfc00;
-}
-
-/** Whether an outbound integration may open a connection to this address. */
-export function outboundAddrOk(ip, { allowLan = false, plain = false } = {}) {
-  const v = String(ip).toLowerCase().replace(/^\[|\]$/g, '');
-  // Plain http:// only ever towards the home network (or an address the admin listed).
-  if (plain) return allowLan && (isLanAddr(v) || isAllowedPrivateAddr(v));
-  if (!isPrivateAddr(v)) return true;
-  return allowLan && isLanAddr(v);
-}
-
-/** A dns.lookup-shaped function for an http(s).Agent that enforces outboundAddrOk on every address. */
-export function outboundLookup(opts = {}) {
+/** A dns.lookup-shaped function for an http(s).Agent that refuses every private address. */
+export function outboundLookup() {
   return (hostname, options, cb) => {
     dns.lookup(hostname, options, (err, address, family) => {
       if (err) return cb(err);
       const list = Array.isArray(address) ? address : [{ address, family }];
-      if (!list.length || list.some(a => !outboundAddrOk(a.address, opts))) {
+      if (!list.length || list.some(a => isPrivateAddr(String(a.address).toLowerCase()))) {
         return cb(Object.assign(new Error('refusing to connect to that address: ' + hostname), { code: 'EBLOCKED' }));
       }
       cb(null, address, family);
     });
   };
-}
-
-export const MAX_URL_LENGTH = 2048;
-
-/** Why a webhook URL is refused, or null. Run when it is added and again before every send. */
-export function outboundUrlError(raw, { allowLan = false } = {}) {
-  const s = String(raw || '').trim();
-  if (!s) return 'url required';
-  if (s.length > MAX_URL_LENGTH) return 'url is too long';
-  let u;
-  try { u = new URL(s); } catch { return 'url is not valid'; }
-  const plain = u.protocol === 'http:';
-  if (u.protocol !== 'https:' && !(plain && allowLan)) return allowLan ? 'url must start with https:// or http://' : 'url must start with https://';
-  if (u.username || u.password) return 'url must not carry a user name or password';
-  const host = u.hostname.replace(/^\[|\]$/g, '');
-  if (!host) return 'url is not valid';
-  if (/^localhost$|\.localhost$/i.test(host)) return 'url must not point at this server';
-  // A literal address never reaches the Agent's lookup (Node connects to it directly), so it is
-  // judged here, and the caller runs this again right before each send.
-  if (net.isIP(host) || /^[0-9.]+$/.test(host)) {
-    if (!net.isIP(host)) return 'url is not valid';
-    if (!outboundAddrOk(host, { allowLan, plain })) {
-      return allowLan ? 'url points at an address openGym never calls' : 'url points at a private address (your admin can allow the home network)';
-    }
-  }
-  return null;
 }

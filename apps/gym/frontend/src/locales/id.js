@@ -3956,6 +3956,7 @@ export default {
   "Training and body": "Latihan dan tubuh",
   "Watch": "Jam tangan",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Webhook untuk Home Assistant dan sejenisnya, serta server MCP.",
+  "The MCP server, API tokens and the openNutrition link.": "Server MCP, token API, dan tautan openNutrition.",
   "Weigh-ins, measurements, progress photos and your weight goal.": "Penimbangan berat badan, ukuran tubuh, foto progres, dan target berat badanmu.",
   "Your membership codes on Home, and NFC stickers that start a workout.": "Kode keanggotaanmu di Beranda, serta stiker NFC untuk memulai sesi latihan.",
   "Your own mix. Flip the switches below.": "Kombinasi pilihanmu sendiri. Gunakan tombol toggle di bawah.",

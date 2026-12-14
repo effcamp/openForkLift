@@ -119,12 +119,9 @@ import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
 import ShareWorkout from './components/ShareWorkout.jsx'
-import { streakInfo } from './lib/streak.js'
-import { streakWeeks } from './lib/streak-explain.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
 import { activityDays, activitiesOn, mergeImportedActivities } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
-import { StreakSummary, StreakLegend, WeekMark, WeekNote } from './components/StreakCalendar.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, withDayNote } from './lib/day-notes.js'
@@ -301,7 +298,7 @@ function WeightInput({ value, setValue, unit }) {
 // A weigh-in has a time (#859): a day can hold several, and the profile's daily value
 // (Settings → Units, lib/weigh-ins.js) picks the one the charts and the trend use. `edit` opens
 // one weigh-in ({ d, id }) to change; `initial` is a weight an assistant heard (lib/voice.js).
-function BwSheet({ required, onDone, close, initial, edit }) {
+function BwSheet({ onDone, close, initial, edit }) {
   const st = useStore(s => s.S)
   const unit = st.unit
   const bw = lastBW(st)
@@ -318,8 +315,7 @@ function BwSheet({ required, onDone, close, initial, edit }) {
     if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
     if (bwTooHeavy(n, unit)) return
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayISO()) { toast(t('Choose a valid date')); return }
-    // The check-in before a workout is now; a weigh-in at the same time of a day corrects it.
-    const at = required ? timeOf(Date.now()) : cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
+    const at = cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
     const commit = () => {
       update(s => {
         if (editing) editWeighIn(s, edit.d, edit.id, { d: date, at, w: n })
@@ -345,39 +341,22 @@ function BwSheet({ required, onDone, close, initial, edit }) {
   }
   const recent = useMemo(() => allReadings(st.bodyweight).reverse().slice(0, 3), [st.bodyweight])
   return <>
-    {/* This sheet opens `locked` — swipe/backdrop/Escape/Android-back all no-op on it (see
-        Modals.jsx) so an accidental tap on "Start" can't be walked back by reflex the way
-        every other sheet in the app can. The two buttons below already cover leaving it
-        deliberately; this is the same close a normal sheet gets everywhere else, just
-        opted back in explicitly instead of by omission. Plain close() — no onDone, no
-        nav — so it's a true no-op: the screen underneath is exactly where you left it. */}
-    {required
-      ? <div className="row between" style={{ marginBottom: 14 }}>
-          <h3 style={{ marginBottom: 0 }}>{t('Quick check-in')}</h3>
-          <button className="iconbtn" aria-label={t('Cancel')} onClick={() => close()}><Icon name="xmark" /></button>
-        </div>
-      : <h3>{editing ? t('Edit weigh-in') : t('Log body weight')}</h3>}
-    {required
-      ? <div className="muted small">{t('Slide or tap to set your weight. We ask before every workout so your curve stays honest.')}</div>
-      : <div className="row bw-when">
-          <label className="measure-date">
-            <span>{t('Date')}</span>
-            <DateField value={date} max={todayISO()} onChange={pickDate} label={t('Date')} />
-          </label>
-          <label className="measure-date bw-time">
-            <span>{t('Time')}</span>
-            <input type="time" className="timef" value={time} aria-label={t('Time')}
-              onChange={e => { setTime(e.target.value); setTimeSet(true) }} />
-          </label>
-        </div>}
+    <h3>{editing ? t('Edit weigh-in') : t('Log body weight')}</h3>
+    <div className="row bw-when">
+      <label className="measure-date">
+        <span>{t('Date')}</span>
+        <DateField value={date} max={todayISO()} onChange={pickDate} label={t('Date')} />
+      </label>
+      <label className="measure-date bw-time">
+        <span>{t('Time')}</span>
+        <input type="time" className="timef" value={time} aria-label={t('Time')}
+          onChange={e => { setTime(e.target.value); setTimeSet(true) }} />
+      </label>
+    </div>
     <WeightInput value={v} setValue={setV} unit={unit} />
     <div style={{ height: 14 }} />
-    <Button variant="primary" onClick={save}>{required ? t('Save & start workout') : t('Save')}</Button>
-    {required && <>
-      <div style={{ height: 8 }} /><Button variant="ghost" className="dim" onClick={() => { close(); onDone && onDone(null) }}>{t('Start without weighing in')}</Button>
-      <div style={{ height: 2 }} /><Button variant="ghost" className="dim" icon="swap" onClick={() => closeThenNav(close, '/workout')}>{t('Choose a different workout')}</Button>
-    </>}
-    {!required && !editing && recent.length > 0 && <>
+    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    {!editing && recent.length > 0 && <>
       <h4 className="sec">{t('Recent weigh-ins')}</h4>
       <div className="list" style={{ gap: 0 }}>
         {recent.map(r => <WeighInRow key={r.d + '|' + r.id} d={r.d} r={r} unit={unit} />)}
@@ -389,7 +368,7 @@ function BwSheet({ required, onDone, close, initial, edit }) {
   </>
 }
 export function bwSheet(opts = {}) {
-  const h = ui().openSheet(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
+  const h = ui().openSheet(close => <BwSheet {...opts} close={close} />)
   return h
 }
 
@@ -3714,7 +3693,7 @@ function WorkoutDetail({ w, close, again }) {
         { title: t('Share'), items: [
           { icon: 'person', label: t('Share with a friend'), sub: t('As a routine they can do too'), onClick: shareWithFriend },
           // The share card is part of Motivation (Settings → Modules).
-          isOn(st, 'motivation') && { icon: 'share', label: t('Share as image'), onClick: shareAsImage },
+          { icon: 'share', label: t('Share as image'), onClick: shareAsImage },
           { icon: 'copy', label: t('Copy as text'), onClick: copyAsText },
           { icon: 'note', label: t('Save as PDF'), onClick: saveAsPdf },
           { icon: 'download', label: t('Export as .fit file'), onClick: exportFit },
@@ -3813,18 +3792,10 @@ function mediaGoesToo(rec) {
 export const workoutDetailSheet = (w, { again } = {}) => ui().openSheet(close => <WorkoutDetail w={w} close={close} again={again} />)
 
 /* ============================ calendar ============================ */
-function Calendar({ start, close, help = false }) {
+function Calendar({ start, close }) {
   const st = useStore(s => s.S)
-  // The streak's week by week (components/StreakCalendar.jsx), with Motivation on and a workout
-  // to count: a mark at the end of each row, the frozen weeks washed, one tapped week explained.
-  const streakOn = isOn(st, 'motivation') && st.workouts.length > 0
-  const weeks = useMemo(() => (streakOn ? streakWeeks(st) : null), [streakOn, st.workouts, st.weekStart, st.streakRule, st.recoverySessions, st.recoveryStreak, st.activities, st.activityStreak]) // eslint-disable-line react-hooks/exhaustive-deps
   // Days with a run or a match (lib/activities.js): a blue dot of their own.
   const actDays = useMemo(() => activityDays(st), [st.activities]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [selWk, setSelWkRaw] = useState(null)
-  // A tapped missed planned day (its line in WeekNote); a week and a day are never both picked.
-  const [selDay, setSelDay] = useState(null)
-  const setSelWk = wk => { setSelDay(null); setSelWkRaw(wk) }
   const today = todayISO()
   // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is
   // still August west of UTC, so a tap on the 1st in Stats opened the month before (found by the
@@ -3853,38 +3824,28 @@ function Calendar({ start, close, help = false }) {
     // note as the tooltip; tapping it opens the day sheet, where the note is.
     const note = !ws && dayNoteOf(st, iso)
     // A planned day gone by without a workout is missed, not still planned (Discord 11-04: it
-    // looked like a day still to come). Only the week counts for the streak; the day says so.
+    // looked like a day still to come).
     const missed = !ws && !note && planned && iso < today
     // A trained day that was moved keeps a hint of the orange (index.css .cal-d i.moved).
     const moved = !!ws && ovr && st.dayPlan[iso] !== 'rest'
     const act = !ws && actDays.has(iso)
     const dotCls = ws ? (moved ? 'done moved' : 'done') : note ? 'noted' : act ? 'sport' : missed ? 'miss' : ovr && planned ? 'ovr' : planned ? 'plan' : ''
-    const wkOf = weeks ? weekKey(iso, weekStartOf(st)) : null
-    const frozenDay = !!wkOf && weeks.log.get(wkOf)?.s === 'frozen'
-    const excusedDay = !!wkOf && weeks.log.get(wkOf)?.s === 'excused'
-    cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (selDay === iso ? ' sel-day' : '') + (frozenDay ? ' wk-frozen' : '') + (excusedDay ? ' wk-excused' : '') + (iso === today ? ' today' : '')}
-      title={note ? dayNoteLine(note, t) : undefined} aria-pressed={missed && weeks ? selDay === iso : undefined}
+    cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (iso === today ? ' today' : '')}
+      title={note ? dayNoteLine(note, t) : undefined}
       aria-label={missed ? fmtDate(iso, true) + ': ' + t('Missed plan') : undefined} onClick={() => {
-      // With the streak shown, a missed planned day first says what it meant; its line has the way in.
-      if (missed && weeks) { setSelWkRaw(null); setSelDay(selDay === iso ? null : iso); return }
       if (!ws) { close(); dayOverrideSheet(iso); return }
       if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
       close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
     }}><span>{d}</span><i className={dotCls} /></button>)
-    // The week's mark closes its row (the last row too, short as it may be: it sits in column 8).
-    if (weeks && ((startOffset + d) % 7 === 0 || d === daysIn)) {
-      cells.push(<WeekMark key={'w' + wkOf} wk={wkOf} entry={weeks.log.get(wkOf)} selected={selWk === wkOf} onSelect={setSelWk} />)
-    }
   }
   return <>
-    {weeks && <StreakSummary info={weeks.info} help={help} />}
     <div className="row between" style={{ marginBottom: 2 }}>
       <button className="iconbtn" onClick={() => setCur(new Date(y, mo - 1, 1))} aria-label={t('Previous month')}><Icon name="chevronLeft" /></button>
       <h3 style={{ margin: 0 }}>{t(MONTHS_LONG[mo])} {y}</h3>
       <button className="iconbtn" onClick={() => setCur(new Date(y, mo + 1, 1))} aria-label={t('Next month')}><Icon name="chevronRight" /></button>
     </div>
     <div className="small muted" style={{ textAlign: 'center' }}>{monthWs.length ? `${tn('{0} workout', '{0} workouts', monthWs.length)} · ${fmtDur(monthMs)} · ${fmtVol(monthVol, st.unit)}` : t('No workouts this month')}</div>
-    <div className={'cal-grid' + (weeks ? ' with-wk' : '')}>{weekOrder(ws).map(d => <div key={d} className="cal-h">{t(DAYS[d])}</div>)}{weeks && <div className="cal-h" aria-hidden="true" />}{cells}</div>
+    <div className="cal-grid">{weekOrder(ws).map(d => <div key={'h' + d} className="cal-h">{t(DAYS[d])}</div>)}{cells}</div>
     <div className="cal-legend">
       <span><i style={{ background: 'var(--acc)' }} />{t('Trained')}</span>
       <span><i style={{ background: 'var(--label-3)' }} />{t('Planned')}</span>
@@ -3895,14 +3856,10 @@ function Calendar({ start, close, help = false }) {
       {[...actDays].some(k => k.startsWith(y + '-' + String(mo + 1).padStart(2, '0'))) &&
         <span><i style={{ background: 'var(--blue)' }} />{t('Sport')}</span>}
     </div>
-    {weeks && <><StreakLegend /><WeekNote wk={selWk} day={selDay}
-      entry={selDay ? weeks.log.get(weekKey(selDay, weekStartOf(st))) : selWk ? weeks.log.get(selWk) : null}
-      onOpenDay={iso => { close(); dayOverrideSheet(iso) }} /></>}
     <div className="small dim" style={{ textAlign: 'center', marginTop: 10 }}>{t('Tap a trained day for details · tap any other day to plan a session')}</div>
   </>
 }
-// `help` opens the streak's how-to even after "Got it" (Stats → the streak card's link).
-export const calendarSheet = (start, { help = false } = {}) => ui().openSheet(close => <Calendar start={start} close={close} help={help} />)
+export const calendarSheet = start => ui().openSheet(close => <Calendar start={start} close={close} />)
 
 /* shared small workout row (used in lists) */
 export function WorkoutRow({ w, onClick, tour }) {
@@ -3940,11 +3897,9 @@ export function startFlow(routineIds, opts = {}) {
   // The daily-form check-in comes first (v1.4.5, lib/daily-form.js): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
-  // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
-  // into the session with no body weight on it, same as "Start without weighing in".
-  // Off in Settings → Workout, or with the Body module (Settings → Modules): straight into the session.
-  if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, opts); return }
-  bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, opts) })
+  // No weigh-in before the session: the body weight comes from the scale (openScale through
+  // Health Connect) or a weigh-in logged by hand, and lib/bw-load.js reads it from the log.
+  beginWorkout(routineIds, null, opts)
 }
 function dailyCheckinSheet(routineIds, opts) {
   const st = S()
@@ -4001,8 +3956,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
 }
 
 // "Repeat today" (#58): a saved workout's exercises as a new freestyle session dated today, each
-// seeded from what that workout logged (lib/session-repeat.js). The weigh-in asks first, the
-// way starting any workout does.
+// seeded from what that workout logged (lib/session-repeat.js).
 export function repeatWorkout(w, close) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
@@ -4020,9 +3974,7 @@ export function repeatWorkout(w, close) {
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
     if (skipped) toast(tn('{0} exercise no longer exists and was left out.', '{0} exercises no longer exist and were left out.', skipped))
   }
-  if (st.weighIn === false) { go(null); return }
-  if (close) close()
-  bwSheet({ required: true, onDone: go })
+  go(null)
 }
 
 // A built session (components/SessionBuilder.jsx, lib/session-builder.js) as a freestyle workout
@@ -4044,9 +3996,7 @@ export function startBuiltSession(cfgs, name, close) {
     useUI.getState().stopRest()
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
   }
-  if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
-  if (close) close()
-  bwSheet({ required: true, onDone: go })
+  go(null)
 }
 
 /* ============================ log a past workout ============================ */
@@ -4649,7 +4599,7 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
       <Button variant="primary" onClick={() => closeThenNav(close, '/home')}>{t('Nice!')}</Button>
       {/* The workout as a picture for a Story or a chat (components/ShareCard.jsx), the same
           card History's Share as image makes. */}
-      {isOn(st, 'motivation') && <Button variant="tinted" icon="share" data-fin-share onClick={() => shareWorkoutSheet(S().workouts.find(x => x.id === w.id) || w)}>{t('Share')}</Button>}
+      <Button variant="tinted" icon="share" data-fin-share onClick={() => shareWorkoutSheet(S().workouts.find(x => x.id === w.id) || w)}>{t('Share')}</Button>
     </div>
     <div style={{ height: 14 }} />
     <h4 className="sec" style={{ textAlign: 'start' }}>{t('What you just trained')}</h4>

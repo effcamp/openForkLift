@@ -95,15 +95,11 @@ function prune(db, now) {
 }
 
 /** A new token for `user`. Past TOKENS_MAX the profile is told no rather than losing one silently. */
-// `kind: 'calendar'` (integrations/calendar.js): a token for one calendar feed address. It is
-// listed with the others and revoked like them, but no token route takes it (tokenAuth), and the
-// feed route takes nothing else.
-export const TOKEN_KINDS = ['calendar'];
 // `evict(row)`: rows that may make room when the profile is at TOKENS_MAX, the least recently
 // used first. The connector sign-in (oauth.js) passes its own earlier connections: Claude
 // registers a new client on every fresh connection, so "remove and add the connector again" ten
 // times would otherwise end at a consent screen that cannot say yes.
-export function createToken(db, user, { name, scopes, days, kind, evict } = {}, now = Date.now()) {
+export function createToken(db, user, { name, scopes, days, evict } = {}, now = Date.now()) {
   prune(db, now);
   const clean = cleanTokenScopes(scopes);
   if (grantsNothing(clean)) throw new ScopeError(400, 'nothing-granted', 'a token needs at least one thing it may see');
@@ -126,7 +122,6 @@ export function createToken(db, user, { name, scopes, days, kind, evict } = {}, 
     // base64url characters say nothing useful about the other 37.
     hint: token.slice(TOKEN_PREFIX.length, TOKEN_PREFIX.length + 6),
     name: nameOf(name), scopes: clean, created: now, exp: d ? now + d * DAY : null, used: null,
-    ...(TOKEN_KINDS.includes(kind) ? { kind } : {}),
   };
   db.apiTokens.push(row);
   return { token, row };
@@ -168,6 +163,8 @@ export function touchToken(row, now = Date.now()) {
 
 /** A profile's tokens as Settings lists them: no hash. Expired ones, and those an earlier session
  *  version (sign out everywhere, a new password) ended, are not listed. */
+// A row with a `kind` is a calendar feed address from before the feed was removed: still listed so
+// it can be revoked, never taken by a token route (server.js tokenAuth).
 export const listTokens = (db, user, now = Date.now()) => (db.apiTokens || [])
   .filter(r => r && r.userId === user.id && r.sv === (user.sv || 0) && !(r.exp && r.exp <= now))
   .map(r => ({ id: r.id, name: r.name, hint: r.hint, scopes: { ...r.scopes }, created: r.created, exp: r.exp || null, used: r.used || null, ...(r.kind ? { kind: r.kind } : {}),

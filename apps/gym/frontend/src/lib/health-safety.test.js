@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY_MS, ENERGY_SPAN_MS, EPOCH_MS, MAX_KG, MAX_SESSION_MS, TEXT_MAX, healthRecords, healthTime, sessionRecord, weightRecord } from './health-connect.js'
+import { DAY_MS, ENERGY_SPAN_MS, EPOCH_MS, MAX_SESSION_MS, TEXT_MAX, healthRecords, healthTime, sessionRecord } from './health-connect.js'
 import { activeKcal, bodyKgFor, FALLBACK_KG } from './active-energy.js'
 import { MAX_REPS, workoutSegments } from './health-segments.js'
 import { isoOf } from './format.js'
@@ -88,28 +88,6 @@ describe('a workout for the stores', () => {
   })
 })
 
-describe('a weigh-in for the stores', () => {
-  const b = (over = {}) => ({ d: D, w: 80, t: NOW - H, ...over })
-  it('an ordinary one', () => {
-    expect(weightRecord(b(), 'kg', null, NOW)).toEqual({ id: 'opengym-bw-' + D, time: NOW - H, kg: 80 })
-  })
-  it.each([
-    ['zero', { w: 0 }], ['negative', { w: -1 }], ['a ton', { w: MAX_KG }], ['a typo', { w: 8000 }],
-    ['infinite', { w: Infinity }], ['NaN', { w: NaN }], ['text', { w: 'heavy' }], ['no day', { d: '' }],
-  ])('%s is left out', (_, over) => {
-    expect(weightRecord(b(over), 'kg', null, NOW)).toBe(null)
-  })
-  it('a day not a day, before 2001 or more than a day ahead is left out', () => {
-    expect(weightRecord(b({ d: 'nonsense', t: 0 }), 'kg', null, NOW)).toBe(null)
-    expect(weightRecord(b({ d: '1999-05-01', t: 0 }), 'kg', null, NOW)).toBe(null)
-    expect(weightRecord(b({ d: '2026-12-24', t: 0 }), 'kg', null, NOW)).toBe(null)
-  })
-  it('in pounds, 2300 lb is too much and 220 is fine', () => {
-    expect(weightRecord(b({ w: 2300 }), 'lb', null, NOW)).toBe(null)
-    expect(weightRecord(b({ w: 220 }), 'lb', null, NOW).kg).toBeCloseTo(99.79, 2)
-  })
-})
-
 describe('healthRecords', () => {
   it('leaves out the bad ones and keeps the rest', () => {
     const S = {
@@ -120,7 +98,7 @@ describe('healthRecords', () => {
     const out = healthRecords(S, { nameOf, kcal: true, segments: true, now: NOW })
     expect(out.sessions.map(s => s.id)).toEqual(['opengym-w-good', 'opengym-w-long'])
     expect(out.sessions[1]).not.toHaveProperty('kcal')
-    expect(out.weights.map(x => x.id)).toEqual(['opengym-bw-' + D])
+    expect(out.weights).toEqual([])
   })
   it('a record ahead of the clock waits until it is not', () => {
     const S = { unit: 'kg', workouts: [w({ start: NOW + 3 * DAY_MS, end: NOW + 3 * DAY_MS + H })], bodyweight: [] }

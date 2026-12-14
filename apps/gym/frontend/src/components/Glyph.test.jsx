@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import Glyph, { EmojiText, splitEmoji } from './Glyph.jsx'
-import { Medal, StreakFlame, Freezes } from './Streak.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const render = el => {
@@ -44,14 +43,6 @@ describe('Glyph', () => {
     expect(h.textContent).toBe('Ready 🎉')
     expect(h.querySelector('.glyph-e')).toBeTruthy()
   })
-
-  it('the streak flame, the medals and the freezes have their emoji beside the drawing', () => {
-    expect(render(<StreakFlame />).querySelector('.glyph-e').textContent).toBe('🔥')
-    expect(render(<StreakFlame lit={false} />).querySelector('.glyph-e')).toBe(null)
-    expect(render(<Medal tier="gold" />).querySelector('.glyph-e').textContent).toBe('🥇')
-    expect(render(<Medal tier="locked" />).querySelector('.glyph-e')).toBe(null)
-    expect(render(<Freezes n={1} />).querySelectorAll('.glyph-e')).toHaveLength(1)
-  })
 })
 
 // No emoji drawn as UI in the app's own screens: notifications (the system draws those), share
@@ -77,7 +68,7 @@ describe('no system emoji in the app\'s UI', () => {
     expect(hits).toEqual([])
   })
 
-  it('the share cards draw their trophy instead of typing one', () => {
-    for (const f of ['lib/workout-card.js', 'lib/wrapped-cards.js']) expect(readFileSync(join(SRC, f), 'utf8')).not.toMatch(/🏆/u)
+  it('the share card draws its trophy instead of typing one', () => {
+    expect(readFileSync(join(SRC, 'lib/workout-card.js'), 'utf8')).not.toMatch(/🏆/u)
   })
 })

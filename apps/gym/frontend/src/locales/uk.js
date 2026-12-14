@@ -4001,6 +4001,7 @@ export default {
   "Training and body": "Тренування й тіло",
   "Watch": "Годинник",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Вебхуки для Home Assistant і компанії, а також MCP-сервер.",
+  "The MCP server, API tokens and the openNutrition link.": "Сервер MCP, токени API і зв’язок з openNutrition.",
   "Weigh-ins, measurements, progress photos and your weight goal.": "Зважування, заміри, фото прогресу й мета з ваги.",
   "Your membership codes on Home, and NFC stickers that start a workout.": "Твої коди абонемента на Головній і NFC-мітки, що запускають тренування.",
   "Your own mix. Flip the switches below.": "Свій набір. Перемикай тумблери нижче.",

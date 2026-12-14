@@ -3619,6 +3619,7 @@ export default {
   "Training and body": "トレーニングと体",
   "Watch": "ウォッチ",
   "Webhooks for Home Assistant and friends, and the MCP server.": "Home Assistantなどに送るウェブフックとMCPサーバー。",
+  "The MCP server, API tokens and the openNutrition link.": "MCP サーバー、API トークン、openNutrition との連携。",
   "Weigh-ins, measurements, progress photos and your weight goal.": "体重・体のサイズの記録、変化を記録する写真、目標体重。",
   "Your membership codes on Home, and NFC stickers that start a workout.": "ホームに表示する会員コードと、トレーニングを開始するNFCステッカー。",
   "Your own mix. Flip the switches below.": "下のスイッチで、自分に合った機能の組み合わせに。",
