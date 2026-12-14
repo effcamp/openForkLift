@@ -3170,26 +3170,6 @@
   "apps/gym/frontend/src/views/Workout.incline.test.jsx": {
    "typescript(no-floating-promises)": 7
   },
-  "apps/gym/frontend/src/views/Workout.jsx": {
-   "eslint(no-unused-vars)": 3,
-   "jsx-a11y(click-events-have-key-events)": 2,
-   "jsx-a11y(no-static-element-interactions)": 2,
-   "jsx-a11y(prefer-tag-over-role)": 4,
-   "react(exhaustive-effect-dependencies)": 16,
-   "react(immutability)": 4,
-   "react(purity)": 1,
-   "react(refs)": 7,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 9,
-   "typescript(consistent-return)": 7,
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-floating-promises)": 1,
-   "typescript(no-implied-eval)": 1,
-   "typescript(no-misused-promises)": 2,
-   "typescript(prefer-nullish-coalescing)": 1,
-   "typescript(prefer-optional-chain)": 6,
-   "unicorn(no-useless-fallback-in-spread)": 13
-  },
   "apps/gym/frontend/src/views/Workout.keys.test.jsx": {
    "typescript(no-floating-promises)": 5,
    "typescript(unbound-method)": 1
@@ -3243,6 +3223,31 @@
    "eslint(no-dupe-keys)": 1,
    "eslint(no-unused-vars)": 3,
    "unicorn(prefer-string-starts-ends-with)": 1
+  },
+  "apps/gym/frontend/src/views/Workout.tsx": {
+   "eslint(no-unused-vars)": 3,
+   "jsx-a11y(click-events-have-key-events)": 2,
+   "jsx-a11y(no-static-element-interactions)": 2,
+   "jsx-a11y(prefer-tag-over-role)": 4,
+   "react(exhaustive-effect-dependencies)": 16,
+   "react(immutability)": 4,
+   "react(purity)": 1,
+   "react(refs)": 7,
+   "react(set-state-in-effect)": 1,
+   "react-hooks(exhaustive-deps)": 9,
+   "typescript(consistent-return)": 6,
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 2,
+   "typescript(no-non-null-assertion)": 51,
+   "typescript(no-unsafe-argument)": 200,
+   "typescript(no-unsafe-assignment)": 481,
+   "typescript(no-unsafe-call)": 161,
+   "typescript(no-unsafe-member-access)": 737,
+   "typescript(no-unsafe-return)": 141,
+   "typescript(prefer-nullish-coalescing)": 16,
+   "typescript(prefer-optional-chain)": 11,
+   "unicorn(no-useless-fallback-in-spread)": 13
   },
   "apps/gym/frontend/src/views/Workout.typo.test.jsx": {
    "typescript(no-floating-promises)": 9
