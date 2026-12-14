@@ -2,11 +2,10 @@
    EXALIAS) looks up the exercise it draws, and a plan file or an import may carry one.
    On the way in it becomes the exercise's own id, so the app goes on storing exercise ids only;
    ids already in state are never rewritten. */
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.js'
 import { EXIDX, canonicalExId } from './exercises.js'
 import { mergePlan, parsePlan } from './plan-share.js'
-import { HEVY_ID_MAP, parseHevyWorkouts } from './import-hevy.js'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id))
 const state = () => ({
@@ -44,17 +43,5 @@ describe('a drawing id on its way in', () => {
     mergePlan(s, bundle)
     const added = s.routines[1].ex[0].id
     expect(s.customEx.map(c => c.id)).toEqual([added])
-  })
-
-  describe('an import', () => {
-    afterEach(() => { delete HEVY_ID_MAP.TESTALIAS })
-    it('a Hevy template pinned to a drawing id lands on the exercise', () => {
-      HEVY_ID_MAP.TESTALIAS = ALIAS
-      const parsed = parseHevyWorkouts([{
-        id: 'w', title: 'W', start_time: '2026-09-01T10:00:00+00:00', end_time: '2026-09-01T11:00:00+00:00',
-        exercises: [{ title: 'x', exercise_template_id: 'TESTALIAS', sets: [{ type: 'normal', weight_kg: 40, reps: 8 }] }],
-      }], [])
-      expect(parsed.workouts[0].entries[0].id).toBe(TO)
-    })
   })
 })

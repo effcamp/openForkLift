@@ -15,8 +15,9 @@
 // the poster shows and a tap plays. Longer videos show their poster and play with sound and the
 // browser's own controls on a tap.
 //
-// YouTube links mount a player only after a tap. Other links open without an opener or referrer.
-// No link fetches a thumbnail or favicon in advance.
+// Links open after a tap, without an opener or referrer, in the browser or the app that handles
+// them; nothing is embedded (the YouTube player was removed in the security cleanup). No link
+// fetches a thumbnail or favicon in advance.
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -30,8 +31,6 @@ import { fetchToStore, mayFetch } from '../lib/media-sync.js'
 import { prefetchAllowed } from '../lib/media-prefetch.js'
 import { LOOP_MAX_SEC } from '../lib/media-limits.js'
 import Icon from './Icon.jsx'
-import { youtubeId } from '../lib/youtube.js'
-import YouTubeVideo from './YouTubeVideo.jsx'
 
 /** Opens a link after a tap: sanitised again here, since plan files and backups can bring any
  *  string in, and in a new browsing context with no opener and no Referer. */
@@ -119,8 +118,6 @@ export function CustomThumb({ ex }) {
 export function LinkCard({ url, compact, mini }) {
   const u = cleanUrl(url)
   if (!u) return null
-  const yt = youtubeId(u)
-  if (yt) return <YouTubeVideo key={yt} videoId={yt} compact={compact} mini={mini} />
   const video = linkKind(u) === 'video'
   let host = ''
   try { host = new URL(u).hostname } catch { /* cleanUrl already vouched for it */ }

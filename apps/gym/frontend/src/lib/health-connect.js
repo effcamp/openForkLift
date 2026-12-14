@@ -164,7 +164,7 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
  *  its reading unless that is '0'. */
 export const weightRecordId = (d, rid) => 'opengym-bw-' + d + (rid != null && String(rid) !== '0' ? '-' + rid : '')
 
-// A workout brought in from another app's export (lib/import-csv.js and lib/import-hevy.js name
+// A workout brought in from another app's export (lib/import-csv.js names
 // every one 'iw' + a hash of its content; the app's own ids are a timestamp, which has not begun
 // with 'iw' since 2016). That app was there when it was done, and most of them wrote it to Apple
 // Health or Health Connect already: written again, every past workout was there twice (#881).

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseWorkoutCSV, mergeImport, matchExercise } from './import-csv.js'
 import { parseImportFile } from './import-apps.js'
-import { parseHevyWorkouts, parseHevyRoutines, parseHevyAccount } from './import-hevy.js'
 import { aliasMatches, choiceOpts, combineNames, nameKey, pickFor, rememberPicks } from './import-choices.js'
 import { EXIDX } from './exercises.js'
 
@@ -146,59 +145,6 @@ describe('choosing what comes along (#849)', () => {
   })
 })
 
-/* -------------------------------------------------------------- Hevy API -- */
-const TEMPLATES = [
-  { id: 'T1', title: 'Mystery Press', type: 'weight_reps', primary_muscle_group: 'chest' },
-  { id: 'T2', title: 'Odd Row', type: 'weight_reps', primary_muscle_group: 'lats' },
-]
-const W = (id, day, ex) => ({ id, title: 'Push', description: 'Slept badly, still fine.', start_time: `${day}T10:00:00`, end_time: `${day}T11:00:00`, exercises: ex })
-const E = (tid, title, notes, sets) => ({ exercise_template_id: tid, title, notes, sets })
-const WORKOUTS = [
-  W('w1', '2026-02-01', [E('T1', 'Mystery Press', 'Elbows in', [{ type: 'normal', weight_kg: 40, reps: 8, rpe: 8 }]), E('T2', 'Odd Row', null, [{ type: 'normal', weight_kg: 30, reps: 10 }])]),
-  W('w2', '2026-02-08', [E('T1', 'Mystery Press', '', [{ type: 'normal', weight_kg: 42, reps: 8 }])]),
-]
-
-describe('the Hevy API import (#815)', () => {
-  it('keeps the workout description and the exercise notes', () => {
-    const p = parseHevyWorkouts(WORKOUTS, TEMPLATES)
-    expect(p.workouts[0].note).toBe('Slept badly, still fine.')
-    expect(p.workouts[0].entries[0].note).toBe('Elbows in')
-    expect(p.workouts[0].entries[1].note).toBeUndefined()
-    expect(parseHevyWorkouts(WORKOUTS, TEMPLATES, { notes: false }).workouts[0].note).toBeUndefined()
-  })
-
-  it('reads a routine’s rest and rep range', () => {
-    const routines = [{ id: 'r1', title: 'Push', exercises: [
-      E('T1', 'Mystery Press', null, [{ type: 'normal', weight_kg: 40, reps: null, rep_range: { start: 8, end: 12 } }]),
-      E('T2', 'Odd Row', null, [{ type: 'normal', weight_kg: 30, reps: null, rep_range: { start: 10, end: 10 } }]),
-    ].map((e, i) => ({ ...e, rest_seconds: i ? 0 : 120 })) }]
-    const [a, b] = parseHevyRoutines(routines, TEMPLATES).routines[0].ex
-    expect(a).toMatchObject({ reps: 12, repsMin: 8, prog: 'double', restSec: 120 })
-    expect(b.reps).toBe(10)
-    expect(b.repsMin).toBeUndefined()
-    expect(b.restSec).toBeUndefined()
-  })
-
-  it('takes the picks, the ticks and the dates', () => {
-    const p = parseHevyWorkouts(WORKOUTS, TEMPLATES, { matches: new Map([['mystery press', bench]]), skip: new Set(['odd row']), from: '2026-02-05' })
-    expect(p.workouts).toHaveLength(1)
-    expect(p.workouts[0].entries.map(e => e.id)).toEqual([bench])
-    expect(p.customEx).toEqual([])
-    expect(p.names.find(n => n.key === 'mystery press')).toMatchObject({ id: bench, sets: 1 })
-  })
-
-  it('reads the fetched account again without asking Hevy', () => {
-    const raw = { templates: TEMPLATES, workouts: WORKOUTS, routines: [], bodyMeasurements: [] }
-    const v = parseHevyAccount(raw, { unit: 'kg', effort: false })
-    expect(v.raw).toBe(raw)
-    expect(v.workouts.rpeSets).toBe(0)
-    expect(v.workouts.effortSeen).toBe(1)
-    expect(EXIDX[bench]).toBeTruthy()
-  })
-})
-
-// Found on the way: Strong's "Lat Pulldown (Cable)" missed the 'lat pulldown' alias (the bag has
-// "cable" in it) and fell to five near ties, so the most common pulldown became a custom exercise.
 describe('Strong’s bracketed pulldowns', () => {
   it('match the lat pulldown', () => {
     expect(matchExercise('Lat Pulldown (Cable)')).toBe('2330')

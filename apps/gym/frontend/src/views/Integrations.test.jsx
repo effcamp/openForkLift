@@ -44,14 +44,13 @@ vi.mock('../lib/health-sync.js', () => ({
 }))
 vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.jsx', () => ({
-  importFromApp: vi.fn(), importFromHevy: vi.fn(),
+  importFromApp: vi.fn(),
   confirmSheet: o => { mocks.confirm = o },
   menuSheet: o => { mocks.menu = o },
 }))
 vi.mock('../components/CsvExportSheet.jsx', () => ({ csvExportSheet: vi.fn() }))
 
 import IntegrationsPage from './Integrations.jsx'
-import { importFromHevy } from '../sheets.jsx'
 import { searchSettings } from './settings-pages.js'
 
 let host, root, sheetHost, sheetRoot
@@ -113,8 +112,7 @@ describe('the cards', () => {
     expect(pill('health-connect')).toBe('Off')
     act(() => action('health-connect').click())
     expect(mocks.navs).toEqual([['/settings/health-connect']])
-    act(() => action('hevy').click())
-    expect(importFromHevy).toHaveBeenCalled()
+    expect(card('hevy')).toBeNull()
     // The detail sheet says what it does.
     act(() => card('health-connect').querySelector('.intg-open').click())
     await showSheet()
@@ -150,8 +148,8 @@ describe('the Settings search', () => {
     const tr = s => s
     expect(searchSettings('integrations', ctx, tr)[0]).toMatchObject({ page: 'integrations', isPage: true })
     expect(searchSettings('garmin', ctx, tr).map(h => h.title)).toContain('Garmin')
-    for (const q of ['webhook', 'strava', 'calendar feed']) {
-      expect(searchSettings(q, { user: { id: 'u', admin: true }, mobile: false, apiTokens: true }, tr).map(h => h.title)).not.toEqual(expect.arrayContaining(['Webhooks', 'Strava', 'Calendar feed']))
+    for (const q of ['webhook', 'strava', 'calendar feed', 'hevy api']) {
+      expect(searchSettings(q, { user: { id: 'u', admin: true }, mobile: false, apiTokens: true }, tr).map(h => h.title)).not.toEqual(expect.arrayContaining(['Webhooks', 'Strava', 'Calendar feed', 'Hevy', 'Import from Hevy']))
     }
     // On a phone the health store is its own page, found under Integrations.
     const phone = searchSettings('healthkit', { mobile: true, ios: true }, tr)

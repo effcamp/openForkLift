@@ -7,7 +7,6 @@ Everything here lives in the app under **Settings → Data & backup**, except pl
 |---|---|
 | Bring your workout history from another app | **Import from another app** (CSV or JSON) |
 | Bring plans over from Liftosaur or Liftoff | **Import from another app** with the JSON export |
-| Pull workouts, routines and weigh-ins from Hevy Pro | **Import from Hevy** (API key) |
 | Bring body weight over from an iPhone | **Import from another app** with the Apple Health export |
 | Bring your runs and rides over from Strava | **Import from another app** with `activities.csv` from your Strava archive |
 | Give someone your routines | **Plan → share button (top right) → Export plan file** |
@@ -109,22 +108,9 @@ safely, and wger has no export of its workout log (its API names exercises by nu
 is the fastest way to get it added. A CSV with a date, an exercise and a weight or reps column
 usually works already, see [your own CSV](#your-own-csv).
 
-## Hevy, directly
-
-With **Hevy Pro** you can skip the CSV:
-
-1. In Hevy, open [Settings → Developer](https://hevy.com/settings?developer) and create an API key.
-2. In openGym, go to **Settings → Data & backup → Import from Hevy** and paste the key. It's used for this
-   import only and isn't saved.
-3. Choose workouts, routines, weigh-ins or any mix, then confirm.
-
-Routines always arrive as new plans; nothing you already have is overwritten. A workout's
-description becomes its note and an exercise's notes the entry's note. A routine keeps each
-exercise's rest timer, and a rep range ("8 to 12") becomes a double-progression range (#815).
-
 ## Check and choose before you import
 
-Every summary, for a file from another app and for the Hevy API, has a **Check and choose** row
+Every summary of a file from another app has a **Check and choose** row
 (#931, #849). Open it to see every exercise name in the file and what it becomes: a library
 exercise, one of your own, or a new exercise of your own. Tap one to pick it from the library,
 keep it as your own exercise, or go back to the automatic match. Untick an exercise to leave its
@@ -241,8 +227,7 @@ CSV (Liftosaur, Liftoff, StrongLifts, Fitbod, JEFIT) are read in `frontend/src/l
 which turns each file into the same rows and hands them to the CSV parser; each reader names the
 public source its format was taken from. Exercise names are matched through the curated alias
 table in `import-csv.js` (`ALIAS_EX`, plus `NO_MATCH` for names that must stay custom), then by
-words. The Hevy API import and a detected Hevy CSV
-resolve exercises through the same generated lookup, `frontend/src/lib/hevy-id-map.js` (template id
-for the API, English title for the CSV). To regenerate it, set `HEVY_API_KEY` in the environment or
-`.env` and run `node scripts/build-hevy-id-map.mjs`. Localised (non-English) Hevy titles fall back
-to name matching.
+words. A detected Hevy CSV resolves exercises through `frontend/src/lib/hevy-id-map.js` (English
+title → catalogue id), static data now: the Hevy API import and the generator that needed a Hevy
+API key were removed in the security cleanup. Localised (non-English) Hevy titles fall back to name
+matching.

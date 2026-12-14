@@ -3,7 +3,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setOfflineBuild, offlineBuild, networkBuilt, subscribeBuildCaps, OFFLINE_OFF_CARDS } from './build-caps.js'
 import { isOn, moduleBuilt, presetOf, applyPreset } from './modules.js'
-import { youtubeId, youtubeSearchUrl, youtubeLinks } from './youtube.js'
 import { directory } from './integrations.js'
 
 afterEach(() => setOfflineBuild(false))
@@ -32,16 +31,6 @@ describe('openGym Offline', () => {
     expect(presetOf(all)).toBe('all')
     setOfflineBuild(false)
     expect(isOn(S, 'integrations')).toBe(true)
-  })
-
-  it('has no YouTube, no gym search', async () => {
-    const ex = { n: 'Bench Press' }
-    expect(youtubeSearchUrl(ex)).toMatch(/youtube\.com/)
-    expect(youtubeId('https://youtu.be/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ')
-    setOfflineBuild(true)
-    expect(youtubeSearchUrl(ex)).toBe(null)
-    expect(youtubeId('https://youtu.be/dQw4w9WgXcQ')).toBe(null)
-    expect(youtubeLinks('see https://youtu.be/dQw4w9WgXcQ')).toEqual([])
   })
 
   it('leaves only the cards that work without a network on Integrations', () => {
