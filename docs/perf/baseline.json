@@ -1,0 +1,339 @@
+{
+  "label": "baseline",
+  "date": "2026-12-14T17:53:59.886Z",
+  "commit": "a4ad09058",
+  "machine": {
+    "cpus": 6,
+    "cpuModel": "12th Gen Intel(R) Core(TM) i5-12400",
+    "memGB": 15.6
+  },
+  "versions": {
+    "node": "v26.15.0",
+    "pnpm": "12.29.0",
+    "tsc": "Version 7.0.2",
+    "docker": "29.10.2"
+  },
+  "results": [
+    {
+      "group": "typecheck",
+      "name": "typecheck gym-frontend",
+      "command": "pnpm run typecheck",
+      "cwd": "apps/gym/frontend",
+      "runs": [
+        0.45,
+        0.51,
+        0.49
+      ],
+      "median": 0.49,
+      "min": 0.45,
+      "max": 0.51,
+      "load1": 7.6
+    },
+    {
+      "group": "typecheck",
+      "name": "typecheck nutrition",
+      "command": "pnpm run typecheck",
+      "cwd": "apps/nutrition",
+      "runs": [
+        0.97,
+        0.89,
+        0.91
+      ],
+      "median": 0.91,
+      "min": 0.89,
+      "max": 0.97,
+      "load1": 2.98
+    },
+    {
+      "group": "typecheck",
+      "name": "typecheck db",
+      "command": "pnpm run typecheck",
+      "cwd": "packages/db",
+      "runs": [
+        0.23,
+        0.23,
+        0.22
+      ],
+      "median": 0.23,
+      "min": 0.22,
+      "max": 0.23,
+      "load1": 2.98
+    },
+    {
+      "group": "typecheck",
+      "name": "typecheck all (root)",
+      "skipped": "no root typecheck script"
+    },
+    {
+      "group": "lint",
+      "name": "lint (root)",
+      "skipped": "not set up"
+    },
+    {
+      "group": "lint",
+      "name": "format check (root)",
+      "skipped": "not set up"
+    },
+    {
+      "group": "build",
+      "name": "web build (vite)",
+      "command": "pnpm run build",
+      "cwd": "apps/gym/frontend",
+      "runs": [
+        1.02,
+        1.02,
+        1.02
+      ],
+      "median": 1.02,
+      "min": 1.02,
+      "max": 1.02,
+      "load1": 2.89
+    },
+    {
+      "group": "test",
+      "name": "test gym-frontend (full vitest)",
+      "command": "pnpm exec vitest run",
+      "cwd": "apps/gym/frontend",
+      "runs": [
+        112.32,
+        114.76
+      ],
+      "median": 113.54,
+      "min": 112.32,
+      "max": 114.76,
+      "load1": 2.89
+    },
+    {
+      "group": "test",
+      "name": "test gym-frontend, one file (lib/backoff.test.js)",
+      "command": "pnpm exec vitest run src/lib/backoff.test.js",
+      "cwd": "apps/gym/frontend",
+      "runs": [
+        1.01,
+        1.74,
+        1.43
+      ],
+      "median": 1.43,
+      "min": 1.01,
+      "max": 1.74,
+      "load1": 2.8
+    },
+    {
+      "group": "test",
+      "name": "test gym-api (node:test + Postgres)",
+      "command": "pnpm test",
+      "cwd": "apps/gym/api",
+      "runs": [
+        54.78,
+        61.56
+      ],
+      "median": 58.17,
+      "min": 54.78,
+      "max": 61.56,
+      "load1": 7.21
+    },
+    {
+      "group": "test",
+      "name": "test gym-mcp",
+      "command": "pnpm test",
+      "cwd": "apps/gym/mcp",
+      "runs": [
+        5.15,
+        4.69
+      ],
+      "median": 4.92,
+      "min": 4.69,
+      "max": 5.15,
+      "load1": 2.79
+    },
+    {
+      "group": "test",
+      "name": "test nutrition",
+      "command": "pnpm test",
+      "cwd": "apps/nutrition",
+      "runs": [
+        17.14,
+        17.13
+      ],
+      "median": 17.13,
+      "min": 17.13,
+      "max": 17.14,
+      "load1": 2.91
+    },
+    {
+      "group": "test",
+      "name": "test scripts",
+      "command": "pnpm run test:scripts",
+      "cwd": ".",
+      "runs": [
+        0.1,
+        0.11
+      ],
+      "median": 0.1,
+      "min": 0.1,
+      "max": 0.11,
+      "load1": 2.76
+    },
+    {
+      "group": "apk",
+      "name": "APK: build:mobile + assembleSideloadRelease (clean, no daemon)",
+      "command": "pnpm run build:mobile && (cd android && ./gradlew --no-daemon -q clean assembleSideloadRelease) && git checkout -q -- android/capacitor.settings.gradle",
+      "cwd": "apps/gym/frontend",
+      "runs": [
+        43.37
+      ],
+      "median": 43.37,
+      "min": 43.37,
+      "max": 43.37,
+      "load1": 2.76
+    },
+    {
+      "group": "docker",
+      "name": "image gym-api (no cache)",
+      "command": "docker buildx build --no-cache --load --quiet --build-context workspace=. -f apps/gym/api/Dockerfile --target default -t forklift-bench/gym-api:baseline apps/gym/api",
+      "cwd": ".",
+      "runs": [
+        99.98
+      ],
+      "median": 99.98,
+      "min": 99.98,
+      "max": 99.98,
+      "load1": 2.94,
+      "imageMB": 325.2
+    },
+    {
+      "group": "docker",
+      "name": "image gym-web (no cache)",
+      "command": "docker buildx build --no-cache --load --quiet --build-context workspace=. -f apps/gym/web/Dockerfile -t forklift-bench/gym-web:baseline apps/gym",
+      "cwd": ".",
+      "runs": [
+        38.28
+      ],
+      "median": 38.28,
+      "min": 38.28,
+      "max": 38.28,
+      "load1": 1.54,
+      "imageMB": 147.3
+    },
+    {
+      "group": "docker",
+      "name": "image gym-mcp (no cache)",
+      "command": "docker buildx build --no-cache --load --quiet --build-context workspace=. -f apps/gym/mcp/Dockerfile -t forklift-bench/gym-mcp:baseline apps/gym",
+      "cwd": ".",
+      "runs": [
+        27.43
+      ],
+      "median": 27.43,
+      "min": 27.43,
+      "max": 27.43,
+      "load1": 1.04,
+      "imageMB": 297
+    }
+  ],
+  "sizes": {
+    "web": {
+      "totalKB": 42483.5,
+      "files": 164,
+      "jsKB": 42150.3,
+      "jsGzipKB": 9373.1,
+      "jsBrotliKB": 7147.1,
+      "jsFiles": 151,
+      "cssKB": 244.1,
+      "cssGzipKB": 46.5,
+      "largestJs": [
+        {
+          "file": "dist/assets/index-zTuSPNYc.js",
+          "kb": 2593.4
+        },
+        {
+          "file": "dist/assets/it-DrKuui9q.js",
+          "kb": 2042.2
+        },
+        {
+          "file": "dist/assets/en-Brspbl3s.js",
+          "kb": 1740.7
+        },
+        {
+          "file": "dist/assets/cs-BZTnigyB.js",
+          "kb": 1651
+        },
+        {
+          "file": "dist/assets/hi-se-g5DJJ.js",
+          "kb": 1457.1
+        }
+      ]
+    },
+    "apkMB": 18.65
+  },
+  "ci": {
+    "runId": 49347848194,
+    "sha": "dcd145d51",
+    "wallSeconds": 428,
+    "jobs": [
+      {
+        "name": "plan",
+        "seconds": 15
+      },
+      {
+        "name": "checks (gym-frontend 3/4)",
+        "seconds": 67
+      },
+      {
+        "name": "checks (e2e)",
+        "seconds": 66
+      },
+      {
+        "name": "checks (gym-api)",
+        "seconds": 138
+      },
+      {
+        "name": "checks (gym-mcp)",
+        "seconds": 31
+      },
+      {
+        "name": "checks (gym-frontend 2/4)",
+        "seconds": 81
+      },
+      {
+        "name": "checks (gym-frontend 1/4)",
+        "seconds": 71
+      },
+      {
+        "name": "checks (scripts)",
+        "seconds": 19
+      },
+      {
+        "name": "checks (gym-frontend typecheck)",
+        "seconds": 16
+      },
+      {
+        "name": "checks (gym-frontend 4/4)",
+        "seconds": 52
+      },
+      {
+        "name": "checks (nutrition)",
+        "seconds": 64
+      },
+      {
+        "name": "apk (sideload)",
+        "seconds": 212
+      },
+      {
+        "name": "image (gym-api)",
+        "seconds": 69
+      },
+      {
+        "name": "image (gym-web)",
+        "seconds": 74
+      },
+      {
+        "name": "image (gym-mcp)",
+        "seconds": 48
+      },
+      {
+        "name": "publish",
+        "seconds": 51
+      }
+    ]
+  }
+}
