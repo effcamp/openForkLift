@@ -5,11 +5,11 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { useState, useEffect } from 'react'
-import BrandLogo from '../components/BrandLogo.jsx'
-import LanguageChip from '../components/LanguageChip.jsx'
+import BrandLogo from '../components/BrandLogo.tsx'
+import LanguageChip from '../components/LanguageChip.tsx'
 import { Button } from '../components/ui.tsx'
 import { PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.jsx'
-import { openLostAccess } from '../components/LostAccess.jsx'
+import { openLostAccess } from '../components/LostAccess.tsx'
 
 function RegisterSheet({ close }) {
   const [name, setName] = useState('')

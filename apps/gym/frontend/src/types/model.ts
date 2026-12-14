@@ -142,3 +142,35 @@ export interface State {
   favEx?: string[]
   [key: string]: unknown
 }
+
+/** A catalogue or custom exercise (lib/exercises.js EXIDX, S.customEx). */
+export interface Exercise {
+  id: string
+  /** Name, in English; shown through the exercise-name lookups (lib/format.js). */
+  n: string
+  /** Body part, target muscle and equipment keys. */
+  bp?: string
+  tg?: string
+  eq?: string
+  /** Animation and still of a built-in. */
+  gif?: string
+  img?: string
+  /** A custom exercise's link. */
+  url?: string
+  /** A custom exercise's own photo or video, as stored (lib/media-refs.ts normalizes it). */
+  media?: unknown
+  custom?: boolean
+  /** exOr's stand-in for an id the catalogue lacks. */
+  missing?: boolean
+  [key: string]: unknown
+}
+
+/** One body-composition reading from the phone's health hub (S.bodyComp values). */
+export interface BodyCompRecord {
+  k: string
+  t: Millis
+  v: number
+  /** Where it came from: 'hc' Health Connect, 'ah' Apple Health. */
+  src?: string
+  [key: string]: unknown
+}

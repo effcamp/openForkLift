@@ -1,6 +1,6 @@
 // Written by scripts/app-icons.mjs from resources/icon.svg: the app icon's picture without its
 // background, in the icon's 512 grid. `cut` shapes are drawn in the background colour there, so
-// BrandLogo.jsx masks them out of the lime ones.
+// BrandLogo.tsx masks them out of the lime ones.
 
 export interface GlyphShape {
   tag: 'rect' | 'circle' | 'polygon' | 'polyline' | 'line'

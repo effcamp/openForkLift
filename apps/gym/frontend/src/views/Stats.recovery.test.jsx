@@ -49,7 +49,7 @@ vi.mock('../components/LineChart.jsx', () => ({ default: props => {
 } }))
 vi.mock('../components/Heatmap.jsx', () => ({ default: () => React.createElement('div') }))
 vi.mock('../components/Icon.tsx', () => ({ default: props => React.createElement('span', props) }))
-vi.mock('../components/BodyMap.jsx', () => ({
+vi.mock('../components/BodyMap.tsx', () => ({
   default: props => {
     mocks.maps.push(props)
     React.useEffect(() => {

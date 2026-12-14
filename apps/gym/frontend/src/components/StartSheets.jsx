@@ -15,7 +15,7 @@ import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
 import { Button, Row } from './ui.tsx'
-import MiniBodyMap from './MiniBodyMap.jsx'
+import MiniBodyMap from './MiniBodyMap.tsx'
 
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S

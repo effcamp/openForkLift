@@ -12,7 +12,7 @@ import { mediaStore } from '../lib/media-store.js'
 import { avatarOf, initialOf, setAvatarPhoto, setAvatarPreset, clearAvatar, AVATAR_PRESETS, clampCrop, coverScale, zoomAround, ZOOM_MAX, openAvatarImage, renderAvatar } from '../lib/avatar.js'
 import { useMediaUrl } from './CustomMedia.jsx'
 import { mediaErrorText } from './CustomMediaField.jsx'
-import Glyph from './Glyph.jsx'
+import Glyph from './Glyph.tsx'
 import Icon from './Icon.tsx'
 import { Section, Row, Button } from './ui.tsx'
 
