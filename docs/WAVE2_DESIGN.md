@@ -38,7 +38,7 @@ recovery codes. Nutrition has its own users, passkeys, passwords and database se
 **Model.**
 
 - **The owner.** One account per server, made on first start-up with a name and a password
-  (at least 10 characters, the gym's `password.js` rules and scrypt hash). Sign-up closes once it
+  (at least 10 characters, the gym's `password.js` rules and argon2id hash; scrypt before #100). Sign-up closes once it
   exists, as it does today.
 - **Browser sign-in.** Name and password give an HttpOnly session cookie (`__Host-` on HTTPS).
 - **Phone sign-in.** The app asks for the server address and the password, and gets a
