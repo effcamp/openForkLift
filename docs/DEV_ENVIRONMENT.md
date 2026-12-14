@@ -93,7 +93,7 @@ since the stack started.
 
 ```js
 import { startPostgres } from '@forklift/test-postgres'
-const pg = await startPostgres()   // postgres:17-alpine on a random port; pg.url to connect
+const pg = await startPostgres()   // postgres:19-alpine on a random port; pg.url to connect
 await pg.stop()                    // optional: Testcontainers' Ryuk removes it when the run ends
 ```
 

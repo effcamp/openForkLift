@@ -27,7 +27,7 @@ With the defaults: the gym app is on <http://localhost:8080> (Vite, proxying `/a
 
 `db` is the one Postgres (docs/WAVE3.md) as a Docker container on `POSTGRES_PORT` (5433, or your
 worktree's), bound to 127.0.0.1 and trusting local connections, so `GYM_API__DATABASE_URL` carries
-no password. Its data stays in a volume (`<COMPOSE_PROJECT_NAME>-dev-db`) between starts and goes
+no password. Its data stays in a volume (`<COMPOSE_PROJECT_NAME>-dev-pg19`, named for the Postgres major) between starts and goes
 with `node scripts/worktree.mjs rm`. gym-api started without it waits for it, and keeps its JSON
 files meanwhile.
 
