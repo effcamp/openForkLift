@@ -115,7 +115,8 @@ Each step is its own branch/PR, so it's easy to revert:
 | F3 multi-user surface | **Done**: one profile per server; trainers, invites, admin, library, OIDC and guest cut | #36 |
 | D4 `ch.duartesantos.*` IDs | **Done**: `io.github.effcamp.forklift` | #33 |
 | C3 upstream domains | **Open**: `opengym.ch` is still in the routine library and share links, print/card output, the privacy URL in `MainActivity.java` and App Links in `AndroidManifest.xml` | — |
-| C4 third-party APIs | **Done**: maps and geocoding went with #45; Strava, the outbound webhooks and the calendar feed with #50; the Hevy API import and the YouTube player and search links with this PR (CSP `frame-src 'none'`). Reading a Hevy CSV export stays (local file, no network) | #45, #50, this PR |
+| C4 third-party APIs | **Done**: maps and geocoding went with #45; Strava, the outbound webhooks and the calendar feed with #50; the Hevy API import and the YouTube player and search links with #52 (CSP `frame-src 'none'`). Reading a Hevy CSV export stays (local file, no network) | #45, #50, #52 |
+| Barcode scanning on Google's ML Kit (closed source, Play services, usage logs to Google) | **Done**: the app's own scanner, CameraX + zxing-cpp (taken from openNutrition), in every Android build; photo import decodes in the page | this PR |
 | C5 donation buttons in `Settings.jsx` | **Open** | — |
 | B3 assistant connectors and OAuth server | **Open**: security review before the Cloudflare tunnel (Phase 7) | — |
 

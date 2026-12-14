@@ -3,7 +3,7 @@
 // hear about. Both directions share the tables below:
 //   - encodeBars(value, fmt): what the card view draws (drawBarsToCanvas), one entry per module
 //   - decodeBarcodeImage(img): what the browser uses where it has no BarcodeDetector (iOS Safari),
-//     after jsQR found no QR (lib/scan-web.js). The apps decode with ML Kit and never come here.
+//     after jsQR found no QR (lib/scan-web.js), and for a photo imported in the app too.
 //
 // fmt tokens are lib/qr.js normalizeFmt's: code128, code39, ean13, ean8, upca.
 

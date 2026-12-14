@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(ChannelPlugin.class);
+        registerPlugin(CodeScannerPlugin.class);
         FlavorPlugins.register(this);
         registerPlugin(PrintPlugin.class);
         registerPlugin(SaveImagePlugin.class);

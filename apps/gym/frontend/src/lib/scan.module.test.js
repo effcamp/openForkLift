@@ -1,38 +1,46 @@
-// lib/scan.js on a phone whose Google scanner module never arrives (QA66, Android emulator without
-// the Play Store): the module calls hang, so the tap did nothing and the check-in's Scan button
-// stayed disabled. Now they have a deadline and scanCode() says MODULE_MISSING for the camera sheet.
+// lib/scan.js in the app: the scan goes to the app's own CodeScanner plugin (zxing-cpp,
+// CodeScannerPlugin.java), never to Google's ML Kit. A closed scanner is a back-out, not an error.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const bs = vi.hoisted(() => ({ available: true, hang: false, installs: 0, scans: 0 }))
+const cs = vi.hoisted(() => ({ supported: true, answer: null, error: null, calls: [] }))
 vi.mock('./mobile.js', () => ({ MOBILE: true }))
-vi.mock('./channel.js', () => ({ nativeScanner: async () => true }))
-vi.mock('@capacitor-mlkit/barcode-scanning', () => ({ BarcodeScanner: {
-  isSupported: async () => ({ supported: true }),
-  checkPermissions: async () => ({ camera: 'granted' }),
-  requestPermissions: async () => ({ camera: 'granted' }),
-  isGoogleBarcodeScannerModuleAvailable: () => bs.hang ? new Promise(() => {}) : Promise.resolve({ available: bs.available }),
-  installGoogleBarcodeScannerModule: () => { bs.installs++; return new Promise(() => {}) },
-  scan: async () => { bs.scans++; return { barcodes: [{ rawValue: 'https://opengym.ch/r#x', format: 'QR_CODE' }] } },
-} }))
+vi.mock('@capacitor/core', () => ({
+  registerPlugin: name => {
+    cs.calls.push('register:' + name)
+    return {
+      isSupported: async () => ({ supported: cs.supported }),
+      scan: async () => { cs.calls.push('scan'); if (cs.error) throw cs.error; return cs.answer },
+    }
+  },
+}))
 
-import { scanCode, MODULE_MISSING } from './scan.js'
+import { scanCode, webScanner, importCodeFromImage } from './scan.js'
 
-beforeEach(() => { bs.available = true; bs.hang = false; bs.installs = 0; bs.scans = 0 })
+beforeEach(() => { cs.supported = true; cs.answer = null; cs.error = null })
 
-describe('scanCode and the Google scanner module', () => {
-  it('scans right away when the module is there', async () => {
-    const code = await scanCode({ moduleWaitMs: 50 })
-    expect(code.value).toBe('https://opengym.ch/r#x')
-    expect(bs.installs).toBe(0)
+describe('scanCode in the app', () => {
+  it('uses the CodeScanner plugin and folds the format', async () => {
+    cs.answer = { barcodes: [{ rawValue: 'MEMBER-1', format: 'QR_CODE' }] }
+    expect(await scanCode()).toEqual({ value: 'MEMBER-1', fmt: 'qrcode' })
+    expect(cs.calls).toContain('register:CodeScanner')
+    cs.answer = { barcodes: [{ rawValue: '5901234123457', format: 'EAN_13' }] }
+    expect(await scanCode()).toEqual({ value: '5901234123457', fmt: 'ean13' })
   })
-  it('a download that never finishes ends in MODULE_MISSING, not a promise that never settles', async () => {
-    bs.available = false
-    await expect(scanCode({ moduleWaitMs: 50 })).rejects.toThrow(MODULE_MISSING)
-    expect(bs.installs).toBe(1)
-    expect(bs.scans).toBe(0)
+  it('a closed scanner is null, not an error', async () => {
+    cs.error = new Error('scan canceled.')
+    expect(await scanCode()).toBeNull()
+    cs.error = null
+    cs.answer = { barcodes: [] }
+    expect(await scanCode()).toBeNull()
   })
-  it('a check that never answers counts as there: scan() decides', async () => {
-    bs.hang = true
-    expect((await scanCode({ moduleWaitMs: 50 })).value).toBe('https://opengym.ch/r#x')
+  it('a refused camera and a phone without one are said so', async () => {
+    cs.error = new Error('camera permission denied')
+    await expect(scanCode()).rejects.toThrow('permission-denied')
+    cs.supported = false
+    await expect(scanCode()).rejects.toThrow('unsupported')
+  })
+  it('every build of the app scans natively; a photo is decoded in the page', async () => {
+    expect(await webScanner()).toBe(false)
+    expect(await importCodeFromImage(null)).toBeNull()
   })
 })
