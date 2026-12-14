@@ -98,6 +98,12 @@ numbers are FEATURES.md's.
 3. **Barcode and missing products.** The app's own scanner (CodeScannerPlugin, `CameraScan.jsx`)
    to `/barcode/:code`, Nutri-Score and NOVA, adding a product from its label (no moderation
    queue). §9.
+   _Ported in #95: `views/FoodBarcode.tsx` (`/food/barcode/:code`, typed on the web, the barcode
+   button on the add screen scans in the app), `components/FoodProductCard.tsx` (the product with
+   its Nutri-Score and NOVA, and Log), `lib/food-barcode.ts` (nutrition's GTIN rules),
+   `lib/food-scan.ts` (`scanCode` with food formats; UPC-E added to CodeScannerPlugin). A missing
+   product is added with area 4's `views/OwnFood.tsx`, which now takes a barcode and goes back to
+   the barcode's screen to log it._
 4. **Foods and recipes.** Your foods, categories and duplicates; recipes with servings and import
    from a URL or a pasted list. §9.
    _Your foods, categories and duplicates ported in #88: `views/FoodLibrary.tsx` (your foods and
