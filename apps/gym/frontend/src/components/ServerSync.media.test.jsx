@@ -28,9 +28,9 @@ vi.mock('../lib/media-sync.js', () => ({ syncMedia: (...a) => mocks.syncMedia(..
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/api.ts', () => ({ passwordLogin: vi.fn(), api: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
-vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
+vi.mock('../views/MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 
-const { OwedSheet } = await import('./ServerSync.jsx')
+const { OwedSheet } = await import('./ServerSync.tsx')
 
 let host, root
 beforeEach(() => {

@@ -49,7 +49,7 @@ export function makeBackHandler({ getSheets, getLocation = () => ({}), closeShee
   }
 }
 
-// A full-screen layer that is not a sheet (the circuit player, components/CircuitPlayer.jsx) takes a
+// A full-screen layer that is not a sheet (the circuit player, components/CircuitPlayer.tsx) takes a
 // back press while it is up and no sheet sits on it: `fn` closes it and answers true.
 let overlayBack = null
 export function setOverlayBack(fn) { overlayBack = typeof fn === 'function' ? fn : null }

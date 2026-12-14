@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Settings from './Settings.jsx'
+import Settings from './Settings.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -62,7 +62,7 @@ vi.mock('../lib/health-sync.js', () => ({
   disableRead: (...a) => mocks.disableRead(...a),
   allowBirthDate: (...a) => mocks.allowBirthDate(...a),
 }))
-vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
+vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(), menuSheet: (...a) => mocks.menuSheet(...a),

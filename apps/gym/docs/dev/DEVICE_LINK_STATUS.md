@@ -68,7 +68,7 @@ per link that applies on this device:
 
 | Row | Shown when | Source of truth today |
 |---|---|---|
-| Sync server | signed in | `S.sync` (`statusOf`, `lastSynced`); reuse `connectionView()` from `components/ServerSync.jsx` |
+| Sync server | signed in | `S.sync` (`statusOf`, `lastSynced`); reuse `connectionView()` from `components/ServerSync.tsx` |
 | Apple Watch | iPhone app, watch paired | `watchStatus()` in `lib/watch-sync.js` (paired, installed, reachable), `readWatchStatus().at` |
 | Wear OS watch | Android app with the watch app installed | same `watchStatus()` (Android plugin) |
 | Garmin | only once the phone half exists | `status().garmin` (not returned by any plugin yet) |

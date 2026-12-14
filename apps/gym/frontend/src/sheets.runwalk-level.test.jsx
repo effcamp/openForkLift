@@ -9,7 +9,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { useCircuit } from './store/useCircuit.js'
 import { finishWorkoutNow } from './sheets.jsx'
-import CircuitPlayer from './components/CircuitPlayer.jsx'
+import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))

@@ -70,7 +70,7 @@ vi.mock('../components/CameraScan.tsx', () => ({ default: props => { mocks.camer
 // draw is the part that matters here, so the stub simply reflects it back into the DOM.
 vi.mock('../components/QrCanvas.tsx', () => ({ default: ({ value, fmt }) => <i data-qr={value} data-fmt={fmt} /> }))
 
-import CheckIn, { openAddCard, openEditCard } from './CheckIn.jsx'
+import CheckIn, { openAddCard, openEditCard } from './CheckIn.tsx'
 import { bindUI } from '../components/ui.tsx'
 import { useUI as mockedUI } from '../store/useUI.js'
 

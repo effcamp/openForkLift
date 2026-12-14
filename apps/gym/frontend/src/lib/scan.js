@@ -1,4 +1,4 @@
-// Capturing a gym check-in code (see views/CheckIn.jsx). Three ways in:
+// Capturing a gym check-in code (see views/CheckIn.tsx). Three ways in:
 //   1. type it            — no plugin, handled entirely in the view
 //   2. import a photo      — importCodeFromImage(file): decode a picture the user already has
 //   3. scan with camera    — scanCode(): the app's own camera screen (app build); in a browser

@@ -2,7 +2,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.jsx'
+import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.tsx'
 
 const mocks = vi.hoisted(() => {
   const listeners = new Set()

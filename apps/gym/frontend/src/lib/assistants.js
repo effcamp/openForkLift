@@ -1,4 +1,4 @@
-// "Use your subscription" (views/Assistants.jsx, sub-connect-146): openGym as a connector inside
+// "Use your subscription" (views/Assistants.tsx, sub-connect-146): openGym as a connector inside
 // the assistant apps people already pay for. Not a sign-in to their subscription: Anthropic's
 // terms forbid third-party apps from using claude.ai logins, and OpenAI's plan sharing is for
 // approved apps. What every one of them does allow is adding a remote MCP server, so the

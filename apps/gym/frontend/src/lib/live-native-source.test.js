@@ -72,7 +72,8 @@ describe('a button only the page can draw waits for its answer', () => {
 // on these buttons says that on a locked device they stay inactive until the person
 // authenticates. So Settings promises nothing more than that, in every language.
 describe('what Settings says about a locked phone', () => {
-  const page = read('../components/LiveWidgetSettings.jsx')
+  // As one line, without the line breaks the formatter puts inside a long t() call.
+  const page = read('../components/LiveWidgetSettings.tsx').replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')')
   const note = 'Needs iOS 17 or later. On a locked phone, iOS may ask for Face ID or your passcode first. Finish opens the app.'
   it('never promises buttons without unlocking, and names what iOS may ask for', () => {
     expect(page).not.toMatch(/without unlocking/i)

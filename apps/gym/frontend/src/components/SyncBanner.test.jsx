@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncBanner, { PENDING_GRACE_MS, useConnectionTrouble } from './SyncBanner.tsx'
-import { connectionView } from './ServerSync.jsx'
+import { connectionView } from './ServerSync.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -44,7 +44,7 @@ vi.mock('../lib/demo.ts', () => ({ get DEMO() { return mocks.DEMO } }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), passwordLogin: (...a) => mocks.passkeyLogin(...a), passwordRegister: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
 // What the connect sheet was opened with is the point; its own form is tested elsewhere.
-vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} /> }))
+vi.mock('../views/MobileOnboarding.tsx', () => ({ ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} /> }))
 
 const BASE = 'https://gym.example.com'
 const sync = (status, extra = {}) => ({ status, offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: BASE, ...extra })

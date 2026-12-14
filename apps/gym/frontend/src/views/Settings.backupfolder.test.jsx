@@ -3,7 +3,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Settings from './Settings.jsx'
+import Settings from './Settings.tsx'
 import { bindUI } from '../components/ui.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -49,7 +49,7 @@ vi.mock('../components/BackupFolderRow.tsx', async () => {
     autoBackupSubtitle: real.autoBackupSubtitle,
   }
 })
-vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
+vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   loadStarterPlan: vi.fn(), confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(),

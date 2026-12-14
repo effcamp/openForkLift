@@ -118,7 +118,7 @@ vi.mock('../components/WorkoutThumb.tsx', () => ({
   default: ({ onExpand }) => React.createElement('button', { className: 'wthumb', 'aria-label': 'Expand', onClick: onExpand }),
   hasWorkoutMedia: () => true,
 }))
-vi.mock('../components/DurationWheel.jsx', () => ({ durationSheet: mocks.durationSheet }))
+vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: mocks.durationSheet }))
 vi.mock('../components/WorkoutSettingsSheet.tsx', () => ({ workoutSettingsSheet: mocks.workoutSettingsSheet }))
 // api.js reads navigator.userAgent at module scope. This file installs its own DOM inside the
 // tests rather than declaring a vitest environment, so it must not depend on an ambient one.

@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Settings, { RestSoundSheet } from './Settings.jsx'
+import Settings, { RestSoundSheet } from './Settings.tsx'
 import { chime, unlock } from '../lib/sound.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -40,7 +40,7 @@ vi.mock('../lib/api.ts', () => ({
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
+vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(),
@@ -254,7 +254,7 @@ describe('Settings — which sound', () => {
   })
 
   it('each kind of rest follows the rest until it gets a sound of its own (#165)', async () => {
-    const { RestKindSheet } = await import('./Settings.jsx')
+    const { RestKindSheet } = await import('./Settings.tsx')
     const close = vi.fn()
     const render = () => act(() => root.render(<RestKindSheet kind="exercise" close={close} />))
     render()

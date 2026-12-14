@@ -11,7 +11,7 @@ import {
   connectServer,
   signInAgain,
   useOnline
-} from './ServerSync.jsx'
+} from './ServerSync.tsx'
 import Icon from './Icon.tsx'
 import type { State } from '../types/model.ts'
 

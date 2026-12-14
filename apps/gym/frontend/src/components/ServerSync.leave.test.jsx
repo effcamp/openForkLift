@@ -29,9 +29,9 @@ vi.mock('../lib/media-sync.js', () => ({ syncMedia: vi.fn() }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false }))
 vi.mock('../lib/api.ts', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
-vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
+vi.mock('../views/MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 
-const { leaveServer, OwedSheet } = await import('./ServerSync.jsx')
+const { leaveServer, OwedSheet } = await import('./ServerSync.tsx')
 
 const fail = () => vi.fn(async () => { throw new Error('boom') })
 beforeEach(() => {

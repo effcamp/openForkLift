@@ -592,7 +592,7 @@ describe('a request that never answers', () => {
   })
 })
 
-describe('the first-start permission steps (views/PermissionSteps.jsx)', () => {
+describe('the first-start permission steps (views/PermissionSteps.tsx)', () => {
   const firstLaunch = async () => {
     h.files.clear(); localStorage.clear()
     const useStore = await freshStore()

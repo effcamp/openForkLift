@@ -61,9 +61,9 @@ beforeAll(async () => {
   ;({ useStore, DEF } = await import('./store/useStore.js'))
   H = await import('./lib/history.js')
   views = {
-    History: (await import('./views/History.jsx')).default,
-    Stats: (await import('./views/Stats.jsx')).default,
-    Plan: (await import('./views/Plan.jsx')).default,
+    History: (await import('./views/History.tsx')).default,
+    Stats: (await import('./views/Stats.tsx')).default,
+    Plan: (await import('./views/Plan.tsx')).default,
   }
 }, 120000)
 beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; document.body.innerHTML = '' })

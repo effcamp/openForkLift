@@ -4,6 +4,12 @@ import { t } from '../lib/i18n.ts'
 import { decodeSource } from '../lib/scan-web.ts'
 import { Button } from '../components/ui.tsx'
 
+/** A code read off a card or a screen: its text and its symbology. */
+export interface ScannedCode {
+  value: string
+  fmt: string
+}
+
 // Live camera scanner for the browser/PWA (the app build uses its own native scanner instead —
 // see lib/scan.js). Opens the rear camera into a <video>, decodes a frame every ~150 ms until a code
 // shows up, then hands { value, fmt } to onFound. Cancel (or unmount) stops the camera.
@@ -17,7 +23,7 @@ export default function CameraScan({
   importPhoto = false,
   onImportError
 }: {
-  onFound: (code: string) => void
+  onFound: (code: ScannedCode) => void
   onCancel: () => void
   importPhoto?: boolean
   onImportError?: (message: string) => void
@@ -33,7 +39,7 @@ export default function CameraScan({
     if (!file) return
     try {
       const { importCodeFromImage } = await import('../lib/scan.js')
-      const code = (await importCodeFromImage(file)) as string | null
+      const code: ScannedCode | null = await importCodeFromImage(file)
       if (code) onFound(code)
       else onImportError?.(t('No code found in that image'))
     } catch {
@@ -80,9 +86,9 @@ export default function CameraScan({
       const tick = async () => {
         if (done) return
         if (v.readyState >= 2) {
-          let code: string | null = null
+          let code: ScannedCode | null = null
           try {
-            code = (await decodeSource(v)) as string | null
+            code = await decodeSource(v)
           } catch {
             /* keep trying */
           }

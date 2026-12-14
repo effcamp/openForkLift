@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { accessoriesOf, exAvailable, activeProfile, benchKindOf, benchIn, withBench, profileEquipment, ACC_V, ALL_EQUIPMENT, ACCESSORIES } from './equipment.js'
 import { EXDB } from './exercises-data.js'
-import { benchKind, benchAllows, benchNeedOf } from '../../../api/coach/core/library.js'
 
 // Flat vs adjustable bench (1.4.5): incline and decline work needs a bench that tilts.
 const ex = n => EXDB.find(e => e.n === n)
@@ -86,26 +85,5 @@ describe('a gym profile says it with its own ticks', () => {
     expect(benchKindOf(S)).toBe('flat')
     expect(exAvailable(S, incline)).toBe(false)
     expect(exAvailable(S, flat)).toBe(true)
-  })
-})
-
-describe('the Coach reads the same bench', () => {
-  it('from the switch and from the filtering profile', () => {
-    expect(benchKind({})).toBe('adjustable')
-    expect(benchKind({ bench: 'flat' })).toBe('flat')
-    expect(benchKind({ equipFilterOn: true, activeEquipId: 'g', equipProfiles: [{ id: 'g', equipment: ['bench'], accV: 3 }] })).toBe('flat')
-    expect(benchKind({ equipFilterOn: true, activeEquipId: 'g', equipProfiles: [{ id: 'g', equipment: ['bench'], accV: 2 }] })).toBe('adjustable')
-  })
-
-  it('agrees with the app on what needs a tilting bench', () => {
-    for (const e of EXDB.filter(x => /incline|decline|bench/.test(x.n))) {
-      const app = accessoriesOf(e)
-      const coach = benchNeedOf(e.id)
-      if (coach === null && !app.includes('bench')) continue
-      expect(coach === 'adjustable').toBe(app.includes('adjustable bench'))
-    }
-    expect(benchAllows('flat', incline.id)).toBe(false)
-    expect(benchAllows('flat', flat.id)).toBe(true)
-    expect(benchAllows('none', flat.id)).toBe(false)
   })
 })

@@ -1,4 +1,4 @@
-// Keeping the Tab key inside an open sheet (components/Modals.jsx). Before 1.4.5 a sheet opened
+// Keeping the Tab key inside an open sheet (components/Modals.tsx). Before 1.4.5 a sheet opened
 // with the focus still on the page behind it: eleven Tab presses walked through Home's cards and
 // the tab bar before the first field of the sheet came up, and a screen reader was never told a
 // dialog had opened. Pure, so it can be tested without a layout engine: `visible` decides what

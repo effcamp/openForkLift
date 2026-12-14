@@ -3,13 +3,15 @@
 // reads the source: the block right after the chevron is the title, at marginInlineStart 12,
 // with no font size of its own.
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const PAGES = ['History', 'CheckIn', 'Measurements', 'Muscles', 'StructuralBalance']
 
 const titleAfterBack = name => {
-  const src = readFileSync(fileURLToPath(new URL(`./${name}.jsx`, import.meta.url)), 'utf8')
+  // .tsx once a page is TypeScript; formatted on one line so a wrapped tag reads the same.
+  const file = [`./${name}.tsx`, `./${name}.jsx`].map(f => fileURLToPath(new URL(f, import.meta.url))).find(existsSync)
+  const src = readFileSync(file, 'utf8').replace(/\s+/g, ' ').replace(/> </g, '><')
   const at = src.indexOf('<Icon name="chevronLeft" /></button>')
   expect(at, `${name} has a back chevron`).toBeGreaterThan(-1)
   return src.slice(at, src.indexOf('</h1>', at))

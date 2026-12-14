@@ -8,7 +8,7 @@ import { wakeLockSupported } from '../lib/wakelock.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { closeThenNav } from '../lib/nav.ts'
 import { REST_MAX, fmtRest } from '../lib/duration.js'
-import { durationSheet } from './DurationWheel.jsx'
+import { durationSheet } from './DurationWheel.tsx'
 import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
 import type { State } from '../types/model.ts'
 

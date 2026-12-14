@@ -19,10 +19,9 @@ WORKDIR /ws
 COPY --from=workspace package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY --from=workspace scripts/only-pnpm.mjs ./scripts/
 COPY frontend/package.json ./apps/gym/frontend/
-# The frontend sits at /app/frontend, not /app: the Coach's runtime-neutral core lives in
-# api/coach/core and is imported from frontend/src as ../../../api/coach/core/*, so the two
-# have to keep the same relative position they have in the repository. Copying frontend/ alone
-# is exactly what made the v1.2.15 web image fail to build.
+# The frontend sits at /app/frontend. frontend/src imports packages/db/src/records.ts by a relative
+# path that, from there, climbs to / (`..` stops at the root), so the file is copied to /packages/db
+# (below).
 # `pnpm deploy` writes the frontend's own node_modules (dev dependencies included: vite builds it)
 # from the lockfile. --ignore-scripts: the web image only needs `vite build`, and no postinstall
 # should be able to break it (@capacitor/assets' sharp download once timed out on the shared
@@ -30,7 +29,6 @@ COPY frontend/package.json ./apps/gym/frontend/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter forklift-gym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
 WORKDIR /app/frontend
-COPY api/coach/core/ /app/api/coach/core/
 # The profile as records (lib/profile-records.ts imports it from packages/db, at this same place relative to the app).
 COPY --from=workspace packages/db/src/records.ts /packages/db/src/records.ts
 COPY frontend/ ./

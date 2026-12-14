@@ -28,7 +28,7 @@ import { startWidgetLinks } from './lib/widget-links.js'
 import { todayRoutineIds } from './lib/voice.js'
 import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js'
 import { syncPrefs } from './lib/device-prefs-sync.ts'
-import CircuitPlayer from './components/CircuitPlayer.jsx'
+import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
 import { useWakeLock, wantsWakeLock } from './lib/wakelock.ts'
 import { useQuiet } from './lib/wakelock-quiet.js'
@@ -43,16 +43,16 @@ import TabBar from './components/TabBar.tsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.tsx'
 import ScrollTopButton from './components/ScrollTopButton.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
-import Modals from './components/Modals.jsx'
+import Modals from './components/Modals.tsx'
 import Toast from './components/Toast.tsx'
 import SyncBanner from './components/SyncBanner.tsx'
 import RestTimer from './components/RestTimer.tsx'
 import TimerFlash from './components/TimerFlash.tsx'
-import Login from './views/Login.jsx'
-import MobileOnboarding from './views/MobileOnboarding.jsx'
-import PermissionSteps from './views/PermissionSteps.jsx'
-import Home from './views/Home.jsx'
-import Plan from './views/Plan.jsx'
+import Login from './views/Login.tsx'
+import MobileOnboarding from './views/MobileOnboarding.tsx'
+import PermissionSteps from './views/PermissionSteps.tsx'
+import Home from './views/Home.tsx'
+import Plan from './views/Plan.tsx'
 import Workout from './views/Workout.jsx'
 
 // Screens most sessions never open (photos, measurements, the
@@ -70,22 +70,22 @@ function lazyView(load) {
     return View ? <View {...props} /> : <Suspense fallback={null}><Lazy {...props} /></Suspense>
   }
 }
-const Connect = lazyView(() => import('./views/Connect.jsx'))
-const Measurements = lazyView(() => import('./views/Measurements.jsx'))
-const Assistants = lazyView(() => import('./views/Assistants.jsx'))
-const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'))
-const Tools = lazyView(() => import('./views/Tools.jsx'))
-const Journal = lazyView(() => import('./views/Journal.jsx'))
+const Connect = lazyView(() => import('./views/Connect.tsx'))
+const Measurements = lazyView(() => import('./views/Measurements.tsx'))
+const Assistants = lazyView(() => import('./views/Assistants.tsx'))
+const StructuralBalance = lazyView(() => import('./views/StructuralBalance.tsx'))
+const Tools = lazyView(() => import('./views/Tools.tsx'))
+const Journal = lazyView(() => import('./views/Journal.tsx'))
 // The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
 // only needs Home, and these are fetched right behind it the same way.
-const CheckIn = lazyView(() => import('./views/CheckIn.jsx'))
-const RoutineEdit = lazyView(() => import('./views/RoutineEdit.jsx'))
-const Programmes = lazyView(() => import('./views/Programmes.jsx'))
-const ProgrammeEdit = lazyView(() => import('./views/Programmes.jsx').then(m => ({ default: m.ProgrammeEdit })))
-const Stats = lazyView(() => import('./views/Stats.jsx'))
-const History = lazyView(() => import('./views/History.jsx'))
-const Library = lazyView(() => import('./views/Library.jsx'))
-const Muscles = lazyView(() => import('./views/Muscles.jsx'))
+const CheckIn = lazyView(() => import('./views/CheckIn.tsx'))
+const RoutineEdit = lazyView(() => import('./views/RoutineEdit.tsx'))
+const Programmes = lazyView(() => import('./views/Programmes.tsx'))
+const ProgrammeEdit = lazyView(() => import('./views/Programmes.tsx').then(m => ({ default: m.ProgrammeEdit })))
+const Stats = lazyView(() => import('./views/Stats.tsx'))
+const History = lazyView(() => import('./views/History.tsx'))
+const Library = lazyView(() => import('./views/Library.tsx'))
+const Muscles = lazyView(() => import('./views/Muscles.tsx'))
 // The food diary (root docs/WAVE3.md step 3): nutrition's screens, moving over area by area.
 const Food = lazyView(() => import('./views/Food.tsx'))
 const FoodAdd = lazyView(() => import('./views/FoodAdd.tsx'))
@@ -103,7 +103,7 @@ const FoodSources = lazyView(() => import('./views/FoodSources.tsx'))
 const FoodHow = lazyView(() => import('./views/FoodHow.tsx'))
 const FoodShopping = lazyView(() => import('./views/FoodShopping.tsx'))
 const FoodMealPlan = lazyView(() => import('./views/FoodMealPlan.tsx'))
-const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
+const SettingsRoute = lazyView(() => import('./views/Settings.tsx').then(m => ({ default: m.SettingsRoute })))
 let viewsPrefetched = false
 const prefetchViews = () => {
   if (viewsPrefetched) return
@@ -177,7 +177,7 @@ function Shell() {
   // A preset key, or the user's own colour as '#rrggbb' (lib/accent.js), already checked.
   const accent = accentValue(S)
   useEffect(() => { applyPrefs(S.theme, accent) }, [S.theme, accent])
-  // Settings → Icons: openGym's own or the emoji (components/Glyph.jsx, index.css .glyph).
+  // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx, index.css .glyph).
   useEffect(() => { document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym' }, [S.icons])
   // 'system' needs to react live if the OS theme flips while the app is open, not just on
   // the next mount — a fixed 'dark'/'light' choice never re-fires this since matchMedia

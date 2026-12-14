@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exercisePicker } from './sheets.jsx'
-import Library from './views/Library.jsx'
+import Library from './views/Library.tsx'
 import { EXDB } from './lib/exercises.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

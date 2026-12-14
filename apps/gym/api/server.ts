@@ -2133,7 +2133,7 @@ function oauthRoutes(): Record<string, Route> {
       if (r.status === 201) void saveDb()
       json(res, r.status, r.body)
     },
-    // The assistant sends the browser here; it goes on to the app's consent page (views/Connect.jsx).
+    // The assistant sends the browser here; it goes on to the app's consent page (views/Connect.tsx).
     'GET /api/oauth/authorize': async (req, res) => {
       if (!oauthBudget(req, res)) return
       const q = new URL(req.url ?? '', 'http://x').searchParams

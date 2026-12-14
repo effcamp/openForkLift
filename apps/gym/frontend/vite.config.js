@@ -137,9 +137,8 @@ define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [react(), umami, flavor, swStamp, catalogueMedia, appPreload],
   base: './',
   server: {
-    // The shared domain code (exercise library, streaks, routine validation) lives in
-    // ../api/coach/core and is imported by the app. vite build and vitest already reach it; the dev
-    // server needs to be told the workspace is wider than frontend/.
+    // The app imports a few files from outside frontend/; vite build and vitest already reach them,
+    // the dev server needs to be told the workspace is wider than frontend/.
     fs: { allow: ['..'] },
     proxy: {
       '/api': { target: backend, changeOrigin: true, headers: { Origin: apiOrigin } },

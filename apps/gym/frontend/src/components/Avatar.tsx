@@ -31,7 +31,7 @@ import {
   openAvatarImage as openAvatarImageJs,
   renderAvatar as renderAvatarJs
 } from '../lib/avatar.js'
-import { useMediaUrl } from './CustomMedia.jsx'
+import { useMediaUrl } from './CustomMedia.tsx'
 import { mediaErrorText } from './CustomMediaField.tsx'
 import Glyph from './Glyph.tsx'
 import Icon from './Icon.tsx'

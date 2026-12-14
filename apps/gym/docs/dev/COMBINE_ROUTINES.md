@@ -138,7 +138,7 @@ scrolling / Next.
 
 ### 3.2 Weekly Plan — a multi-routine day, inline
 
-`views/Plan.jsx` "Week schedule" replaces "tap day → radio sheet" with inline management
+`views/Plan.tsx` "Week schedule" replaces "tap day → radio sheet" with inline management
 (ENG-12 §1):
 
 - Each weekday row renders its assigned routines as **sub-rows** beneath the day header,
@@ -156,7 +156,7 @@ Writers `delete` the day key when the last routine is removed — never store `[
 as a full radio sheet is retired for the populated case (`dayAssignSheet` in `sheets.jsx`);
 the old multi-select day sheet is removed entirely.
 
-**Today card one-tap** (`views/Home.jsx` `onToday`): starts the day's planned session —
+**Today card one-tap** (`views/Home.tsx` `onToday`): starts the day's planned session —
 `startFlow(effectiveRoutineIds(S, todayISO()))`. When the weekday holds ≥ 2 routines and
 there is no override, that single tap starts the combined session.
 
@@ -189,7 +189,7 @@ export function beginWorkout(routineIds, bw) {
   `plan.kind === 'off'` carry it.
 - `routineIds` accepts `string | string[] | null`; `buildCombinedEntries` normalises with
   `[].concat(x ?? [])`. The ~6 `startFlow` / `onStart` call sites
-  (`components/TabBar.jsx:21`, `views/Home.jsx:56`, `views/Workout.jsx:44,47,52`,
+  (`components/TabBar.jsx:21`, `views/Home.tsx:56`, `views/Workout.jsx:44,47,52`,
   `App.jsx:143`) pass `[r.id]` for a specific routine, `effectiveRoutineIds(...)` for
   "today's planned session", `[]` for explicit freestyle.
 - **`beginBackfill` stays single-routine** — `LogPastWorkout` UI is unchanged (one
@@ -228,16 +228,16 @@ export const effectiveRoutine   = (S, iso) => effectiveRoutines(S, iso)[0] ?? nu
 **Call-site conversions** (switch to the plural helper, iterate a list where they rendered
 one): `sheets.jsx` `DayOverride` (`:1508-1524`) and `Calendar` (`:1620-1621`);
 `lib/mobile.js` `buildReminderNotifications` (`:111` — notification body joins names or
-counts); `views/Home.jsx` Today card (`:22`), week-strip dot (`:43`), `next` (`:25`);
+counts); `views/Home.tsx` Today card (`:22`), week-strip dot (`:43`), `next` (`:25`);
 `components/TabBar.jsx:20`; `views/Workout.jsx` `StartChooser` (`:33-35` — replace the
-`r !== todayR` identity filter with an id-set exclusion); `views/Plan.jsx:52`.
+`r !== todayR` identity filter with an id-set exclusion); `views/Plan.tsx:52`.
 
-**`plannedPerWeek`** (`views/Home.jsx:52`) counts **days, not routines**:
+**`plannedPerWeek`** (`views/Home.tsx:52`) counts **days, not routines**:
 `Object.values(S.week).filter(ids => ids?.length).length`. A combined day = **1**, matching
 `wThisWeek` (which counts `w` records — a combined session saves one `w`). `streakWeeks` is
 `S.workouts`-derived and unaffected.
 
-**`RoutineEdit` delete-cleanup** (`views/RoutineEdit.jsx:449-450`): pull the deleted id out
+**`RoutineEdit` delete-cleanup** (`views/RoutineEdit.tsx:449-450`): pull the deleted id out
 of each `S.week` array, `delete` the key when it empties. `S.dayPlan` line is unchanged
 (scalar — `=== id` still valid).
 

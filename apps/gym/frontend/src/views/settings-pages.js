@@ -16,15 +16,15 @@ export const PAGES = {
   // The food diary's settings (views/FoodSettings.tsx): meals, kcal or kJ, imperial amounts, the
   // day start and the export. They live on the server, so only with one.
   food: { title: 'Food', icon: 'apple', tint: 'var(--green)' },
-  // Settings → Integrations (v1.4.4): the directory of what openGym talks to (views/Integrations.jsx).
+  // Settings → Integrations (v1.4.4): the directory of what openGym talks to (views/Integrations.tsx).
   integrations: { title: 'Integrations', icon: 'plug', tint: 'var(--indigo)' },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
-  // The phone app's own list of what it sent where this session (lib/net-log.ts, views/NetworkLog.jsx).
+  // The phone app's own list of what it sent where this session (lib/net-log.ts, views/NetworkLog.tsx).
   network: { title: 'Network log', icon: 'shield', tint: 'var(--green)', parent: 'about' },
   account: { title: 'Account', icon: 'personCircle', tint: 'var(--grey)' },
   advanced: { title: 'Fine-tuning', icon: 'wrench', tint: 'var(--grey)', parent: 'workout' },
-  // The live workout widget (components/LiveWidgetSettings.jsx, lib/live-glance.js, v1.4.5).
+  // The live workout widget (components/LiveWidgetSettings.tsx, lib/live-glance.js, v1.4.5).
   live: { title: 'Live widget', icon: 'layout', tint: 'var(--green)', parent: 'workout' },
   'live-custom': { title: 'Per exercise type', icon: 'slider', tint: 'var(--grey)', parent: 'live' },
   // Settings → Integrations → API tokens (docs/API_TOKENS.md): scoped tokens for MCP and scripts.
