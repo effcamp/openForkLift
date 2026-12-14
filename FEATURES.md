@@ -109,7 +109,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `gym/catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.js` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
 | Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut (done, #40) | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence |
 | Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.jsx`, `views/Muscles.jsx`, `components/BodyMap.jsx`, `lib/typo-check.js` | keep | Core |
-| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.jsx`, `lib/media-ingest.js`, `gym/api/media.js` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
+| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.jsx`, `lib/media-ingest.js`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.js`, `lib/exercise-merge.js`, `lib/similar-exercises.js` | keep | Small, useful after imports |
 | kg or lb per exercise | Unit per exercise | `lib/ex-unit.js` | keep | Some machines are in lb |
 | Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.js` | keep | Decided 2026-12-13: keep; revisit after real use |
@@ -228,7 +228,7 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Pairing and summary API between the apps | Pairing codes, `on_…` tokens, `/integration/summary`, `/integration/opengym/*` | `nut/src/app/api/v1/integration/*`, `gym/lib/sister-nutrition.js`, `gym/api/sources/nutrition.js` | cut | Same app now; replaced by read-only cross-schema views |
+| Pairing and summary API between the apps | Pairing codes, `on_…` tokens, `/integration/summary`, `/integration/opengym/*` | `nut/src/app/api/v1/integration/*`, `gym/lib/sister-nutrition.js`, `gym/api/sources/nutrition.ts` | cut | Same app now; replaced by read-only cross-schema views |
 | Strength on this diet | Check-in puts top lifts' e1RM trend next to the energy maths | `nut/src/lib/training.ts`, check-in | rewrite | A headline feature; query the gym schema directly |
 | Protein meals per day | Dots for meals ≥ 0.4 g/kg, post-training hint | Today | rewrite | Needs training times from the gym module |
 | Training days timed + session cost | "Push today, usually ~17:00", rough kcal per session | `nut/src/lib/training.ts` | rewrite | Same |
@@ -280,7 +280,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Passkeys, password login | WebAuthn sign-in | `gym/api/passkeys-store.js`, `password.js`; `nut/api/v1/auth/passkey*` | cut | Decided 2026-12-13: no passkeys. One login: device tokens, plus a password for a browser. Nutrition's sign-in, register and passkeys deleted in #110 |
 | OIDC sign-in | External identity provider | `gym/api/oidc/` | cut | Single user |
 | Scoped API tokens | `ogt_` tokens with scopes, for scripts and MCP | `gym/api/tokens.ts`, `docs/API_TOKENS.md`; `nut/api/v1/me/tokens` | keep | MCP and automation need them. Nutrition's own tokens (`me/tokens`) deleted in #110; the gym's stay |
-| OAuth server | Lets Claude/ChatGPT connect as a connector | `gym/api/oauth.js`, `views/Connect.jsx`, `views/Assistants.jsx` | keep | Needed for the remote MCP connector (Phase 7) |
+| OAuth server | Lets Claude/ChatGPT connect as a connector | `gym/api/oauth.ts`, `views/Connect.jsx`, `views/Assistants.jsx` | keep | Needed for the remote MCP connector (Phase 7) |
 | Guest mode, accounts, delete account | Multiple profiles, guest, self-delete | `gym/api/server.js`, `components/DeleteAccount.jsx` | cut | Single user. Nutrition's accounts and delete went in #110 |
 | Admin dashboard, invites, roles, audit log | Instance admin | `views/Admin*.jsx`, `/api/admin/*`; `nut/api/v1/admin/invites` | cut | Single user. Nutrition's admin and invites deleted in #110 |
 | Rate limiting, net guard | Sign-in throttle, SSRF guard for outbound calls | `gym/api/rate-limit.ts`, `net-guard.ts` | keep | Cheap safety once anything is exposed through the tunnel |

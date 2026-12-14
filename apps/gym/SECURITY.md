@@ -202,7 +202,7 @@ Read this before hosting openGym for anyone other than yourself.
   need the same session and origin check as every other write, are capped per file, per profile
   (`MEDIA_QUOTA_MB`), to 600 an hour and two at a time per profile, streamed to disk rather than
   held in memory, cut off after 60 s without a byte, and refused when the disk runs low
-  (`api/media.js`). The server never fetches anything a user supplies here: an exercise's link
+  (`api/media.ts`). The server never fetches anything a user supplies here: an exercise's link
   is only ever opened by its owner's own tap, in a new browsing context with
   `noopener,noreferrer`, and the Coach cannot write one.
 - **There is an activity log.** Sign-ins, sign-outs, failed and refused attempts, and every admin

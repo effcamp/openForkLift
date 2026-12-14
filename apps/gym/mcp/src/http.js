@@ -21,7 +21,7 @@ import { withProfile } from './state.js'
 import { createRemoteProfile } from './remote.js'
 
 export const MAX_BODY = 1024 * 1024
-// api/oauth.js DEFAULT_SCOPE (the api is not a dependency of this package), plus a refresh token.
+// api/oauth.ts DEFAULT_SCOPE (the api is not a dependency of this package), plus a refresh token.
 export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view offline_access'
 const TOKEN_RE = /^ogt_[A-Za-z0-9_-]{43}$/
 
@@ -46,7 +46,7 @@ export function createMcpHandler({
   allowedOrigins = (process.env.MCP_ALLOWED_ORIGINS || process.env.ORIGIN || '').split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean),
   fetchImpl,
   now = Date.now,
-  // The app's public address, for the OAuth discovery pointer on a 401 (api/oauth.js): Claude
+  // The app's public address, for the OAuth discovery pointer on a 401 (api/oauth.ts): Claude
   // and ChatGPT start their sign-in from it. Without one the 401 says only how to make a token.
   publicOrigin = (process.env.ORIGIN || '').replace(/\/+$/, ''),
   // Under a subpath deployment the documents live below the prefix too (BASE_PATH, docs/MCP_REMOTE.md).

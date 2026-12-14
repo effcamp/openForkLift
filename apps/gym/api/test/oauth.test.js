@@ -1,8 +1,8 @@
-/* The MCP connector's OAuth (oauth.js): registration, authorize, consent, the one-time code. */
+/* The MCP connector's OAuth (oauth.ts): registration, authorize, consent, the one-time code. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import * as oauth from '../oauth.js';
+import * as oauth from '../oauth.ts';
 
 const pkce = () => { const v = crypto.randomBytes(32).toString('base64url'); return { v, c: crypto.createHash('sha256').update(v).digest('base64url') }; };
 const q = o => new URLSearchParams(o);
