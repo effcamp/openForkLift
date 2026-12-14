@@ -13,6 +13,7 @@
 // area (lib/modules.ts) a card belongs to: in a build without it the card is not offered at all.
 
 import { isOn } from './modules.ts'
+import { dayOf } from './time.ts'
 
 export type Page = 'home' | 'stats'
 export type CardShown = 'shown' | 'folded' | 'hidden'
@@ -181,16 +182,13 @@ function slot(s: LayoutState, page: string): PageLayout {
 // today (S.recoveryHintDay). Such a
 // card drew nothing, so the sheet left it out and nothing brought it back (Discord 2026-11-20).
 // The sheet now lists it as hidden, says until when, and Show clears the ×.
-const pad2 = (n: number): string => String(n).padStart(2, '0')
-const monthOf = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`
-const dayOf = (d: Date): string => `${monthOf(d)}-${pad2(d.getDate())}`
 const DISMISS: Record<
   string,
   Record<string, { on: (S: LayoutState, now: Date) => boolean; clear: (s: LayoutState) => void; note: string }>
 > = {
   home: {
     recovery: {
-      on: (S, now) => S.recoveryHintDay === dayOf(now),
+      on: (S, now) => S.recoveryHintDay === dayOf(now.getTime()),
       clear: s => {
         s.recoveryHintDay = null
       },

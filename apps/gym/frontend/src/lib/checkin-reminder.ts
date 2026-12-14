@@ -18,7 +18,7 @@
 // mirror each other (lib/checkin-reminder.test.js, api/test/checkin-reminder.test.js).
 import { measurementValue, MEASUREMENT_FIELDS, BP_KEY, type MeasurementEntry } from './measurements.ts'
 import { workoutMediaOf, normalizeMediaRef } from './media-refs.ts'
-import { daysBetween } from './time.ts'
+import { addDays, dayOf, daysBetween, instantAt, isDay } from './time.ts'
 import { textOf } from './text.ts'
 import type { ISODate } from '../types/model.ts'
 
@@ -115,6 +115,9 @@ export function lastLogged(S: CheckinState, key: string, iso: ISODate = '9999-12
 export function itemDue(item: CheckinItem, last: ISODate | null, iso: ISODate): boolean {
   const anchor = last && (!item.since || last > item.since) ? last : item.since || last
   if (!anchor) return true
+  // A stored day that cannot exist ('2026-02-30', from an import or a hand edit) is never due,
+  // rather than throwing and taking every other reminder down with it.
+  if (!isDay(anchor)) return false
   const days = daysBetween(anchor, iso)
   if (days < item.every) return false
   return (days - item.every) % Math.min(item.every, OVERDUE_EVERY) === 0
@@ -157,18 +160,14 @@ export function buildCheckinNotifications(
 ): CheckinNotification[] {
   const r = reminderOf(S)
   if (!r.on || !Object.keys(r.items).length) return []
-  const [hour = 0, minute = 0] = r.time.split(':').map(Number)
-  const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  const first = dayOf(now.getTime())
   const out: CheckinNotification[] = []
   for (let offset = 0; offset < CHECKIN_WINDOW_DAYS; offset++) {
-    const day = new Date(base)
-    day.setDate(base.getDate() + offset)
-    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+    const iso = addDays(first, offset)
     const keys = dueKeys(S, iso)
     const kind = dueKind(keys)
     if (!kind) continue
-    const at = new Date(day)
-    at.setHours(hour, minute, 0, 0)
+    const at = new Date(instantAt(iso, r.time))
     if (at <= now) continue
     const what = names ? names(keys) : ''
     out.push({
