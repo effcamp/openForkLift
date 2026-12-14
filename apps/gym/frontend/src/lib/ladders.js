@@ -4,7 +4,7 @@
 // into the routine with one tap.
 //
 // The built-in chains are our own picks from our own catalogue (catalogue/exercises), easiest
-// first. Their names are English source strings looked up through t() in components/Ladders.jsx
+// first. Their names are English source strings looked up through t() in components/Ladders.tsx
 // (check-source-strings.mjs only finds literals written inside t()).
 //
 // Your own chains: S.ladders = [{ id, name, steps: [exerciseId, …] }], one whole setting

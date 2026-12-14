@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { BandChips, bandsSheet } from './Bands.jsx'
+import { BandChips, bandsSheet } from './Bands.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

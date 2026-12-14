@@ -1,4 +1,4 @@
-import { laddersSheet } from '../components/Ladders.jsx'
+import { laddersSheet } from '../components/Ladders.tsx'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useNavigate } from 'react-router-dom'
@@ -7,7 +7,7 @@ import { searchWithBrands } from '../lib/brand-search.js'
 import { EXDB, BODYPARTS, allExercises, byCategories, byEquipment, togglePick, warmSearch, similarExercises } from '../lib/exercises.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { NotHereButton } from '../components/MachinePicker.jsx'
+import { NotHereButton } from '../components/MachinePicker.tsx'
 import { bestWeightFor } from '../lib/history.js'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
@@ -96,7 +96,7 @@ export default function Library() {
     <div className="hdr lib-hdr"><div><h1>{t('Exercises')}</h1></div>
       <div className="row lib-hdr-btns" style={{ gap: 6 }}>
         <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
-        {/* Bodyweight skill chains, easiest to hardest (components/Ladders.jsx). */}
+        {/* Bodyweight skill chains, easiest to hardest (components/Ladders.tsx). */}
         <Button size="sm" variant="tinted" icon="stairs" onClick={laddersSheet} data-ladders>{t('Ladders')}</Button>
       </div>
       <div className="sub lib-count">{ownCount

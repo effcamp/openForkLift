@@ -1,7 +1,7 @@
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { MUSCLES } from '../lib/muscles.js'
 import { t } from '../lib/i18n.js'
-import MuscleExplorer from '../components/MuscleExplorer.jsx'
+import MuscleExplorer from '../components/MuscleExplorer.tsx'
 import { exerciseDetailSheet, addToRoutineSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
 import { sessionBuilderSheet } from '../components/SessionBuilder.tsx'

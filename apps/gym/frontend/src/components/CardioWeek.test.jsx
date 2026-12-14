@@ -11,7 +11,7 @@ vi.mock('../store/useStore.js', () => ({
 }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ openSheet: () => {} }) } }))
 
-import CardioWeekCard, { GoalSheet } from './CardioWeek.jsx'
+import CardioWeekCard, { GoalSheet } from './CardioWeek.tsx'
 import { cardioGoalsOf } from '../lib/cardio-goals.js'
 import { todayISO } from '../lib/format.js'
 

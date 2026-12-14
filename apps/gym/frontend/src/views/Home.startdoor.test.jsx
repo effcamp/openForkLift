@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow } from '../sheets.jsx'
-import { startPickerSheet } from '../components/StartSheets.jsx'
+import { startPickerSheet } from '../components/StartSheets.tsx'
 import Home from './Home.jsx'
 
 const nav = vi.fn()
@@ -19,7 +19,7 @@ vi.mock('../sheets.jsx', () => ({
   calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
 }))
 
-vi.mock('../components/StartSheets.jsx', () => ({ startPickerSheet: vi.fn(), startOrPreview: vi.fn() }))
+vi.mock('../components/StartSheets.tsx', () => ({ startPickerSheet: vi.fn(), startOrPreview: vi.fn() }))
 
 const routines = [{ id: 'r1', name: 'Push', emoji: null, ex: [{ id: '0025' }] }]
 

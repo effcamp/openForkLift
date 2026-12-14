@@ -9,22 +9,22 @@ import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf,
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
-import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import { groupHidden, linkShown } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
-import CardioWeekCard from '../components/CardioWeek.jsx'
+import CardioWeekCard from '../components/CardioWeek.tsx'
 import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet, exerciseHistorySheet, WorkoutRow, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import WeightRate from '../components/WeightRate.tsx'
 import Heatmap from '../components/Heatmap.tsx'
 import Icon from '../components/Icon.tsx'
-import DailyFormCard from '../components/DailyFormCard.jsx'
+import DailyFormCard from '../components/DailyFormCard.tsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
 import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.tsx'
-import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
+import { StrengthLevelsCard } from '../components/StrengthLevel.tsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.tsx'
 import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.js'
@@ -924,7 +924,7 @@ export default function Stats() {
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
         full width (a few hundred sessions make a long number). */}
     {/* The cards of each part are yours to arrange (Customize at the end of the page,
-        components/PageLayout.jsx); a card stays in its own part. */}
+        components/PageLayout.tsx); a card stays in its own part. */}
     <Arranged page="stats" S={S} items={[
       { id: 'totals', node: <div className={'kpis' + (bodyOn ? '' : ' two')} data-tour="stats-tiles">
       <div className="tile"><div className="l">{t('Workouts')}</div><div className="v">{workouts.length}</div></div>
