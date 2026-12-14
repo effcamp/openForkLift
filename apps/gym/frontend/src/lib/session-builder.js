@@ -28,6 +28,7 @@ import { fatigueOf, LB_TO_KG } from './recovery.js'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.js'
 import { favIds } from './favourites.js'
 import { defaultConfig, lastBW } from './history.js'
+import { isoOf } from './format.js'
 import { activityStimuli } from './activities.js'
 
 export const DURATIONS = [20, 40, 60]
@@ -120,7 +121,8 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   const profile = activeProfile(S)
   const out = { picks: [], minutes: 0, muscles, tired: allTired ? [] : tired, allTired, profileName: profile?.name || null }
   if (!fresh.length) return out
-  const day = today || new Date(now).toISOString().slice(0, 10)
+  // The local day of `now`: its UTC date is already tomorrow on an evening west of Greenwich (#92).
+  const day = today || isoOf(new Date(now))
   const recentCut = new Date(Date.parse(day + 'T12:00:00Z') - 2 * DAY).toISOString().slice(0, 10)
   const { count, last } = historyOf(S)
   const favs = new Set(favIds(S))

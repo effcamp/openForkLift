@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { GET as getTargets, PUT as putTargets } from '@/app/api/v1/me/targets/route'
 import { GET as history } from '@/app/api/v1/analytics/history/route'
 import { PATCH as patchMe } from '@/app/api/v1/me/route'
+import { useTrainingSource } from '@/modules/training/source'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -42,5 +43,26 @@ describe('training-day targets through the API', () => {
     expect(energy.reduce((a: number, b: number) => a + b, 0)).toBe(7 * 2500)
     const bad = await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { dayTargets: { enabled: true, source: 'custom', weekdays: [], extraKcal: 200, perDay: [0, 100] } } } })
     expect(bad.status).toBe(400)
+  })
+})
+
+// The plan behind the gym's training days starts on the person's today, not the server's (#92).
+// 21:05 on Monday 2026-12-14 in Halifax is already Tuesday the 15th in UTC.
+describe('training days from the gym, in the evening west of Greenwich', () => {
+  beforeAll(async () => {
+    useTrainingSource({ state: async () => ({ routines: [{ id: 'r1', name: 'Push' }], week: { 1: ['r1'] }, workouts: [] }) })
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { dayTargets: { enabled: true, source: 'gym', weekdays: [], extraKcal: 200 } } } })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-15T01:05:00Z'))
+  })
+  afterAll(() => { vi.useRealTimers(); useTrainingSource(null) })
+
+  it('a Monday planned in the gym is still a training day at 21:05 on Monday', async () => {
+    const r = await call(getTargets, 'GET', '/x?date=2026-12-14', { cookie: alice.cookie })
+    expect(r.json.day.training).toBe(true)
+  })
+  it('a past day asked about keeps working from the server\'s today', async () => {
+    const r = await call(getTargets, 'GET', '/x?date=2026-12-08', { cookie: alice.cookie })
+    expect(r.json.day.training).toBe(false)
   })
 })
