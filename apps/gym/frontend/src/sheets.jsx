@@ -26,14 +26,12 @@ import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor,
 import { nameIn, said } from './lib/a11y-name.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 import { buildStarterPlan, starterPlanDays, starterPlanOptions, AWAY_PLANS } from './lib/starter.js'
-import OwnExerciseMedia from './components/OwnExerciseMedia.jsx'
 import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
 import { FormVideosSection } from './components/SetVideo.jsx'
 import { workoutSetVideos } from './lib/set-videos.js'
-import { mediaOf, normalizeMediaRef, cleanUrl, workoutMediaOf } from './lib/media-refs.js'
-import { syncMedia } from './lib/media-sync.js'
+import { cleanUrl, workoutMediaOf } from './lib/media-refs.js'
 import LineChart from './components/LineChart.jsx'
 import Stepper from './components/Stepper.jsx'
 import DateField from './components/DateField.jsx'
@@ -1597,9 +1595,6 @@ function ExerciseDetail({ ex, close }) {
       })}
     </div>
     <ExerciseAliasesEditor key={ex.id} ex={ex} />
-    {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
-        or beside it, private to your account (components/OwnExerciseMedia.jsx). */}
-    <OwnExerciseMedia ex={ex} />
     {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
     {/* One line of text that wraps as a sentence: as a flex row, the last session became a
         separate column beside "Best: 105 kg" once it wrapped (design review 1.4.5). */}
@@ -1831,9 +1826,9 @@ export const addToRoutineSheet = ex => ui().openSheet(close => <AddToRoutine ex=
 
 /* ============================ custom exercises (issue #11) ============================ */
 // Name + body part is all it takes — the exercise then behaves like any built-in one
-// (planning, logging, PRs, stats). A photo, GIF or video of your own, and a link to a video or
-// guide, are optional (components/CustomMediaField.jsx): the state keeps a small reference to the
-// file, never the file itself, and the link is cleaned on save and again whenever it is opened.
+// (planning, logging, PRs, stats). A link to a video or guide is optional
+// (components/CustomMediaField.jsx), cleaned on save and again whenever it is opened. Its own
+// photo, GIF or video is cut (FEATURES.md #32); a file an older version kept is left as it is.
 function CustomExForm({ existing, prefill, onDone, close }) {
   const nameRef = useRef(null)
   const onNameFocus = useSheetKeyboard(nameRef)
@@ -1847,15 +1842,8 @@ function CustomExForm({ existing, prefill, onDone, close }) {
   const knownKitList = knownKit(useStore.getState().S)
   const storedEq = existing && typeof existing.eq === 'string' && existing.eq && !ALL_EQUIPMENT.includes(existing.eq) ? existing.eq : null
   const [desc, setDesc] = useState(existing ? (existing.desc || '') : '')
-  const [media, setMedia] = useState(() => mediaOf(existing))
-  // Whether this form changed the media at all. An edit that did not touch it writes back what the
-  // exercise had, byte for byte: a ref from a newer version of the app (a codec or type this one
-  // does not know) reads as nothing here, and re-normalizing it on a rename would delete it on
-  // every device.
-  const [mediaTouched, setMediaTouched] = useState(false)
   const [url, setUrl] = useState(existing && typeof existing.url === 'string' ? existing.url : '')
   const onMedia = patch => {
-    if ('media' in patch) { setMedia(patch.media); setMediaTouched(true) }
     if ('url' in patch) setUrl(patch.url)
   }
   // Saved before the 1.4.5 split (#638, no `mv: 2`): "Lats & upper back" was one muscle, so it
@@ -1899,8 +1887,6 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     // An empty field removes the link; anything else has to be a web address.
     const link = url.trim() ? cleanUrl(url) : null
     if (url.trim() && !link) { toast(t('That link is not a web address')); return }
-    const keepMedia = !!existing && !mediaTouched
-    const ref = keepMedia ? null : normalizeMediaRef(media)
     // Stored in the map's order, not the order the chips were tapped in — the tags on the exercise
     // used to shuffle with every edit.
     const prim = bp === 'cardio' ? ['cardiovascular system'] : inMuscleOrder(primaries)
@@ -1917,7 +1903,6 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     const extra = c => {
       c.aliases = normalizeAliases(aliases)
       if (kit.length) c.kit = kit; else delete c.kit
-      if (!keepMedia) { if (ref) c.media = ref; else delete c.media }
       if (link) c.url = link; else delete c.url
     }
     if (existing) update(s => { const c = (s.customEx || []).find(x => x.id === id); if (c) {
@@ -1929,9 +1914,6 @@ function CustomExForm({ existing, prefill, onDone, close }) {
       id = 'c' + uid()
       update(s => { const c = { id, n: name, bp, desc: d, tg, sm, muscleGroups: groups, primaries: prim, secondaries: sm, eq, custom: true, mv: MUSCLE_MODEL }; extra(c); (s.customEx = s.customEx || []).push(c) })
     }
-    // The file goes to the server now rather than after the state's own debounce: another device
-    // that sees the reference first shows a tile until it arrives.
-    if (ref) syncMedia({ force: true })
     close()
     toast(existing ? t('Saved') : t('“{0}” created', name))
     onDone && onDone(EXIDX[id])
@@ -1966,7 +1948,7 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     {bp === 'cardio' && <div className="small dim row" style={{ marginBottom: 10, gap: 5 }}><Icon name="figureRun" style={{ fontSize: 'var(--fs-footnote)' }} />{t('Cardio exercises log time + speed instead of weight × reps.')}</div>}
     <textarea className="input" rows={4} maxLength={1000} placeholder={t('Description (optional): setup, cues, anything you want to remember')}
       style={{ margin: '4px 0 14px' }} value={desc} onChange={e => setDesc(e.target.value)} />
-    <div data-tour="cx-media"><CustomMediaField media={media} url={url} onChange={onMedia} /></div>
+    <div data-tour="cx-media"><CustomMediaField url={url} onChange={onMedia} /></div>
     <div style={{ height: 14 }} />
     <Button variant="primary" data-tour="cx-save" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
     {existing && <><div style={{ height: 8 }} /><Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing) }}>{t('Delete exercise')}</Button></>}

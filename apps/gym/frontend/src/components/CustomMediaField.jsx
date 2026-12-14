@@ -139,49 +139,10 @@ export function useMediaPicker() {
   return { pick, busy, busyLabel, shrinking, warning, setWarning, note, storable, showAdd: !serverLacks, canAdd: !busy && storable && !serverLacks }
 }
 
-export default function CustomMediaField({ media, url, onChange }) {
-  const { pick, busy, busyLabel, warning, setWarning, note, showAdd, canAdd } = useMediaPicker()
-  const fileRef = useRef(null)
-  const m = mediaOf({ media })
-  // The draft's files stay out of the local clean-up for as long as this form is open: its
-  // one-hour grace would otherwise take a file picked in a form left open longer, and the saved
-  // exercise would point at nothing.
-  const mainHash = m?.hash, posterHash = m?.poster?.hash
-  useEffect(() => {
-    if (!mainHash) return undefined
-    return mediaStore.hold([mainHash, posterHash])
-  }, [mainHash, posterHash])
-
-  const onFile = async ev => {
-    const file = ev.target.files && ev.target.files[0]
-    ev.target.value = ''   // picking the same file again still fires onChange
-    const got = await pick(file)
-    if (got) onChange({ media: got })
-  }
-
-  // "0:07 · 2.4 MB": the length of a clip or an animation, and the size of the file itself (the
-  // unit through the packs' own "{0} MB", so it reads Mo, МБ, م.ب where it should, and the
-  // number with the language's own decimal mark).
-  const sizeLine = m ? [m.dur != null && m.kind !== 'image' ? fmtClip(m.dur) : null, t('{0} MB', fmtMB(Math.max(0.1, m.size / MB), { fixed: true }))].filter(Boolean).join(' · ') : null
-  const subtitle = m
-    ? <span className="cmf-sub"><Icon name={KIND_ICON[m.kind]} />{sizeLine}</span>
-    : t('Optional. A picture makes it easier to spot in a list.')
-
+// A custom exercise's link to a video or guide. Its own photo, GIF or video is cut (FEATURES.md
+// #32, 2026-12-13); the picker above stays for progress photos and the avatar.
+export default function CustomMediaField({ url, onChange }) {
   return <div className="cmf">
-    <Row icon="image" iconTint="var(--blue)" title={t('Photo, GIF or video')} subtitle={subtitle}>
-      <div className="cmf-act">
-        {m && <span className="cmf-thumb"><CustomThumb ex={{ custom: true, media: m }} /></span>}
-        {/* Hidden on a server that will never take a file; shown but off where this browser
-            cannot keep one, with the note below saying why. */}
-        {showAdd && <Button variant="tinted" size="sm" icon={busy ? undefined : 'image'} disabled={!canAdd} aria-label={busy ? undefined : nameIn(t('Photo, GIF or video'), m ? t('Change') : t('Add'))} onClick={() => fileRef.current?.click()}>
-          {busy ? busyLabel : m ? t('Change') : t('Add')}
-        </Button>}
-        {m && <Button variant="ghost" size="sm" icon="xmark" aria-label={nameIn(t('Photo, GIF or video'), t('Remove'))} title={t('Remove')} disabled={busy} onClick={() => { setWarning(null); onChange({ media: null }) }} />}
-      </div>
-    </Row>
-    <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={onFile} />
-    {warning && <div className="small dim cmf-note">{warning}</div>}
-    {note && <div className="small dim cmf-note">{note}</div>}
     <input className="input cmf-link" type="url" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
       dir={url ? 'ltr' : undefined} placeholder={t('Video or guide link (optional)')}
       value={url || ''} onChange={e => onChange({ url: e.target.value })} />
