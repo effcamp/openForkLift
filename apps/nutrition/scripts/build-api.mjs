@@ -41,6 +41,9 @@ const entry = `
 import { fileURLToPath } from 'node:url'
 import { createDb, setDbForTests } from '@/db'
 import { hostAuth } from '@/server/host'
+import { count } from 'drizzle-orm'
+import { foods } from '@/db/schema'
+import { seedCatalogue } from './scripts/import/seed-catalogue'
 export { useBodySource } from '@/modules/body/source'
 export { useTrainingSource } from '@/modules/training/source'
 ${served.map((r, i) => `import * as r${i} from '@/app/api/v1/${r}/route'`).join('\n')}
@@ -54,7 +57,18 @@ export async function open(url) {
   process.env.NUTRITION_MIGRATIONS ||= fileURLToPath(new URL('./drizzle', import.meta.url))
   const handle = await createDb(url, { migrate: true })
   setDbForTests(handle)
+  opened = handle
   return handle
+}
+let opened = null
+
+/** Seeds the bundled catalogue (./seed) when it has no foods yet, so a new server can search
+ * food from its first start. True when it seeded. */
+export async function seedIfEmpty(log = console.log) {
+  const [{ n }] = await opened.db.select({ n: count() }).from(foods)
+  if (Number(n) > 0) return false
+  await seedCatalogue(opened.db, fileURLToPath(new URL('./seed', import.meta.url)), log)
+  return true
 }
 
 /** The handler for a path under /api/v1 ('/diary/2026-12-14'); fn null when the path is served
@@ -105,4 +119,24 @@ await build({
   logLevel: 'warning',
 })
 fs.cpSync(path.join(ROOT, 'drizzle'), path.join(OUT, 'drizzle'), { recursive: true })
+fs.cpSync(path.join(ROOT, 'seed'), path.join(OUT, 'seed'), { recursive: true })
+
+// The one-off jobs (scripts/seed.ts and scripts/import/*), bundled the same way into tools/, so the
+// API image runs them too: `node /opt/forklift-nutrition/tools/import-usda.mjs <file>`.
+const tools = { seed: 'scripts/seed.ts', migrate: 'scripts/migrate.ts' }
+for (const f of ['usda', 'off', 'dsld', 'csv']) tools[`import-${f}`] = `scripts/import/${f}.ts`
+await build({
+  entryPoints: Object.fromEntries(Object.entries(tools).map(([k, v]) => [k, path.join(ROOT, v)])),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  outdir: path.join(OUT, 'tools'),
+  outExtension: { '.js': '.mjs' },
+  alias: { '@': path.join(ROOT, 'src') },
+  external: ['@electric-sql/pglite', '@electric-sql/pglite/*', 'drizzle-orm/pglite', 'drizzle-orm/pglite/*'],
+  banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+  legalComments: 'linked',
+  logLevel: 'warning',
+})
 console.log(`nutrition api: ${served.length} routes -> ${path.relative(process.cwd(), path.join(OUT, 'api.mjs'))}`)

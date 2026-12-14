@@ -17,7 +17,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
  && pnpm --filter @forklift/db deploy --frozen-lockfile --prod /out/db
 
 # The nutrition handlers this API serves (apps/gym/api/nutrition.js): bundled with their
-# dependencies into one file, beside a copy of nutrition's migrations. Build tools stay here.
+# dependencies into one file, beside a copy of nutrition's migrations, the bundled food catalogue
+# (seeded on first start) and nutrition's one-off jobs (tools/). Build tools stay here.
 FROM deps AS nutrition
 COPY --from=workspace apps/nutrition/package.json ./apps/nutrition/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
@@ -25,7 +26,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 COPY --from=workspace apps/nutrition/tsconfig.json ./apps/nutrition/
 COPY --from=workspace apps/nutrition/src ./apps/nutrition/src
 COPY --from=workspace apps/nutrition/drizzle ./apps/nutrition/drizzle
-COPY --from=workspace apps/nutrition/scripts/build-api.mjs ./apps/nutrition/scripts/
+COPY --from=workspace apps/nutrition/scripts ./apps/nutrition/scripts
+COPY --from=workspace apps/nutrition/seed ./apps/nutrition/seed
 RUN node apps/nutrition/scripts/build-api.mjs --out /out/nutrition
 
 FROM node:26-alpine
@@ -34,8 +36,8 @@ ARG VERSION=dev
 ARG VCS_REF=dev
 ARG BUILD_DATE=unknown
 
-LABEL org.opencontainers.image.title="opengym-api" \
-    org.opencontainers.image.description="Backend for Self-hosted gym & body-weight tracker — plan routines, log workouts (supersets & cardio too), track your weight and progress, passkey login. Your data, your server." \
+LABEL org.opencontainers.image.title="forklift-gym-api" \
+    org.opencontainers.image.description="ForkLift API: lifting and food in one self-hosted server." \
     org.opencontainers.image.source="https://github.com/effcamp/openForkLift" \
     org.opencontainers.image.url="https://github.com/effcamp/openForkLift" \
     org.opencontainers.image.documentation="https://github.com/effcamp/openForkLift#readme" \
@@ -59,6 +61,8 @@ COPY --from=deps /out/db /opt/forklift-db
 ENV FORKLIFT_DB_MODULE=/opt/forklift-db/src/index.ts
 COPY --from=nutrition /out/nutrition /opt/forklift-nutrition
 ENV FORKLIFT_NUTRITION_API=/opt/forklift-nutrition/api.mjs
+# For nutrition's one-off jobs, e.g. `docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`.
+ENV NUTRITION_MIGRATIONS=/opt/forklift-nutrition/drizzle NUTRITION_SEED=/opt/forklift-nutrition/seed
 
 # Every module server.js imports from the api root has to be named here: the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.

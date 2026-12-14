@@ -71,7 +71,7 @@ npm run import:csv -- --delete --id=ifct                               # the who
 
 ## Refreshing datasets
 
-1. Download the new file into `./imports` (Compose mounts it read-only into the tools container).
+1. Put the new file where the API container can read it (its data folder, `/data`).
 2. Run the importer again. Records are updated in place by `(source, source_id)`; nothing is duplicated.
 3. Check `import_runs` for counts and errors. Diary history is unaffected (snapshots).
 

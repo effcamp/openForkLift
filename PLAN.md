@@ -158,8 +158,9 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
 ### Images
 
 One image per service, `ghcr.io/effcamp/forklift-<service>`, public, `linux/amd64` only:
-`gym-api`, `gym-web`, `gym-mcp` and `nutrition-tools` (nutrition's one-off migrate, seed and
-import jobs; the gym API serves nutrition's handlers and migrates its tables on start). Tags: `X.Y.Z` (fixed) and `stable`
+`gym-api` (the one API, with nutrition's handlers, migrations, bundled food catalogue and one-off
+import jobs in it), `gym-web` (nginx: the app and the gateway to the API and MCP) and the optional
+`gym-mcp`. Tags: `X.Y.Z` (fixed) and `stable`
 (the latest release). The compose files use `${FORKLIFT_VERSION:-stable}`, so a server follows `stable`
 or pins a version. The labels are ours (source, licence, version, revision), not upstream's. Postgres
 stays a stock image; the data lives in the server's volumes, never in our images.

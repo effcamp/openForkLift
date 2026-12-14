@@ -19,7 +19,7 @@ What a release publishes:
 | Merge commit `chore(release): vX.Y.Z` | branch `release` |
 | Tag `vX.Y.Z` | on that merge commit |
 | GitHub Release, notes from the commits | Releases page, marked *latest* |
-| `forklift-gym-api`, `forklift-gym-web`, `forklift-gym-mcp`, `forklift-nutrition-tools` | `ghcr.io/effcamp/forklift-<name>:X.Y.Z` and `:stable` |
+| `forklift-gym-api`, `forklift-gym-web`, `forklift-gym-mcp` | `ghcr.io/effcamp/forklift-<name>:X.Y.Z` and `:stable` |
 | Android APK `openforklift-X.Y.Z.apk` (+ `.sha256`), signed ([below](#the-apk)) | attached to the GitHub Release |
 
 ## Test the pipeline

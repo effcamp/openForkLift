@@ -92,8 +92,8 @@ are expanded after the layers are merged.
 - **Not Docker Compose deployments.** Run plainly, `apps/gym/docker-compose.yml` reads a `.env` next
   to itself (copied from the `.env.example` beside it; nutrition's options are listed in
   `apps/nutrition/.env.example` and go in the same file) and publishes on every interface, as before.
-  `apps/nutrition/docker-compose.yml` is only nutrition's one-off tools job (seed, imports) against
-  that stack's Postgres. A deployment's `.env` holds real hostnames and secrets and lives only on the
+  The API seeds the bundled food catalogue on its first start, and runs nutrition's one-off imports
+  in place (`docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`). A deployment's `.env` holds real hostnames and secrets and lives only on the
   server. The future `deploy/` stack gets its own `.env.example`.
 - Vite still reads `.env` files in its own folder. There are none; keep it that way and
   put settings in the root files.
