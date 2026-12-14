@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+// The versions in variables.gradle, read by name: Gradle 9.6 deprecates finding them implicitly and
+// Gradle 10 refuses it (Capacitor 9 template).
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def healthConnectVersion = rootProject.ext.healthConnectVersion
+def androidxCameraVersion = rootProject.ext.androidxCameraVersion
+def guavaVersion = rootProject.ext.guavaVersion
+def zxingCppVersion = rootProject.ext.zxingCppVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
 // The release signing key, from the environment (docs/RELEASES.md, "Android signing key"). The
 // Release workflow decodes the ANDROID_KEYSTORE_BASE64 secret to a file and passes its path here.
 // Without these, release builds stay unsigned, as before: a local build, a test run, F-Droid's own
@@ -130,12 +143,6 @@ android {
     }
 }
 
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
-    }
-}
-
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
@@ -156,10 +163,9 @@ dependencies {
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     // The real org.json for the JVM tests (WidgetContentTest): android.jar only has stubs of it.
-    testImplementation "org.json:json:20240303"
+    testImplementation "org.json:json:20261213"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'

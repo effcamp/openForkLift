@@ -126,7 +126,7 @@ JDK and the Android SDK; Android Studio isn't needed.
 **One-time setup** (Debian 13; about 0.6 GB for the SDK and 2 GB of Gradle cache after the first build):
 
 ```sh
-sudo apt-get install -y openjdk-21-jdk-headless unzip   # Capacitor 8 compiles for Java 21
+sudo apt-get install -y openjdk-21-jdk-headless unzip   # Capacitor 9 compiles for Java 21
 
 # Android command-line tools: take the newest commandlinetools-linux-*_latest.zip from
 # https://developer.android.com/studio#command-line-tools-only
@@ -167,7 +167,7 @@ Under pnpm, `cap sync` rewrites the generated `android/capacitor.settings.gradle
 change with every dependency bump: don't commit it (`git checkout` it after a build).
 
 **Target.** The app builds with `compileSdk`/`targetSdk` 37 (Android 17) on Android Gradle plugin 9.5
-and Gradle 9.9, with Capacitor 8. Targeting 37 brings Android 17's local network protection: the app
+and Gradle 9.9, with Capacitor 9 (minSdk 26, Android 8.0). Targeting 37 brings Android 17's local network protection: the app
 declares `ACCESS_LOCAL_NETWORK` and asks for it at start (MainActivity), or a server on the home network
 can't be reached.
 
