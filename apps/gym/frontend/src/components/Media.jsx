@@ -6,8 +6,7 @@ import { t, exerciseNameFor } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.jsx'
-import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
-import { youtubeId, youtubeLinks } from '../lib/youtube.js'
+import CustomMedia, { CustomThumb } from './CustomMedia.jsx'
 import { useAnimSources } from './Animations.jsx'
 import { reducedMotion } from '../lib/seasonal.js'
 
@@ -16,12 +15,9 @@ import { reducedMotion } from '../lib/seasonal.js'
 // name files of the shipped dataset (a stray img/gif on a custom exercise, written by a fork, is
 // ignored). The split is by component, not by branch, so each side keeps its own hooks in order.
 export default function Media(p) {
-  const size = useStore(s => s.S.gifSize)
   const custom = isCustomEx(p.ex)
-  const links = youtubeLinks(p.notes).filter(url => !custom || youtubeId(url) !== youtubeId(p.ex?.url))
   return <>
     {custom ? <CustomMedia {...p} /> : <BuiltinMedia {...p} />}
-    {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={p.compact} mini={p.minimizable && size === 'mini'} />)}
   </>
 }
 

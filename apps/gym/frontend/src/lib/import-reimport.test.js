@@ -4,7 +4,6 @@
    exercise the user already has keeps its id. */
 import { describe, expect, it } from 'vitest'
 import { importId, matchExercise, mergeImport, parseWorkoutCSV } from './import-csv.js'
-import { HEVY_ID_MAP, mergeHevyRoutines, parseHevyRoutines, parseHevyWorkouts } from './import-hevy.js'
 import { EXIDX } from './exercises.js'
 
 const base = customEx => ({ _ts: 1, workouts: [], customEx, bodyweight: [], exWeights: {}, routines: [] })
@@ -40,23 +39,5 @@ describe('re-importing an exercise an earlier import made a custom one', () => {
     const S = base([])
     mergeImport(S, parseWorkoutCSV(CSV('2026-09-01'), { unit: 'kg', customEx: S.customEx }))
     expect(ids(S)).toEqual(new Set([matchExercise('Bench Press (Barbell)')]))
-  })
-
-  it('Hevy: a template the id map has learnt since stays on the custom exercise it was imported as', () => {
-    const hid = Object.keys(HEVY_ID_MAP).find(k => EXIDX[HEVY_ID_MAP[k]])
-    const templates = [{ id: hid, title: 'Some Lift', type: 'weight_reps', primary_muscle_group: 'chest' }]
-    const own = custom(importId('im', 'Hevy|' + hid), 'renamed by the user')
-    const S = base([own])
-    const workout = {
-      id: 'w1', title: 'Push', start_time: '2026-09-01T10:00:00+00:00', end_time: '2026-09-01T11:00:00+00:00',
-      exercises: [{ title: 'Some Lift', exercise_template_id: hid, sets: [{ type: 'normal', weight_kg: 50, reps: 8 }] }],
-    }
-    const parsed = parseHevyWorkouts([workout], templates, { customEx: S.customEx })
-    mergeImport(S, parsed)
-    expect(ids(S)).toEqual(new Set([own.id]))
-    const routines = parseHevyRoutines([{ id: 'r1', title: 'Push', exercises: [{ exercise_template_id: hid, title: 'Some Lift', sets: [{ type: 'normal', reps: 8 }] }] }], templates, { customEx: S.customEx })
-    mergeHevyRoutines(S, routines)
-    expect(S.routines[0].ex.map(e => e.id)).toEqual([own.id])
-    expect(S.customEx).toEqual([own])
   })
 })

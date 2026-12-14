@@ -4,7 +4,6 @@ import {
   importRoutineLink, importedRoutineName, linkFor, ownServer, ownPayloadFromLocation, toBase64Url, fromBase64Url, cleanFrom, LINK_FMT, MAX_LINK,
 } from './routine-link.js'
 import { EXIDX, registerCustom } from './exercises.js'
-import { youtubeSearchUrl } from './youtube.js'
 
 const BENCH = '0025', CURL = '0463', PLANK = '8221', RAISE = '0334'
 const custom = { id: 'cx1', n: 'Zercher carry ü 💪', bp: 'upper legs', eq: 'barbell', custom: true }
@@ -256,20 +255,5 @@ describe('routine links: importing', () => {
     importRoutineLink(friend, readRoutineBundle(data, 'kg'))
     expect(friend.routines.map(r => r.name)).toEqual(['A'])
     expect(friend.week).toEqual({})
-  })
-})
-
-describe('Watch on YouTube', () => {
-  it('searches the English catalogue name plus "form", spaces as +', () => {
-    expect(youtubeSearchUrl(EXIDX[BENCH])).toBe('https://www.youtube.com/results?search_query=barbell+bench+press+form')
-  })
-  it('encodes what needs encoding, and a custom exercise searches its own name', () => {
-    expect(youtubeSearchUrl({ id: 'c', n: 'Zercher  carry & 3/4 #1 ü', custom: true }))
-      .toBe('https://www.youtube.com/results?search_query=Zercher+carry+%26+3%2F4+%231+%C3%BC+form')
-  })
-  it('nothing for an exercise without a name or one that is missing', () => {
-    expect(youtubeSearchUrl({ id: 'x', n: '  ' })).toBeNull()
-    expect(youtubeSearchUrl(null)).toBeNull()
-    expect(youtubeSearchUrl({ id: 'x', n: 'Unknown exercise', missing: true })).toBeNull()
   })
 })

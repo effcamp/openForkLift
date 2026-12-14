@@ -41,9 +41,8 @@ describe('the directory', () => {
     expect(cardState('mcp', ios).status).toBe('server')
   })
 
-  it('the demo has no Hevy key to spend and no server', () => {
+  it('the demo has no server', () => {
     const demo = { ...web, demo: true }
-    expect(cardState('hevy', demo)).toBeNull()
     expect(cardState('mcp', demo).status).toBe('server')
   })
 
@@ -67,12 +66,12 @@ describe('the WebDAV card (#582)', () => {
 })
 
 describe('removed (security cleanup)', () => {
-  it('webhooks, Strava and the calendar feed have no card and never show', () => {
-    for (const id of ['webhook', 'strava', 'calendar']) {
+  it('webhooks, Strava, the calendar feed and the Hevy API import have no card and never show', () => {
+    for (const id of ['webhook', 'strava', 'calendar', 'hevy']) {
       expect(CARD[id]).toBeUndefined()
       expect(cardState(id, { ...web, user: { id: 'u' }, admin: true, tokens: true })).toBeNull()
     }
-    expect(ids({ ...web, user: { id: 'u' }, tokens: true })).not.toEqual(expect.arrayContaining(['webhook', 'strava', 'calendar']))
+    expect(ids({ ...web, user: { id: 'u' }, tokens: true })).not.toEqual(expect.arrayContaining(['webhook', 'strava', 'calendar', 'hevy']))
     expect(ids({ ...web, user: { id: 'u' }, tokens: true })).toContain('mcp')
   })
 })

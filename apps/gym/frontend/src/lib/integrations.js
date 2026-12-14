@@ -30,11 +30,6 @@ export const CARDS = [
     syncs: ['Finished workouts and weigh-ins go to Health Connect.', 'Heart rate from your watch fills in each set.', 'Weigh-ins from your smart scale land here.'],
   },
   {
-    id: 'hevy', cat: 'training', name: 'Hevy', icon: 'key', tint: 'var(--teal)',
-    desc: 'Bring your Hevy history over with a Pro API key.',
-    syncs: ['Workouts, routines and weigh-ins, once.', 'The key is used for this import and then forgotten.'],
-  },
-  {
     id: 'files', cat: 'training', name: 'Import a file', translate: true, icon: 'download', tint: 'var(--teal)',
     desc: 'Strong, FitNotes, Hevy CSV, GymMane or an Apple Health export.',
     syncs: ['Reads the export file of another app, once.', 'Exercises are matched to the library, you check the rest.'],
@@ -112,9 +107,8 @@ export function cardState(id, ctx) {
       if (healthTrouble(h)) return { status: 'attention', action: 'manage' }
       return healthOn(h) ? { status: 'connected', action: 'manage' } : { status: 'off', action: 'connect' }
     }
-    case 'hevy':
     case 'files':
-      return ctx.demo && id === 'hevy' ? null : { status: null, action: 'import' }
+      return { status: null, action: 'import' }
     case 'csv':
       return { status: null, action: 'export' }
     case 'webdav': {
