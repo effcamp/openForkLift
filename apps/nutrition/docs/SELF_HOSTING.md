@@ -8,7 +8,7 @@ flowchart LR
   phone["Phone app<br>(Android, iPhone)"] -->|HTTPS| proxy["Reverse proxy<br>(Caddy, Traefik, nginx)"]
   browser["Browser / home-screen web app"] -->|HTTPS| proxy
   proxy --> app["openNutrition<br>Next.js, port 3000"]
-  app --> db[("PostgreSQL 17")]
+  app --> db[("PostgreSQL 19")]
   app -. barcode lookups .-> off["Open Food Facts"]
   app -. optional, read only .-> gym["your openGym server"]
 ```
@@ -25,7 +25,7 @@ flowchart LR
 ```bash
 git clone https://github.com/DuarteSantos8/openNutrition.git && cd openNutrition
 cp .env.example .env          # set POSTGRES_PASSWORD, APP_URL and OFF_USER_AGENT (your contact)
-docker compose up -d          # PostgreSQL 17 + app on http://localhost:3000
+docker compose up -d          # PostgreSQL 19 + app on http://localhost:3000
 docker compose --profile tools run --rm tools npm run db:seed   # bundled USDA foods + supplement labels
 ```
 

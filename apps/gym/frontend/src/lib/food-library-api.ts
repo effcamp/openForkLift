@@ -40,6 +40,11 @@ export async function deleteFood(id: string): Promise<void> {
   changed(null)
 }
 
+/** A search for a recipe's ingredient: not kept among your recent searches (nutrition's FoodPicker). */
+export async function findIngredient(q: string): Promise<Food[]> {
+  return (await req<{ items: Food[] }>(`/foods?q=${enc(q)}&pageSize=15`)).items ?? []
+}
+
 /** The catalogue's groups with two foods or more, largest first. */
 export async function categories(): Promise<FoodCategory[]> {
   return (await req<{ items: FoodCategory[] }>('/foods/categories')).items ?? []

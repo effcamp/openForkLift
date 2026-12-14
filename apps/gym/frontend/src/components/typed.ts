@@ -39,6 +39,8 @@ export const TextField = ui.TextField as unknown as Component<InputHTMLAttribute
 
 export const TextArea = ui.TextArea as unknown as Component<TextareaHTMLAttributes<HTMLTextAreaElement>>
 
+export const Check = ui.Check as unknown as Component<{ checked: boolean; onChange: (v: boolean) => void; label?: string; className?: string }>
+
 export const Switch = ui.Switch as unknown as Component<{ checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; 'aria-label'?: string }>
 
 export interface SegOption<V> { value: V; label?: ReactNode; icon?: string }

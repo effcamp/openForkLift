@@ -76,6 +76,12 @@ describe('recipes', () => {
     expect(JSON.parse(calls[5]!.opts!.body!)).toEqual({ url: 'https://example.com/p' })
     expect(JSON.parse(calls[6]!.opts!.body!)).toEqual({ text: '80 g oats' })
   })
+  it('searches for an ingredient without keeping it among recent searches', async () => {
+    const calls = record({ items: [{ id: 'o' }] })
+    const { findIngredient } = await import('./food-library-api.ts')
+    expect(await findIngredient('sunflower oil')).toEqual([{ id: 'o' }])
+    expect(calls[0]!.path).toBe('/api/nutrition/v1/foods?q=sunflower%20oil&pageSize=15')
+  })
   it('keeps the server code of a failed import, for the editor to say why', async () => {
     _setTransport(async () => { throw Object.assign(new Error('x'), { status: 422, data: { error: { code: 'no_recipe', message: 'No recipe found on that page' } } }) })
     const { importRecipe } = await import('./food-library-api.ts')

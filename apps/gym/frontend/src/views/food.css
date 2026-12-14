@@ -20,6 +20,35 @@
 .food-amount-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 6px;text-align:center}
 .food-amount-macros b{display:block;font-variant-numeric:tabular-nums;font-size:var(--fs-body);font-weight:600}
 .food-amount-h{margin:10px 0 6px}
+/* Faster logging (area 2): the add screen's shortcuts, own portions, quick entry, describe. */
+.food-actions{display:flex;gap:8px;margin:0 0 12px}
+.food-actions .btn{flex:1}
+.food-chips{flex-wrap:wrap;margin:0 0 10px}
+.food-chips .chip .ic,.food-chips .chip svg{width:14px;height:14px;vertical-align:-2px}
+.food-add-seg{margin:2px 0 10px}
+.food-row-quick{display:flex;align-items:center}
+.food-row-quick .food-entry{flex:1;min-width:0}
+.food-again{flex:none;margin-inline-end:6px;background:var(--acc-soft);color:var(--acc-ink)}
+.food-more{justify-content:center;color:var(--acc-ink)}
+.food-online{margin-top:12px}
+.food-amount-top{display:flex;align-items:flex-start;gap:10px}
+.food-amount-top>div{flex:1;min-width:0}
+.food-star.on{color:var(--yellow)}
+.food-portion{display:flex;gap:8px;align-items:center;margin:4px 0 6px}
+.food-portion .field{flex:1;min-width:0}
+.food-portion-btn{margin:4px 0 6px}
+.food-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+.food-quick-f{display:flex;flex-direction:column;gap:4px}
+.food-describe .field.area{margin:10px 0 6px;width:100%}
+.food-describe-list{margin:12px 0 4px}
+.food-describe-row{gap:10px}
+.food-describe-row .lrow-m{min-width:0}
+.food-describe-row .lrow-v{flex:none;white-space:nowrap}
+.food-describe-amt{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}
+.food-describe-amt .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.food-describe-n{max-width:7ch;flex:none}
+.food-chips .chip{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
+.food-online-t{margin-top:18px}
 /* Your foods, categories (views/FoodLibrary.tsx, OwnFood.tsx). */
 .food-lib-link{margin-bottom:14px}
 .food-lib-row .lrow-m.tap{background:none;border:0;padding:0;color:inherit;font:inherit}

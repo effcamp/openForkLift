@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
-import { searchFoods } from '../lib/food-api.ts'
+import { findIngredient } from '../lib/food-library-api.ts'
 import { EmptyState, SearchField } from './typed.ts'
 import type { Food } from '../types/food.ts'
 
@@ -21,7 +21,7 @@ function Picker({ initial, onPick, close }: { initial: string; onPick: (f: Food)
     if (query.length < 2) { setItems(null); return }
     const n = ++asked.current
     const timer = setTimeout(() => {
-      searchFoods(query).then(r => { if (n === asked.current) { setItems(r.items); setError(null) } }, e => { if (n === asked.current) setError((e as Error).message) })
+      findIngredient(query).then(r => { if (n === asked.current) { setItems(r); setError(null) } }, e => { if (n === asked.current) setError((e as Error).message) })
     }, SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
   }, [q])
