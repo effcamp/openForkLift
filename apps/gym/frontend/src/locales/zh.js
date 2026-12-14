@@ -6574,4 +6574,7 @@ export default {
   "Supplement": "Supplement",
   "Track": "Track",
   "The food diary could not be included. Try again online.": "The food diary could not be included. Try again online.",
+  "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.": "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.",
+  "Disconnected. Connect again to keep using ForkLift.": "Disconnected. Connect again to keep using ForkLift.",
+  "Not connected to a server": "Not connected to a server",
 }

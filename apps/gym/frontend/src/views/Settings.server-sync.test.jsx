@@ -209,7 +209,7 @@ describe('leaving the server', () => {
     expect(mocks.disconnectServer).toHaveBeenCalledWith(undefined)
     expect(mocks.sheets).toHaveLength(0)
     expect(mocks.navs).toEqual(['/home'])
-    expect(mocks.toast).toHaveBeenCalledWith('Disconnected. Back to local-only')
+    expect(mocks.toast).toHaveBeenCalledWith('Disconnected. Connect again to keep using ForkLift.')
   })
 
   it('with changes waiting it asks: how many, try again, export, or disconnect anyway — which keeps them', async () => {

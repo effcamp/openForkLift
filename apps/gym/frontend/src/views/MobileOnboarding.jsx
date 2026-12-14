@@ -1,6 +1,5 @@
-// Mobile build only, first launch: the choice useStore.boot() couldn't make on its own — keep
-// everything on this device, or connect to a self-hosted ForkLift server instead. See
-// lib/remote.js for the sign-in this hands off to.
+// Mobile build only: the phone is not paired with a server yet (first launch, or after
+// Disconnect), so it connects to one. See lib/remote.js for the sign-in this hands off to.
 import { useState, useRef, useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -14,7 +13,6 @@ import { askAddDeviceData } from '../sheets.jsx'
 import { normalizeServerUrl } from '../lib/remote.js'
 import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
-import { useOfflineBuild } from '../lib/use-offline-build.js'
 
 // A plain http:// server works only in a debug APK (a release APK is https only: lib/remote.js
 // httpsRequired). There, whatever the app sends, the password and then its token, crosses the
@@ -166,9 +164,6 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
 }
 
 export default function MobileOnboarding() {
-  const { chooseLocalMode } = useStore()
-  // openGym Offline (lib/build-caps.js): there is no server to connect to, so one way in.
-  const offline = useOfflineBuild()
   const head = <>
     {/* #1037: the language before anything else, in the corner where it stays out of the way. */}
     <LanguageChip />
@@ -176,26 +171,14 @@ export default function MobileOnboarding() {
     <h1 style={{ margin: '0 0 10px', display: 'flex', justifyContent: 'center' }}><BrandLogo size={36} /></h1>
   </>
   const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }
+  // ForkLift works with its server (the food screens need it): connecting is the one way in.
   return (
     <div className="narrow" style={wrap}>
       {head}
-      {offline ? <>
-        <div className="muted" style={{ marginBottom: 34 }}>{t('ForkLift Offline has no internet permission. Your training stays on this phone, full stop.')}</div>
-        <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Let’s go')}</Button>
-        <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
-          {t('Back it up now and then in Settings, Data & backup. A file on your phone is the only copy there is.')}
-        </div>
-      </> : <>
-      <div className="muted" style={{ marginBottom: 34 }}>{t('How do you want to use ForkLift?')}</div>
-      <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Use on this device')}</Button>
-      <div style={{ height: 10 }} />
-      <Button icon="cloud" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('Connect to my server')}</Button>
-      <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
-        {t('Local keeps everything on this phone. Connecting syncs to your own ForkLift server instead. You can switch later in Settings.')}
-      </div>
+      <div style={{ height: 24 }} />
+      <Button variant="primary" icon="cloud" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('Connect to my server')}</Button>
       <div style={{ height: 18 }} />
       <Button icon="gear" onClick={() => openCfAccess()}>{t('Connection settings')}</Button>
-      </>}
     </div>
   )
 }

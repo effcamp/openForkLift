@@ -98,11 +98,7 @@ android {
     // (the code scanner is zxing-cpp, open source, in every build), F-Droid updates it,
     // the repository's 180 px animations only. Same applicationId and versionCode as the APK;
     // F-Droid signs it with its own key unless its build matches ours.
-    // "offline" is openGym Offline: the F-Droid build with the INTERNET permission taken out
-    // (src/offline/AndroidManifest.xml), so the phone itself guarantees it never talks to anyone.
-    // Its own applicationId and name, so it sits next to the normal app; the page hides everything
-    // that needs a network (lib/build-caps.js: sync, WebDAV...).
-    // Same code as F-Droid otherwise: no Play services, 180 px animations.
+    // There is no build without a network: ForkLift needs its server (the food screens do).
     flavorDimensions = ["channel"]
     productFlavors {
         sideload {
@@ -118,15 +114,6 @@ android {
             dimension = "channel"
             buildConfigField "String", "CHANNEL", '"fdroid"'
         }
-        offline {
-            dimension = "channel"
-            applicationIdSuffix ".offline"
-            buildConfigField "String", "CHANNEL", '"offline"'
-        }
-    }
-    sourceSets {
-        // openGym Offline answers "no packs" like F-Droid.
-        offline.java.srcDirs += ['src/fdroid/java']
     }
 }
 
