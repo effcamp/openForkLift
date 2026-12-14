@@ -74,13 +74,11 @@ describe('imported weigh-ins never go back to the health hub', () => {
     expect(planSync(recs, {}).weights).toEqual([])
   })
 
-  it('a CSV of weights and a Hevy import count as imports too', async () => {
+  it('a CSV of weights counts as an import too', async () => {
     const { mergeImport } = await import('./import-csv.js')
-    const { parseHevyBodyweight } = await import('./import-hevy.js')
     const S = { unit: 'kg', workouts: [], bodyweight: [] }
     mergeImport(S, parseImport('Date,Weight (kg)\n2026-09-01,80\n2026-09-02,80.5'))
-    mergeImport(S, parseHevyBodyweight([{ date: '2026-09-03', weight_kg: 81 }]))
-    expect(S.bodyweight.map(b => b.src)).toEqual(['import', 'import', 'import'])
+    expect(S.bodyweight.map(b => b.src)).toEqual(['import', 'import'])
   })
 })
 

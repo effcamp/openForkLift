@@ -6,8 +6,7 @@ import { t, exerciseNameFor } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.jsx'
-import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
-import { youtubeId, youtubeLinks } from '../lib/youtube.js'
+import CustomMedia, { CustomThumb } from './CustomMedia.jsx'
 import { useAnimSources } from './Animations.jsx'
 import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
 import { exMediaOf } from '../lib/ex-media.js'
@@ -29,7 +28,6 @@ export default function Media(p) {
   const size = useStore(s => s.S.gifSize)
   const custom = isCustomEx(p.ex)
   const own = useOwnMedia(p.ex)
-  const links = youtubeLinks(p.notes).filter(url => !custom || youtubeId(url) !== youtubeId(p.ex?.url))
   // Yours or the animation, whichever the exercise shows first, with a switch on the picture.
   const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
   return <>
@@ -37,7 +35,6 @@ export default function Media(p) {
       : own && (own.show === 'own' || !p.ex?.gif)
         ? <div className="own-wrap"><CustomMedia {...p} ex={{ ...p.ex, custom: true, media: own.m, url: undefined }} />{flip}</div>
         : own ? <div className="own-wrap"><BuiltinMedia {...p} />{flip}</div> : <BuiltinMedia {...p} />}
-    {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={p.compact} mini={p.minimizable && size === 'mini'} />)}
   </>
 }
 

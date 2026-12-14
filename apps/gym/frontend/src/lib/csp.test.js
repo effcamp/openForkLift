@@ -22,11 +22,12 @@ describe('web Content-Security-Policy', () => {
     expect(scripts).not.toContain("'unsafe-inline'")
     expect(scripts).not.toContain("'unsafe-eval'")
   })
-  it('keeps what the app needs: blob: media, narrow video frames, no embedding or plugins', () => {
+  it('keeps what the app needs: blob: media, no frames, no embedding or plugins', () => {
     expect(directive('img-src')).toContain('blob:')
     expect(directive('media-src')).toContain('blob:')
-    // Only YouTube's privacy-enhanced player (components/YouTubeVideo.jsx), not even this origin.
-    expect(directive('frame-src')).toEqual(['https://www.youtube-nocookie.com'])
+    // No frames at all: the YouTube player was removed (security cleanup). The print frame
+    // (lib/print-doc.js) has no address, so frame-src never applies to it.
+    expect(directive('frame-src')).toEqual(["'none'"])
     expect(directive('frame-ancestors')).toEqual(["'none'"])
     expect(directive('object-src')).toEqual(["'none'"])
   })

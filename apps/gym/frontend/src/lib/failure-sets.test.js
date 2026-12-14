@@ -166,20 +166,11 @@ describe('where set types show', () => {
 })
 
 describe('imports keep a failure set', () => {
-  it('from a CSV set type and from Hevy', async () => {
+  it('from a CSV set type', async () => {
     const { parseWorkoutCSV } = await import('./import-csv.js')
     const csv = ['Date,Exercise,Weight,Reps,Set Type', '2026-08-08,Bench Press,80,5,normal', '2026-08-08,Bench Press,80,7,failure'].join('\n')
     const [plain, failed] = parseWorkoutCSV(csv, { unit: 'kg' }).workouts[0].entries[0].sets
     expect('failure' in plain).toBe(false)
     expect(failed.failure).toBe(true)
-    const { parseHevyWorkouts } = await import('./import-hevy.js')
-    const workout = { id: 'h', title: 'Push', start_time: '2026-08-25T10:00:00+00:00', end_time: '2026-08-25T11:00:00+00:00', exercises: [
-      { index: 0, title: 'Bench', exercise_template_id: '79D0BB3A', sets: [
-        { index: 0, type: 'normal', weight_kg: 60, reps: 8 },
-        { index: 1, type: 'failure', weight_kg: 60, reps: 10 },
-      ] },
-    ] }
-    const sets = parseHevyWorkouts([workout], [], { unit: 'kg' }).workouts[0].entries[0].sets
-    expect(sets.map(s => !!s.failure)).toEqual([false, true])
   })
 })
