@@ -80,7 +80,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Log a workout after the fact | Enter a session done on paper | `lib/log-workout.js` | keep | Also what MCP's `log_workout` uses |
 | Typed workout | Paste "Bench 60x8, 60x8" lines, parsed into a session | `lib/typed-workout.js`, `components/TypedWorkoutSheet.tsx` | keep | Fast entry, and great for Claude to produce |
 | Repeat / merge sessions | Repeat a past session; merge two on the same day | `lib/session-repeat.js`, `lib/session-merge.js` | keep | Small |
-| Journal | All notes (workout, set, exercise, day, check-in) in one feed | `views/Journal.jsx`, `lib/journal.js` | rewrite | Decided 2026-12-13: MCP tool only, no in-app view |
+| Journal | All notes (workout, set, exercise, day, check-in) in one feed | `views/Journal.tsx`, `lib/journal.js` | rewrite | Decided 2026-12-13: MCP tool only, no in-app view |
 | Day notes, day photos | A note or photo on a rest day | `lib/day-notes.js`, `lib/day-photos.js` | rewrite | Decided 2026-12-13: one day note shared by gym and nutrition |
 
 ## 3. Routines, plans and programmes
@@ -91,7 +91,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Weekly plan | A routine per weekday, week starts Mon or Sun | `views/Plan.jsx` | keep | Core |
 | Rotation | A, B, C, A… regardless of weekday | `lib/rotation.js` | keep | Common way to run a split |
 | Move a session to another day | Without changing the plan | `views/Plan.jsx` | keep | Small |
-| Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.jsx`, `lib/programmes.js` | keep | Real periodisation |
+| Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.tsx`, `lib/programmes.js` | keep | Real periodisation |
 | Planned deloads | Deload cycle | `lib/deload-cycle.js`, `components/DeloadCard.tsx` | keep | Part of progression |
 | Starter plans | PPL, Upper/Lower, Full Body, 5×5 | `lib/starter.js`, `gym/routines/` | cut | Decided 2026-12-13: cut; owner writes their own routines and splits |
 | Routine folders, favourites, backups | Organise routines, keep copies before edits | `lib/routine-folders.js`, `lib/routine-favs.ts`, `lib/routine-backups.js` | keep | Decided 2026-12-13: keep, for organising own routines |
@@ -138,7 +138,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Structural balance | Poliquin / Thibaudeau / ATG ratios | `views/StructuralBalance.tsx`, `lib/structuralBalance.js` | keep | Pure, cheap |
 | Strength levels | Level per lift vs body weight | `lib/strength-level.js`, `lib/levels.js` | keep | Pure, cheap |
 | Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.js`, `lib/lifetime.js` | keep | Cheap |
-| Tools: calculators | %1RM, plate, body calculators | `views/Tools.jsx`, `lib/calculators.js` | keep | Pure, tested |
+| Tools: calculators | %1RM, plate, body calculators | `views/Tools.tsx`, `lib/calculators.js` | keep | Pure, tested |
 | Daily form insights | Compare sleep/energy days with how workouts went | `lib/form-insights.js` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |
 | Week/month recap, month story, Wrapped (year) | Summaries and a yearly recap with share cards | `lib/recap.js`, `lib/month-story.js`, `lib/wrapped.js`, `gym/api/wrapped.js` | cut | Decided 2026-12-13: cut; Claude writes recaps via MCP. Charts and progress views (Stats page etc.) stay. Removed in Wave 1 |
 | Streaks, monthly challenges, trophies | Motivation features | `lib/streak.js`, `lib/challenges.js`, `lib/prizes.js` | cut | Decided 2026-12-13: cut. Removed in Wave 1 (`lib/prizes.js` went with the seasonal themes in #59) |
@@ -156,7 +156,7 @@ Health Connect (openScale) and manual entry.
 | Weigh-in before a workout | Prompt for weight when starting | `gym/lib/weigh-in-check.ts` | cut | Decided 2026-12-13: cut; openScale feeds weight. Removed in Wave 1 |
 | Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.tsx`, `views/Stats.jsx` | rewrite | Merge with nutrition's trend weight |
 | Trend weight, goal ETA | Smoothed trend over weigh-ins | `nut/src/lib/expenditure.ts`, `nut/src/app/(app)/stats` | keep | Drives the weekly check-in |
-| Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.ts`, `views/Measurements.jsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate |
+| Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.ts`, `views/Measurements.tsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate |
 | Body composition from the scale | Body fat, lean mass from Health Connect | `gym/components/HealthBodyCard.tsx` | rewrite | openScale → Health Connect → health-api (PLAN §Health Connect) |
 | Progress photos | Timeline, before/after slider, compare | `views/ProgressPhotos.jsx`, `lib/photo-compare.js` | cut | Decided 2026-12-13: cut, won't be used. Removed in Wave 1 |
 
@@ -326,7 +326,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Notifications: reminders | Rest timer, workout reminder, nutrition reminders (evening log, weigh-in, protein check, weekly summary), quiet hours | `gym/api/push-messages.ts`, `nut/api/v1/push`, settings | rewrite | Local Android notifications instead of Web Push from the server. Nutrition's Web Push deleted in #110 |
 | Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.js` | keep | Decided 2026-12-13: keep for now; revisit |
 | Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
-| Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.jsx`, `lib/barcode.ts`, `lib/qr.js` | keep | Decided 2026-12-13: keep for now; revisit |
+| Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.tsx`, `lib/barcode.ts`, `lib/qr.js` | keep | Decided 2026-12-13: keep for now; revisit |
 | NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, #45) | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.js`, `components/VoiceShortcuts.jsx` | cut | Low value |
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |

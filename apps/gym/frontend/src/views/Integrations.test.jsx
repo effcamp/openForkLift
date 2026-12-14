@@ -50,7 +50,7 @@ vi.mock('../sheets.jsx', () => ({
 }))
 vi.mock('../components/CsvExportSheet.tsx', () => ({ csvExportSheet: vi.fn() }))
 
-import IntegrationsPage from './Integrations.jsx'
+import IntegrationsPage from './Integrations.tsx'
 
 let host, root, sheetHost, sheetRoot
 beforeEach(() => {

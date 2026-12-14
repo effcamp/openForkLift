@@ -1,4 +1,4 @@
-// Typing a gym card's number by hand (views/CheckIn.jsx), only offered once a scan or a photo
+// Typing a gym card's number by hand (views/CheckIn.tsx), only offered once a scan or a photo
 // came back empty. A typo here fails silently at the turnstile, so every format gets a guard:
 // EAN-13, EAN-8 and UPC-A carry their own check digit and must pass it; Code 128, Code 39 and a
 // QR text have none, so they are typed twice and both have to match. The result is drawn big for

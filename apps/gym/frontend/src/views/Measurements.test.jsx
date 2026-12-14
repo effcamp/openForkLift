@@ -14,7 +14,7 @@ vi.mock('../lib/api.js', async importOriginal => ({ ...(await importOriginal()),
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
-import Measurements, { measurementLogSheet } from './Measurements.jsx'
+import Measurements, { measurementLogSheet } from './Measurements.tsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []

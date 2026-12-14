@@ -28,7 +28,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to), useParams: () => mocks.params }))
 vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o }, exportProgrammeFile: vi.fn() }))
 
-const { default: Programmes, ProgrammeEdit } = await import('./Programmes.jsx')
+const { default: Programmes, ProgrammeEdit } = await import('./Programmes.tsx')
 
 // A fixed clock (only Date is faked): Monday 00:30 local, the first minutes of a week, right after
 // the EU clock change, where a UTC date would still say Sunday.

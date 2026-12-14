@@ -72,7 +72,7 @@ import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from 
 import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.ts'
 import { pathBefore } from '../lib/nav.ts'
-import IntegrationsPage from './Integrations.jsx'
+import IntegrationsPage from './Integrations.tsx'
 import ApiTokensPage from './ApiTokens.tsx'
 import { isOn } from '../lib/modules.ts'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'

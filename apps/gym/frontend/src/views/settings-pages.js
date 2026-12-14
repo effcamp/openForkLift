@@ -16,7 +16,7 @@ export const PAGES = {
   // The food diary's settings (views/FoodSettings.tsx): meals, kcal or kJ, imperial amounts, the
   // day start and the export. They live on the server, so only with one.
   food: { title: 'Food', icon: 'apple', tint: 'var(--green)' },
-  // Settings → Integrations (v1.4.4): the directory of what openGym talks to (views/Integrations.jsx).
+  // Settings → Integrations (v1.4.4): the directory of what openGym talks to (views/Integrations.tsx).
   integrations: { title: 'Integrations', icon: 'plug', tint: 'var(--indigo)' },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
