@@ -94,10 +94,24 @@ const MAX_BODY = 5 * 1024 * 1024;
 const SECURE = /^https:/i.test(ORIGIN) ? ' Secure;' : '';
 
 fs.mkdirSync(DATA, { recursive: true });
+// The image runs as the unprivileged `node` user (uid 1000). A data folder that Docker created as
+// root, or that an older root-run image filled, can't be written: say how to fix it and stop,
+// instead of failing later on the first write with a bare EACCES.
+{
+  const probe = path.join(DATA, '.write-test-' + process.pid);
+  try { fs.writeFileSync(probe, ''); fs.unlinkSync(probe); }
+  catch (e) {
+    const uid = typeof process.getuid === 'function' ? process.getuid() : '?';
+    const gid = typeof process.getgid === 'function' ? process.getgid() : '?';
+    console.error(`gym-api: cannot write to ${DATA} (${e.code || e.message}). This process runs as uid ${uid}.`);
+    console.error(`Give it the data folder on the host, e.g.: sudo chown -R ${uid}:${gid} ./data`);
+    process.exit(1);
+  }
+}
 /* The secrets are locked down file by file rather than by sealing the whole directory.
  *
- * A blanket `chmod 0700` on DATA looks stronger and is worse: ./data is a host bind mount and
- * this container runs as root, so it lands on the host as root-owned 0700 and anything else
+ * A blanket `chmod 0700` on DATA looks stronger and is worse: ./data is a host bind mount, so it
+ * lands on the host as 0700 owned by the container's user and anything else
  * the owner runs against their own data directory — a backup script, the MCP server in #19,
  * their own `jq` — gets EACCES on files that are theirs. Locking the four files that actually
  * hold secrets keeps anything else in the container out of them without taking the directory
