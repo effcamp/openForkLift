@@ -28,7 +28,14 @@ export type Scopes = Record<TokenCategory, TokenLevel>
 /** A connector sign-in's record of who connected (oauth.ts). */
 export interface ConnectorInfo {
   assistant?: string
+  /** The OAuth client's id. */
+  client?: string
   name?: string
+  /** The hash of the current refresh token, and of the one it replaced. */
+  rh?: string
+  prh?: string | undefined
+  /** When the refresh token was last rotated. */
+  rotated?: number
   [field: string]: unknown
 }
 /** One row of db.apiTokens. */
@@ -191,7 +198,7 @@ function prune(db: TokensDb, now: number): TokenRow[] {
 
 /** A new token for `user`. Past TOKENS_MAX the profile is told no rather than losing one silently. */
 // `evict(row)`: rows that may make room when the profile is at TOKENS_MAX, the least recently
-// used first. The connector sign-in (oauth.js) passes its own earlier connections: Claude
+// used first. The connector sign-in (oauth.ts) passes its own earlier connections: Claude
 // registers a new client on every fresh connection, so "remove and add the connector again" ten
 // times would otherwise end at a consent screen that cannot say yes.
 export function createToken(
@@ -258,14 +265,14 @@ export function findToken(
   let hit: TokenRow | null = null
   for (const r of db.apiTokens ?? []) if (r && sameHash(r.h, h)) hit = r
   // `aexp`: a connector's access token, which lives a day and is renewed with its refresh token
-  // (oauth.js) while the connection itself runs until `exp`.
+  // (oauth.ts) while the connection itself runs until `exp`.
   if (!hit || (hit.exp && hit.exp <= now) || (hit.aexp && hit.aexp <= now)) return null
   const owner = ownerOf(hit.userId)
   if (!owner || owner.disabled || (owner.sv || 0) !== hit.sv) return null
   return hit
 }
 
-/** A new value for an existing token row (the connector's refresh, oauth.js): the old value stops
+/** A new value for an existing token row (the connector's refresh, oauth.ts): the old value stops
  *  working at once, the row (its id, scopes, end and history) stays. Returns the new value. */
 export function rotateToken(row: TokenRow): string {
   const token = TOKEN_PREFIX + crypto.randomBytes(32).toString('base64url')

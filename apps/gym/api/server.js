@@ -18,7 +18,7 @@ import {
 import { createBackoff, createWindow } from './rate-limit.ts';
 import { createSession, findSession, matchSession, rotateDevice, touchSession, listSessions, revokeSession, revokeAllSessions, sweepSessions } from './sessions.ts';
 import { startAdminSocket } from './admin-socket.ts';
-import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
+import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.ts';
 import { effectiveRoutineId } from './queue.ts';
 import { instantAt, wallClock, zoneOf } from './zone.ts';
 import { atomicWrite as durableWrite } from './durable.ts';
@@ -26,8 +26,8 @@ import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outbou
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts';
 import { createShareLog } from './share-log.ts';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.ts';
-import * as oauth from './oauth.js';
-import { PREFIX as NUTRITION, openNutrition, serveNutrition } from './nutrition.js';
+import * as oauth from './oauth.ts';
+import { PREFIX as NUTRITION, openNutrition, serveNutrition } from './nutrition.ts';
 import { recordsOn, databaseUrl, openDatabase, startRecords, stopRecords, records as recordStore, recordsStarted as recordsOpen, cachedProfile, onProfile, refreshProfile, profileOf } from './records.ts';
 
 const PORT = +(process.env.PORT || 3000);
@@ -575,7 +575,7 @@ const clearCookie = COOKIE === LEGACY_COOKIE
 // would let any site sign a visitor's browser in or out behind their back (login CSRF).
 // A scoped token's write (tokens.ts) is the same kind: the token in the
 // Authorization header is the only credential the route reads, and no browser attaches one.
-// The connector's OAuth registration and token exchange (oauth.js) are called by the assistant's
+// The connector's OAuth registration and token exchange (oauth.ts) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
 const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'PUT /api/token/data', 'POST /api/login/device', 'POST /api/register/device']);
 // The ways in: the password in the body is the credential, never a Bearer, so a Bearer buys no
@@ -1265,7 +1265,7 @@ async function resetPassword(req, user, pw) {
   return { ok: true };
 }
 
-/* ---------- photos & videos of custom exercises (api/media.js) ---------- */
+/* ---------- photos & videos of custom exercises (api/media.ts) ---------- */
 // One photo, GIF or short video per custom exercise, stored per profile and named by its sha256.
 // The state only ever carries a small ref; the bytes arrive and leave through the routes below.
 // MEDIA_UPLOADS=0 takes the routes and the /api/config block away, but the store is created
@@ -1284,7 +1284,7 @@ onProfile(c => {
 try { MEDIA.cleanTmp(); } catch (e) { console.error('media: boot cleanup failed', e.message); }
 // Per profile, not per address: every upload is signed in, and behind a proxy one address can be
 // a whole household. The hourly budget is generous (an import of a backup re-uploads everything
-// at once); the two-in-flight cap in media.js is what keeps one phone from holding many sockets.
+// at once); the two-in-flight cap in media.ts is what keeps one phone from holding many sockets.
 const MEDIA_BURST = createWindow({ max: MEDIA_LIMITS.uploadsPerHour, windowMs: 3600000 });
 // Deleting everything unreferenced is what "Reset everything" does; ten an hour is plenty.
 const MEDIA_SWEEPS = createWindow({ max: 10, windowMs: 3600000 });
@@ -1316,7 +1316,7 @@ function mediaThrottle(req, user, win) {
   throw new MediaError(429, 'locked', { retryAfter: wait }, { 'Retry-After': String(wait) });
 }
 // Removes files that no profile's readable state has referenced for MEDIA_GC_GRACE_DAYS. Only
-// profiles in db.json are swept, and only when their state parses (see media.js for why a
+// profiles in db.json are swept, and only when their state parses (see media.ts for why a
 // missing anything never means "delete"). First pass a few minutes after boot, so an instance
 // that is redeployed more often than hourly still gets one.
 function mediaSweepAll() {
@@ -1371,7 +1371,7 @@ const wrongAccount = (req, user) => {
 const ACCOUNT_MISMATCH = { error: 'signed in as another account now', code: 'account-mismatch' };
 
 const mediaRoutes = {
-  // The raw bytes of one file, named by the sha256 the client computed. media.js checks the
+  // The raw bytes of one file, named by the sha256 the client computed. media.ts checks the
   // hash, the magic bytes, the caps, the quota and the free disk; this route only adds the
   // session and the hourly budget.
   'PUT /api/media/{hash}': async (req, res) => {
@@ -1450,7 +1450,7 @@ function dataWritable() {
   return ok;
 }
 
-/* ---------- the MCP connector's OAuth (oauth.js) ---------- */
+/* ---------- the MCP connector's OAuth (oauth.ts) ---------- */
 const APP_BASE = String(process.env.BASE_PATH || '').replace(/\/+$/, '');
 const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE;
 // The address people paste into Claude or ChatGPT; a `resource` parameter has to name it.
@@ -1722,7 +1722,7 @@ const routes = {
       json(res, 200, { ok: true, revoked: gone.length, tokens: listTokens(db, user) });
     },
 
-    // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.js): only with the mcp
+    // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.ts): only with the mcp
     // container on. What it hands out is an ordinary scoped token, made on the consent screen.
     ...(MCP_ON ? oauthRoutes() : {}),
 
@@ -1838,7 +1838,7 @@ const routes = {
     json(res, 200, { results, cursor: await r.mod.currentCursor(r.db), now: Date.now() });
   },
 
-  // Nutrition's route handlers, for the owner (nutrition.js): one key per method, so the origin
+  // Nutrition's route handlers, for the owner (nutrition.ts): one key per method, so the origin
   // check and the error handling below are the same as for every other route.
   'GET /api/nutrition/v1/{path}': nutritionRoute,
   'POST /api/nutrition/v1/{path}': nutritionRoute,
@@ -1986,7 +1986,7 @@ const routes = {
 // minutes to finish sending its body — readBody has no timer of its own, and a trickled body on
 // any route, the unauthenticated CSRF-exempt POSTs included, would otherwise hold its socket six
 // times as long. The upload route lifts it (req.allowSlowBody) only once the session and the
-// hourly budget have let the upload in; from there media.js's own idle timer takes over. The
+// hourly budget have let the upload in; from there media.ts's own idle timer takes over. The
 // tests shorten it, as they do REMINDER_TICK_MS.
 const BODY_TIMEOUT_MS = Math.max(50, +(process.env.BODY_TIMEOUT_MS || 300000) || 300000);
 function bodyDeadline(req) {
@@ -2098,7 +2098,7 @@ const server = http.createServer(async (req, res) => {
 });
 // Node's default of 300 s for a whole request would answer 408 to a 40 MB video on a ~1 Mbit/s
 // uplink. Half an hour covers that; a stalled upload is cut much sooner by its own 60 s idle
-// timer in media.js, a client that never finishes its headers still meets headersTimeout, and
+// timer in media.ts, a client that never finishes its headers still meets headersTimeout, and
 // every other route's body still has to arrive within five minutes (bodyDeadline above).
 server.requestTimeout = 30 * 60000;
 server.headersTimeout = 60000;

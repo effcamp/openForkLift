@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter gym-api deploy --frozen-lockfile --prod /out/default \
  && pnpm --filter @forklift/db deploy --frozen-lockfile --prod /out/db
 
-# The nutrition handlers this API serves (apps/gym/api/nutrition.js): bundled with their
+# The nutrition handlers this API serves (apps/gym/api/nutrition.ts): bundled with their
 # dependencies into one file, beside a copy of nutrition's migrations, the bundled food catalogue
 # (seeded on first start) and nutrition's one-off jobs (tools/). Build tools stay here.
 FROM deps AS nutrition
@@ -67,7 +67,7 @@ ENV NUTRITION_MIGRATIONS=/opt/forklift-nutrition/drizzle NUTRITION_SEED=/opt/for
 # Every module server.js imports from the api root has to be named here (TypeScript too: Node strips
 # the types as it loads them, outside node_modules only, which /app is): the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.js push-messages.ts nudge.ts nudge-copy.ts checkin-reminder.ts checkin-copy.ts verify-error.ts password.ts sessions.ts rate-limit.ts media.js queue.ts durable.ts admin-socket.ts recover.js recover.ts net-guard.ts share-log.ts tokens.ts oauth.js records.ts nutrition.js zone.ts ./
+COPY server.js push-messages.ts nudge.ts nudge-copy.ts checkin-reminder.ts checkin-copy.ts verify-error.ts password.ts sessions.ts rate-limit.ts media.ts queue.ts durable.ts admin-socket.ts recover.js recover.ts net-guard.ts share-log.ts tokens.ts oauth.ts records.ts nutrition.ts zone.ts ./
 # coach/core is shared domain code (exercise library, routine validation), not the AI Coach.
 COPY coach ./coach
 # Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts
