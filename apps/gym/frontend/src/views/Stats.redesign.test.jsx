@@ -11,7 +11,7 @@ import { MUSCLES, loadOfWeeklyPlan } from '../lib/muscles.js'
 import { TARGET_MUSCLES, DEFAULT_TARGETS } from '../lib/muscle-targets.js'
 import { buildDemoState } from '../lib/demoSeed.js'
 import { DEF } from '../store/useStore.js'
-import Stats from './Stats.jsx'
+import Stats from './Stats.tsx'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.js'
 
 const mocks = vi.hoisted(() => ({ S: null, nav: vi.fn(), charts: [], maps: [], history: vi.fn() }))

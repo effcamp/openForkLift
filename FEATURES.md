@@ -131,7 +131,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Stats page | Workouts, volume, exercise charts, effort, time | `views/Stats.jsx`, `components/LineChart.tsx`, `components/StatBars.tsx` | rewrite | Want in-app charts; Phase 7 plans Claude-made charts first, in-app later |
+| Stats page | Workouts, volume, exercise charts, effort, time | `views/Stats.tsx`, `components/LineChart.tsx`, `components/StatBars.tsx` | rewrite | Want in-app charts; Phase 7 plans Claude-made charts first, in-app later |
 | Activity heatmap | Year of training days | `components/Heatmap.tsx` | keep | Cheap |
 | Muscle map: volume, recovery, untrained | Three-mode body map | `lib/recovery.js`, `lib/recovery-view.js`, `lib/muscle-targets.js` | keep | Good model, pure |
 | Weekly sets per muscle | Sets per muscle this week vs target | `components/WeeklySets.tsx` | keep | Also an MCP summary |
@@ -154,7 +154,7 @@ Health Connect (openScale) and manual entry.
 |---|---|---|---|---|
 | Weigh-ins | Manual weight entries | `gym/lib/weigh-ins.ts`, `gym/lib/bodyweight.js`; `nut/api/v1/body-weights` | rewrite | One store in health-api, deduped with Health Connect records |
 | Weigh-in before a workout | Prompt for weight when starting | `gym/lib/weigh-in-check.ts` | cut | Decided 2026-12-13: cut; openScale feeds weight. Removed in Wave 1 |
-| Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.tsx`, `views/Stats.jsx` | rewrite | Merge with nutrition's trend weight |
+| Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.tsx`, `views/Stats.tsx` | rewrite | Merge with nutrition's trend weight |
 | Trend weight, goal ETA | Smoothed trend over weigh-ins | `nut/src/lib/expenditure.ts`, `nut/src/app/(app)/stats` | keep | Drives the weekly check-in |
 | Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.ts`, `views/Measurements.tsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate |
 | Body composition from the scale | Body fat, lean mass from Health Connect | `gym/components/HealthBodyCard.tsx` | rewrite | openScale → Health Connect → health-api (PLAN §Health Connect) |

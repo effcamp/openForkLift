@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '../lib/history.js'
 
-const source = readFileSync(new URL('./Stats.jsx', import.meta.url), 'utf8')
+const source = readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8')
 const uiSource = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8')
 const cssSource = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 
