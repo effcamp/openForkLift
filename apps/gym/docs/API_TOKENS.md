@@ -30,19 +30,19 @@ session.
 ## The routes
 
 All under `Authorization: Bearer ogt_…`. No other route accepts a token: not `/api/me`, not
-`/api/data`, no admin, trainer or account route.
+`/api/gym/sync`, no admin, trainer or account route.
 
 | Route | What it does |
 |---|---|
 | `GET /api/token/me` | whose profile, and the token's name, scopes and expiry |
-| `GET /api/token/data` | the part of the profile the token may read, with `rev` and `wid` |
+| `GET /api/token/data` | the part of the profile the token may read, with `rev` (the records' cursor) |
 | `GET /api/token/data/rev` | just the revision, to read again only when it moved |
-| `PUT /api/token/data` | `{ state, baseRev, baseWid? }`: the keys it may change, over the exact revision read |
+| `PUT /api/token/data` | `{ state, baseRev }`: the keys it may change, over the exact revision read |
 
 A write takes every key the token holds at Change directly. A key it may only see has to come back
 unchanged (send back the document you were given) and is ignored; any other key is `403 scope`.
-The rest of the profile stays as stored, and the change is stamped like any API client's
-(`api/sync-stamps.js`), so every device merges it. `baseRev` is required: a write over a revision
+The server keeps the profile as records (root docs/WAVE3.md) and writes only what differs from
+the profile the token read, so the rest stays as stored and every device pulls the change. `baseRev` is required: a write over a revision
 that moved is a `409` with the current scoped document, never a blind overwrite.
 
 A planner that writes your week (#566) holds Plans at Change directly, reads `/api/token/data`,
