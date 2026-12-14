@@ -96,7 +96,7 @@ numbers are FEATURES.md's.
    queue). §9.
 4. **Foods and recipes.** Your foods, categories and duplicates; recipes with servings and import
    from a URL or a pasted list. §9.
-   _Your foods, categories and duplicates ported in #PR1: `views/FoodLibrary.tsx` (your foods and
+   _Your foods, categories and duplicates ported in #88: `views/FoodLibrary.tsx` (your foods and
    the catalogue's groups, reached from the add screen; tap logs, the pencil edits),
    `views/OwnFood.tsx` (a food from its label, per 100 or per serving; delete; "looks like the same
    food", which hides yours as a copy), `lib/own-food.ts`, `lib/food-categories.ts`,
