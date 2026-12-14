@@ -1,18 +1,21 @@
 # openForkLift
 
 One Android app for lifting and food, backed by small self-hosted services, rewritten from forks of
-openGym (`apps/gym/`) and openNutrition (`apps/nutrition/`). **Read PLAN.md first**: goals,
-architecture, phases and decisions live there. Keep it updated as work progresses.
+openGym (`apps/gym/`) and openNutrition (`apps/nutrition/`). PLAN.md holds the goals, architecture,
+phases and decisions: read the parts a task touches (*Phases* for what comes next, *Decisions* before
+reopening one) and keep it updated as work lands.
 
 - **This is a rewrite.** `apps/gym` and `apps/nutrition` are upstream reference code (squashed subtrees),
-  deleted part by part as replacements land. Don't `git subtree pull` any more; follow upstream with
+  deleted part by part as replacements land. Don't `git subtree pull`; follow upstream with
   `git fetch upstream-gym main` / `upstream-nutrition` and the review process in PLAN.md.
-- Each upstream app has its own CLAUDE.md / AGENTS.md: read it when working in that folder.
+- `apps/gym/CLAUDE.md` covers the gym app. `apps/nutrition` has no agent file yet: start from its
+  `CONTRIBUTING.md` and `docs/DEVELOPMENT.md`, and trust the code where upstream docs disagree.
 - **The repo is public.** Never commit real hostnames, domains, IPs, tokens or other secrets. Use
   placeholders (`example.com`, `<SERVER_IP>`, `<LAN_SUBNET>`); real values go only in the
   deployment's `.env`, which is gitignored.
-- **No home-server or network setup in the repo** (hosting, updates, VPN, DNS, dev machine): that lives
-  outside it. The repo describes the app and its services generically.
+- **No home-server or network setup in the repo** (hosting, updates, VPN, DNS, the dev machine's host
+  and network): that lives outside it. The repo describes the app, its services and generic dev
+  tooling (docs/DEV_ENVIRONMENT.md).
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
 - **pnpm only** (docs/DEV_ENVIRONMENT.md#pnpm): one workspace, one `pnpm-lock.yaml`; `pnpm install` from
   the root. npm, npx and yarn are blocked in the repo; use `pnpm <script>` and `pnpm exec <bin>`.
@@ -25,15 +28,23 @@ architecture, phases and decisions live there. Keep it updated as work progresse
   `pnpm test:related <files>`, `pnpm test:watch`) instead of the full 3 to 4 minute suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
-- Practices (see PLAN.md): branches + PRs into protected `main`, Conventional Commits, small commits,
-  tests with CI, migrations only. Don't rewrite or force-push `main`.
+- **Node 26** everywhere (`.nvmrc`, `engines`), including Dockerfiles.
+- **Android builds** (JDK, SDK, debug APKs, installing on a phone):
+  [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#building-the-android-app).
+- **Releases** ship by running the *Release* workflow ([docs/RELEASES.md](docs/RELEASES.md)). It runs
+  the full checks, then publishes images, a tag and a GitHub Release, so run a real release only when
+  asked; a test release (`-rc`) is fine for checking the pipeline.
+- Practices (see PLAN.md *Development practices*): branches + PRs into protected `main`, Conventional
+  Commits (the squash-merged PR title is the commit that counts), small commits, migrations only. CI
+  runs in the Release workflow, not on every PR, so run what your change touches before you push.
+  Don't rewrite or force-push `main`.
 
 ## Worktrees: every task gets its own
 
 Several agents work in this repo at the same time, so **never share a checkout**. Each task gets its
 own branch and its own git worktree.
 
-- **The main checkout (`/work/projects/openForkLift`) stays on `main` and is never edited.** Use it
+- **The main checkout (the clone's root folder) stays on `main` and is never edited.** Use it
   only to fetch and to add or remove worktrees. Don't `checkout`/`switch` branches there.
 - **Worktrees live in `.claude/worktrees/<name>`** (ignored by git). Claude Code's own worktree
   feature (`EnterWorktree`, `claude --worktree`) uses the same folder.
@@ -44,7 +55,7 @@ own branch and its own git worktree.
 
 ```sh
 # start: worktree from a fresh origin/main, its own port block and compose project in .env.local
-cd /work/projects/openForkLift
+cd <main checkout>
 node scripts/worktree.mjs new <name> <type>/<topic> [--no-media] [--install gym-frontend,nutrition|all]
 cd .claude/worktrees/<name>          # do all the work from here
 

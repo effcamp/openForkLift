@@ -207,10 +207,10 @@ second entry from the same repo, with *include pre-releases* on and an APK filte
 
 - **Debug APK over Wi-Fi**: enable *Wireless debugging* on the phone, `adb pair` / `adb connect` from a
   machine with the Android SDK, then `pnpm exec cap run android` or `adb install -r app-debug.apk`. Debug builds
-  use a different application ID suffix (`.debug`) so they can sit beside the release app.
+  use a different application ID suffix (`.test`) so they can sit beside the release app.
 - Most UI work doesn't need the phone at all: `pnpm dev` in the browser, against the self-hosted services.
-- _Decision: build debug APKs in CI only, or install the Android SDK on the dev machine (about 5–8 GB)?
-  CI is enough to start._
+- _Decided 2026-12-13: debug APKs are built on the dev machine, which has a JDK and the Android SDK
+  (docs/DEV_ENVIRONMENT.md#building-the-android-app)._
 
 ---
 
@@ -354,7 +354,7 @@ Each phase ends with something working. Tick items off here as they're done.
 
 The repo is meant to be public, and done properly:
 
-- **Branches + PRs**: `main` is protected; work happens on branches and merges through PRs with green CI.
+- **Branches + PRs**: `main` is protected; work happens on branches and merges through PRs.
   Small PRs, squash-merge. Releases ship by running the *Release* workflow (see *Releases*).
 - **Commits**: Conventional Commits (`feat(gym-api): …`, `fix(android): …`); the release's version number and
   notes are generated from them. With squash-merge, the **PR title** is the commit that counts, so it must
