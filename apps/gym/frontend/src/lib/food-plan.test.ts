@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { isLogged, lastPlanDay, newPlanId, plannedOn, sameDays, shoppingAmount, shoppingKey, shoppingRange, shoppingText, toggleDay, weekdayOf, withinPlan } from './food-plan.ts'
+
+const item = (name: string, quantity: number | null, unit: 'g' | 'ml' | null, times = 1) => ({ name, foodId: null, unit, quantity, times })
+
+describe('plan ahead', () => {
+  it('goes a week ahead and no further', () => {
+    expect(lastPlanDay('2026-12-28')).toBe('2027-01-04')
+    expect(withinPlan('2027-01-04', '2026-12-28')).toBe('2027-01-04')
+    expect(withinPlan('2027-01-05', '2026-12-28')).toBe('2026-12-28')
+    expect(withinPlan('2026-01-01', '2026-12-28')).toBe('2026-01-01')
+  })
+  it('shops for tomorrow and the days after, within the plan', () => {
+    expect(shoppingRange('2026-12-14', 3)).toEqual({ from: '2026-12-15', to: '2026-12-17' })
+    expect(shoppingRange('2026-12-14', 30)).toEqual({ from: '2026-12-15', to: '2026-12-21' })
+  })
+  it('writes the amounts the way a shop sells them', () => {
+    expect(shoppingAmount(item('Oats', 360, 'g'))).toBe('360 g')
+    expect(shoppingAmount(item('Milk', 1750, 'ml'))).toBe('1.8 l')
+    expect(shoppingAmount(item('Rice', 1200, 'g'))).toBe('1.2 kg')
+    expect(shoppingAmount(item('Sandwich', null, null, 2))).toBe('2 ×')
+    expect(shoppingText([item('Oats', 360, 'g'), item('Sandwich', null, null, 2)])).toBe('- Oats: 360 g\n- Sandwich: 2 ×')
+    expect(shoppingKey(item('Oats', 360, 'g'))).toBe('Oats|g')
+  })
+})
+
+describe('the meal plan', () => {
+  const plan = [{ id: 'a', mealId: 'oats', slot: 'breakfast', days: [1, 2, 3, 4, 5] }, { id: 'b', mealId: 'pizza', slot: 'dinner', days: [5] }]
+  it('puts saved meals on their weekdays', () => {
+    expect(weekdayOf('2026-12-14')).toBe(1)
+    expect(plannedOn(plan, '2026-12-18').map(p => p.id)).toEqual(['a', 'b'])
+    expect(plannedOn(plan, '2026-12-20')).toEqual([])
+    expect(plannedOn(undefined, '2026-12-18')).toEqual([])
+  })
+  it('knows a planned meal is eaten once an entry from it sits in that meal', () => {
+    expect(isLogged(plan[0]!, [{ savedMealId: 'oats', mealSlot: 'lunch' }])).toBe(false)
+    expect(isLogged(plan[0]!, [{ savedMealId: 'oats', mealSlot: 'breakfast' }])).toBe(true)
+    expect(isLogged(plan[0]!, [{ mealSlot: 'breakfast' }])).toBe(false)
+  })
+  it('keeps a line to at least one day', () => {
+    expect(toggleDay([1, 3], 2)).toEqual([1, 2, 3])
+    expect(toggleDay([1, 3], 3)).toEqual([1])
+    expect(toggleDay([3], 3)).toEqual([3])
+    expect(sameDays([5, 1], [1, 5])).toBe(true)
+    expect(sameDays([1], [1, 5])).toBe(false)
+    expect(newPlanId()).toMatch(/^[a-z0-9]{1,12}$/)
+  })
+})

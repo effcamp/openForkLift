@@ -34,7 +34,7 @@ interface FoodState {
   /** The saved meals, once read; null until then. */
   savedMeals: SavedMeal[] | null
   loadSavedMeals: () => Promise<void>
-  saveMeal: (name: string, entries: DiaryEntry[]) => Promise<void>
+  saveMeal: (name: string, entries: DiaryEntry[]) => Promise<SavedMeal>
   deleteSavedMeal: (id: string) => Promise<void>
   logSavedMeal: (id: string, date: string, mealSlot: string) => Promise<DiaryEntry[]>
   /** Logs several foods one after the other (describe your meal), then reads the day once. */
@@ -136,8 +136,11 @@ export const useFood = create<FoodState>((set, get) => {
       set({ savedMeals: await foodApi.savedMeals() })
     },
     async saveMeal(name, entries) {
-      await foodApi.saveMeal(name, entries.map(e => e.id))
+      const meal = await foodApi.saveMeal(name, entries.map(e => e.id))
       set({ savedMeals: await foodApi.savedMeals() })
+      // the entries it was made from now count as that meal: read their days again
+      await reload(...entries.map(e => e.date))
+      return meal
     },
     async deleteSavedMeal(id) {
       await foodApi.deleteSavedMeal(id)

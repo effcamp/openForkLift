@@ -21,3 +21,24 @@
 .fnum-how-v{margin:6px 0 0;font-variant-numeric:tabular-nums;line-height:1.45}
 .fnum-how p.small{margin:0}
 .fnum-how a{color:var(--acc-ink, var(--acc))}
+/* On the diary day (components/FoodPlan.tsx) and plan ahead (FoodShopping.tsx, FoodMealPlan.tsx). */
+.fnum-fits{margin-bottom:14px}
+.fnum-fits-h{display:flex;align-items:center;gap:8px}
+.fnum-fits-h h2{flex:1;margin:0;color:var(--label);font-weight:600;font-size:var(--fs-callout);display:flex;align-items:center;gap:6px}
+.fnum-fits p{margin:4px 0 10px}
+.fnum-week{display:flex;align-items:center;gap:6px}
+.fnum-week.on{color:var(--green)}
+.fnum-planned{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.fnum-planned .lrow-m{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.fnum-planned b{display:flex;align-items:center;gap:6px}
+.fnum-tick{flex:none;display:grid;place-items:center;width:28px;height:28px;margin-inline-end:10px;border-radius:50%;border:2px solid var(--acc);color:transparent}
+.fnum-plan-row:active .fnum-tick,.fnum-plan-row:hover .fnum-tick{color:var(--acc)}
+.fnum-days{flex-wrap:wrap;margin:6px 0 10px}
+.fnum-plan-line{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.fnum-plan-top{display:flex;align-items:center;gap:10px}
+.fnum-plan-top .lrow-m{flex:1;min-width:0}
+.fnum-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.fnum-box{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-inline-end:12px;border-radius:6px;border:2px solid var(--label-3);color:var(--bg, #000)}
+.fnum-box.on{background:var(--acc);border-color:var(--acc)}
+.fnum-done .lrow-t{text-decoration:line-through;color:var(--label-3)}
+.fnum-after{margin-top:12px}
