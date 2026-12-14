@@ -1614,7 +1614,6 @@ export default {
   'You have the latest version.': 'لديك أحدث إصدار.',
   'Couldn’t check for updates. Are you online?': 'تعذّر التحقق من التحديثات. هل أنت متصل بالإنترنت؟',
   'Get the Android app': 'احصل على تطبيق أندرويد',
-  'Download the APK from opengym.ch': 'نزّل ملف APK من opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'يُتحقق من الإصدارات على GitHub. ويُتحقق من التنزيل مقابل بصمته قبل فتح المثبّت.',
   'The web app updates together with your server.': 'يتحدث تطبيق الويب مع خادمك.',
   'Starting download…': 'جارٍ بدء التنزيل…',
@@ -4019,7 +4018,6 @@ export default {
   "F-Droid installs the updates for this build.": "يثبّت F-Droid تحديثات هذا الإصدار.",
   "Wear OS watch": "ساعة Wear OS",
   "Not in this build": "ليست في هذا الإصدار",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "تتصل ساعات Wear OS بالهاتف عبر خدمات Google Play، وتطبيقات F-Droid لا تتضمنها. ملف APK من opengym.ch وتطبيق Google Play فيهما ربط الساعة.",
   // Stats redesign
   "Muscles": "العضلات",
   "Chart": "الرسم البياني",
@@ -6034,7 +6032,6 @@ export default {
   "Open openGym on the watch once.": "افتح openGym على الساعة مرة واحدة.",
   "Open openGym on the watch, or bring it closer.": "افتح openGym على الساعة أو قرّبها.",
   "Update openGym on the watch.": "حدّث openGym على الساعة.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "هذا الإصدار لا يصل إلى الساعة. احصل على openGym من Google Play أو opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "اقرن ساعتك في تطبيقها الخاص، مثل Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "على الساعة، ثبّت openGym من Play Store.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "ثبّت ملف APK الخاص بـ Wear OS من هذا الإصدار. نسخة Play Store لن تقترن.",

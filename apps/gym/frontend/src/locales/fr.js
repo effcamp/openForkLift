@@ -1716,7 +1716,6 @@ export default {
   'You have the latest version.': 'Tu as la dernière version.',
   'Couldn’t check for updates. Are you online?': 'Impossible de vérifier les mises à jour. Es-tu en ligne ?',
   'Get the Android app': 'Télécharger l’app Android',
-  'Download the APK from opengym.ch': 'Télécharge l’APK depuis opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Les versions sont vérifiées sur GitHub. Le téléchargement est contrôlé avec sa somme de contrôle avant l’ouverture de l’installateur.',
   'The web app updates together with your server.': 'L’app web se met à jour avec ton serveur.',
   'Starting download…': 'Démarrage du téléchargement…',
@@ -3964,7 +3963,6 @@ export default {
   "F-Droid installs the updates for this build.": "F-Droid installe les mises à jour de cette version.",
   "Wear OS watch": "Montre Wear OS",
   "Not in this build": "Pas dans cette version",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Les montres Wear OS parlent au téléphone via les services Google Play, que les apps F-Droid laissent de côté. L’APK d’opengym.ch et l’app Google Play ont la liaison avec la montre.",
   // Stats redesign
   "Muscles": "Muscles",
   "Chart": "Graphique",
@@ -5979,7 +5977,6 @@ export default {
   "Open openGym on the watch once.": "Ouvre openGym une fois sur la montre.",
   "Open openGym on the watch, or bring it closer.": "Ouvre openGym sur la montre ou rapproche-la.",
   "Update openGym on the watch.": "Mets openGym à jour sur la montre.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Cette version ne peut pas joindre de montre. Prends openGym sur Google Play ou opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Jumelle ta montre dans sa propre app, comme Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "Sur la montre, installe openGym depuis le Play Store.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Installe l’APK Wear OS de cette version. Celui du Play Store ne se jumellera pas.",

@@ -19,8 +19,8 @@ describe('Report a problem (#1482)', () => {
     expect(environmentOf(WIN_FF)).toBe('Firefox 133 on Windows')
   })
   it('opens the bug form with the two fields filled in and nothing else', () => {
-    const u = new URL(bugReportUrl({ version: '1.4.6 (Google Play)', environment: 'openGym app on Android 16', repo: 'DuarteSantos8/openGym' }))
-    expect(u.origin + u.pathname).toBe('https://github.com/DuarteSantos8/openGym/issues/new')
+    const u = new URL(bugReportUrl({ version: '1.4.6 (Google Play)', environment: 'openGym app on Android 16', repo: 'effcamp/openForkLift' }))
+    expect(u.origin + u.pathname).toBe('https://github.com/effcamp/openForkLift/issues/new')
     expect(Object.fromEntries(u.searchParams)).toEqual({ template: 'bug_report.yml', version: '1.4.6 (Google Play)', environment: 'openGym app on Android 16' })
   })
 })

@@ -1737,7 +1737,6 @@ export default {
   'You have the latest version.': 'Du har den senaste versionen.',
   'Couldn’t check for updates. Are you online?': 'Kunde inte söka efter uppdateringar. Är du ansluten?',
   'Get the Android app': 'Hämta Android-appen',
-  'Download the APK from opengym.ch': 'Ladda ner APK-filen från opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Nya versioner kontrolleras på GitHub. Nedladdningen verifieras mot sin kontrollsumma innan installationsprogrammet öppnas.',
   'The web app updates together with your server.': 'Webbappen uppdateras tillsammans med din server.',
   'Starting download…': 'Startar nedladdning…',
@@ -4011,7 +4010,6 @@ export default {
   "F-Droid installs the updates for this build.": "F-Droid installerar uppdateringarna för den här versionen.",
   "Wear OS watch": "Wear OS-klocka",
   "Not in this build": "Inte i den här versionen",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OS-klockor pratar med telefonen via Google Play-tjänster, som appar från F-Droid lämnar bort. APK:n från opengym.ch och appen från Google Play har klockkopplingen.",
   // Stats redesign
   "Muscles": "Muskler",
   "Chart": "Diagram",
@@ -6026,7 +6024,6 @@ export default {
   "Open openGym on the watch once.": "Öppna openGym på klockan en gång.",
   "Open openGym on the watch, or bring it closer.": "Öppna openGym på klockan eller håll den närmare.",
   "Update openGym on the watch.": "Uppdatera openGym på klockan.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Den här versionen når ingen klocka. Hämta openGym från Google Play eller opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Parkoppla klockan i dess egen app, t.ex. Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "Installera openGym från Play Butik på klockan.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Installera Wear OS-APK:n från den här versionen. Den från Play Butik parkopplas inte.",

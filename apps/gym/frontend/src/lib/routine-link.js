@@ -1,4 +1,4 @@
-// "Share with a friend" (v1.4.4): one routine as a link, https://opengym.ch/r#<payload>.
+// "Share with a friend" (v1.4.4): one routine as a link, <server>/#/r/<payload>.
 //
 // The payload is a plan file (lib/plan-share.js buildPlanBundle) holding just that routine, so it
 // carries the same `opengym_plan` format version and the receiving app reads it with the same
@@ -8,15 +8,11 @@
 //   <payload> = <link format>.<encoding>.<base64url>      e.g. 1.d.q1YqzkxRslIqS...
 //   encoding  d = deflate-raw (CompressionStream), j = plain JSON (a browser without one)
 //
-// It lives in the URL FRAGMENT: browsers never send that part to a server, so opengym.ch only
-// serves the page (website/r/index.html) and never sees the routine. The same payload opens the
-// app as opengym://r#<payload>, Android's https://opengym.ch/r filter, or a web app at
-// <server>/#/r/<payload>.
-//
-// Which of those a link names (#1337): the phone apps and the demo link to opengym.ch/r, which
-// opens the app on the friend's phone and has a box for "I run my own server". The web app on a
-// self-hosted server links to itself, <server>/#/r/<payload>, so a friend on the same server
-// lands straight in it (and the hash route works on every server version, old ones included).
+// It lives in the URL FRAGMENT: browsers never send that part to a server, so the server only
+// serves the web app and never sees the routine. A link always names your own server: the web
+// app's own address, or in the phone app the server it is paired with. Upstream's public share
+// page is not used: ForkLift never links to or fetches from the upstream website.
+// The same payload also opens the phone app as opengym://r#<payload>.
 //
 // Besides the plan file, the bundle carries two things an older app simply ignores: `from`, the
 // sender's name when they chose to add it, and `names`, the English catalogue names of the
@@ -27,7 +23,6 @@ import { t } from './i18n-core.js'
 import { appBase } from './app-base.js'
 
 export const LINK_FMT = 1
-export const LINK_BASE = 'https://opengym.ch/r'
 // Past this a link starts breaking in chat apps and SMS: the share falls back to a plan file.
 export const MAX_LINK = 2000
 // What a link may hold at all, before and after inflating: far past any real routine.
@@ -161,33 +156,41 @@ export async function decodePayload(payload) {
   return data
 }
 
-/** A link for the payload: opengym.ch/r, or `server`'s own hash route when one is given. */
-export const linkFor = (payload, server = '') => (server ? `${server}#/r/${payload}` : `${LINK_BASE}#${payload}`)
+/** A link for the payload: `server`'s own hash route. */
+export const linkFor = (payload, server) => `${server}#/r/${payload}`
 
 /**
- * The server a web app's links point at (#1337): its own address with the subpath it is served
- * under (lib/app-base.js), or '' for opengym.ch/r. '' in the phone apps (the friend's phone opens
- * an opengym.ch link in the app, a server's address only in the browser), in the demo (no server
- * behind it), and on opengym.ch itself.
+ * The server a routine link points at (#1337), with the subpath it is served under and a
+ * trailing slash. The web app: its own address (lib/app-base.js). The phone app: the server it is
+ * paired with (`paired`, lib/api.js remoteAuth). '' when there is none (the demo, a phone in local
+ * mode): the share then goes as a plan file instead.
  */
-export function ownServer(loc = globalThis.location, { mobile = false, demo = false } = {}) {
-  if (mobile || demo || !loc) return ''
+export function ownServer(loc = globalThis.location, { mobile = false, demo = false, paired = '' } = {}) {
+  if (demo) return ''
+  if (mobile) {
+    try {
+      const u = new URL(String(paired || ''))
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return ''
+      return u.origin + (u.pathname.replace(/\/+$/, '') + '/')
+    } catch { return '' }
+  }
+  if (!loc) return ''
   try {
     const u = new URL(loc.href)
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return ''
-    if (u.hostname.toLowerCase().replace(/^www\./, '') === 'opengym.ch') return ''
     return u.origin + appBase(u)
   } catch { return '' }
 }
 
 /**
- * The link for a routine, or `{ tooLong: true }` when it would pass MAX_LINK (the caller shares a
- * plan file instead). { url, length, payload, bundle }.
+ * The link for a routine, or `{ tooLong: true }` when it would pass MAX_LINK or there is no server
+ * to link to (`opts.server` empty): the caller shares a plan file instead. { url, length, payload, bundle }.
  */
 export async function routineLink(S, routine, opts = {}) {
   const bundle = routineLinkBundle(S, routine, opts)
+  if (!opts.server) return { tooLong: true, noServer: true, length: 0, bundle }
   const payload = await encodePayload(bundle, opts)
-  const url = linkFor(payload, opts.server || '')
+  const url = linkFor(payload, opts.server)
   return url.length > MAX_LINK ? { tooLong: true, length: url.length, bundle } : { url, length: url.length, payload, bundle }
 }
 
@@ -197,9 +200,9 @@ const PAYLOAD_RE = /^\d{1,4}\.[a-z]\.[A-Za-z0-9_-]+$/
 
 /**
  * The payload of a routine link, or null for anything else. Never throws. Reads
- *   https://opengym.ch/r#P  https://opengym.ch/r/#P  (www. too)
+ *   any web app's  .../#/r/P
  *   opengym://r#P  opengym://r/#P
- *   any web app's  .../#/r/P  (the hash route the website's "Open in the web app" uses)
+ * (links to upstream's public share page are not read: ForkLift never follows the upstream website)
  */
 export function routinePayloadFromUrl(raw) {
   if (typeof raw !== 'string' || raw.length > MAX_PAYLOAD + 512) return null
@@ -210,12 +213,6 @@ export function routinePayloadFromUrl(raw) {
   const proto = u.protocol.toLowerCase()
   const route = /^\/r\/([^/?#]+)\/?$/.exec(hash)
   if (route) return ok(route[1])
-  if (proto === 'https:' || proto === 'http:') {
-    const host = u.hostname.toLowerCase().replace(/^www\./, '')
-    if (host !== 'opengym.ch') return null
-    if (u.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') !== '/r') return null
-    return ok(hash)
-  }
   if (proto !== 'opengym:') return null
   const host = (u.hostname || '').toLowerCase()
   const rest = u.pathname.replace(/^\/+/, '').replace(/\/+$/, '')

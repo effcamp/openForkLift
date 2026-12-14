@@ -13,9 +13,6 @@ Pick the part that matches what you're doing. If you just have a question, try t
 | [Importing data](DATA_IMPORTS.md) | You're coming from FitNotes, Strong, Hevy or Apple Health, or sharing a plan with someone |
 | [Backup to WebDAV](WEBDAV_BACKUP.md) | You want a daily copy in your own Nextcloud or WebDAV folder, and to restore it on a new phone |
 
-The [live demo](https://opengym.ch/demo/) is the real app with example data, nothing
-to install.
-
 ## Hosting it
 
 | Guide | Read it when |
@@ -24,7 +21,6 @@ to install.
 | [HTTPS at home](SELF_HOSTING_HTTPS.md) | You want valid certificates on your LAN without exposing the server to the internet |
 | [MCP server](../mcp/README.md) | You want Claude Desktop, Cursor or another AI client to read your training history |
 | [MCP over HTTPS](MCP_REMOTE.md) | Claude, ChatGPT or another assistant should use openGym's tools at `/mcp` (sign in with openGym, or a token) |
-| [Routines library index](ROUTINES_LIBRARY.md) | You want to publish routines the AI Coach can suggest and import |
 | [API tokens](API_TOKENS.md) | A program (an assistant, a planner, a script) should see or change only some of your data |
 | [Security](../SECURITY.md) | You host it for other people, or want to report a vulnerability |
 

@@ -1716,7 +1716,6 @@ export default {
   'You have the latest version.': 'En son sürüme sahipsin.',
   'Couldn’t check for updates. Are you online?': 'Güncellemeler denetlenemedi. Çevrimiçi misin?',
   'Get the Android app': 'Android uygulamasını al',
-  'Download the APK from opengym.ch': 'APK’yı opengym.ch adresinden indir',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Sürümler GitHub üzerinde denetlenir. İndirme, yükleyici açılmadan önce sağlama toplamıyla doğrulanır.',
   'The web app updates together with your server.': 'Web uygulaması sunucunla birlikte güncellenir.',
   'Starting download…': 'İndirme başlatılıyor…',
@@ -3964,7 +3963,6 @@ export default {
   "F-Droid installs the updates for this build.": "Bu sürümün güncellemelerini F-Droid yükler.",
   "Wear OS watch": "Wear OS saat",
   "Not in this build": "Bu sürümde yok",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OS saatler telefonla Google Play hizmetleri üzerinden konuşur, F-Droid uygulamalarında bunlar yok. opengym.ch’deki APK ve Google Play uygulaması saat bağlantısına sahip.",
   // Stats redesign
   "Muscles": "Kaslar",
   "Chart": "Grafik",
@@ -5979,7 +5977,6 @@ export default {
   "Open openGym on the watch once.": "openGym’i saatte bir kez aç.",
   "Open openGym on the watch, or bring it closer.": "openGym’i saatte aç ya da saati yaklaştır.",
   "Update openGym on the watch.": "openGym’i saatte güncelle.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Bu sürüm saate ulaşamaz. openGym’i Google Play’den veya opengym.ch’den al.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Saatini kendi uygulamasında eşle, örneğin Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "Saatte openGym’i Play Store’dan yükle.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Bu sürümün Wear OS APK’sını yükle. Play Store’daki eşleşmez.",

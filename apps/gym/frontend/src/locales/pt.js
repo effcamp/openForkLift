@@ -1716,7 +1716,6 @@ export default {
   'You have the latest version.': 'Tens a versão mais recente.',
   'Couldn’t check for updates. Are you online?': 'Não foi possível procurar atualizações. Estás online?',
   'Get the Android app': 'Obter a app Android',
-  'Download the APK from opengym.ch': 'Descarrega o APK em opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'As versões são verificadas no GitHub. A transferência é confirmada pela soma de verificação antes de abrir o instalador.',
   'The web app updates together with your server.': 'A app web atualiza-se com o teu servidor.',
   'Starting download…': 'A iniciar transferência…',
@@ -3964,7 +3963,6 @@ export default {
   "F-Droid installs the updates for this build.": "As atualizações desta versão são instaladas pelo F-Droid.",
   "Wear OS watch": "Relógio Wear OS",
   "Not in this build": "Não nesta versão",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Os relógios Wear OS falam com o telemóvel através dos serviços Google Play, que as apps do F-Droid deixam de fora. O APK de opengym.ch e a app do Google Play têm a ligação ao relógio.",
   // Stats redesign
   "Muscles": "Músculos",
   "Chart": "Gráfico",
@@ -5979,7 +5977,6 @@ export default {
   "Open openGym on the watch once.": "Abre o openGym no relógio uma vez.",
   "Open openGym on the watch, or bring it closer.": "Abre o openGym no relógio ou aproxima-o.",
   "Update openGym on the watch.": "Atualiza o openGym no relógio.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Esta versão não chega a nenhum relógio. Obtém o openGym no Google Play ou em opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Emparelha o teu relógio na app dele, como a Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "No relógio, instala o openGym a partir da Play Store.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Instala o APK Wear OS desta versão. O da Play Store não emparelha.",

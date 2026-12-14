@@ -1720,7 +1720,6 @@ export default {
   'You have the latest version.': 'Hai l’ultima versione.',
   'Couldn’t check for updates. Are you online?': 'Impossibile controllare gli aggiornamenti. Sei online?',
   'Get the Android app': 'Scarica l’app Android',
-  'Download the APK from opengym.ch': 'Scarica l’APK da opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Le release vengono controllate su GitHub. Il download è verificato con il suo checksum prima di aprire l’installer.',
   'The web app updates together with your server.': 'L’app web si aggiorna insieme al tuo server.',
   'Starting download…': 'Avvio del download…',
@@ -3968,7 +3967,6 @@ export default {
   "F-Droid installs the updates for this build.": "Gli aggiornamenti di questa versione li installa F-Droid.",
   "Wear OS watch": "Orologio Wear OS",
   "Not in this build": "Non in questa versione",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Gli orologi Wear OS parlano con il telefono tramite i servizi Google Play, che le app di F-Droid lasciano fuori. L’APK di opengym.ch e l’app di Google Play hanno il collegamento con l’orologio.",
   // Stats redesign
   "Muscles": "Muscoli",
   "Chart": "Grafico",
@@ -5989,7 +5987,6 @@ export default {
   "Open openGym on the watch once.": "Apri openGym sull’orologio una volta.",
   "Open openGym on the watch, or bring it closer.": "Apri openGym sull’orologio o avvicinalo.",
   "Update openGym on the watch.": "Aggiorna openGym sull’orologio.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Questa versione non raggiunge l’orologio. Scarica openGym da Google Play o da opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Abbina l’orologio nella sua app, come Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "Sull’orologio, installa openGym dal Play Store.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Installa l’APK Wear OS di questa versione. Quello del Play Store non si abbinerà.",

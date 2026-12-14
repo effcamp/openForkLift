@@ -1727,7 +1727,6 @@ export default {
   'You have the latest version.': 'คุณใช้เวอร์ชันล่าสุดแล้ว',
   'Couldn’t check for updates. Are you online?': 'ตรวจสอบอัปเดตไม่ได้ คุณออนไลน์อยู่หรือเปล่า?',
   'Get the Android app': 'รับแอป Android',
-  'Download the APK from opengym.ch': 'ดาวน์โหลด APK จาก opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'ตรวจสอบรุ่นจาก GitHub ไฟล์ที่ดาวน์โหลดจะถูกตรวจ checksum ก่อนเปิดตัวติดตั้ง',
   'The web app updates together with your server.': 'เว็บแอปอัปเดตพร้อมกับเซิร์ฟเวอร์ของคุณ',
   'Starting download…': 'กำลังเริ่มดาวน์โหลด…',
@@ -3975,7 +3974,6 @@ export default {
   "F-Droid installs the updates for this build.": "F-Droid เป็นผู้ติดตั้งอัปเดตของบิลด์นี้",
   "Wear OS watch": "นาฬิกา Wear OS",
   "Not in this build": "ไม่มีในบิลด์นี้",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "นาฬิกา Wear OS คุยกับโทรศัพท์ผ่านบริการ Google Play ซึ่งแอปใน F-Droid ไม่มี APK จาก opengym.ch และแอปจาก Google Play เชื่อมต่อนาฬิกาได้",
   // Stats redesign
   "Muscles": "กล้ามเนื้อ",
   "Chart": "กราฟ",
@@ -5990,7 +5988,6 @@ export default {
   "Open openGym on the watch once.": "เปิด openGym บนนาฬิกาสักครั้ง",
   "Open openGym on the watch, or bring it closer.": "เปิด openGym บนนาฬิกา หรือนำนาฬิกาเข้ามาใกล้",
   "Update openGym on the watch.": "อัปเดต openGym บนนาฬิกา",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "เวอร์ชันนี้เชื่อมต่อนาฬิกาไม่ได้ ดาวน์โหลด openGym จาก Google Play หรือ opengym.ch",
   "Pair your watch in its own app, like Galaxy Wearable.": "จับคู่นาฬิกาในแอปของนาฬิกาเอง เช่น Galaxy Wearable",
   "On the watch, install openGym from the Play Store.": "บนนาฬิกา ติดตั้ง openGym จาก Play Store",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "ติดตั้ง APK ของ Wear OS จากรุ่นนี้ ตัวจาก Play Store จะจับคู่ไม่ได้",

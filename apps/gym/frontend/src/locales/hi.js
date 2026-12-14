@@ -1716,7 +1716,6 @@ export default {
   'You have the latest version.': 'आपके पास नवीनतम संस्करण है।',
   'Couldn’t check for updates. Are you online?': 'अपडेट जाँच नहीं हो सकी। क्या आप ऑनलाइन हैं?',
   'Get the Android app': 'Android ऐप लें',
-  'Download the APK from opengym.ch': 'opengym.ch से APK डाउनलोड करें',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'रिलीज़ GitHub पर जाँची जाती हैं। इंस्टॉलर खुलने से पहले डाउनलोड की चेकसम से पुष्टि होती है।',
   'The web app updates together with your server.': 'वेब ऐप आपके सर्वर के साथ अपडेट होता है।',
   'Starting download…': 'डाउनलोड शुरू हो रहा है…',
@@ -3964,7 +3963,6 @@ export default {
   "F-Droid installs the updates for this build.": "इस बिल्ड के अपडेट F-Droid इंस्टॉल करता है।",
   "Wear OS watch": "Wear OS घड़ी",
   "Not in this build": "इस बिल्ड में नहीं",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OS घड़ियाँ Google Play सेवाओं के ज़रिए फ़ोन से बात करती हैं, और F-Droid ऐप्स में ये नहीं होतीं। opengym.ch का APK और Google Play वाला ऐप घड़ी से जुड़ते हैं।",
   // Stats redesign
   "Muscles": "मांसपेशियाँ",
   "Chart": "चार्ट",
@@ -5979,7 +5977,6 @@ export default {
   "Open openGym on the watch once.": "घड़ी पर एक बार openGym खोलें।",
   "Open openGym on the watch, or bring it closer.": "घड़ी पर openGym खोलें या घड़ी पास लाएँ।",
   "Update openGym on the watch.": "घड़ी पर openGym अपडेट करें।",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "यह वर्ज़न घड़ी तक नहीं पहुँचता। openGym को Google Play या opengym.ch से लें।",
   "Pair your watch in its own app, like Galaxy Wearable.": "अपनी घड़ी को उसके अपने ऐप में पेयर करें, जैसे Galaxy Wearable।",
   "On the watch, install openGym from the Play Store.": "घड़ी पर Play Store से openGym इंस्टॉल करें।",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "इसी रिलीज़ का Wear OS APK इंस्टॉल करें। Play Store वाला पेयर नहीं होगा।",

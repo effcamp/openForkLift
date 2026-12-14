@@ -1687,7 +1687,6 @@ export default {
   'You have the latest version.': 'У вас последняя версия.',
   'Couldn’t check for updates. Are you online?': 'Не удалось проверить обновления. Вы онлайн?',
   'Get the Android app': 'Скачать приложение для Android',
-  'Download the APK from opengym.ch': 'Скачайте APK с opengym.ch',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': 'Релизы проверяются на GitHub. Перед запуском установщика загрузка сверяется с контрольной суммой.',
   'The web app updates together with your server.': 'Веб-приложение обновляется вместе с сервером.',
   'Starting download…': 'Начало загрузки…',
@@ -3968,7 +3967,6 @@ export default {
   "F-Droid installs the updates for this build.": "Обновления этой версии устанавливает F-Droid.",
   "Wear OS watch": "Часы Wear OS",
   "Not in this build": "Нет в этой версии",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Часы Wear OS общаются с телефоном через сервисы Google Play, а в приложениях из F-Droid их нет. В APK с opengym.ch и в приложении из Google Play связь с часами есть.",
   // Stats redesign
   "Muscles": "Мышцы",
   "Chart": "График",
@@ -5983,7 +5981,6 @@ export default {
   "Open openGym on the watch once.": "Откройте openGym на часах хотя бы раз.",
   "Open openGym on the watch, or bring it closer.": "Откройте openGym на часах или поднесите их ближе.",
   "Update openGym on the watch.": "Обновите openGym на часах.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Эта версия не связывается с часами. Скачайте openGym в Google Play или на opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Создайте пару с часами в их приложении, например Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "На часах установите openGym из Play Маркета.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Установите APK Wear OS этого выпуска. Версия из Play Маркета не подключится.",

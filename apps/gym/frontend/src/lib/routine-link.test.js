@@ -111,18 +111,24 @@ describe('routine links: encode and decode', () => {
 
 describe('routine links: size fallback', () => {
   it('a normal routine fits in a link', async () => {
-    const link = await routineLink(state(), push, { weights: true })
+    const link = await routineLink(state(), push, { weights: true, server: 'https://gym.example.com/' })
     expect(link.tooLong).toBeUndefined()
-    expect(link.url.startsWith('https://opengym.ch/r#1.')).toBe(true)
+    expect(link.url.startsWith('https://gym.example.com/#/r/1.')).toBe(true)
     expect(link.length).toBeLessThanOrEqual(MAX_LINK)
   })
 
   it('one too big for a link says so, so the caller can send a plan file', async () => {
     const many = { id: 'big', name: 'Everything', ex: Object.keys(EXIDX).slice(0, 120).map((id, i) => ({ id, sets: 3, reps: 8 + (i % 5), note: 'note ' + i + ' ' + id.repeat(3) })) }
-    const link = await routineLink(state(), many)
+    const link = await routineLink(state(), many, { server: 'https://gym.example.com/' })
     expect(link.tooLong).toBe(true)
     expect(link.length).toBeGreaterThan(MAX_LINK)
     expect(link.bundle.routines[0].ex).toHaveLength(120)
+  })
+
+  it('no server to link to (demo, local mode): a plan file instead', async () => {
+    const link = await routineLink(state(), push)
+    expect(link).toMatchObject({ tooLong: true, noServer: true })
+    expect(link.url).toBeUndefined()
   })
 
   it('an empty routine has nothing to share', () => {
@@ -134,19 +140,20 @@ describe('routine links: reading a link', () => {
   const P = '1.d.q1YqzkxRslIqS8wpTVWqBQA'
   it('finds the payload in every form the link travels in', () => {
     for (const url of [
-      'https://opengym.ch/r#' + P, 'https://opengym.ch/r/#' + P, 'https://www.opengym.ch/r#' + P,
-      'https://opengym.ch/r/index.html#' + P, 'opengym://r#' + P, 'opengym://r/#' + P, 'OPENGYM://r#' + P,
-      'https://gym.example.org/#/r/' + P, 'http://192.168.1.10:8080/#/r/' + P, 'https://opengym.ch/demo/#/r/' + P,
-      linkFor(P),
+      'opengym://r#' + P, 'opengym://r/#' + P, 'OPENGYM://r#' + P,
+      'https://gym.example.org/#/r/' + P, 'http://192.168.1.10:8080/#/r/' + P, 'https://example.com/sub/#/r/' + P,
+      linkFor(P, 'https://gym.example.com/'),
     ]) expect(routinePayloadFromUrl(url), url).toBe(P)
   })
 
   it('ignores everything else, without throwing', () => {
     for (const url of [
-      'https://opengym.ch/r', 'https://opengym.ch/r#', 'https://opengym.ch/nfc?do=start', 'https://evil.test/r#' + P,
-      'https://opengym.ch/rest#' + P, 'opengym://nfc?do=start', 'opengym://r/extra#' + P, 'opengym://x#' + P,
-      'https://opengym.ch/r#hello', 'https://opengym.ch/r#1.d.<script>', 'javascript:alert(1)', '', null, 42,
-      'https://opengym.ch/r#1.d.' + 'A'.repeat(17000),
+      // upstream's public share page is not followed any more
+      'https://opengym.ch/r#' + P, 'https://www.opengym.ch/r/#' + P,
+      'https://example.com/r', 'https://example.com/r#', 'https://evil.test/r#' + P,
+      'https://example.com/rest#' + P, 'opengym://nfc?do=start', 'opengym://r/extra#' + P, 'opengym://x#' + P,
+      'https://example.com/#/r/hello', 'https://example.com/#/r/1.d.<script>', 'javascript:alert(1)', '', null, 42,
+      'https://example.com/#/r/1.d.' + 'A'.repeat(17000),
     ]) expect(routinePayloadFromUrl(url), String(url).slice(0, 60)).toBeNull()
   })
 })
@@ -159,11 +166,14 @@ describe('routine links: a self-hosted server links to itself (#1337)', () => {
     expect(ownServer(at('https://example.com/myGym/index.html#/plan'))).toBe('https://example.com/myGym/')
     expect(ownServer(at('http://192.168.1.10:8080/'))).toBe('http://192.168.1.10:8080/')
   })
-  it('the phone apps, the demo and opengym.ch itself keep opengym.ch/r', () => {
+  it('the phone app names the server it is paired with', () => {
+    expect(ownServer(at('capacitor://localhost/'), { mobile: true, paired: 'https://gym.example.com' })).toBe('https://gym.example.com/')
+    expect(ownServer(at('capacitor://localhost/'), { mobile: true, paired: 'https://example.com/myGym/' })).toBe('https://example.com/myGym/')
+  })
+  it('no server, no link: the demo, a phone in local mode, an app page', () => {
     expect(ownServer(at('https://gym.example.com/'), { mobile: true })).toBe('')
+    expect(ownServer(at('https://gym.example.com/'), { mobile: true, paired: 'nope' })).toBe('')
     expect(ownServer(at('https://someone.github.io/openGym/'), { demo: true })).toBe('')
-    expect(ownServer(at('https://opengym.ch/demo/#/plan'))).toBe('')
-    expect(ownServer(at('https://www.opengym.ch/'))).toBe('')
     expect(ownServer(at('capacitor://localhost/'))).toBe('')
     expect(ownServer(null)).toBe('')
   })
@@ -171,7 +181,7 @@ describe('routine links: a self-hosted server links to itself (#1337)', () => {
     const link = await routineLink(state(), push, { server: 'https://gym.example.com/sub/' })
     expect(link.url.startsWith('https://gym.example.com/sub/#/r/1.')).toBe(true)
     expect(routinePayloadFromUrl(link.url)).toBe(link.payload)
-    expect(linkFor(P)).toBe('https://opengym.ch/r#' + P)
+    expect(linkFor(P, 'https://gym.example.com/')).toBe('https://gym.example.com/#/r/' + P)
   })
   it('a hand-made <server>/r#P, sent to the root by the server, still opens', () => {
     expect(ownPayloadFromLocation('https://gym.example.com/#' + P)).toBe(P)

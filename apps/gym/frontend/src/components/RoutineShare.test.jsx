@@ -69,7 +69,7 @@ describe('Share with a friend', () => {
     await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1), { timeout: 5000 })
     const { url, text } = share.mock.calls[0][0]
     expect(text).toBe('Here’s my Push Day on openGym 💪')
-    // The web app on a server links to that server's own hash route (#1337), not opengym.ch/r.
+    // The web app on a server links to that server's own hash route (#1337).
     expect(url.startsWith(location.origin + '/#/r/1.'), url).toBe(true)
     const data = await decodePayload(routinePayloadFromUrl(url))
     expect(data.routines[0].ex[0].weight).toBeUndefined()
@@ -145,12 +145,11 @@ describe('an incoming routine link', () => {
 })
 
 describe('links that open the app', () => {
-  it('tells a friend’s routine from a whole library routine', () => {
-    expect(incomingLink('https://opengym.ch/r#1.j.e30')).toEqual({ payload: '1.j.e30' })
-    expect(incomingLink('https://opengym.ch/routines/bar-and-floor/')).toMatchObject({ link: { kind: 'routine', slug: 'bar-and-floor' } })
-    expect(incomingLink('https://opengym.ch/routines/submit/')).toMatchObject({ link: { kind: 'page', browserUrl: 'https://opengym.ch/routines/submit/index.html' } })
+  it('opens a friend’s routine, and nothing from the upstream website', () => {
+    expect(incomingLink('https://gym.example.com/#/r/1.j.e30')).toEqual({ payload: '1.j.e30' })
+    expect(incomingLink('opengym://r#1.j.e30')).toEqual({ payload: '1.j.e30' })
+    expect(incomingLink('https://opengym.ch/r#1.j.e30')).toBe(null)
+    expect(incomingLink('https://opengym.ch/routines/bar-and-floor/')).toBe(null)
     expect(incomingLink('https://lib.example/routines/a/')).toBe(null)
-    expect(incomingLink('https://lib.example/routines/a/', 'https://lib.example/routines/index.json')).toMatchObject({ link: { slug: 'a' } })
-    expect(incomingLink('https://opengym.ch/nfc?do=start')).toBe(null)
   })
 })

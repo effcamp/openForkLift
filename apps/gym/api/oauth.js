@@ -77,12 +77,12 @@ export function authServerMetadata(issuer) {
     scopes_supported: [...SCOPES, 'offline_access'],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
-    service_documentation: 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md'
+    service_documentation: 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md'
   };
 }
 /** `issuer` is ORIGIN plus BASE_PATH; the resource is the address the person pastes. */
 export function protectedResourceMetadata(issuer, mcpPath = '/mcp') {
-  return { resource: issuer + mcpPath, authorization_servers: [issuer], scopes_supported: SCOPES, bearer_methods_supported: ['header'], resource_name: 'openGym', resource_documentation: 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md' };
+  return { resource: issuer + mcpPath, authorization_servers: [issuer], scopes_supported: SCOPES, bearer_methods_supported: ['header'], resource_name: 'openGym', resource_documentation: 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md' };
 }
 
 /* A redirect URI a client may register: https anywhere, or http on the loopback (Claude Code,

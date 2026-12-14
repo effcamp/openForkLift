@@ -1564,7 +1564,6 @@ export default {
   "You have the latest version.": "У тебе остання версія.",
   'Couldn’t check for updates. Are you online?': 'Не вдалося перевірити оновлення. Ти онлайн?',
   "Get the Android app": "Отримати застосунок для Android",
-  "Download the APK from opengym.ch": "Завантаж APK з opengym.ch",
   "Releases are checked on GitHub. The download is verified against its checksum before the installer opens.": "Релізи перевіряються на GitHub. Перед відкриттям встановлювача завантаження звіряється з контрольною сумою.",
   "The web app updates together with your server.": "Веб-застосунок оновлюється разом із сервером.",
   "Starting download…": "Починаю завантаження…",
@@ -3961,7 +3960,6 @@ export default {
   "F-Droid installs the updates for this build.": "Оновлення цієї версії встановлює F-Droid.",
   "Wear OS watch": "Годинник Wear OS",
   "Not in this build": "Немає в цій версії",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Годинники Wear OS спілкуються з телефоном через сервіси Google Play, а застосунки з F-Droid їх не мають. APK з opengym.ch і застосунок з Google Play мають зв’язок із годинником.",
   // Stats redesign
   "Muscles": "М’язи",
   "Chart": "Графік",
@@ -5976,7 +5974,6 @@ export default {
   "Open openGym on the watch once.": "Відкрийте openGym на годиннику хоча б раз.",
   "Open openGym on the watch, or bring it closer.": "Відкрийте openGym на годиннику або піднесіть його ближче.",
   "Update openGym on the watch.": "Оновіть openGym на годиннику.",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Ця версія не зв’язується з годинником. Завантажте openGym з Google Play або opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Створіть пару з годинником у його застосунку, як-от Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "На годиннику встановіть openGym із Play Маркету.",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Установіть APK Wear OS цього випуску. Версія з Play Маркету не під’єднається.",

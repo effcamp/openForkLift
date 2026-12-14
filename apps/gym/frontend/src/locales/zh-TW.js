@@ -1707,7 +1707,6 @@ export default {
   'You have the latest version.': '已是最新版本。',
   'Couldn’t check for updates. Are you online?': '無法檢查更新。你有連上網路嗎？',
   'Get the Android app': '下載 Android App',
-  'Download the APK from opengym.ch': '從 opengym.ch 下載 APK 檔',
   'Releases are checked on GitHub. The download is verified against its checksum before the installer opens.': '發行版本由 GitHub 驗證。安裝前會主動核對雜湊檢查碼以保證安全。',
   'The web app updates together with your server.': '網頁版將隨伺服器自動更新。',
   'Starting download…': '開始下載…',
@@ -3957,7 +3956,6 @@ export default {
   "F-Droid installs the updates for this build.": "這個版本的更新由 F-Droid 安裝。",
   "Wear OS watch": "Wear OS 手錶",
   "Not in this build": "此版本沒有",
-  "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OS 手錶透過 Google Play 服務和手機溝通，而 F-Droid 的 App 不包含它。opengym.ch 的 APK 和 Google Play 上的 App 可以連接手錶。",
   // Stats redesign
   "Muscles": "肌肉",
   "Chart": "圖表",
@@ -5972,7 +5970,6 @@ export default {
   "Open openGym on the watch once.": "在手錶上開啟一次 openGym。",
   "Open openGym on the watch, or bring it closer.": "在手錶上開啟 openGym，或把手錶靠近一點。",
   "Update openGym on the watch.": "在手錶上更新 openGym。",
-  "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "此版本無法連線手錶。請從 Google Play 或 opengym.ch 取得 openGym。",
   "Pair your watch in its own app, like Galaxy Wearable.": "在手錶自己的 App 中配對，例如 Galaxy Wearable。",
   "On the watch, install openGym from the Play Store.": "在手錶上從 Play 商店安裝 openGym。",
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "安裝此版本的 Wear OS APK。Play 商店的版本無法配對。",

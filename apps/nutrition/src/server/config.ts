@@ -34,7 +34,7 @@ const schema = z.object({
 
   OFF_ENABLED: bool(true),
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
-  OFF_USER_AGENT: z.string().default('openNutrition/0.1 (self-hosted; https://github.com/DuarteSantos8/openNutrition)'),
+  OFF_USER_AGENT: z.string().default('ForkLift/0.1 (self-hosted; https://github.com/effcamp/openForkLift)'),
   OFF_TIMEOUT_MS: z.coerce.number().int().min(500).default(6000),
 
   USDA_ENABLED: bool(false),
