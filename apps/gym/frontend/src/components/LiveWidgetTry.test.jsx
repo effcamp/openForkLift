@@ -40,7 +40,7 @@ vi.mock('../lib/app-settings.js', () => ({ openAppSettings: async () => { mocks.
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { requestPermissions: async () => { mocks.permAsked++; if (mocks.perm === 'granted') mocks.status = { ...mocks.status, allowed: true }; return { display: mocks.perm } } } }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => mocks.plugin }))
 
-const { default: LiveWidgetSettings, surfacesFor } = await import('./LiveWidgetSettings.jsx')
+const { default: LiveWidgetSettings, surfacesFor } = await import('./LiveWidgetSettings.tsx')
 const LA = await import('../lib/live-activity.js')
 
 let host, root

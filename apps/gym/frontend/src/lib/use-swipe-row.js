@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { vibrate } from './sound.js'
 
-// Swipe on sets (v1.3.11): the gesture core behind components/SwipeRow.jsx. A set row swiped
+// Swipe on sets (v1.3.11): the gesture core behind components/SwipeRow.tsx. A set row swiped
 // toward the start of the line (left in a left-to-right language, right in Arabic) deletes, toward
 // the end copies. A short swipe leaves the row open on a button; a long one, or a flick, acts on
 // release. Everything below is in that logical sense: a negative offset is toward the start and

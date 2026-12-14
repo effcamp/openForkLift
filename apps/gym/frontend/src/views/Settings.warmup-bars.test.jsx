@@ -46,7 +46,7 @@ vi.mock('../sheets.jsx', () => ({
   equipmentProfileSheet: vi.fn(), barDefaultsSheet: vi.fn(),
   menuSheet: opts => { mocks.menu = opts },
 }))
-vi.mock('../components/DurationWheel.jsx', () => ({ durationSheet: opts => { mocks.wheel = opts } }))
+vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: opts => { mocks.wheel = opts } }))
 
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'

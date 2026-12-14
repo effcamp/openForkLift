@@ -26,6 +26,6 @@ describe('the swipe panes keep their class names to themselves', () => {
   })
   it('the circuit player has its own root class', () => {
     expect(strip(resolve(process.cwd(), 'src/index.css'))).toMatch(/\.cp-screen\{position:fixed/)
-    expect(readFileSync(resolve(process.cwd(), 'src/components/CircuitPlayer.jsx'), 'utf8')).toMatch(/className="cp-screen"/)
+    expect(readFileSync(resolve(process.cwd(), 'src/components/CircuitPlayer.tsx'), 'utf8')).toMatch(/className="cp-screen"/)
   })
 })

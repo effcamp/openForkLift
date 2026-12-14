@@ -11,7 +11,7 @@ import { menuItemsOf } from '../lib/menu-items.ts'
 // In the workout list a superset is one unit, and a tick that moves the marker to the partner
 // brings the partner's exercise block up under the pinned header. Rating the set instead (RIR or RPE, one picker) closes the
 // picker and ticks the set in the same tap, and the sheet's un-pin puts the page back where it
-// stood, now and a frame later (components/Modals.jsx): a scroll asked for in that same commit
+// stood, now and a frame later (components/Modals.tsx): a scroll asked for in that same commit
 // was undone a few ms later, every time, and the partner's row stayed below the fold. So the
 // card's scroll waits for the restore (afterScrollRestore), and reads the row when the wait is
 // over: the store clones the whole state on every write and the row refs are keyed by entry.
@@ -57,7 +57,7 @@ vi.mock('../sheets.jsx', () => ({
   effortPickerSheet: vi.fn(), exerciseHistorySheet: vi.fn(), addRoutineToSessionSheet: vi.fn(),
 }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
-vi.mock('../components/Modals.jsx', () => ({ afterScrollRestore: mocks.afterScrollRestore, scrollRestorePending: mocks.scrollRestorePending }))
+vi.mock('../components/Modals.tsx', () => ({ afterScrollRestore: mocks.afterScrollRestore, scrollRestorePending: mocks.scrollRestorePending }))
 vi.mock('../lib/api.js', () => ({
   api: vi.fn(() => Promise.resolve({})), IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
 }))

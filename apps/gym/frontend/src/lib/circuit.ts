@@ -1,6 +1,6 @@
 // Circuits, AMRAP, EMOM and intervals (#560, #725, #765): a group of exercises that runs on the
 // clock instead of set by set. Pure and framework-free, so the timing rules are tested here and
-// the player (components/CircuitPlayer.jsx, store/useCircuit.js) only shows what this decides.
+// the player (components/CircuitPlayer.tsx, store/useCircuit.js) only shows what this decides.
 //
 // Where it lives: on the members of a group, like a superset's name and rest (lib/superset-meta.ts):
 // every member of group `sg` carries the same `sgCircuit` ({ mode, rounds, ... }), so a reorder,

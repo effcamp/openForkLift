@@ -358,14 +358,17 @@
    "typescript(no-unsafe-member-access)": 17,
    "typescript(no-unsafe-return)": 4
   },
-  "apps/gym/frontend/src/components/CircuitPlayer.jsx": {
-   "eslint(no-unused-vars)": 1,
+  "apps/gym/frontend/src/components/CircuitPlayer.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react(hooks)": 1,
    "react(purity)": 1,
-   "typescript(consistent-return)": 2,
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(no-unsafe-assignment)": 27,
+   "typescript(no-unsafe-call)": 11,
+   "typescript(no-unsafe-member-access)": 23,
+   "typescript(no-unsafe-return)": 19,
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/components/CsvExportSheet.test.jsx": {
    "typescript(no-floating-promises)": 8
@@ -377,8 +380,7 @@
    "typescript(no-unsafe-member-access)": 4,
    "typescript(no-unsafe-return)": 3
   },
-  "apps/gym/frontend/src/components/CustomMedia.jsx": {
-   "eslint(no-unused-vars)": 1,
+  "apps/gym/frontend/src/components/CustomMedia.tsx": {
    "jsx-a11y(click-events-have-key-events)": 3,
    "jsx-a11y(media-has-caption)": 1,
    "jsx-a11y(no-static-element-interactions)": 3,
@@ -388,8 +390,10 @@
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 3,
-   "typescript(no-floating-promises)": 1,
-   "typescript(prefer-nullish-coalescing)": 2
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/CustomMediaField.offline.test.jsx": {
    "react(globals)": 1,
@@ -481,15 +485,18 @@
    "typescript(no-unsafe-assignment)": 4,
    "typescript(no-unsafe-member-access)": 1
   },
-  "apps/gym/frontend/src/components/DurationWheel.jsx": {
+  "apps/gym/frontend/src/components/DurationWheel.test.jsx": {
+   "typescript(no-floating-promises)": 6
+  },
+  "apps/gym/frontend/src/components/DurationWheel.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 2,
    "react(memo-dependencies)": 1,
    "react(refs)": 5,
-   "typescript(consistent-return)": 1
-  },
-  "apps/gym/frontend/src/components/DurationWheel.test.jsx": {
-   "typescript(no-floating-promises)": 6
+   "typescript(no-unsafe-assignment)": 8,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 1,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/ErrorBoundary.tsx": {
    "typescript(no-unsafe-assignment)": 1,
@@ -665,7 +672,10 @@
    "eslint(no-unused-vars)": 4,
    "vitest(no-conditional-expect)": 1
   },
-  "apps/gym/frontend/src/components/LiveWidgetSettings.jsx": {
+  "apps/gym/frontend/src/components/LiveWidgetSettings.test.jsx": {
+   "vitest(no-conditional-expect)": 2
+  },
+  "apps/gym/frontend/src/components/LiveWidgetSettings.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "promise(always-return)": 2,
    "react(exhaustive-effect-dependencies)": 2,
@@ -674,13 +684,11 @@
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 3,
    "typescript(no-dynamic-delete)": 1,
-   "typescript(no-floating-promises)": 5,
-   "typescript(no-misused-promises)": 6,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1
-  },
-  "apps/gym/frontend/src/components/LiveWidgetSettings.test.jsx": {
-   "vitest(no-conditional-expect)": 2
+   "typescript(no-unsafe-argument)": 13,
+   "typescript(no-unsafe-assignment)": 92,
+   "typescript(no-unsafe-call)": 9,
+   "typescript(no-unsafe-member-access)": 15,
+   "typescript(no-unsafe-return)": 28
   },
   "apps/gym/frontend/src/components/LiveWidgetTry.test.jsx": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -734,20 +742,20 @@
   "apps/gym/frontend/src/components/Modals.focus.test.jsx": {
    "typescript(unbound-method)": 1
   },
-  "apps/gym/frontend/src/components/Modals.jsx": {
-   "eslint(no-unused-vars)": 4,
-   "jsx-a11y(click-events-have-key-events)": 2,
-   "jsx-a11y(no-static-element-interactions)": 3,
-   "react(exhaustive-effect-dependencies)": 2,
-   "react-hooks(exhaustive-deps)": 3,
-   "typescript(consistent-return)": 4,
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/components/Modals.router-state.test.jsx": {
    "react(globals)": 1
   },
   "apps/gym/frontend/src/components/Modals.test.jsx": {
    "typescript(unbound-method)": 1
+  },
+  "apps/gym/frontend/src/components/Modals.tsx": {
+   "jsx-a11y(click-events-have-key-events)": 2,
+   "jsx-a11y(no-static-element-interactions)": 3,
+   "react(exhaustive-effect-dependencies)": 2,
+   "react-hooks(exhaustive-deps)": 3,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 6,
+   "typescript(no-unsafe-return)": 3
   },
   "apps/gym/frontend/src/components/MuscleExplorer.test.jsx": {
    "typescript(no-floating-promises)": 2
@@ -785,17 +793,19 @@
    "typescript(no-unsafe-member-access)": 3,
    "typescript(no-unsafe-return)": 6
   },
-  "apps/gym/frontend/src/components/PasswordAuth.jsx": {
-   "promise(always-return)": 2,
-   "react(exhaustive-effect-dependencies)": 3,
-   "react-hooks(exhaustive-deps)": 1,
-   "typescript(no-floating-promises)": 3,
-   "typescript(no-misused-promises)": 3,
-   "typescript(no-misused-spread)": 1
-  },
   "apps/gym/frontend/src/components/PasswordAuth.test.jsx": {
    "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 5
+  },
+  "apps/gym/frontend/src/components/PasswordAuth.tsx": {
+   "react(exhaustive-effect-dependencies)": 3,
+   "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-unsafe-argument)": 16,
+   "typescript(no-unsafe-assignment)": 24,
+   "typescript(no-unsafe-call)": 11,
+   "typescript(no-unsafe-member-access)": 14,
+   "typescript(no-unsafe-return)": 29,
+   "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/QrCanvas.tsx": {
    "typescript(no-unsafe-assignment)": 1
@@ -872,20 +882,21 @@
   "apps/gym/frontend/src/components/ScrollTopButton.tsx": {
    "typescript(no-unsafe-assignment)": 1
   },
-  "apps/gym/frontend/src/components/ServerSync.jsx": {
-   "eslint(no-unused-expressions)": 1,
-   "eslint(no-unused-vars)": 2,
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
-   "typescript(no-misused-promises)": 3,
-   "typescript(no-unnecessary-boolean-literal-compare)": 1,
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/components/ServerSync.leave.test.jsx": {
    "typescript(no-floating-promises)": 2
   },
   "apps/gym/frontend/src/components/ServerSync.media.test.jsx": {
    "typescript(no-floating-promises)": 9
+  },
+  "apps/gym/frontend/src/components/ServerSync.tsx": {
+   "promise(always-return)": 1,
+   "react(exhaustive-effect-dependencies)": 1,
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(no-unsafe-assignment)": 43,
+   "typescript(no-unsafe-call)": 8,
+   "typescript(no-unsafe-member-access)": 17,
+   "typescript(no-unsafe-return)": 18,
+   "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/SessionBuilder.tsx": {
    "typescript(no-unsafe-argument)": 3,
@@ -942,8 +953,8 @@
   "apps/gym/frontend/src/components/SyncBanner.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(set-state-in-effect)": 1,
-   "typescript(no-unsafe-argument)": 4,
-   "typescript(no-unsafe-assignment)": 16,
+   "typescript(no-unsafe-argument)": 5,
+   "typescript(no-unsafe-assignment)": 15,
    "typescript(no-unsafe-call)": 2,
    "typescript(no-unsafe-member-access)": 9,
    "typescript(no-unsafe-return)": 7
@@ -2863,7 +2874,7 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 2,
    "typescript(no-floating-promises)": 8,
-   "typescript(no-misused-promises)": 19,
+   "typescript(no-misused-promises)": 21,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 3

@@ -52,14 +52,14 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.js`, `lib/rest-next.js` | keep | Used every set |
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
 | Supersets, drop sets, rest-pause, pyramids | Grouped exercises and set intensifiers | `lib/supersetFlow.ts`, `lib/superset-meta.ts`, `lib/pyramid.js` | keep | Common training structures |
-| Circuits, AMRAP, EMOM, intervals | A group that runs on the clock | `lib/circuit.ts`, `components/CircuitPlayer.jsx` | keep | Decided 2026-12-13: keep; revisit after real use |
+| Circuits, AMRAP, EMOM, intervals | A group that runs on the clock | `lib/circuit.ts`, `components/CircuitPlayer.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
 | Timed, cardio, distance, incline | Planks and hangs by time, cardio by time/speed/distance/incline | `lib/duration.js`, `lib/distance.js`, `lib/speed.js`, `lib/incline.js`, `lib/cardio-kind.ts` | keep | Needed for a full log |
 | Effort (RIR/RPE) | Optional effort column, colour-coded | `lib/effort.js` | keep | Feeds progression and Claude's analysis |
 | Per-side reps, bodyweight load, assisted, dip belt | Unilateral work, bodyweight exercises that carry body weight | `lib/bw-load.js`, `lib/per-set.js` | keep | Correct volume numbers need it |
-| Resistance bands | Name which bands a set used | `lib/bands.js`, `components/Bands.jsx` | keep | Decided 2026-12-13: keep; revisit after real use |
-| Tempo | Tempo prescription per exercise | `lib/tempo.ts`, `components/Tempo.jsx` | keep | Decided 2026-12-13: keep; revisit after real use |
+| Resistance bands | Name which bands a set used | `lib/bands.js`, `components/Bands.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
+| Tempo | Tempo prescription per exercise | `lib/tempo.ts`, `components/Tempo.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
 | Set notes, set tags, set records, set trend | Notes per set, tags (failure etc.), per-set PRs, "up from last time" | `lib/set-notes.ts`, `lib/set-tags.js`, `lib/set-records.js`, `lib/set-trend.js` | keep | Small, useful, good input for MCP |
-| Swipe to delete / copy a set, undo | Gestures on set rows | `components/SwipeRow.jsx`, `lib/use-swipe-row.js` | keep | Fast logging |
+| Swipe to delete / copy a set, undo | Gestures on set rows | `components/SwipeRow.tsx`, `lib/use-swipe-row.js` | keep | Fast logging |
 | Backup exercise ("machine taken") | Planned substitute swaps in, keeps sets/reps | `lib/active-exercise-swap.js`, `lib/exercise-substitutes.ts` | keep | Decided 2026-12-13: keep. Also covers an ad-hoc swap mid-workout to a suggested variation from the same movement family (e.g. another curl) when a machine is taken or time is short |
 | Pause a workout, forgotten-workout detection | Pause the clock; notice a session left running | `lib/workout-pause.ts`, `lib/forgotten-workout.js` | keep | Keeps durations honest |
 | Live session volume | Volume shown at the end of the progress bar | `views/Workout.jsx` | keep | Trivial |
@@ -68,7 +68,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Own reminder sounds | Pick or upload rest-alert sounds | `lib/user-sounds.js`, `components/OwnSounds.jsx` | cut | Polish; one good default sound is enough |
 | Form videos per set | Film a set, attach it to the set | `lib/set-videos.js`, `components/SetVideo.jsx` | cut | Decided 2026-12-13: cut |
 | Live heart rate during a workout | From the watch via the health store | `components/LiveHeartRate.jsx` | later | Decided 2026-12-13: probably not needed; revisit later |
-| Daily form check-in | Four taps before a workout (sleep, energy, soreness), "go lighter" | `lib/daily-form.js`, `components/DailyFormCard.jsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
+| Daily form check-in | Four taps before a workout (sleep, energy, soreness), "go lighter" | `lib/daily-form.js`, `components/DailyFormCard.tsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
 | Ask the Coach mid-workout | AI adapts the session in progress | `lib/coach-adapt.js`, `components/WorkoutCoachSheet.jsx` | cut | AI coach is cut (§13). Leftovers went in #69: the change engine stays as `lib/session-changes.js` for the daily check-in's "go lighter", the secure storage as `lib/secure-store.ts`, and `api/coach/core`, which only a test still read, went in the server TypeScript pass |
 
 ## 2. History and editing
@@ -78,7 +78,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | History list | Past workouts by day | `views/History.jsx`, `lib/history.js` | keep | Core |
 | Edit / move / delete a past workout | Fix sets, change date, delete; records re-read from history | `lib/session-edit.js`, `lib/workout-date.js`, `lib/delete-workouts.ts` | keep | Needed |
 | Log a workout after the fact | Enter a session done on paper | `lib/log-workout.js` | keep | Also what MCP's `log_workout` uses |
-| Typed workout | Paste "Bench 60x8, 60x8" lines, parsed into a session | `lib/typed-workout.js`, `components/TypedWorkoutSheet.jsx` | keep | Fast entry, and great for Claude to produce |
+| Typed workout | Paste "Bench 60x8, 60x8" lines, parsed into a session | `lib/typed-workout.js`, `components/TypedWorkoutSheet.tsx` | keep | Fast entry, and great for Claude to produce |
 | Repeat / merge sessions | Repeat a past session; merge two on the same day | `lib/session-repeat.js`, `lib/session-merge.js` | keep | Small |
 | Journal | All notes (workout, set, exercise, day, check-in) in one feed | `views/Journal.jsx`, `lib/journal.js` | rewrite | Decided 2026-12-13: MCP tool only, no in-app view |
 | Day notes, day photos | A note or photo on a rest day | `lib/day-notes.js`, `lib/day-photos.js` | rewrite | Decided 2026-12-13: one day note shared by gym and nutrition |
@@ -92,12 +92,12 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Rotation | A, B, C, A… regardless of weekday | `lib/rotation.js` | keep | Common way to run a split |
 | Move a session to another day | Without changing the plan | `views/Plan.jsx` | keep | Small |
 | Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.jsx`, `lib/programmes.js` | keep | Real periodisation |
-| Planned deloads | Deload cycle | `lib/deload-cycle.js`, `components/DeloadCard.jsx` | keep | Part of progression |
+| Planned deloads | Deload cycle | `lib/deload-cycle.js`, `components/DeloadCard.tsx` | keep | Part of progression |
 | Starter plans | PPL, Upper/Lower, Full Body, 5×5 | `lib/starter.js`, `gym/routines/` | cut | Decided 2026-12-13: cut; owner writes their own routines and splits |
 | Routine folders, favourites, backups | Organise routines, keep copies before edits | `lib/routine-folders.js`, `lib/routine-favs.ts`, `lib/routine-backups.js` | keep | Decided 2026-12-13: keep, for organising own routines |
-| Routine from a workout | Save a logged session as a routine | `components/RoutineFromWorkout.jsx` | keep | Small |
-| Muscle map per session | Tiny body map of what a routine works | `components/MiniBodyMap.jsx`, `lib/muscles.js` | keep | Cheap with the body map (§4) |
-| Session builder | Build an ad-hoc session | `components/SessionBuilder.jsx`, `lib/session-builder.js` | keep | Unplanned days |
+| Routine from a workout | Save a logged session as a routine | `components/RoutineFromWorkout.tsx` | keep | Small |
+| Muscle map per session | Tiny body map of what a routine works | `components/MiniBodyMap.tsx`, `lib/muscles.js` | keep | Cheap with the body map (§4) |
+| Session builder | Build an ad-hoc session | `components/SessionBuilder.tsx`, `lib/session-builder.js` | keep | Unplanned days |
 | Share a plan (file, link, QR) | Export/import a routine for someone else | `lib/plan-share.js`, `lib/routine-link.js`, `components/RoutineShare.jsx` | cut | Single user. JSON export covers backup. Removed in #62 |
 | Print a plan as PDF | Printable plan | `components/PrintPlanSheet.jsx`, `PrintPlugin.java` | cut | Rarely needed |
 | Routines library (opengym.ch) and server community library | Browse and copy others' routines | `views/Community.jsx`, `gym/api/library/`, `docs/ROUTINES_LIBRARY.md` | cut | Multi-user / upstream service |
@@ -108,7 +108,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 |---|---|---|---|---|
 | Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `gym/catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.js` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
 | Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut (done, #40) | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence |
-| Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.jsx`, `views/Muscles.jsx`, `components/BodyMap.jsx`, `lib/typo-check.ts` | keep | Core |
+| Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.jsx`, `views/Muscles.jsx`, `components/BodyMap.tsx`, `lib/typo-check.ts` | keep | Core |
 | Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.tsx`, `lib/media-ingest.js`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.ts`, `lib/exercise-merge.js`, `lib/similar-exercises.ts` | keep | Small, useful after imports |
 | kg or lb per exercise | Unit per exercise | `lib/ex-unit.js` | keep | Some machines are in lb |
@@ -123,7 +123,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Estimated 1RM | Several formulas, per-exercise curve | `lib/onerm.js` | keep | Feeds stats, nutrition check-in, MCP |
 | Automatic warm-ups | Warm-up ramp by load, rounded to the gym's plates | `lib/warmup-ramp.js`, `lib/warmup-snap.js` | keep | Saves thinking |
 | Plate math | Plates per side for barbell, EZ, trap bar, Smith | `lib/plates.js`, `lib/plate-text.js` | keep | Used every session |
-| Equipment per gym | Each gym has its own plates, dumbbells, bars, machine stacks | `lib/equipment.js`, `lib/gym-inventory.js`, `lib/dumbbells.js`, `components/MachinePicker.jsx` | keep | Weights you can actually load |
+| Equipment per gym | Each gym has its own plates, dumbbells, bars, machine stacks | `lib/equipment.js`, `lib/gym-inventory.js`, `lib/dumbbells.js`, `components/MachinePicker.tsx` | keep | Weights you can actually load |
 | Auto-switch gym on arrival | Location makes a gym's equipment active | `lib/gym-auto.js` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
 | Weight step | Rounding step per profile/exercise | `lib/weight-step.js` | keep | Small |
 
@@ -131,10 +131,10 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Stats page | Workouts, volume, exercise charts, effort, time | `views/Stats.jsx`, `components/LineChart.tsx`, `components/StatBars.jsx` | rewrite | Want in-app charts; Phase 7 plans Claude-made charts first, in-app later |
-| Activity heatmap | Year of training days | `components/Heatmap.jsx` | keep | Cheap |
+| Stats page | Workouts, volume, exercise charts, effort, time | `views/Stats.jsx`, `components/LineChart.tsx`, `components/StatBars.tsx` | rewrite | Want in-app charts; Phase 7 plans Claude-made charts first, in-app later |
+| Activity heatmap | Year of training days | `components/Heatmap.tsx` | keep | Cheap |
 | Muscle map: volume, recovery, untrained | Three-mode body map | `lib/recovery.js`, `lib/recovery-view.js`, `lib/muscle-targets.js` | keep | Good model, pure |
-| Weekly sets per muscle | Sets per muscle this week vs target | `components/WeeklySets.jsx` | keep | Also an MCP summary |
+| Weekly sets per muscle | Sets per muscle this week vs target | `components/WeeklySets.tsx` | keep | Also an MCP summary |
 | Structural balance | Poliquin / Thibaudeau / ATG ratios | `views/StructuralBalance.jsx`, `lib/structuralBalance.js` | keep | Pure, cheap |
 | Strength levels | Level per lift vs body weight | `lib/strength-level.js`, `lib/levels.js` | keep | Pure, cheap |
 | Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.js`, `lib/lifetime.js` | keep | Cheap |
@@ -154,10 +154,10 @@ Health Connect (openScale) and manual entry.
 |---|---|---|---|---|
 | Weigh-ins | Manual weight entries | `gym/lib/weigh-ins.ts`, `gym/lib/bodyweight.js`; `nut/api/v1/body-weights` | rewrite | One store in health-api, deduped with Health Connect records |
 | Weigh-in before a workout | Prompt for weight when starting | `gym/lib/weigh-in-check.ts` | cut | Decided 2026-12-13: cut; openScale feeds weight. Removed in Wave 1 |
-| Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.jsx`, `views/Stats.jsx` | rewrite | Merge with nutrition's trend weight |
+| Weight chart, goal line, weekly rate | Body-weight chart with lose/gain/hold range | `gym/components/WeightRate.tsx`, `views/Stats.jsx` | rewrite | Merge with nutrition's trend weight |
 | Trend weight, goal ETA | Smoothed trend over weigh-ins | `nut/src/lib/expenditure.ts`, `nut/src/app/(app)/stats` | keep | Drives the weekly check-in |
 | Body measurements | Circumferences, custom fields with units; nutrition adds Navy body-fat and waist-to-height | `gym/lib/measurements.ts`, `views/Measurements.jsx`; `nut/src/lib/measurements.ts` | rewrite | Two implementations → one in health-api; keep gym's unit rules and nutrition's Navy estimate |
-| Body composition from the scale | Body fat, lean mass from Health Connect | `gym/components/HealthBodyCard.jsx` | rewrite | openScale → Health Connect → health-api (PLAN §Health Connect) |
+| Body composition from the scale | Body fat, lean mass from Health Connect | `gym/components/HealthBodyCard.tsx` | rewrite | openScale → Health Connect → health-api (PLAN §Health Connect) |
 | Progress photos | Timeline, before/after slider, compare | `views/ProgressPhotos.jsx`, `lib/photo-compare.js` | cut | Decided 2026-12-13: cut, won't be used. Removed in Wave 1 |
 
 ## 8. Food diary (openNutrition)
@@ -262,8 +262,8 @@ one app and one database, so the link itself goes; the features built on it stay
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.js` | rewrite | Becomes the general reader (changes token, background) |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.js` | keep | Pure matching logic; data via the new reader |
 | Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.js` | rewrite | We **do** want these synced to health-api (the opposite of upstream's choice) |
-| Read activities (other workouts) | Runs and rides from other apps | `lib/activities.js`, `components/ActivitySheet.jsx` | keep | Shows the whole training load |
-| Recovery tips on Home | From health data | `components/RecoveryHint.jsx` | rewrite | Decided 2026-12-13: later (Phase 8) |
+| Read activities (other workouts) | Runs and rides from other apps | `lib/activities.js`, `components/ActivitySheet.tsx` | keep | Shows the whole training load |
+| Recovery tips on Home | From health data | `components/RecoveryHint.tsx` | rewrite | Decided 2026-12-13: later (Phase 8) |
 | Recovery sessions (sauna etc.) | Log non-training recovery | `lib/recovery-sessions.js` | cut | Decided 2026-12-13: cut |
 | Apple Health | iOS counterpart | `gym/frontend/ios/` | cut | Android only |
 
@@ -274,7 +274,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Offline-first local store | Zustand store in localStorage, mirrored to a file on the phone | `gym/frontend/src/store/useStore.js`, `lib/mobile.js` | rewrite | Keep the idea; data model splits per service and needs an outbox for nutrition/health |
 | Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | `lib/sync-merge.js`, `gym/api/sync-stamps.js` | rewrite | Decided 2026-12-13: move to per-record sync with an outbox, same as nutrition |
 | Queued writes with idempotency keys | Nutrition's offline queue, duplicates dropped | `nut/src/lib/client` | keep | The pattern for every module's outbox |
-| Offline banner, connection states | Shows when working offline | `components/SyncBanner.jsx` | keep | Small |
+| Offline banner, connection states | Shows when working offline | `components/SyncBanner.tsx` | keep | Small |
 | Phone-only mode (no server) | gym: local store; nutrition: embedded server on PGlite | `nut/local/`, `nut/mobile/…/OnServerPlugin.java` | cut | We always have the NAS; the outbox covers offline. PGlite-in-app is heavy. Nutrition's `local/` and the shell deleted in #110; the gym's "Use on this device" and the ForkLift Offline flavour went after 0.1.0 |
 | Device pairing (one-time code / QR) | New device gets a long-lived session token | `gym/api/device-link.js`, `/api/pair/*`; `nut/api/v1/auth/device-code` | rewrite | Done in gym: the phone signs in with the password and gets a device token (`/api/login/device`, `api/sessions.ts`); codes and device links cut |
 | Passkeys, password login | WebAuthn sign-in | `gym/api/passkeys-store.js`, `password.js`; `nut/api/v1/auth/passkey*` | cut | Decided 2026-12-13: no passkeys. One login: device tokens, plus a password for a browser. Nutrition's sign-in, register and passkeys deleted in #110 |
@@ -284,15 +284,15 @@ one app and one database, so the link itself goes; the features built on it stay
 | Guest mode, accounts, delete account | Multiple profiles, guest, self-delete | `gym/api/server.js`, `components/DeleteAccount.jsx` | cut | Single user. Nutrition's accounts and delete went in #110 |
 | Admin dashboard, invites, roles, audit log | Instance admin | `views/Admin*.jsx`, `/api/admin/*`; `nut/api/v1/admin/invites` | cut | Single user. Nutrition's admin and invites deleted in #110 |
 | Rate limiting, net guard | Sign-in throttle, SSRF guard for outbound calls | `gym/api/rate-limit.ts`, `net-guard.ts` | keep | Cheap safety once anything is exposed through the tunnel |
-| Sessions list | See and revoke sessions | `nut/api/v1/me/sessions`, `components/DevicesSheet.jsx` | keep | Revoke a lost phone |
+| Sessions list | See and revoke sessions | `nut/api/v1/me/sessions`, `components/DevicesSheet.tsx` | keep | Revoke a lost phone |
 
 ## 16. MCP and Claude
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| MCP server, stdio + Streamable HTTP | Read tools over the gym data | `gym/mcp/src/index.ts`, `http.ts`, `docs/MCP_REMOTE.md` | rewrite | Keep the HTTP transport and scoped tokens; read from Postgres views instead of `DATA_DIR` |
-| Read tools | `list_workouts`, `get_workout`, `list_routines`, `get_routine`, `get_week_plan`, `get_programme`, `preview_session`, `search_exercises`, `muscle_balance`, `get_bodyweight`, `get_measurements` | `gym/mcp/src/tools.ts` | keep | Good starting set; add nutrition and health tools (PLAN Claude §1) |
-| Write tools | `log_workout`, `create_routine`, `update_routine`, `delete_routine` | `gym/mcp/src/write-tools.ts`, `routine-tools.ts` | keep | Decided 2026-12-13: keep behind a write scope, off by default |
+| MCP server, stdio + Streamable HTTP | Read tools over the gym data | `gym/mcp/src/index.js`, `http.js`, `docs/MCP_REMOTE.md` | rewrite | Keep the HTTP transport and scoped tokens; read from Postgres views instead of `DATA_DIR` |
+| Read tools | `list_workouts`, `get_workout`, `list_routines`, `get_routine`, `get_week_plan`, `get_programme`, `preview_session`, `search_exercises`, `muscle_balance`, `get_bodyweight`, `get_measurements` | `gym/mcp/src/tools.js` | keep | Good starting set; add nutrition and health tools (PLAN Claude §1) |
+| Write tools | `log_workout`, `create_routine`, `update_routine`, `delete_routine` | `gym/mcp/src/write-tools.js`, `routine-tools.js` | keep | Decided 2026-12-13: keep behind a write scope, off by default |
 | Nutrition in MCP | none upstream (docs only) | — | rewrite | New: diary, targets, check-in, foods, describe-a-meal |
 
 ## 17. Integrations
@@ -316,7 +316,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Food import from other apps | MyFitnessPal, Cronometer, Lose It!, FatSecret, preview + undo | `nut/src/lib/import/`, `/api/v1/imports` | cut | Decided 2026-12-13: cut. Removed in #72; `recipe.ts` stays for recipe import. The `user_imports` table and its `import_id` columns stay until the schema moves |
 | Body-weight import (Apple Health export) | Weight history | `gym/lib/import-*` | cut | Health Connect + openScale history covers it. Removed in #62 |
 | Export everything as JSON | Full backup per app | gym settings, `nut/api/v1/me/export` | rewrite | One export across all schemas. The food export (JSON, diary and supplements CSV) is in Settings → Food since #109 |
-| CSV export | Workouts and body data as spreadsheet | `lib/export-csv.js`, `components/CsvExportSheet.jsx` | keep | Cheap, handy |
+| CSV export | Workouts and body data as spreadsheet | `lib/export-csv.js`, `components/CsvExportSheet.tsx` | keep | Cheap, handy |
 | Import openGym's own backups | Restore from upstream JSON | `components/backup-restore.js`, `lib/state-json.ts` | keep | Needed to migrate your upstream data in Phase 1–4 |
 
 ## 19. Phone app extras (Android)

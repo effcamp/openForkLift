@@ -29,7 +29,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.pus
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false, nativePlatform: async () => null }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
-const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.jsx')
+const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.tsx')
 const LL = await import('../lib/live-layout.ts')
 
 let host, root

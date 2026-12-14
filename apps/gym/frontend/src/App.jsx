@@ -28,7 +28,7 @@ import { startWidgetLinks } from './lib/widget-links.js'
 import { todayRoutineIds } from './lib/voice.js'
 import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js'
 import { syncPrefs } from './lib/device-prefs-sync.js'
-import CircuitPlayer from './components/CircuitPlayer.jsx'
+import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
 import { useWakeLock, wantsWakeLock } from './lib/wakelock.ts'
 import { useQuiet } from './lib/wakelock-quiet.js'
@@ -43,7 +43,7 @@ import TabBar from './components/TabBar.tsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.tsx'
 import ScrollTopButton from './components/ScrollTopButton.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
-import Modals from './components/Modals.jsx'
+import Modals from './components/Modals.tsx'
 import Toast from './components/Toast.tsx'
 import SyncBanner from './components/SyncBanner.tsx'
 import RestTimer from './components/RestTimer.tsx'
@@ -177,7 +177,7 @@ function Shell() {
   // A preset key, or the user's own colour as '#rrggbb' (lib/accent.js), already checked.
   const accent = accentValue(S)
   useEffect(() => { applyPrefs(S.theme, accent) }, [S.theme, accent])
-  // Settings → Icons: openGym's own or the emoji (components/Glyph.jsx, index.css .glyph).
+  // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx, index.css .glyph).
   useEffect(() => { document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym' }, [S.icons])
   // 'system' needs to react live if the OS theme flips while the app is open, not just on
   // the next mount — a fixed 'dark'/'light' choice never re-fires this since matchMedia

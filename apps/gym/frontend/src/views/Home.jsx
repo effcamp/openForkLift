@@ -236,7 +236,7 @@ export default function Home() {
     {/* The week opens its calendar from its text (CardHead open); the weekly-sets line is a
         button of its own beside it, not inside a card that is a button. */}
     {/* The cards below the plan are yours to arrange: Customize at the end of the page
-        (components/PageLayout.jsx). Each keeps its own rule for when it has something to say. */}
+        (components/PageLayout.tsx). Each keeps its own rule for when it has something to say. */}
     <Arranged page="home" S={S} items={[
       // What has rested and what is still recovering, kindly (lib/recovery-hint.js).
       { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },

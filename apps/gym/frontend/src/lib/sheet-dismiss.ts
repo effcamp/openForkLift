@@ -1,4 +1,4 @@
-// When a pulled-down bottom sheet closes (components/Modals.jsx), as a pure rule with its tests.
+// When a pulled-down bottom sheet closes (components/Modals.tsx), as a pure rule with its tests.
 //
 // The exercise sheets hold long how-tos, and a pull that was meant to scroll them back up closed
 // the sheet instead (#897): 90 px, or a 30 px flick, was enough. Now the release is judged the

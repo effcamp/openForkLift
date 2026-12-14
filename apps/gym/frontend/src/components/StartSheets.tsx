@@ -111,7 +111,7 @@ function StartPicker({ close }: { close: () => void }) {
   const today = todayISO()
   const sessions = daySessionsStatus(st, today).filter(x => x.routines.length)
   const planned = new Set(sessions.flatMap(x => x.ids))
-  // Starred routines first (lib/routine-favs.js, #327), each half in Plan's order.
+  // Starred routines first (lib/routine-favs.ts, #327), each half in Plan's order.
   const others = favRoutinesFirst<Routine>((st.routines || []).filter((r: Routine) => !planned.has(r.id)))
   const go = (ids: string[]) => {
     close()

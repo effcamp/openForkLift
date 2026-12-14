@@ -53,18 +53,18 @@ import { getChannel } from '../lib/channel.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
 import { confirmSheet, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
-import { durationSheet } from '../components/DurationWheel.jsx'
+import { durationSheet } from '../components/DurationWheel.tsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.tsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.tsx'
-import { ServerSyncSection, KeptChangesRows, leaveServer } from '../components/ServerSync.jsx'
-import { PasswordRow, SessionsRow, SignInsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
+import { ServerSyncSection, KeptChangesRows, leaveServer } from '../components/ServerSync.tsx'
+import { PasswordRow, SessionsRow, SignInsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.tsx'
 import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
 import { foodExport, withFood } from '../lib/backup-food.ts'
 import { warmupAutoOf } from '../lib/warmup-ramp.js'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.js'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.tsx'
-import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.jsx'
+import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.tsx'
 import { liveOff } from '../lib/live-activity.js'
 import ForgottenRows from '../components/ForgottenRows.tsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.js'
@@ -265,7 +265,7 @@ export default function Settings({ page = null }) {
   /* Disconnect (phone), Sign out, Sign out everywhere. None of them wipes this device while the
      server is missing a change: the confirm no longer promises a sync it never checked, and when
      something is owed, a second sheet says how much and offers to try again, to export a backup,
-     or to go ahead anyway with the changes kept on this device (components/ServerSync.jsx).
+     or to go ahead anyway with the changes kept on this device (components/ServerSync.tsx).
      "Sign out everywhere" also ends every phone's device token: they sign in again with the
      password, and the confirm says so. Failing, it touches
      nothing local: still signed in here, and the toast says so. */
@@ -554,7 +554,7 @@ export default function Settings({ page = null }) {
       {/* A workout left running (lib/forgotten-workout.js): the phone apps ask and end it, and tell the watches. */}
       {MOBILE && <ForgottenRows mobile />}
       <Section>
-        {/* The running workout away from the app: Lock Screen, Dynamic Island, notification (components/LiveWidgetSettings.jsx). */}
+        {/* The running workout away from the app: Lock Screen, Dynamic Island, notification (components/LiveWidgetSettings.tsx). */}
         <Row icon="layout" iconTint="var(--green)" title={t('Live widget')} subtitle={MOBILE && platformNow() === 'android' ? t('Notification') : t('Lock Screen, Dynamic Island, notification')}
           value={MOBILE && liveOff() ? t('Off') : undefined} accessory="chevron" onClick={() => open('live')} />
         <Row icon="wrench" iconTint="var(--grey)" title={t('Fine-tuning')} subtitle={t('Buttons, timed sets')} accessory="chevron" onClick={() => open('advanced')} />
@@ -868,7 +868,7 @@ export default function Settings({ page = null }) {
         </Row>
         {/* The little pictures in the app (medals and friends):
             ForkLift's own icons by default, which follow the accent and the theme, or the phone's
-            emoji for those who like them (components/Glyph.jsx). Synced like the theme. */}
+            emoji for those who like them (components/Glyph.tsx). Synced like the theme. */}
         <Row icon="sparkles" iconTint="var(--orange)" title={t('Icons')} subtitle={t('The flame, the medals and friends.')}>
           <Segmented className="seg-inline"
             options={[{ value: 'opengym', label: 'ForkLift' }, { value: 'emoji', label: t('Emoji') }]}
@@ -914,7 +914,7 @@ export default function Settings({ page = null }) {
           subtitle={t('A small hint on Home about what has rested and what is still recovering.')}>
           <Switch aria-label={t('Recovery tips')} checked={S.recoveryHint !== false} onChange={v => update(s => { setRecoveryHint(s, v) })} />
         </Row>}
-        {/* This week's sets for the muscle with the most room, on the week card (components/WeeklySets.jsx). */}
+        {/* This week's sets for the muscle with the most room, on the week card (components/WeeklySets.tsx). */}
         <Row icon="figureStrength" iconTint="var(--teal)" title={t('Weekly sets on Home')}
           subtitle={t('The muscle with the most room left this week, under your streak.')}>
           <Switch aria-label={t('Weekly sets on Home')} checked={S.homeMuscleSets === true} onChange={v => update(s => { s.homeMuscleSets = v })} />
