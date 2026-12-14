@@ -1,5 +1,5 @@
 {
-  "name": "opengym-frontend",
+  "name": "forklift-gym-frontend",
   "private": true,
   "version": "1.4.6",
   "type": "module",

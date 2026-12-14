@@ -52,7 +52,7 @@ COPY mcp/src/ ./src/
 
 ENV NODE_ENV=production
 ENV MCP_PORT=3100
-ENV OPENGYM_API_URL=http://api:3000
+ENV FORKLIFT_API_URL=http://api:3000
 EXPOSE 3100
 USER node
 CMD ["node", "src/http.js"]

@@ -28,7 +28,7 @@ COPY frontend/package.json ./apps/gym/frontend/
 # should be able to break it (@capacitor/assets' sharp download once timed out on the shared
 # runners; the icon tool is now run with npx, docs/MOBILE.md, and not installed here).
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter opengym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
+    pnpm --filter forklift-gym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
 WORKDIR /app/frontend
 COPY api/coach/core/ /app/api/coach/core/
 # The profile as records (lib/profile-records.ts imports it from packages/db, at this same place relative to the app).
@@ -76,7 +76,7 @@ ARG VERSION=dev
 ARG VCS_REF=dev
 ARG BUILD_DATE=unknown
 
-LABEL org.opencontainers.image.title="opengym-web" \
+LABEL org.opencontainers.image.title="forklift-gym-web" \
     org.opencontainers.image.description="Frontend for Self-hosted gym & body-weight tracker — plan routines, log workouts (supersets & cardio too), track your weight and progress, passkey login. Your data, your server." \
     org.opencontainers.image.source="https://github.com/effcamp/openForkLift" \
     org.opencontainers.image.url="https://github.com/effcamp/openForkLift" \

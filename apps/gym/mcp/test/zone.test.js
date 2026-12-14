@@ -69,7 +69,7 @@ function stubApi(doc) {
   })
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => {
     s.server = server
-    s.env = { OPENGYM_URL: `http://127.0.0.1:${server.address().port}`, OPENGYM_TOKEN: TOKEN }
+    s.env = { FORKLIFT_URL: `http://127.0.0.1:${server.address().port}`, FORKLIFT_TOKEN: TOKEN }
     resolve(s)
   }))
 }

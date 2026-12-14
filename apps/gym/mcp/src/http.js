@@ -11,7 +11,7 @@
    (api/tokens.js). A paired session's token is not taken here: a full sign-in has no business in
    a hosted client's config. Stateless: no MCP session, a fresh server per request, JSON answers.
 
-   Env: MCP_PORT (3100), OPENGYM_API_URL (http://api:3000, the api inside the compose network),
+   Env: MCP_PORT (3100), FORKLIFT_API_URL (http://api:3000, the api inside the compose network),
    MCP_PATH (/mcp), MCP_ALLOWED_ORIGINS (browser Origins allowed besides none; default ORIGIN). */
 import http from 'node:http'
 import crypto from 'node:crypto'
@@ -41,7 +41,7 @@ function windowCounter(max, ms, now = Date.now) {
 
 /** The request handler, separate from listening so tests can mount it. */
 export function createMcpHandler({
-  apiUrl = process.env.OPENGYM_API_URL || 'http://api:3000',
+  apiUrl = process.env.FORKLIFT_API_URL || process.env.OPENGYM_API_URL || 'http://api:3000',
   path = process.env.MCP_PATH || '/mcp',
   allowedOrigins = (process.env.MCP_ALLOWED_ORIGINS || process.env.ORIGIN || '').split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean),
   fetchImpl,
@@ -155,7 +155,7 @@ export function createMcpHandler({
       await server.connect(transport)
       await transport.handleRequest(req, res, body)
     } catch (e) {
-      console.error('[opengym-mcp] request failed:', e?.message || e)
+      console.error('[forklift-mcp] request failed:', e?.message || e)
       if (!res.headersSent) rpcError(res, 500, 'internal error')
     }
   }
@@ -168,5 +168,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const srv = http.createServer((req, res) => { handle(req, res).catch(e => { console.error(e); if (!res.headersSent) { res.writeHead(500); res.end() } }) })
   srv.requestTimeout = 120000
   srv.headersTimeout = 30000
-  srv.listen(port, () => console.error(`[opengym-mcp] http on :${srv.address().port}${process.env.MCP_PATH || '/mcp'} -> ${process.env.OPENGYM_API_URL || 'http://api:3000'}`))
+  srv.listen(port, () => console.error(`[forklift-mcp] http on :${srv.address().port}${process.env.MCP_PATH || '/mcp'} -> ${process.env.FORKLIFT_API_URL || process.env.OPENGYM_API_URL || 'http://api:3000'}`))
 }

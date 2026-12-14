@@ -45,7 +45,7 @@ const umamiSrc = process.env.VITE_UMAMI_SRC
 const umamiId = process.env.VITE_UMAMI_ID
 
 const umami = {
-  name: 'opengym-umami',
+  name: 'forklift-umami',
   transformIndexHtml() {
     if (!umamiSrc || !umamiId) return
     return [{
@@ -67,7 +67,7 @@ const umami = {
 let outDir = fileURLToPath(new URL('./dist/', import.meta.url))
 let lazy = []
 const swStamp = {
-  name: 'opengym-sw-stamp',
+  name: 'forklift-sw-stamp',
   apply: 'build',
   configResolved(config) { outDir = resolve(config.root, config.build.outDir) },
   generateBundle(_, bundle) { lazy = lazyAssets(bundle) },
@@ -86,10 +86,10 @@ const swStamp = {
 // The phone flavour also keeps zooming off (src/lib/viewport-zoom.js): the web build lets people
 // pinch, the Capacitor apps stay as they were.
 const flavor = {
-  name: 'opengym-flavor',
+  name: 'forklift-flavor',
   transformIndexHtml(html) {
     if (process.env.VITE_MOBILE !== '1') return
-    return { html: mobileViewport(html), tags: [{ tag: 'meta', attrs: { name: 'opengym-flavor', content: 'mobile' }, injectTo: 'head' }] }
+    return { html: mobileViewport(html), tags: [{ tag: 'meta', attrs: { name: 'forklift-flavor', content: 'mobile' }, injectTo: 'head' }] }
   }
 }
 
