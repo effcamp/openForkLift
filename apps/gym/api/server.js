@@ -1051,6 +1051,13 @@ function passwordAttempt(req, res, k) {
 // What a sign-in or sign-up hands back: a cookie for a browser, or for the phone app (the
 // /device routes) a device token in the body, named by the `label` it sends, and no cookie.
 function signedIn(req, res, user, body, ev, wantsDevice) {
+  // A browser that signs in over a session it already holds gets a fresh token, and the old one
+  // ends here rather than lingering as a second valid session nobody sees in use.
+  if (!wantsDevice) {
+    const prev = cookieToken(req);
+    const old = prev && findSession(db, prev);
+    if (old) revokeSession(db, old.userId, old.id);
+  }
   const { token, row } = createSession(db, user, wantsDevice
     ? { kind: 'device', label: text(body.label) || 'Phone' }
     : { kind: 'browser', label: browserLabel(req), days: SESSION_DAYS });
