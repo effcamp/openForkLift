@@ -20,9 +20,9 @@ if (base && !process.env.DATABASE_URL && /(^|[/\\])server\.[jt]s$/.test(process.
   try {
     await admin.query(`create database "${new URL(url).pathname.slice(1)}"`)
   } catch (e) {
+    // 42P04, already there: the same server, started again
     if (!(e instanceof Error && 'code' in e && e.code === '42P04')) throw e
   } finally {
-    // already there: the same server, started again
     await admin.end()
   }
   process.env.DATABASE_URL = url

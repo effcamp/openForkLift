@@ -3,7 +3,7 @@ declare module 'pg' {
   export class Client {
     constructor(config: { connectionString: string })
     connect(): Promise<void>
-    query(sql: string): Promise<unknown>
+    query(sql: string): Promise<{ rows: Record<string, unknown>[] }>
     end(): Promise<void>
   }
   const pg: { Client: typeof Client }
