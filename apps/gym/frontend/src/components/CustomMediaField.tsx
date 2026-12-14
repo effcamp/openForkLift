@@ -38,7 +38,6 @@ interface MediaError {
 }
 
 // Typed views, until those lib files are TypeScript.
-
 interface Ingest {
   ingestMediaFile: (file: File | Blob, limits: unknown) => Promise<Ingested>
 }

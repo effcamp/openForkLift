@@ -26,7 +26,6 @@ import { LOOP_MAX_SEC } from '../lib/media-limits.ts'
 import Icon from './Icon.tsx'
 
 // Typed views, until lib/media-sync.js is TypeScript.
-
 const fetchToStore = fetchToStoreJs as (hash: string, expect: unknown, opts: { force: boolean }) => Promise<unknown>
 const mayFetch = mayFetchJs as (hash: string) => boolean
 
