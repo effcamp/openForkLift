@@ -303,7 +303,7 @@ export function mp4Info(fd, size) {
  * each field counts on its own as long as it is a well-formed hash, even when the rest of the ref
  * would not pass the client's normalizeMediaRef, and a workout's list counts past the client's
  * cap of six. This set decides what is KEPT, so erring towards more is the safe direction.
- * `active` is not walked: PUT /api/data drops it before the state is stored.
+ * `active` is not walked: it stays on the device and is never a record.
  * frontend/src/lib/media-refs.js has to agree with it; api/test/fixtures/media-refs.json pins
  * both to the same answers.
  */
