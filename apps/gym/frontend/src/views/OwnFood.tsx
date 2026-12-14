@@ -38,6 +38,17 @@ function FormRow({ label, htmlFor, unit, children }: { label: string; htmlFor: s
 function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
   const [list, setList] = useState<Food[] | null>(null)
   useEffect(() => { duplicatesOf(food.id).then(setList, () => setList([])) }, [food.id])
+  const [shown, setShown] = useState(false)
+  if (food.duplicateOf && !shown) {
+    const show = async () => {
+      try { await markDuplicate(food.id, null); setShown(true); toast(t('Back in search and your list')) }
+      catch (e) { toast((e as Error).message) }
+    }
+    return <Section footer={t('It is hidden from search and your list, as a copy of another food.')}>
+      <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Hidden as a copy')}</span></span>
+        <Button size="xs" variant="tinted" onClick={show}>{t('Show it again')}</Button></div>
+    </Section>
+  }
   if (!list?.length) return null
   const keep = async (other: Food) => {
     try {

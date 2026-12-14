@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { _setTransport } from './food-api.ts'
-import { categories, createFood, deleteFood, duplicatesOf, foodsInCategory, markDuplicate, myFoods, updateFood } from './food-library-api.ts'
+import { categories, createFood, onLibraryChange, deleteFood, duplicatesOf, foodsInCategory, markDuplicate, myFoods, updateFood } from './food-library-api.ts'
 import { bodyFromForm, emptyForm } from './own-food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string } }
@@ -42,5 +42,16 @@ describe('your foods and categories', () => {
     expect(calls.slice(1).map(c => [c.path, JSON.parse(c.opts!.body!)])).toEqual([
       ['/api/nutrition/v1/foods/a/duplicate', { duplicateOf: 'b' }], ['/api/nutrition/v1/foods/a/duplicate', { duplicateOf: null }],
     ])
+  })
+  it('tells the lists on screen when your foods change, and not on a read', async () => {
+    record({ food: { id: 'a' }, items: [] })
+    let n = 0
+    const off = onLibraryChange(() => { n++ })
+    await myFoods()
+    await markDuplicate('a', null)
+    await deleteFood('a')
+    off()
+    await deleteFood('a')
+    expect(n).toBe(2)
   })
 })

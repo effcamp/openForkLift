@@ -6034,4 +6034,8 @@ export default {
   "Yours is hidden. {0} stays.": "Yours is hidden. {0} stays.",
   "of which saturated": "of which saturated",
   "of which sugars": "of which sugars",
+  "Back in search and your list": "Back in search and your list",
+  "Hidden as a copy": "Hidden as a copy",
+  "It is hidden from search and your list, as a copy of another food.": "It is hidden from search and your list, as a copy of another food.",
+  "Show it again": "Show it again",
 }

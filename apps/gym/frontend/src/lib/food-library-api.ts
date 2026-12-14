@@ -7,6 +7,15 @@ import type { Food, FoodCategory, OwnFoodBody } from '../types/food.ts'
 const enc = encodeURIComponent
 const PAGE = 50
 
+// A change to your foods, for the lists on screen to read them again (an Undo can land after
+// the screen that made the change has gone).
+const listeners = new Set<() => void>()
+export function onLibraryChange(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => { listeners.delete(fn) }
+}
+function changed<T>(v: T): T { for (const fn of listeners) fn(); return v }
+
 /** The foods you added, newest change first as the server ranks them. */
 export async function myFoods(page = 1): Promise<{ items: Food[]; hasMore: boolean }> {
   const r = await req<{ items: Food[]; hasMore: boolean }>(`/foods?mine=true&page=${page}&pageSize=${PAGE}`)
@@ -18,16 +27,17 @@ export async function getFood(id: string): Promise<Food> {
 }
 
 export async function createFood(body: OwnFoodBody): Promise<Food> {
-  return (await req<{ food: Food }>('/foods', { method: 'POST', body })).food
+  return changed((await req<{ food: Food }>('/foods', { method: 'POST', body })).food)
 }
 
 export async function updateFood(id: string, body: OwnFoodBody): Promise<Food> {
-  return (await req<{ food: Food }>(`/foods/${enc(id)}`, { method: 'PUT', body })).food
+  return changed((await req<{ food: Food }>(`/foods/${enc(id)}`, { method: 'PUT', body })).food)
 }
 
 /** Deletes a food you added. Days it was logged on keep their own copy of its values. */
 export async function deleteFood(id: string): Promise<void> {
   await req(`/foods/${enc(id)}`, { method: 'DELETE' })
+  changed(null)
 }
 
 /** The catalogue's groups with two foods or more, largest first. */
@@ -47,5 +57,5 @@ export async function duplicatesOf(id: string): Promise<Food[]> {
 
 /** Marks a food as a copy of another (it leaves search and lists), or clears that with null. */
 export async function markDuplicate(id: string, of: string | null): Promise<Food> {
-  return (await req<{ food: Food }>(`/foods/${enc(id)}/duplicate`, { method: 'POST', body: { duplicateOf: of } })).food
+  return changed((await req<{ food: Food }>(`/foods/${enc(id)}/duplicate`, { method: 'POST', body: { duplicateOf: of } })).food)
 }

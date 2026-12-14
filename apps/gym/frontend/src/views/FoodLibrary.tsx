@@ -10,7 +10,7 @@ import { fmtNum, todayISO } from '../lib/format.js'
 import { dayFrom } from '../lib/food-day.ts'
 import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { categoryLabel } from '../lib/food-categories.ts'
-import { categories, foodsInCategory, myFoods } from '../lib/food-library-api.ts'
+import { categories, foodsInCategory, myFoods, onLibraryChange } from '../lib/food-library-api.ts'
 import { logSheet } from '../components/FoodLog.ts'
 import { Button, EmptyState, Icon, Segmented } from '../components/typed.ts'
 import type { Food, FoodCategory } from '../types/food.ts'
@@ -38,13 +38,15 @@ function usePaged(load: (page: number) => Promise<{ items: Food[]; hasMore: bool
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [version, setVersion] = useState(0)
+  useEffect(() => onLibraryChange(() => { setPage(1); setVersion(v => v + 1) }), [])
   useEffect(() => { setItems(null); setPage(1) }, [key])
   useEffect(() => {
     let live = true
     load(page).then(r => { if (!live) return; setItems(s => (page === 1 || !s ? r.items : [...s, ...r.items])); setHasMore(r.hasMore); setError(null) },
       e => { if (live) setError((e as Error).message) })
     return () => { live = false }
-  }, [key, page])
+  }, [key, page, version])
   return { items, hasMore, error, more: () => setPage(p => p + 1) }
 }
 
