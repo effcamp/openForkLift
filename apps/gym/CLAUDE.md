@@ -37,11 +37,11 @@ density.
 
 ## Rules that the code won't tell you
 
-- **Exercise media licence.** Stills and animations are licensed from Gym visual, not AGPL. Only the
-  180 px files may be in the repository, CI, the web image or a self-hosted server
-  (`scripts/catalogue/check-media.mjs` enforces it); larger sizes exist only inside built APKs. Never
-  commit, upload or serve anything larger, don't add or replace files in `catalogue/media/`, and never
-  feed the media to an AI tool.
+- **No exercise media.** Upstream's stills and animations are licensed from Gym visual for openGym
+  only, so ForkLift removed them (and scrubbed them from git history). The app shows a plain tile
+  per exercise. Never add exercise media to the repository, an image or a build in CI; a private,
+  licensed copy may be used locally through `APP_MEDIA_DIR` (still/ and clip/). Never feed such
+  media to an AI tool.
 - **Training logic is a pure helper with a unit test beside it.** Anything that decides what you lift
   next or reads a logged session back (progression, 1RM, finishing a workout) lives in
   `frontend/src/lib/` with a same-folder `*.test.js`.

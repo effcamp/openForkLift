@@ -4,7 +4,7 @@
 // name, written into that worktree's .env.local, so dev servers, compose stacks and e2e runs from
 // different worktrees never collide.
 //
-//   node scripts/worktree.mjs new <name> <type>/<topic> [--no-media] [--install <dirs|all>]
+//   node scripts/worktree.mjs new <name> <type>/<topic> [--install <dirs|all>]
 //   node scripts/worktree.mjs env                    (re)write .env.local for the current worktree
 //   node scripts/worktree.mjs list                   worktrees, their port blocks and running containers
 //   node scripts/worktree.mjs rm <name> [--force]    stop its containers, remove it, free its ports
@@ -194,15 +194,9 @@ function cmdNew(args) {
   if (existsSync(dir)) throw new Error(`${dir} already exists`)
 
   git(['-C', root, 'fetch', 'origin', 'main'], { stdio: 'inherit' })
-  if (args['no-media']) {
-    // Sparse checkout without the 216 MB exercise media. The gym frontend's dev server falls back
-    // to MEDIA_TARGET for media (see apps/gym/frontend/vite.config.js).
-    run('git', ['-C', root, 'worktree', 'add', '--no-checkout', dir, '-b', branch, 'origin/main'])
-    run('git', ['-C', dir, 'sparse-checkout', 'set', '--no-cone', '/*', '!/apps/gym/catalogue/media/'])
-    run('git', ['-C', dir, 'checkout'])
-  } else {
-    run('git', ['-C', root, 'worktree', 'add', dir, '-b', branch, 'origin/main'])
-  }
+  // The repository has no exercise media any more, so a full checkout is small; an old --no-media
+  // flag is accepted and does nothing.
+  run('git', ['-C', root, 'worktree', 'add', dir, '-b', branch, 'origin/main'])
   const slot = writeEnv(dir, name)
   console.log(`\n${name}: slot ${slot}, ports ${PORT_BASE + slot * SLOT_SIZE}-${PORT_BASE + slot * SLOT_SIZE + SLOT_SIZE - 1}, compose project forklift-${name}`)
 

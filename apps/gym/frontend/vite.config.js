@@ -14,15 +14,17 @@ const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // presenting the expected Origin here covers the ones that don't send it. Match your .env if you
 // changed ORIGIN: API_ORIGIN=https://gym.example.com npm run dev
 const apiOrigin = process.env.API_ORIGIN || 'http://localhost:8080'
-// Exercise media: served straight from catalogue/media in dev (see catalogueMedia below), or
-// proxied to a server of your choice with MEDIA_TARGET.
+// Exercise media: the repository has none (upstream's are licensed for openGym only), so by default
+// every exercise shows a plain tile. In dev, APP_MEDIA_DIR serves a private copy that holds still/
+// and clip/ (see catalogueMedia below), or MEDIA_TARGET proxies them from a server of your choice.
 const media = process.env.MEDIA_TARGET
+const appMediaDir = process.env.APP_MEDIA_DIR
 const catalogueMedia = {
   name: 'opengym-catalogue-media',
   configureServer(server) {
-    if (media) return
+    if (media || !appMediaDir) return
     const dirs = { '/exercise-media/still/': ['still', '.webp'], '/exercise-media/clip/': ['clip', '.mp4'] }
-    const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '../catalogue/media')
+    const root = resolve(appMediaDir)
     server.middlewares.use((req, res, next) => {
       const prefix = Object.keys(dirs).find(p => req.url.startsWith(p))
       if (!prefix) return next()
