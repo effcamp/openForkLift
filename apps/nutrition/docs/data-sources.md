@@ -11,8 +11,6 @@ energy within 10 %) are listed for a moderator, who can link them (`duplicate_of
 | --- | --- | --- | --- |
 | Open Food Facts | packaged foods, barcodes | data ODbL 1.0, images CC BY-SA 3.0 | test fixtures only |
 | USDA FoodData Central | generic foods, detailed nutrients | public domain / CC0 | Foundation Foods 2026-04 (`seed/`) |
-| Swiss Food Composition Database (FSVO) | Swiss generic foods | free use incl. commercial, with source acknowledgement | not bundled; import the workbook |
-| Taiwan Food Nutrient Database (TFDA) | Taiwanese generic foods, cooked staples, local dishes | Open Government Data License 1.0 (Taiwan), with its attribution notice | six foods in a test fixture; import the CSV |
 | Your own food tables (CSV) | regional foods, a national table, a canteen menu | whatever licence the table has: only import what you may share with your users | none; `npm run import:csv` |
 | NIH Dietary Supplement Label Database | supplement labels | US government work, public domain | 14 labels (`seed/dsld/`) |
 | Community contributions | missing products | stored on your server | none |
@@ -39,33 +37,6 @@ energy within 10 %) are listed for a moderator, who can link them (`duplicate_of
 - Optional live search with a free API key (`USDA_ENABLED=true`, `USDA_API_KEY`).
 - Nutrient ids are mapped in `src/modules/sources/usda.ts`; energy prefers 1008, then the Atwater values.
   Densities come only from measured volume portions ("1 cup = 244 g").
-
-## Swiss Food Composition Database
-
-- Download `Schweizer_Nahrwertdatenbank.xlsx` from https://naehrwertdaten.ch/en/downloads/ and run
-  `npm run import:swiss -- ./imports/Schweizer_Nahrwertdatenbank.xlsx`. Both sheets (generic foods and branded
-  products) are imported. "k.A." stays unknown, "Sp." and "<x" become trace (0 with the `trace` flag), values
-  marked "Schätzung" get the `estimated` flag, density is kept.
-- Terms: free of charge, commercial use allowed, subject to acknowledgement of the source. The acknowledgement
-  (including the database version) is stored on every record. The workbook itself is not redistributed here.
-
-## Taiwan Food Nutrient Database
-
-- Download the CSV from https://data.gov.tw/dataset/8543 (食品營養成分資料集, a ZIP holding `20_2.csv`), unzip it
-  and run `npm run import:tfda -- ./imports/20_2.csv`. The file has one row per food and nutrient; the importer
-  collects each food's rows (about 2 200 foods, updated every three months).
-- The English name ("樣品英文名稱") is the record's name, so the photo match finds it from an English description;
-  the Chinese name is kept as `names['zh-TW']`, common names ("俗名") and further English names as synonyms. When
-  the English name does not say whether the sample was raw or cooked, the sample description does, and
-  ", raw" or ", cooked" is added. Foods without an English name (about 440) keep the Chinese one.
-- Energy is "修正熱量" (fibre counted at 2 kcal/g, as on Taiwanese labels); carbohydrate is total carbohydrate,
-  fibre included, like USDA's. Fatty acid totals are converted from mg to g. Vitamin A is given as retinol
-  equivalents and 18:3 is not split into ALA and GLA: both are flagged `estimated`. Vitamin K is the sum of K1
-  and the two K2 forms. An empty cell stays unknown.
-- Terms: Open Government Data License, version 1.0 (https://data.gov.tw/license). Free use including commercial,
-  on condition of the attribution notice the licence prescribes (agency, year, dataset name and version, its
-  release statement and the licence link). Every record's attribution carries that notice; the release date in
-  it comes from `--version=YYYY-MM-DD` or, without it, from the CSV file's date.
 
 ## Your own food tables (CSV)
 

@@ -23,10 +23,7 @@
     "invite": "tsx scripts/invite.ts",
     "import:usda": "tsx scripts/import/usda.ts",
     "import:off": "tsx scripts/import/off.ts",
-    "import:swiss": "tsx scripts/import/swiss.ts",
     "import:dsld": "tsx scripts/import/dsld.ts",
-    "import:swiss-names": "tsx scripts/import/swiss-names.ts",
-    "import:tfda": "tsx scripts/import/tfda.ts",
     "import:csv": "tsx scripts/import/csv.ts"
   },
   "dependencies": {
@@ -40,7 +37,6 @@
     "postgres": "^3.4.9",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "read-excel-file": "^9.3.12",
     "sharp": "^0.35.5",
     "web-push": "^3.6.7",
     "zod": "^4.6.7"

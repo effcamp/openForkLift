@@ -8,7 +8,7 @@ let ann: Awaited<ReturnType<typeof signUp>>
 beforeAll(async () => {
   h = await freshDb()
   ann = await signUp('ann')
-  const base = { source: 'swiss', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'FSVO', attribution: 'FSVO', sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null }
+  const base = { source: 'csv', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'FSVO', attribution: 'FSVO', sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null }
   await upsertFoods(h.db, [
     // the same food three times, as the USDA datasets deliver it
     ...[1, 2, 3].map((n) => ({ ...base, sourceId: `copy${n}`, name: 'Broccoli, raw', nutrients: n === 2 ? { energy: 34, protein: 2.8, fat: 0.4, carbohydrate: 6.6 } : { energy: 34 } })),
