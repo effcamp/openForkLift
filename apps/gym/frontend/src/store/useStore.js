@@ -781,7 +781,8 @@ export const useStore = create((set, get) => {
   const checkRev = async (force = false) => {
     if (sandbox) return
     if (!get().user || !get().ready || document.visibilityState === 'hidden') return
-    if (!adoptHold) restampTz()
+    // Back in the app: a trip may have moved the phone's zone. (The first stamp is the load's.)
+    if (!adoptHold && get().S.tz) restampTz()
     if (!force && Date.now() - lastCheck < CHECK_MIN_MS) return
     lastCheck = Date.now()
     // A sign-in still deciding what becomes of this copy: no check of its own. One whose adoption
