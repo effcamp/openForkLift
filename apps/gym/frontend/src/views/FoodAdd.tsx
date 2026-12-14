@@ -209,6 +209,13 @@ export default function FoodAdd() {
       </div>
       <Results q={q} byProtein={byProtein} onPick={pick} />
     </> : <>
+      <div className="sect-b food-lib-link">
+        <button type="button" className="lrow tap food-entry" onClick={() => nav(`/food/library?${params.toString()}`)}>
+          <span className="lrow-i"><Icon name="list" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('Your foods and categories')}</span></span>
+          <Icon name="chevronRight" className="lrow-c" />
+        </button>
+      </div>
       <div className="food-actions">
         <Button size="sm" variant="tinted" icon="chat" onClick={describe}>{t('Describe')}</Button>
         <Button size="sm" variant="tinted" icon="bolt" onClick={quick}>{t('Quick entry')}</Button>

@@ -44,6 +44,28 @@ export interface Food {
   last?: { amount: number; unit: string; mealSlot?: string } | null
   /** frequent foods: how often it was logged lately */
   times?: number
+  /** a catalogue group ("Dairy and Egg Products"), or one a person gave their own food */
+  category?: string | null
+  barcode?: string | null
+  /** the food this one is a copy of: it then stays out of search and lists */
+  duplicateOf?: string | null
+  /** who added it: your own foods carry your id, the catalogue's none */
+  createdBy?: string | null
+}
+
+/** A catalogue group and how many foods are in it (GET /foods/categories). */
+export interface FoodCategory { name: string; count: number }
+
+/** A food of your own as the server takes it (POST and PUT /foods): values per 100 g or 100 ml. */
+export interface OwnFoodBody {
+  name: string
+  brand: string | null
+  category: string | null
+  barcode: string | null
+  basisUnit: 'g' | 'ml'
+  nutrients: Record<string, number>
+  servings: { label: string; quantity: number; unit: 'g' | 'ml' }[]
+  packageQuantity: number | null
 }
 
 /** A portion of a food this person named themselves ("my scoop": 32 g). Its id starts with "u-". */

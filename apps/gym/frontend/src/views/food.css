@@ -49,6 +49,16 @@
 .food-describe-n{max-width:7ch;flex:none}
 .food-chips .chip{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
 .food-online-t{margin-top:18px}
+/* Your foods, categories (views/FoodLibrary.tsx, OwnFood.tsx). */
+.food-lib-link{margin-bottom:14px}
+.food-lib-row .lrow-m.tap{background:none;border:0;padding:0;color:inherit;font:inherit}
+.food-more{width:100%;justify-content:center;color:var(--acc-ink, var(--acc))}
+.food-form-row{gap:10px}
+.food-form-row .lrow-m{cursor:default}
+.food-form-in{max-width:58%;text-align:end}
+.food-form-n{max-width:9ch;text-align:end}
+.food-form-u{min-width:3ch}
+.food-form-seg{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
 /* Targets and the weekly check-in (views/FoodTargets.tsx, FoodSetup.tsx, FoodCheckIn.tsx). */
 .food-t-row{gap:8px}
 .food-t-in{width:9ch;text-align:end}
