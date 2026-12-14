@@ -293,7 +293,8 @@ Read this before hosting openGym for anyone other than yourself.
   opened running; "sign out everywhere" ends those.
 - **A password is weaker than a passkey, and the throttle is per process.** It can be phished,
   reused elsewhere or guessed; a stolen `db.json` allows offline guessing against the argon2id
-  hashes. The throttle's counters live in memory: a restart clears them, and several API replicas
+  hashes. The per-account pause is kept in Postgres, so a restart does not lift it; the
+  per-address counters live in memory, so a restart clears those, and several API replicas
   would each keep their own. Behind a second proxy that hides the visitor's address every
   visitor shares one per-address count, so one client can pause *password* sign-in for everybody
   for up to 15 minutes at a time (the per-name pause still holds, and passkeys are never

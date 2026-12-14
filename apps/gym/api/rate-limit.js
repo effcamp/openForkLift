@@ -22,8 +22,10 @@
  * makes room — for a backoff, the unlocked one with the fewest failures. Evicting a *locked*
  * key, or one halfway to its lock, would hand an attacker a way to reset a count by flooding
  * fresh keys that cost one failure each, so those go last, and a key the caller marks with
- * `keep` never goes at all. Everything is lost on a restart, which is the accepted cost of not
- * having a store — a restart is loud, and the lockouts are minutes long.
+ * `keep` never goes at all. The maps live in memory; server.js stores the per-account backoff in
+ * Postgres (snapshot/load, #100) so that a restart, or a crash someone causes, does not lift the
+ * pause that protects the password. The per-address counts stay in memory: they churn, and a
+ * restart gives back only minutes.
  *
  * `now` is injectable so the tests can walk the clock instead of sleeping. */
 
@@ -56,7 +58,10 @@ function boundedMap(maxKeys, rank, keep = () => false) {
   };
 }
 
-export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, forgetMs = 24 * 60 * MINUTE, maxKeys = 10000, keep = () => false, now = Date.now } = {}) {
+// `onChange()` is called after anything that changes a count or a pause, so a caller can keep
+// some keys somewhere that outlives the process (server.js keeps the account's in Postgres);
+// `snapshot(pick)` and `load(saved)` are the two ends of that.
+export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, forgetMs = 24 * 60 * MINUTE, maxKeys = 10000, keep = () => false, onChange = () => {}, now = Date.now } = {}) {
   const locked = e => e.until > now();
   // Unlocked keys by their count, then locked ones: a flood of keys with one failure each only
   // ever pushes out its own kind.
@@ -79,6 +84,7 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       e.until = e.last + lock;
     }
     map.set(key, e);
+    onChange();
     return { e, lock: Math.ceil(lock / 1000) };
   }
   return {
@@ -110,13 +116,34 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
           // back, left the name paused for two minutes without a single wrong password.
           if (e.n <= free && e.calm !== undefined) { e.until = e.calm; e.calm = undefined; }
           if (e.n <= 0 && !locked(e)) map.delete(key);
+          onChange();
         }
       };
     },
     /** A success: the key starts over. */
-    clear(key) { map.delete(key); },
+    clear(key) { if (map.delete(key)) onChange(); },
     sweep() {
-      for (const [k, e] of map.entries()) if (!locked(e) && !fresh(e)) map.delete(k);
+      let gone = false;
+      for (const [k, e] of map.entries()) if (!locked(e) && !fresh(e)) { map.delete(k); gone = true; }
+      if (gone) onChange();
+    },
+    /** The keys `pick` chooses, as plain { n, until, last } to store. An attempt still in flight
+     *  counts as the failure it is until answered. */
+    snapshot(pick = () => true) {
+      const out = {};
+      for (const [k, e] of map.entries()) if (pick(k) && fresh(e)) out[k] = { n: e.n, until: e.until, last: e.last };
+      return out;
+    },
+    /** Puts back what snapshot() gave, as at a restart. Anything malformed or forgotten is skipped. */
+    load(saved) {
+      if (!saved || typeof saved !== 'object') return;
+      for (const [k, v] of Object.entries(saved)) {
+        const e = { n: Math.floor(+v?.n), until: +v?.until, last: +v?.last };
+        if (!(e.n > 0) || !Number.isFinite(e.until) || !Number.isFinite(e.last)) continue;
+        // A clock set back must not leave a pause longer than the longest there is.
+        e.until = Math.min(e.until, now() + maxMs);
+        if (fresh(e)) map.set(k, e);
+      }
     },
     get size() { return map.size; }
   };

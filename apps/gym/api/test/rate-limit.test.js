@@ -170,3 +170,26 @@ test('backoff: a key marked keep is never evicted, even when everything else has
   for (const key of ['a', 'b', 'c']) k.fail(key);
   assert.equal(k.size, 3);
 });
+
+test('backoff: snapshot and load carry the count and the pause across a restart', () => {
+  const c = clock();
+  let changes = 0;
+  const b = createBackoff({ free: 2, baseMs: 1000, maxMs: 60000, forgetMs: 60000, now: c.now, onChange: () => changes++ });
+  b.fail('acct:o1'); b.fail('acct:o1'); b.fail('acct:o1'); b.fail('addr:x');
+  assert.equal(changes, 4);
+  const saved = JSON.parse(JSON.stringify(b.snapshot(k => k.startsWith('acct:'))));
+  assert.deepEqual(Object.keys(saved), ['acct:o1']);
+  const again = createBackoff({ free: 2, baseMs: 1000, maxMs: 60000, forgetMs: 60000, now: c.now });
+  again.load(saved);
+  assert.equal(again.retryAfter('acct:o1'), 1, 'still paused after the restart');
+  assert.equal(again.fail('acct:o1'), 2, 'and the count goes on from where it was');
+  assert.equal(again.retryAfter('addr:x'), 0);
+  // Malformed rows, a forgotten one and a pause past the cap from a clock set back.
+  const late = createBackoff({ free: 2, baseMs: 1000, maxMs: 60000, forgetMs: 60000, now: c.now });
+  late.load({ a: null, b: { n: 'x' }, c: { n: 3, until: c.t - 120000, last: c.t - 120000 }, d: { n: 9, until: c.t + 1e9, last: c.t } });
+  assert.deepEqual(Object.keys(late.snapshot()), ['d']);
+  assert.equal(late.retryAfter('d'), 60);
+  // A success clears it, and says so.
+  changes = 0; b.clear('acct:o1'); b.clear('acct:o1');
+  assert.equal(changes, 1);
+});
