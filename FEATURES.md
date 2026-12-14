@@ -333,7 +333,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #65 (one launcher icon, the logo green, text follows the phone's size); `nut/src/lib/accent.ts` goes with the nutrition cuts |
 | Dark/light theme | System, dark, light | both | keep | Expected |
 | Edge swipe back, page stack | Navigation feel | `lib/edge-swipe-back.js`; `nut/docs/architecture.md` | keep | Android back gesture must work properly |
-| Animation packs / APK sizes | Bigger exercise media per APK variant | `lib/anim-packs.js`, `lib/apk-variant.js` | cut | Licence and size; 180 px or nothing. Removed in #PRNUM (the packs, the quality setting, the Play asset-delivery dependency and the APK size names) |
+| Animation packs / APK sizes | Bigger exercise media per APK variant | `lib/anim-packs.js`, `lib/apk-variant.js` | cut | Licence and size; 180 px or nothing. Removed in #66 (the packs, the quality setting, the Play asset-delivery dependency and the APK size names) |
 | Network log | Debug view of API calls | `views/NetworkLog.jsx`, `lib/net-log.js` | keep | Useful while building sync |
 
 ## 20. Watches
