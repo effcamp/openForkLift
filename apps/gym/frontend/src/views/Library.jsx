@@ -21,7 +21,6 @@ import { Button } from '../components/ui.jsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import { useAutoMore } from '../lib/use-auto-more.js'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.js'
-import { SeasonDeco } from '../components/Seasonal.jsx'
 
 export default function Library() {
   const nav = useNavigate()
@@ -94,8 +93,7 @@ export default function Library() {
   }
 
   return <>
-    {/* in season, a string of lights or a few bats along the header (components/Seasonal.jsx) */}
-    <div className="hdr lib-hdr"><SeasonDeco spot="header-bats" /><div><h1>{t('Exercises')}</h1></div>
+    <div className="hdr lib-hdr"><div><h1>{t('Exercises')}</h1></div>
       <div className="row lib-hdr-btns" style={{ gap: 6 }}>
         <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
         {/* Bodyweight skill chains, easiest to hardest (components/Ladders.jsx). */}

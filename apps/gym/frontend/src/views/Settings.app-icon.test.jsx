@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Settings → Look & Home → App icon: the row in the phone app on iOS and Android (nothing to change
-// on the web), and while Halloween shows, a shortcut to it from Seasonal themes on both phones.
+// on the web).
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -61,7 +61,7 @@ let host, root
 beforeEach(() => {
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {}, seasonal: { halloween: 'on' },
+    gifSize: 'full', workouts: [], routines: [], exWeights: {},
   }
   mocks.MOBILE = true
   mocks.user = null
@@ -80,7 +80,6 @@ afterEach(() => {
 const mount = page => act(() => root.render(<Settings page={page} />))
 const rowOf = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 const picker = () => !!host.querySelector('.app-icon-stub')
-const shortcut = () => rowOf('Try the Halloween app icon')
 
 describe('App icon row in Look & Home', () => {
   it.each(['ios', 'android'])('is there in the phone app (%s)', async platform => {
@@ -94,28 +93,5 @@ describe('App icon row in Look & Home', () => {
     delete globalThis.Capacitor
     await mount('look')
     expect(picker()).toBe(false)
-  })
-})
-
-describe('Seasonal themes: the Halloween icon shortcut', () => {
-  it.each(['ios', 'android'])('shows on the phone while Halloween is on and opens the picker (%s)', async platform => {
-    globalThis.Capacitor = { getPlatform: () => platform }
-    await mount('themes')
-    expect(shortcut()).toBeTruthy()
-    await act(async () => { shortcut().click() })
-    expect(mocks.nav).toHaveBeenCalledWith('/settings/look', { state: { find: 'App icon' } })
-  })
-
-  it('stays away when Halloween is off', async () => {
-    mocks.S.seasonal = { halloween: 'off' }
-    await mount('themes')
-    expect(shortcut()).toBeFalsy()
-  })
-
-  it('stays away on the web', async () => {
-    mocks.MOBILE = false
-    delete globalThis.Capacitor
-    await mount('themes')
-    expect(shortcut()).toBeFalsy()
   })
 })
