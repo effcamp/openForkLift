@@ -96,3 +96,28 @@ test('nobody but the signed-in owner gets in, and what the one API does not serv
   // Deleting the account is not served (it went with the gym's).
   assert.equal((await h.req('DELETE', '/api/nutrition/v1/me', { cookie: h.cookie, body: {} })).status, 405);
 });
+
+// One set of body data (docs/WAVE3.md, step 2.2): nutrition reads the gym's weigh-ins and day
+// note, and does not keep its own.
+test('nutrition reads the weigh-ins and the day note the app syncs as gym records', async t => {
+  const h = await startServer(t);
+  await h.ready();
+  const at = Date.now();
+  const sync = await h.req('POST', '/api/gym/sync', {
+    cookie: h.cookie,
+    body: { changes: [
+      { opId: 'u1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
+      { opId: 'w1', kind: 'weigh_in', id: '2026-12-10|1', baseVersion: 0, at, ord: 0, data: { d: '2026-12-10', w: 81.4, t: 1 } },
+      { opId: 'n1', kind: 'day_note', id: '2026-12-10', baseVersion: 0, at, data: { tag: 'sick', text: 'Flu', _ts: at } },
+    ] },
+  });
+  assert.equal(sync.status, 200, JSON.stringify(sync.body));
+  const day = await h.req('GET', '/api/nutrition/v1/diary/2026-12-10', { cookie: h.cookie });
+  assert.equal(day.body.note, 'Flu');
+  const hist = await h.req('GET', '/api/nutrition/v1/analytics/history?from=2026-12-01&to=2026-12-14', { cookie: h.cookie });
+  assert.equal(hist.status, 200, JSON.stringify(hist.body));
+  assert.deepEqual(hist.body.bodyWeights, [{ date: '2026-12-10', weightKg: 81.4 }]);
+  for (const [m, p] of [['POST', '/api/nutrition/v1/body-weights'], ['GET', '/api/nutrition/v1/measurements'], ['PUT', '/api/nutrition/v1/diary/2026-12-10/note']]) {
+    assert.equal((await h.req(m, p, { cookie: h.cookie, body: m === 'GET' ? undefined : {} })).status, 404, `${m} ${p}`);
+  }
+});

@@ -1,0 +1,136 @@
+/* One set of body data (docs/WAVE3.md, step 2.2): the weigh-ins, measurements and day notes are
+   the gym's records, and nutrition reads them from there.
+
+   - `weightsKg` and `dayNoteText` are what nutrition's check-in, history and day view read.
+   - `foldNutritionBody` moves what nutrition kept on its own (`nutrition.body_weights`,
+     `body_measurements`, `day_notes`) into the records, once: a day the records already have
+     keeps theirs, and the nutrition rows go either way, so a second run finds nothing to do.
+
+   The gym keeps a weight in the profile's unit (the `unit` setting, kg or lb) and a length in cm. */
+import type { Db } from './index.ts'
+import { applyChanges, TABLE_NAMES } from './sync.ts'
+import type { Change } from './sync.ts'
+import type { Kind } from './records.ts'
+
+const LB_PER_KG = 2.2046226218
+const round1 = (n: number) => Math.round(n * 10) / 10
+
+/** The profile's weight unit. */
+export async function weightUnit(db: Db): Promise<'kg' | 'lb'> {
+  const [row] = await db.$client<{ unit: string | null }[]>`
+    select data #>> '{}' as unit from gym.settings where id = 'unit' and deleted_at is null`
+  return row?.unit === 'lb' ? 'lb' : 'kg'
+}
+
+/** The weight of each day from `from` to `to` (YYYY-MM-DD, both included), in kg, oldest first:
+    the day's own value, the last one written when a day has more than one record. */
+export async function weightsKg(db: Db, from: string, to: string): Promise<{ date: string, weightKg: number }[]> {
+  const unit = await weightUnit(db)
+  const rows = await db.$client<{ date: string, weight: number }[]>`
+    select distinct on (date) to_char(date, 'YYYY-MM-DD') as date, weight
+      from gym.weigh_ins
+     where deleted_at is null and weight > 0 and date between ${from} and ${to}
+     order by date, seq desc`
+  return rows.map(r => ({ date: r.date, weightKg: unit === 'lb' ? Math.round((r.weight / LB_PER_KG) * 100) / 100 : r.weight }))
+}
+
+// The gym's quick picks, for a day note that has no text of its own.
+const TAG_LABEL: Record<string, string> = { sick: 'Sick', travel: 'Travelling', rest: 'Rest day', injured: 'Injured' }
+
+/** The day's note as one line of text, or null. */
+export async function dayNoteText(db: Db, date: string): Promise<string | null> {
+  const [row] = await db.$client<{ data: { text?: unknown, tag?: unknown } | null }[]>`
+    select data from core.day_notes where id = ${date} and deleted_at is null`
+  const d = row?.data
+  if (!d || typeof d !== 'object') return null
+  const text = typeof d.text === 'string' ? d.text.trim() : ''
+  return text || (typeof d.tag === 'string' ? TAG_LABEL[d.tag] ?? null : null)
+}
+
+// Nutrition's measurement kinds as the gym's fields: one arm and one thigh go to the right side.
+const MEASURE_FIELD: Record<string, string> = { waist: 'waist', hips: 'hips', chest: 'chest', neck: 'neck', arm: 'upperArmRight', thigh: 'thighRight', bodyFat: 'bodyFat' }
+
+// A place for a new item of a dated list: between the items of the days around it.
+async function ordFor(db: Db, table: string, date: string): Promise<number> {
+  const [r] = await db.$client.unsafe<{ before: number | null, after: number | null }[]>(
+    `select (select max(ord) from ${table} where deleted_at is null and date <= $1) as before,
+            (select min(ord) from ${table} where deleted_at is null and date > $1) as after`, [date])
+  const before = r?.before ?? null, after = r?.after ?? null
+  if (before != null && after != null) return (before + after) / 2
+  if (before != null) return before + 1
+  if (after != null) return after - 1
+  return 0
+}
+
+async function hasDay(db: Db, kind: Kind, date: string): Promise<boolean> {
+  const table = TABLE_NAMES[kind]
+  const col = kind === 'day_note' ? 'id' : 'date'
+  // A tombstone counts: a day deleted in the app stays deleted.
+  const rows = await db.$client.unsafe(`select 1 from ${table} where ${col} = $1 limit 1`, [date])
+  return rows.length > 0
+}
+
+/** Moves nutrition's own weigh-ins, measurements and day notes into the records, then drops them.
+    Returns how many records it wrote. Does nothing while nutrition's tables are not there. */
+export async function foldNutritionBody(db: Db): Promise<number> {
+  const [exists] = await db.$client<{ ok: boolean }[]>`select to_regclass('nutrition.body_weights') is not null as ok`
+  if (!exists?.ok) return 0
+  // Nutrition's one user: whom its local mode answers as (the first admin, else the oldest).
+  const [owner] = await db.$client<{ id: string }[]>`
+    select id from nutrition.users order by case when role = 'admin' then 0 else 1 end, created_at, id limit 1`
+  if (!owner) return 0
+  const uid = owner.id
+  // Not one transaction: applyChanges writes each record in its own. A run cut short is finished
+  // by the next one: what it wrote is a day the records have, and each change's opId answers once.
+  {
+    const t = db
+    const unit = await weightUnit(t)
+    const changes: Change[] = []
+    const add = (kind: Kind, id: string, at: number, data: unknown, ord: number | null) =>
+      changes.push({ opId: `fold:${kind}:${id}`, kind, id, baseVersion: 0, at, ord, data })
+
+    // Rows copied from openGym (source 'opengym') are the gym's own weigh-ins already.
+    const weights = await t.$client<{ date: string, kg: number, at: Date }[]>`
+      select to_char(date, 'YYYY-MM-DD') as date, weight_kg as kg, created_at as at
+        from nutrition.body_weights where user_id = ${uid} and source = 'manual' order by date`
+    for (const w of weights) {
+      if (await hasDay(t, 'weigh_in', w.date)) continue
+      const at = new Date(w.at).getTime()
+      const value = round1(unit === 'lb' ? w.kg * LB_PER_KG : w.kg)
+      const id = `${w.date}|${at}`
+      add('weigh_in', id, at, { d: w.date, w: value, t: at, ins: [{ id: `n${at.toString(36)}`, at: null, w: value, t: at, src: 'nutrition' }] }, await ordFor(t, 'gym.weigh_ins', w.date))
+    }
+
+    const measures = await t.$client<{ date: string, kind: string, value: number, at: Date }[]>`
+      select to_char(date, 'YYYY-MM-DD') as date, kind, value, created_at as at
+        from nutrition.body_measurements where user_id = ${uid} order by date, kind`
+    const byDay = new Map<string, { at: number, fields: Record<string, number> }>()
+    for (const m of measures) {
+      const field = MEASURE_FIELD[m.kind]
+      if (!field) continue
+      const day = byDay.get(m.date) || { at: 0, fields: {} }
+      day.fields[field] = round1(m.value)
+      day.at = Math.max(day.at, new Date(m.at).getTime())
+      byDay.set(m.date, day)
+    }
+    for (const [date, m] of byDay) {
+      if (await hasDay(t, 'measurement', date)) continue
+      add('measurement', `${date}|${m.at}`, m.at, { d: date, t: m.at, ...m.fields }, await ordFor(t, 'gym.measurements', date))
+    }
+
+    const notes = await t.$client<{ date: string, text: string, at: Date }[]>`
+      select to_char(date, 'YYYY-MM-DD') as date, text, updated_at as at
+        from nutrition.day_notes where user_id = ${uid} order by date`
+    for (const n of notes) {
+      if (!n.text.trim() || await hasDay(t, 'day_note', n.date)) continue
+      const at = new Date(n.at).getTime()
+      add('day_note', n.date, at, { text: n.text.trim().slice(0, 500), _ts: at }, null)
+    }
+
+    const results = changes.length ? await applyChanges(t, changes) : []
+    await t.$client`delete from nutrition.body_weights where user_id = ${uid}`
+    await t.$client`delete from nutrition.body_measurements where user_id = ${uid}`
+    await t.$client`delete from nutrition.day_notes where user_id = ${uid}`
+    return results.filter(r => r.status === 'ok').length
+  }
+}

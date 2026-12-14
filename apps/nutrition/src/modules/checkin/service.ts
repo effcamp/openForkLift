@@ -4,7 +4,8 @@
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { bodyWeights, checkIns, diaryEntries, type MacroTargets } from '@/db/schema'
+import { body } from '@/modules/body/source'
+import { checkIns, diaryEntries, type MacroTargets } from '@/db/schema'
 import { consecutiveDays, estimateExpenditure, KCAL_PER_KG, proposeTargets } from '@/lib/expenditure'
 import { PACE_KG_PER_WEEK, suggestTargets } from '@/lib/targets'
 import { liftTrends, sessionKcal, strengthVerdict } from '@/lib/training'
@@ -64,10 +65,7 @@ async function dailyData(db: Db, userId: string, from: string, to: string, targe
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, userId), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
     .groupBy(diaryEntries.date)) as { date: string; kcal: number; entries: number; unknown: number }[]
-  const weights = await db
-    .select({ date: bodyWeights.date, kg: bodyWeights.weightKg })
-    .from(bodyWeights)
-    .where(and(eq(bodyWeights.userId, userId), gte(bodyWeights.date, from), lte(bodyWeights.date, to)))
+  const weights = (await body().weights(db, userId, from, to)).map((w) => ({ date: w.date, kg: w.weightKg }))
   const by = new Map<string, { intake?: number; weightKg?: number }>()
   for (const r of rows) {
     // a day counts when nothing in it is unknown and it is not obviously half logged

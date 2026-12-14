@@ -2229,16 +2229,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
     process.exit(0);
   });
 }
-// Nutrition's tables and handlers, on the same database. In the background: the gym's routes do not
-// wait for them, and theirs answer 503 until they are ready.
-(async () => {
-  for (;;) {
-    try { await openNutrition({ url: databaseUrl(), origin: ORIGIN }); return; }
-    catch (e) { console.error('gym-api: the nutrition API did not start, trying again in 10 s:', e.message); }
-    await new Promise(r => setTimeout(r, 10000).unref());
-  }
-})();
-startRecords({
+const recordsStarted = startRecords({
   readOwnerState: () => {
     const uid = ownerId();
     const S = uid ? readStateStrict(uid) : null;
@@ -2246,6 +2237,29 @@ startRecords({
     return S ? profileOf(S) : null;
   },
 });
+// Nutrition's tables and handlers, on the same database. In the background: the gym's routes do not
+// wait for them, and theirs answer 503 until they are ready.
+(async () => {
+  for (;;) {
+    try {
+      const r = recordStore();
+      await openNutrition({
+        url: databaseUrl(), origin: ORIGIN,
+        body: { weights: (_db, _uid, from, to) => r.mod.weightsKg(r.db, from, to), note: (_db, _uid, date) => r.mod.dayNoteText(r.db, date) },
+      });
+      // What nutrition kept of its own weigh-ins, measurements and day notes moves into the records
+      // once (packages/db body.ts); an app that still syncs the document hears of it too.
+      await recordsStarted;   // the owner's document goes in first: the import needs an empty profile
+      try {
+        const folded = await r.mod.foldNutritionBody(r.db);
+        if (folded) { console.log(`gym-api: moved ${folded} of nutrition's weigh-ins, measurements and day notes into the records`); const uid = ownerId(); if (uid) mirrorToDocument(uid); }
+      } catch (e) { console.error('gym-api: nutrition\'s body data did not move into the records (next start tries again):', e.message); }
+      return;
+    }
+    catch (e) { console.error('gym-api: the nutrition API did not start, trying again in 10 s:', e.message); }
+    await new Promise(r => setTimeout(r, 10000).unref());
+  }
+})();
 
 // The server's own command for a locked-out owner (recover.js): asked over a local socket only
 // this process's user can open (admin-socket.js explains why not by editing db.json). One
