@@ -1,34 +1,34 @@
 #!/usr/bin/env node
-// Copies the exercise stills and animations next to a built app, as exercise-media/still and /clip:
+// Copies exercise stills and animations next to a built app, as exercise-media/still and /clip.
 //
-//   node scripts/catalogue/stage-media.mjs frontend/dist                 web demo, 180 px from catalogue/media
-//   APP_MEDIA_DIR=/private/app node scripts/catalogue/stage-media.mjs frontend/dist
-//                                                                        Android package: larger animations
-//   VITE_CLIP_EXT=webp APP_MEDIA_DIR=/private/app-webp ...              ... as animated WebP (the release)
+// The repository has no exercise media: upstream's are licensed from Gym visual for openGym only.
+// Without APP_MEDIA_DIR this does nothing and the app shows a plain tile for every exercise. With
+// it, the folder must hold still/*.webp and clip/*.mp4 (or clip/*.webp with VITE_CLIP_EXT=webp),
+// from a copy you are licensed to use. It is never inside this repository.
 //
-// The media are licensed from Gym visual for openGym only (catalogue/media/NOTICE.md). 180 px is
-// what may sit in the repository, a website or a self-hosted server; anything larger may only
-// ever end up inside a compiled app package, so APP_MEDIA_DIR is set by the release build alone
-// and points at the maintainer's private copy, never at anything in this repository.
+//   node scripts/catalogue/stage-media.mjs frontend/dist                    no media: skips
+//   APP_MEDIA_DIR=/private/media node scripts/catalogue/stage-media.mjs frontend/dist
+//   VITE_CLIP_EXT=webp APP_MEDIA_DIR=/private/media-webp ...               animated WebP clips
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const out = path.resolve(process.argv[2] || 'frontend/dist')
-const media = path.join(ROOT, 'catalogue/media')
 const appDir = process.env.APP_MEDIA_DIR
 const clipExt = process.env.VITE_CLIP_EXT === 'webp' ? '.webp' : '.mp4'
-if (clipExt === '.webp' && !appDir) {
-  console.error('VITE_CLIP_EXT=webp needs APP_MEDIA_DIR: the repository only has the MP4 animations')
-  process.exit(1)
+
+if (!appDir) {
+  console.log('media: none (APP_MEDIA_DIR is not set), the app shows a plain tile per exercise')
+  process.exit(0)
 }
 
-// A release folder holds one kind of file: asking it for the other copied nothing, and an app
-// without a single animation passed every check after (#962). Checked before anything is copied.
-const clipFrom = appDir || path.join(media, 'clip')
+// A folder holds one kind of clip: asking it for the other copied nothing, and an app without a
+// single animation passed every check after (#962). Checked before anything is copied.
+const clipFrom = path.join(appDir, 'clip')
 if (!fs.existsSync(clipFrom) || !fs.readdirSync(clipFrom).some(f => f.endsWith(clipExt))) {
-  console.error(`no ${clipExt} animations in ${clipFrom}${appDir && clipExt === '.mp4' ? ': a release folder holds WebP, set VITE_CLIP_EXT=webp' : ''}`)
+  const other = clipExt === '.mp4' ? ': a folder of WebP clips needs VITE_CLIP_EXT=webp' : ''
+  console.error(`no ${clipExt} animations in ${clipFrom}${other}`)
   process.exit(1)
 }
 
@@ -43,7 +43,8 @@ const copyDir = (from, to, ext) => {
   return n
 }
 const dest = path.join(out, 'exercise-media')
-const stills = copyDir(path.join(media, 'still'), path.join(dest, 'still'), '.webp')
+const stills = copyDir(path.join(appDir, 'still'), path.join(dest, 'still'), '.webp')
 const clips = copyDir(clipFrom, path.join(dest, 'clip'), clipExt)
-fs.copyFileSync(path.join(media, 'NOTICE.md'), path.join(dest, 'NOTICE.md'))
-console.log(`media: ${stills} stills, ${clips} animations${appDir ? ' (app size)' : ''} -> ${path.relative(ROOT, out) || out}`)
+const notice = path.join(appDir, 'NOTICE.md')
+if (fs.existsSync(notice)) fs.copyFileSync(notice, path.join(dest, 'NOTICE.md'))
+console.log(`media: ${stills} stills, ${clips} animations -> ${path.relative(ROOT, out) || out}`)

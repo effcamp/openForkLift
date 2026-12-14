@@ -1,4 +1,4 @@
-# Exercise media downloaded by installs before v1.4.0 (now in catalogue/media); kept ignored so an
+# Exercise media downloaded by installs before v1.4.0 (ForkLift ships none); kept ignored so an
 # old folder never gets committed by accident
 media/img/
 media/gif/
