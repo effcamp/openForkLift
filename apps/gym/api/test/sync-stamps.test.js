@@ -1,17 +1,10 @@
-/* PUT /api/data's stamping (sync-stamps.js): the records of removals and edits never shrink, a
-   writer that does not stamp (an older app, an API planner) gets what it changed stamped, and an
-   entry held against a removal on record is kept as added back. Unit cases first, then the real
-   server.js in a child. (QA 2026-10-06: an offline v1.3.9 phone wiped the RC's removal records; a
+/* The old document sync's stamping on the server's side (sync-stamps.js, no longer used by the
+   server; the frontend's tests still compare against it): the records of removals and edits never
+   shrink, a writer that does not stamp gets what it changed stamped, and an entry held against a
+   removal on record is kept as added back. (QA 2026-10-06: an offline v1.3.9 phone wiped the RC's removal records; a
    planner's new week was undone by a phone that reconnected with an older change.) */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 import { stampPut } from '../sync-stamps.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -89,39 +82,6 @@ test('a reset keeps its own records; a replace without baseRev keeps the stored 
 });
 
 // ---- the real server -------------------------------------------------------------------------
-const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SECRET = crypto.randomBytes(32).toString('hex');
-function mintSession(uid) {
-  const payload = `${uid}:${Date.now() + 86400000}:0`;
-  return tokenFor(payload);
-}
-test('PUT /api/data: an older app\'s push does not wipe the records, and its delete is stamped', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-stamps-'));
-  fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: 'u1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [] })));
-  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' } });
-  let log = '';
-  child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
-  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  const base = `http://127.0.0.1:${await boundPort(child, () => log)}`;
-  const headers = { Cookie: `gymsid=${mintSession('u1')}`, 'Content-Type': 'application/json' };
-  const put = async body => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const get = async () => (await fetch(`${base}/api/data`, { headers })).json();
-
-  // the RC app pushes a delete it stamped itself
-  let r = await put({ state: { _ts: 1, workouts: [{ id: 'w2', d: '2026-10-02', start: 3, end: 4 }], routines: [], deleted: { workouts: { w1: 1000 } } }, stamped: true });
-  assert.equal(r.status, 200);
-  // an older app, which read rev 1, pushes its copy without the records and with w2 deleted
-  r = await put({ state: { _ts: 2, workouts: [], routines: [] }, baseRev: 1 });
-  assert.equal(r.status, 200);
-  const doc = (await get()).state;
-  assert.equal(doc.deleted.workouts.w1, 1000);
-  assert.ok(doc.deleted.workouts.w2 > 1000);
-});
-
-// RC review 2026-10-07: a v1.3.9 phone saving a routine rebuilt each exercise from the fields it
-// knows, and the pyramid made on an updated phone was deleted on every device.
 test('an older app saving a routine keeps the pyramid it does not know', () => {
   const cur = stored();
   cur.routines[0].ex = [
@@ -242,33 +202,6 @@ test('an older app\'s push never gets the write ids stamped as settings, and an 
 // An older app takes the revision it is told for the copy it sent and reads the profile again only
 // once the revision moves (v1.3.9 pullState). When the server put back what it left out, the
 // stored document goes one revision further, so that app's next check reads it.
-test('PUT /api/data: a document the server corrected for an older app is one revision further than it was told', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-stamps-'));
-  fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: 'u1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [] })));
-  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' } });
-  let log = '';
-  child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
-  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  const base = `http://127.0.0.1:${await boundPort(child, () => log)}`;
-  const headers = { Cookie: `gymsid=${mintSession('u1')}`, 'Content-Type': 'application/json' };
-  const put = async body => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const rev = async () => (await (await fetch(`${base}/api/data/rev`, { headers })).json()).rev;
-  const pyr = { id: 'r1', name: 'P', ex: [{ id: 'sq', sets: 4, pyramid: [12, 10, 8, 6] }], _ts: 5 };
-  let r = await put({ state: { _ts: 1, workouts: [], routines: [pyr] }, stamped: true });
-  assert.equal(r.body.rev, 1);
-  // an older app saves the routine without the pyramid it does not know
-  r = await put({ state: { _ts: 2, workouts: [], routines: [{ id: 'r1', name: 'P', ex: [{ id: 'sq', sets: 4 }], _ts: 6 }] }, baseRev: 1 });
-  assert.equal(r.status, 200);
-  assert.equal(r.body.rev, 2);
-  assert.equal(await rev(), 3);
-  // the same old app with nothing to put back: one revision, as always
-  r = await put({ state: { _ts: 3, workouts: [], routines: [{ id: 'r1', name: 'P2', ex: [{ id: 'sq', sets: 4, pyramid: [12, 10, 8, 6] }], _ts: 7 }] }, baseRev: 3 });
-  assert.equal(r.body.rev, 4);
-  assert.equal(await rev(), 4);
-});
-
 test('an older app that adds an exercise to a routine with one of them twice keeps the pyramids of the others', () => {
   const cur = stored();
   cur.routines[0].ex = [{ id: 'sq', sets: 4, pyramid: [12, 10, 8, 6] }, { id: 'bench', sets: 3 }, { id: 'sq', sets: 3, pyramid: [5, 5, 3] }];
@@ -380,40 +313,6 @@ test('a field with no history of its earlier values (stamped before it was kept)
   assert.equal(old.restSec, 90);
 });
 
-test('PUT /api/data: an older app\'s two changes of one setting in a row both land, and the note stays on the server', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-stamps-'));
-  fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: 'u1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [] })));
-  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' } });
-  let log = '';
-  child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
-  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  const base = `http://127.0.0.1:${await boundPort(child, () => log)}`;
-  const headers = { Cookie: `gymsid=${mintSession('u1')}`, 'Content-Type': 'application/json' };
-  const put = async body => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const get = async () => (await (await fetch(`${base}/api/data`, { headers })).json());
-  // an updated app wrote last: the copy carries a record of edits
-  let r = await put({ state: { _ts: 1, restSec: 100, edited: { restSec: 1 }, workouts: [], routines: [] }, stamped: true });
-  const old = (await get()).state;                   // v1.3.9 reads it once
-  old.restSec = 120;
-  r = await put({ state: old, baseRev: r.body.rev });
-  assert.equal(r.status, 200);
-  old.restSec = 150;                                 // and changes it again, on the copy it has
-  r = await put({ state: old, baseRev: r.body.rev });
-  assert.equal(r.status, 200);
-  const now = await get();
-  assert.equal(now.state.restSec, 150);
-  assert.equal(now.rev, r.body.rev);                 // nothing set back, so nothing to read again
-  assert.equal('_unstamped' in now.state, false);
-  assert.equal('_prior' in now.state, false);
-  const onDisk = JSON.parse(fs.readFileSync(path.join(dataDir, 'state-u1.json'), 'utf8'));
-  assert.ok(onDisk._unstamped?.ed?.restSec > 0);
-  assert.equal(onDisk._prior?.restSec?.length, 2);   // 100, then 120
-});
-
-// #779: an older app keeps `coach` as one value read earlier, so its push dropped every Coach line,
-// log entry and Undo snapshot another device had added since. They are joined with the stored ones.
 test('an unstamped push keeps the Coach lines another device added, and an Undo stays used', () => {
   const cur = { ...stored(), coach: {
     cadence: 'off',

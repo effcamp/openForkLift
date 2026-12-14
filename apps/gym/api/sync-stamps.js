@@ -1,3 +1,6 @@
+// No longer used by the server: the document sync and PUT /api/data are gone (root docs/WAVE3.md,
+// step 2.5). Kept only while frontend tests still compare lib/sync-merge.js against it; it goes
+// with them.
 // The server's half of the sync stamps. Hand-copied (not imported) from
 // frontend/src/lib/sync-merge.js, like queue.js: the same rules on both sides, kept as a small
 // standalone module so it can be unit-tested without booting the server, and checked against the
