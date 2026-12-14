@@ -4350,7 +4350,7 @@ export default {
   "{0} per side on a {1} bar": "{1} বারে প্রতি পাশে {0}",
   "Lighter than the {0} bar": "{0} বারের চেয়ে হালকা",
   "Hidden for today. Back tomorrow.": "আজকের জন্য লুকানো। কাল ফিরবে।",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "একজন প্রাক্তন ট্রেইনার",
   "Add a trainer": "ট্রেইনার যোগ করুন",
   "An admin opened your training data": "একজন অ্যাডমিন আপনার ট্রেনিং ডেটা খুলেছেন",

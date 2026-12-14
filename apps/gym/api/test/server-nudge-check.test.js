@@ -33,7 +33,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   const now = new Date().toISOString();
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
-    users: [{ id: ANA, name: 'Ana', created: now }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [], invites: [],
+    users: [{ id: ANA, name: 'Ana', created: now }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [],
   }));
   fs.writeFileSync(path.join(dataDir, `state-${ANA}.json`), JSON.stringify(state));
   const child = spawn(process.execPath, ['server.js'], {

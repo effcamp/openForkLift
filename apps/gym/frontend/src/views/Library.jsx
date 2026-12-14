@@ -22,14 +22,10 @@ import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import { useAutoMore } from '../lib/use-auto-more.js'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
-import { libraryOn } from '../lib/shared-api.js'
-import { isOn } from '../lib/modules.js'
 
 export default function Library() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  // The server's community library (views/Community.jsx), where it has one.
-  const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
   // Several picks each (Discord): cables or dumbbells, strength or stretching.
@@ -101,7 +97,6 @@ export default function Library() {
     {/* in season, a string of lights or a few bats along the header (components/Seasonal.jsx) */}
     <div className="hdr lib-hdr"><SeasonDeco spot="header-bats" /><div><h1>{t('Exercises')}</h1></div>
       <div className="row lib-hdr-btns" style={{ gap: 6 }}>
-        {community && <Button size="sm" variant="tinted" icon="globe" onClick={() => nav('/community')}>{t('Community')}</Button>}
         <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
         {/* Bodyweight skill chains, easiest to hardest (components/Ladders.jsx). */}
         <Button size="sm" variant="tinted" icon="stairs" onClick={laddersSheet} data-ladders>{t('Ladders')}</Button>

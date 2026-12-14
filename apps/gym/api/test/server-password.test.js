@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { hashPassword, hashResetCode } from '../password.js';
+import { hashPassword } from '../password.js';
 import { boundPort } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,16 +65,16 @@ const hashAt = (pw, ln) => new Promise((resolve, reject) => {
     : resolve(`$scrypt$v=1$ln=${ln},r=8,p=1$${salt.toString('base64')}$${key.toString('base64')}`));
 });
 
-async function startServer(t, { env = {}, users = [], creds = [], invites = [] } = {}) {
+async function startServer(t, { env = {}, users = [], creds = [] } = {}) {
   pwHash ??= await hashPassword(GOOD);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pw-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [] }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost',
-      PASSWORD_LOGIN: '1', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
+      PASSWORD_LOGIN: '1', TRUST_PROXY: '1', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
     }
   });
   const h = { api: '', log: '', dataDir };
@@ -106,9 +106,8 @@ test('with PASSWORD_LOGIN off every password route is a 404 and /api/config says
   const h = await startServer(t, { env: { PASSWORD_LOGIN: '' }, users: [user('u1', 'Ana')] });
   const cookie = `gymsid=${mintSession('u1')}`;
   for (const [m, p] of [
-    ['POST', '/api/login/password'], ['POST', '/api/register/password'], ['POST', '/api/login/password-reset'],
-    ['GET', '/api/account/password'], ['POST', '/api/account/password'], ['DELETE', '/api/account/password'],
-    ['POST', '/api/admin/user/password-reset']
+    ['POST', '/api/login/password'], ['POST', '/api/register/password'],
+    ['GET', '/api/account/password'], ['POST', '/api/account/password'], ['DELETE', '/api/account/password']
   ]) {
     const r = await h.req(m, p, { body: m === 'GET' ? undefined : { name: 'Ana', password: GOOD }, cookie });
     assert.equal(r.status, 404, `${m} ${p}`);
@@ -230,7 +229,7 @@ test('the burst budget answers 429 with Retry-After on the password routes', asy
   for (let i = 0; i < 61; i++) last = await h.req('POST', '/api/login/password', { body: {}, ip: '203.0.113.60' });
   assert.equal(last.status, 429);
   assert.ok(+last.headers.get('retry-after') > 0);
-  assert.equal((await h.req('POST', '/api/login/password-reset', { body: {}, ip: '203.0.113.60' })).status, 429);
+  assert.equal((await h.req('POST', '/api/register/password', { body: {}, ip: '203.0.113.60' })).status, 429);
   assert.equal((await h.req('POST', '/api/login/password', { body: {}, ip: '203.0.113.61' })).status, 400);
 });
 
@@ -246,12 +245,11 @@ test('without TRUST_PROXY a forwarded address is ignored: the socket is who is c
 test('a flood from a shared address leaves passkey sign-in, registration and pairing working', async t => {
   const key = softPasskey();
   const h = await startServer(t, {
-    env: { TRUST_PROXY: '', INVITE_ONLY: '1' },
-    users: [withPassword('u1', 'Ana')], creds: [key.row('u1')],
-    invites: [{ code: 'GOODCODE', created: new Date().toISOString() }]
+    env: { TRUST_PROXY: '' },
+    users: [withPassword('u1', 'Ana')], creds: [key.row('u1')]
   });
   for (let i = 0; i < 100; i++) await h.req('POST', '/api/login/options', { body: {} });
-  for (let i = 0; i < 30; i++) assert.equal((await h.req('POST', '/api/register/options', { body: { name: 'X', code: 'JUNK' + i } })).status, 403);
+  for (let i = 0; i < 30; i++) assert.equal((await h.req('POST', '/api/register/options', { body: { name: 'X' + i } })).status, 403);
   for (let i = 0; i < 30; i++) assert.equal((await h.req('POST', '/api/pair/redeem', { body: { code: 'JUNK' + i } })).status, 400);
   await Promise.all(Array.from({ length: 25 }, (_, i) => login(h, 'name' + i, 'wrong password')));
   // Password sign-in is what the shared address pauses — for everybody behind it, as documented.
@@ -261,7 +259,8 @@ test('a flood from a shared address leaves passkey sign-in, registration and pai
   const signedIn = await h.req('POST', '/api/login/verify', { body: { cid, credential: key.assertion(options.challenge) } });
   assert.equal(signedIn.status, 200, 'passkey sign-in');
   assert.ok(signedIn.cookie);
-  assert.equal((await h.req('POST', '/api/register/options', { body: { name: 'Cleo', code: 'goodcode' } })).status, 200, 'passkey signup');
+  // Sign-up is closed on a server with its profile, and says so rather than "too many requests".
+  assert.equal((await h.req('POST', '/api/register/options', { body: { name: 'Cleo' } })).body.code, 'closed', 'passkey signup');
   const pairProof = (await h.req('POST', '/api/login/options', { body: {} })).body;
   const { code } = (await h.req('POST', '/api/pair/create', { cookie: signedIn.cookie, body: { cid: pairProof.cid, credential: key.assertion(pairProof.options.challenge) } })).body;
   assert.equal((await h.req('POST', '/api/pair/redeem', { body: { code } })).status, 200, 'pairing');
@@ -275,7 +274,7 @@ test('a flood from a shared address leaves passkey sign-in, registration and pai
 test('the password routes keep the origin check: no login CSRF', async t => {
   const h = await startServer(t, { users: [withPassword('u1', 'Ana')] });
   const evil = { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://evil.example' };
-  for (const p of ['/api/login/password', '/api/register/password', '/api/login/password-reset']) {
+  for (const p of ['/api/login/password', '/api/register/password']) {
     const r = await h.req('POST', p, { body: { name: 'Ana', password: GOOD }, headers: evil, ip: '198.51.100.70' });
     assert.equal(r.status, 403, p);
     assert.equal(r.body.error, 'cross-origin request refused');
@@ -288,32 +287,23 @@ test('the password routes keep the origin check: no login CSRF', async t => {
   assert.equal(ok.status, 200);
 });
 
-test('registration with a password: policy, unique names among password holders, and the invite', async t => {
-  const h = await startServer(t, {
-    env: { INVITE_ONLY: '1' },
-    users: [withPassword('u1', 'Ana'), user('u2', 'Bea')],
-    invites: [{ code: 'INVITE1', created: new Date().toISOString() }]
-  });
+test('registration with a password: policy, then sign-up closes', async t => {
+  const h = await startServer(t);
   const reg = (body, ip = '198.51.100.80') => h.req('POST', '/api/register/password', { body, ip });
-  assert.deepEqual((await reg({ name: 'Cleo', password: GOOD })).body.code, 'invite');
-  assert.equal((await reg({ name: 'Cleo', password: GOOD, code: 'WRONG' })).status, 403);
-  assert.equal((await reg({ name: 'Cleo', password: 'short', code: 'invite1' })).body.code, 'too-short');
-  assert.equal((await reg({ name: 'Cleo', password: 'Password123!', code: 'invite1' })).body.code, 'too-common');
-  assert.equal((await reg({ name: 'Cleo', password: 'cleo.2024.2024', code: 'invite1' })).body.code, 'too-common');
-  assert.equal((await reg({ name: 'ANA', password: GOOD, code: 'invite1' })).status, 409);
-  const r = await reg({ name: 'Cleo', password: GOOD, code: 'invite1' });
+  assert.equal((await reg({ name: 'Cleo', password: 'short' })).body.code, 'too-short');
+  assert.equal((await reg({ name: 'Cleo', password: 'Password123!' })).body.code, 'too-common');
+  assert.equal((await reg({ name: 'Cleo', password: 'cleo.2024.2024' })).body.code, 'too-common');
+  const r = await reg({ name: 'Cleo', password: GOOD });
   assert.equal(r.status, 200);
   assert.ok(r.cookie);
   const db = h.db();
   const cleo = db.users.find(u => u.name === 'Cleo');
   assert.match(cleo.pw.h, /^\$scrypt\$v=1\$ln=15,r=8,p=1\$/);
   assert.equal(JSON.stringify(db).includes(GOOD), false, 'the password itself is never stored');
-  assert.equal(db.invites[0].usedBy, cleo.id);
-  // Burned: the same code does not let anyone else in.
-  assert.equal((await reg({ name: 'Dora', password: GOOD, code: 'INVITE1' }, '198.51.100.81')).status, 403);
-  // A name that only a passkey profile has is free to take; the two never meet at sign-in.
-  const h2 = await startServer(t, { users: [user('u2', 'Bea')] });
-  assert.equal((await h2.req('POST', '/api/register/password', { body: { name: 'bea', password: GOOD }, ip: '198.51.100.82' })).status, 200);
+  // One profile per server: nobody else signs up after it.
+  const again = await reg({ name: 'Dora', password: GOOD }, '198.51.100.81');
+  assert.equal(again.status, 403);
+  assert.equal(again.body.code, 'closed');
 });
 
 test('setting a first password needs a passkey made for it, not just a session', async t => {
@@ -400,21 +390,6 @@ for (const [label, stored] of [['current', () => pwHash], ['older parameters', (
   });
 }
 
-test('sign-ins still running when an admin resets the password answer 401, not a server error', async t => {
-  const h = await startServer(t, { env: { ADMIN_UIDS: 'adm' }, users: [user('adm', 'Root'), withPassword('u1', 'Ana')] });
-  const attempts = Array.from({ length: 5 }, (_, i) => login(h, 'Ana', GOOD, `198.51.100.${60 + i}`));
-  await new Promise(r => setTimeout(r, 30));
-  const reset = await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u1' }, cookie: `gymsid=${mintSession('adm')}`, ip: '203.0.113.210' });
-  assert.equal(reset.status, 200);
-  const answers = await Promise.all(attempts);
-  assert.ok(answers.some(r => r.status === 401), `none was still running: ${answers.map(r => r.status)}`);
-  for (const r of answers) {
-    assert.ok([200, 401].includes(r.status), `status ${r.status}: ${JSON.stringify(r.body)}`);
-    if (r.cookie) assert.equal((await h.req('GET', '/api/me', { cookie: r.cookie })).status, 401);
-  }
-  assert.doesNotMatch(h.log, /TypeError/);
-});
-
 test('wrong current passwords count toward the same pause as wrong sign-ins', async t => {
   const h = await startServer(t, { users: [withPassword('u1', 'Ana')] });
   const cookie = `gymsid=${mintSession('u1')}`;
@@ -467,9 +442,6 @@ test('removing the password needs proof made for it: the password itself or a pa
   await refused(await stepUp(other), 'passkey');
   assert.ok(h.audit().some(e => e.ev === 'auth.proof.fail' && e.act === 'password-remove' && e.uid === 'u1' && e.msg === 'step-up-failed'));
   await refused(await stepUp(key, b64u(crypto.randomBytes(32))), 'passkey');
-  // A sign-up's challenge, signed as if it were a sign-in's.
-  const reg = (await h.req('POST', '/api/register/options', { body: { name: 'Mallory' }, ip })).body;
-  await refused({ cid: reg.cid, credential: key.assertion(reg.options.challenge) }, 'passkey');
   // A proof that already signed someone in.
   const spent = await stepUp(key);
   assert.equal((await h.req('POST', '/api/login/verify', { body: spent, ip })).status, 200);
@@ -501,143 +473,11 @@ test('wrong passwords given to remove the password count toward the same pause a
   assert.ok(h.db().users[0].pw?.h);
 });
 
-test('an admin reset: a one-time code that ends the old password, works once, and expires', async t => {
-  const h = await startServer(t, {
-    env: { ADMIN_UIDS: 'adm' },
-    users: [
-      user('adm', 'Root'), withPassword('u1', 'Ana'), user('u2', 'Bea', { disabled: true }), withPassword('adm2', 'Other', { admin: true }),
-      user('u3', 'Cleo', { pwReset: { h: hashResetCode('AAAA-BBBB-CCCC'), exp: Date.now() - 1000, by: 'adm' } })
-    ]
-  });
-  const ip = '198.51.100.140';
-  const admin = `gymsid=${mintSession('adm')}`;
-  const session = (await login(h, 'Ana', GOOD, ip)).cookie;
-
-  assert.equal((await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u1' }, cookie: session, ip })).status, 403);
-  assert.equal((await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'adm2' }, cookie: admin, ip })).status, 400);
-  const issued = await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u1' }, cookie: admin, ip });
-  assert.equal(issued.status, 200);
-  const { code } = issued.body;
-  assert.match(code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
-  assert.ok(issued.body.expires > Date.now() + 23 * 3600000);
-  const stored = h.db().users.find(u => u.id === 'u1');
-  assert.equal(JSON.stringify(stored).includes(code), false, 'only a hash of the code is kept');
-  assert.equal(stored.pw, undefined);
-  // The old password and the old session are both gone.
-  assert.equal((await login(h, 'Ana', GOOD, ip)).status, 401);
-  assert.equal((await h.req('GET', '/api/me', { cookie: session, ip })).status, 401);
-
-  const redeem = (body, from = ip) => h.req('POST', '/api/login/password-reset', { body, ip: from });
-  assert.equal((await redeem({ name: 'Ana', code: 'ZZZZ-ZZZZ-ZZZZ', next: 'a brand new passphrase' })).body.code, 'reset-invalid');
-  // A weak new password is refused without using up the code.
-  assert.equal((await redeem({ name: 'Ana', code, next: 'short' })).body.code, 'too-short');
-  const r = await redeem({ name: 'ana', code: code.toLowerCase().replace(/-/g, ' '), next: 'a brand new passphrase' });
-  assert.equal(r.status, 200);
-  assert.ok(r.cookie);
-  assert.equal((await h.req('GET', '/api/me', { cookie: r.cookie, ip })).status, 200);
-  assert.equal((await redeem({ name: 'Ana', code, next: 'another new passphrase' })).body.code, 'reset-invalid', 'single use');
-  assert.equal((await login(h, 'Ana', 'a brand new passphrase', ip)).status, 200);
-  // Expired, and a disabled account.
-  assert.equal((await redeem({ name: 'Cleo', code: 'AAAA-BBBB-CCCC', next: 'a brand new passphrase' })).body.code, 'reset-invalid');
-  const bea = (await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u2' }, cookie: admin, ip })).body.code;
-  assert.equal((await redeem({ name: 'Bea', code: bea, next: 'a brand new passphrase' })).status, 403);
-
-  const evs = h.audit().map(e => e.ev);
-  assert.ok(evs.includes('admin.password.reset'));
-  assert.ok(h.audit().some(e => e.ev === 'auth.password.reset' && e.ok && e.uid === 'u1'));
-  assert.ok(h.audit().some(e => e.ev === 'auth.password.reset' && !e.ok));
-});
-
 // The reset removes the old password at once, so for the day the code is valid the profile has
 // none — and a name only counted as taken by a password would be free for anyone to take, leaving
 // the code unredeemable (there is no rename) and the profile locked out.
-test('a pending reset keeps the name: nobody can take it until the code is used or expires', async t => {
-  const key = softPasskey();
-  const h = await startServer(t, {
-    env: { ADMIN_UIDS: 'adm' },
-    users: [
-      user('adm', 'Root'), withPassword('u1', 'Ana'), user('u2', 'ANA '), user('u3', 'Cleo'), user('u4', 'Dora'),
-      user('u5', 'Cleo', { pwReset: { h: hashResetCode('AAAA-BBBB-CCCC'), exp: Date.now() - 1000, by: 'adm' } })
-    ],
-    creds: [key.row('u2')]
-  });
-  const admin = `gymsid=${mintSession('adm')}`;
-  const ip = '198.51.100.240';
-  const { code } = (await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u1' }, cookie: admin, ip })).body;
-
-  // Registering the name, and another profile of that name setting a first password, are refused.
-  const squat = await h.req('POST', '/api/register/password', { body: { name: 'ana', password: GOOD }, ip });
-  assert.equal(squat.status, 409);
-  assert.equal(squat.body.code, 'name-taken');
-  const other = `gymsid=${mintSession('u2')}`;
-  assert.equal((await h.req('GET', '/api/account/password', { cookie: other, ip })).body.nameTaken, true);
-  const { cid, options } = (await h.req('POST', '/api/login/options', { body: {}, ip })).body;
-  const first = await h.req('POST', '/api/account/password', { body: { next: GOOD, cid, credential: key.assertion(options.challenge) }, cookie: other, ip });
-  assert.equal(first.status, 409);
-  // Nor can a second reset hand the name to the other profile.
-  assert.equal((await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u2' }, cookie: admin, ip })).status, 409);
-
-  // The code still works, and the name is Ana's again.
-  const r = await h.req('POST', '/api/login/password-reset', { body: { name: 'Ana', code, next: 'a brand new passphrase' }, ip });
-  assert.equal(r.status, 200);
-  assert.equal((await login(h, 'ana', 'a brand new passphrase', ip)).status, 200);
-  assert.equal(h.db().users.filter(u => u.pw && u.name.trim().toLowerCase() === 'ana').length, 1);
-
-  // An expired code holds nothing: that name is free.
-  assert.equal((await h.req('POST', '/api/register/password', { body: { name: 'cleo', password: GOOD }, ip })).status, 200);
-});
-
-test('registering a name while its reset code is redeemed leaves one password holder, the reset profile', async t => {
-  const h = await startServer(t, { env: { ADMIN_UIDS: 'adm' }, users: [user('adm', 'Root'), withPassword('u1', 'Bob')] });
-  const { code } = (await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u1' }, cookie: `gymsid=${mintSession('adm')}`, ip: '198.51.100.241' })).body;
-  const [reg, redeem] = await Promise.all([
-    h.req('POST', '/api/register/password', { body: { name: 'BOB', password: GOOD }, ip: '198.51.100.242' }),
-    h.req('POST', '/api/login/password-reset', { body: { name: 'bob', code, next: 'a brand new passphrase' }, ip: '198.51.100.243' })
-  ]);
-  assert.equal(redeem.status, 200);
-  assert.equal(reg.status, 409);
-  const holders = h.db().users.filter(u => u.pw && u.name.toLowerCase() === 'bob');
-  assert.deepEqual(holders.map(u => u.id), ['u1']);
-  assert.equal((await login(h, 'Bob', 'a brand new passphrase', '198.51.100.244')).status, 200);
-});
-
 // A 60-bit code that lives a day needs no per-name pause, and one would let anyone who knows the
 // name keep the real code refused for that whole day. Wrong codes count against the address only.
-test('wrong reset codes for a name do not lock out its real code, and do not touch the password count', async t => {
-  const h = await startServer(t, {
-    // No activity log: ten thousand lines of it below would only slow the test down.
-    env: { ADMIN_UIDS: 'adm', AUDIT_LOG: '0' },
-    users: [user('adm', 'Root'), withPassword('u1', 'Ana'), withPassword('u2', 'Bea')]
-  });
-  const { code } = (await h.req('POST', '/api/admin/user/password-reset', { body: { id: 'u2' }, cookie: `gymsid=${mintSession('adm')}`, ip: '198.51.100.245' })).body;
-  for (let i = 0; i < 12; i++) {
-    const r = await h.req('POST', '/api/login/password-reset', { body: { name: 'Bea', code: 'ZZZZ-ZZZZ-ZZZ' + i, next: 'whatever passphrase' }, ip: `198.51.100.${100 + i}` });
-    assert.equal(r.body.code, 'reset-invalid');
-  }
-  assert.equal((await h.req('POST', '/api/login/password-reset', { body: { name: 'Bea', code, next: 'a brand new passphrase' }, ip: '198.51.100.246' })).status, 200);
-
-  // The cheap flood of the probe: five wrong passwords for Ana, then ten thousand junk codes for
-  // names nobody has, twenty per IPv6 /64 so no address is paused. Ana's count is still there.
-  for (let i = 0; i < 5; i++) assert.equal((await login(h, 'Ana', 'wrong password ' + i, `198.51.100.${150 + i}`)).status, 401);
-  // Kept-alive connections: a fresh one per request would make this the slowest test in the file.
-  const agent = new http.Agent({ keepAlive: true, maxSockets: 50 });
-  t.after(() => agent.destroy());
-  const junk = i => new Promise((resolve, reject) => {
-    const r = http.request(`${h.api}/api/login/password-reset`, {
-      method: 'POST', agent,
-      headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': `2001:db8:${(i / 20 | 0).toString(16)}::1` }
-    }, res => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
-    r.on('error', reject);
-    r.end(JSON.stringify({ name: 'junk' + i, code: 'ZZZZ-ZZZZ-ZZZZ', next: 'whatever passphrase' }));
-  });
-  for (let i = 0; i < 10000; i += 200) {
-    const batch = await Promise.all(Array.from({ length: 200 }, (_, j) => junk(i + j)));
-    assert.ok(batch.every(status => status === 400), 'no junk request was paused');
-  }
-  assert.equal((await login(h, 'Ana', 'wrong password 5', '198.51.100.160')).status, 401);
-  assert.equal((await login(h, 'Ana', GOOD, '198.51.100.161')).status, 429, 'the sixth wrong password paused the name');
-});
-
 test('a disabled account is refused even with the right password', async t => {
   const h = await startServer(t, { users: [withPassword('u1', 'Ana', { disabled: true })] });
   const r = await login(h, 'Ana', GOOD, '198.51.100.150');

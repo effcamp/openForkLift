@@ -38,7 +38,7 @@ async function start(t, env = {}) {
       { id: BO, name: 'Bo', created: new Date().toISOString() },
       { id: ADMIN, name: 'Admin', created: new Date().toISOString(), admin: true }
     ],
-    creds: [], subs: [], invites: []
+    creds: [], subs: []
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -57,7 +57,7 @@ async function start(t, env = {}) {
   return h;
 }
 
-test('a profile picture is the account\'s alone: not another user\'s, not an admin\'s, not in the admin views', async t => {
+test('a profile picture is the account\'s alone: not another user\'s, not an admin\'s', async t => {
   const h = await start(t);
   const pic = M.webp(12000);
   const hash = M.sha(pic);
@@ -85,16 +85,6 @@ test('a profile picture is the account\'s alone: not another user\'s, not an adm
   const again = await h.put(pic, { uid: BO });
   assert.equal(again.status, 201);
   assert.equal((await again.json()).existed, false);
-
-  // The admin's user list and drill-down carry no trace of the picture.
-  const list = await fetch(`${h.api}/api/admin/users`, { headers: cookie(ADMIN) });
-  assert.equal(list.status, 200);
-  const one = await fetch(`${h.api}/api/admin/user?id=${ANA}`, { headers: cookie(ADMIN) });
-  assert.equal(one.status, 200);
-  for (const body of [await list.text(), await one.text()]) {
-    assert.ok(!body.includes(hash), 'the admin views must not name the picture');
-    assert.ok(!/avatar/i.test(body), 'the admin views must not carry the avatar field');
-  }
 });
 
 test('the image caps apply to a profile picture, and the sweep keeps it while the state names it', async t => {

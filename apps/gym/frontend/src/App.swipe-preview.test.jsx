@@ -14,7 +14,7 @@ import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 vi.mock('./lib/sound.js', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
 vi.mock('./lib/api.js', async importOriginal => {
   const actual = await importOriginal()
-  return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
+  return { ...actual, api: vi.fn(path => Promise.resolve(path === '/api/me' ? { user: { id: 'u_t', name: 'Tester' } } : {})), beacon: vi.fn() }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -32,7 +32,8 @@ const scrolledTo = async y => {
 beforeEach(async () => {
   originalS = useStore.getState().S
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)) })
-  localStorage.setItem('gym_guest', '1')   // a guest: the app itself, no sign-in screen
+  // Signed in (one profile per server, no guest mode in a browser): the app itself, no sign-in screen.
+  useStore.setState({ user: { id: 'u_t', name: 'Tester' } })
   window.location.hash = '#/settings'
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   scrolls = []
@@ -47,7 +48,8 @@ afterEach(() => {
   act(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS })
-  localStorage.removeItem('gym_guest')
+  useStore.setState({ user: null })
+  localStorage.removeItem('gym_user')
 })
 
 describe('the page underneath an edge swipe back', () => {

@@ -321,6 +321,9 @@ Each phase ends with something working. Tick items off here as they're done.
       AI coach, AI meal photos, exercise media, unused food importers)
 - [x] iOS app (gym) and every watch: Apple Watch, Wear OS, Garmin, Zepp OS and the server's
       watch relay (2026-12-13, chore/remove-ios-and-watches)
+- [x] Multi-user (gym): trainers, invites, admin dashboard, community library, OIDC and web guest
+      mode. One profile per server: the first sign-up is the owner and closes sign-up; the admin
+      socket and `recover.js` stay for lockout recovery (2026-12-14, chore/single-user)
 - [ ] Each removal its own commit, so it is easy to revert
 
 ### Phase 4: monorepo restructure

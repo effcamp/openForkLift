@@ -1,7 +1,7 @@
-/* FIRST_USER_ADMIN (#328): the first profile made on an instance with no profiles becomes its
-   admin, through either way of registering. Never retroactive — an instance that already has
-   profiles changes nothing. Off unless FIRST_USER_ADMIN=1. Real server.js in a child, the
-   same harness as server-passkeys.test.js. */
+/* One profile per server (openForkLift): sign-up is open only while the server has no profile.
+   The first profile, made either way, is the owner; every later sign-up is refused with 403
+   'closed', and /api/config says whether sign-up is open. Real server.js in a child, the same
+   harness as server-passkeys.test.js. */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -72,20 +72,19 @@ function softPasskey() {
 
 const GOOD = 'correct horse battery staple';
 let pwHash;
-// Made before any test runs: withPassword() reads it while a test's arguments to startServer are
-// still being built, so a test run on its own would otherwise give its user no hash at all.
+// Made before any test runs, so a test run on its own finds it ready.
 before(async () => { pwHash ??= await hashPassword(GOOD); });
 
 async function startServer(t, { env = {}, users = [], creds = [], deviceLinks } = {}) {
   pwHash ??= await hashPassword(GOOD);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-fa-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [], ...(deviceLinks ? { deviceLinks } : {}) }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], ...(deviceLinks ? { deviceLinks } : {}) }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost',
-      PASSWORD_LOGIN: '1', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
+      PASSWORD_LOGIN: '1', TRUST_PROXY: '1', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
     }
   });
   const h = { api: '', log: '', dataDir };
@@ -112,7 +111,6 @@ async function startServer(t, { env = {}, users = [], creds = [], deviceLinks } 
   return h;
 }
 const user = (id, name, extra = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
-const withPassword = (id, name) => user(id, name, { pw: { h: pwHash, set: new Date().toISOString() } });
 
 
 const registerPassword = (h, name, ip) => h.req('POST', '/api/register/password', { body: { name, password: GOOD }, ip });
@@ -123,60 +121,58 @@ async function registerPasskey(h, name, ip) {
 }
 const stored = (h, id) => h.db().users.find(u => u.id === id);
 
-test('the first password registration on an empty instance is the admin, the second is not', async t => {
-  const h = await startServer(t, { env: { FIRST_USER_ADMIN: '1' } });
+test('the first password sign-up is the owner, and closes sign-up for everyone after', async t => {
+  const h = await startServer(t);
+  assert.equal((await h.req('GET', '/api/config')).body.signup_open, true);
   const first = await registerPassword(h, 'Ana', '198.51.100.10');
   assert.equal(first.status, 200);
   assert.equal(first.body.user.admin, true);
-  assert.equal(stored(h, first.body.user.id).admin, true);
-  assert.equal((await h.req('GET', '/api/admin/users', { cookie: first.cookie })).status, 200);
+  assert.equal(first.body.user.owner, true);
+  assert.equal(stored(h, first.body.user.id).owner, true);
   assert.ok(h.audit().some(e => e.ev === 'admin.first-user' && e.uid === first.body.user.id));
+  assert.equal((await h.req('GET', '/api/config')).body.signup_open, false);
 
   const second = await registerPassword(h, 'Bea', '198.51.100.11');
-  assert.equal(second.status, 200);
-  assert.equal(second.body.user.admin, false);
-  assert.equal('admin' in stored(h, second.body.user.id), false);
-  assert.equal((await h.req('GET', '/api/admin/users', { cookie: second.cookie })).status, 403);
+  assert.equal(second.status, 403);
+  assert.equal(second.body.code, 'closed');
+  assert.equal(second.cookie, null);
+  const opt = await h.req('POST', '/api/register/options', { body: { name: 'Cleo' }, ip: '198.51.100.12' });
+  assert.equal(opt.status, 403);
+  assert.equal(opt.body.code, 'closed');
+  assert.equal(h.db().users.length, 1);
+  assert.ok(h.audit().some(e => e.ev === 'auth.register.denied' && e.msg === 'closed'));
 });
 
-test('the first passkey registration on an empty instance is the admin, the second is not', async t => {
-  const h = await startServer(t, { env: { FIRST_USER_ADMIN: '1' } });
-  const first = await registerPasskey(h, 'Ana', '198.51.100.20');
+test('the first passkey sign-up is the owner; a passkey sign-up started before it finished is refused', async t => {
+  const h = await startServer(t);
+  // Both start while the server is empty; only the first to finish gets in.
+  const a = await h.req('POST', '/api/register/options', { body: { name: 'Ana' }, ip: '198.51.100.20' });
+  const b = await h.req('POST', '/api/register/options', { body: { name: 'Bea' }, ip: '198.51.100.21' });
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 200);
+  const first = await h.req('POST', '/api/register/verify', { body: { cid: a.body.cid, credential: softPasskey().attestation(a.body.options.challenge) }, ip: '198.51.100.20' });
   assert.equal(first.status, 200);
-  assert.equal(first.body.user.admin, true);
-  assert.equal(stored(h, first.body.user.id).admin, true);
-  const second = await registerPasskey(h, 'Bea', '198.51.100.21');
-  assert.equal(second.status, 200);
-  assert.equal(second.body.user.admin, false);
-  assert.equal('admin' in stored(h, second.body.user.id), false);
+  assert.equal(first.body.user.owner, true);
+  const late = await h.req('POST', '/api/register/verify', { body: { cid: b.body.cid, credential: softPasskey().attestation(b.body.options.challenge) }, ip: '198.51.100.21' });
+  assert.equal(late.status, 403);
+  assert.equal(late.body.code, 'closed');
+  assert.equal(h.db().users.length, 1);
+  assert.equal(h.db().creds.length, 1);
 });
 
-test('unset or FIRST_USER_ADMIN=0 leaves the first profile an ordinary one', async t => {
-  for (const off of [undefined, '', '0', 'false', 'off']) {
-    const h = await startServer(t, { env: { FIRST_USER_ADMIN: off } });
-    const r = await registerPassword(h, 'Ana', '198.51.100.30');
-    assert.equal(r.status, 200);
-    assert.equal(r.body.user.admin, false, off);
-    assert.equal('admin' in stored(h, r.body.user.id), false, off);
-    const k = await registerPasskey(h, 'Bea', '198.51.100.31');
-    assert.equal(k.body.user.admin, false, off);
+test('a server that already has profiles stays closed and promotes nobody', async t => {
+  const h = await startServer(t, { users: [user('u1', 'Old'), user('u2', 'Older')] });
+  assert.equal((await h.req('GET', '/api/config')).body.signup_open, false);
+  assert.equal((await registerPassword(h, 'New', '198.51.100.40')).status, 403);
+  assert.equal(h.db().users.filter(u => u.admin === true || u.owner === true).length, 0);
+});
+
+test('the admin routes are gone', async t => {
+  const h = await startServer(t, { env: { ADMIN_UIDS: 'u1' }, users: [user('u1', 'Owner')] });
+  for (const [m, p] of [['GET', '/api/admin/users'], ['GET', '/api/admin/invites'], ['POST', '/api/admin/invites/new'], ['GET', '/api/admin/audit'], ['POST', '/api/admin/user/recovery'], ['POST', '/api/admin/user/password-reset']]) {
+    assert.equal((await h.req(m, p, { cookie: mintSession('u1'), body: m === 'POST' ? {} : undefined })).status, 404, p);
   }
-});
-
-test('an instance that already has profiles promotes nobody on upgrade or on a new registration', async t => {
-  const h = await startServer(t, { env: { FIRST_USER_ADMIN: '1' }, users: [user('u1', 'Old'), user('u2', 'Older')] });
-  assert.equal(stored(h, 'u1').admin, undefined);
-  const r = await registerPassword(h, 'New', '198.51.100.40');
-  assert.equal(r.status, 200);
-  assert.equal(r.body.user.admin, false);
-  const k = await registerPasskey(h, 'Newer', '198.51.100.41');
-  assert.equal(k.body.user.admin, false);
-  assert.equal(h.db().users.filter(u => u.admin === true).length, 0);
-});
-
-test('an ADMIN_UIDS admin stays an admin, and does not make the next profile one', async t => {
-  const h = await startServer(t, { env: { ADMIN_UIDS: 'u1', FIRST_USER_ADMIN: '1' }, users: [user('u1', 'Owner')] });
-  assert.equal((await h.req('GET', '/api/admin/users', { cookie: mintSession('u1') })).status, 200);
-  const r = await registerPassword(h, 'Guest', '198.51.100.50');
-  assert.equal(r.body.user.admin, false);
+  for (const [m, p] of [['GET', '/api/trainer/members'], ['GET', '/api/sharing'], ['GET', '/api/shared'], ['GET', '/api/oidc/start'], ['POST', '/api/login/password-reset']]) {
+    assert.equal((await h.req(m, p, { cookie: mintSession('u1'), body: m === 'POST' ? {} : undefined })).status, 404, p);
+  }
 });

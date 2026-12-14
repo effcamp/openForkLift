@@ -190,26 +190,3 @@ export function passwordProblem(pw, name) {
   return null;
 }
 
-/* ----------------------------------------------------------------- reset codes -------------
-   What an admin hands someone who can no longer get in. 12 characters from the pairing-code
-   alphabet (no 0/O/1/I) is 60 bits: it is read off a screen and typed once, and it lives a day,
-   so the per-address throttle is all that needs to stand in front of it — a per-name pause would
-   only let a stranger keep the real code refused. Stored only as a SHA-256 — the code is random,
-   so a slow hash would add nothing but a second way to exhaust the server. */
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const RESET_TTL_MS = 24 * 3600000;
-
-export function makeResetCode() {
-  const bytes = crypto.randomBytes(12);
-  // 256 is a multiple of 32, so the modulo is unbiased.
-  const raw = Array.from(bytes, b => ALPHABET[b % ALPHABET.length]).join('');
-  return raw.slice(0, 4) + '-' + raw.slice(4, 8) + '-' + raw.slice(8);
-}
-const cleanCode = code => String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-export const hashResetCode = code => crypto.createHash('sha256').update('opengym-reset:' + cleanCode(code)).digest('hex');
-export function resetCodeMatches(code, stored) {
-  if (!stored || typeof stored.h !== 'string' || !(stored.exp > Date.now())) return false;
-  const a = Buffer.from(hashResetCode(code), 'hex');
-  const b = Buffer.from(stored.h, 'hex');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}

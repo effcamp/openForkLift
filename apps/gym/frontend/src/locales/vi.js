@@ -4237,7 +4237,7 @@ export default {
   "{0} per side on a {1} bar": "{0} mỗi bên trên thanh {1}",
   "Lighter than the {0} bar": "Nhẹ hơn thanh đòn ({0})",
   "Hidden for today. Back tomorrow.": "Đã ẩn hôm nay. Mai lại hiện.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "Một huấn luyện viên cũ",
   "Add a trainer": "Thêm huấn luyện viên",
   "An admin opened your training data": "Quản trị viên đã mở dữ liệu tập luyện của bạn",
