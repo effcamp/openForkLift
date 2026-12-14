@@ -178,7 +178,20 @@ export interface State {
   dumbbells?: Partial<Record<WeightUnit, { weights?: number[]; _ts?: number }>> & { none?: { on?: boolean; _ts?: number } }
   /** A machine's own weight stack, per exercise id (lib/dumbbells.ts). */
   stackWeights?: Record<string, { unit?: WeightUnit; weights?: number[]; _ts?: number } | undefined>
+  /** The saved rotation (lib/rotation.ts); the live pass is S.queue (lib/queue.ts). */
+  rotation?: Rotation | null
+  /** Holds Rotation selected before it has a queue (lib/rotation.ts scheduleModeOf). */
+  scheduleMode?: string
   [key: string]: unknown
+}
+
+/** A rotation of routines (lib/rotation.ts): its sequence may hold repeats and 'rest' days. */
+export interface Rotation {
+  id: string
+  sequence: string[]
+  label: string
+  /** Where the running segment starts in the sequence, for a loop with rests or repeats. */
+  at?: number
 }
 
 /** A gym and its kit (Settings → Equipment; lib/equipment.ts, lib/machine-kinds.ts). */
