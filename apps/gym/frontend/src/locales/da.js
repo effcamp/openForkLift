@@ -1416,6 +1416,7 @@ export default {
   "Enter your server address and the code": "Indtast din serveradresse og koden",
   "Connected": "Forbundet",
   "Could not connect": "Kunne ikke forbinde",
+  "This app only connects to servers over https://.": "Denne app forbinder kun til servere over https://.",
   "Server address (e.g. gym.example.com)": "Serveradresse (f.eks. gym.example.com)",
   "Pairing code": "Parringskode",
   "Connecting…": "Forbinder…",

@@ -19,6 +19,8 @@ public class ChannelPlugin extends Plugin {
         ret.put("channel", BuildConfig.CHANNEL);
         // false only in a Play build made with -PplayWithoutBackgroundLocation: no gym reminder.
         ret.put("backgroundLocation", BuildConfig.BACKGROUND_LOCATION);
+        // A release build pairs with https:// servers only (lib/remote.js); a debug one may use http.
+        ret.put("debug", BuildConfig.DEBUG);
         call.resolve(ret);
     }
 }

@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -55,6 +56,18 @@ public class MainActivity extends BridgeActivity {
         passSystemBarsToPage();
         stopOverscrollStretch();
         hideScrollbars();
+        httpsOnlyInRelease();
+    }
+
+    /**
+     * capacitor.config.json allows mixed content so a debug build can reach a plain-http dev
+     * server from the WebView's https page. A release build takes that back: no http content at
+     * all, the same rule network_security_config.xml sets for the rest of the app.
+     */
+    private void httpsOnlyInRelease() {
+        if (BuildConfig.DEBUG) return;
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        getBridge().getWebView().getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     }
 
     /**

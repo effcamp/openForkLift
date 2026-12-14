@@ -1420,6 +1420,7 @@ export default {
   "Enter your server address and the code": "Masukkan alamat servermu dan kodenya",
   "Connected": "Terhubung",
   "Could not connect": "Tidak dapat terhubung",
+  "This app only connects to servers over https://.": "Aplikasi ini hanya terhubung ke server melalui https://.",
   "Server address (e.g. gym.example.com)": "Alamat server (mis. gym.example.com)",
   "Pairing code": "Kode pemasangan",
   "Connecting…": "Menghubungkan…",

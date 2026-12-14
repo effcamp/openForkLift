@@ -151,9 +151,11 @@ Recent command-line tools name packages with `/` (`platforms/android-36`), not `
 licences by themselves. Gradle downloads any other build-tools version the Android Gradle plugin wants
 (today 35.0.0) on the first build.
 
+`~/.profile` is read by login shells only. In a non-login shell (an agent's command runner, a
+`ssh host cmd`), run `export ANDROID_HOME=/opt/android-sdk` first, or Gradle can't find the SDK.
+
 **Debug build**, from a worktree made with `--install gym-frontend`. No exercise media are needed:
 without `APP_MEDIA_DIR`, `build:mobile` skips staging them and the app shows a plain tile.
-
 
 ```sh
 cd apps/gym/frontend

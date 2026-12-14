@@ -1431,6 +1431,7 @@ export default {
   'Enter your server address and the code': 'আপনার সার্ভারের ঠিকানা ও কোড লিখুন',
   'Connected': 'সংযুক্ত হয়েছে',
   'Could not connect': 'সংযোগ করা যায়নি',
+  'This app only connects to servers over https://.': 'এই অ্যাপ কেবল https:// দিয়ে সার্ভারে যুক্ত হয়।',
   'Server address (e.g. gym.example.com)': 'সার্ভারের ঠিকানা (যেমন gym.example.com)',
   'Pairing code': 'পেয়ারিং কোড',
   'Connecting…': 'সংযোগ হচ্ছে…',
