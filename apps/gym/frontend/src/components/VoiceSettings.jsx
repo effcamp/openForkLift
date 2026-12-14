@@ -4,12 +4,12 @@
 //                 listVoices), kept on this device; speed and pitch, which sync
 //   the style     a pack of lines per moment (lib/voice-styles.js), or lines of your own
 //   the moments   per moment: its lines (read, or written when the style is your own) and up to
-//                 three clips of your own, recorded here or picked from a file (lib/voice-clips.js),
-//                 played instead of the line
+//                 three clips of your own, picked from a file (lib/voice-clips.js), played instead
+//                 of the line. There is no recording: ForkLift never asks for the microphone.
 //
 // Everything here happens on the device: the voices are the phone's or the browser's, a clip is
-// recorded and trimmed in the page (lib/sound-ingest.js), and a clip stays with the account that
-// made it (never in the community library). Nothing imitates a real person.
+// trimmed in the page (lib/sound-ingest.js), and a clip stays with the account that made it.
+// Nothing imitates a real person.
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
@@ -31,19 +31,6 @@ const toast = m => useUI.getState().toast(m)
 const S_ = () => useStore.getState().S
 const sayIt = (text, extra = {}) => { hush(); speak(text, { ...voiceOpts(S_()), queue: false, ...extra }) }
 const fmtX = n => `${Math.round(n * 100) / 100}×`
-
-/** Why the microphone could not be used, as a sentence. */
-export function micErrorText(e) {
-  if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) return t('The microphone is off for openGym. Allow it in your phone’s settings and try again.')
-  return t('No microphone here. Pick a file instead.')
-}
-
-/** The MediaRecorder type this browser can write, or '' for its default. */
-export function recordType(MR = globalThis.MediaRecorder) {
-  if (!MR || typeof MR.isTypeSupported !== 'function') return ''
-  return ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => { try { return MR.isTypeSupported(x) } catch { return false } }) || ''
-}
-export const canRecord = () => typeof globalThis.MediaRecorder === 'function' && typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function'
 
 function useVoices() {
   const [voices, setVoices] = useState(null)
@@ -128,16 +115,13 @@ function MomentLines({ moment }) {
   </Section>
 }
 
-/** A moment's clips of your own: play, remove, record one, or pick a file. */
+/** A moment's clips of your own: play, remove, or pick a file. */
 function MomentClips({ moment }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const clips = voiceClipsOf(S, moment)
   const [busy, setBusy] = useState(false)
-  const [rec, setRec] = useState(null)   // { secs } while recording
   const file = useRef(null)
-  const recorder = useRef(null)
-  useEffect(() => () => { try { recorder.current?.stop() } catch { /* already stopped */ } }, [])
 
   const keep = async (blob, name) => {
     setBusy(true)
@@ -157,34 +141,6 @@ function MomentClips({ moment }) {
     ev.target.value = ''
     if (f) keep(f, String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_-]+/g, ' ') || t('Clip'))
   }
-  const startRec = async () => {
-    unlock(true)
-    hush()
-    let stream
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) { toast(micErrorText(e)); return }
-    const type = recordType()
-    let mr
-    try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined) } catch (e) { stream.getTracks().forEach(x => x.stop()); toast(micErrorText(e)); return }
-    const parts = []
-    const started = Date.now()
-    const tick = setInterval(() => {
-      const secs = Math.floor((Date.now() - started) / 1000)
-      setRec({ secs })
-      if (secs >= CLIP_SEC) { try { mr.stop() } catch { /* */ } }
-    }, 250)
-    mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data) }
-    mr.onstop = () => {
-      clearInterval(tick)
-      stream.getTracks().forEach(x => x.stop())
-      recorder.current = null
-      setRec(null)
-      if (parts.length) keep(new Blob(parts, { type: mr.mimeType || type || 'audio/webm' }), t('Recording {0}', clips.length + 1))
-    }
-    recorder.current = mr
-    setRec({ secs: 0 })
-    mr.start()
-  }
-  const stopRec = () => { try { recorder.current?.stop() } catch { /* */ } }
 
   const full = clips.length >= CLIPS_PER_MOMENT
   return <Section title={t('Your own clips')} footer={t('A clip plays instead of the line. Up to {0} here, {1} seconds each. Your clips stay yours: they sync to your own devices and are never shared.', CLIPS_PER_MOMENT, CLIP_SEC)}>
@@ -198,12 +154,9 @@ function MomentClips({ moment }) {
       </button>
       <Button variant="ghost" size="sm" icon="trash" aria-label={t('Remove {0}', c.name)} title={t('Remove')} onClick={() => { update(s => { removeVoiceClip(s, c.id) }); toast(t('Clip removed.')) }} />
     </div>)}
-    {!full && canRecord() && (rec
-      ? <Row icon="stop" iconTint="var(--red)" title={t('Stop recording')} subtitle={t('{0} of {1} seconds', rec.secs, CLIP_SEC)} className="voice-rec" onClick={stopRec} />
-      : <Row icon={busy ? 'hourglass' : 'mic'} iconTint="var(--red)" title={busy ? t('Loading…') : t('Record a clip')} onClick={() => { if (!busy) startRec() }} />)}
-    {/* Your own voice from somewhere else, or someone else's (TestFlight 11-08): any audio file this
-        device decodes, cut to CLIP_SEC and kept like a recording. openGym ships no voices of its own. */}
-    {!full && !rec && <Row icon="folder" iconTint="var(--pink)" title={t('Pick an audio file')} subtitle={t('MP3, M4A, WAV, AAC or OGG. Yours, or a friend’s with their OK.')}
+    {/* Your own voice, or someone else's (TestFlight 11-08): any audio file this device decodes,
+        cut to CLIP_SEC. openGym ships no voices of its own. */}
+    {!full && <Row icon="folder" iconTint="var(--pink)" title={t('Pick an audio file')} subtitle={t('MP3, M4A, WAV, AAC or OGG. Yours, or a friend’s with their OK.')}
       onClick={() => { if (!busy) file.current?.click() }} />}
     <input ref={file} type="file" accept="audio/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus" hidden onChange={onFile} data-voice-clip-input />
   </Section>
@@ -254,9 +207,8 @@ export default function VoiceSettings() {
       {STYLE_IDS.map(id => <Row key={id} icon="chat" iconTint="var(--teal)" title={t(STYLE_COPY[id][0])} subtitle={t(STYLE_COPY[id][1])}
         accessory={style === id ? 'check' : 'none'} onClick={() => pickStyle(id)} />)}
     </Section>
-    {/* Where your own voice goes in (TestFlight 11-08: "upload my own voice, or a file"): said
-        up front, since the clips sit one tap down, in each moment's sheet. */}
-    <Section title={t('Moments')} footer={<>{t('Tap a moment to record your own voice for it or pick an audio file, up to {0} seconds.', CLIP_SEC)} {t('Your next set is still said first when a rest starts. The count of a hold stays a count.')}</>}>
+    {/* A moment's own audio files sit one tap down, in its sheet (MomentClips). */}
+    <Section title={t('Moments')} footer={t('Your next set is still said first when a rest starts. The count of a hold stays a count.')}>
       {MOMENTS.map(m => <Row key={m} icon="bell" iconTint="var(--orange)" title={t(MOMENT_COPY[m])} subtitle={momentSummary(S, m)} accessory="chevron" onClick={() => momentSheet(m)} />)}
     </Section>
   </>

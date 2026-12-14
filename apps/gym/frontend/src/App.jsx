@@ -16,10 +16,8 @@ import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './
 import { setKnownBands } from './lib/bands.js'
 import { buzzAsAlarm } from './lib/rest-alert.js'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.js'
-import { onGymReminderOpen, readGymConfig, readGymLeft, onGymLeft } from './lib/gym-reminder.js'
 import { startForgotten } from './lib/forgotten-phone.js'
 import { openForgottenPrompt } from './components/ForgottenPrompt.jsx'
-import { autoGymHere } from './lib/gym-auto.js'
 import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.js'
 import { applyProfileSteps, profileStep } from './lib/weight-step.js'
 import { stepPlaces } from './lib/progression.js'
@@ -58,7 +56,6 @@ import TimerFlash from './components/TimerFlash.jsx'
 import { SeasonalLayer } from './components/Seasonal.jsx'
 import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
 import { useAnimPacksBoot, useAnimOffer } from './components/Animations.jsx'
-import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
 import MobileOnboarding from './views/MobileOnboarding.jsx'
@@ -342,8 +339,6 @@ function Shell() {
   const setupDone = authed && ready && !needsMobileOnboarding && !permSteps
   // Google Play: the one-time offer of sharper animations, once set up and not mid-workout.
   useAnimOffer(setupDone && !inWorkout)
-  // A tapped NFC sticker (components/Nfc.jsx): one that opened the app waits for the setup.
-  useNfcTagLinks(setupDone)
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
   useRoutineLinks(setupDone)
   useTourOffer(setupDone, loadTour)
@@ -476,9 +471,6 @@ export default function App() {
         },
       }),
       openPrompt: openForgottenPrompt(useUI),
-      gymOn: () => readGymConfig().on,
-      readLeft: readGymLeft,
-      onLeft: onGymLeft,
     })
   }, [ready])
   // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.js, iPhone and Android) and
@@ -508,16 +500,6 @@ export default function App() {
     startVoice({ useStore, toast: msg => useUI.getState().toast(msg) })
       .then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
     return () => { gone = true; stop?.() }
-  }, [])
-  // Phone app: a tap on the gym reminder (lib/gym-reminder.js) opens the Start screen, or the
-  // workout already running. Nothing on the web. A place linked to an equipment profile makes that
-  // gym the active one on the way (lib/gym-auto.js, #808).
-  useEffect(() => {
-    if (!MOBILE) return
-    return onGymReminderOpen(() => {
-      if (!String(window.location.hash || '').startsWith('#/workout')) navToWorkout()
-      autoGymHere()
-    })
   }, [])
   return <HashRouter><Shell /></HashRouter>
 }

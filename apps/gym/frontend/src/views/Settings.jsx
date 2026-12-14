@@ -63,7 +63,7 @@ import { APP_ICON_VARIANTS } from '../lib/app-icon-variants.js'
 import { hasPrize } from '../lib/prizes.js'
 import { openWhatsNew } from '../components/WhatsNew.jsx'
 import { BUILTIN_PX } from '../lib/anim-quality.js'
-import { getChannel, gymReminderBuilt } from '../lib/channel.js'
+import { getChannel } from '../lib/channel.js'
 import { bugReportUrl, environmentOf } from '../lib/bug-report.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
@@ -95,13 +95,10 @@ import { isOn, presetOf } from '../lib/modules.js'
 import { presetCopy } from '../lib/modules-copy.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
-import GymReminderPage, { GymEditPage, GymFindPage } from './GymReminder.jsx'
-import { readGymConfig } from '../lib/gym-reminder.js'
 import { THEMES, shownThemes, inSeason, seasonChoice, activeSeason } from '../lib/seasonal.js'
 import { hasMotion, askMotion } from '../lib/shake.js'
 import { adventOf, adventOpenable } from '../lib/advent.js'
 import { openSeasonal } from '../components/Seasonal.jsx'
-import { useNfcSupported, nfcStickerSheet } from '../components/Nfc.jsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.js'
 import { voiceShortcutsSheet, voiceRowTitle } from '../components/VoiceShortcuts.jsx'
 import { readOrientation, setOrientation } from '../lib/orientation.js'
@@ -182,8 +179,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const wakeOK = wakeLockSupported()
   // Per device (lib/orientation.js), so local state and not S.
   const [orient, setOrient] = useState(readOrientation)
-  // The gym reminder's switch lives on its own page and on this device only (lib/gym-reminder.js).
-  const gymOn = MOBILE && readGymConfig().on
 
   // A planner's own queue (no rotationId, or one that doesn't match the saved rotation here) is
   // not this app's to switch off or overwrite. The Scheduling row goes read-only for it.
@@ -238,7 +233,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const [fdroid, setFdroid] = useState(false)   // the F-Droid build: F-Droid updates it, no Wear OS link
   // openGym Offline (lib/build-caps.js): no INTERNET, so nothing that needs a network is offered.
   const offline = useOfflineBuild()
-  const [gymReminder, setGymReminder] = useState(true)   // false in a Play build without background location
   // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
   const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
 
@@ -253,7 +247,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       setSelfUpdate(own)
       setPlay(channel === 'play')
       setFdroid(channel === 'fdroid' || channel === 'offline')
-      if (ok) gymReminderBuilt().then(setGymReminder)
     })
   }, [page])
 
@@ -387,7 +380,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   })
 
   /* ---------------- what the pages and the search need to know about this device ---------------- */
-  const nfcOK = useNfcSupported()
   const canVibrate = vibrateSupported()
   const ctx = {
     user, mobile: MOBILE, offline, android, ios: MOBILE && ios, appIcons: MOBILE && !!platformNow(), demo: DEMO, wakeOK, hasMedia, pwOn, webauthn: webauthnOK(),
@@ -395,7 +387,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     recordHints: recordHintsOn(S), effortScale: effortOf(S) !== 'none',
     profiles: (S.equipProfiles || []).length > 0, nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
     pushOK: !MOBILE && pushSupported(), reminderOn: !!S.reminder?.on, nudge: !!S.reminder?.nudge,
-    nfc: nfcOK, gymReminder,
     motion: hasMotion(), advent: activeSeason(S) === 'christmas' && adventOpenable(),
     autoBackup: !!S.autoBackup, synced: !!sync, installTip: !MOBILE && !standalone(), androidWeb: IS_ANDROID, desktopWeb: !IS_ANDROID && !APPLE_UA,
     integrations: config?.integrations?.providers || [],
@@ -504,13 +495,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     // The phone's health store (#200, #544): its switches, moved here from Data & backup in 1.4.4.
     'apple-health': () => <HealthPage key="apple-health" S={S} toast={toast} android={false} />,
     'health-connect': () => <HealthPage key="health-connect" S={S} toast={toast} android />,
-    gym: () => <GymReminderPage />,
     network: () => <NetworkLogPage />,
     voice: () => <VoiceSettings />,
     live: () => <LiveWidgetSettings />,
     'live-custom': () => <LiveWidgetCustomise />,
-    'gym-find': () => <GymFindPage />,
-    'gym-edit': () => <GymEditPage />,
     workout: () => <>
       {/* Warm-ups that build themselves from the work weight (#156, lib/warmup-ramp.js). Off by
           default, so nothing changes until someone asks; an exercise can still pick Auto, its own
@@ -832,11 +820,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
     reminders: () => <>
       <NotificationsCard S={S} update={update} toast={toast} />
-      {MOBILE && gymReminder && <Section footer={t('A nudge when you walk into your gym.')}>
-        <Row icon="mapPin" iconTint="var(--green)" title={t('Gym reminder')} value={gymOn ? t('On') : t('Off')} accessory="chevron" onClick={() => nav('/settings/gym')} />
-      </Section>}
        {/* Settings → Reminders → Sounds (components/ReminderSounds.jsx): the Android app only. */}
-      {MOBILE && android && <ReminderSounds gym={!!gymReminder} />}
+      {MOBILE && android && <ReminderSounds />}
     </>,
 
     plan: () => <>
@@ -1050,9 +1035,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       </Section>}
       <Section title={t('On Home')}>
         {/* The gym check-in's own switch moved to Settings → Modules (1.4.4, lib/modules.js). */}
-        {/* NFC stickers (components/Nfc.jsx): only where the phone or the browser can write one. */}
-        {nfcOK && on('checkin') && <Row icon="nfc" iconTint="var(--blue)" title={t('Set up an NFC sticker')}
-          subtitle={t('Tap it at the gym to start your workout or show your code.')} accessory="chevron" onClick={nfcStickerSheet} />}
         {/* Siri & Shortcuts / Assistant (components/VoiceShortcuts.jsx): the phone app only. */}
         {MOBILE && platformNow() && <Row icon="chat" iconTint="var(--purple)" title={voiceRowTitle()}
           subtitle={platformNow() === 'android' ? t('Start a workout or log your weight from the app icon.') : t('Start a workout or log your weight by voice.')} accessory="chevron" onClick={voiceShortcutsSheet} />}

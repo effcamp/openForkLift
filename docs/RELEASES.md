@@ -20,7 +20,7 @@ What a release publishes:
 | Tag `vX.Y.Z` | on that merge commit |
 | GitHub Release, notes from the commits | Releases page, marked *latest* |
 | `forklift-gym-api`, `forklift-gym-web`, `forklift-gym-mcp`, `forklift-nutrition`, `forklift-nutrition-tools` | `ghcr.io/effcamp/forklift-<name>:X.Y.Z` and `:stable` |
-| Android APK | _Phase 2: not built yet_ |
+| Android APK | _Phase 2: not built yet; the build already signs when given the key ([below](#android-signing-key))_ |
 
 ## Test the pipeline
 
@@ -65,3 +65,42 @@ anything `main` hasn't, so `release` can't drift.
 
 The workflow pushes with the deploy key over SSH. Test releases fall back to the job token when the
 secret is missing; real releases refuse to start without it.
+
+## Android signing key
+
+Every APK update must be signed with the same key, or Android refuses to install it over the old one
+(the user has to uninstall and loses the app's data). So the key is made once and kept for good: in a
+password manager **and** an offline backup. Keep its passwords with it.
+
+**Create it** (once, on any machine with a JDK; `-validity 10000` is about 27 years):
+
+```sh
+keytool -genkeypair -keystore forklift-release.jks -storetype PKCS12 \
+  -alias forklift -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=ForkLift"
+```
+
+keytool asks for the password. The certificate ends up readable inside every APK, so keep `-dname` generic.
+
+**Actions secrets** (*Settings → Secrets and variables → Actions*), or with `gh secret set <NAME>`:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | the keystore file in base64: `base64 -w0 forklift-release.jks` (macOS: `base64 -i forklift-release.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `forklift` |
+| `ANDROID_KEY_PASSWORD` | the key password; for a PKCS12 keystore the same as the keystore password |
+
+**How the build uses it.** `apps/gym/frontend/android/app/build.gradle` reads `ANDROID_KEYSTORE_FILE`
+(a path), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and, optionally, `ANDROID_KEY_PASSWORD`
+(defaults to the store password). With them set, every release build (`assembleSideloadRelease`, …)
+is signed with the key; without them it stays unsigned (`app-*-release-unsigned.apk`), as for local
+and F-Droid builds. Setting only some of them fails the build. The APK job (Phase 2) decodes the secret
+to a temporary file outside the checkout and passes its path:
+
+```sh
+printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew assembleSideloadRelease
+```
+
+Check a signed APK with `apksigner verify --print-certs <apk>` (in the SDK's `build-tools/<version>/`):
+its certificate SHA-256 must stay the same from release to release.

@@ -337,14 +337,18 @@ describe('the search lands on a row', () => {
     expect(searchSettings('backup folder', { ...guestWeb, mobile: true, android: true }, tr)).toEqual([])
   })
 
-  // Checked in Chrome, signed in on the web: "gym" offered the Gym reminder page, a phone-only
-  // page whose tap only bounced back to Settings. Its parent (Reminders) is there on the web.
-  it('never offers a page this device does not have, even under a parent it has', () => {
+  // The gym reminder (background location) and NFC stickers are gone (security cleanup item 10):
+  // the search offers neither, on the web or on the phone.
+  it('offers no gym reminder and no NFC sticker anywhere', () => {
     const tr = s => s
     const web = { ...guestWeb, user: { id: 'u' }, synced: true, pushOK: true }
     expect(pageVisible('reminders', web)).toBe(true)
-    expect(searchSettings('gym reminder', web, tr).map(h => h.title)).not.toContain('Gym reminder')
-    expect(searchSettings('gym reminder', { ...web, mobile: true }, tr).map(h => h.title)).toContain('Gym reminder')
+    for (const ctx of [web, { ...web, mobile: true, android: true }]) {
+      const titles = [...searchSettings('gym reminder', ctx, tr), ...searchSettings('nfc sticker', ctx, tr)].map(h => h.title)
+      expect(titles).not.toContain('Gym reminder')
+      expect(titles).not.toContain('Set up an NFC sticker')
+    }
+    expect(pageVisible('gym', { ...web, mobile: true })).toBe(false)
   })
 
   it('a web reminder row waits for push to answer, and flashes Push notifications when it stays off', async () => {

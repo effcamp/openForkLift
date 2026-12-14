@@ -120,7 +120,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Automatic warm-ups | Warm-up ramp by load, rounded to the gym's plates | `lib/warmup-ramp.js`, `lib/warmup-snap.js` | keep | Saves thinking |
 | Plate math | Plates per side for barbell, EZ, trap bar, Smith | `lib/plates.js`, `lib/plate-text.js` | keep | Used every session |
 | Equipment per gym | Each gym has its own plates, dumbbells, bars, machine stacks | `lib/equipment.js`, `lib/gym-inventory.js`, `lib/dumbbells.js`, `components/MachinePicker.jsx` | keep | Weights you can actually load |
-| Auto-switch gym on arrival | Location makes a gym's equipment active | `lib/gym-auto.js` | cut | Decided 2026-12-13: cut (no background location, security decision) |
+| Auto-switch gym on arrival | Location makes a gym's equipment active | `lib/gym-auto.js` | cut (done, chore/cut-location-nfc-mic) | Decided 2026-12-13: cut (no background location, security decision) |
 | Weight step | Rounding step per profile/exercise | `lib/weight-step.js` | keep | Small |
 
 ## 6. Stats and progress
@@ -321,9 +321,9 @@ one app and one database, so the link itself goes; the features built on it stay
 |---|---|---|---|---|
 | Notifications: reminders | Rest timer, workout reminder, nutrition reminders (evening log, weigh-in, protein check, weekly summary), quiet hours | `gym/api/push-messages.js`, `nut/api/v1/push`, settings | rewrite | Local Android notifications instead of Web Push from the server |
 | Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.js` | keep | Decided 2026-12-13: keep for now; revisit |
-| Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut | Decided 2026-12-13: cut (no background location, security decision) |
+| Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut (done, chore/cut-location-nfc-mic) | Decided 2026-12-13: cut (no background location, security decision) |
 | Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.jsx`, `lib/barcode.js`, `lib/qr.js` | keep | Decided 2026-12-13: keep for now; revisit |
-| NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut | Gimmick for one user |
+| NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, chore/cut-location-nfc-mic) | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.js`, `components/VoiceShortcuts.jsx` | cut | Low value |
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
 | App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look |
