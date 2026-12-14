@@ -330,7 +330,15 @@ test('recent sign-ins: kept in the database with or without the audit log, newes
   await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } });
   const top = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins[0];
   assert.deepEqual([top.ev, top.kind, top.label], ['auth.session.revoke', 'device', 'Pixel 9']);
+  assert.equal(top.ip, undefined, 'the browser that signed the phone out was not where the phone is');
   assert.equal((await readServerDb(h.dataDir)).signins.length, 4);
+  // Wrong passwords in a row fold into one entry, marked once they paused sign-in, so they
+  // cannot push the owner's own sign-ins out.
+  for (let i = 0; i < 6; i++) await h.req('POST', '/api/login/password', { body: { password: 'wrong horse battery ' + i }, headers: ua });
+  const after = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins;
+  assert.equal(after.length, 5);
+  assert.deepEqual([after[0].ev, after[0].n, after[0].locked], ['auth.password.fail', 6, true]);
+  assert.ok(after[0].first <= after[0].ts);
   assert.equal(h.audit().length, 0, 'AUDIT_LOG=0 still writes no file');
   assert.equal((await h.req('GET', '/api/signins')).status, 401);
   // Without AUDIT_IP no address is kept.

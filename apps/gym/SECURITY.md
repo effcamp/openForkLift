@@ -209,6 +209,8 @@ Read this before hosting openGym for anyone other than yourself.
   action are appended to `./data/audit.log`, one JSON object per line. The last 50 sign-in
   events also live in the database (`core.server_state`, row `signins`), shown in Settings →
   Recent sign-ins, with the browser or phone and, only when `AUDIT_IP` asks for it, the address.
+  They age out after `AUDIT_DAYS`, and wrong passwords in a row fold into one entry with a count,
+  so someone guessing cannot push the owner's own sign-ins out of the list.
   The log is on by default (`AUDIT_LOG=0` disables it) and capped at `AUDIT_MAX` events /
   `AUDIT_DAYS` days. Clearing it from the dashboard is itself recorded and the event ids keep
   counting, so an erased stretch always leaves a visible gap.

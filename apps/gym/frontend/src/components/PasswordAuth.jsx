@@ -249,9 +249,6 @@ export function SessionsSheet({ close }) {
 const SIGNIN_WORDS = {
   'auth.password.ok': () => t('Signed in'),
   'auth.register.ok': () => t('Account created'),
-  'auth.password.fail': () => t('Wrong password'),
-  'auth.proof.fail': () => t('Wrong password'),
-  'auth.password.locked': () => t('Sign-in paused after wrong passwords'),
   'auth.password.change': () => t('Password changed'),
   'server.password.reset': () => t('Password reset on the server'),
   'auth.logout': () => t('Signed out'),
@@ -259,12 +256,21 @@ const SIGNIN_WORDS = {
   'auth.session.revoke': () => t('Signed out from Settings'),
   'auth.device.idle': () => t('Signed out after a long time unused'),
 }
-export const signInWords = ev => (SIGNIN_WORDS[ev] || (() => ev))()
+// Wrong passwords in a row come as one entry: `n` of them, `locked` once they paused sign-in.
+export const signInWords = r => {
+  if (r.ev === 'auth.password.fail' || r.ev === 'auth.proof.fail') {
+    const n = r.n || 1
+    if (r.locked) return n > 1 ? t('Wrong password {0} times, then sign-in paused', n) : t('Wrong password, then sign-in paused')
+    return n > 1 ? t('Wrong password {0} times', n) : t('Wrong password')
+  }
+  return (SIGNIN_WORDS[r.ev] || (() => r.ev))()
+}
 const fmtWhen = ts => {
   try { return new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(ts) }
   catch { return new Date(ts).toLocaleString() }
 }
-export const signInDetail = r => [r.label || (r.ev === 'server.password.reset' ? '' : r.kind === 'device' ? t('Phone') : t('Browser')), fmtWhen(r.ts), r.ip].filter(Boolean).join(' · ')
+export const signInDetail = r => [r.label || (r.kind === 'server' ? '' : r.kind === 'device' ? t('Phone') : t('Browser')), fmtWhen(r.ts), r.ip].filter(Boolean).join(' · ')
+const signInIcon = r => (!r.ok ? 'shield' : r.kind === 'server' ? 'key' : r.kind === 'device' ? 'phoneScreen' : 'globe')
 
 export function SignInsRow() {
   return <Row icon="history" iconTint="var(--blue)" title={t('Recent sign-ins')} accessory="chevron"
@@ -282,8 +288,8 @@ export function SignInsSheet({ close }) {
     {err && <div className="small" role="alert" style={errStyle}>{err}</div>}
     {!list && !err && <div className="muted small">{t('Loading…')}</div>}
     {list && !list.length && <div className="muted small">{t('No sign-ins yet.')}</div>}
-    {list && list.map((r, i) => <Row key={r.ts + ':' + i} icon={r.ok ? (r.kind === 'device' ? 'phoneScreen' : 'globe') : 'shield'}
-      iconTint={r.ok ? 'var(--blue)' : 'var(--red)'} title={signInWords(r.ev)} subtitle={signInDetail(r)} />)}
+    {list && list.map((r, i) => <Row key={r.ts + ':' + i} icon={signInIcon(r)}
+      iconTint={r.ok ? 'var(--blue)' : 'var(--red)'} title={signInWords(r)} subtitle={signInDetail(r)} />)}
     <div style={{ height: 12 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Close')}</Button>
   </>

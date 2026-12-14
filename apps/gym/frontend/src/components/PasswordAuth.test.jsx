@@ -236,15 +236,15 @@ describe('Settings → Signed-in devices', () => {
 describe('recent sign-ins', () => {
   it('words each event, with the device, the time and the address when there is one', async () => {
     mocks.answers['GET /api/signins'] = { signins: [
-      { ts: Date.UTC(2026, 11, 14, 15, 30), ev: 'auth.password.fail', ok: false, kind: 'browser', label: 'Chrome · Windows', ip: '203.0.113.0/24' },
+      { ts: Date.UTC(2026, 11, 14, 15, 30), ev: 'auth.password.fail', ok: false, kind: 'browser', label: 'Chrome · Windows', ip: '203.0.113.0/24', n: 6, locked: true },
       { ts: Date.UTC(2026, 11, 13, 9, 0), ev: 'auth.password.ok', ok: true, kind: 'device', label: 'Pixel 9' },
-      { ts: Date.UTC(2026, 11, 12, 9, 0), ev: 'server.password.reset', ok: true, kind: 'browser' },
+      { ts: Date.UTC(2026, 11, 12, 9, 0), ev: 'server.password.reset', ok: true, kind: 'server' },
     ] }
     const host = mount(<SignInsSheet close={vi.fn()} />)
     await settle()
     const rows = [...host.querySelectorAll('.lrow')].map(el => el.textContent)
     expect(rows.length).toBe(3)
-    expect(rows[0]).toContain('Wrong password')
+    expect(rows[0]).toContain('Wrong password 6 times, then sign-in paused')
     expect(rows[0]).toContain('Chrome · Windows')
     expect(rows[0]).toContain('203.0.113.0/24')
     expect(rows[1]).toContain('Signed in')
