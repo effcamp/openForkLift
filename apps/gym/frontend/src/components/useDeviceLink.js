@@ -1,7 +1,7 @@
 import { useStore } from '../store/useStore.js'
 import { deviceRows } from '../lib/device-link-status.js'
 import { usePendingWaited } from './SyncBanner.tsx'
-import { connectionView, useOnline } from './ServerSync.jsx'
+import { connectionView, useOnline } from './ServerSync.tsx'
 
 // The links' rows and overall state, for the workout's link sign and the Devices sheet. The sync
 // server is the only link: its row follows the store's sync status, so nothing is polled.

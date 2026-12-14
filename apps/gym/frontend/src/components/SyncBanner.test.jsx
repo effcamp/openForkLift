@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncBanner, { PENDING_GRACE_MS, useConnectionTrouble } from './SyncBanner.tsx'
-import { connectionView } from './ServerSync.jsx'
+import { connectionView } from './ServerSync.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

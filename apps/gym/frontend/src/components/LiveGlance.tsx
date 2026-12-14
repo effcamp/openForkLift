@@ -36,6 +36,10 @@ export interface GlanceView {
   steps: GlanceStep[]
   logWords: boolean
   paused: boolean
+  /** "3/12": sets done of all, for the island's pill when the set has no short line. */
+  count?: string
+  /** The exercise's still, when the picture is on. */
+  still?: string | null
 }
 type Words = Record<string, string | undefined>
 /** A unit's first set in the activity's state: which exercise comes after this one. */

@@ -8,7 +8,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
-import Modals from '../components/Modals.jsx'
+import Modals from '../components/Modals.tsx'
 import { useUI } from '../store/useUI.js'
 import { DEF, useStore } from '../store/useStore.js'
 

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { openLostAccess } from '../components/LostAccess.tsx'
-import { MIN_PASSWORD, passwordError } from '../components/PasswordAuth.jsx'
+import { MIN_PASSWORD, passwordError } from '../components/PasswordAuth.tsx'
 import { t } from '../lib/i18n.js'
 import BrandLogo from '../components/BrandLogo.tsx'
 import LanguageChip from '../components/LanguageChip.tsx'
@@ -85,7 +85,7 @@ export function CfAccessSheet({ close, server = '' }) {
   </div>
 }
 
-// `again`: a phone whose server stopped accepting it (components/ServerSync.jsx pairAgain): the
+// `again`: a phone whose server stopped accepting it (components/ServerSync.tsx pairAgain): the
 // address it had is filled in when it still has one, so only the password is left to type, and
 // the sheet says that what the phone kept is merged, not replaced. A server with no profile yet
 // can have it made from here: a name, and the password typed twice.

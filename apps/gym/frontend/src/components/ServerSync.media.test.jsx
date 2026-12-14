@@ -30,7 +30,7 @@ vi.mock('../lib/api.js', () => ({ passwordLogin: vi.fn(), api: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
 vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 
-const { OwedSheet } = await import('./ServerSync.jsx')
+const { OwedSheet } = await import('./ServerSync.tsx')
 
 let host, root
 beforeEach(() => {

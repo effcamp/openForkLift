@@ -6,7 +6,7 @@ import { fmtAgo } from '../lib/format.js'
 import { closeThenNav } from '../lib/nav.js'
 import Icon from './Icon.tsx'
 import { Button, Section, Row } from './ui.tsx'
-import { actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain } from './ServerSync.jsx'
+import { actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain } from './ServerSync.tsx'
 import { useDeviceLink } from './useDeviceLink.js'
 
 // Every state has its own glyph as well as its word: never colour alone.

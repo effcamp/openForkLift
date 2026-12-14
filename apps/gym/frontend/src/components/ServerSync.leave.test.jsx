@@ -31,7 +31,7 @@ vi.mock('../lib/api.js', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true 
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
 vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 
-const { leaveServer, OwedSheet } = await import('./ServerSync.jsx')
+const { leaveServer, OwedSheet } = await import('./ServerSync.tsx')
 
 const fail = () => vi.fn(async () => { throw new Error('boom') })
 beforeEach(() => {

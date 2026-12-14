@@ -1,6 +1,6 @@
 // A circuit's card in the workout (lib/circuit.js): what the group is ("EMOM · every 1:00, 10
 // times"), how it stands (ready, running, done with its score), and the one button that opens
-// the full-screen player (components/CircuitPlayer.jsx). The sets below it stay the usual rows,
+// the full-screen player (components/CircuitPlayer.tsx). The sets below it stay the usual rows,
 // filled in by the clock as the stations finish, and can be fixed by hand afterwards.
 import { useStore } from '../store/useStore.js'
 import { useCircuit } from '../store/useCircuit.js'

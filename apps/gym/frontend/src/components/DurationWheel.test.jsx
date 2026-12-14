@@ -14,7 +14,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), vibrate: (...a) => mocks.vibrate(...a) }))
 
-import DurationWheel, { durationSheet, WHEEL_ITEM, SETTLE_MS } from './DurationWheel.jsx'
+import DurationWheel, { durationSheet, WHEEL_ITEM, SETTLE_MS } from './DurationWheel.tsx'
 
 let host, root
 beforeEach(() => {

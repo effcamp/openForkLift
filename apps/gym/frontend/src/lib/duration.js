@@ -1,5 +1,5 @@
 // Durations in whole seconds, as the rest timer stores them (S.restSec, S.restPauseSec, an
-// exercise's target.restSec). The scroll-wheel picker (components/DurationWheel.jsx) reads and
+// exercise's target.restSec). The scroll-wheel picker (components/DurationWheel.tsx) reads and
 // writes them as minutes + seconds, and every place that shows one goes through fmtDuration, so
 // a value off the old 60/90/120/150/180 list ("1:45") reads the same everywhere.
 import { t, tn } from './i18n.js'

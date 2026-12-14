@@ -34,11 +34,11 @@ import { useCircuit } from '../store/useCircuit.js'
 import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.tsx'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.tsx'
 import { SessionMapButton } from '../components/SessionMuscles.tsx'
-import { durationSheet } from '../components/DurationWheel.jsx'
+import { durationSheet } from '../components/DurationWheel.tsx'
 import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.js'
-import { openExternal } from '../components/CustomMedia.jsx'
+import { openExternal } from '../components/CustomMedia.tsx'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, finishWorkoutSheet, swapActiveWorkoutToBackup, setNoteSheet } from '../sheets.jsx'
-import { afterScrollRestore } from '../components/Modals.jsx'
+import { afterScrollRestore } from '../components/Modals.tsx'
 import { effortColor } from '../lib/effort.js'
 import Elapsed from '../components/Elapsed.tsx'
 import LinkSign, { showLinkSign } from '../components/LinkSign.tsx'
@@ -1409,7 +1409,7 @@ function ActiveWorkout() {
     if (!moved || !unit.includes(was)) return
     // Rating the set (RIR or RPE, one picker) closes the sheet and ticks the set in one tap, and
     // the sheet's un-pin puts the page back where it stood, now and once more a frame later
-    // (components/Modals.jsx). A scroll asked for in this same commit was undone a few ms later,
+    // (components/Modals.tsx). A scroll asked for in this same commit was undone a few ms later,
     // every time, and the partner's row stayed below the fold. With no sheet closing in the last
     // third of a second, afterScrollRestore runs this at once, as the tick always did.
     return afterScrollRestore(() => {

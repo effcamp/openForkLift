@@ -8,7 +8,7 @@ import { useState, useEffect } from 'react'
 import BrandLogo from '../components/BrandLogo.tsx'
 import LanguageChip from '../components/LanguageChip.tsx'
 import { Button } from '../components/ui.tsx'
-import { PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.jsx'
+import { PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.tsx'
 import { openLostAccess } from '../components/LostAccess.tsx'
 
 function RegisterSheet({ close }) {
