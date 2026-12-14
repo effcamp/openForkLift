@@ -1,5 +1,5 @@
-// log_workout against a stand-in for the api: a node:http server that answers /api/me and
-// /api/data the way api/server.js does, and records what it is sent. What the real server does
+// log_workout against a stand-in for the api: a node:http server that answers /api/token/me and
+// /api/token/data the way api/server.js does, and records what it is sent. What the real server does
 // with the write is log-workout.e2e.test.js; the arithmetic is frontend/src/lib/log-workout.test.js.
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
@@ -7,7 +7,7 @@ import { logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../src/write-tools.j
 import { apiBase, apiConfig } from '../src/api-client.js'
 import { _seedStateForTests } from '../src/state.js'
 
-const TOKEN = 'tok.secret-value'
+const TOKEN = 'ogt_' + 'secret-value'.padEnd(43, 'x')
 const UID = 'u1'
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 
@@ -19,9 +19,9 @@ function stubApi(doc, script = {}) {
     s.auth.push(req.headers.authorization)
     const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)) }
     if (req.headers.authorization !== 'Bearer ' + TOKEN) return send(401, { error: 'not signed in' })
-    if (req.url === '/api/me') return send(200, { user: { id: script.uid || UID, name: 'Matt' }, token: 'renewed.secret' })
-    if (req.url === '/api/data' && req.method === 'GET') { s.gets++; return send(200, { state: s.doc, rev: s.rev }) }
-    if (req.url === '/api/data' && req.method === 'PUT') {
+    if (req.url === '/api/token/me') return send(200, { user: { id: script.uid || UID, name: 'Matt' }, token: { id: 't1', name: 'secret-name', scopes: null } })
+    if (req.url === '/api/token/data' && req.method === 'GET') { s.gets++; return send(200, { state: s.doc, rev: s.rev }) }
+    if (req.url === '/api/token/data' && req.method === 'PUT') {
       let raw = ''
       for await (const c of req) raw += c
       const body = JSON.parse(raw)
@@ -51,7 +51,7 @@ const call = (params, env = api.env) => logWorkout.handler(params, { env })
 describe('log_workout writes through the server', () => {
   beforeEach(async () => { api = await stubApi(DOC()) })
 
-  test('the document the server sent, plus the workout, with the revision and write id it was read at', async () => {
+  test('the document the server sent, plus the workout, with the revision it was read at', async () => {
     const r = await call(CURLS)
     expect(r.logged).toBe(true)
     expect(r.date).toBe(today())
@@ -61,7 +61,7 @@ describe('log_workout writes through the server', () => {
     expect(r.exercises[0].sets[2]).toMatchObject({ weight: 12, reps: 10, failure: true })
     expect(api.puts).toHaveLength(1)
     const put = api.puts[0]
-    expect(put).toMatchObject({ baseRev: 7, baseWid: 'w-abc' })
+    expect(put).toMatchObject({ baseRev: 7 })
     expect(put.stamped).toBeUndefined()
     // nothing the server did not send: no defaults (lang, theme…) for it to stamp as edits
     const { workouts, _ts, ...rest } = put.state
@@ -122,7 +122,7 @@ describe('log_workout writes through the server', () => {
     const r = await call(CURLS)
     expect(r.logged).toBe(true)
     expect(api.puts).toHaveLength(2)
-    expect(api.puts[1]).toMatchObject({ baseRev: 8, baseWid: 'w-phone' })
+    expect(api.puts[1]).toMatchObject({ baseRev: 8 })
     expect(api.doc.restSec).toBe(90)
     expect(api.doc.routines.map(x => x.id)).toEqual(['r1', 'r2'])
     expect(api.doc.workouts).toHaveLength(1)
@@ -137,9 +137,9 @@ describe('log_workout writes through the server', () => {
   })
 
   test('a rejected token says what to do, and never repeats the token or the renewed one', async () => {
-    const err = await call(CURLS, { ...api.env, OPENGYM_TOKEN: 'wrong' }).catch(e => e)
+    const err = await call(CURLS, { ...api.env, OPENGYM_TOKEN: 'ogt_wrong' }).catch(e => e)
     expect(err.code).toBe('EAUTH')
-    expect(err.message).toMatch(/pair again/i)
+    expect(err.message).toMatch(/API tokens/)
     expect(err.message).not.toContain('wrong')
     const ok = JSON.stringify(await call(CURLS))
     expect(ok).not.toContain('secret')
@@ -206,15 +206,15 @@ describe('found in review', () => {
     expect(api.doc.dbLoad['0289'].mode).toBe('total')   // the device's new default itself is kept
   })
 
-  test('an /api/me that does not say whose token it is stops the write', async () => {
+  test('an /api/token/me that does not say whose token it is stops the write', async () => {
     const odd = http.createServer((req, res) => {
-      if (req.url === '/api/me') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<html>') }
+      if (req.url === '/api/token/me') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<html>') }
       res.writeHead(500); res.end()
     })
     await new Promise(r => odd.listen(0, '127.0.0.1', r))
     const err = await call(CURLS, { OPENGYM_URL: `http://127.0.0.1:${odd.address().port}`, OPENGYM_TOKEN: TOKEN }).catch(e => e)
     odd.close()
-    expect(err).toMatchObject({ code: 'EAPI', message: expect.stringContaining('/api/me') })
+    expect(err).toMatchObject({ code: 'EAPI', message: expect.stringContaining('/api/token/me') })
   })
 
   test('a 409 without the current profile in it is an error, not "sign in once"', async () => {
@@ -240,15 +240,6 @@ describe('found in review', () => {
     redirecting.close(); elsewhere.close()
     expect(err).toMatchObject({ code: 'EAPI', message: expect.stringContaining('redirects (307)') })
     expect(followed).toBe(0)
-  })
-
-  test('an OPENGYM_UID that names another profile than the token is refused even when its data is not readable here', async () => {
-    api = await stubApi(DOC(), { uid: 'someone-else' })
-    process.env.OPENGYM_UID = 'expected-profile'
-    try {
-      await expect(call(CURLS)).rejects.toMatchObject({ code: 'EPROFILE' })
-    } finally { delete process.env.OPENGYM_UID }
-    expect(api.puts).toHaveLength(0)
   })
 })
 
@@ -308,7 +299,9 @@ describe('configuration', () => {
     expect(() => apiBase('http://gym.lan:8080')).toThrow(/https/)
     expect(() => apiBase('http://192.168.1.5')).toThrow(/https/)
     expect(() => apiBase('not a url')).toThrow(/not a URL/)
-    expect(() => apiConfig({ OPENGYM_URL: 'http://gym.lan', OPENGYM_TOKEN: 'x' })).toThrow(/https/)
+    expect(() => apiConfig({ OPENGYM_URL: 'http://gym.lan', OPENGYM_TOKEN: 'ogt_x' })).toThrow(/https/)
+    // Only an API token: the server no longer serves the whole profile to a signed-in session.
+    expect(() => apiConfig({ OPENGYM_URL: 'https://gym.example.com', OPENGYM_TOKEN: 'u1:123:0.mac' })).toThrow(/ogt_/)
   })
 })
 

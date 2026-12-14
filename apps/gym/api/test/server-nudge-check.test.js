@@ -1,6 +1,6 @@
 /* GET /api/nudge-check: what the phone app's background check asks before a missed-day nudge or
    a workout-day reminder it scheduled on itself fires. Whether that day was trained or excused
-   elsewhere, whether the server would still nudge it, and the revision: nothing of the workouts
+   elsewhere, whether the server would still nudge it, and the records' cursor: nothing of the workouts
    themselves. Real server.js in a child, the same harness as server-admin-delete.test.js. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -33,7 +33,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   const now = new Date().toISOString();
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
-    users: [{ id: ANA, name: 'Ana', created: now }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [],
+    users: [{ id: ANA, name: 'Ana', created: now, admin: true, owner: true }, { id: BEA, name: 'Bea', created: now }], creds: [], subs: [],
   })));
   fs.writeFileSync(path.join(dataDir, `state-${ANA}.json`), JSON.stringify(state));
   const child = spawn(process.execPath, ['server.js'], {
@@ -49,6 +49,10 @@ async function startServer(t) {
     const r = await fetch(`${api}/api/nudge-check${date == null ? '' : '?date=' + encodeURIComponent(date)}`, { headers });
     return { status: r.status, text: await r.text() };
   };
+  // Ana's document from before records goes in on start; `rev` is then the records' cursor.
+  const auth = { Authorization: `Bearer ${mintSession(ANA)}` };
+  await recordsReady(api, auth);
+  h.rev = (await (await fetch(`${api}/api/gym/sync?since=0&limit=5000`, { headers: auth })).json()).cursor;
   return h;
 }
 
@@ -63,11 +67,11 @@ test('needs a session: a paired phone’s token or a cookie', async t => {
 test('a day trained or noted is done; a planned day with nothing is still nudged', async t => {
   const h = await startServer(t);
   const ask = async d => JSON.parse((await h.check(d)).text);
-  assert.deepEqual(await ask('2026-09-14'), { date: '2026-09-14', done: true, nudge: false, rev: 7 }, 'a workout');
-  assert.deepEqual(await ask('2026-09-15'), { date: '2026-09-15', done: true, nudge: false, rev: 7 }, 'a day note');
+  assert.deepEqual(await ask('2026-09-14'), { date: '2026-09-14', done: true, nudge: false, rev: h.rev }, 'a workout');
+  assert.deepEqual(await ask('2026-09-15'), { date: '2026-09-15', done: true, nudge: false, rev: h.rev }, 'a day note');
   // A cleared note (only a stamp) excuses nothing.
-  assert.deepEqual(await ask('2026-09-16'), { date: '2026-09-16', done: false, nudge: true, rev: 7 });
-  assert.deepEqual(await ask('2026-09-17'), { date: '2026-09-17', done: false, nudge: true, rev: 7 });
+  assert.deepEqual(await ask('2026-09-16'), { date: '2026-09-16', done: false, nudge: true, rev: h.rev });
+  assert.deepEqual(await ask('2026-09-17'), { date: '2026-09-17', done: false, nudge: true, rev: h.rev });
 });
 
 test('says nothing of the workouts, and nothing of anyone else', async t => {
@@ -75,7 +79,7 @@ test('says nothing of the workouts, and nothing of anyone else', async t => {
   const mine = await h.check('2026-09-14');
   assert.equal(Object.keys(JSON.parse(mine.text)).sort().join(), 'date,done,nudge,rev');
   assert.doesNotMatch(mine.text, /Secret|bench|push|sick/i);
-  // Bea has no state at all: nothing done, nothing planned, revision 0. Ana's day stays hers.
+  // Bea is not the owner and has no profile: nothing done, nothing planned, revision 0. Ana's day stays hers.
   const bea = JSON.parse((await h.check('2026-09-14', { Authorization: `Bearer ${mintSession(BEA)}` })).text);
   assert.deepEqual(bea, { date: '2026-09-14', done: false, nudge: false, rev: 0 });
 });

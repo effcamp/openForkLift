@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
-import { tokenFor, withSessions } from '../../api/test/helpers.mjs'
+import { tokenFor, withSessions, recordsReady } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -69,7 +69,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     origin = `http://localhost:${front.address().port}`
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-oauth-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString() }], creds: [], subs: [], invites: [] })))
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
     child = spawn(process.execPath, ['server.js'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -81,7 +81,8 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
       child.stdout.on('data', d => { log += d; const m = /gym-api on :(\d+)/.exec(log); if (m) { clearTimeout(give); resolve(+m[1]) } })
       child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${log}`)) })
     })
-    delete process.env.OPENGYM_DATA
+    // The owner's document goes in as records on start.
+    await recordsReady(`http://127.0.0.1:${apiPort}`, { Cookie: 'gymsid=' + tokenFor(`${UID}:${Date.now() + 86400000}:0`) })
     const { createMcpHandler } = await import('../src/http.js')
     handle = createMcpHandler({ apiUrl: `http://127.0.0.1:${apiPort}`, allowedOrigins: [origin], publicOrigin: origin })
   }, 30000)

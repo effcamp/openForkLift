@@ -99,8 +99,8 @@ test('queue: a routine whose own name contains " + " is matched by its whole nam
   assert.equal(effectiveRoutineId(S('Push + Pulling'), '2026-09-08'), 'pp');
 });
 
-test('queue: a null workout in a state file is skipped, not a throw that silences the reminder', () => {
-  // PUT /api/data drops null entries, but a file written before it did still reaches the tick.
+test('queue: a null workout in the profile is skipped, not a throw that silences the reminder', () => {
+  // A workout record whose data is null still reaches the tick.
   const S = {
     ...base,
     queue: { ids: ['r1', 'r2'], since: 1000, startsOn: '2026-09-07', label: 'W1' },

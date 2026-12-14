@@ -172,8 +172,8 @@ export const logWorkout = {
     const local = localUid()
     if (local && local !== uid) {
       // The ids go to the operator on stderr, not into the model's context (state.js ambiguousUid).
-      console.error(`[opengym-mcp] OPENGYM_TOKEN is for profile ${uid}, this server reads ${local}`)
-      throw fail('EPROFILE', 'OPENGYM_TOKEN belongs to another profile than the one this server reads: pair again from the right profile, or set OPENGYM_UID to match (the ids are on the server\'s stderr)')
+      console.error(`[opengym-mcp] OPENGYM_TOKEN is for profile ${uid}, this request reads ${local}`)
+      throw fail('EPROFILE', 'the token belongs to another profile than the one this request reads; nothing was saved (the ids are on the server\'s stderr)')
     }
 
     let got = await apiFetch(cfg, paths.data, opts)
@@ -217,7 +217,7 @@ export const logWorkout = {
       if (!added.added) {
         return { logged: false, duplicate: true, workout_id: added.workout.id, date: added.workout.d, message: 'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.' }
       }
-      const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0, ...(typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
+      const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0 } })
       if (put.status !== 409) {
         invalidate()
         saves.push(now)

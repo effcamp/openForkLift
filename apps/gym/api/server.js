@@ -1,5 +1,5 @@
-/* gym-api — the owner's password, sessions and device tokens, and per-user state storage
-   No framework, JSON-file storage, signed session cookies.               */
+/* gym-api: the owner's password, sessions and device tokens, and the gym's records sync
+   No framework; the server's state and the records are in Postgres (records.js). */
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -20,7 +20,6 @@ import { createSession, findSession, touchSession, listSessions, revokeSession, 
 import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
-import { stampPut, highestStamp } from './sync-stamps.js';
 import { atomicWrite as durableWrite } from './durable.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
@@ -28,7 +27,7 @@ import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
 import { PREFIX as NUTRITION, openNutrition, serveNutrition } from './nutrition.js';
-import { recordsOn, databaseUrl, openDatabase, startRecords, stopRecords, records as recordStore, writeThrough, mirror, profileOf } from './records.js';
+import { recordsOn, databaseUrl, openDatabase, startRecords, stopRecords, records as recordStore, recordsStarted as recordsOpen, cachedProfile, onProfile, refreshProfile, profileOf } from './records.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -192,50 +191,18 @@ if (importedDbJson) {
 // Flushed before and after the rename (durable.js): a host reset must not bring back the file
 // the client was told had been replaced.
 function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
-// How many earlier write ids a document keeps (`_wids`, see PUT /api/data): a device that last
-// synced more writes ago than this merges on its next pull instead of taking the server's copy.
-const WID_KEEP = 50;
+// The owner's profile document from before records: only read once, by the import (records.js).
 const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
 // The mailbox file of the removed Zepp watch relay: only deleted, with the account.
 const watchFile = uid => path.join(DATA, 'watch-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
-// When a profile last fetched its document (GET /api/data). The document's own `_ts` moves only
-// on a push, so a device that only ever read — a second phone, a profile that trains elsewhere
-// and just looks — showed "last sync never" (QA 1.3.9). Kept on the user
-// record and written at most every ten minutes per profile, since every foreground return pulls.
-const PULL_NOTE_MS = 10 * 60 * 1000;
-function notePull(user, now = Date.now()) {
-  if (user.lastPull && now - user.lastPull < PULL_NOTE_MS) return;
-  user.lastPull = now;
-  try { saveDb(); } catch (e) { console.error('db save failed', e.message); }
-}
-// The later of the last push and the last pull.
-const lastSyncOf = (u, S) => Math.max(S?._ts || 0, u?.lastPull || 0) || null;
+// The owner's profile as the records hold it (records.js cachedProfile): what the reminder tick,
+// the nudge check and the media store read. Null for anyone else, and until the records are read.
 function readState(uid) {
-  try { return JSON.parse(fs.readFileSync(stateFile(uid), 'utf8')); } catch { return null; }
+  const c = uid && uid === ownerId() ? cachedProfile() : null;
+  return c ? c.S : null;
 }
-// GET and PUT /api/data tell a profile with no state yet from one whose file cannot be read: the
-// second answers 503 instead of an empty profile, which a device would adopt, or a write would
-// replace, losing what a restore could still bring back.
-const UNREADABLE = Symbol('unreadable');
-function readStateStrict(uid) {
-  let raw;
-  try { raw = fs.readFileSync(stateFile(uid), 'utf8'); }
-  catch (e) { return e.code === 'ENOENT' ? null : UNREADABLE; }
-  try { return JSON.parse(raw); } catch { return UNREADABLE; }
-}
-// A stored document as a client gets it: without the server's own notes `_unstamped` and `_prior`.
-function forClient(S) {
-  if (!S || typeof S !== 'object' || !('_unstamped' in S || '_prior' in S)) return S;
-  const { _unstamped, _prior, ...rest } = S;
-  return rest;
-}
-// An entry is an object a reader can dereference, and `records` is every entry of a stored
-// list. PUT /api/data drops the rest on the way in — a null workout, a routine that is a
-// number — and refuses a list that is not an array at all, but a file written before it did
-// answers to nobody, and the readers below walk those lists (`r.id`, `w.d`, `.slice()`). One
-// throw inside a route that reads them is a 500 for that whole profile. Answering with the
-// entries that are there is the honest reading of such a file — what was dropped carried
-// nothing to show.
+// An entry is an object a reader can dereference, and `records` is every entry of a list a token
+// writes: a null workout or a routine that is a number carries nothing worth keeping.
 const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const records = v => (Array.isArray(v) ? v.filter(record) : []);
 
@@ -412,97 +379,6 @@ const hhmmToMin = v => {
 // Minutes since the reminder's time on the user's clock; negative before it, NaN when either
 // side does not parse. Same-day only — a 23:55 reminder is not owed at 00:05 the next day.
 const minutesLate = (time, now) => hhmmToMin(now.hhmm) - hhmmToMin(time);
-// The tick reads every subscribed user's state file every 10 s. Most of those files do not
-// change between ticks; a stat is far cheaper than a read and a parse of a state that can be
-// megabytes, and it keeps the tick short — a slow tick was one more way to miss the minute.
-//
-// What it holds is a whole parsed state per user, and a state can be megabytes, so the two
-// bounds below are what keep it a cache rather than a leak on an instance with more than one
-// person on it: an entry nobody has touched for ten minutes is dropped, and the map never holds
-// more than STATE_CACHE_MAX users. Map iteration order is insertion order, so re-inserting on
-// every hit makes the first key the least recently hit one — which is the one to evict.
-const STATE_CACHE_MAX = 64;
-// Ten minutes: far longer than the gap between a client's polls (30 s) or the reminder tick's
-// (10 s), so nobody who is actually using the instance is ever evicted by age; the tests shorten
-// it, as they do REMINDER_TICK_MS.
-const STATE_CACHE_TTL_MS = Math.max(50, +(process.env.STATE_CACHE_TTL_MS || 600000) || 600000);
-const stateCache = new Map(); // uid -> { mtimeMs, size, hitAt, S }
-function readStateCached(uid) {
-  let st;
-  try { st = fs.statSync(stateFile(uid)); } catch { stateCache.delete(uid); return null; }
-  const now = Date.now();
-  for (const [k, v] of stateCache) if (now - v.hitAt > STATE_CACHE_TTL_MS) stateCache.delete(k);
-  const hit = stateCache.get(uid);
-  stateCache.delete(uid);                       // re-inserted below, so the map stays in hit order
-  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) {
-    hit.hitAt = now;
-    stateCache.set(uid, hit);
-    return hit.S;
-  }
-  const S = readState(uid);
-  stateCache.set(uid, { mtimeMs: st.mtimeMs, size: st.size, hitAt: now, S });
-  while (stateCache.size > STATE_CACHE_MAX) stateCache.delete(stateCache.keys().next().value);
-  return S;
-}
-
-// The write every route that replaces a profile's document ends in: PUT /api/data, and a scoped
-// token's PUT /api/token/data (tokens.js). `cur` is the stored document, `state` the one to store
-// (mutated), `overRead` whether the writer sent the revision it read and it is the current one.
-// → { status, body } for the answer.
-function commitState(uid, cur, state, { overRead = false, stamped = false } = {}) {
-  const curRev = cur?._rev || 0;
-  delete state.active;              // in-progress workouts stay device-local
-  // "Reset everything" stamps the profile (`resetAt`, with `resetIds`: what it wiped). The stamp
-  // only moves forward: a write without it, or with an older one — a client from before it, a
-  // backup restored over the profile — keeps the stored stamp. Otherwise every device that saw
-  // the reset would take that copy for one older than the reset, and wipe it again on its next
-  // merge (frontend/src/lib/sync-merge.js).
-  const storedReset = Number(cur?.resetAt) || 0;
-  if (storedReset > (Number(state.resetAt) || 0)) {
-    state.resetAt = cur.resetAt;
-    if (cur.resetIds && typeof cur.resetIds === 'object') state.resetIds = cur.resetIds;
-    else delete state.resetIds;
-  }
-  // The records of removals and edits only grow, and what a writer that does not stamp its own
-  // changes (an older app, an API script) changed is stamped here, so it is neither wiped nor
-  // undone by the next device that merges (sync-stamps.js).
-  // A document nested too deep to compare is the bad request the stringify below refuses too.
-  const report = {};
-  try { stampPut(cur, state, { overRead, stamped, report }); }
-  catch (e) { if (e instanceof RangeError) return { status: 400, body: { error: 'invalid state' } }; throw e; }
-  state._rev = curRev + 1;          // server-owned; whatever the client sent is ignored
-  // A writer that does not stamp (an older app) takes the revision it is told for the document it
-  // sent, and only reads the profile again once the revision moves. When the server put back
-  // something it left out or set back (sync-stamps.js), the document stored is not that one: it
-  // goes in one revision further, so the writer's next check of the revision (every half minute)
-  // finds it moved and reads it, and its next push over the one it was told is a conflict to merge.
-  if (report.changed) state._rev = curRev + 2;
-  state._wids = [...(Array.isArray(cur?._wids) ? cur._wids : []), ...(cur?._wid ? [cur._wid] : [])]
-    .filter(x => typeof x === 'string').slice(-WID_KEEP);
-  state._wid = crypto.randomBytes(8).toString('hex');
-  // JSON.parse takes any nesting, JSON.stringify recurses and runs out of stack on a document
-  // nested some thousands deep. No client builds one; it is a bad request, not a server error.
-  let text;
-  try { text = JSON.stringify(state); }
-  catch (e) { if (e instanceof RangeError) return { status: 400, body: { error: 'invalid state' } }; throw e; }
-  atomicWrite(stateFile(uid), text);
-  // The stat cache cannot see this write on its own: mtime granularity is 4 ms here (ext4 on
-  // this kernel — 3901 of 3999 back-to-back same-size writes shared one timestamp), and a
-  // `_rev` going from 7 to 8 does not change the file's size, so two writes inside one 4 ms
-  // tick are the same (mtimeMs, size) key. A reader that sampled between them would then serve
-  // the old revision until some later write happened to land on a different tick. This is the
-  // only writer of a state file in the tree, so evicting here is the whole fix.
-  stateCache.delete(uid);
-  // Starts (or stops) the grace clock of every stored file this write stopped (or started)
-  // referencing. Bookkeeping only: the state is already saved, so nothing here may turn a
-  // successful write into an error.
-  if (MEDIA_ON) {
-    try { MEDIA.noteState(uid, state); } catch (e) { console.error('media noteState', e); }
-  }
-  // The owner's document is also kept as records in Postgres while it is on (records.js).
-  if (recordsOn() && uid === ownerId()) writeThrough(cur || {}, state);
-  return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
-}
 // Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
 // reminder does (a push subscription, the reminder on, a zone). Owed from 20:00 — or 2 h after the
 // reminder — until 21:30 on the user's clock, the same catch-up idea as the reminder's window: a
@@ -520,24 +396,20 @@ function nudgeTick(user, S, now) {
   saveDb();
   sendPush(user.id, nudgePush(S.lang, toneOf(S.reminder), routine, now.date));
 }
-// What the tick needs to know before it reads a whole state: the reminder settings, kept per user against the state file's mtime and size. The state cache
-// above holds at most STATE_CACHE_MAX documents, and the tick walks every subscribed user in the
-// same order, so past that many it missed on every lookup and parsed every state every 10 s: a
-// handful of accounts with multi-megabyte states stalled the instance for everyone. A summary is
-// a few bytes, so there is one for every user, and a full read happens only while one of that
-// user's windows is open and something could still be sent.
-const stateSummaries = new Map(); // uid -> { mtimeMs, size, rem, settled, ... }
+// What the tick needs to know before it reads the profile: the reminder settings, kept per user
+// for the profile it was read from, so a tick that finds nothing owed costs a lookup. A new read
+// of the profile (after every write of records) is a new object, and a new summary.
+const stateSummaries = new Map(); // uid -> { S, rem, settled, ... }
 function stateSummary(uid) {
-  let st;
-  try { st = fs.statSync(stateFile(uid)); } catch { stateSummaries.delete(uid); return null; }
+  const S = readState(uid);
+  if (!S) { stateSummaries.delete(uid); return null; }
   const had = stateSummaries.get(uid);
-  if (had && had.mtimeMs === st.mtimeMs && had.size === st.size) return had;
-  const S = readStateCached(uid);
+  if (had && had.S === S) return had;
   const r = S?.reminder;
   const sum = {
-    mtimeMs: st.mtimeMs, size: st.size,
+    S,
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
-    settled: '',   // a local date the reminder was found to owe nothing on, for this file
+    settled: '',   // a local date the reminder was found to owe nothing on, for this profile
     chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || r?.tz, time: c.time }; })(),
     chkSettled: '',   // a local date the check-in reminder was found to owe nothing on
   };
@@ -553,7 +425,7 @@ function checkinTick(user, sum) {
   if (!now || user.lastCheckin === now.date || sum.chkSettled === now.date) return;
   const late = minutesLate(sum.chk.time, now);
   if (!(late >= 0 && late <= REMINDER_WINDOW_MIN)) return;
-  const S = readStateCached(user.id);
+  const S = readState(user.id);
   const kind = checkinDueKind(checkinDueKeys(S, now.date));
   if (!kind) { sum.chkSettled = now.date; return; }
   console.log('checkin reminder firing', user.id, kind);
@@ -565,9 +437,8 @@ setInterval(() => {
   for (const user of db.users) {
     if (user.disabled) continue;            // locked out everywhere, reminders included
     if (!db.subs.some(s => s.userId === user.id)) continue;
-    // One user's state file is one user's problem: a shape this tick cannot read is logged and
-    // skipped, not allowed to take the process — and everyone else's reminders — down with it.
-    // PUT /api/data refuses the obvious shapes, but a file already on disk answers to nobody.
+    // A shape this tick cannot read is logged and skipped, not allowed to take the process (and
+    // everyone else's reminders) down with it.
     try {
       const sum = stateSummary(user.id);
       if (sum?.chk?.on) checkinTick(user, sum);
@@ -578,12 +449,12 @@ setInterval(() => {
       const reminderOpen = late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date && sum.settled !== now.date;
       const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(sum.rem.time, now.hhmm);
       if (!reminderOpen && !nudgeOpen) continue;
-      const S = readStateCached(user.id);
+      const S = readState(user.id);
       if (!S?.reminder?.on) continue;
       if (nudgeOpen) nudgeTick(user, S, now);
       if (!reminderOpen) continue;
-      // Nothing below depends on anything but the file, so an answer of "nothing owed today"
-      // holds until the file changes (which drops the summary) or the date does.
+      // Nothing below depends on anything but the profile, so an answer of "nothing owed today"
+      // holds until the profile changes (which drops the summary) or the date does.
       if ((S.workouts || []).some(w => w?.d === now.date)) { sum.settled = now.date; continue; }
       if (excusedOn(S, now.date)) { sum.settled = now.date; continue; } // noted as sick, away, … (nudge.js excusedOn)
       const rid = effectiveRoutineId(S, now.date);
@@ -745,7 +616,7 @@ function json(res, code, obj, extraHeaders) {
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
-// `gzip`: the route takes a body sent with Content-Encoding: gzip (PUT /api/data, the sync push,
+// `gzip`: the route takes a body sent with Content-Encoding: gzip (the sync push,
 // #1489). The wire cap above still holds, and so does the same cap on what the body unzips to:
 // a few KB that would grow past MAX_BODY stop unzipping right there (maxOutputLength) and are a
 // 413 like any other big body, so a gzip bomb costs the server 5 MiB at most. Only a route that
@@ -769,34 +640,10 @@ async function syncGate(req, res) {
   const user = readSession(req);
   if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
   if (!isOwner(user)) { json(res, 403, { error: 'only the owner has records' }); return null; }
-  const r = recordStore();
+  const r = recordsOpen() ? recordStore() : null;
   if (!r) { json(res, 503, { error: recordsOn() ? 'records not ready' : 'records off', code: recordsOn() ? 'records-not-ready' : 'records-off' }); return null; }
   return { ...r, user };
 }
-// The owner's document after a device wrote records (records.js mirror): the profile as the
-// records hold it, with the document's own bookkeeping, one revision further, so an app that
-// still syncs the document reads it. Not written through: it came from the records.
-function mirrorToDocument(uid) {
-  mirror({
-    rev: () => { const S = readStateStrict(uid); return S === UNREADABLE ? -1 : (S?._rev || 0); },
-    write: profile => {
-      const cur = readStateStrict(uid);
-      if (cur === UNREADABLE) return;
-      const next = Object.fromEntries(Object.entries(cur || {}).filter(([k]) => !(k in profile) && !isProfileField(k)));
-      Object.assign(next, profile);
-      next._rev = (cur?._rev || 0) + 1;
-      next._wids = [...(Array.isArray(cur?._wids) ? cur._wids : []), ...(cur?._wid ? [cur._wid] : [])].filter(x => typeof x === 'string').slice(-WID_KEEP);
-      next._wid = crypto.randomBytes(8).toString('hex');
-      next._ts = Date.now();
-      atomicWrite(stateFile(uid), JSON.stringify(next));
-      stateCache.delete(uid);
-      if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
-    },
-  });
-}
-// A top-level key of the document that the records hold (the rest is bookkeeping, records.js).
-const isProfileField = k => !k.startsWith('_') && !['active', 'deleted', 'edited', 'undone', 'resetAt', 'resetIds'].includes(k);
-
 function readBody(req, { gzip = false } = {}) {
   return new Promise((resolve, reject) => {
     let size = 0, over = false; const chunks = [];
@@ -894,7 +741,7 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of presence) if (!
 // db.json rewrite. A line torn by a crash costs one event and is dropped on read.
 //
 // On by default. It records strictly less than the instance already holds — every account is in
-// db.json and every workout is in state-<uid>.json, both readable by any admin — and a security
+// the database and every workout is in its records, both readable by any admin — and a security
 // feature that ships switched off protects nobody. IP addresses are the exception: off unless you
 // ask for them, because they are the one field here that says where somebody physically is.
 const AUDIT_ON = !/^(0|false|no|off)$/i.test(process.env.AUDIT_LOG || '');
@@ -1126,6 +973,18 @@ function tokenAuth(req, res) {
   return { row, user };
 }
 
+// The profile a token reads and writes, read from the records as it is now, and the cursor it was
+// read at (the token's revision), or null after answering 503 while the records are not ready.
+// A profile with no records yet, or a token that is not the owner's, has none.
+async function tokenProfile(t, res) {
+  const r = recordsOpen() ? recordStore() : null;
+  if (!r) { json(res, 503, { error: 'records not ready', code: 'records-not-ready' }); return null; }
+  if (t.user?.id !== ownerId()) return { r, S: null, rev: 0 };
+  const rev = await r.mod.currentCursor(r.db);
+  const S = rev && (await r.mod.hasProfile(r.db)) ? await r.mod.loadProfile(r.db) : null;
+  return { r, S, rev };
+}
+
 /* ---------- the owner's password (docs/WAVE2_DESIGN.md) ---------- */
 // One profile per server, and its password is the one way in: a browser trades it for a session
 // cookie, the phone app for a device token (sessions.js). Hashing and the policy live in
@@ -1331,6 +1190,13 @@ async function resetPassword(req, user, pw) {
 const MEDIA_LIMITS = mediaLimits(process.env);
 const MEDIA_ON = MEDIA_LIMITS.enabled;
 const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState });
+// Starts (or stops) the grace clock of every stored file the profile stopped (or started)
+// referencing, after every read of it from the records. Bookkeeping only.
+onProfile(c => {
+  const uid = ownerId();
+  if (!MEDIA_ON || !uid) return;
+  try { MEDIA.noteState(uid, c.S); } catch (e) { console.error('media noteState', e); }
+});
 // Leftovers of uploads the previous process was receiving when it stopped.
 try { MEDIA.cleanTmp(); } catch (e) { console.error('media: boot cleanup failed', e.message); }
 // Per profile, not per address: every upload is signed in, and behind a proxy one address can be
@@ -1662,12 +1528,10 @@ const routes = {
       // Only when on, so an instance without passwords answers exactly as it did before (#118).
       // Scoped tokens (Settings → API tokens), and whether /mcp is served beside the app: for a
       // signed-in profile only, which is who can make one, so a stranger's answer stays as it was.
-      // PUT /api/data takes a gzipped body (readBody, #1489). For a session only, which is who
-      // pushes; an older server leaves it out and the app sends the body plain, as it always did.
-      ...(readSession(req) ? { gzip_body: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
-      // Per-record sync (GET/POST /api/gym/sync) is on: the app syncs records, not the document.
-      ...(recordStore() && isOwner(readSession(req)) ? { records: true } : {}),
+      // The app syncs records (GET/POST /api/gym/sync); there is no other sync. Always said, for
+      // an app from before the document sync went, which asks before it syncs.
+      records: true,
       // Public: the sign-in screen is the first thing that reads it.
       ...(DEFAULT_LANG ? { default_lang: DEFAULT_LANG } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
@@ -1766,56 +1630,54 @@ const routes = {
       const t = tokenAuth(req, res); if (!t) return;
       json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null } });
     },
-    // The part of the document the token may read (tokens.js scopedState), with the revision to
-    // write back over.
+    // The part of the profile the token may read (tokens.js scopedState), put back together from
+    // the records, with the revision to write back over: the records' cursor, which moves with
+    // every write of a record.
     'GET /api/token/data': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
-      const state = readStateStrict(t.user.id);
-      if (state === UNREADABLE) { console.error('state file unreadable for', t.user.id); return json(res, 503, { error: 'state unreadable' }); }
+      const p = await tokenProfile(t, res); if (!p) return;
       noteTokenRead(t);
-      json(res, 200, { state: state ? scopedState(state, t.row.scopes) : null, rev: state?._rev || 0, ...(state?._wid ? { wid: state._wid } : {}) });
+      json(res, 200, { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev });
     },
     'GET /api/token/data/rev': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
-      const doc = readStateCached(t.user.id);
-      json(res, 200, { rev: doc?._rev || 0, ...(doc?._wid ? { wid: doc._wid } : {}) });
+      const r = recordsOpen() ? recordStore() : null;
+      if (!r) return json(res, 503, { error: 'records not ready', code: 'records-not-ready' });
+      json(res, 200, { rev: t.user.id === ownerId() ? await r.mod.currentCursor(r.db) : 0 });
     },
     // A write: the keys the token may change, over the exact revision it read (no blind writes,
-    // a 409 carries the current scoped document). Everything else in the profile stays as stored,
-    // and the write is stamped like any other writer's that does not stamp (sync-stamps.js).
+    // a 409 carries the current scoped profile). It is written as records: only what differs
+    // from the profile it was made on (packages/db writeDiff), so the rest stays as stored.
     'PUT /api/token/data': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
       const body = await readBody(req);
       if (!body.state || typeof body.state !== 'object' || Array.isArray(body.state)) return json(res, 400, { error: 'state required' });
       if (!Number.isInteger(body.baseRev)) return json(res, 400, { error: 'baseRev required: write over the revision you read', code: 'base-rev' });
-      const cur = readStateStrict(t.user.id);
-      if (cur === UNREADABLE) { console.error('state file unreadable for', t.user.id); return json(res, 503, { error: 'state unreadable' }); }
+      const p = await tokenProfile(t, res); if (!p) return;
+      const cur = p.S;
       if (!cur) return json(res, 409, { error: 'this profile has not synced from a device yet', code: 'not-synced' });
-      const curRev = cur._rev || 0;
-      if (body.baseRev !== curRev || (typeof body.baseWid === 'string' && cur._wid && body.baseWid !== cur._wid)) {
-        return json(res, 409, { error: 'conflict', rev: curRev, state: scopedState(cur, t.row.scopes), ...(cur._wid ? { wid: cur._wid } : {}) });
-      }
+      if (body.baseRev !== p.rev) return json(res, 409, { error: 'conflict', rev: p.rev, state: scopedState(cur, t.row.scopes) });
       let merged;
       try { merged = mergeScoped(cur, body.state, t.row.scopes); }
       catch (e) {
         if (e instanceof ScopeError) { auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name }); return json(res, e.status, { error: e.message, code: e.code }); }
         throw e;
       }
-      if (!merged.touched.length) return json(res, 200, { ok: true, unchanged: true, rev: curRev, ...(cur._wid ? { wid: cur._wid } : {}) });
+      if (!merged.touched.length) return json(res, 200, { ok: true, unchanged: true, rev: p.rev });
       const next = merged.next;
       const list = v => v == null || Array.isArray(v);
       if (!list(next.workouts) || !list(next.routines)) return json(res, 400, { error: 'invalid state' });
       for (const k of ['workouts', 'routines']) if (Array.isArray(next[k])) next[k] = records(next[k]);
       const wait = TOKEN_WRITES.take(t.row.id);
       if (wait) return tooMany(res, wait);
-      const done = commitState(t.user.id, cur, next, { overRead: true, stamped: false });
-      if (done.status === 200) {
-        audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` });
-        for (const cat of merged.touched) {
-          try { shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat }); } catch (e) { console.error('share log', e.message); }
-        }
+      try { await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next)); }
+      catch (e) { if (e instanceof RangeError) return json(res, 400, { error: 'invalid state' }); throw e; }
+      await refreshProfile();
+      audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` });
+      for (const cat of merged.touched) {
+        try { shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat }); } catch (e) { console.error('share log', e.message); }
       }
-      json(res, done.status, done.body);
+      json(res, 200, { ok: true, rev: await p.r.mod.currentCursor(p.r.db) });
     },
   } : {}),
 
@@ -1823,41 +1685,14 @@ const routes = {
   // change and the sessions list (docs/WAVE2_DESIGN.md).
   ...passwordRoutes,
 
-  // `rev` is the server's own count of writes to this profile (also stored inside the document as
-  // `_rev`, so every other reader of the file — reminder tick, admin, Coach, MCP — is unaffected).
-  // A client pushes it back as `baseRev`, and a write over a document it never saw is refused.
-  // `_unstamped` is the server's note of what it stamped for an older app's last push
-  // (sync-stamps.js ownRecord), `_prior` what each field held before (notePrior): read back only
-  // by the next PUT, never sent to a client.
-  'GET /api/data': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const state = readStateStrict(user.id);
-    if (state === UNREADABLE) { console.error('state file unreadable for', user.id); return json(res, 503, { error: 'state unreadable' }); }
-    notePull(user);
-    json(res, 200, { state: forClient(state), rev: state?._rev || 0 });
-  },
-  // Just the revision: the client asks this every half minute while it is open and on every
-  // return to the foreground, and fetches the document only when the number moved — a signed-in
-  // device is meant to show what the server has, and this is what keeps that cheap.
-  // Cheap means the stat cache the reminder tick already uses: parsing a megabytes-long document
-  // to read one number off it cost 31 ms per poll on a 2.4 MB state, all of it on the event loop.
-  // Every write goes through atomicWrite's rename, so the cache can never hand out a stale rev.
-  'GET /api/data/rev': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const doc = readStateCached(user.id);
-    json(res, 200, { rev: doc?._rev || 0, ...(doc?._wid ? { wid: doc._wid } : {}) });
-  },
-
   // The phone app's background check before a missed-day nudge or a workout-day reminder it
   // scheduled on itself (frontend lib/nudge-check.js, the native NudgeCheck plugin): whether the
   // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
   // the whole document, which can be megabytes, because iOS gives a background refresh some
   // seconds and the phone pays for every byte of it: `done` (a workout dated that day, or a day
   // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.js, would still nudge
-  // that day; a plan changed on another device moves it too) and the revision. Nothing of the
-  // workouts themselves.
+  // that day; a plan changed on another device moves it too) and the records' cursor it was read
+  // at. Nothing of the workouts themselves.
   'GET /api/nudge-check': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -1865,66 +1700,12 @@ const routes = {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) {
       return json(res, 400, { error: 'date must be YYYY-MM-DD', code: 'date-invalid' });
     }
-    const doc = readStateCached(user.id) || {};
+    const doc = readState(user.id) || {};
     const workouts = Array.isArray(doc.workouts) ? doc.workouts : [];
     const done = workouts.some(w => w && w.d === date) || excusedOn(doc, date);
     let nudge = false;
     try { nudge = !done && !!nudgeFor(doc, date); } catch { nudge = true; }   // unreadable: keep what the phone planned
-    json(res, 200, { date, done, nudge, rev: doc._rev || 0 });
-  },
-
-  'PUT /api/data': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req, { gzip: true });
-    // The upload awaited: the account may have been deleted meanwhile (removeAccount), and a write
-    // now would put its whole history back on disk with no profile left to remove it.
-    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
-    if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
-    // An object with nothing of the profile in it empties the document with the counter left
-    // intact: what lands on disk is `{"_rev":n+1}`, every routine, workout and weigh-in gone, and
-    // the next poll reports a revision the client accepts as its own. `_rev` and `_ts` do not
-    // count towards "something of the profile" — both are bookkeeping this route writes or echoes
-    // itself, so `{}` and `{"_rev":5}` are the same push and get the same refusal. Nothing
-    // shipped sends either: the web and mobile clients push a state built on DEF
-    // (frontend/src/store/useStore.js), which always carries its keys. An array is a document
-    // loss of its own and is left to the `invalid state` check below, which already refuses it.
-    if (!Array.isArray(body.state) && !Object.keys(body.state).some(k => k !== '_rev' && k !== '_ts')) {
-      return json(res, 400, { error: 'state required' });
-    }
-    // The reminder tick and the admin routes iterate these two on the server's side, so a truthy
-    // non-array would throw there on every pass for as long as it sat on disk. Absent or null is
-    // fine — every client fills its own defaults. An array is `typeof 'object'` but no document:
-    // `_rev` set on it is dropped by JSON.stringify, so the file would read back as rev 0 while
-    // the response claimed the next revision.
-    const list = v => v == null || Array.isArray(v);
-    if (Array.isArray(body.state) || !list(body.state.workouts) || !list(body.state.routines)) return json(res, 400, { error: 'invalid state' });
-    // The same readers walk every entry (`w.d`, `w.name`). They skip what is not an entry now
-    // (`records` above), but nothing should be storing one. Dropped, not refused:
-    // such an entry carries nothing worth keeping, whereas a 400 would strand a client whose own
-    // copy is already malformed — it keeps re-sending the same document and never syncs again.
-    for (const k of ['workouts', 'routines']) if (Array.isArray(body.state[k])) body.state[k] = records(body.state[k]);
-    // Conditional write: a `baseRev` that is not the current revision means this client last
-    // read an older document — another device has written since — and the copy it is about to
-    // push would silently drop that write. The current document travels back with the 409, so
-    // the client can merge and try again without a second request. No `baseRev` (a client from
-    // before revisions, or a deliberate replace such as a backup import) overwrites, as before.
-    // readState and atomicWrite are synchronous with nothing awaited between them, so the
-    // compare-and-write is atomic for this process.
-    const cur = readStateStrict(user.id);
-    if (cur === UNREADABLE) { console.error('state file unreadable for', user.id); return json(res, 503, { error: 'state unreadable' }); }
-    const curRev = cur?._rev || 0;
-    // `_rev` is a counter, so after the data directory went back in time (a restored backup, a
-    // write lost to a power cut) the same number names a different document. Every write also gets
-    // a write id (`_wid`) and keeps its ancestors' (`_wids`): a client quoting the id it last saw
-    // (`baseWid`) is refused when the stored document is not that one, whatever the numbers say,
-    // and a client reading a document can tell whether it descends from its own (useStore pullState).
-    if ((body.baseRev != null && body.baseRev !== curRev) ||
-        (body.baseRev != null && typeof body.baseWid === 'string' && cur?._wid && body.baseWid !== cur._wid)) {
-      return json(res, 409, { error: 'conflict', rev: curRev, state: forClient(cur) });
-    }
-    const done = commitState(user.id, cur, body.state, { overRead: body.baseRev != null && body.baseRev === curRev, stamped: body.stamped === true });
-    json(res, done.status, done.body);
+    json(res, 200, { date, done, nudge, rev: (user.id === ownerId() && cachedProfile()?.cursor) || 0 });
   },
 
   // Per-record sync (docs/WAVE3.md): the owner's records in Postgres, one at a time. `since` is
@@ -1948,8 +1729,10 @@ const routes = {
     const changes = body?.changes;
     if (!Array.isArray(changes) || changes.length > 500) return json(res, 400, { error: 'changes must be a list of at most 500', code: 'changes-invalid' });
     const results = await r.mod.applyChanges(r.db, changes);
+    // The server's own readers (reminders, the nudge check) see the change before the device
+    // hears it landed.
+    if (results.some(x => x.status === 'ok')) await refreshProfile();
     json(res, 200, { results, cursor: await r.mod.currentCursor(r.db) });
-    if (results.some(x => x.status === 'ok')) mirrorToDocument(r.user.id);
   },
 
   // Nutrition's route handlers, for the owner (nutrition.js): one key per method, so the origin
@@ -2037,7 +1820,7 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     if (pushThrottled(res, PUSH_TESTS, user)) return;
-    await sendPush(user.id, testPush(readStateCached(user.id)?.lang));
+    await sendPush(user.id, testPush(readState(user.id)?.lang));
     json(res, 200, { ok: true });
   },
 
@@ -2053,7 +1836,7 @@ const routes = {
     const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
     if (!(n >= 1)) return json(res, 400, { error: 'seconds required' });
     const sec = Math.min(3600, Math.round(n));
-    scheduleRestTimer(user.id, deviceIdOf(body.deviceId), sec, readStateCached(user.id)?.lang, typeof body.next === 'string' ? body.next : null);
+    scheduleRestTimer(user.id, deviceIdOf(body.deviceId), sec, readState(user.id)?.lang, typeof body.next === 'string' ? body.next : null);
     json(res, 200, { ok: true });
   },
 
@@ -2152,8 +1935,8 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://x'); }
   catch { return json(res, 400, { error: 'bad request' }); }
   // The path routed on has to be the path that was sent. The URL parser turns a backslash into a
-  // slash and resolves dot segments; nginx does neither, so `/api/media/..\data` matched nginx's
-  // media block (its body size and buffering) and reached `/api/data` here. Any rule the proxy
+  // slash and resolves dot segments; nginx does neither, so `/api/media/..\me` matched nginx's
+  // media block (its body size and buffering) and reached `/api/me` here. Any rule the proxy
   // keys on the path could be stepped around the same way. No client sends such a path.
   const sent = req.url.split('?')[0];
   if (sent.startsWith('/') && sent !== url.pathname) return json(res, 400, { error: 'bad request' });
@@ -2229,14 +2012,8 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
     process.exit(0);
   });
 }
-const recordsStarted = startRecords({
-  readOwnerState: () => {
-    const uid = ownerId();
-    const S = uid ? readStateStrict(uid) : null;
-    if (S === UNREADABLE) throw new Error('the owner\'s state file is unreadable');
-    return S ? profileOf(S) : null;
-  },
-});
+// The owner's document from before records goes in once and is kept aside (records.js).
+const recordsStarted = startRecords({ file: ownerId() ? stateFile(ownerId()) : null });
 // Nutrition's tables and handlers, on the same database. In the background: the gym's routes do not
 // wait for them, and theirs answer 503 until they are ready.
 (async () => {
@@ -2248,11 +2025,11 @@ const recordsStarted = startRecords({
         body: { weights: (_db, _uid, from, to) => r.mod.weightsKg(r.db, from, to), note: (_db, _uid, date) => r.mod.dayNoteText(r.db, date) },
       });
       // What nutrition kept of its own weigh-ins, measurements and day notes moves into the records
-      // once (packages/db body.ts); an app that still syncs the document hears of it too.
+      // once (packages/db body.ts).
       await recordsStarted;   // the owner's document goes in first: the import needs an empty profile
       try {
         const folded = await r.mod.foldNutritionBody(r.db);
-        if (folded) { console.log(`gym-api: moved ${folded} of nutrition's weigh-ins, measurements and day notes into the records`); const uid = ownerId(); if (uid) mirrorToDocument(uid); }
+        if (folded) { console.log(`gym-api: moved ${folded} of nutrition's weigh-ins, measurements and day notes into the records`); await refreshProfile(); }
       } catch (e) { console.error('gym-api: nutrition\'s body data did not move into the records (next start tries again):', e.message); }
       return;
     }

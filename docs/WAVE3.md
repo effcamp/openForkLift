@@ -12,9 +12,8 @@ gets there in four steps, each a series of small PRs that each leave `main` work
 2. **One API at one origin** with the one login: nutrition's handlers join the gym's, its tables
    move into a `nutrition` schema of the same database, and the login moves into `core`. The
    gym's JSON files go too: the server's readers of the document (reminders, the nudge check, API
-   tokens, MCP) read records, and the document sync (`/api/data`, `lib/sync-merge.js`,
-   `api/sync-stamps.js`) is removed from the app and the API. Until then the API keeps the document
-   in step with the records, so nothing reads stale data.
+   tokens, MCP) read records, and the document sync (`/api/data`) is removed from the app and the
+   API.
 3. **The gym app as the shell.** The food screens are ported area by area; Next.js and
    nutrition's WebView shell are retired.
 4. **Two or three images**, with the nginx web image as the gateway.
@@ -58,6 +57,16 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    syncs record by record without asking; a converting unit switch pulled from another device
    converts this copy first, so what it logged in the old unit goes up converted. `sync-merge.js`
    keeps its stamping helpers, which the app still uses._
+   _Server side: the API's readers (the reminder tick, the nudge check, the push language, the
+   media store) read the owner's profile put back together from the records, kept in memory and
+   brought up to date after every write of records (`records.js` `cachedProfile`). The API token
+   routes read the records and write a token's change as records (`writeDiff`); their `rev` is
+   the records' cursor. `/api/data`, `/api/data/rev`, the per-user `state-<uid>.json` files and the
+   mirror between document and records are gone; the owner's file from before records is imported
+   once on start and kept aside as `state-<uid>.json.imported`. The MCP server reads and writes
+   only through the token routes (its data-folder mode and paired-session tokens went).
+   `api/sync-stamps.js` is out of the server and its image, kept only while frontend tests still
+   compare `lib/sync-merge.js` against it._
 
 ## Step 3, in order
 
@@ -159,7 +168,9 @@ a record from the import). The lifted columns are rewritten from `data` on every
 `importProfile(db, S)` writes a profile document as records, in one transaction, and only into
 an empty profile, so running it twice is harmless. The gym API runs it on start-up from the
 owner's `state-<uid>.json`, without the server's bookkeeping (`_rev`, `_wid`, ...) and document
-sync's (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`).
+sync's (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`), and then keeps the file aside as
+`state-<uid>.json.imported` (whether or not the profile was empty). A file that cannot be read
+stays where it is and is tried again on the next start.
 
 ### Per-record sync (`packages/db/src/sync.ts`)
 
@@ -193,18 +204,17 @@ database answers. Devices use:
 - `GET /api/gym/sync?since=<cursor>&limit=` the records written after a cursor;
 - `POST /api/gym/sync` `{ changes }` one result per change and the newest cursor.
 
-Both are the owner's alone, and answer 503 while records are off or not ready. `GET /api/config`
-says `records: true` to the owner while they are on.
+Both are the owner's alone, and answer 503 until the import has run and the profile was read.
+`GET /api/config` always says `records: true` (for an app from before the document sync went,
+which asks before it syncs).
 
-The owner's JSON document stays, for everything that still reads it (reminders, the nudge check,
-API tokens, an app from before records), and the two are kept in step both ways:
-
-- **A save of the document** (`PUT /api/data`, a token's write) is written through as records:
-  only what changed between the document before and after (`writeDiff`), so a record a device
-  wrote meanwhile stays. A list item that moved or is new takes a place between its neighbours.
-- **A device's write of records** is mirrored into the document: the profile as the records
-  hold it, with the document's own bookkeeping, one revision further. In line behind the
-  write-throughs, and read again if a save lands meanwhile.
+The server's own readers (the reminder tick, the nudge check, the language of a push, the media
+store's bookkeeping) read the owner's profile from memory: put back together from the records at
+start, then brought up to date with the records written since its cursor after every write of
+records, before the write is answered, and read whole again every ten minutes. Only this server
+writes the records. A scoped API token reads the profile from the records (`/api/token/data`, its
+`rev` the cursor) and its write goes in as records: only what differs from the profile it read
+(`writeDiff`); a list item that moved or is new takes a place between its neighbours.
 
 packages/db is TypeScript that Node runs as it is, which Node does only outside `node_modules`, so
 the API loads it from its folder in the repo and from `/opt/forklift-db` in the image
@@ -213,7 +223,8 @@ the API loads it from its folder in the repo and from `/opt/forklift-db` in the 
 The gym's compose stack (`apps/gym/docker-compose.yml`) runs its own `postgres:17-alpine` (`db`,
 volume `db`, not published) and points the api at it, so a deployment syncs records. It needs
 `POSTGRES_PASSWORD` in its `.env` (`pnpm compose:gym` sets a dev one). On the first start the api
-imports the owner's JSON file from `./data`; back up the `db` volume as well as `./data` from then on.
+imports the owner's JSON file from `./data` (kept aside as `.imported`); back up the `db` volume as
+well as `./data` from then on.
 
 ### The app's side (`apps/gym/frontend/src/lib/record-sync.ts`)
 
