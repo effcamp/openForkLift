@@ -53,7 +53,7 @@
     "typescript/no-invalid-void-type": "error",
     "typescript/no-dynamic-delete": "error",
     "typescript/return-await": "error",
-    "typescript/prefer-nullish-coalescing": "error",
+    "typescript/prefer-nullish-coalescing": ["error", { "ignorePrimitives": { "string": true, "number": true, "boolean": true, "bigint": true } }],
     "typescript/prefer-optional-chain": "error",
     "typescript/consistent-type-imports": "error"
   },

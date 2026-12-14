@@ -9,7 +9,7 @@ import Icon from './Icon.tsx'
 // the tab bar is gone (a workout, the Coach chat), and `off` covers the workout screen besides.
 // While it shows, body.totop-on gives the page enough room at the bottom that the last row's
 // buttons scroll clear of it (index.css).
-export default function ScrollTopButton({ off = false, path }) {
+export default function ScrollTopButton({ off = false, path }: { off?: boolean; path?: string }) {
   const [on, setOn] = useState(false)
   // The bottom room (body.totop-on) stays until the page is back near the top: taking it away
   // the moment the button is tapped shortened the page under a glide that started at its very
@@ -19,11 +19,17 @@ export default function ScrollTopButton({ off = false, path }) {
   const leaving = useRef(false)
   useEffect(() => {
     leaving.current = false
-    if (off) { setOn(false); setRoom(false); return }
+    if (off) {
+      // oxlint-disable-next-line react/set-state-in-effect -- hidden at once when a screen turns it off
+      setOn(false)
+      setRoom(false)
+      return undefined
+    }
     const check = () => {
       // A sheet pins the body (Modals.jsx): scrollY reads 0 then, not where the page is.
       if (document.body.style.position === 'fixed') return
-      const y = window.scrollY, vh = window.innerHeight || 1
+      const y = window.scrollY,
+        vh = window.innerHeight || 1
       if (y < vh * HIDE_AT) leaving.current = false
       setOn(was => !leaving.current && (was ? y >= vh * HIDE_AT : y > vh * SHOW_AT))
       setRoom(was => (was ? y >= vh * HIDE_AT : y > vh * SHOW_AT))
@@ -31,17 +37,32 @@ export default function ScrollTopButton({ off = false, path }) {
     check()
     window.addEventListener('scroll', check, { passive: true })
     window.addEventListener('resize', check)
-    return () => { window.removeEventListener('scroll', check); window.removeEventListener('resize', check) }
+    return () => {
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+    }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new page (path) is checked afresh
   }, [off, path])
   useEffect(() => {
     document.body.classList.toggle('totop-on', room)
     return () => document.body.classList.remove('totop-on')
   }, [room])
   if (off) return null
-  const go = () => { leaving.current = true; setOn(false); scrollToTop() }
+  const go = () => {
+    leaving.current = true
+    setOn(false)
+    scrollToTop()
+  }
   return (
-    <button type="button" id="totop" className={on ? 'on' : ''} onClick={go} aria-label={t('Back to top')}
-      aria-hidden={on ? undefined : 'true'} tabIndex={on ? 0 : -1}>
+    <button
+      type="button"
+      id="totop"
+      className={on ? 'on' : ''}
+      onClick={go}
+      aria-label={t('Back to top')}
+      aria-hidden={on ? undefined : 'true'}
+      tabIndex={on ? 0 : -1}
+    >
       <Icon name="arrowUp" />
     </button>
   )

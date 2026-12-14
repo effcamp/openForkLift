@@ -14,7 +14,7 @@ import { musclesOf } from '../lib/muscles.js'
 // already ticked, in every layout, behind a switch that is on by default.
 
 const maps = vi.hoisted(() => [])
-vi.mock('../components/BodyMap.jsx', () => ({
+vi.mock('../components/BodyMap.tsx', () => ({
   default: props => { maps.push(props); return React.createElement('div', { 'data-body-map': props.className || '' }) },
   BodyMapLegend: () => null,
 }))

@@ -5,7 +5,7 @@ import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
-import BodyMap from './BodyMap.jsx'
+import BodyMap from './BodyMap.tsx'
 import { Button } from './ui.tsx'
 
 // What the running session hits (#670): a tiny body in the workout header that lights up as sets

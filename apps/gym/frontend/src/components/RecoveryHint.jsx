@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import CardHead from './CardHead.jsx'
+import CardHead from './CardHead.tsx'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
