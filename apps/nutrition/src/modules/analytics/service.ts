@@ -5,6 +5,7 @@ import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
 import { MEASURE_KINDS } from '@/lib/measurements'
 import { z } from 'zod'
 import type { Db } from '@/db'
+import { body } from '@/modules/body/source'
 import { bodyMeasurements, bodyWeights, diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
@@ -144,11 +145,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
   let streak = 0
   const last = days.length && !days[days.length - 1].logged ? days.length - 2 : days.length - 1
   for (let i = last; i >= 0 && days[i].logged; i--) streak++
-  const weights = await db
-    .select({ date: bodyWeights.date, weightKg: bodyWeights.weightKg, source: bodyWeights.source })
-    .from(bodyWeights)
-    .where(and(eq(bodyWeights.userId, user.id), gte(bodyWeights.date, from), lte(bodyWeights.date, to)))
-    .orderBy(asc(bodyWeights.date))
+  const weights = await body().weights(db, user.id, from, to)
 
   return {
     from,

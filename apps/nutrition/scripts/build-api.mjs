@@ -20,7 +20,14 @@ const OUT = argOut > 0 ? path.resolve(process.argv[argOut + 1]) : path.join(ROOT
 
 // Left out, by the first part of the path under /api/v1, and single methods (deleting the account
 // went with the gym's in Wave 2).
-export const NOT_SERVED = ['auth', 'admin', 'integration', 'push', 'health', 'me/passkeys', 'me/password', 'me/sessions', 'me/tokens']
+export const NOT_SERVED = [
+  'auth', 'admin', 'integration', 'push', 'health', 'me/passkeys', 'me/password', 'me/sessions', 'me/tokens',
+  // The getting-started card went with the tour (FEATURES.md).
+  'me/progress',
+  // Weigh-ins, measurements and the day note are the gym's records (docs/WAVE3.md, step 2.2): the
+  // app writes them over /api/gym/sync, and nutrition reads them through useBodySource.
+  'body-weights', 'measurements', 'diary/[date]/note',
+]
 const NOT_SERVED_METHODS = { me: ['DELETE'] }
 
 function routeFiles(dir, rel = '') {
@@ -46,6 +53,7 @@ const entry = `
 import { fileURLToPath } from 'node:url'
 import { createDb, setDbForTests } from '@/db'
 import { hostAuth } from '@/server/host'
+export { useBodySource } from '@/modules/body/source'
 ${served.map((r, i) => `import * as r${i} from '@/app/api/v1/${r}/route'`).join('\n')}
 
 const table = [

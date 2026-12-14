@@ -29,6 +29,13 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    stays in `public`. Running nutrition on the gym's database comes with the one stack (step 4)._
 2. **One set of body data.** Nutrition's `body_weights`, `body_measurements` and `day_notes` fold
    into the gym's records (`gym.weigh_ins`, `gym.measurements`, `core.day_notes`), one of each.
+   _The app writes them as records only. Nutrition's check-in, history and day view read the
+   weigh-ins (in kg, from the profile's unit) and the day note from the records
+   (`packages/db` `body.ts`, plugged in through nutrition's `useBodySource`); the one API no
+   longer serves nutrition's own body-weight, measurement and day-note routes. On start the gym
+   API moves what nutrition kept of its own into the records once (`foldNutritionBody`): its
+   manual weigh-ins (not the copies of the gym's), its measurements (one arm and one thigh become
+   the right side) and its notes, each only on a day the records do not have, then drops them._
 3. **The login in `core`.** The owner, password and sessions (`db.json`, `api/sessions.js`) move
    into `core` tables; nutrition's own users, sessions, passkeys and pairing go.
    _The gym API keeps its state in `core.users`, `core.sessions` and `core.server_state` (push
