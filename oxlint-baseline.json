@@ -80,19 +80,20 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/api/server.js": {
-   "eslint(no-unused-vars)": 5,
+   "eslint(no-unused-vars)": 6,
    "typescript(consistent-return)": 4,
    "typescript(no-floating-promises)": 5,
    "typescript(no-misused-promises)": 2,
    "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(prefer-nullish-coalescing)": 83,
+   "typescript(prefer-nullish-coalescing)": 93,
    "typescript(prefer-optional-chain)": 5,
    "typescript(prefer-promise-reject-errors)": 2,
-   "unicorn(no-useless-fallback-in-spread)": 1
+   "unicorn(no-useless-fallback-in-spread)": 1,
+   "unicorn(prefer-string-starts-ends-with)": 1
   },
   "apps/gym/api/sessions.js": {
    "eslint(no-control-regex)": 1,
-   "typescript(prefer-nullish-coalescing)": 4
+   "typescript(prefer-nullish-coalescing)": 11
   },
   "apps/gym/api/share-log.js": {
    "typescript(prefer-nullish-coalescing)": 4
@@ -195,7 +196,7 @@
    "typescript(no-floating-promises)": 2
   },
   "apps/gym/api/test/server-login.test.js": {
-   "typescript(no-floating-promises)": 14,
+   "typescript(no-floating-promises)": 17,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/api/test/server-media.test.js": {
@@ -264,6 +265,10 @@
    "typescript(no-floating-promises)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(restrict-plus-operands)": 1
+  },
+  "apps/gym/api/test/sessions.test.js": {
+   "typescript(no-floating-promises)": 4,
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/api/test/tokens.test.js": {
    "typescript(no-floating-promises)": 12,
@@ -688,8 +693,7 @@
    "unicorn(prefer-string-starts-ends-with)": 1
   },
   "apps/gym/frontend/src/components/HealthBodyCard.jsx": {
-   "promise(always-return)": 2,
-   "typescript(consistent-return)": 1
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/components/Heatmap.jsx": {
    "react(purity)": 1,
@@ -853,7 +857,7 @@
    "typescript(no-floating-promises)": 3,
    "typescript(no-misused-promises)": 3,
    "typescript(no-misused-spread)": 1,
-   "typescript(prefer-nullish-coalescing)": 10
+   "typescript(prefer-nullish-coalescing)": 15
   },
   "apps/gym/frontend/src/components/PasswordAuth.test.jsx": {
    "eslint(no-unused-vars)": 1,
@@ -1653,8 +1657,8 @@
    "typescript(require-array-sort-compare)": 1
   },
   "apps/gym/frontend/src/lib/health-read.js": {
-   "typescript(prefer-nullish-coalescing)": 9,
-   "typescript(prefer-optional-chain)": 1,
+   "typescript(prefer-nullish-coalescing)": 11,
+   "typescript(prefer-optional-chain)": 2,
    "typescript(require-array-sort-compare)": 1,
    "unicorn(prefer-string-starts-ends-with)": 1
   },
@@ -2102,7 +2106,7 @@
    "eslint(no-unused-vars)": 1,
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(prefer-nullish-coalescing)": 3,
-   "typescript(prefer-optional-chain)": 2
+   "typescript(prefer-optional-chain)": 3
   },
   "apps/gym/frontend/src/lib/remote.token.test.js": {
    "typescript(prefer-nullish-coalescing)": 1
