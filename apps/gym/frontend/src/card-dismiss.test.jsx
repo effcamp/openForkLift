@@ -14,7 +14,7 @@ import { todayISO } from './lib/format.js'
 import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.jsx'
 import Library from './views/Library.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
-import Home from './views/Home.jsx'
+import Home from './views/Home.tsx'
 
 const { navSpy } = vi.hoisted(() => ({ navSpy: vi.fn() }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => navSpy, useLocation: () => ({ pathname: '/', state: null, search: '' }), useSearchParams: () => [new URLSearchParams()] }))
