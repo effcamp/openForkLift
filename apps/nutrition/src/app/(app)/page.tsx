@@ -13,7 +13,6 @@ import { nutrientsFor } from '@/lib/nutrients/calc'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
-import { PlanDaySheet } from '@/components/PlanDaySheet'
 import { dayText } from '@/lib/aiText'
 import { copyText } from '@/lib/client/clipboard'
 import { DayNote } from '@/components/DayNote'
@@ -33,7 +32,6 @@ import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import { syncDayToHealth } from '@/lib/client/appleHealth'
 import { proteinFeedings, sessionKcal, usualStartMinutes } from '@/lib/training'
-import { todayHidden, todayVisible, type TodayCard } from '@/lib/todayLayout'
 import { isLogged, newPlanId, plannedOn, weekdayOf, type MealPlanItem } from '@/lib/mealPlan'
 import { usePatchMe } from './settings/usePatchMe'
 
@@ -54,6 +52,10 @@ async function logAgain(e: Entry) {
   })
   invalidate('/api/v1/diary/', '/api/v1/analytics/')
 }
+
+/** Today's blocks, in their order. */
+const TODAY_CARDS = ['week', 'overview', 'fits', 'drinks', 'meals', 'supplements', 'note'] as const
+type TodayCard = (typeof TODAY_CARDS)[number]
 
 export default function TodayPage() {
   const { t, fmt, user } = useApp()
@@ -104,7 +106,6 @@ export default function TodayPage() {
   const setDate = (d: string) => window.history.replaceState(null, '', d === today ? '/' : `/?date=${d}`)
   const relative = date === today || date === addDays(today, -1) || date === addDays(today, 1)
   const planned = date > today
-  const [planOpen, setPlanOpen] = useState(false)
   // "usually with": the coffee that always comes with the toast, one tap away
   const hasFood = !!day.data?.meals.some((m) => m.entries.some((e) => e.foodId))
   const comp = useApi<{ meals: Record<string, { foodId: string; name: string; amount: number; unit: string; energy: number | null; with: string }[]> }>(hasFood ? `/api/v1/diary/companions?date=${date}` : null)
@@ -117,10 +118,6 @@ export default function TodayPage() {
       toast(errorText(e, t), true)
     }
   }
-  // a day still (nearly) empty, today or ahead: offer a day from your own meals. One meal already in
-  // (the breakfast you prepped) is fine; once the planner has filled the day, the offer goes away.
-  const filledMeals = day.data?.meals.filter((m) => m.entries.length).length ?? 0
-  const canPlan = !!targets.data?.current?.energy && !!day.data && (planned ? filledMeals <= 1 : date === today && filledMeals === 0)
   // "Heute" over the full date; an older day shows its weekday over the date, not the date twice
   const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : date === addDays(today, 1) ? t('common.tomorrow') : fmt.date(date, { weekday: 'long' })
   const tg = targets.data?.current ?? null
@@ -201,9 +198,8 @@ export default function TodayPage() {
     }
   }
 
-  // Today's cards by id, drawn in the person's own order (Settings, Look & Today; lib/todayLayout.ts).
-  // The default order is the one this screen always had. Getting started and What's new are not
-  // cards of their own: they stay right under the overview.
+  // Today's cards by id, in one fixed order (ForkLift cut the Today layout settings). Getting
+  // started and What's new are not cards of their own: they stay right under the overview.
   const blocks: Record<TodayCard, React.ReactNode> = {
     week: (
       <>
@@ -393,7 +389,6 @@ export default function TodayPage() {
     const ok = await copyText(text)
     toast(ok ? t('day.copied') : t('common.copyFailed'), !ok)
   }
-  const hiddenToday = todayHidden(user.settings.today)
 
   return (
     <>
@@ -408,9 +403,6 @@ export default function TodayPage() {
               {t('common.today')}
             </button>
           )}
-          <Link href={`/calendar?view=month&d=${date}&sel=${date}`} className="iconbtn" aria-label={t('cal.title')}>
-            <Icon name="calendar" />
-          </Link>
           <Link href="/settings" className="iconbtn" aria-label={t('tab.settings')}>
             <Icon name="gear" />
           </Link>
@@ -421,9 +413,8 @@ export default function TodayPage() {
       {/* one wrapping row of day chips instead of a stack of rows (design-taste app-screens §12) */}
       <div className="train-chips">
         {planned && <span className="train-chip"><Icon name="calendar" /> {t('plan.chip')}</span>}
-        {canPlan && <button className="train-chip" onClick={() => setPlanOpen(true)}><Icon name="sparkles" /> {t('autoplan.chip')}</button>}
         {planned && <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>}
-        {!hiddenToday.has('training') && <TrainingChip date={date} weightKg={lastKg} />}
+        <TrainingChip date={date} weightKg={lastKg} />
         {date === today && <WeekPill today={today} />}
         {targets.data?.day && targets.data.day.delta !== 0 && (
           <span className={'train-chip' + ((targets.data.day.training ?? targets.data.day.delta > 0) ? ' done' : ' rest')}>
@@ -432,8 +423,7 @@ export default function TodayPage() {
           </span>
         )}
       </div>
-      <PlanDaySheet key={date} open={planOpen} onClose={() => setPlanOpen(false)} date={date} />
-      {todayVisible(user.settings.today).map((id) => (
+      {TODAY_CARDS.map((id) => (
         <Fragment key={id}>{blocks[id]}</Fragment>
       ))}
 

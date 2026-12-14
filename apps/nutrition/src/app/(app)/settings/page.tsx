@@ -14,7 +14,6 @@ import type { MessageKey } from '@/i18n'
 import { SettingsLink } from './sections'
 import { searchSettings } from './search'
 import { remindersOn } from './personal'
-import { accentId } from '@/lib/accent'
 import { IphoneSection } from './IphoneSection'
 import { IS_LOCAL } from '@/lib/client/local'
 import { ringColor, userRings } from '@/lib/client/rings'
@@ -94,7 +93,7 @@ function SettingsRoot({ cur, og, login, signOut }: { cur: Targets | null | undef
       </Section>
       <Section>
         <SettingsLink id="general" value={`${LOCALES.find((l) => l.id === user.locale)?.name ?? user.locale} · ${user.energyUnit === 'kj' ? 'kJ' : 'kcal'}`} />
-        <SettingsLink id="look" value={`${t(`settings.theme.${user.theme}` as MessageKey)} · ${t(`accent.${accentId(user.settings.accent)}` as MessageKey)}`} />
+        <SettingsLink id="look" value={t(`settings.theme.${user.theme}` as MessageKey)} />
       </Section>
       <IphoneSection />
       <Section>

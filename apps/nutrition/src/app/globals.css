@@ -138,35 +138,6 @@
   }
 }
 
-/* accents:start (generated from src/lib/accent.ts accentCss(); tests/unit/accent.test.ts keeps them in step) */
-:root[data-accent="green"] { --acc: #30d158; --acc-2: #248a3d; --on-acc: #000000; --acc-ink: #30d158; }
-:root[data-accent="sky"] { --acc: #0a84ff; --acc-2: #0060df; --on-acc: #000000; --acc-ink: #2c95ff; }
-:root[data-accent="orange"] { --acc: #ff9f0a; --acc-2: #c76b00; --on-acc: #000000; --acc-ink: #ff9f0a; }
-:root[data-accent="violet"] { --acc: #bf5af2; --acc-2: #8944ab; --on-acc: #000000; --acc-ink: #c76ef4; }
-:root[data-accent="pink"] { --acc: #ff375f; --acc-2: #d70036; --on-acc: #000000; --acc-ink: #ff4f72; }
-:root[data-accent="red"] { --acc: #ff453a; --acc-2: #d70015; --on-acc: #000000; --acc-ink: #ff584e; }
-:root[data-accent="teal"] { --acc: #40c8e0; --acc-2: #0071a4; --on-acc: #000000; --acc-ink: #40c8e0; }
-:root[data-accent="gold"] { --acc: #ffd60a; --acc-2: #b25000; --on-acc: #000000; --acc-ink: #ffd60a; }
-:root[data-theme="light"][data-accent="green"] { --acc: #34c759; --acc-2: #248a3d; --on-acc: #000000; --acc-ink: #187533; }
-:root[data-theme="light"][data-accent="sky"] { --acc: #0062cc; --acc-2: #004a99; --on-acc: #ffffff; --acc-ink: #005cc0; }
-:root[data-theme="light"][data-accent="orange"] { --acc: #ff9500; --acc-2: #c76b00; --on-acc: #000000; --acc-ink: #a14f00; }
-:root[data-theme="light"][data-accent="violet"] { --acc: #8944ab; --acc-2: #6b3587; --on-acc: #ffffff; --acc-ink: #8441a4; }
-:root[data-theme="light"][data-accent="pink"] { --acc: #d4246f; --acc-2: #a51c57; --on-acc: #ffffff; --acc-ink: #b21e5d; }
-:root[data-theme="light"][data-accent="red"] { --acc: #d70015; --acc-2: #a80010; --on-acc: #ffffff; --acc-ink: #b90012; }
-:root[data-theme="light"][data-accent="teal"] { --acc: #30b0c7; --acc-2: #0071a4; --on-acc: #000000; --acc-ink: #006c9d; }
-:root[data-theme="light"][data-accent="gold"] { --acc: #ffcc00; --acc-2: #e0b400; --on-acc: #000000; --acc-ink: #8f5e00; }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="green"] { --acc: #34c759; --acc-2: #248a3d; --on-acc: #000000; --acc-ink: #187533; }
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="sky"] { --acc: #0062cc; --acc-2: #004a99; --on-acc: #ffffff; --acc-ink: #005cc0; }
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="orange"] { --acc: #ff9500; --acc-2: #c76b00; --on-acc: #000000; --acc-ink: #a14f00; }
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="violet"] { --acc: #8944ab; --acc-2: #6b3587; --on-acc: #ffffff; --acc-ink: #8441a4; }
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="pink"] { --acc: #d4246f; --acc-2: #a51c57; --on-acc: #ffffff; --acc-ink: #b21e5d; }
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="red"] { --acc: #d70015; --acc-2: #a80010; --on-acc: #ffffff; --acc-ink: #b90012; }
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="teal"] { --acc: #30b0c7; --acc-2: #0071a4; --on-acc: #000000; --acc-ink: #006c9d; }
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="gold"] { --acc: #ffcc00; --acc-2: #e0b400; --on-acc: #000000; --acc-ink: #8f5e00; }
-}
-/* accents:end */
-
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-el: var(--bg-el);
@@ -428,44 +399,6 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--fill, var(--acc)); transition: width var(--med) var(--ease); }
 .bar.over > i { background: var(--orange); }
 
-/* ============================================================== calendar == */
-.cal-hdr { display: flex; justify-content: space-between; align-items: center; min-height: 36px; margin-top: 4px; }
-.cal-title { font-size: 2.125rem; line-height: 1.06; font-weight: 700; letter-spacing: -0.028em; margin: 6px 0 14px; text-transform: capitalize; }
-.cal-pager { will-change: transform; user-select: none; -webkit-user-select: none; }
-.cal-month { margin: 0 -6px 12px; }
-.cal-wk { display: grid; grid-template-columns: repeat(7, 1fr); }
-.cal-wd { text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--label-2); padding-bottom: 6px; text-transform: uppercase; }
-.cal-day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 8px; border-radius: 12px; cursor: pointer; box-shadow: inset 0 0.5px 0 var(--sep); border-radius: 0; transition: background var(--fast); }
-.cal-day:active { background: var(--surface); }
-.cal-day.out .cal-n { color: var(--label-3); }
-.cal-day.future svg { opacity: 0.45; }
-.cal-n { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-.cal-day.today .cal-n { color: var(--acc-ink); font-weight: 700; }
-.cal-day.sel .cal-n { background: var(--label); color: var(--bg); font-weight: 700; }
-.cal-day.today.sel .cal-n { background: var(--acc); color: var(--on-acc); }
-.cal-detail { margin-top: 4px; }
-.cal-vals { display: grid; gap: 3px; font-size: 0.9375rem; }
-.cal-vals.compact { gap: 1px; font-size: 0.8125rem; }
-.cal-val { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.cal-vals.compact .cal-val { justify-content: flex-start; }
-.cal-val::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; align-self: center; }
-.cal-vals:not(.compact) .cal-val > .muted { flex: 1; min-width: 0; }
-.cal-row { gap: 14px; }
-.cal-row-d { width: 34px; display: flex; flex-direction: column; align-items: center; flex: none; }
-.cal-row-w { font-size: 0.75rem; color: var(--label-2); text-transform: uppercase; font-weight: 600; }
-.cal-row-n { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.cal-row.today .cal-row-n, .cal-row.today .cal-row-w { color: var(--acc-ink); }
-.cal-row.future { opacity: 0.55; }
-.cal-year { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px; margin-bottom: 14px; }
-.cal-ym { display: flex; flex-direction: column; justify-content: flex-start; align-self: start; text-align: start; cursor: pointer; border-radius: 10px; padding: 4px; margin: -4px; transition: background var(--fast); }
-.cal-ym:active { background: var(--surface); }
-.cal-ym-t { display: block; font-size: 1.0625rem; font-weight: 600; margin-bottom: 6px; text-transform: capitalize; }
-.cal-ym-t.now { color: var(--acc-ink); }
-.cal-ym-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px 2px; justify-items: center; }
-.cal-ym-g > i { width: 13px; height: 13px; }
-.cal-legend { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 14px 0 6px; }
-.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.cal-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ================================================================= today == */
@@ -965,20 +898,8 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 
 /* ====================================================== look & today ==
    Settings, Look & Today and Notifications (settings/personal.tsx). */
-/* accent swatches: five to a row, so each one keeps a 44 px target on the narrowest phone */
-.acc-swatches { display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; gap: 14px 0; padding: 6px 0 4px; }
-.acc-sw { --sw: var(--sw-d); --sw-on: var(--sw-on-d); width: 32px; height: 32px; display: grid; place-items: center; color: var(--sw-on); font-size: 1rem; }
-.acc-sw .icn { stroke-width: 2.6; }
-:root[data-theme="light"] .acc-sw { --sw: var(--sw-l); --sw-on: var(--sw-on-l); }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="light"]) .acc-sw { --sw: var(--sw-l); --sw-on: var(--sw-on-l); } }
-.acc-name { text-align: center; font-size: 0.8125rem; font-weight: 600; color: var(--acc-ink); margin-top: 10px; }
 /* a segmented control that takes the line under its row's words: long labels ("Comme le téléphone") need the width */
 .seg-fit { flex: 1 1 100%; min-width: 0; }
-/* the text size preview (openGym's .tsz-preview): the words grow with every tap */
-.tsz-preview { background: var(--surface); border-radius: var(--r-card); padding: 12px 16px; margin-bottom: 14px; overflow-wrap: anywhere; }
-.tsz-p-t { font-size: 1.25rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
-.tsz-p-s { font-size: 0.9375rem; color: var(--label-2); margin-top: 2px; }
-.tsz-p-f { font-size: 0.8125rem; color: var(--label-dim); margin-top: 6px; }
 /* the Today screen list: a switch and two move buttons per card; a card that is off sits back.
    With large text on a narrow phone the controls take their own line under the name. */
 .td-row { flex-wrap: wrap; row-gap: 8px; }

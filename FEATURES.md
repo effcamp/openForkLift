@@ -176,13 +176,13 @@ Health Connect (openScale) and manual entry.
 | Own portions | "My scoop is 32 g" | `/api/v1/me/servings` | keep | Needed |
 | Saved meals | Log a group of foods at once | `/api/v1/saved-meals` | keep | Needed |
 | Plan ahead + shopping list | Log up to a week ahead as planned; shopping list from those days | `/api/v1/diary/shopping`, `nut/src/app/(app)/shopping` | keep | Decided 2026-12-13: keep |
-| Plan it for me (autoplan) | Build a day from meals you ate, scaled to targets | `/api/v1/diary/autoplan`, `nut/src/lib/mealPlan.ts` | cut | Decided 2026-12-13: cut in-app; Claude via MCP can do it |
+| Plan it for me (autoplan) | Build a day from meals you ate, scaled to targets | `/api/v1/diary/autoplan`, `nut/src/lib/mealPlan.ts` | cut | Decided 2026-12-13: cut in-app; Claude via MCP can do it. Removed in #PRNUM (`modules/diary/autoplan.ts`; `lib/mealPlan.ts` is the weekly meal plan, kept with Plan ahead) |
 | Most protein per kcal sort | Sort search by protein density | foods search | keep | Trivial |
 | Day notes | One line per day | `/api/v1/diary/[date]/note` | keep | Merge with gym's day notes (§2) |
 | Drinks and water | Water goal, +250/+500 ml, drinks with sugar/alcohol | `/api/v1/intakes` | keep | Written to Health Connect too |
 | Fasting timer | Fasting window | Today card | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
-| Calendar with rings | Week/month/year with energy/protein/carbs rings | `nut/src/app/(app)/calendar` | cut | Decided 2026-12-13: cut |
-| Today layout | Hide and reorder Today cards | `nut/src/lib/todayLayout.ts` | cut | Single user: build the Today you want |
+| Calendar with rings | Week/month/year with energy/protein/carbs rings | `nut/src/app/(app)/calendar` | cut | Decided 2026-12-13: cut. Removed in #PRNUM; the rings stay on Today and Stats |
+| Today layout | Hide and reorder Today cards | `nut/src/lib/todayLayout.ts` | cut | Single user: build the Today you want. Removed in #PRNUM: one fixed order, every card shown |
 
 ## 9. Foods data, barcode, recipes
 
@@ -216,7 +216,7 @@ Health Connect (openScale) and manual entry.
 | Vitamins and minerals report | Average vs reference by sex/age, sources, "not enough data" | `nut/src/lib/nutrients/dri.ts`, `/api/v1/analytics/nutrients`, `nut/src/app/(app)/nutrients` | keep | Data-honest micronutrient view |
 | Good sources | Where to get more of a nutrient, your foods first | `/api/v1/analytics/sources` | keep | Small |
 | Own vitamin targets | Replace a reference value | nutrients | keep | Small |
-| Patterns | Plain-language patterns over 8 weeks | `nut/src/lib/patterns.ts`, `/api/v1/analytics/patterns` | cut | Decided 2026-12-13: cut in-app; leave to Claude via MCP |
+| Patterns | Plain-language patterns over 8 weeks | `nut/src/lib/patterns.ts`, `/api/v1/analytics/patterns` | cut | Decided 2026-12-13: cut in-app; leave to Claude via MCP. Removed in #PRNUM |
 | How your numbers are calculated | Every formula with your values | `nut/src/app/(app)/how` | keep | Transparency; cheap |
 | Stats, rings, history charts | 1W/1M/3M/1Y charts | `/api/v1/analytics/history`, `/rings` | rewrite | In-app charts later (Phase 7) |
 | This week so far | Energy balance since Monday | Today pill | keep | Small |
@@ -330,7 +330,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, #45) | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.js`, `components/VoiceShortcuts.jsx` | cut | Low value |
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
-| App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #65 (one launcher icon, the logo green, text follows the phone's size); `nut/src/lib/accent.ts` goes with the nutrition cuts |
+| App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #65 (one launcher icon, the logo green, text follows the phone's size); nutrition's accent picker and text size went in #PRNUM |
 | Dark/light theme | System, dark, light | both | keep | Expected |
 | Edge swipe back, page stack | Navigation feel | `lib/edge-swipe-back.js`; `nut/docs/architecture.md` | keep | Android back gesture must work properly |
 | Animation packs / APK sizes | Bigger exercise media per APK variant | `lib/anim-packs.js`, `lib/apk-variant.js` | cut | Licence and size; 180 px or nothing. Removed in #66 (the packs, the quality setting, the Play asset-delivery dependency and the APK size names) |

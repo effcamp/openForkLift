@@ -66,9 +66,9 @@ export interface UserSettings {
   proteinNudge?: { enabled: boolean; time: string }
   /** the last "What's new" card dismissed */
   seenNews?: string
-  /** accent colour, one of lib/accent.ts ACCENT_IDS; absent = lime */
+  /** accent colour: no longer read (ForkLift has one look); old values stay until the schema moves */
   accent?: string
-  /** Today's cards (lib/todayLayout.ts): the order and what is switched off; absent or null = the default */
+  /** Today's cards: no longer read (ForkLift cut the Today layout); old values stay until the schema moves */
   today?: { order: string[]; hidden: string[] } | null
   /** Stats cards (lib/statsLayout.ts), like today */
   stats?: { order: string[]; hidden: string[] } | null

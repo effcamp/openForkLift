@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { afterEach, describe, expect, it } from 'vitest'
-import { BOOT_SCRIPT, SYSTEM_MAX, SYSTEM_MIN, TEXT_ORDER, TEXT_SIZES, _resetDisplay, applyDisplay, clampSystemScale, parseDisplay, reducedMotion, stopIosFocusZoom, systemTextScale, textScaleFor } from '@/lib/client/display'
+import { BOOT_SCRIPT, SYSTEM_MAX, SYSTEM_MIN, _resetDisplay, applyDisplay, clampSystemScale, parseDisplay, reducedMotion, stopIosFocusZoom, systemTextScale } from '@/lib/client/display'
 
 afterEach(() => _resetDisplay())
 
@@ -39,14 +39,10 @@ function fakeWindow(opts: { reduce?: boolean; applePx?: number } = {}) {
 describe('display preferences', () => {
   it('parses what is stored and falls back to following the device for anything else', () => {
     expect(parseDisplay(null)).toEqual({ text: 'default', motion: 'system' })
-    expect(parseDisplay('{"text":"largest","motion":"less"}')).toEqual({ text: 'largest', motion: 'less' })
-    expect(parseDisplay({ text: 'small' })).toEqual({ text: 'small', motion: 'system' })
+    // a size picked before the picker was cut is not honoured: the phone's size stays
+    expect(parseDisplay('{"text":"largest","motion":"less"}')).toEqual({ text: 'default', motion: 'less' })
+    expect(parseDisplay({ text: 'small' })).toEqual({ text: 'default', motion: 'system' })
     for (const junk of ['', 'not json', '[]', '{"text":"huge","motion":"none"}', '{"text":7,"motion":true}', '{"text":"__proto__"}', 42]) expect(parseDisplay(junk), String(junk)).toEqual({ text: 'default', motion: 'system' })
-  })
-
-  it('has the same six steps as openGym, smallest to largest', () => {
-    expect(TEXT_ORDER).toEqual(['smallest', 'small', 'default', 'large', 'larger', 'largest'])
-    expect(TEXT_ORDER.map((k) => TEXT_SIZES[k])).toEqual([0.82, 0.9, 1, 1.12, 1.25, 1.4])
   })
 
   it('reads the phone size from a measured body size and keeps it inside the audited span', () => {
@@ -57,28 +53,19 @@ describe('display preferences', () => {
     for (const junk of [0, -4, NaN, undefined, 'x']) expect(clampSystemScale(junk)).toBe(1)
   })
 
-  it('scales the root font size, and a pick does not multiply with the phone', () => {
+  it('scales the root font size to the phone\'s, and ignores a stale pick', () => {
     const { win, style } = fakeWindow({ applePx: 23 })
-    expect(textScaleFor('default', win)).toBe(1.35)
+    expect(systemTextScale(win)).toBe(1.35)
     applyDisplay({ text: 'default', motion: 'system' }, { win })
     expect(style.get('font-size')).toBe('135%')
     applyDisplay({ text: 'large', motion: 'system' }, { win })
-    expect(style.get('font-size')).toBe('112%')
-    expect(style.get('--text-k')).toBe('1.12')
+    expect(style.get('font-size')).toBe('135%')
+    expect(style.get('--text-k')).toBe('1.35')
   })
 
-  it('reading the phone size leaves a picked size in place (#17)', () => {
-    const f = fakeWindow({ applePx: 20 })
-    applyDisplay({ text: 'larger', motion: 'system' }, { win: f.win })
-    expect(systemTextScale(f.win)).toBe(1.18)
-    expect(f.style.get('font-size')).toBe('125%')
-  })
-
-  it('leaves the root alone at the default size where no phone setting is known', () => {
+  it('leaves the root alone where no phone setting is known', () => {
     const { win, style } = fakeWindow()
     applyDisplay({ text: 'largest', motion: 'system' }, { win })
-    expect(style.get('font-size')).toBe('140%')
-    applyDisplay({ text: 'default', motion: 'system' }, { win })
     expect(style.has('font-size')).toBe(false)
   })
 
@@ -152,12 +139,11 @@ describe('the script before the first paint', () => {
     return f
   }
 
-  it('applies theme, accent, text size and motion from this device', () => {
+  it('applies theme and motion from this device, and no accent or picked size any more', () => {
     const f = boot({ 'on-theme': 'light', 'on-accent': 'sky', 'on-display': '{"text":"largest","motion":"less"}' })
     expect(f.attrs.get('data-theme')).toBe('light')
-    expect(f.attrs.get('data-accent')).toBe('sky')
-    expect(f.style.get('font-size')).toBe('140%')
-    expect(f.style.get('--text-k')).toBe('1.4')
+    expect(f.attrs.has('data-accent')).toBe(false)
+    expect(f.style.has('font-size')).toBe(false)
     expect(f.classes.has('reduce-motion')).toBe(true)
   })
 
@@ -170,8 +156,8 @@ describe('the script before the first paint', () => {
     }
   })
 
-  it('agrees with applyDisplay for every size, and follows the iPhone at "Default"', () => {
-    for (const text of TEXT_ORDER) {
+  it('agrees with applyDisplay, and follows the iPhone', () => {
+    for (const text of ['default', 'largest'] as const) {
       const a = boot({ 'on-display': JSON.stringify({ text }) }, 20)
       const b = fakeWindow({ applePx: 20 })
       applyDisplay({ text, motion: 'system' }, { win: b.win })

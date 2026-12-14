@@ -53,7 +53,6 @@ describe('a year of entries', () => {
     ['analytics/rings?from=' + FROM + '&to=' + TO, 4000],
     ['integration/summary?from=' + FROM + '&to=' + TO, 4000],
     ['analytics/nutrients?from=2026-10-01&to=' + TO, 3000],
-    ['analytics/patterns?date=' + TO, 4000],
     ['checkin?date=' + TO, 4000],
     ['body-weights?from=' + FROM + '&to=' + TO, 2000],
     ['foods/recent', 2000],

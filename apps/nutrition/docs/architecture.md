@@ -104,7 +104,7 @@ published limits; results are stored so they get stable ids.
 Single-process assumptions: the rate limiter, barcode miss cache and in-flight de-duplication live in memory.
 Running several replicas works but each keeps its own limits; move them to Postgres or Redis if you scale out.
 
-## Personalisation (accent, text size, Today, notifications)
+## Personalisation (motion, notifications)
 
 No tables of its own. Per-account choices live in the jsonb `users.settings` and are validated in
 `updateMeSchema` (`src/modules/account/service.ts`); the merge is shallow, so a client always sends a whole
@@ -112,11 +112,9 @@ key. Per-device choices live in `localStorage`.
 
 | What | Where it is kept | Code |
 |---|---|---|
-| Accent colour | `settings.accent` (one of nine ids), mirrored in `localStorage['on-accent']` | `src/lib/accent.ts` holds the palette; `accentCss()` generates the `data-accent` blocks in `globals.css`, and `tests/unit/accent.test.ts` fails when the two drift apart or a shade drops under 4.5:1 |
-| Text size, motion | `localStorage['on-display']` = `{ text, motion }`, this device only | `src/lib/client/display.ts`; font sizes in `globals.css` are in rem and the root size is the scale |
-| Today's cards | `settings.today = { order, hidden }` or absent | `src/lib/todayLayout.ts`: unknown ids are ignored, a card added later appears at its default place, overview and meals cannot be hidden |
+| Motion (text follows the phone) | `localStorage['on-display']` = `{ text, motion }`, this device only; `text` is always `default` now | `src/lib/client/display.ts`; font sizes in `globals.css` are in rem and the root size is the scale |
 | Quiet hours | `settings.quietHours = { enabled, from, to }` | `sendTo` in `src/modules/push/service.ts`, the one function every push goes through; a reminder inside the window is skipped, not postponed. Only the test push (`POST /api/v1/push/test`, rate limited) passes `force` |
 
-`BOOT_SCRIPT` (in `display.ts`, inlined in `<head>` by `app/layout.tsx`) applies theme, accent, text size and
-motion from `localStorage` before the first paint; `AppProvider` applies the account's theme and accent again
+`BOOT_SCRIPT` (in `display.ts`, inlined in `<head>` by `app/layout.tsx`) applies theme, the phone's text size and
+motion from `localStorage` before the first paint; `AppProvider` applies the account's theme again
 once `/api/v1/me` has answered, which is how a choice reaches a second device.

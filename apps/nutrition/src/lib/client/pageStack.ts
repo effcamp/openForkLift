@@ -26,7 +26,6 @@ export const isRoot = (p: string) => TAB_ROOTS.includes(p)
 // screens without a tab of their own, by the tab they are opened from
 const PARENT_TAB: [string, string][] = [
   ['/settings', '/'],
-  ['/calendar', '/'],
   ['/shopping', '/'],
   ['/add', '/'],
   ['/scan', '/'],

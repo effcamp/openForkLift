@@ -1,20 +1,18 @@
 'use client'
-// Settings that make the app yours, in the places openGym keeps them: Look & Today (theme, accent
-// colour, text size, motion, the Today screen) and Notifications (every push in one place, quiet
+// Settings that make the app yours, in the places openGym keeps them: Look & Today (theme, motion,
+// the Stats screen) and Notifications (every push in one place, quiet
 // hours, a test push).
 import { useCallback, useEffect, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
-import { Row, Section, Segmented, Sheet, Switch, toast, errorText } from '@/components/ui'
-import { ACCENTS, ACCENT_IDS, accentId, applyAccent, type AccentId } from '@/lib/accent'
+import { Row, Section, Segmented, Switch, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { TEXT_ORDER, applyDisplay, followsSystemText, readDisplay, systemTextScale, type Display, type Motion, type TextSize } from '@/lib/client/display'
+import { applyDisplay, readDisplay, type Display, type Motion } from '@/lib/client/display'
 import { localISO } from '@/lib/client/format'
 import { useHasPlugin } from '@/lib/client/native'
 import { allowNativeReminders, syncNativeReminders } from '@/lib/client/nativeReminders'
 import { ensurePush, pushSupported } from '@/lib/client/push'
 import type { StackItem, Targets, User } from '@/lib/client/types'
-import { TODAY_ALWAYS, TODAY_CARDS, isDefaultToday, moveCard, todayHidden, todayOrder, type TodayCard, type TodayId } from '@/lib/todayLayout'
 import type { MessageKey } from '@/i18n'
 import { SettingsLink } from './sections'
 import { usePatchMe } from './usePatchMe'
@@ -26,17 +24,7 @@ export function LookPage() {
   const { t, user } = useApp()
   const patch = usePatchMe()
   const themes = ['system', 'dark', 'light'] as const
-  const accent = accentId(user.settings.accent)
-  const listed = TODAY_CARDS
-  const hidden = todayHidden(user.settings.today)
-  const shown = listed.filter((id) => !hidden.has(id)).length
   const statsShown = statsVisible(user.settings.stats).length
-
-  function pickAccent(id: AccentId) {
-    // on the page at once; the account follows (and brings it to the other devices)
-    applyAccent(id)
-    void patch({ settings: { accent: id } })
-  }
 
   return (
     <>
@@ -48,76 +36,28 @@ export function LookPage() {
         ))}
       </Section>
 
-      <Section title={t('look.accent')} footer={t('look.accentHint')}>
-        <div className="lrow !block">
-          <div className="acc-swatches" role="radiogroup" aria-label={t('look.accent')}>
-            {ACCENT_IDS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={id === accent}
-                aria-label={t(`accent.${id}` as MessageKey)}
-                title={t(`accent.${id}` as MessageKey)}
-                className={'swatch acc-sw' + (id === accent ? ' on' : '')}
-                style={{ '--sw-d': ACCENTS[id].dark.acc, '--sw-l': ACCENTS[id].light.acc, '--sw-on-d': ACCENTS[id].dark.on, '--sw-on-l': ACCENTS[id].light.on } as React.CSSProperties}
-                onClick={() => pickAccent(id)}
-              >
-                {id === accent && <Icon name="check" />}
-              </button>
-            ))}
-          </div>
-          <p className="acc-name">{t(`accent.${accent}` as MessageKey)}</p>
-        </div>
-      </Section>
-
       <DisplaySection />
 
       <Section>
-        <SettingsLink id="today" value={t('today.custom.count', { n: shown, of: listed.length })} />
         <SettingsLink id="stats" value={t('today.custom.count', { n: statsShown, of: STATS_CARDS.length })} />
       </Section>
     </>
   )
 }
 
-function textOptions(t: ReturnType<typeof useApp>['t']) {
-  const phone = followsSystemText()
-  const label: Record<TextSize, string> = {
-    smallest: t('look.text.smallest'),
-    small: t('look.text.small'),
-    default: phone ? t('look.text.phone') : t('look.text.default'),
-    large: t('look.text.large'),
-    larger: t('look.text.larger'),
-    largest: t('look.text.largest'),
-  }
-  const sub: Partial<Record<TextSize, string>> = {
-    default: phone ? t('look.text.phoneSub', { pct: Math.round(systemTextScale() * 100) }) : undefined,
-    larger: t('look.text.largerSub'),
-    largest: t('look.text.largestSub'),
-  }
-  return TEXT_ORDER.map((value) => ({ value, label: label[value], subtitle: sub[value] }))
-}
-
-/** Text size and Motion: this device only (lib/client/display.ts). */
+/** Motion: this device only (lib/client/display.ts). Text follows the phone's size. */
 function DisplaySection() {
   const { t } = useApp()
   // the device's own choice is only known in the browser: the server render and the first paint agree on the defaults
   const [d, setD] = useState<Display>({ text: 'default', motion: 'system' })
-  const [ready, setReady] = useState(false)
-  const [open, setOpen] = useState(false)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is read after mount, never during render
     setD(readDisplay())
-    setReady(true)
   }, [])
   const set = (patch: Partial<Display>) => setD((prev) => applyDisplay({ ...prev, ...patch }, { save: true }))
-  const opts = ready ? textOptions(t) : []
-  const cur = opts.find((o) => o.value === d.text)
   return (
     <>
-      <Section footer={t('look.deviceNote')}>
-        <Row icon="note" tint="var(--blue)" title={t('look.textSize')} value={cur?.label ?? ''} chevron onClick={() => setOpen(true)} />
+      <Section>
         <div className="lrow !flex-wrap gap-y-2">
           <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="sparkles" /></span>
           <span className="lrow-m" style={{ minWidth: '8rem' }}><span className="lrow-t">{t('look.motion')}</span><span className="lrow-s">{t('look.motionHint')}</span></span>
@@ -125,82 +65,6 @@ function DisplaySection() {
             <Segmented<Motion> label={t('look.motion')} value={d.motion} onChange={(v) => set({ motion: v })} options={[{ value: 'system', label: t('look.motion.system') }, { value: 'less', label: t('look.motion.less') }]} />
           </span>
         </div>
-      </Section>
-      {/* a tap applies at once and the sheet stays open: the preview, the sheet and the app behind it already show the size */}
-      <Sheet open={open} onClose={() => setOpen(false)} title={t('look.textSize')}>
-        <div className="tsz-preview" aria-live="polite">
-          <div className="tsz-p-t">{t('look.text.previewTitle')}</div>
-          <div className="tsz-p-s">{t('look.text.previewSub')}</div>
-          <div className="tsz-p-f">{t('look.text.previewFoot')}</div>
-        </div>
-        <div className="sect-b mb-3" role="radiogroup" aria-label={t('look.textSize')}>
-          {opts.map((o) => (
-            <button key={o.value} type="button" role="radio" aria-checked={o.value === d.text} className="lrow tap" onClick={() => set({ text: o.value })}>
-              <span className="lrow-m"><span className="lrow-t">{o.label}</span>{o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
-              {o.value === d.text && <span className="text-acc-ink text-[1.125rem]"><Icon name="check" /></span>}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn primary" onClick={() => setOpen(false)}>{t('common.done')}</button>
-      </Sheet>
-    </>
-  )
-}
-
-// -------------------------------------------------------------------- today --
-
-/** Settings, Look & Today, Today screen: show, hide and order the cards of Today. Saved with every tap. */
-export function TodaySettingsPage() {
-  const { t, user } = useApp()
-  const patch = usePatchMe()
-  const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
-  const [conf, setConf] = useState(user.settings.today ?? null)
-  const order = todayOrder(conf)
-  const hidden = todayHidden(conf)
-  const listed = order
-  const name = (id: TodayId) => t(`today.custom.card.${id}` as MessageKey)
-
-  function save(next: { order: TodayCard[]; hidden: TodayId[] } | null) {
-    setConf(next)
-    return patch({ settings: { today: next } })
-  }
-  const move = (id: TodayCard, dir: -1 | 1) => void save({ order: moveCard(order, id, dir, listed), hidden: [...hidden] })
-  const show = (id: TodayId, on: boolean) => void save({ order, hidden: on ? [...hidden].filter((x) => x !== id) : [...hidden, id] })
-
-  return (
-    <>
-      <Section footer={t('today.custom.hint')}>
-        {listed.map((id, i) => {
-          const always = TODAY_ALWAYS.includes(id)
-          return (
-            <div key={id} className={'lrow td-row' + (hidden.has(id) ? ' off' : '')}>
-              <span className="lrow-m"><span className="lrow-t">{name(id)}</span>{always && <span className="lrow-s">{t('today.custom.always')}</span>}</span>
-              {/* one group, so on a narrow phone with large text the controls drop under the name together */}
-              <span className="td-ctl">
-                {!always && <Switch checked={!hidden.has(id)} onChange={(v) => show(id, v)} label={t('today.custom.show', { name: name(id) })} />}
-                <button type="button" className="iconbtn up" disabled={i === 0} onClick={() => move(id, -1)} aria-label={t('today.custom.up', { name: name(id) })}><Icon name="chevronDown" /></button>
-                <button type="button" className="iconbtn" disabled={i === listed.length - 1} onClick={() => move(id, 1)} aria-label={t('today.custom.down', { name: name(id) })}><Icon name="chevronDown" /></button>
-              </span>
-            </div>
-          )
-        })}
-      </Section>
-
-      {og.data?.linked && (
-        <Section title={t('today.custom.also')}>
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--grey)' } as React.CSSProperties}><Icon name="dumbbell" /></span>
-            <span className="lrow-m"><span className="lrow-t">{name('training')}</span><span className="lrow-s">{t('today.custom.trainingHint')}</span></span>
-            <Switch checked={!hidden.has('training')} onChange={(v) => show('training', v)} label={t('today.custom.show', { name: name('training') })} />
-          </div>
-        </Section>
-      )}
-
-      <Section>
-        <button type="button" className="lrow tap acc" disabled={isDefaultToday(conf)} onClick={() => void save(null).then(() => toast(t('today.custom.resetDone')))}>
-          <span className="lrow-i"><Icon name="undo" /></span>
-          <span className="lrow-t">{t('today.custom.reset')}</span>
-        </button>
       </Section>
     </>
   )
@@ -219,7 +83,6 @@ const STATS_NAME: Record<StatsCard, MessageKey> = {
   drinks: 'drinks.title',
   micros: 'insights.micros',
   supplements: 'insights.supplements',
-  patterns: 'pattern.title',
   weight: 'insights.weight',
   measurements: 'measure.title',
 }

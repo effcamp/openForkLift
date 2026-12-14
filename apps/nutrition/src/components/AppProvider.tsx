@@ -11,7 +11,6 @@ import { toast } from './ui'
 import { makeFormat, setDayStart, type Fmt } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import { browserLocale } from '@/i18n/locales'
-import { applyAccent } from '@/lib/accent'
 import { hideBoot } from '@/lib/client/boot'
 
 interface AppCtx {
@@ -82,7 +81,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return
     applyTheme(user.theme)
-    applyAccent(user.settings.accent)
     document.documentElement.lang = user.locale
   }, [user])
 

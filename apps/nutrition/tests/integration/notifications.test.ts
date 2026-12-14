@@ -44,29 +44,12 @@ beforeEach(() => {
 })
 
 describe('settings validation', () => {
-  it('accent: a known one is kept, anything else is refused', async () => {
+  it('accent and Today layout (cut) are not stored any more', async () => {
     expect((await patch(ana, { accent: 'sky' })).status).toBe(200)
-    expect((await me(ana)).accent).toBe('sky')
-    for (const bad of ['brand', '#a3e635', 'url(x)', '', 7, null]) expect((await patch(ana, { accent: bad })).status, String(bad)).toBe(400)
-    expect((await me(ana)).accent).toBe('sky')
-    expect((await patch(ana, { accent: 'lime' })).status).toBe(200)
-  })
-
-  it('today: unknown ids are dropped, the always-on cards cannot be hidden, null resets', async () => {
-    const r = await patch(ana, { today: { order: ['meals', 'bogus', 'overview', 'meals'], hidden: ['drinks', 'overview', 'meals', 'training', 'nope'] } })
-    expect(r.status).toBe(200)
-    const saved = (await me(ana)).today
-    expect(saved.order).toEqual(['week', 'meals', 'supplements', 'note', 'overview', 'fits', 'drinks'])
-    expect(saved.hidden.sort()).toEqual(['drinks', 'training'])
-    expect((await patch(ana, { today: null })).status).toBe(200)
-    expect((await me(ana)).today).toBeNull()
-  })
-
-  it('today: refuses the wrong shape and oversized lists', async () => {
-    expect((await patch(ana, { today: { order: 'meals', hidden: [] } })).status).toBe(400)
-    expect((await patch(ana, { today: { order: [] } })).status).toBe(400)
-    expect((await patch(ana, { today: { order: Array(30).fill('meals'), hidden: [] } })).status).toBe(400)
-    expect((await patch(ana, { today: { order: ['x'.repeat(40)], hidden: [] } })).status).toBe(400)
+    expect((await patch(ana, { today: { order: ['meals'], hidden: ['drinks'] } })).status).toBe(200)
+    const s = await me(ana)
+    expect(s.accent).toBeUndefined()
+    expect(s.today).toBeUndefined()
   })
 
   it('quiet hours: real clock times only, and the other settings stay as they were', async () => {

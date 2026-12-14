@@ -13,7 +13,6 @@ import { weightTrend } from '@/lib/client/weightTrend'
 import { consecutiveDays, trendWeights } from '@/lib/expenditure'
 import { SwipeRow } from '@/components/SwipeRow'
 import { MeasurementsCard } from '@/components/MeasurementsCard'
-import { PatternsCard } from '@/components/PatternsCard'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
 import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -140,14 +139,7 @@ export default function StatsPage() {
 
   return (
     <>
-      <Header
-        title={t('insights.title')}
-        right={
-          <Link href="/calendar" className="iconbtn" aria-label={t('cal.title')}>
-            <Icon name="calendar" />
-          </Link>
-        }
-      />
+      <Header title={t('insights.title')} />
       {h.error && <ErrorBox error={h.error} onRetry={h.reload} t={t} stale={!!h.data} />}
       {!data && !h.error && <><Skeleton h={180} /><Skeleton h={160} /><Skeleton h={220} /></>}
 
@@ -287,7 +279,6 @@ export default function StatsPage() {
               <LineChart {...chart} points={suppPts} h={140} color={colorOf('supplements', 'var(--purple)')} unit={suppSel.unit} formatValue={(v) => fmt.num(v)} label={suppSel.name} />
             </section>
           ),
-          patterns: data && <PatternsCard />,
           weight: data && <WeightCard key={String(data.weightGoal?.kg)} weights={weights} goalInfo={data.weightGoal} user={user} short={short} monthName={monthName} />,
           measurements: data && <MeasurementsCard short={short} monthName={monthName} />,
         }
