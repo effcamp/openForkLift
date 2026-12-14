@@ -27,8 +27,8 @@ beforeEach(() => {
   originalS = useStore.getState().S
   useStore.setState({ S: {
     ...originalS, restSec: 90, sound: false, vibrate: true, timerFlash: false, keepAwake: true,
-    workoutView: 'cards', effort: 'none', gifSize: 'full',
-    active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [], workoutView: 'list' },
+    effort: 'none', gifSize: 'full',
+    active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] },
   } })
   useUI.setState({ sheets: [] })
   sound.canVibrate = true; sound.iPhone = false
@@ -54,7 +54,7 @@ describe('the in-workout settings sheet', () => {
   it('has the rows people change at the gym, then All settings', () => {
     expect([...host.querySelectorAll('.lrow-t')].map(e => e.textContent)).toEqual([
       'Rest timer', 'Play a sound', 'Vibrate', 'Flash the screen', 'Keep screen awake',
-      'Layout', 'Effort per set', 'Swipe actions', 'Exercise animations', 'All settings',
+      'Effort per set', 'Swipe actions', 'Exercise animations', 'All settings',
     ])
     expect(row('Rest timer').querySelector('.lrow-v').textContent).toBe('1:30')
     expect(row('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)
@@ -69,13 +69,6 @@ describe('the in-workout settings sheet', () => {
     act(() => [...row('Effort per set').querySelectorAll('button')].find(b => b.textContent === 'RIR').click())
     act(() => [...row('Exercise animations').querySelectorAll('button')].find(b => b.textContent === 'Small').click())
     expect(S()).toMatchObject({ sound: true, vibrate: false, timerFlash: true, keepAwake: false, effort: 'rir', gifSize: 'mini' })
-  })
-
-  it('shows this session’s layout, and a pick here is saved and replaces it', () => {
-    expect(row('Layout').querySelector('button.on').textContent).toBe('List')
-    act(() => [...row('Layout').querySelectorAll('button')].find(b => b.textContent === 'Compact').click())
-    expect(S().workoutView).toBe('compact')
-    expect(S().active.workoutView).toBeUndefined()
   })
 
   it('sets the rest timer on the wheel, 0:00 being off', () => {

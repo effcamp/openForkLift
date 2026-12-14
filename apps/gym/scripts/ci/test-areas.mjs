@@ -13,7 +13,7 @@ export const AREAS = [
   { name: 'Plates & equipment', re: /plate|dumbbell|bar\.|bar-|equipment|incline|kg-change/ },
   { name: 'Rest timer & alerts', re: /rest-|rest\.|resttimer|timer|sound|wakelock|live-activity|nudge|reminder|push|notification|sw\.|sw-/ },
   { name: 'Progression, 1RM & stats', re: /progress|onerm|1rm|e1rm|effort|fatigue|recovery|strength|structural|stats|history|finish-compare|pyramid|rep-range|heatmap|linechart|measurements|bodyweight|check-?in/ },
-  { name: 'Workout logging', re: /workout|session|set|superset|queue|rotation|routine|plan|week|day-|starter|focusview|home|active-|swap|per-set|duration|speed|backfill|swipe/ },
+  { name: 'Workout logging', re: /workout|session|set|superset|queue|rotation|routine|plan|week|day-|home|active-|swap|per-set|duration|speed|backfill|swipe/ },
   { name: 'Exercise catalogue & media', re: /exercise|catalogue|muscle|anim|media|library|similar|favour|glyph|body-paths|bodymap|instr/ },
   { name: 'Phone, watch & health apps', re: /native|android|ios|mobile|channel|capacitor|watch|health|widget|system-bars|keyboard|edge-swipe|onboarding|platform|heart-rate|update\./ },
   { name: 'App state & API server', re: /^usestore|^useui|^server\.js$|^store\.|^api\.js$|^boot\.js$/ },

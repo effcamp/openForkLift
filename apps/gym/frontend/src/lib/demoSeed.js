@@ -1,11 +1,18 @@
 // The example profile behind the demo build (see demo.js). Imported dynamically, so it stays
 // out of the bundle self-hosters ship.
 import { isoOf, uid } from './format.js'
-import { starterRoutines } from './starter.js'
 import { modeOf } from './history.js'
 import { emptyMeasurement } from './measurements.js'
 
-// Starting weight and weekly increment per exercise of the starter plan (kg).
+// The three routines the demo trains on, push, pull and legs: [id, sets, reps] per exercise.
+const PPL = [
+  ['Push Day', 'barbell', [['0025', 4, 8], ['0047', 3, 10], ['0426', 3, 10], ['0334', 3, 12], ['0241', 3, 12], ['0251', 3, 10]]],
+  ['Pull Day', 'pullup', [['2330', 4, 10], ['0027', 4, 8], ['1323', 3, 10], ['0031', 3, 10], ['0313', 3, 12]]],
+  ['Leg Day', 'legs', [['0043', 4, 8], ['0085', 3, 10], ['0739', 3, 12], ['0585', 3, 12], ['0586', 3, 12], ['0605', 4, 15]]]
+]
+const demoRoutines = () => PPL.map(([name, emoji, list]) => ({ id: uid(), name, emoji, ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 })) }))
+
+// Starting weight and weekly increment per exercise of those routines (kg).
 // Chest dips are body-weight only here, so they log reps at 0 added weight.
 const PROG = {
   '0025': [60, 1.25], '0047': [45, 1], '0426': [20, 0.5], '0334': [10, 0.25], '0241': [25, 0.75], '0251': [0, 0],
@@ -57,7 +64,7 @@ const at = (date, h, m) => { const d = new Date(date); d.setHours(h, m, 0, 0); r
 // straddle two points and average itself away in both.
 const monday = date => { const d = new Date(date); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(12, 0, 0, 0); return +d }
 
-// A full example profile: 12 weeks of Mon/Wed/Fri sessions on the starter plan, with linear
+// A full example profile: 12 weeks of Mon/Wed/Fri sessions on those routines, with linear
 // progression, the odd missed session, twice-weekly weigh-ins trending toward the goal, and
 // per-set effort ratings on most (not all) of it.
 export function buildDemoState() {
@@ -68,7 +75,7 @@ export function buildDemoState() {
   // and silently rewrite the demo history that mcp/test/tools.test.js pins exact values against.
   // Anything added here later wants its own generator too, not a share of this one.
   const mrnd = rng(20260724)
-  const [push, pull, legs] = starterRoutines()
+  const [push, pull, legs] = demoRoutines()
   const byWeekday = { 1: push, 3: pull, 5: legs }
 
   const nowH = new Date().getHours()

@@ -33,12 +33,8 @@ import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
 import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../lib/rotation.js'
 import { queueOf } from '../lib/queue.js'
 import { weekTargetOf } from '../lib/week-left.js'
-import { speak, speechSupported, voiceOpts } from '../lib/speech.js'
-import { STYLE_COPY, cueStyleOf } from '../lib/voice-styles.js'
-import VoiceSettings from '../components/VoiceSettings.jsx'
 import { bandsSheet } from '../components/Bands.jsx'
 import { bandsOf } from '../lib/bands.js'
-import { sampleCue } from '../lib/spoken-cues.js'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
 import { aboutYouSheet } from '../components/StrengthLevel.jsx'
 import { api, webauthnOK, passkeyRegister, passkeyError, IS_ANDROID } from '../lib/api.js'
@@ -66,7 +62,7 @@ import { BUILTIN_PX } from '../lib/anim-quality.js'
 import { getChannel } from '../lib/channel.js'
 import { bugReportUrl, environmentOf } from '../lib/bug-report.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
-import { starterPlanSheet, confirmSheet, importFromApp, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
+import { confirmSheet, importFromApp, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
@@ -391,19 +387,16 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     autoBackup: !!S.autoBackup, synced: !!sync, installTip: !MOBILE && !standalone(), androidWeb: IS_ANDROID, desktopWeb: !IS_ANDROID && !APPLE_UA,
     apiTokens: !!config?.api_tokens,
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
-    spokenCues: S.spokenCues === true,
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
     mod: id => isOn(S, id),
   }
   const on = id => isOn(S, id)
   const mode = scheduleModeOf(S)
-  const layout = ['list', 'compact', 'focus'].includes(S.workoutView) ? S.workoutView : 'cards'
-  const layoutLabel = { cards: t('Cards'), list: t('List'), compact: t('Compact') }[layout]
   const activeProfile = (S.equipProfiles || []).find(p => p.id === S.activeEquipId)
   const themeLabel = { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview = {
-    workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')) + ' · ' + layoutLabel,
+    workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')),
     alerts: () => [S.sound ? t('Sound') : null, canVibrate && S.vibrate !== false ? t('Vibrate') : null, S.timerFlash ? t('Flash') : null].filter(Boolean).join(' · ') || t('Silent'),
     reminders: () => (S.reminder?.on ? (S.reminder.time || DEF.reminder?.time || '') : t('Off')),
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
@@ -495,7 +488,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     'apple-health': () => <HealthPage key="apple-health" S={S} toast={toast} android={false} />,
     'health-connect': () => <HealthPage key="health-connect" S={S} toast={toast} android />,
     network: () => <NetworkLogPage />,
-    voice: () => <VoiceSettings />,
     live: () => <LiveWidgetSettings />,
     'live-custom': () => <LiveWidgetCustomise />,
     workout: () => <>
@@ -565,36 +557,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* #1423: one warm-up ramp of your own instead of the built-in one (lib/warmup-ramp.js rampOf). */}
         {on('plates') && <Row icon="sunrise" iconTint="var(--orange)" title={t('Your warm-up ramp')} value={rampLine(S)} accessory="chevron"
           onClick={() => useUI.getState().openSheet(close => <WarmupRampSheet close={close} />)} />}
-        {/* One exercise at a time (cards with Prev/Next), the whole session stacked as a
-            scrollable list, or that list stripped to just names and set rows (compact). Legacy or
-            unknown values read as cards. The workout's ⋯ menu can override it for one session. */}
-        <Row icon="layout" iconTint="var(--blue)" title={t('Layout')}>
-          <Segmented className="seg-inline"
-            options={[{ value: 'cards', label: t('Cards') }, { value: 'list', label: t('List') }, { value: 'compact', label: t('Compact') }, { value: 'focus', label: t('Focus') }]}
-            value={layout} onChange={v => update(s => { s.workoutView = v })} />
-        </Row>
-        {/* The saved side of the Layout menu's "Collapse completed exercises" (#241): on here, every
+        {/* The saved side of the workout ⋯ menu's "Collapse completed exercises" (#241): on here, every
             session starts with it, and the menu still flips it for one session. Setting it here
             also drops a running session's own choice, so the switch does what it says right away. */}
         <Row icon="minimize" iconTint="var(--teal)" title={t('Collapse completed exercises')}
-          subtitle={t('In List and Compact, a finished exercise folds into one line.')}>
+          subtitle={t('Keep the current exercise open')}>
           <Switch aria-label={t('Collapse completed exercises')} checked={!!S.collapseCompleted}
             onChange={v => update(s => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
-        </Row>
-        {/* Its counterpart for Cards and Focus (#523): Prev, Next and the swipe jump over an
-            exercise whose every set is done. */}
-        <Row icon="skipForward" iconTint="var(--teal)" title={t('Skip completed exercises')}
-          subtitle={t('In Cards and Focus, Prev and Next hop over a finished exercise.')}>
-          <Switch aria-label={t('Skip completed exercises')} checked={S.skipCompleted === true}
-            onChange={v => update(s => { if (v) s.skipCompleted = true; else delete s.skipCompleted })} />
-        </Row>
-        {/* #1017: what a timed exercise already does (#532), for every exercise: once the rest
-            after its last set runs out, the next exercise comes up without a tap. On unless
-            switched off (#1149): lifters expect the app to move on by itself. */}
-        <Row icon="chevronRight" iconTint="var(--teal)" title={t('Next exercise when the rest ends')}
-          subtitle={t('In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.')}>
-          <Switch aria-label={t('Next exercise when the rest ends')} checked={S.autoNextExercise !== false}
-            onChange={v => update(s => { if (v) delete s.autoNextExercise; else s.autoNextExercise = false })} />
         </Row>
       </Section>
       <Section title={t('Before and during')}>
@@ -798,22 +767,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             <Switch aria-label={t('Light up the screen at rest end')} checked={S.restLightScreen !== false} onChange={v => update(s => { s.restLightScreen = v })} />
           </Row>}
         </Section>
-        {/* Spoken cues (lib/spoken-cues.js): the next set as a rest starts, the first set when a
-            workout begins and each superset member the focus moves to without a rest (#1210),
-            "10 seconds", "Rest is over" and the count of a hold, in the app's language. The
-            phone's own voice in the apps (music ducks and comes back), the browser's elsewhere.
-            Off by default. */}
-        {/* No group title: it only repeated the switch's own "Spoken cues" (1.4.5 features pass). */}
-        <Section footer={speechSupported() ? t('Only while the app is on screen. Music turns down for a moment, it never stops.') : t('This browser can’t speak. Try another one.')}>
-          <Row icon="chat" iconTint="var(--teal)" title={t('Spoken cues')} className={speechSupported() ? '' : 'dis'}
-            subtitle={t('Says your next set, “10 seconds” and “Rest is over”, and counts holds down.')}>
-            <Switch aria-label={t('Spoken cues')} checked={S.spokenCues === true} disabled={!speechSupported()}
-              onChange={v => { update(s => { s.spokenCues = v }); if (v) speak(sampleCue(S.unit), voiceOpts(S)) }} />
-          </Row>
-          {/* Settings → Timer alerts → Voice (components/VoiceSettings.jsx, v1.4.5): the voice,
-              speed and pitch, a style, and lines and clips of your own per moment. */}
-          {S.spokenCues === true && <Row icon="chat" iconTint="var(--teal)" title={t('Voice')} value={t(STYLE_COPY[cueStyleOf(S)][0])} accessory="chevron" onClick={() => nav('/settings/voice')} />}
-        </Section>
       </>
     },
 
@@ -854,7 +807,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       <Section>
         {/* The target range of weekly sets for each main muscle (lib/muscle-targets.js). */}
         <Row icon="slider" iconTint="var(--teal)" title={t('Weekly sets per muscle')} subtitle={t('The range each muscle aims for')} accessory="chevron" onClick={muscleTargetsSheet} />
-        <Row icon="clipboard" iconTint="var(--green)" title={t('Load starter plan')} accessory="chevron" onClick={starterPlanSheet} />
       </Section>
     </>,
 

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Plan → Programmes (#159): the list, a starter added, a programme started and ended, the week sheet.
+// Plan → Programmes (#159): the list, a programme started and ended, the week sheet.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -53,17 +53,6 @@ const button = text => [...host.querySelectorAll('button')].find(b => b.textCont
 const click = el => act(() => el.click())
 
 describe('the programme list', () => {
-  it('adds a starter programme with its own routines and opens it', () => {
-    render(<Programmes />)
-    expect(host.textContent).toContain('No programmes yet.')
-    click(button('Strength block, 4 weeks'))
-    const [p] = Object.values(mocks.S.programmes)
-    expect(p).toMatchObject({ src: 'strength-4', name: 'Strength block, 4 weeks' })
-    expect(p.weeks).toHaveLength(4)
-    expect(mocks.S.routines).toHaveLength(4)
-    expect(mocks.S.week).toEqual({ 1: ['r1'] })
-    expect(mocks.navs.at(-1)).toBe('/plan/prog/' + p.id)
-  })
 
   it('makes a new one from the plan you have', () => {
     render(<Programmes />)

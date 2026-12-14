@@ -1,13 +1,11 @@
 /* The routines library the Coach can search and import from (coach-146).
  *
- * Sources plug in as indexes of one small JSON format (docs/ROUTINES_LIBRARY.md): the built-in
- * starter plans today, the opengym.ch community routines when that index exists (read from a
- * configurable URL by the app, never by the server). Every entry is normalised here, field by
+ * Sources plug in as indexes of one small JSON format (docs/ROUTINES_LIBRARY.md): the community
+ * routines when that index exists (read from a configurable URL by the app, never by the server). Every entry is normalised here, field by
  * field, and only catalogue exercise ids survive, so whatever an index says, an import is a plan
  * the app can run. Searching is plain word matching: small, deterministic, the same on every
  * runtime, and it only decides which few entries the model gets to see. */
 import { LIB_BY_ID } from './library.js';
-import { STARTER_PLANS } from './starter-plans.js';
 
 export const FORMAT = 'opengym-routines';
 export const FORMAT_VERSION = 1;
@@ -88,38 +86,6 @@ function equipmentOf(sessions) {
   const eq = new Set();
   sessions.forEach(s => s.exercises.forEach(x => { const q = LIB_BY_ID.get(x.id)?.eq; if (q && q !== 'body weight') eq.add(q); }));
   return [...eq].sort();
-}
-
-/* The starter plans as index entries. Titles are the chooser's English names; the app shows its
-   own translated ones, the model only needs to know what they are. */
-const STARTER_META = {
-  ppl: { title: 'Push, pull, legs', goal: 'muscle', level: 'intermediate', split: 'ppl' },
-  'upper-lower': { title: 'Upper / lower', goal: 'muscle', level: 'intermediate', split: 'upper-lower' },
-  'full-body': { title: 'Full body', goal: 'general', level: 'beginner', split: 'full-body' },
-  '5x5': { title: '5×5 strength', goal: 'strength', level: 'beginner', split: 'full-body' },
-  'home-bw': { title: 'Bodyweight at home', goal: 'general', level: 'beginner', split: 'full-body' },
-  dumbbells: { title: 'Dumbbells only', goal: 'general', level: 'beginner', split: 'full-body' },
-  bands: { title: 'Resistance bands', goal: 'general', level: 'beginner', split: 'full-body' },
-  hotel: { title: 'Hotel room', goal: 'general', level: 'beginner', split: 'full-body' }
-};
-let builtin = null;
-/** The built-in starter plans, in the index format. */
-export function builtinIndex() {
-  if (builtin) return builtin;
-  builtin = Object.entries(STARTER_PLANS).map(([key, plan]) => {
-    const keys = plan.routines.map(r => r[0]);
-    return cleanEntry({
-      id: 'starter/' + key, author: 'openGym', language: 'en',
-      ...STARTER_META[key],
-      days: plan.schedule.length,
-      duration: 45,
-      sessions: plan.routines.map(([, name, , list]) => ({
-        name, exercises: list.map(([id, sets, amount, mode]) => (mode === 'time' ? { id, sets, sec: amount } : { id, sets, reps: amount }))
-      })),
-      schedule: plan.schedule.map(([day, k]) => [day, keys.indexOf(k)])
-    });
-  }).filter(Boolean);
-  return builtin;
 }
 
 const WORDS = s => (String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);

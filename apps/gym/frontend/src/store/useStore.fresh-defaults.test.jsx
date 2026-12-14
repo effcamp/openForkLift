@@ -8,13 +8,6 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { freshState, DEF, restoredStateFor, restartedState, useStore } from './useStore.js'
 
-describe('layout pick', () => {
-  it('a fresh profile asks for a workout layout once, an existing one never (LayoutPick)', () => {
-    expect(freshState().layoutAsk).toBe(true)
-    expect(DEF.layoutAsk).toBeUndefined()
-  })
-})
-
 describe('exercise animations default', () => {
   it('a fresh profile starts with Small animations, the thumbnail on the workout screen', () => {
     expect(freshState().gifSize).toBe('mini')

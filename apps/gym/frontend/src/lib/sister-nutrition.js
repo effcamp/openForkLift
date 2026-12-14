@@ -12,7 +12,7 @@
 //      with that token, never writes anything, and keeps the answer here.
 //
 // The contract, and what openNutrition still has to add (the code, CORS for the web app, protein
-// meals and the fasting window), is docs/dev/SISTER_APPS.md. Everything here works with the summary
+// meals), is docs/dev/SISTER_APPS.md. Everything here works with the summary
 // openNutrition serves today; the extras show once it sends them.
 //
 // Device-local on purpose, like the WebDAV backup (lib/webdav.js): the token is a secret, so it is
@@ -82,41 +82,22 @@ export function cleanDay(d) {
   return out
 }
 
-/**
- * The fasting part of the answer (additive in v1, docs/dev/SISTER_APPS.md), or null:
- * { goalHours, startedAt (ms) | null, endsAt (ms) | null, window: { opensAt, closesAt } | null }.
- * The eating window is openNutrition's own when it sends one, else the hours a fast leaves:
- * from the end of the last fast, 24 - goal hours long.
- */
-export function cleanFasting(f) {
-  if (!isObj(f) || f.enabled === false) return null
-  const goal = Number(f.goalHours)
-  if (!(goal >= 8 && goal <= 72)) return null
-  const ms = v => { const t = typeof v === 'number' ? v : Date.parse(v); return Number.isFinite(t) && t > 0 ? t : null }
-  const startedAt = ms(f.startedAt)
-  const lastEnd = isObj(f.last) ? ms(f.last.end) : null
-  let window = null
-  if (isObj(f.window) && ms(f.window.opensAt) && ms(f.window.closesAt)) window = { opensAt: ms(f.window.opensAt), closesAt: ms(f.window.closesAt) }
-  else if (!startedAt && lastEnd && goal < 24) window = { opensAt: lastEnd, closesAt: lastEnd + (24 - goal) * 3600e3 }
-  return { goalHours: goal, startedAt, endsAt: startedAt ? startedAt + goal * 3600e3 : null, window }
-}
-
-/** The whole answer read back: { days: [..], fasting } or null when it is not a summary. */
+/** The whole answer read back: { days: [..] } or null when it is not a summary. */
 export function cleanSummary(body) {
   if (!isObj(body) || !Array.isArray(body.days)) return null
   if (body.schema && body.schema !== SUMMARY_SCHEMA) return null
-  return { days: body.days.map(cleanDay).filter(Boolean).slice(0, 400), fasting: cleanFasting(body.fasting) }
+  return { days: body.days.map(cleanDay).filter(Boolean).slice(0, 400) }
 }
 
 /* ---------------------------------------------------------------- the link ---- */
 
-/** This device's link, or null: { url, hint, linkedAt, show: { report, story, home }, days: { iso: day }, fasting, at, error }. */
+/** This device's link, or null: { url, hint, linkedAt, show: { report, story }, days: { iso: day }, at, error }. */
 export function loadLink() {
   if (offlineBuild()) return null
   try {
     const v = JSON.parse(store()?.getItem(NUTRITION_KEY) || 'null')
     if (!isObj(v) || !cleanUrl(v.url)) return null
-    return { show: { report: true, story: true, home: true }, days: {}, fasting: null, at: 0, error: null, ...v, show: { report: true, story: true, home: true, ...(isObj(v.show) ? v.show : {}) }, days: isObj(v.days) ? v.days : {} }
+    return { show: { report: true, story: true }, days: {}, at: 0, error: null, ...v, show: { report: true, story: true, ...(isObj(v.show) ? v.show : {}) }, days: isObj(v.days) ? v.days : {} }
   } catch { return null }
 }
 
@@ -134,7 +115,7 @@ export async function unlink() {
   return saveLink(null)
 }
 
-/** The switch for one place it shows ('report' | 'story' | 'home'). */
+/** The switch for one place it shows ('report' | 'story'). */
 export function setShown(where, on) {
   const l = loadLink()
   if (l) saveLink({ ...l, show: { ...l.show, [where]: !!on } })
@@ -200,7 +181,7 @@ export async function link(rawUrl, secret, { fetchFn = doFetch, now = Date.now()
   }
   const sum = await readSummary(url, token, isoAt(now - 13 * DAY), isoAt(now), fetchFn)
   await secureSet(TOKEN_KEY, token)
-  const l = { url, hint: token.slice(-4), linkedAt: now, show: { report: true, story: true, home: true }, days: {}, fasting: null, at: 0, error: null }
+  const l = { url, hint: token.slice(-4), linkedAt: now, show: { report: true, story: true }, days: {}, at: 0, error: null }
   return saveLink({ ...withSummary(l, sum, now), from: isoAt(now - 13 * DAY), to: isoAt(now) })
 }
 
@@ -210,7 +191,7 @@ export function withSummary(l, sum, now = Date.now()) {
   for (const d of sum.days) days[d.date] = d
   const cut = isoAt(now - KEEP_DAYS * DAY)
   for (const k of Object.keys(days)) if (k < cut) delete days[k]
-  return { ...l, days, fasting: sum.fasting, at: now, error: null }
+  return { ...l, days, at: now, error: null }
 }
 
 let running = null
@@ -274,20 +255,4 @@ export function nutritionSummary(days, { from, to } = {}) {
     proteinDays: withPTarget.length,
     partial: list.some(d => d.partial),
   }
-}
-
-/**
- * What the Home card says about fasting right now, or null: { kind: 'fasting', until } while a
- * fast runs, { kind: 'window', until } while the eating window is open, { kind: 'opens', at }
- * before it opens later today. Only from an answer younger than six hours.
- */
-export function fastingNow(l, now = Date.now()) {
-  const f = l?.fasting
-  if (!f || !(l.at > now - 6 * 3600e3)) return null
-  if (f.startedAt && f.endsAt) return f.endsAt > now ? { kind: 'fasting', until: f.endsAt } : { kind: 'done', since: f.endsAt }
-  const w = f.window
-  if (!w) return null
-  if (w.opensAt <= now && now < w.closesAt) return { kind: 'window', until: w.closesAt }
-  if (now < w.opensAt && w.opensAt - now < 12 * 3600e3) return { kind: 'opens', at: w.opensAt }
-  return null
 }

@@ -27,7 +27,7 @@ describe('MCP localization', () => {
     for (const semantic of ['IN ORDINE', 'prima sessione non completata', '`starts_on`', '`pinned_to`', 'insieme alla sessione del coach']) {
       expect(weekDescription).toContain(semantic)
     }
-    expect(TOOLS.find(tool => tool.name === 'get_workout').description).toContain('form_videos')
+    expect(TOOLS.find(tool => tool.name === 'get_workout').description).toContain('workout_id')
     expect(TOOLS.find(tool => tool.name === 'get_bodyweight').description).toContain('daily_value')
     expect(TOOLS.find(tool => tool.name === 'get_measurements').description).toContain('misure corporee')
     expect(TOOLS.find(tool => tool.name === 'muscle_balance').schema.from.description).toContain('Data iniziale')
@@ -70,7 +70,7 @@ describe('MCP localization', () => {
     )
     expect(TOOLS.find(tool => tool.name === 'get_week_plan').description).toContain('the first undone one is today')
     expect(Object.keys(TOOLS.find(tool => tool.name === 'list_workouts').schema)).toEqual(['from', 'to', 'limit'])
-    expect(TOOLS.find(tool => tool.name === 'get_workout').description).toContain('the videos are never shared')
+    expect(TOOLS.find(tool => tool.name === 'get_workout').description).toContain('Identify it by workout_id')
     expect(TOOLS.find(tool => tool.name === 'get_bodyweight').description).toContain('`readings`')
     expect(t('source_programme')).toContain("running programme's %1RM target")
     expect(t('no_state')).toContain('no synced state yet')

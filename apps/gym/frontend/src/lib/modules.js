@@ -27,8 +27,6 @@ export const MODULES = [
     desc: 'The plates to load under every set, and warm-ups that build themselves.' },
   { id: 'strength', group: 'training', icon: 'medal', tint: 'var(--yellow)', title: 'Strength levels',
     desc: 'Beginner to Elite for your main lifts, measured against your body weight.' },
-  { id: 'videos', group: 'training', icon: 'camera', tint: 'var(--teal)', title: 'Form videos',
-    desc: 'Film a set and watch it back right under the row.' },
   { id: 'checkin', group: 'training', icon: 'qr', tint: 'var(--blue)', title: 'Gym check-in',
     desc: 'Your membership codes on Home, and NFC stickers that start a workout.' },
   { id: 'body', group: 'body', icon: 'scale', tint: 'var(--teal)', title: 'Body',

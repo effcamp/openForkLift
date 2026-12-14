@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { EXDB } from './exercises-data.js'
 import { EXIDX } from './exercises.js'
 import { ALL_EQUIPMENT, eqAvailable, exAvailable, profileEquipment } from './equipment.js'
-import { fitRoutines, buildStarterPlan } from './starter.js'
 import {
   MACHINE_EQ, MACHINE_KINDS, MACHINE_GROUPS, KIND_IDS, KIND_COUNT, NO_MACHINE, machineKindOf, profileMachines, kindsForEquipment,
   machinesOf, machineFields, machinesSummary, searchKinds, withoutKind, removableKind,
@@ -81,19 +80,6 @@ describe('filtering by machine', () => {
     expect(exAvailable(S, LEG_PRESS_45)).toBe(true)
     expect(exAvailable(S, LEG_EXTENSION)).toBe(false)
     expect(exAvailable({ ...S, equipFilterOn: false }, LEG_EXTENSION)).toBe(true)
-  })
-  it('the starter plan is fitted around a missing leg extension', () => {
-    const plan = [['legs', 'Leg Day', '', [[LEG_PRESS_45.id, 3, 10], [LEG_EXTENSION.id, 3, 12]]]]
-    const kit = profileEquipment({ equipment: ['leverage machine', 'sled machine', 'dumbbell', 'barbell'], accV: 2 })
-    const asWritten = fitRoutines(plan, kit)
-    expect(asWritten.swapped + asWritten.dropped).toBe(0)
-    const fitted = fitRoutines(plan, kit, ['leg-press'])
-    const ids = fitted.routines[0][3].map(([id]) => id)
-    expect(ids[0]).toBe(LEG_PRESS_45.id)
-    expect(ids).not.toContain(LEG_EXTENSION.id)
-    expect(ids.every(id => eqAvailable(kit, EXIDX[id], ['leg-press']))).toBe(true)
-    const full = buildStarterPlan('ppl', kit, ['leg-press'])
-    expect(full.routines.flatMap(r => r.ex.map(e => e.id))).not.toContain(LEG_EXTENSION.id)
   })
 })
 

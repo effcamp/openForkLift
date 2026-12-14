@@ -48,7 +48,7 @@ vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 // The NFC row asks the native side at mount; importing @capacitor/core for it would replace the
 // globalThis.Capacitor these tests set up for the next test.
 vi.mock('../sheets.jsx', () => ({
-  loadStarterPlan: vi.fn(), starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
+  loadStarterPlan: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
   importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(),
 }))
 

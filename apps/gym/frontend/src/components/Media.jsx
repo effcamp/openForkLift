@@ -8,33 +8,16 @@ import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb } from './CustomMedia.jsx'
 import { useAnimSources } from './Animations.jsx'
-import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
-import { exMediaOf } from '../lib/ex-media.js'
 import { reducedMotion } from '../lib/seasonal.js'
 
-// Your own photo or video on this built-in exercise (lib/ex-media.js), or null. The raw entry is
-// selected, then read, so the store hands back the same value until it changes.
-function useOwnMedia(ex) {
-  const id = ex && !isCustomEx(ex) ? ex.id : null
-  const entry = useStore(s => (id ? s.S.exMedia?.[id] : undefined))
-  return id && entry ? exMediaOf({ exMedia: { [id]: entry } }, id) : null
-}
-
-// An exercise's picture, wherever one shows. A custom exercise goes to CustomMedia.jsx — its own
-// photo, GIF, video or link, from the local media store — and never through imgSrc/gifSrc, which
+// An exercise's picture, wherever one shows. A custom exercise goes to CustomMedia.jsx — its
+// link, if it has one — and never through imgSrc/gifSrc, which
 // name files of the shipped dataset (a stray img/gif on a custom exercise, written by a fork, is
 // ignored). The split is by component, not by branch, so each side keeps its own hooks in order.
 export default function Media(p) {
-  const size = useStore(s => s.S.gifSize)
   const custom = isCustomEx(p.ex)
-  const own = useOwnMedia(p.ex)
-  // Yours or the animation, whichever the exercise shows first, with a switch on the picture.
-  const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
   return <>
-    {custom ? <CustomMedia {...p} />
-      : own && (own.show === 'own' || !p.ex?.gif)
-        ? <div className="own-wrap"><CustomMedia {...p} ex={{ ...p.ex, custom: true, media: own.m, url: undefined }} />{flip}</div>
-        : own ? <div className="own-wrap"><BuiltinMedia {...p} />{flip}</div> : <BuiltinMedia {...p} />}
+    {custom ? <CustomMedia {...p} /> : <BuiltinMedia {...p} />}
   </>
 }
 
@@ -220,9 +203,8 @@ export function autoplayClip(el) {
 // broken-image glyph in a list of them (#281). The failure is remembered per image, so a list
 // that re-renders does not ask again; a new exercise in the same slot tries its own.
 export function Thumb(p) {
-  const own = useOwnMedia(p.ex)
-  if (own && own.show === 'own') return <CustomThumb ex={{ custom: true, media: own.m }} />
-  return isCustomEx(p.ex) ? <CustomThumb {...p} /> : <BuiltinThumb {...p} />
+  // A custom exercise shows its link's icon, or the plain tile: its own photo or video is cut.
+  return isCustomEx(p.ex) ? <CustomThumb ex={{ url: p.ex?.url }} /> : <BuiltinThumb {...p} />
 }
 function BuiltinThumb({ ex }) {
   const body = useStore(s => figureOf(s.S))
