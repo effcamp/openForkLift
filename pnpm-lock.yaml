@@ -199,8 +199,8 @@ catalogs:
       specifier: ^21.0.4
       version: 21.0.4
     postgres:
-      specifier: ^3.4.11
-      version: 3.4.11
+      specifier: ^4.3.0
+      version: 4.3.0
     vitest:
       specifier: ^5.1.2
       version: 5.1.2
@@ -326,10 +326,10 @@ importers:
         version: 0.6.3
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@3.4.11)
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@4.3.0)
       postgres:
         specifier: 'catalog:'
-        version: 3.4.11
+        version: 4.3.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -366,10 +366,10 @@ importers:
     dependencies:
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@3.4.11)
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@4.3.0)
       postgres:
         specifier: 'catalog:'
-        version: 3.4.11
+        version: 4.3.0
     devDependencies:
       '@forklift/test-postgres':
         specifier: workspace:*
@@ -2505,9 +2505,9 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
-  postgres@3.4.11:
-    resolution: {integrity: sha512-Nq+91BoO4YpEuINyPO+Vq61gyZSqLnhYxxlmTM4yFnJNljC8awbwLlIfUyWlLFLb05Vkx3pPfv6FSvCu/CA2CA==}
-    engines: {node: '>=12'}
+  postgres@4.3.0:
+    resolution: {integrity: sha512-szNqTXEd4J7oYteLv420B2uDz1dVciUuS15aLjiJUdLma3vRpgxXJgX6cbYiAK8BfLmSwhhdnqe8xgC5Dsuy2w==}
+    engines: {node: '>=18'}
 
   process-nextick-args@2.0.1:
     resolution: {integrity: sha512-3ouUOpQhtgrbOa17J7+uxOTpITYWaGP7/AhoR3+A+/1e9skrzelGi/dXzEYyvbxubEF6Wn2ypscTKiKJFFn1ag==}
@@ -4159,11 +4159,11 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.16
 
-  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@3.4.11):
+  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@4.3.0):
     optionalDependencies:
       '@electric-sql/pglite': 0.6.3
       pg: 8.23.1
-      postgres: 3.4.11
+      postgres: 4.3.0
 
   dunder-proto@1.0.1:
     dependencies:
@@ -4843,7 +4843,7 @@ snapshots:
     dependencies:
       xtend: 4.0.2
 
-  postgres@3.4.11: {}
+  postgres@4.3.0: {}
 
   process-nextick-args@2.0.1: {}
 
