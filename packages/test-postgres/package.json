@@ -5,7 +5,12 @@
   "description": "A throwaway PostgreSQL per test run, via Testcontainers",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "exports": "./index.js",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
   "engines": {
     "node": ">=26"
   },

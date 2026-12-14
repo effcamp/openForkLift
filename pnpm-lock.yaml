@@ -423,6 +423,28 @@ importers:
         specifier: 1.66.0
         version: 1.66.0
 
+  packages/db:
+    dependencies:
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.5.17)(pg@8.23.1)(postgres@3.4.11)
+      postgres:
+        specifier: ^3.4.9
+        version: 3.4.11
+    devDependencies:
+      '@forklift/test-postgres':
+        specifier: workspace:*
+        version: link:../test-postgres
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.12
+      drizzle-kit:
+        specifier: ^0.31.11
+        version: 0.31.11
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   packages/test-postgres:
     dependencies:
       '@testcontainers/postgresql':
