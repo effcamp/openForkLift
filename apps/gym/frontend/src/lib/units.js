@@ -2,7 +2,7 @@
 // (60 kg became "60 lb", issue #22); this walks every stored weight once. Rounded to what a gym
 // can load: lb to the nearest 0.5, kg to the nearest 0.25 — enough that a value converted there
 // and back lands where it started for any plate-loadable number.
-import { isSideSet, syncSideAggregate } from './workout-model.js'
+import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.js'
 import { EXIDX } from './exercises.js'
 import { defaultBarWeight, barTypeWeight } from './bar.js'
@@ -148,7 +148,7 @@ export function convertStateUnit(S, to) {
     return out
   }
   const out = { ...S, unit: to }
-  // A day's readings (lib/weigh-ins.js) move with it; `w` stays their daily value.
+  // A day's readings (lib/weigh-ins.ts) move with it; `w` stays their daily value.
   if (Array.isArray(S.bodyweight)) out.bodyweight = S.bodyweight.map(b => ({ ...b, w: bw(b.w), ...(Array.isArray(b?.ins) ? { ins: b.ins.map(r => (r && r.w != null ? { ...r, w: bw(r.w) } : r)) } : {}) }))
   if (S.targetW != null) out.targetW = bw(S.targetW)
   // A weekly-rate corridor in the profile's unit (#759) moves with it, to the hundredth: 0.25 kg a

@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bwSheet, weighInsSheet } from './sheets.jsx'
-import { readingsOf, settleAll, timeOf } from './lib/weigh-ins.js'
+import { readingsOf, settleAll, timeOf } from './lib/weigh-ins.ts'
 import { todayISO } from './lib/format.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))

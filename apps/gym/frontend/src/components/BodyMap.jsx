@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.js'
 import { t } from '../lib/i18n.js'
-import { regionLevel } from '../lib/body-geometry-level.js'
+import { regionLevel } from '../lib/body-geometry-level.ts'
 
 // Front and back views of a body, each muscle shaded by how hard it was worked.
 //

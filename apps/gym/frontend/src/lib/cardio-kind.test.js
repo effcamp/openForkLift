@@ -1,7 +1,7 @@
 // P6 (1.4.5 UX round): "Walking on treadmill" opened at 8 km/h in a new routine, a jog. A new
 // cardio slot now starts at a pace that fits what it is; running stays where it was.
 import { describe, it, expect } from 'vitest'
-import { cardioStartSpeed, kindOfName } from './cardio-kind.js'
+import { cardioStartSpeed, kindOfName } from './cardio-kind.ts'
 import { defaultConfig, pickedExerciseConfig } from './history.js'
 import { toSpeed } from './speed.js'
 import { EXDB } from './exercises-data.js'

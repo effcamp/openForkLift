@@ -3,7 +3,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { workoutControls } from '../lib/workout-controls.js'
+import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
@@ -26,7 +26,7 @@ import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWate
 import Media from '../components/Media.jsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
-import { supersetMeta } from '../lib/superset-meta.js'
+import { supersetMeta } from '../lib/superset-meta.ts'
 import { circuitOf } from '../lib/circuit.js'
 import { circuitLine } from '../lib/circuit-copy.js'
 import CircuitCard from '../components/CircuitCard.jsx'
@@ -53,20 +53,20 @@ import { routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownW
 import { ownRowsLine } from '../lib/warmup-ramp.js'
 // Opened in the same tick as the menu closes, like every other sheet from that menu: a sheet that
 // opened a moment later (after a dynamic import) took the menu's history entry with it on close.
-import { splitLabel } from '../lib/gym-split.js'
-import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
+import { splitLabel } from '../lib/gym-split.ts'
+import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.ts'
 import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
-import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.js'
+import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.ts'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { startOrPreview } from '../components/StartSheets.jsx'
-import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
+import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.ts'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.js'
 import { gymNoteFor } from '../lib/journal.js'
@@ -75,12 +75,12 @@ import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-tre
 import { formulaOf } from '../lib/onerm.js'
 import { recordBaseline, entryRecords, recordHint, liveRecordsOn, recordHintsOn, recordSoundOn } from '../lib/set-records.js'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.jsx'
-import { setNoteOf } from '../lib/set-notes.js'
+import { setNoteOf } from '../lib/set-notes.ts'
 import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.js'
-import { isOn } from '../lib/modules.js'
+import { isOn } from '../lib/modules.ts'
 import CardioEffortChip from '../components/CardioEffortChip.jsx'
 import { tempoSheet, tempoGuideSheet, TempoTag } from '../components/Tempo.jsx'
-import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
+import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
 import { isoDir } from '../lib/bidi.js'
@@ -586,7 +586,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   const ownRest = ownExerciseRest(entry.target)
   const restSub = ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(S.restSec))
   const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
-  // Without the Effort area (lib/modules.js): no cardio chip either (the set menu keeps its row).
+  // Without the Effort area (lib/modules.ts): no cardio chip either (the set menu keeps its row).
   const effortOn = isOn(S, 'effort')
   const openMore = () => menuSheet({
     title: exerciseNameFor(ex),
@@ -719,7 +719,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
             ? { icon: 'bolt', label: t('One more mini-set'), sub: t('+ Mini-set'), onClick: () => addBurstRow(i) }
             : { icon: 'bolt', label: t('Rest-pause burst'), sub: t('+ Burst'), onClick: () => addBurstRow(i) }),
           onCopySetAt && { icon: 'copy', label: t('Copy this set'), onClick: () => onCopySetAt(i) },
-          // A word about this one set (lib/set-notes.js), kept with the workout.
+          // A word about this one set (lib/set-notes.ts), kept with the workout.
           { icon: 'note', label: noteHere ? t('Edit note') : t('Note'), sub: noteHere || t('A word about this set'), onClick: () => setNoteSheet(entryIdx, spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i))) },
           // A colour of your own for this set (lib/set-tags.js): up here once the set has one, under
           // More until then, so the menu stays as it was for everyone who never uses it.
@@ -1047,7 +1047,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
             onToggle={id => mutSet(i, row => toggleSetBand(row, id))} />}
           {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}
           {!pairTail && recordLine(i)}
-          {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}
+          {/* The set's own note (lib/set-notes.ts): a quiet line under the row, a tap edits it. */}
           {!pairTail && setNoteOf(s) && <button type="button" className="setnote-line" aria-label={t('Edit note') + ': ' + setNoteOf(s)}
             onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>
             <Icon name="note" /><span>{setNoteOf(s)}</span>
@@ -1609,7 +1609,7 @@ function ActiveWorkout() {
   // this entry (history.js entryExcluded). This exercise, this session; the routine is untouched.
   // Unlike a deload's, its rows keep the prescription through any rebuild (builtOutOfProgression),
   // so switching it off again leaves the numbers this session should count at. Counting one
-  // exercise again also ends "the whole workout" from the header ⋮ (lib/session-noprog.js).
+  // exercise again also ends "the whole workout" from the header ⋮ (lib/session-noprog.ts).
   const setNoProg = (idx, on) => update(s => setEntryNoProg(s.active, idx, on))
   // A deload or rehab routine keeps its own exercises out (RoutineEdit). That is the routine's
   // setting, so its entries get the marker but no switch.
@@ -1848,7 +1848,7 @@ function ActiveWorkout() {
   // of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws the
   // session away: that is the Finish sheet's (#751).
   // Folding here stays this session's own (s.active.collapseCompleted); Settings has the saved one.
-  // Pause (#976, lib/workout-pause.js): the workout clock stops, and so do the rest, a hold and its
+  // Pause (#976, lib/workout-pause.ts): the workout clock stops, and so do the rest, a hold and its
   // count-in with their alerts. Resume picks them all up where they stood.
   const togglePause = () => {
     const ui = useUI.getState()

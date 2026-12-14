@@ -4,7 +4,7 @@
 // below still come from those apps' exports, because they are the names people type.
 
 import { EXDB, EXIDX, canonicalExId } from './exercises.js'
-import { normalizeAliases } from './exercise-aliases.js'
+import { normalizeAliases } from './exercise-aliases.ts'
 
 // Other apps bolt qualifiers onto names — Hevy writes "Leg Press (Machine)", Strong
 // "Snatch (Barbell)", FitNotes "Lat Pulldown (Pulley)" — while the dataset writes

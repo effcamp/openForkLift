@@ -2,7 +2,7 @@
 // screen (the iPhone's Lock Screen and Dynamic Island, Android's notification, the Home Screen
 // widget's set line, and an optional strip in the app), worked out from the set you are on.
 //
-// v1 (lib/live-layout.js) had people build each surface tile by tile. Nobody wants to do that
+// v1 (lib/live-layout.ts) had people build each surface tile by tile. Nobody wants to do that
 // between sets, and a list built for a bench press says nothing useful during a plank. So the
 // content now follows the exercise and the moment:
 //
@@ -24,8 +24,8 @@
 // imported comes out valid.
 import { modeOf, isBw } from './history.js'
 import { setBandsOf } from './bands.js'
-import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.js'
-import { normalizeLayout, presetMatches } from './live-layout.js'
+import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.ts'
+import { normalizeLayout, presetMatches } from './live-layout.ts'
 
 export const GLANCE_VERSION = 2
 export const KINDS = ['lift', 'band', 'hold', 'cardio', 'carry']

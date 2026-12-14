@@ -7,8 +7,9 @@
 export const WEIGH_IN_OFF = 0.15
 
 /** Whether `typed` is more than 15 % away from `last`. No last weigh-in, nothing to compare. */
-export function weighInOff(typed, last, limit = WEIGH_IN_OFF) {
-  const n = Number(typed), l = Number(last)
+export function weighInOff(typed: unknown, last: unknown, limit: number = WEIGH_IN_OFF): boolean {
+  const n = Number(typed)
+  const l = Number(last)
   if (!(n > 0) || !(l > 0)) return false
   return Math.abs(n - l) / l > limit
 }

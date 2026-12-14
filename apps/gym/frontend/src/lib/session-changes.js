@@ -13,7 +13,7 @@
 // the time it is applied the session may have moved on (a set ticked, an exercise added on
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
-import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
 import { supersetUnits, modeOf, barFloor, liveReramp } from './history.js'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
@@ -22,7 +22,7 @@ import { dropGrid } from './plates.js'
 import { snapDown } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
 import { isAssisted, EXIDX } from './exercises.js'
-import { joinSessionNoProg } from './session-noprog.js'
+import { joinSessionNoProg } from './session-noprog.ts'
 
 export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'move', 'rest']
 

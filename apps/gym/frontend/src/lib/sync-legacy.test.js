@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { mergeStates, stampChange } from './sync-merge.js'
 import { legacyBase, liftLegacy, restHash139 } from './sync-legacy.js'
 
-// v1.3.9's `s` fingerprint, as that app computed it (lib/sync-changes.js at the v1.3.9 tag).
+// v1.3.9's `s` fingerprint, as that app computed it (lib/sync-changes.ts at the v1.3.9 tag).
 const NOT_CONTENT = new Set(['_ts', '_rev', 'active', 'workouts', 'bodyweight', 'routines', 'customEx'])
 function fp139(S) {
   const rest = {}

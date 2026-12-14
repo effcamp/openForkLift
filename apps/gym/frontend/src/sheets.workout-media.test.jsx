@@ -17,7 +17,7 @@ import { bindUI } from './components/ui.jsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from './lib/media-store.js'
 import { workoutDetailSheet, WorkoutRow } from './sheets.jsx'
 import WorkoutMediaSection, { openWorkoutMediaViewer } from './components/WorkoutMedia.jsx'
-import { WORKOUT_MEDIA_MAX } from './lib/media-refs.js'
+import { WORKOUT_MEDIA_MAX } from './lib/media-refs.ts'
 import { workoutOption } from './lib/workout-options.test-util.js'
 
 bindUI(useUI)

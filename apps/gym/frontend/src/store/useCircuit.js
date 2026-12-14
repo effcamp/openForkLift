@@ -15,7 +15,7 @@ import {
   logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,
 } from '../lib/circuit.js'
 import { cueWords } from '../lib/circuit-copy.js'
-import { supersetMeta } from '../lib/superset-meta.js'
+import { supersetMeta } from '../lib/superset-meta.ts'
 import { modeOf, supersetUnits } from '../lib/history.js'
 import { EXIDX } from '../lib/exercises.js'
 import { exerciseNameText } from '../lib/format.js'

@@ -30,7 +30,7 @@ vi.mock('../lib/mobile.js', () => ({ MOBILE: false, nativePlatform: async () => 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.jsx')
-const LL = await import('../lib/live-layout.js')
+const LL = await import('../lib/live-layout.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }) }

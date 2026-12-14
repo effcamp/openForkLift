@@ -2,7 +2,7 @@
 // clock instead of set by set. Pure and framework-free, so the timing rules are tested here and
 // the player (components/CircuitPlayer.jsx, store/useCircuit.js) only shows what this decides.
 //
-// Where it lives: on the members of a group, like a superset's name and rest (lib/superset-meta.js):
+// Where it lives: on the members of a group, like a superset's name and rest (lib/superset-meta.ts):
 // every member of group `sg` carries the same `sgCircuit` ({ mode, rounds, ... }), so a reorder,
 // a copy or the routine copied into a session keeps it with no second structure. A group of one is
 // allowed for a circuit (a one-exercise EMOM is the most common EMOM there is), lib/history.js
@@ -23,7 +23,7 @@
 // The run is a list of steps (get ready, work, rest), each fixed in length or open (until Done).
 // A step that ends by the clock hands over at its end time, never at the tick that noticed it, so
 // a phone that was locked for three minutes wakes up exactly where the clock is.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 export const CIRCUIT_MODES = ['circuit', 'amrap', 'emom', 'intervals']
 export const PREP_SEC = 10

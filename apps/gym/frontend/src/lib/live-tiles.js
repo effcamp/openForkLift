@@ -1,4 +1,4 @@
-// What each tile of the live workout widget says right now (lib/live-layout.js has which tiles
+// What each tile of the live workout widget says right now (lib/live-layout.ts has which tiles
 // there are), worked out once here for every surface: the workout screen's card, the Lock Screen
 // and Dynamic Island, Android's notification and the Home Screen widget. Plain text, finite and
 // short (clip), so nothing a platform draws can be handed a NaN or a page of notes.
@@ -13,8 +13,8 @@ import { t } from './i18n.js'
 import { exerciseNameText, fmtNum, fmtVol } from './format.js'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
-import { hasCompletedWork, isWarmupRow } from './workout-model.js'
-import { elapsedMs } from './workout-pause.js'
+import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
+import { elapsedMs } from './workout-pause.ts'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { distUnitOf, fmtDist } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
@@ -22,7 +22,7 @@ import { activeGym, gymLabel, gymsOf } from './gym-inventory.js'
 import { sanitizeHr } from './heart-rate.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
 import { plannedType } from './health-connect.js'
-import { TILES } from './live-layout.js'
+import { TILES } from './live-layout.ts'
 import { recordBaseline, recordHint, recordHintText, recordHintsOn } from './set-records.js'
 import { sessionHistory } from './backfill.js'
 import { entryDbLoad } from './dumbbells.js'

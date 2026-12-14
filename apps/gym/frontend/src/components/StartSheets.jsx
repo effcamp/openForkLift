@@ -1,4 +1,4 @@
-import { favRoutinesFirst, isFavRoutine } from '../lib/routine-favs.js'
+import { favRoutinesFirst, isFavRoutine } from '../lib/routine-favs.ts'
 import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -7,7 +7,7 @@ import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
 import { setLabel } from '../lib/history.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { exOr } from '../lib/exercises.js'
@@ -62,7 +62,7 @@ function StartPicker({ close }) {
   const today = todayISO()
   const sessions = daySessionsStatus(st, today).filter(x => x.routines.length)
   const planned = new Set(sessions.flatMap(x => x.ids))
-  // Starred routines first (lib/routine-favs.js, #327), each half in Plan's order.
+  // Starred routines first (lib/routine-favs.ts, #327), each half in Plan's order.
   const others = favRoutinesFirst((st.routines || []).filter(r => !planned.has(r.id)))
   const go = ids => { close(); startOrPreview(ids) }
   const nameOf = s => deriveSessionName(s.routines.map(r => r.name))

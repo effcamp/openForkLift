@@ -21,9 +21,9 @@
 // A generated row remembers the rung it came from (`wp` percent, `wb` the bare bar), so when the
 // work weight moves the open rungs move with it (history.js rerampWarmups) and a block saved as
 // your own scales with your progress instead of freezing at the day you saved it.
-import { isOn } from './modules.js'
+import { isOn } from './modules.ts'
 import { modeOf, isBw, isPerSide } from './history.js'
-import { isWarmupRow, makeSideSet } from './workout-model.js'
+import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { exerciseOf, isAssisted } from './exercises.js'
 import { rungWeight } from './warmup-snap.js'
 import { isoRun } from './bidi.js'
@@ -39,7 +39,7 @@ export const OWN_REPS_MAX = 30
 const LB_KG = 0.45359237
 
 /** Settings → Workout → Warm-ups, read safely: anything unknown is off. */
-// Without the Plates area (lib/modules.js) there are no generated warm-ups (the planned ones stay).
+// Without the Plates area (lib/modules.ts) there are no generated warm-ups (the planned ones stay).
 export const warmupAutoOf = S => (!isOn(S, 'plates') ? 'off' : S?.warmupAuto === 'compounds' || S?.warmupAuto === 'all' ? S.warmupAuto : 'off')
 
 /** The slot's own choice, or null when it follows the setting. */

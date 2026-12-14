@@ -4,7 +4,7 @@ import {
   normalizeMeasurementEntry, normalizeMeasurementsState, measurementSeries,
   toMeasurementDisplay, fromMeasurementDisplay, measurementEntryHasValues,
   measurementUnit, measurementValue, customMeasurementUnits,
-} from './measurements.js'
+} from './measurements.ts'
 
 describe('body measurements', () => {
   it('creates a complete entry with nulls instead of ambiguous zeroes', () => {
@@ -169,7 +169,7 @@ describe('custom measurement units (#699)', () => {
 })
 
 describe('the length unit (#932)', async () => {
-  const { lengthUnitOf, measurementUnit, measurementSeries } = await import('./measurements.js')
+  const { lengthUnitOf, measurementUnit, measurementSeries } = await import('./measurements.ts')
   it('goes with the weight unit until picked, then is its own', () => {
     expect(lengthUnitOf({ unit: 'lb' })).toBe('in')
     expect(lengthUnitOf({ unit: 'kg' })).toBe('cm')
