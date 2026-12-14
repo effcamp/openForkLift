@@ -186,7 +186,7 @@ function BandsSheet({ close }: { close: () => void }) {
               >
                 <span className="banddot big" style={bandColor(b.color)} aria-hidden="true" />
                 <span className="bandrow-name">{bandLabel(b)}</span>
-                <span className="dim small">{b.kg && b.kg > 0 ? `${fmtNum(shown(b.kg))} ${S.unit}` : ''}</span>
+                <span className="dim small">{b.kg && b.kg > 0 ? `${fmtNum(shown(b.kg) ?? 0)} ${S.unit}` : ''}</span>
               </button>
               <button
                 type="button"

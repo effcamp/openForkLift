@@ -55,7 +55,6 @@ type Span = [number, number]
 
 export const VITALS_KEEP_DAYS = 120
 const NAP_FROM_HOUR = 15
-const DAY = 86400000
 // Plausible bounds: outside them it is a sensor hiccup or someone else's profile in the hub.
 const RHR_RANGE: Span = [25, 140]
 const HRV_RANGE: Span = [3, 300]
