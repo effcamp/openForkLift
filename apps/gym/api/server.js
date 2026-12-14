@@ -27,7 +27,8 @@ import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
-import { recordsOn, openDatabase, startRecords, stopRecords, records as recordStore, writeThrough, mirror, profileOf } from './records.js';
+import { PREFIX as NUTRITION, openNutrition, serveNutrition } from './nutrition.js';
+import { recordsOn, databaseUrl, openDatabase, startRecords, stopRecords, records as recordStore, writeThrough, mirror, profileOf } from './records.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -758,6 +759,12 @@ const gunzipBody = raw => {
   }
 };
 // The owner's session in front of the sync routes, and the database behind them.
+async function nutritionRoute(req, res) {
+  const user = readSession(req);
+  if (!user) return json(res, 401, { error: 'not signed in' });
+  if (!isOwner(user)) return json(res, 403, { error: 'only the owner has nutrition data' });
+  if (!(await serveNutrition(req, res, new URL(req.url, 'http://x'), true))) json(res, 404, { error: 'not found' });
+}
 async function syncGate(req, res) {
   const user = readSession(req);
   if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
@@ -1945,6 +1952,14 @@ const routes = {
     if (results.some(x => x.status === 'ok')) mirrorToDocument(r.user.id);
   },
 
+  // Nutrition's route handlers, for the owner (nutrition.js): one key per method, so the origin
+  // check and the error handling below are the same as for every other route.
+  'GET /api/nutrition/v1/{path}': nutritionRoute,
+  'POST /api/nutrition/v1/{path}': nutritionRoute,
+  'PUT /api/nutrition/v1/{path}': nutritionRoute,
+  'PATCH /api/nutrition/v1/{path}': nutritionRoute,
+  'DELETE /api/nutrition/v1/{path}': nutritionRoute,
+
   'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),
 
   'POST /api/push/subscribe': async (req, res) => {
@@ -2147,6 +2162,7 @@ const server = http.createServer(async (req, res) => {
   // above stays a plain lookup, and so csrfOk and the catch-all see one name for every file.
   const mm = /^\/api\/media\/([0-9a-f]{64})$/.exec(url.pathname);
   if (mm) { key = req.method + ' /api/media/{hash}'; req.mediaHash = mm[1]; }
+  else if (url.pathname.startsWith(NUTRITION + '/')) key = req.method + ' ' + NUTRITION + '/{path}';
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
   if (!csrfOk(req, key)) {
@@ -2213,6 +2229,15 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
     process.exit(0);
   });
 }
+// Nutrition's tables and handlers, on the same database. In the background: the gym's routes do not
+// wait for them, and theirs answer 503 until they are ready.
+(async () => {
+  for (;;) {
+    try { await openNutrition({ url: databaseUrl(), origin: ORIGIN }); return; }
+    catch (e) { console.error('gym-api: the nutrition API did not start, trying again in 10 s:', e.message); }
+    await new Promise(r => setTimeout(r, 10000).unref());
+  }
+})();
 startRecords({
   readOwnerState: () => {
     const uid = ownerId();

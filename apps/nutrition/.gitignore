@@ -20,3 +20,4 @@ website/app/*.apk
 
 # accuracy benchmark: downloaded photos and raw answers
 bench/.cache/
+/dist/
