@@ -72,6 +72,11 @@ describe('unitOptions', () => {
     expect(unitOptions(bar).map(o => o.value)).toEqual(['serving:s1', 'g', 'kg'])
     expect(unitOptions(capsule)).toEqual([{ value: 'serving:c', label: '1 capsule' }])
   })
+  it('offers ounces, cups and spoons first with imperial amounts', () => {
+    expect(unitOptions(banana, true).map(o => o.value)).toEqual(['oz', 'lb', 'g', 'serving:p267795', 'serving:p312674'])
+    expect(unitOptions(cola, true).map(o => o.value)).toEqual(['fl_oz', 'cup', 'tbsp', 'tsp', 'ml', 'oz', 'lb', 'g', 'package'])
+    expect(unitOptions(cola, true)[0]!.label).toBe('fl oz')
+  })
 })
 
 describe('defaultAmount', () => {
@@ -85,6 +90,12 @@ describe('defaultAmount', () => {
   it('starts a product at its own label serving, a drink at 100 ml', () => {
     expect(defaultAmount(bar)).toEqual({ amount: 1, unit: 'serving:s1' })
     expect(defaultAmount(cola)).toEqual({ amount: 100, unit: 'ml' })
+  })
+  it('starts at 3.5 oz or 8 fl oz with imperial amounts', () => {
+    const b = { ...banana, servings: [banana.servings![1]!], defaultServingId: 'p312674' }
+    expect(defaultAmount(b, true)).toEqual({ amount: 3.5, unit: 'oz' })
+    expect(defaultAmount(cola, true)).toEqual({ amount: 8, unit: 'fl_oz' })
+    expect(defaultAmount(bar, true)).toEqual({ amount: 1, unit: 'serving:s1' })
   })
   it('knows a piece from a measure', () => {
     expect(isPiece('1 egg')).toBe(true)
@@ -100,6 +111,9 @@ describe('convertAmount', () => {
     expect(convertAmount(banana, 230, 'g', 'serving:p267795')).toBe(2)
     expect(convertAmount(cola, 330, 'ml', 'g')).toBe(343)
     expect(convertAmount(banana, 1500, 'g', 'kg')).toBe(1.5)
+    expect(convertAmount(banana, 100, 'g', 'oz')).toBe(3.5)
+    expect(convertAmount(cola, 1, 'cup', 'ml')).toBe(237)
+    expect(amountLabel(cola, 8, 'fl_oz')).toBe('8 fl oz')
   })
   it('falls back to the new unit\'s start when the two do not relate', () => {
     expect(convertAmount(capsule, 2, 'serving:c', 'g')).toBe(100)

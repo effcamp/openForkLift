@@ -8,9 +8,9 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum, uid } from '../lib/format.js'
-import { unitOptions } from '../lib/food-amount.ts'
+import { unitName, unitOptions } from '../lib/food-amount.ts'
 import { MACROS } from '../lib/food-day.ts'
-import { macroLabel } from '../lib/food-labels.ts'
+import { energyNum, energyUnitLabel, macroLabel, macroNum, measureText } from '../lib/food-labels.ts'
 import { computeRecipe, importErrorText, ingredientOf, ingredientsOf, isLink, placeDraft, recipeBody, type Ingredient } from '../lib/recipe.ts'
 import { createRecipe, deleteRecipe, getRecipe, importRecipe, updateRecipe } from '../lib/food-library-api.ts'
 import { confirmSheet } from '../sheets.jsx'
@@ -23,7 +23,7 @@ const toast = (msg: string) => useUI.getState().toast(msg)
 
 function IngredientRow({ i, onChange, onRemove }: { i: Ingredient; onChange: (p: Partial<Ingredient>) => void; onRemove: () => void }) {
   const units = unitOptions(i.basis)
-  if (!units.some(o => o.value === i.unit)) units.unshift({ value: i.unit, label: i.unit })
+  if (!units.some(o => o.value === i.unit)) units.unshift({ value: i.unit, label: unitName(i.unit) })
   return <div className="lrow food-ing">
     <span className="lrow-m">
       <span className="lrow-t">{i.name}</span>
@@ -147,12 +147,12 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
     {n && <div className="card food-recipe-sum" aria-live="polite">
       <div className="food-meal-h">
         <h2 className="sect-t">{t('Per portion')}</h2>
-        <span className="muted small">{t('Whole recipe')}: {n.flags.energy === 'partial' ? '≥ ' : ''}{typeof n.total.energy === 'number' ? fmtNum(Math.round(n.total.energy)) : '–'} {t('kcal')}{n.weightG ? ` · ${fmtNum(Math.round(n.weightG))} g` : ''}</span>
+        <span className="muted small">{t('Whole recipe')}: {n.flags.energy === 'partial' ? '≥ ' : ''}{typeof n.total.energy === 'number' ? energyNum(n.total.energy) : '–'} {energyUnitLabel()}{n.weightG ? ` · ${measureText(n.weightG, 'g')}` : ''}</span>
       </div>
       <div className="food-amount-macros">
         {MACROS.map(code => {
           const v = n.perServing[code]
-          return <div key={code}><b>{(n.flags[code] === 'partial' ? '≥ ' : '') + (typeof v === 'number' ? fmtNum(Math.round(v)) : '–')}</b><span className="muted small">{macroLabel(code)}</span></div>
+          return <div key={code}><b>{(n.flags[code] === 'partial' ? '≥ ' : '') + (typeof v === 'number' ? macroNum(code, v) : '–')}</b><span className="muted small">{macroLabel(code)}</span></div>
         })}
       </div>
       {partial && <div className="muted small">{t('≥ means some foods do not say how much they hold.')}</div>}

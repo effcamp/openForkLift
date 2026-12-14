@@ -3,11 +3,12 @@
 // (lib/food-shortcuts.ts). It is logged as an estimate, since nothing was weighed.
 import { useState } from 'react'
 import { useUI } from '../store/useUI.js'
-import { useFood } from '../store/useFood.ts'
+import { useFood, useFoodPrefs } from '../store/useFood.ts'
+import { energyIn, kcalFrom } from '../lib/food-prefs.ts'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { MACROS } from '../lib/food-day.ts'
-import { macroLabel } from '../lib/food-labels.ts'
+import { energyNum, energyText, macroLabel } from '../lib/food-labels.ts'
 import { energyFromMacros, quickNutrients, type QuickValues } from '../lib/food-shortcuts.ts'
 import { Button, NumberField, TextField } from './typed.ts'
 import { MealChips } from './FoodAmountSheet.tsx'
@@ -27,6 +28,10 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
   const [busy, setBusy] = useState(false)
   const nutrients = quickNutrients(vals)
   const worked = energyFromMacros(vals)
+  // the energy is typed in kcal or kJ, as the settings say, and kept in kcal
+  const eu = useFoodPrefs().energyUnit
+  const shown = (code: string, v: number | null) => (code === 'energy' && v != null ? Math.round(energyIn(v, eu)) : v)
+  const kept = (code: string, v: number | null) => (code === 'energy' && v != null ? kcalFrom(v, eu) : v)
   const save = async () => {
     if (!nutrients) return
     // no name needed: "Quick entry" is a fine label for a number off a menu
@@ -41,16 +46,16 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
   }
   return <div className="food-quick">
     <h3>{t('Quick entry')}</h3>
-    <p className="muted small">{t('The numbers for the whole portion, off a menu or a packet. Leave kcal empty to work it out from protein, carbs and fat.')}</p>
+    <p className="muted small">{t('The numbers for the whole portion, off a menu or a packet. Leave the energy empty to work it out from protein, carbs and fat.')}</p>
     <TextField value={name} onChange={e => setName(e.target.value)} placeholder={t('Name (optional)')} aria-label={t('Name')} maxLength={200} />
     <div className="food-quick-grid">
       {MACROS.map(code => <label key={code} className="food-quick-f">
         <span className="muted small">{macroLabel(code)}{code === 'energy' ? '' : ' (g)'}</span>
-        <NumberField value={vals[code]} nullable onChange={(v: number | null) => setVals(s => ({ ...s, [code]: v }))}
-          placeholder={code === 'energy' && worked != null ? fmtNum(worked) : '–'} aria-label={macroLabel(code)} />
+        <NumberField value={shown(code, vals[code])} nullable onChange={(v: number | null) => setVals(s => ({ ...s, [code]: kept(code, v) }))}
+          placeholder={code === 'energy' && worked != null ? energyNum(worked) : '–'} aria-label={macroLabel(code)} />
       </label>)}
     </div>
-    {worked != null && <p className="muted small" aria-live="polite">{t('{0} kcal from the macros', fmtNum(worked))}</p>}
+    {worked != null && <p className="muted small" aria-live="polite">{t('{0} from the macros', energyText(worked))}</p>}
     <MealChips meals={meals} value={meal} onChange={setMeal} />
     <div style={{ height: 16 }} />
     <Button variant="primary" onClick={save} disabled={busy || !nutrients}>{t('Log')}</Button>

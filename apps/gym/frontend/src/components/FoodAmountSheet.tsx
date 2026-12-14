@@ -8,10 +8,10 @@ import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { convertAmount, equivalentOf, nutrientsFor, unitOptions } from '../lib/food-amount.ts'
+import { convertAmount, equivalentOf, nutrientsFor, unitName, unitOptions } from '../lib/food-amount.ts'
 import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'
 import { MACROS } from '../lib/food-day.ts'
-import { macroLabel, mealLabel } from '../lib/food-labels.ts'
+import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import type { Food, NutritionBasis } from '../types/food.ts'
 import { Button, Icon, NumberField, TextField } from './typed.ts'
 
@@ -104,8 +104,8 @@ function AmountSheet({ name, brand, basis: b0, amount: a0, unit: u0, meal: m0, m
   }, [foodId, favourite])
   const basis = withOwnServings(b0, foodId, servings ?? [])
   const units = unitOptions(basis)
-  // An entry logged in a unit this sheet does not offer (cups, ounces) keeps it as a choice.
-  if (!units.some(o => o.value === unit)) units.unshift({ value: unit, label: unit })
+  // An entry logged in a unit this sheet does not offer keeps it as a choice.
+  if (!units.some(o => o.value === unit)) units.unshift({ value: unit, label: unitName(unit) })
   const n = amount ? nutrientsFor(basis, amount, unit) : null
   const pickUnit = (to: string) => { setAmount(convertAmount(basis, amount, unit, to)); setUnit(to) }
   const save = async () => {
@@ -132,7 +132,7 @@ function AmountSheet({ name, brand, basis: b0, amount: a0, unit: u0, meal: m0, m
     <div className="food-amount-macros" aria-live="polite">
       {MACROS.map(code => {
         const v = n?.[code]
-        return <div key={code}><b>{typeof v === 'number' ? fmtNum(Math.round(v)) : '–'}</b><span className="muted small">{macroLabel(code)}</span></div>
+        return <div key={code}><b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b><span className="muted small">{macroLabel(code)}</span></div>
       })}
     </div>
     <MealChips meals={meals} value={meal} onChange={setMeal} />

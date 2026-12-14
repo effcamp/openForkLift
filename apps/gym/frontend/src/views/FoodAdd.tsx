@@ -10,13 +10,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useFood, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum } from '../lib/format.js'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { proteinPer100kcal, tidySearches, withOwnServings } from '../lib/food-shortcuts.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { confirmSheet } from '../sheets.jsx'
-import { foodsCount, mealLabel } from '../lib/food-labels.ts'
+import { energyNum, energyText, foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { externalSearch, frequentFoods, liveProviders, recentFoods, recentSearches, searchFoods } from '../lib/food-api.ts'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
@@ -24,6 +24,7 @@ import { describeSheet } from '../components/DescribeSheet.tsx'
 import { Button, EmptyState, Icon, SearchField, Segmented } from '../components/typed.ts'
 import type { ExternalProvider, Food, NewEntry } from '../types/food.ts'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 
 // Typing pauses this long before the search goes out.
@@ -59,7 +60,7 @@ function FoodRow({ f, onPick, onQuick, density }: { f: Food; onPick: (f: Food) =
       <span className="lrow-t">{f.name}</span>
       <span className="lrow-s">{sub}</span>
     </span>
-    <span className="lrow-v">{typeof kcal === 'number' ? fmtNum(Math.round(kcal)) : '–'}</span>
+    <span className="lrow-v">{typeof kcal === 'number' ? energyNum(kcal) : '–'}</span>
   </button>
   if (!onQuick || !f.last) return main
   return <div className="food-row-quick">
@@ -168,7 +169,7 @@ function SavedMeals({ date, meal, onLogged }: { date: string; meal: string; onLo
       return <div key={m.id} className="lrow food-saved">
         <span className="lrow-m">
           <span className="lrow-t">{m.name}</span>
-          <span className="lrow-s">{[shortNames(m.items, 3), typeof kcal === 'number' ? `${fmtNum(Math.round(kcal))} ${t('kcal')}` : null].filter(Boolean).join(' · ')}</span>
+          <span className="lrow-s">{[shortNames(m.items, 3), typeof kcal === 'number' ? energyText(kcal) : null].filter(Boolean).join(' · ')}</span>
         </span>
         <button type="button" className="iconbtn" aria-label={t('Delete {0}', m.name)} onClick={() => remove(m.id, m.name)}><Icon name="trash" /></button>
         <Button size="sm" variant="tinted" disabled={busy === m.id} onClick={() => log(m.id)}>{t('Log')}</Button>
@@ -180,7 +181,7 @@ function SavedMeals({ date, meal, onLogged }: { date: string; meal: string; onLo
 export default function FoodAdd() {
   const nav = useNavigate()
   const [params] = useSearchParams()
-  const today = todayISO()
+  const today = foodToday()
   const date = dayFrom(params.get('date'), today)
   const askedMeal = params.get('meal')
   const { day } = useFood(dayState(date))

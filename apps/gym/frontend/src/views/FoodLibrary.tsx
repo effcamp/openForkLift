@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useFood, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum } from '../lib/format.js'
 import { dayFrom } from '../lib/food-day.ts'
 import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { categoryLabel } from '../lib/food-categories.ts'
@@ -15,6 +15,8 @@ import { logSheet } from '../components/FoodLog.ts'
 import { Button, EmptyState, Icon, Segmented } from '../components/typed.ts'
 import { recipeBasis } from '../lib/recipe.ts'
 import type { Food, FoodCategory, Recipe } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
+import { energyNum } from '../lib/food-labels.ts'
 import './food.css'
 
 type View = 'mine' | 'recipes' | 'categories'
@@ -28,7 +30,7 @@ function Row({ f, onPick, onEdit }: { f: Food; onPick: (f: Food) => void; onEdit
       <span className="lrow-t">{f.name}</span>
       <span className="lrow-s">{[f.brand, amountLabel(b, start.amount, start.unit, fmtNum)].filter(Boolean).join(' · ')}</span>
     </button>
-    <span className="lrow-v">{typeof kcal === 'number' ? fmtNum(Math.round(kcal)) : '–'}</span>
+    <span className="lrow-v">{typeof kcal === 'number' ? energyNum(kcal) : '–'}</span>
     {onEdit && <button type="button" className="iconbtn" aria-label={t('Edit {0}', f.name)} onClick={() => onEdit(f)}><Icon name="pencil" /></button>}
   </div>
 }
@@ -91,7 +93,7 @@ function Recipes({ onPick, onEdit, onNew }: { onPick: (r: Recipe) => void; onEdi
           <span className="lrow-t">{r.name}</span>
           <span className="lrow-s">{r.servings === 1 ? t('1 portion') : t('{0} portions', fmtNum(r.servings))}{r.nutrition.weightG ? ` · ${fmtNum(Math.round(r.nutrition.weightG / r.servings))} g ${t('each')}` : ''}</span>
         </button>
-        <span className="lrow-v">{typeof kcal === 'number' ? (partial ? '≥ ' : '') + fmtNum(Math.round(kcal)) : '–'}</span>
+        <span className="lrow-v">{typeof kcal === 'number' ? (partial ? '≥ ' : '') + energyNum(kcal) : '–'}</span>
         <button type="button" className="iconbtn" aria-label={t('Edit {0}', r.name)} onClick={() => onEdit(r)}><Icon name="pencil" /></button>
       </div>
     })}</div>}
@@ -122,7 +124,7 @@ function InCategory({ name, onPick }: { name: string; onPick: (f: Food) => void 
 export default function FoodLibrary() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const today = todayISO()
+  const today = foodToday()
   const date = dayFrom(params.get('date'), today)
   const meal = params.get('meal')
   const asked = params.get('view')

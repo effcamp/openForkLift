@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '../lib/format.js'
+import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.js'
 import { shiftDay } from '../lib/food-day.ts'
 import { latestWeightKg, kgToUnit, weightUnitOf } from '../lib/food-body.ts'
 import {
@@ -18,6 +18,8 @@ import {
 import { getTargetsInfo, putTargets } from '../lib/food-api.ts'
 import { Button, Icon, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/typed.ts'
 import type { DayTargets, DayTargetsConf, TargetsInfo } from '../types/food.ts'
+import { energyIn, energyStep, foodToday, kcalFrom, mlFrom, volumeIn } from '../lib/food-prefs.ts'
+import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -40,9 +42,14 @@ const valsOf = (t0: DayTargets | null): Vals => Object.fromEntries(FIELDS.map(([
 
 function TargetsForm({ base, weightKg, unit, onSaved }: { base: DayTargets | null; weightKg: number | null; unit: 'kg' | 'lb'; onSaved: () => void }) {
   const food = useFood()
+  // energy and water are kept in kcal and ml, and typed in the units the settings say
+  const prefs = food.prefs
+  const shown = (k: Field, v: number | null): number | null => (v == null ? null : k === 'energy' ? Math.round(energyIn(v, prefs.energyUnit)) : k === 'water' ? volumeIn(v, prefs.unitSystem) : v)
+  const stored = (k: Field, v: number | null): number | null => (v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v)
+  const unitOf = (k: Field, u: string): string => (k === 'energy' ? energyUnitLabel(prefs) : k === 'water' ? volumeUnitLabel(prefs) : u)
   const savedPk = food.user?.settings.macroPerKg ? { protein: food.user.settings.macroPerKg.protein ?? 2, fat: food.user.settings.macroPerKg.fat ?? 0.8 } : null
   const initial = valsOf(base)
-  const today = todayISO()
+  const today = foodToday()
   const [vals, setVals] = useState<Vals>(initial)
   const [pk, setPk] = useState<{ protein: number; fat: number } | null>(savedPk)
   const [own, setOwn] = useState<{ p: number | null; c: number | null; f: number | null } | null>(null)
@@ -120,17 +127,17 @@ function TargetsForm({ base, weightKg, unit, onSaved }: { base: DayTargets | nul
             <span className="food-t-u">g/kg</span>
             <span className="food-t-pct">{vals[k] !== null ? `${fmtNum(vals[k]!)} g` : ''}</span>
           </> : <>
-            <NumberField className="food-t-in" value={vals[k]} nullable decimal={false} onChange={v => setField(k, v)} placeholder="–" aria-label={`${label(k)} (${u})`} />
-            <span className="food-t-u">{u}</span>
+            <NumberField className="food-t-in" value={shown(k, vals[k])} nullable decimal={false} onChange={v => setField(k, stored(k, v))} placeholder="–" aria-label={`${label(k)} (${unitOf(k, u)})`} />
+            <span className="food-t-u">{unitOf(k, u)}</span>
             <span className="food-t-pct">{k === 'protein' || k === 'carbohydrate' ? pct(shareOf(kcal, vals[k], 4)) : k === 'fat' ? pct(shareOf(kcal, vals[k], 9)) : ''}</span>
           </>}
         </label>
       </Fragment>)}
     </Section>
     {fit && <p className={'sect-f food-fit' + (fit.fits ? '' : ' off')}>
-      {fit.fits ? t('Protein, carbs and fat add up to {0} kcal.', fmtNum(fit.sum))
-        : fit.off > 0 ? t('Protein, carbs and fat add up to {0} kcal more than the energy.', fmtNum(Math.abs(fit.off)))
-          : t('Protein, carbs and fat add up to {0} kcal less than the energy.', fmtNum(Math.abs(fit.off)))}
+      {fit.fits ? t('Protein, carbs and fat add up to {0}.', energyText(fit.sum))
+        : fit.off > 0 ? t('Protein, carbs and fat add up to {0} more than the energy.', energyText(Math.abs(fit.off)))
+          : t('Protein, carbs and fat add up to {0} less than the energy.', energyText(Math.abs(fit.off)))}
     </p>}
     <Section footer={from < today ? t('Days from then on use these targets, the days before keep theirs.') : t('Earlier days keep the targets they had.')}>
       <label className="lrow food-t-row">
@@ -165,8 +172,12 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
   const perWeek = source === 'weekdays' ? c.weekdays.length : planned || food.user?.settings.profile?.trainingDays || 3
   const footer = !base?.energy ? t('Set an energy target first.')
     : !c.enabled ? t('Off: every day has the same targets.')
-      : custom ? (off === 0 ? t('Your week adds up to seven normal days.') : t(off > 0 ? 'Your week has {0} kcal more than seven normal days.' : 'Your week has {0} kcal less than seven normal days.', fmtNum(Math.abs(off))))
-        : t('{0} kcal more on a training day, {1} kcal less on a rest day ({2} training days a week), so the week stays the same.', fmtNum(c.extraKcal), fmtNum(restDayLess(c.extraKcal, perWeek)), perWeek)
+      : custom ? (off === 0 ? t('Your week adds up to seven normal days.') : t(off > 0 ? 'Your week has {0} more than seven normal days.' : 'Your week has {0} less than seven normal days.', energyText(Math.abs(off))))
+        : t('{0} more on a training day, {1} less on a rest day ({2} training days a week), so the week stays the same.', energyText(c.extraKcal), energyText(restDayLess(c.extraKcal, perWeek)), perWeek)
+  // the steppers count in kcal or kJ; what is saved is whole kcal within nutrition's limits
+  const eu = food.prefs.energyUnit
+  const inUnit = (kcal: number) => Math.round(energyIn(kcal, eu))
+  const toKcal = (v: number | null, lo: number, hi: number) => Math.min(hi, Math.max(lo, kcalFrom(v ?? 0, eu)))
   return <Section title={t('Training days')} footer={footer}>
     <Row icon="dumbbell" title={t('More on training days')} subtitle={t('Mostly carbs, and a little less on rest days.')}>
       <Switch checked={c.enabled} onChange={v => void set({ enabled: v })} disabled={!base?.energy} />
@@ -182,11 +193,11 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
           aria-label={t(DAYN[d])} onClick={() => void set({ weekdays: c.weekdays.includes(d) ? c.weekdays.filter(x => x !== d) : [...c.weekdays, d] })}>{t(DAYS[d])}</button>)}</div>
       </div>}
       {!custom && <Row title={t('Extra on a training day')}>
-        <Stepper value={c.extraKcal} step={50} min={50} max={1000} decimal={false} unit="kcal" ariaLabel={t('Extra on a training day')} onChange={v => v && void set({ extraKcal: Math.round(v) })} />
+        <Stepper value={inUnit(c.extraKcal)} step={energyStep(eu)} min={inUnit(50)} max={inUnit(1000)} decimal={false} unit={energyUnitLabel()} ariaLabel={t('Extra on a training day')} onChange={v => v && void set({ extraKcal: toKcal(v, 50, 1000) })} />
       </Row>}
-      {custom && WEEK.map(d => <Row key={d} title={t(DAYN[d])} subtitle={`${fmtNum((base?.energy ?? 0) + perDay[d]!)} kcal`}>
-        <Stepper value={perDay[d]!} step={50} min={-1500} max={1500} decimal={false} unit="kcal" ariaLabel={t(DAYN[d])}
-          onChange={v => void set({ perDay: perDay.map((x, i) => (i === d ? Math.round(v ?? 0) : x)) })} />
+      {custom && WEEK.map(d => <Row key={d} title={t(DAYN[d])} subtitle={energyText((base?.energy ?? 0) + perDay[d]!)}>
+        <Stepper value={inUnit(perDay[d]!)} step={energyStep(eu)} min={inUnit(-1500)} max={inUnit(1500)} decimal={false} unit={energyUnitLabel()} ariaLabel={t(DAYN[d])}
+          onChange={v => void set({ perDay: perDay.map((x, i) => (i === d ? toKcal(v, -1500, 1500) : x)) })} />
       </Row>)}
       {custom && off !== 0 && <div className="lrow"><Button size="sm" onClick={() => void set({ perDay: balanceWeek(perDay) })}>{t('Even out the other days')}</Button></div>}
     </>}
@@ -197,7 +208,7 @@ export default function FoodTargets() {
   const nav = useNavigate()
   const food = useFood()
   const S = useStore(s => s.S)
-  const today = todayISO()
+  const today = foodToday()
   const [info, setInfo] = useState<TargetsInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const weightKg = latestWeightKg(S)
@@ -228,7 +239,7 @@ export default function FoodTargets() {
       </Section>
       {info.history.length > 1 && <Section title={t('Earlier targets')}>
         {[...info.history].reverse().slice(0, 8).map(h => <Row key={h.effectiveFrom} title={t('From {0}', fmtDate(h.effectiveFrom, true, true))}
-          subtitle={[h.targets.energy !== undefined ? `${fmtNum(h.targets.energy)} kcal` : null, h.targets.protein !== undefined ? `${fmtNum(h.targets.protein)} g ${t('Protein')}` : null].filter(Boolean).join(' · ') || '–'} />)}
+          subtitle={[h.targets.energy !== undefined ? energyText(h.targets.energy) : null, h.targets.protein !== undefined ? `${fmtNum(h.targets.protein)} g ${t('Protein')}` : null].filter(Boolean).join(' · ') || '–'} />)}
       </Section>}
     </>}
   </div>

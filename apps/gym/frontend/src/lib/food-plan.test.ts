@@ -19,6 +19,12 @@ describe('plan ahead', () => {
     expect(shoppingAmount(item('Milk', 1750, 'ml'))).toBe('1.8 l')
     expect(shoppingAmount(item('Rice', 1200, 'g'))).toBe('1.2 kg')
     expect(shoppingAmount(item('Sandwich', null, null, 2))).toBe('2 ×')
+  })
+  it('reads ounces, pounds and fl oz with imperial amounts', () => {
+    expect(shoppingAmount(item('Oats', 360, 'g'), String, 'imperial')).toBe('12.7 oz')
+    expect(shoppingAmount(item('Rice', 1200, 'g'), String, 'imperial')).toBe('2.6 lb')
+    expect(shoppingAmount(item('Milk', 1750, 'ml'), String, 'imperial')).toBe('59 fl oz')
+    expect(shoppingAmount(item('Sandwich', null, null, 2), String, 'imperial')).toBe('2 ×')
     expect(shoppingText([item('Oats', 360, 'g'), item('Sandwich', null, null, 2)])).toBe('- Oats: 360 g\n- Sandwich: 2 ×')
     expect(shoppingKey(item('Oats', 360, 'g'))).toBe('Oats|g')
   })

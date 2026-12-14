@@ -6,7 +6,6 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useFood, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { todayISO } from '../lib/format.js'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
 import { pctOf, per100kcal } from '../lib/food-numbers.ts'
 import { nutrientSources } from '../lib/food-numbers-api.ts'
@@ -15,6 +14,7 @@ import { basisOf, defaultAmount } from '../lib/food-amount.ts'
 import { logSheet } from '../components/FoodLog.ts'
 import { Button, Icon, Section, Segmented } from '../components/typed.ts'
 import type { NutrientSources } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-numbers.css'
 
@@ -23,7 +23,7 @@ type Per = '100g' | '100kcal'
 export default function FoodSources() {
   const nav = useNavigate()
   const { code = '' } = useParams()
-  const today = todayISO()
+  const today = foodToday()
   const [per, setPer] = useState<Per>('100g')
   const [r, setR] = useState<NutrientSources | null>(null)
   const [error, setError] = useState<string | null>(null)

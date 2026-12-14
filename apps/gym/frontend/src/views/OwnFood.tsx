@@ -11,12 +11,14 @@ import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { LABEL_FIELDS, bodyFromForm, emptyForm, formFromFood, formProblem, type LabelKey, type OwnFoodForm } from '../lib/own-food.ts'
 import { createFood, deleteFood, duplicatesOf, getFood, markDuplicate, updateFood } from '../lib/food-library-api.ts'
-import { macroLabel } from '../lib/food-labels.ts'
+import { energyText, energyUnitLabel, macroLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
 import { confirmSheet } from '../sheets.jsx'
 import { Button, Icon, NumberField, Section, Segmented, TextField } from '../components/typed.ts'
 import type { Food } from '../types/food.ts'
+import { energyIn, KJ_PER_KCAL } from '../lib/food-prefs.ts'
+import { useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -68,7 +70,7 @@ function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
     {list.map(f => <div key={f.id} className="lrow">
       <span className="lrow-m">
         <span className="lrow-t">{f.name}</span>
-        <span className="lrow-s">{[f.brand, typeof f.nutrients.energy === 'number' ? `${fmtNum(Math.round(f.nutrients.energy))} ${t('kcal')} / 100 ${f.basisUnit}` : null].filter(Boolean).join(' · ')}</span>
+        <span className="lrow-s">{[f.brand, typeof f.nutrients.energy === 'number' ? `${energyText(f.nutrients.energy)} / 100 ${f.basisUnit}` : null].filter(Boolean).join(' · ')}</span>
       </span>
       <Button size="xs" variant="tinted" onClick={() => keep(f)}>{t('Keep that one')}</Button>
     </div>)}
@@ -127,6 +129,8 @@ export default function OwnFood() {
   })
 
   const unit = form?.basisUnit ?? 'g'
+  const eu = useFoodPrefs().energyUnit
+  const shownEnergy = (kcal: number | null | undefined) => (kcal == null ? null : eu === 'kj' ? Math.round(energyIn(kcal, eu) * 10) / 10 : kcal)
   return <div className="narrow food">
     <div className="hdr">
       <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Your foods')}><Icon name="chevronLeft" /></button>
@@ -160,8 +164,10 @@ export default function OwnFood() {
         {form.per === 'serving' && <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit}>
           <NumberField id="of-ss" className="food-form-n" value={form.servingSize} nullable onChange={v => set({ servingSize: v })} />
         </FormRow>}
-        {LABEL_FIELDS.map(f => <FormRow key={f.key} label={fieldLabel(f.key)} htmlFor={'of-' + f.key} unit={f.unit === 'kcal' ? t('kcal') : f.unit}>
-          <NumberField id={'of-' + f.key} className="food-form-n" value={form.values[f.key] ?? null} nullable placeholder="–" onChange={v => setValue(f.key, v)} />
+        {LABEL_FIELDS.map(f => <FormRow key={f.key} label={fieldLabel(f.key)} htmlFor={'of-' + f.key} unit={f.unit === 'kcal' ? energyUnitLabel() : f.unit}>
+          {/* the energy is typed in kcal or kJ, as the settings say, and kept in kcal */}
+          <NumberField id={'of-' + f.key} className="food-form-n" value={f.key === 'energy' ? shownEnergy(form.values.energy) : form.values[f.key] ?? null} nullable placeholder="–"
+            onChange={v => setValue(f.key, f.key === 'energy' && v != null && eu === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : v)} />
         </FormRow>)}
       </Section>
 

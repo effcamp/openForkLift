@@ -7,9 +7,9 @@ import { useEffect, useState, type JSX } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { useFood } from '../store/useFood.ts'
+import { useFood, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { exerciseNameText, fmtDate, fmtNum, todayISO } from '../lib/format.js'
+import { exerciseNameText, fmtDate, fmtNum } from '../lib/format.js'
 import { EXIDX, canonicalExId } from '../lib/exercises.js'
 import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
@@ -17,13 +17,15 @@ import { decideCheckIn, getCheckIn } from '../lib/food-api.ts'
 import LineChartJs from '../components/LineChart.jsx'
 import { Button, Icon, NumberField, Row, Section, Segmented, SelectRow, Switch } from '../components/typed.ts'
 import type { CheckInSettings, CheckInState, LiftTrend, Macros } from '../types/food.ts'
+import { energyIn, foodPrefs, foodToday, kcalFrom } from '../lib/food-prefs.ts'
+import { energyNum, energyText, energyUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
 const LineChart = LineChartJs as unknown as (p: { points: { t: number; y: number; d?: string }[]; h?: number; unit?: string; color?: string; ariaLabel?: string }) => JSX.Element
 const toast = (msg: string) => useUI.getState().toast(msg)
 const MACROS = ['energy', 'protein', 'carbohydrate', 'fat'] as const
 const macroName = (k: typeof MACROS[number]) => ({ energy: t('Energy'), protein: t('Protein'), carbohydrate: t('Carbs'), fat: t('Fat') })[k]
-const kcal = (v: number | null | undefined) => (v == null ? '–' : `${fmtNum(Math.round(v))} kcal`)
+const kcal = (v: number | null | undefined) => (v == null ? '–' : energyText(v))
 const grams = (v: number | null | undefined) => (v == null ? '–' : `${fmtNum(Math.round(v))} g`)
 
 function liftName(l: LiftTrend): string {
@@ -47,17 +49,20 @@ function Strength({ training, pace, unit, onSlow, paceText }: { training: NonNul
 }
 
 function EditSheet({ start, onSave, close }: { start: Required<Macros>; onSave: (m: Required<Macros>) => Promise<void>; close: () => void }) {
-  const [m, setM] = useState<Record<string, number | null>>(start)
+  // energy is typed in kcal or kJ, as the settings say, and saved in kcal
+  const unitE = foodPrefs().energyUnit
+  const [m, setM] = useState<Record<string, number | null>>({ ...start, energy: Math.round(energyIn(start.energy, unitE)) })
+  const kcalNow = m.energy ? kcalFrom(m.energy, unitE) : 0
   const [busy, setBusy] = useState(false)
   return <div className="food-amount">
     <h2>{t('Edit the new targets')}</h2>
     {MACROS.map(k => <label key={k} className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{macroName(k)}</span></span>
       <NumberField className="food-t-in" value={m[k] ?? null} decimal={false} nullable onChange={v => setM(x => ({ ...x, [k]: v }))} aria-label={macroName(k)} />
-      <span className="food-t-u">{k === 'energy' ? 'kcal' : 'g'}</span></label>)}
+      <span className="food-t-u">{k === 'energy' ? energyUnitLabel() : 'g'}</span></label>)}
     <div style={{ height: 12 }} />
-    <Button variant="primary" disabled={busy || !m.energy || m.energy < 800} onClick={async () => {
+    <Button variant="primary" disabled={busy || kcalNow < 800} onClick={async () => {
       setBusy(true)
-      try { await onSave({ energy: m.energy!, protein: m.protein ?? 0, carbohydrate: m.carbohydrate ?? 0, fat: m.fat ?? 0 }); close() }
+      try { await onSave({ energy: kcalNow, protein: m.protein ?? 0, carbohydrate: m.carbohydrate ?? 0, fat: m.fat ?? 0 }); close() }
       catch (e) { toast((e as Error).message) } finally { setBusy(false) }
     }}>{t('Save')}</Button>
   </div>
@@ -79,9 +84,10 @@ function GoalSheet({ value, unit, onSave, close }: { value: number | null; unit:
 export default function FoodCheckIn() {
   const nav = useNavigate()
   const food = useFood()
+  const prefs = useFoodPrefs()
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
-  const today = todayISO()
+  const today = foodToday()
   const [s, setS] = useState<CheckInState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -139,10 +145,10 @@ export default function FoodCheckIn() {
     {s && s.ready && <>
       <div className="card">
         <div className="muted small">{t('You burn about')}</div>
-        <div className="food-big"><b>{fmtNum(s.estimate.tdee)}</b> <span className="muted">{t('kcal a day')}</span></div>
-        <p className="muted small">{t('Confidence: {0}. It started from {1} kcal, the estimate from your answers.', confText, fmtNum(s.estimate.prior))}</p>
-        {s.estimate.points.length > 1 && <div className="chart"><LineChart h={130} unit="kcal" color="var(--orange)" ariaLabel={t('What you burn')}
-          points={s.estimate.points.map(p => ({ t: Date.parse(p.date + 'T12:00:00Z'), y: p.tdee, d: p.date }))} /></div>}
+        <div className="food-big"><b>{energyNum(s.estimate.tdee)}</b> <span className="muted">{energyUnitLabel()} {t('a day')}</span></div>
+        <p className="muted small">{t('Confidence: {0}. It started from {1}, the estimate from your answers.', confText, kcal(s.estimate.prior))}</p>
+        {s.estimate.points.length > 1 && <div className="chart"><LineChart h={130} unit={energyUnitLabel()} color="var(--orange)" ariaLabel={t('What you burn')}
+          points={s.estimate.points.map(p => ({ t: Date.parse(p.date + 'T12:00:00Z'), y: Math.round(energyIn(p.tdee, prefs.energyUnit)), d: p.date }))} /></div>}
       </div>
 
       {b && <Section title={t('Why')} footer={t('What you ate, minus what your weight says was stored or lost (7700 kcal per kg), is what you burned.')}>
@@ -176,7 +182,7 @@ export default function FoodCheckIn() {
       {s.proposal && <div className="card">
         <b>{s.due ? t('New targets for this week') : t('A preview of next week')}</b>
         <p className="muted small">{s.proposal.steady ? t('Your targets fit what you burn: nothing to change.')
-          : t('The maths asks for {0} kcal; the targets move halfway there each week, so big changes come over two or three check-ins.', fmtNum(s.proposal.raw))}</p>
+          : t('The maths asks for {0}; the targets move halfway there each week, so big changes come over two or three check-ins.', kcal(s.proposal.raw))}</p>
         <table className="food-ci">
           <thead><tr><th /><th>{t('Now')}</th><th>{t('New')}</th></tr></thead>
           <tbody>{MACROS.map(k => <tr key={k}><th scope="row">{macroName(k)}</th>

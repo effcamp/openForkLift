@@ -9,12 +9,13 @@ import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum } from '../lib/format.js'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
 import { avgKnown, barMax, canFindSources, groupReport, reportRange, roundAmount, withOwnReference } from '../lib/food-numbers.ts'
 import { nutrientReport } from '../lib/food-numbers-api.ts'
 import { Button, Icon, NumberField, Row, Section, Segmented } from '../components/typed.ts'
 import type { NutrientReport, NutrientReportItem, NutrientStatus } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-numbers.css'
 
@@ -97,12 +98,12 @@ export default function FoodNutrients() {
   const [version, setVersion] = useState(0)
   useEffect(() => {
     let live = true
-    const { from, to } = reportRange(todayISO(), range)
+    const { from, to } = reportRange(foodToday(), range)
     nutrientReport(from, to).then(x => { if (live) { setR(x); setError(null) } }, e => { if (live) setError((e as Error).message) })
     return () => { live = false }
   }, [range, version])
   const reload = () => setVersion(v => v + 1)
-  const shown = r && reportRange(todayISO(), range).from === r.from ? r : null
+  const shown = r && reportRange(foodToday(), range).from === r.from ? r : null
 
   return <div className="narrow food">
     <div className="hdr">

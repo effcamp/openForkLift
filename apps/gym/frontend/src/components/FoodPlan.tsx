@@ -13,7 +13,7 @@ import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { ON_TARGET_KCAL, PROTEIN_GAP, candidatesOf, mondayOf, remaining, weekSoFar, whatFits } from '../lib/food-fits.ts'
 import { MAX_PLAN, newPlanId, toggleDay, weekdayOf } from '../lib/food-plan.ts'
 import { shortNames } from '../lib/food-copy.ts'
-import { mealLabel } from '../lib/food-labels.ts'
+import { energyNum, energyText, mealLabel } from '../lib/food-labels.ts'
 import { recentFoods } from '../lib/food-api.ts'
 import { historyDays } from '../lib/food-numbers-api.ts'
 import { Button, Icon } from './typed.ts'
@@ -50,7 +50,7 @@ export function WhatFits({ date, totals, targets, meals }: { date: string; total
       <button type="button" className="iconbtn" aria-label={t('Hide')} onClick={() => setHidden(true)}><Icon name="xmark" /></button>
     </div>
     <p className="muted small">{proteinFirst ? t('{0} g of protein to go. These are foods you really eat:', fmtNum(Math.round(left.protein!)))
-      : t('{0} kcal left. These fit:', fmtNum(Math.max(0, Math.round(left.energy ?? 0))))}</p>
+      : t('{0} left. These fit:', energyText(Math.max(0, left.energy ?? 0)))}</p>
     <div className="sect-b">
       {picks.map(p => {
         const f = p.food.food
@@ -60,7 +60,7 @@ export function WhatFits({ date, totals, targets, meals }: { date: string; total
         return <button key={f.id} type="button" className="lrow tap food-entry food-offer" onClick={() => void log(f)} aria-label={t('Log {0} again, {1}', f.name, portion)}>
           <span className="food-offer-i" aria-hidden="true"><Icon name="plus" /></span>
           <span className="lrow-m"><span className="lrow-t">{f.name}</span><span className="lrow-s">{sub}</span></span>
-          <span className="lrow-v muted">{p.food.energy !== undefined ? fmtNum(Math.round(p.food.energy)) : ''}</span>
+          <span className="lrow-v muted">{p.food.energy !== undefined ? energyNum(p.food.energy) : ''}</span>
         </button>
       })}
     </div>
@@ -81,7 +81,7 @@ export function WeekSoFar({ today }: { today: string }) {
     return () => { live = false }
   }, [from, to, today])
   if (!b) return null
-  const v = `${fmtNum(Math.abs(b.kcal))} kcal`
+  const v = energyText(Math.abs(b.kcal))
   const on = Math.abs(b.kcal) <= ON_TARGET_KCAL
   return <div className={'muted small food-note fnum-week' + (on ? ' on' : '')}>
     <Icon name="calendar" /> {on ? t('This week: right on target') : b.kcal < 0 ? t('This week: {0} under so far', v) : t('This week: {0} over so far', v)}
@@ -115,7 +115,7 @@ export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal
   return <button type="button" className="lrow tap food-entry food-offer fnum-plan-row" disabled={busy} onClick={() => void log()} aria-label={t('Eaten: log {0}', meal.name)}>
     <span className="fnum-tick" aria-hidden="true"><Icon name="check" /></span>
     <span className="lrow-m"><span className="lrow-t">{meal.name}</span><span className="lrow-s">{t('Planned')} · {shortNames(meal.items)}</span></span>
-    <span className="lrow-v muted">{typeof kcal === 'number' ? fmtNum(Math.round(kcal)) : ''}</span>
+    <span className="lrow-v muted">{typeof kcal === 'number' ? energyNum(kcal) : ''}</span>
   </button>
 }
 

@@ -68,6 +68,15 @@ export async function patchSettings(settings: Partial<{ [K in keyof FoodSettings
   return (await req<{ user: FoodUser }>('/me', { method: 'PATCH', body: { settings } })).user
 }
 
+/** Changes kcal or kJ, metric or imperial, and settings, in one go. */
+export async function patchMe(body: { energyUnit?: 'kcal' | 'kj'; unitSystem?: 'metric' | 'imperial'; settings?: Partial<FoodSettings> }): Promise<FoodUser> {
+  return (await req<{ user: FoodUser }>('/me', { method: 'PATCH', body })).user
+}
+
+/** Where the food export is downloaded from: everything as JSON, or one CSV (the diary, supplements taken). */
+export const exportPath = (kind: 'json' | 'diary' | 'intakes'): string =>
+  FOOD_API + (kind === 'json' ? '/me/export' : `/me/export?format=csv&kind=${kind}`)
+
 export const getCheckIn = (date: string) => req<CheckInState>(`/checkin?date=${enc(date)}`)
 
 /** Accept, edit or skip this week's proposal. */

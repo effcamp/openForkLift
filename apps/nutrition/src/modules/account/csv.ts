@@ -2,11 +2,13 @@
 // columns in canonical units, empty cell = unknown (never 0).
 import { asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db'
-import { bodyMeasurements, bodyWeights, dayNotes, diaryEntries, supplementIntakes } from '@/db/schema'
+import { diaryEntries, supplementIntakes } from '@/db/schema'
 import { NUTRIENT_BY_CODE, NUTRIENT_CODES, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import type { User } from '@/server/session'
 
-export const CSV_KINDS = ['diary', 'weights', 'intakes', 'measurements', 'notes'] as const
+// Weigh-ins, measurements and day notes are the gym's records now (docs/WAVE3.md, step 2.2): the
+// gym app's own CSV export has them.
+export const CSV_KINDS = ['diary', 'intakes'] as const
 export type CsvKind = (typeof CSV_KINDS)[number]
 
 type Cell = string | number | boolean | null | undefined
@@ -32,18 +34,6 @@ function nutrientColumns(maps: NutrientMap[]): NutrientCode[] {
 
 export async function exportCsv(db: Db, user: User, kind: CsvKind): Promise<string> {
   const uid = user.id
-  if (kind === 'weights') {
-    const rows = await db.select().from(bodyWeights).where(eq(bodyWeights.userId, uid)).orderBy(asc(bodyWeights.date))
-    return toCsv([['date', 'weight_kg', 'source', 'note'], ...rows.map((r) => [r.date, r.weightKg, r.source, r.note])])
-  }
-  if (kind === 'measurements') {
-    const rows = await db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, uid)).orderBy(asc(bodyMeasurements.date), asc(bodyMeasurements.kind))
-    return toCsv([['date', 'kind', 'value', 'unit'], ...rows.map((r) => [r.date, r.kind, r.value, r.kind === 'bodyFat' ? '%' : 'cm'])])
-  }
-  if (kind === 'notes') {
-    const rows = await db.select().from(dayNotes).where(eq(dayNotes.userId, uid)).orderBy(asc(dayNotes.date))
-    return toCsv([['date', 'note'], ...rows.map((r) => [r.date, r.text])])
-  }
   if (kind === 'intakes') {
     const rows = await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(asc(supplementIntakes.date), asc(supplementIntakes.takenAt))
     const cols = nutrientColumns(rows.map((r) => r.nutrients))

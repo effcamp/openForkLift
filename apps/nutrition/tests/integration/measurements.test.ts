@@ -29,12 +29,12 @@ describe('body measurements', () => {
     expect((await call(add, 'POST', '/x', { cookie: mia.cookie, body: { date: '2026-10-01', kind: 'ears', value: 10 } })).status).toBe(400)
     expect((await call(add, 'POST', '/x', { cookie: mia.cookie, body: { date: '2026-10-01', kind: 'waist', value: -3 } })).status).toBe(400)
   })
-  it('is private, deletable and part of the export', async () => {
+  it('is private and deletable, and stays out of the food export (the gym\'s records have it)', async () => {
     expect((await call(list, 'GET', range, { cookie: ben.cookie })).json.items).toEqual([])
     const [waist] = (await call(list, 'GET', range, { cookie: mia.cookie })).json.items.filter((i: { kind: string }) => i.kind === 'waist')
     expect((await call(del, 'DELETE', '/x', { cookie: ben.cookie, params: { id: waist.id } })).status).toBe(404)
     const ex = await call(exportAll, 'GET', '/x', { cookie: mia.cookie })
-    expect(ex.json.bodyMeasurements ?? ex.json.data?.bodyMeasurements).toHaveLength(2)
+    expect(ex.json).not.toHaveProperty('bodyMeasurements')
     expect((await call(del, 'DELETE', '/x', { cookie: mia.cookie, params: { id: waist.id } })).status).toBe(200)
     expect((await call(list, 'GET', range, { cookie: mia.cookie })).json.items).toHaveLength(1)
   })

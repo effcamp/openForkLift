@@ -8,12 +8,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum } from '../lib/format.js'
 import { latestWeightKg } from '../lib/food-body.ts'
 import { PROTEIN_PER_KG, activityFactor, ageIn, bodyProfile, carbsLeft, paceKcalPerDay, proteinGrams, restingKcal, sexTerm } from '../lib/food-how.ts'
 import { getCheckIn, getTargetsInfo } from '../lib/food-api.ts'
 import { Icon, Row, Section } from '../components/typed.ts'
 import type { CheckInState, TargetsInfo } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-numbers.css'
 
@@ -35,6 +36,7 @@ const SRC_TITLE: Record<Src, () => string> = {
   perMeal: () => t('Protein per meal'), fibre: () => t('Fibre'), water: () => t('Water'), refs: () => t('Vitamins and minerals'),
 }
 
+// The maths is shown in kcal whatever the setting: the formulas and their constants are in kcal.
 const kcal = (v: number) => `${fmtNum(Math.round(v))} kcal`
 const n1 = (v: number) => fmtNum(Math.round(v * 10) / 10)
 /** A minus sign, not a hyphen, in the sums. */
@@ -53,7 +55,7 @@ export default function FoodHow() {
   const back = params.get('from') === 'nutrients' ? '/food/nutrients' : params.get('from') === 'checkin' ? '/food/checkin' : '/food/targets'
   const food = useFood()
   const S = useStore(s => s.S) as { sex?: unknown; birthYear?: unknown; heightCm?: unknown }
-  const today = todayISO()
+  const today = foodToday()
   const year = Number(today.slice(0, 4))
   const [ci, setCi] = useState<CheckInState | null>(null)
   const [tg, setTg] = useState<TargetsInfo | null>(null)
@@ -80,6 +82,7 @@ export default function FoodHow() {
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('How your numbers are calculated')}</h1></div>
     </div>
     <p className="muted fnum-intro">{t('No black box. These are the rules behind your targets, filled in with your own numbers.')}</p>
+    {food.prefs.energyUnit === 'kj' && <p className="muted small fnum-intro">{t('The maths is in kcal, as the formulas are. One kcal is 4.184 kJ.')}</p>}
 
     <Section title={t('Resting energy')} footer={p?.restingKcal ? t('The resting energy you had measured, from the targets questions. Empty it there to go back to the formula.')
       : t('What your body burns lying still for a day: the Mifflin-St Jeor equation, with your trend weight.')}>

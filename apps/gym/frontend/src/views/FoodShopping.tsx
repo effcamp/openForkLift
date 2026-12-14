@@ -5,13 +5,15 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum } from '../lib/format.js'
 import { copyText } from '../lib/clipboard.js'
 import { shoppingAmount, shoppingKey, shoppingRange, shoppingText } from '../lib/food-plan.ts'
 import { shoppingList } from '../lib/food-numbers-api.ts'
 import { shiftDay } from '../lib/food-day.ts'
 import { Button, EmptyState, Icon, Segmented } from '../components/typed.ts'
 import type { ShoppingItem } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
+import { useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
 import './food-numbers.css'
 
@@ -19,7 +21,8 @@ const toast = (msg: string) => useUI.getState().toast(msg)
 
 export default function FoodShopping() {
   const nav = useNavigate()
-  const today = todayISO()
+  const today = foodToday()
+  const system = useFoodPrefs().unitSystem
   const [range, setRange] = useState<3 | 7>(7)
   const [items, setItems] = useState<ShoppingItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -34,7 +37,7 @@ export default function FoodShopping() {
   }, [range, version])
   const toggle = (k: string) => setDone(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const copy = async () => {
-    const text = shoppingText(items ?? [], fmtNum)
+    const text = shoppingText(items ?? [], fmtNum, system)
     toast(await copyText(text) ? t('List copied') : t('Could not copy the list.'))
   }
 
@@ -59,7 +62,7 @@ export default function FoodShopping() {
         return <button key={k} type="button" className={'lrow tap fnum-row' + (on ? ' fnum-done' : '')} aria-pressed={on} onClick={() => toggle(k)}>
           <span className={'fnum-box' + (on ? ' on' : '')} aria-hidden="true">{on && <Icon name="check" />}</span>
           <span className="lrow-m"><span className="lrow-t">{i.name}</span></span>
-          <span className="lrow-v fnum-v">{shoppingAmount(i, fmtNum)}</span>
+          <span className="lrow-v fnum-v">{shoppingAmount(i, fmtNum, system)}</span>
         </button>
       })}
     </div>}

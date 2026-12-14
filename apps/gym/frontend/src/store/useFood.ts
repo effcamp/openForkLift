@@ -3,7 +3,9 @@
 // nutrition's tables, and is read and written over /api/nutrition/v1 (lib/food-api.ts). Online
 // only for now; an outbox for offline logging is a later step (root docs/WAVE3.md, step 3).
 import { create } from 'zustand'
+import { useEffect } from 'react'
 import * as foodApi from '../lib/food-api.ts'
+import { DEFAULT_PREFS, prefsOf, setFoodPrefs, type FoodPrefs } from '../lib/food-prefs.ts'
 import type { SavedMeal, DayTargets, DiaryDay, DiaryEntry, EntryPatch, Food, FoodSettings, FoodUser, MyServing, NewEntry } from '../types/food.ts'
 
 interface DayState {
@@ -57,11 +59,31 @@ interface FoodState {
   user: FoodUser | null
   loadUser: () => Promise<FoodUser>
   patchSettings: (s: Parameters<typeof foodApi.patchSettings>[0]) => Promise<FoodUser>
+  /** kcal or kJ, metric or imperial and settings; the days on screen are read again (meals, day start). */
+  patchMe: (body: Parameters<typeof foodApi.patchMe>[0]) => Promise<FoodUser>
+  /** kcal or kJ, metric or imperial and the day start, as last read (or remembered on this device) */
+  prefs: FoodPrefs
   /** The targets changed: the days on screen read theirs again. */
   targetsChanged: () => Promise<void>
 }
 
 export type { FoodSettings }
+
+// The settings are remembered on this device, so the first screen after a restart shows the
+// person's units and day before nutrition's user is read again.
+const PREFS_KEY = 'forklift_food_prefs'
+function rememberedPrefs(): FoodPrefs {
+  try {
+    const raw = globalThis.localStorage?.getItem(PREFS_KEY)
+    if (raw) return prefsOf(JSON.parse(raw) as Parameters<typeof prefsOf>[0])
+  } catch { /* nothing usable remembered */ }
+  return DEFAULT_PREFS
+}
+function remember(p: FoodPrefs): void {
+  try { globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify({ energyUnit: p.energyUnit, unitSystem: p.unitSystem, settings: { dayStartHour: p.dayStartHour } })) } catch { /* private mode */ }
+}
+const startPrefs = rememberedPrefs()
+setFoodPrefs(startPrefs)
 
 const EMPTY: DayState = { day: null, targets: null, training: null, loading: false, error: null }
 
@@ -72,17 +94,33 @@ export const useFood = create<FoodState>((set, get) => {
   // the day is read again rather than summed here.
   const reload = (...dates: string[]) => Promise.all([...new Set(dates)].filter(d => get().days[d]).map(d => get().load(d)))
 
+  let loadingUser: Promise<FoodUser> | null = null
+  const takeUser = (user: FoodUser) => {
+    const prefs = prefsOf(user)
+    setFoodPrefs(prefs)
+    remember(prefs)
+    set({ user, prefs })
+  }
+
   return {
     days: {},
     user: null,
-    async loadUser() {
-      const user = await foodApi.getMe()
-      set({ user })
-      return user
+    prefs: startPrefs,
+    loadUser() {
+      // several screens ask at once on a cold start: one request answers them all
+      loadingUser ??= foodApi.getMe().then(user => { takeUser(user); return user }).finally(() => { loadingUser = null })
+      return loadingUser
     },
     async patchSettings(settings) {
       const user = await foodApi.patchSettings(settings)
-      set({ user })
+      takeUser(user)
+      return user
+    },
+    async patchMe(body) {
+      const user = await foodApi.patchMe(body)
+      takeUser(user)
+      // meal names and the day start change what a day reads like: read the days kept here again
+      if (body.settings?.mealSlots || body.settings?.dayStartHour !== undefined) set({ days: {} })
       return user
     },
     async targetsChanged() {
@@ -192,3 +230,13 @@ export const useFood = create<FoodState>((set, get) => {
 
 /** One day's state, loaded the first time it is shown. */
 export const dayState = (date: string) => (s: FoodState): DayState => s.days[date] ?? EMPTY
+
+/**
+ * The person's food settings, for a screen that shows energy, amounts or "today": re-renders when
+ * they change, and reads nutrition's user once if nothing has yet.
+ */
+export function useFoodPrefs(): FoodPrefs {
+  const prefs = useFood(s => s.prefs)
+  useEffect(() => { if (!useFood.getState().user) useFood.getState().loadUser().catch(() => {}) }, [])
+  return prefs
+}

@@ -6,12 +6,13 @@ import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { useFood, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { DAYS, fmtNum, todayISO } from '../lib/format.js'
-import { mealLabel } from '../lib/food-labels.ts'
+import { DAYS, fmtNum } from '../lib/format.js'
+import { energyText, mealLabel } from '../lib/food-labels.ts'
 import { MAX_PLAN, newPlanId, sameDays } from '../lib/food-plan.ts'
 import { DayChips, WEEK } from '../components/FoodPlan.tsx'
 import { Button, EmptyState, Icon, MenuButton, Section } from '../components/typed.ts'
 import type { MealPlanItem } from '../types/food.ts'
+import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-numbers.css'
 
@@ -33,7 +34,7 @@ function Pick({ label, children }: { label: string; children: ReactNode }) {
 export default function FoodMealPlan() {
   const nav = useNavigate()
   const food = useFood()
-  const today = todayISO()
+  const today = foodToday()
   const { day } = useFood(dayState(today))
   const [mealId, setMealId] = useState('')
   const [slot, setSlot] = useState('')
@@ -72,7 +73,7 @@ export default function FoodMealPlan() {
           <div className="fnum-plan-top">
             <span className="lrow-m">
               <span className="lrow-t">{m?.name ?? '…'}</span>
-              <span className="lrow-s">{[slotName(p.slot), daysText(p.days), typeof m?.totals.totals.energy === 'number' ? `${fmtNum(Math.round(m.totals.totals.energy))} kcal` : null].filter(Boolean).join(' · ')}</span>
+              <span className="lrow-s">{[slotName(p.slot), daysText(p.days), typeof m?.totals.totals.energy === 'number' ? energyText(m.totals.totals.energy) : null].filter(Boolean).join(' · ')}</span>
             </span>
             <button type="button" className="iconbtn" aria-label={t('Remove {0} from the plan', m?.name ?? '')} onClick={() => void save(plan.filter(x => x.id !== p.id))}><Icon name="trash" /></button>
           </div>

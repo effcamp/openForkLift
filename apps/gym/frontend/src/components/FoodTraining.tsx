@@ -14,6 +14,7 @@ import { proteinMealsOf, trainingDay, type WorkoutTimes } from '../lib/food-trai
 import { Icon } from './typed.ts'
 import type { DayTargets, DiaryDay } from '../types/food.ts'
 import type { State } from '../types/model.ts'
+import { energyText } from '../lib/food-labels.ts'
 
 /** A clock time for minutes after midnight, in the app's language. */
 const clockOf = (m: number) => fmtClock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime()) as string
@@ -30,7 +31,7 @@ export function TrainingChips({ date }: { date: string }) {
   const name = d.planned.join(' + ')
   return <div className="food-train" role="group" aria-label={t('Training')}>
     {d.done.map((w, i) => {
-      const parts = [w.name ?? t('Workout'), w.minutes ? t('{0} min', fmtNum(w.minutes)) : '', w.kcal ? t('about {0} kcal', fmtNum(w.kcal)) : '', w.prs ? t('{0} PR', fmtNum(w.prs)) : ''].filter(Boolean)
+      const parts = [w.name ?? t('Workout'), w.minutes ? t('{0} min', fmtNum(w.minutes)) : '', w.kcal ? t('about {0}', energyText(w.kcal)) : '', w.prs ? t('{0} PR', fmtNum(w.prs)) : ''].filter(Boolean)
       // a tap explains the number (a tooltip never reaches a phone)
       return <button key={w.id ?? i} type="button" className="food-train-chip done" disabled={!w.kcal}
         onClick={() => useUI.getState().toast(t('Rough cost of the session. It is already part of what you burn, so it is not added to your target.'))}>

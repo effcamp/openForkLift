@@ -8,13 +8,15 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum } from '../lib/format.js'
 import { logWeighIn } from '../lib/bodyweight.js'
 import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from '../lib/food-body.ts'
 import { PACE_KG_PER_WEEK, bodyOk, suggestTargets, trainingDaysFromLog } from '../lib/food-targets.ts'
 import { putTargets } from '../lib/food-api.ts'
 import { Button, Icon, NumberField, Row, Section, Segmented } from '../components/typed.ts'
 import type { DayTargets, Everyday, FoodProfile, Goal, Pace, Sex } from '../types/food.ts'
+import { cmFrom, energyIn, feetInches, foodToday, kcalFrom, mlFrom, volumeIn } from '../lib/food-prefs.ts'
+import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
 type GymBody = { sex?: unknown; birthYear?: unknown; heightCm?: unknown; workouts?: { d?: unknown }[] }
@@ -39,11 +41,13 @@ export default function FoodSetup() {
   const nav = useNavigate()
   const food = useFood()
   const S = useStore(s => s.S) as GymBody
-  const today = todayISO()
+  const today = foodToday()
   const year = new Date().getFullYear()
   const unit = weightUnitOf(S)
   const p = food.user?.settings.profile
   const latestKg = latestWeightKg(S)
+  const prefs = food.prefs
+  const imperial = prefs.unitSystem === 'imperial'
 
   const [goal, setGoal] = useState<Goal | null>(p?.goal ?? null)
   const [pace, setPace] = useState<Pace>(p?.pace ?? 'normal')
@@ -52,6 +56,7 @@ export default function FoodSetup() {
   const [calcAs, setCalcAs] = useState<'avg' | 'male' | 'female'>(p?.calcAs ?? 'avg')
   const [birthYear, setBirthYear] = useState<number | null>(num(S.birthYear) ?? p?.birthYear ?? null)
   const [heightCm, setHeight] = useState<number | null>(num(S.heightCm) ?? p?.heightCm ?? null)
+  const heightFtIn = heightCm ? feetInches(heightCm) : null
   const [weight, setWeight] = useState<number | null>(latestKg ? kgToUnit(latestKg, unit) : null)
   const [resting, setResting] = useState<number | null>(p?.restingKcal ?? null)
   const [everyday, setEveryday] = useState<Everyday | null>(p?.everyday ?? null)
@@ -123,12 +128,18 @@ export default function FoodSetup() {
       </div>}
       <label className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{t('Birth year')}</span></span>
         <NumberField className="food-t-in" value={birthYear} decimal={false} nullable onChange={setBirthYear} placeholder={String(year - 30)} aria-label={t('Birth year')} /><span className="food-t-u" /></label>
-      <label className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{t('Height')}</span></span>
-        <NumberField className="food-t-in" value={heightCm} nullable onChange={setHeight} placeholder="178" aria-label={t('Height') + ' (cm)'} /><span className="food-t-u">cm</span></label>
+      {imperial ? <div className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{t('Height')}</span></span>
+        <NumberField className="food-t-in food-t-ft" value={heightFtIn ? heightFtIn.ft : null} decimal={false} nullable placeholder="5" aria-label={t('Height') + ' (ft)'}
+          onChange={v => setHeight(v == null && !heightFtIn?.inch ? null : cmFrom(v ?? 0, heightFtIn?.inch ?? 0))} /><span className="food-t-u">ft</span>
+        <NumberField className="food-t-in food-t-ft" value={heightFtIn ? heightFtIn.inch : null} decimal={false} nullable placeholder="10" aria-label={t('Height') + ' (in)'}
+          onChange={v => setHeight(v == null && !heightFtIn?.ft ? null : cmFrom(heightFtIn?.ft ?? 0, Math.min(11, v ?? 0)))} /><span className="food-t-u">in</span></div>
+      : <label className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{t('Height')}</span></span>
+        <NumberField className="food-t-in" value={heightCm} nullable onChange={setHeight} placeholder="178" aria-label={t('Height') + ' (cm)'} /><span className="food-t-u">cm</span></label>}
       <label className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{t('Weight')}</span>{latestKg !== null && <span className="lrow-s">{t('From your latest weigh-in')}</span>}</span>
         <NumberField className="food-t-in" value={weight} nullable onChange={setWeight} placeholder={unit === 'lb' ? '170' : '78'} aria-label={`${t('Weight')} (${unit})`} /><span className="food-t-u">{unit}</span></label>
       <label className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{t('Measured resting energy')}</span><span className="lrow-s">{t('Only if you had it measured. Leave it empty to use the formula.')}</span></span>
-        <NumberField className="food-t-in" value={resting} decimal={false} nullable onChange={setResting} placeholder="–" aria-label={t('Measured resting energy') + ' (kcal)'} /><span className="food-t-u">kcal</span></label>
+        <NumberField className="food-t-in" value={resting == null ? null : Math.round(energyIn(resting, prefs.energyUnit))} decimal={false} nullable onChange={v => setResting(v == null ? null : kcalFrom(v, prefs.energyUnit))}
+          placeholder="–" aria-label={`${t('Measured resting energy')} (${energyUnitLabel()})`} /><span className="food-t-u">{energyUnitLabel()}</span></label>
     </Section>
 
     <Section title={t('Your day')}>
@@ -140,10 +151,17 @@ export default function FoodSetup() {
       </div>
     </Section>
 
-    {suggestion && final ? <Section title={t('Your targets')} footer={t('Resting {0} kcal, a normal day {1} kcal, {2} kcal a day for your goal. A starting point: the weekly check-in adjusts it to what you really burn.',
-      fmtNum(suggestion.bmr), fmtNum(suggestion.tdee), (suggestion.adjustment > 0 ? '+' : '') + fmtNum(suggestion.adjustment))}>
-      {RESULT.map(([k, u]) => <label key={k} className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{resultLabel(k)}</span></span>
-        <NumberField className="food-t-in" value={final[k]} decimal={false} nullable onChange={v => setEdits(e => ({ ...e, [k]: v }))} aria-label={`${resultLabel(k)} (${u})`} /><span className="food-t-u">{u}</span></label>)}
+    {suggestion && final ? <Section title={t('Your targets')} footer={t('Resting {0}, a normal day {1}, {2} a day for your goal. A starting point: the weekly check-in adjusts it to what you really burn.',
+      energyText(suggestion.bmr), energyText(suggestion.tdee), (suggestion.adjustment > 0 ? '+' : '') + energyText(suggestion.adjustment))}>
+      {RESULT.map(([k, u0]) => {
+        // energy and water are typed in the units the settings say, and kept in kcal and ml
+        const u = k === 'energy' ? energyUnitLabel() : k === 'water' ? volumeUnitLabel() : u0
+        const v0 = final[k] ?? null
+        const shown = v0 == null ? null : k === 'energy' ? Math.round(energyIn(v0, prefs.energyUnit)) : k === 'water' ? volumeIn(v0, prefs.unitSystem) : v0
+        const keep = (v: number | null) => (v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v)
+        return <label key={k} className="lrow food-t-row"><span className="lrow-m"><span className="lrow-t">{resultLabel(k)}</span></span>
+          <NumberField className="food-t-in" value={shown} decimal={false} nullable onChange={v => setEdits(e => ({ ...e, [k]: keep(v) }))} aria-label={`${resultLabel(k)} (${u})`} /><span className="food-t-u">{u}</span></label>
+      })}
       {suggestion.floored && <div className="lrow"><span className="lrow-s">{t('Raised to a safe minimum.')}</span></div>}
     </Section> : <p className="muted small food-note">{missing}</p>}
 

@@ -332,10 +332,16 @@ export interface FoodSettings {
   nutrientRefs?: Partial<Record<string, number>>
   /** saved meals on certain weekdays, waiting in their meal until eaten (lib/food-plan.ts) */
   mealPlan?: MealPlanItem[]
+  /** the day's meals, in order (one to ten); the built-in ones carry their English names */
+  mealSlots?: { id: string; name: string }[]
+  /** 0 to 6: the hour a food day starts (lib/food-prefs.ts) */
+  dayStartHour?: number
 }
 
 export interface FoodUser {
   id: string
+  energyUnit?: 'kcal' | 'kj'
+  unitSystem?: 'metric' | 'imperial'
   settings: FoodSettings
 }
 

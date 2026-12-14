@@ -13,6 +13,9 @@ export const PAGES = {
   units: { title: 'Units & language', icon: 'ruler', tint: 'var(--teal)' },
   equipment: { title: 'Equipment', icon: 'kettlebell', tint: 'var(--indigo)' },
   look: { title: 'Look & Home', icon: 'palette', tint: 'var(--purple)' },
+  // The food diary's settings (views/FoodSettings.tsx): meals, kcal or kJ, imperial amounts, the
+  // day start and the export. They live on the server, so only with one.
+  food: { title: 'Food', icon: 'apple', tint: 'var(--green)' },
   // Settings → Integrations (v1.4.4): the directory of what openGym talks to (views/Integrations.jsx).
   integrations: { title: 'Integrations', icon: 'plug', tint: 'var(--indigo)' },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
@@ -36,7 +39,7 @@ export const PAGE_IDS = Object.keys(PAGES)
 // what openGym talks to, then housekeeping. Whether a row shows is onRoot's call.
 export const ROOT_GROUPS = [
   { title: 'Training', ids: ['workout', 'alerts', 'plan', 'reminders'] },
-  { title: 'Set once', ids: ['units', 'equipment', 'look'] },
+  { title: 'Set once', ids: ['units', 'food', 'equipment', 'look'] },
   { title: 'Connections', ids: ['integrations'] },
   { ids: ['data', 'about'] },
 ]
@@ -52,6 +55,7 @@ export function pageVisible(page, ctx) {
   // A page of a module that is off (ctx.mod answers isOn for this profile; absent: all on).
   if (PAGES[page]?.mod && ctx.mod && !ctx.mod(PAGES[page].mod)) return false
   if (page === 'reminders') return !!(ctx.user || ctx.mobile)
+  if (page === 'food') return !!ctx.user && !ctx.demo && !ctx.offline
   // The phone app's network log: there only (a browser has its own developer tools for that).
   if (page === 'network') return !!ctx.mobile
   // openGym Offline (lib/build-caps.js) has no network: nothing that needs a server or a connection.
