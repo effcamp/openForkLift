@@ -44,7 +44,7 @@ export const ENTRY_MAPS = [
   'exWeights', 'exNotes', 'exAliases', 'exShownName', 'barWeights',
   'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit',
   'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes',
-  'journalFolders', 'activities',
+  'journalFolders', 'activities', 'bodyComp',
 ] as const
 
 /** Never leaves the device: the running workout. */

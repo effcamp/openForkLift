@@ -31,7 +31,7 @@ test('join puts the document back as it was, lists in their order', () => {
     // every list and map kind is there, empty when it had nothing
     exAliases: {}, exShownName: {}, barWeights: {}, balanceOverrides: {}, loadKind: {}, dbLoad: {}, dumbbells: {},
     stackWeights: {}, exUnit: {}, dayPhotos: {}, exMerged: {}, exGym: {}, sessionTargets: {}, exMedia: {},
-    recoverySessions: {}, gymNotes: {}, journalFolders: {}, activities: {},
+    recoverySessions: {}, gymNotes: {}, journalFolders: {}, activities: {}, bodyComp: {},
   })
 })
 
