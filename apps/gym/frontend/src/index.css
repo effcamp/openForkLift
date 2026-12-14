@@ -4153,9 +4153,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-top{width:100%;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;min-height:44px}
 .cp-top .iconbtn{width:40px;height:40px}
 .cp-top-t{text-align:center;font-size:var(--fs-subhead);font-weight:600;color:var(--label-2,var(--label-dim));font-variant-numeric:tabular-nums}
-.cp-voice{position:relative;justify-self:end}
-.cp-voice[aria-pressed="true"]{background:var(--acc-soft);color:var(--acc-ink)}
-.cp-voice-off{position:absolute;width:22px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:1px}
 .cp-num{font-variant-numeric:tabular-nums}
 .cp-clock{position:relative;width:min(72vw,40vh,320px);aspect-ratio:1;display:grid;place-items:center;flex:none}
 .cp-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -4272,18 +4269,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* Settings → Look & Home → Motion: Less (lib/display-prefs.js), the app's own Reduce Motion. */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
-
-/* Settings → Timer alerts → Voice (components/VoiceSettings.jsx): speed and pitch as a slider under
-   the row's title, with its value beside the title and the two ends named under the track; a
-   line of your own as a field with its play and bin buttons; the record row while it records. */
-.voice-sld{align-items:flex-start}
-.voice-sld .lrow-i{margin-top:1px}
-.voice-sld .lrow-m{gap:4px;min-width:0}
-.voice-sld-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.voice-sld-h .lrow-v{font-variant-numeric:tabular-nums;color:var(--label-2)}
-.voice-sld-ends{display:flex;justify-content:space-between;font-size:var(--fs-caption, 12px);color:var(--label-2)}
-.voice-line{gap:6px;padding-block:8px}
-.voice-line .field{flex:1;min-width:0;background:var(--surface-2)}
 
 /* Settings → Look & Home → Text size (components/DisplayRows.jsx): the preview over the choices,
    a set row's three lines in the app's own roles, so it grows exactly as the app does. */

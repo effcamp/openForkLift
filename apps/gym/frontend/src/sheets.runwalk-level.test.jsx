@@ -23,7 +23,6 @@ const rows = n => Array.from({ length: n }, () => ({ w: 0, sec: third.work, done
 function install() {
   const st = clone(DEF)
   st.sound = false
-  st.spokenCues = false
   st.routines = [{ id: 'rw', name: 'Run/walk', ex: [{ id: '0685', sets: third.rounds, mode: 'time', sec: third.work, sg: 'g', sgCircuit: { ...third } }] }]
   st.workouts = []
   st.active = {

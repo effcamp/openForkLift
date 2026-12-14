@@ -370,23 +370,12 @@
     <!-- Whether the Health Connect app is there, on Android 13 and lower. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
-        <!-- "Film this set" (components/SetVideo.jsx): a file input with capture="environment"
-             opens the camera app straight into video. Capacitor's file chooser asks the package
-             manager for one first, and since Android 11 that answer is empty without this, so
-             the button fell back to the plain file picker. -->
-        <intent>
-            <action android:name="android.media.action.VIDEO_CAPTURE" />
-        </intent>
         <!-- The progress-photo camera's fallback (components/PhotoCamera.jsx): where the live
              camera is refused, a file input with capture="user" opens the camera app for a
-             still, which needs the same answer from the package manager as the video one. -->
+             still. Capacitor's file chooser asks the package manager for one first, and since
+             Android 11 that answer is empty without this. -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
-        </intent>
-        <!-- Spoken cues (SpeechCue.java): the phone's text-to-speech engine is another app, and
-             since Android 11 the app cannot bind to it without saying so here. -->
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 </manifest>

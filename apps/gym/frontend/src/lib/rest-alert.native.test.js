@@ -376,28 +376,3 @@ describe('the notification permission never holds the rest alarm back', () => {
 
 
 
-// Spoken cues (v1.4.5, lib/spoken-cues.js): the phone's own voice, ducking the music like the tone.
-describe('spoken cues through the phone', () => {
-  it('hands the line to the plugin and answers true, false in a browser shell', async () => {
-    h.platform = 'android'
-    let alert = await import('./rest-alert.js')
-    await expect(alert.speakNative('Set 2, 80 kilos, 8 reps', { lang: 'en-GB', rate: 1.25, flush: true })).resolves.toBe(true)
-    await expect(alert.hushNative()).resolves.toBe(true)
-    expect(h.calls).toEqual(expect.arrayContaining(['speak', 'hush']))
-    vi.resetModules()
-    h.platform = 'web'
-    alert = await import('./rest-alert.js')
-    await expect(alert.speakNative('Rest is over')).resolves.toBe(false)
-    expect(unhandled).toEqual([])
-  })
-
-  it('Android ducks for a line and lets go when nothing is left to say', () => {
-    const java = readFileSync(new URL('../../android/app/src/main/java/io/github/effcamp/forklift/SpeechCue.java', import.meta.url), 'utf8')
-    expect(java).toMatch(/AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK|RestAlert\.duck\(/)
-    expect(java).toMatch(/RestAlert\.unduck\(/)
-    expect(java).not.toMatch(/AUDIOFOCUS_GAIN\b(?!_TRANSIENT)/)
-    const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
-    expect(manifest).toMatch(/android\.intent\.action\.TTS_SERVICE/)
-  })
-
-})

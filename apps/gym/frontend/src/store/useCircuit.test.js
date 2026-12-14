@@ -12,7 +12,7 @@ const entry = (id, sg, cfg, sets, target = {}) => ({ id, sg, target: { mode: 're
 const rows = (n, extra = {}) => Array.from({ length: n }, () => ({ w: 0, r: 10, done: false, ...extra }))
 
 function seed(cfg, entries) {
-  useStore.setState({ S: { ...original.S, sound: false, spokenCues: false, workouts: [], active: { id: 'w1', name: 'Burner', start: Date.now(), d: '2026-11-06', cur: 0, entries } } })
+  useStore.setState({ S: { ...original.S, sound: false, workouts: [], active: { id: 'w1', name: 'Burner', start: Date.now(), d: '2026-11-06', cur: 0, entries } } })
 }
 
 describe('the circuit player\'s clock', () => {
