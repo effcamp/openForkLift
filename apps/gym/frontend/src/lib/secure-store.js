@@ -68,6 +68,13 @@ export async function secureSet(key, value, { access } = {}) {
   }
   memory.set(key, v)
 }
+// Whether `key` is held by the platform store itself, not only by the process-local map that
+// forgets on restart. A caller that wants to drop its own copy of a secret asks this first.
+export async function securePersisted(key) {
+  const { store: p } = await plugin()
+  if (!p) return false
+  try { const v = await withTimeout(p.get(key)); return typeof v === 'string' && !!v } catch { return false }
+}
 export async function secureRemove(key) {
   const { store: p } = await plugin()
   if (p) { try { await withTimeout(p.remove(key)) } catch { /* nothing to clear */ } }
