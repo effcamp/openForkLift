@@ -298,13 +298,19 @@ export function programmeStatus(S: Profile, today: string = todayISO()): Program
   }
 }
 
+/** Whether a pass of this app's own loop is running. */
+const hasOwnPass = (s: State): boolean => {
+  const q = queueOf(s)
+  return !!q && !!s.rotation && q.rotationId === s.rotation.id
+}
+
 /** What applying a schedule must keep of the plan it replaces, to put back at the end. */
 const snapshot = (s: State): NonNullable<ProgrammeRun['saved']> => ({
   week: clone(s.week || {}),
   scheduleMode: s.scheduleMode ?? null,
   rotation: clone(s.rotation ?? null),
   // A pass of this app's own loop was running: ending puts a fresh one back.
-  pass: !!s.rotation && queueOf(s)?.rotationId === s.rotation.id
+  pass: hasOwnPass(s)
 })
 
 function applySchedule(s: State, p: Programme, today: string, now: number): void {
@@ -358,10 +364,10 @@ export function pauseProgramme(s: State, today: string = todayISO()): void {
 /** Resumes where it was paused: the start moves on by the whole weeks the pause lasted. */
 export function resumeProgramme(s: State, today: string = todayISO()): void {
   const run = s.programme
-  if (!isMap(run) || !isISO(run.pausedOn) || !isISO(run.startedOn)) return
+  if (!isMap(run) || !isISO(run.pausedOn)) return
   const gap = Math.max(0, weeksBetween(run.pausedOn, today, wsOf(s)))
   const { pausedOn: _pausedOn, ...rest } = run
-  s.programme = { ...rest, startedOn: addDays(run.startedOn, gap * 7) }
+  s.programme = { ...rest, startedOn: addDays(String(run.startedOn), gap * 7) }
 }
 
 /** Ends the programme and puts back the plan you had before it (weekdays, loop, mode). */

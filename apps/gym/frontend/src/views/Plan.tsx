@@ -106,8 +106,8 @@ const queueView = queueViewJs as (
   S: PlanState,
   today: string
 ) => { items: QueueItem[]; waiting?: boolean; startsOn?: string } | null
-const routineSnapshot = routineSnapshotJs as (S: PlanState, id: string) => RoutineSnap | null
-const copyRoutine = copyRoutineJs as (r: Routine, label: string) => Routine
+const routineSnapshot: (S: PlanState, id: string) => RoutineSnap | null = routineSnapshotJs
+const copyRoutine = copyRoutineJs
 const groupRoutines = groupRoutinesJs as (routines: Routine[]) => RoutineGroup[]
 const rotationIds = rotationIdsJs as (S: PlanState) => string[]
 const sequenceOf = sequenceOfJs as (S: PlanState) => string[]

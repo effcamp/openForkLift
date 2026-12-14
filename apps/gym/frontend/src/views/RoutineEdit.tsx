@@ -118,13 +118,13 @@ type ExUpdate = (ex: Slot[]) => void
 // Typed views, until these libs are TypeScript.
 const supersetUnits = supersetUnitsJs as (items: Slot[]) => number[][]
 const moveRoutineEntry = moveRoutineEntryJs as (items: Slot[], index: number, direction: number) => Slot[] | null
-const copyRoutine = copyRoutineJs as (r: Routine, label: string) => Routine
+const copyRoutine = copyRoutineJs
 const replaceSlotExercise = replaceSlotExerciseJs as (slot: Slot, exId: string, S: State, routineId: string) => Slot
 const POLICY_NAME: Record<string, string> = POLICY_NAME_JS
 const POLICY_DESC: Record<string, string | undefined> = POLICY_DESC_JS
 const MUSCLE_NAME: Record<string, string | undefined> = MUSCLE_NAME_JS
 const MODE_HINT: Record<string, string | undefined> = MODE_HINT_JS
-const rankOf = rankOfJs as (load: unknown) => { worked: string[] }
+const rankOf = rankOfJs
 
 // The same hold and slop as every other list (lib/use-list-reorder.ts): one feel app-wide.
 export const ROUTINE_LONG_PRESS_MS = HOLD_MS
