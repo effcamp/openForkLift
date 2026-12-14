@@ -1,7 +1,9 @@
-// A note on a day you did not train (#261): "Sick", "Travelling", a line of your own. A day that
-// carries one is excused: the missed-day nudge (lib/nudge.js, and its server copy api/nudge.js)
-// and the workout-day reminder leave it alone, and the calendar, the heatmap and the week strip
-// show it instead of an empty planned day.
+// One note per day (docs/WAVE2_DESIGN.md, one day note): a quick pick ("Sick", "Travelling") and
+// a line of your own, on any day, trained or not. The note is about the day, not about training,
+// so Wave 3's food screens show the same one. Only a quick pick excuses the day: the missed-day
+// nudge (lib/nudge.js, and its server copy api/nudge.js) and the workout-day reminder leave it
+// alone. A line of text alone ("dinner out") does not. The calendar, the heatmap and the week
+// strip show a note instead of an empty planned day.
 //
 // Stored per day, the way a plate-loading choice is (lib/plates.js):
 //
@@ -12,8 +14,8 @@
 // mergeStampedMap). Taking a note away is a stamped empty entry (`{ _ts }`), not a deleted key:
 // a delete would come straight back from the other device's copy on the next sync.
 //
-// Only today and the days before can take a note. A note on a future day reads as permission to
-// skip it, and the issue asked for nothing that nudges towards procrastination.
+// Any day can take a line of text ("dinner out" on Friday). The quick picks are for today and the
+// days before: a "Sick" on a future day reads as permission to skip it.
 import { NOTE_MAX } from './history.js'
 import { todayISO } from './format.js'
 
@@ -37,11 +39,14 @@ export function readDayNote(entry) {
 /** The note on `iso`, or null. */
 export const dayNoteOf = (S, iso) => readDayNote(isMap(S?.dayNotes) ? S.dayNotes[iso] : null)
 
-/** Whether `iso` is excused: it carries a note. The nudge and the reminder skip such a day. */
-export const excusedOn = (S, iso) => dayNoteOf(S, iso) != null
+/** Whether `iso` is excused: its note has a quick pick. The nudge and the reminder skip such a day. */
+export const excusedOn = (S, iso) => !!dayNoteOf(S, iso)?.tag
 
-/** Whether `iso` can take a note at all: a real date, today or earlier. */
-export const canNoteDay = (iso, today = todayISO()) => ISO.test(String(iso || '')) && iso <= today
+/** Whether `iso` can take a note at all: any real date. */
+export const canNoteDay = iso => ISO.test(String(iso || ''))
+
+/** Whether `iso` can take a quick pick: today or earlier. */
+export const canTagDay = (iso, today = todayISO()) => ISO.test(String(iso || '')) && iso <= today
 
 /**
  * S.dayNotes with `iso` set to `note` ({ tag, text }), stamped `now`. An empty note (no tag, no

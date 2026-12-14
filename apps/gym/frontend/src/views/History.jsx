@@ -7,15 +7,15 @@ import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { dayNoteOf } from '../lib/day-notes.js'
+import { todayISO } from '../lib/format.js'
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
 
-// Newest first: every workout, and in between them the days off you left a note on (#261). A note
-// on a day that has a workout too stays in the day sheet; the workout speaks for that day. An
-// activity (a run, a match: lib/activities.js) is always its own row.
-export function historyRows(S) {
-  const trained = new Set((S.workouts || []).map(w => w?.d))
-  const notes = Object.keys(S.dayNotes || {}).filter(d => !trained.has(d)).map(d => ({ d, note: dayNoteOf(S, d) })).filter(x => x.note)
+// Newest first: every workout, and in between them every day you left a note on, trained or not
+// (one day note: the note is about the day). An activity (a run, a match: lib/activities.js) is
+// always its own row. Notes on days still to come wait until their day is here.
+export function historyRows(S, today = todayISO()) {
+  const notes = Object.keys(S.dayNotes || {}).filter(d => d <= today).map(d => ({ d, note: dayNoteOf(S, d) })).filter(x => x.note)
   const rows = [...(S.workouts || []).map(w => ({ d: w.d, w })), ...notes, ...activitiesOf(S).map(a => ({ d: a.d, act: a }))]
   // Stable, so workouts keep the order they are stored in (by day, then start) within a day.
   return rows.map((r, i) => [r, i]).sort((a, b) => (a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : b[1] - a[1])).map(([r]) => r)

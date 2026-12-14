@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // #261: "I want to write a note why I missed today, and see it in the heatmap." The day sheet
-// offers a note on today and past days with nothing logged, the note sheet saves a quick pick
+// offers a note on any day, the note sheet saves a quick pick
 // and a line of text (or takes it away), and the calendar, heatmap, week strip and History show it.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -65,13 +65,13 @@ describe('the day sheet offers a note', () => {
     dayOverrideSheet(iso)
     return mountTopSheet().textContent.includes('Add a note for this day')
   }
-  it('on today and past days with nothing logged, never on a future day or a trained one', () => {
+  it('on any day: past, today, still to come, trained or not (one note per day)', () => {
     expect(offered('2026-09-14')).toBe(true)     // Monday, missed
-    expect(offered('2026-09-15')).toBe(true)     // Tuesday, a rest day: any day can say why
+    expect(offered('2026-09-15')).toBe(true)     // Tuesday, a rest day
     expect(offered('2026-09-16')).toBe(true)     // today
-    expect(offered('2026-09-18')).toBe(false)    // Friday, still to come
+    expect(offered('2026-09-18')).toBe(true)     // Friday, still to come: "dinner out"
     install({ workouts: [{ id: 'w', d: '2026-09-14', start: 1, end: 2, name: 'Push', entries: [], prs: [] }] })
-    expect(offered('2026-09-14')).toBe(false)
+    expect(offered('2026-09-14')).toBe(true)
   })
 
   it('shows a note that is there, and opens it for editing', () => {
@@ -109,6 +109,15 @@ describe('the note sheet', () => {
     act(() => { type(host.querySelector('textarea'), 'Wedding') })
     act(() => { button(host, 'Save').click() })
     expect(dayNoteOf(S(), '2026-09-14')).toEqual({ tag: null, text: 'Wedding' })
+  })
+
+  it('a day still to come takes a line of text, but no quick pick that would excuse it', () => {
+    dayNoteSheet('2026-09-18')
+    const host = mountTopSheet()
+    expect(button(host, 'Sick')).toBeFalsy()
+    act(() => { type(host.querySelector('textarea'), 'Dinner out') })
+    act(() => { button(host, 'Save').click() })
+    expect(dayNoteOf(S(), '2026-09-18')).toEqual({ tag: null, text: 'Dinner out' })
   })
 
   it('saving nothing on a day without a note writes nothing', () => {
@@ -158,15 +167,15 @@ describe('where a noted day shows', () => {
     expect(onDay).toHaveBeenCalledWith('2026-09-14')
   })
 
-  it('History lists it between the workouts, newest first; a trained day keeps only its workout', () => {
+  it('History lists every note between the workouts, newest first, a trained day\'s too', () => {
     const w = (id, d) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), name: 'Push', entries: [], prs: [] })
     install({
       workouts: [w('a', '2026-09-11'), w('b', '2026-09-15'), w('c', '2026-09-15')],
       dayNotes: { ...notes, ...withDayNote({}, '2026-09-15', { tag: 'rest' }, 6), '2026-09-12': { _ts: 7 } },
     })
-    expect(historyRows(S()).map(r => r.w ? r.w.id : 'note ' + r.d)).toEqual(['c', 'b', 'note 2026-09-14', 'a'])
+    expect(historyRows(S()).map(r => r.w ? r.w.id : 'note ' + r.d)).toEqual(['note 2026-09-15', 'c', 'b', 'note 2026-09-14', 'a'])
     const host = mount(<MemoryRouter><History /></MemoryRouter>)
-    const row = host.querySelector('.day-note-row')
+    const row = [...host.querySelectorAll('.day-note-row')].find(el => el.textContent.includes('Flu'))
     expect(row.textContent).toContain('Sick')
     expect(row.textContent).toContain('Flu')
     act(() => { row.click() })
