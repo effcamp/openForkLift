@@ -1,5 +1,5 @@
 /* The plan's write tools: create_routine, update_routine and delete_routine (#960, #310). They save
-   through the openGym api like log_workout (api-client.js), with a paired session or a scoped token
+   through the openGym api like log_workout (api-client.js), with a scoped token
    that holds Plans at "Change directly". The rules are frontend/src/lib/routine-write.js.
 
    The revision contract (#310): list_routines and get_routine say the profile's `revision`. An edit
@@ -36,8 +36,8 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
   if (typeof uid !== 'string' || !uid) throw fail('EAPI', `the openGym server did not say which profile the token belongs to (GET ${paths.me}); nothing was saved`)
   const local = localUid()
   if (local && local !== uid) {
-    console.error(`[opengym-mcp] the token is for profile ${uid}, this server reads ${local}`)
-    throw fail('EPROFILE', 'the token belongs to another profile than the one this server reads: nothing was saved (the ids are on the server\'s stderr)')
+    console.error(`[opengym-mcp] the token is for profile ${uid}, this request reads ${local}`)
+    throw fail('EPROFILE', 'the token belongs to another profile than the one this request reads: nothing was saved (the ids are on the server\'s stderr)')
   }
   let got = await apiFetch(cfg, paths.data, opts)
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -52,7 +52,7 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
-    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
+    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev } })
     if (put.status !== 409) {
       invalidate()
       saves.push(now)
@@ -63,7 +63,7 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
       return { saved: false, conflict: true, revision: put.body?.rev ?? null, message: 'Another device saved in between. Nothing was saved: read the routine again and ask the user before trying again.' }
     }
     if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number') throw fail('EAPI', 'the openGym server answered 409 without the current profile; nothing was saved')
-    got = { status: 200, body: { state: put.body.state, rev: put.body.rev, wid: put.body.wid } }
+    got = { status: 200, body: { state: put.body.state, rev: put.body.rev } }
   }
   throw fail('ECONFLICT', `the profile kept changing on the server (${MAX_ATTEMPTS} attempts); nothing was saved, try again in a moment`)
 }

@@ -26,8 +26,8 @@ export const TOOL_NEEDS = {
 const RANK = { off: 0, view: 1, apply: 2 }
 const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine'])
 
-/** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
- *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
+/** Whether a token holding `scopes` can use tool `name`. No scopes (the token's could not be
+ *  read yet, or a test): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
 export function toolAllowed(name, scopes) {
   if (!scopes) return true
   const need = TOOL_NEEDS[name]

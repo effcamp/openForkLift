@@ -2,7 +2,7 @@
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
 import { z } from 'zod'
-import { getState, getUser } from './state.js'
+import { getState, getUser, getRevision } from './state.js'
 import { setNoteOf } from '../../frontend/src/lib/set-notes.js'
 import { setTagCell } from '../../frontend/src/lib/set-tags.js'
 import { speedUnitOf } from '../../frontend/src/lib/speed.js'
@@ -130,7 +130,7 @@ export const listRoutines = {
     return {
       unit: S.unit || 'kg',
       // The profile's revision: what update_routine and delete_routine take as expected_revision.
-      revision: typeof S._rev === 'number' ? S._rev : null,
+      revision: getRevision(),
       routines: (S.routines || []).map(r => ({
         id: r.id,
         name: r.name,
@@ -164,7 +164,7 @@ export const getRoutine = {
       unit: S.unit || 'kg',
       // Cardio speed stored in a routine is always canonical km/h.
       speed_unit: 'kmh',
-      revision: typeof S._rev === 'number' ? S._rev : null,
+      revision: getRevision(),
       exercises: (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf(cfg)

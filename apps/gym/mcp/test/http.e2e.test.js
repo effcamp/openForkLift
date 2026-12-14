@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { tokenFor, withSessions } from '../../api/test/helpers.mjs'
+import { tokenFor, withSessions, recordsReady, readProfile, putProfile } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -35,7 +35,9 @@ const DOC = name => ({
 })
 
 let child, dataDir, apiBase, mcp, mcpUrl, log = ''
-const stored = uid => JSON.parse(fs.readFileSync(path.join(dataDir, `state-${uid}.json`), 'utf8'))
+// What the server keeps of A's profile (the owner's, the only one): its records, put back together.
+const owner = () => ({ Cookie: cookie(A), 'Sec-Fetch-Site': 'same-origin' })
+const stored = async () => (await readProfile(apiBase, owner())).S
 async function makeToken(uid, scopes) {
   const r = await fetch(apiBase + '/api/tokens', { method: 'POST', headers: { Cookie: cookie(uid), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'test', scopes }) })
   return r.json()
@@ -57,9 +59,9 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-http-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString() })), creds: [], subs: [], invites: [] })))
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString(), ...(id === A ? { admin: true, owner: true } : {}) })), creds: [], subs: [], invites: [] })))
+    // A owns the server: its document from before records is imported on start. B has no profile.
     fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify(DOC('Ana')))
-    fs.writeFileSync(path.join(dataDir, `state-${B}.json`), JSON.stringify(DOC('Bo')))
     child = spawn(process.execPath, ['server.js'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', MCP: 'on' },
@@ -71,7 +73,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${log}`)) })
     })
     apiBase = `http://127.0.0.1:${port}`
-    delete process.env.OPENGYM_DATA
+    await recordsReady(apiBase, owner())
     const { createMcpHandler } = await import('../src/http.js')
     const handle = createMcpHandler({ apiUrl: apiBase, allowedOrigins: ['https://gym.example.com'] })
     mcp = http.createServer((req, res) => handle(req, res))
@@ -118,12 +120,13 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
-  test('two tokens, two profiles, never crossed', async () => {
+  test('two tokens, two profiles, never crossed: only the owner has one', async () => {
     const a = await connect((await makeToken(A, { plans: 'view' })).token)
     const b = await connect((await makeToken(B, { plans: 'view' })).token)
     const [ra, rb] = await Promise.all([call(a, 'list_routines'), call(b, 'list_routines')])
     expect(ra.routines[0].name).toBe('Ana push')
-    expect(rb.routines[0].name).toBe('Bo push')
+    expect(JSON.stringify(rb)).not.toContain('Ana')
+    expect(rb.error).toBeTruthy()
     await a.close(); await b.close()
   })
 
@@ -138,43 +141,40 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     expect(made.saved).toBe(true)
     const id = made.routine.id
     expect(made.routine.weekdays).toEqual(['thursday'])
-    let S = stored(A)
+    let S = await stored()
     expect(S.routines.map(r => r.name)).toEqual(['Ana push', 'Legs'])
     expect(S.week[4]).toEqual([id])
     expect(S.coach.chat[0].text).toBe('private')
     expect(S.workouts).toHaveLength(1)
 
     const got = await call(client, 'get_routine', { routine_id: 'r1' })
-    expect(got.revision).toBe(S._rev)
-    // Something else writes in between: the confirmed edit is refused, not retried.
-    const put = await fetch(apiBase + '/api/data', { method: 'PUT', headers: { Cookie: cookie(A), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { ...S, restSec: 90 }, baseRev: S._rev }) })
-    expect(put.status).toBe(200)
+    expect(got.revision).toBe((await readProfile(apiBase, owner())).cursor)
+    // A device writes in between: the confirmed edit is refused, not retried.
+    await putProfile(apiBase, owner(), { ...S, restSec: 90 })
     const stale = await call(client, 'update_routine', { routine_id: 'r1', exercises: [{ exercise: '0025', sets: 5 }], expected_revision: got.revision })
     expect(stale).toMatchObject({ saved: false, conflict: true })
-    expect(stored(A).routines[0].ex[0].sets).toBe(3)
+    expect((await stored()).routines[0].ex[0].sets).toBe(3)
     const fresh = await call(client, 'get_routine', { routine_id: 'r1' })
     const ok = await call(client, 'update_routine', { routine_id: 'r1', exercises: [{ exercise: '0025', sets: 5 }], expected_revision: fresh.revision })
     expect(ok.saved).toBe(true)
-    expect(stored(A).routines[0].ex[0]).toMatchObject({ id: '0025', sets: 5, reps: 5, weight: 100, restSec: 180 })
+    expect((await stored()).routines[0].ex[0]).toMatchObject({ id: '0025', sets: 5, reps: 5, weight: 100, restSec: 180 })
 
     const del = await call(client, 'delete_routine', { routine_id: id, confirm: true, expected_revision: ok.revision })
     expect(del.saved).toBe(true)
-    S = stored(A)
+    S = await stored()
     expect(S.routines.map(r => r.id)).toEqual(['r1'])
     expect(S.week[4]).toBeUndefined()
-    // The other profile never moved.
-    expect(stored(B).routines).toHaveLength(1)
     await client.close()
   })
 
   test('workouts at apply: log_workout goes through the token route', async () => {
-    const { token } = await makeToken(B, { workouts: 'apply' })
+    const { token } = await makeToken(A, { workouts: 'apply' })
     const client = await connect(token)
     const r = await call(client, 'log_workout', { date: '2026-10-20', exercises: [{ exercise: 'dumbbell curl', sets: [{ reps: 12, weight: 12 }] }] })
     expect(r.logged).toBe(true)
-    const S = stored(B)
+    const S = await stored()
     expect(S.workouts).toHaveLength(2)
-    expect(S.routines[0].name).toBe('Bo push')
+    expect(S.routines[0].name).toBe('Ana push')
     expect(S.coach.chat[0].text).toBe('private')
     await client.close()
   })
