@@ -21,6 +21,8 @@ export const PAGES = {
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
     // Settings → Look & Home has had a switch for this card since v1.3: it stays the one truth.
     { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body' },
+    // Today's food from the diary (components/FoodHome.tsx), beside the body weight.
+    { id: 'food', label: 'Food today' },
     { id: 'week', label: 'This week' },
   ],
   stats: [

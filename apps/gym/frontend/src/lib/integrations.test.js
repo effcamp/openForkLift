@@ -10,15 +10,12 @@ describe('the directory', () => {
     expect(cardState('apple-health', web)).toEqual({ status: 'device', action: null })
     expect(cardState('health-connect', web)).toEqual({ status: 'device', action: null })
     expect(cardState('mcp', web)).toEqual({ status: 'server', action: null })
-    expect(directory(web).map(c => c.id)).toEqual(['health', 'training', 'ai', 'sister'])
+    expect(directory(web).map(c => c.id)).toEqual(['health', 'training', 'ai'])
   })
 
-  it('ForkLift Nutrition (gm-hooks): this device links itself, no server needed; off until linked, never in the demo', () => {
-    expect(cardState('opennutrition', web)).toEqual({ status: 'off', action: 'connect' })
-    expect(cardState('opennutrition', { ...web, nutrition: { url: 'https://n.example', at: 1 } })).toEqual({ status: 'connected', action: 'manage' })
-    expect(cardState('opennutrition', { ...web, nutrition: { url: 'https://n.example', error: 'revoked' } })).toEqual({ status: 'attention', action: 'manage' })
-    expect(cardState('opennutrition', { ...web, demo: true })).toBeNull()
-    expect(ids({ ...web, mod: id => id !== 'integrations' })).not.toContain('opennutrition')
+  it('has no sister-app card: food is part of the app (FEATURES.md §11)', () => {
+    expect(CARD.opennutrition).toBeUndefined()
+    expect(ids(web)).not.toContain('opennutrition')
   })
 
   it('a phone reading only vitals or sport counts as connected, not off', () => {
