@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { wantsWakeLock } from './wakelock.js'
+import { wantsWakeLock } from './wakelock.ts'
 
 describe('wantsWakeLock', () => {
   it('holds the screen for a running workout', () => {

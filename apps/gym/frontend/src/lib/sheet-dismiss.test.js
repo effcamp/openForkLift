@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dismissesOnRelease, scrolledAboveTop, projectPx, MIN_PULL } from './sheet-dismiss.js'
+import { dismissesOnRelease, scrolledAboveTop, projectPx, MIN_PULL } from './sheet-dismiss.ts'
 
 // #897: scrolling an exercise's how-to back up closed its sheet.
 describe('a pulled sheet closes only when it is really thrown away (#897)', () => {

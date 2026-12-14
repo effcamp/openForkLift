@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { scrollToTop } from '../lib/scroll-top.js'
+import { scrollToTop } from '../lib/scroll-top.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
@@ -10,7 +10,7 @@ import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
-import { groupHidden, linkShown } from '../lib/page-layout.js'
+import { groupHidden, linkShown } from '../lib/page-layout.ts'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
@@ -893,7 +893,7 @@ export default function Stats() {
   // The pages behind Stats as one grouped list (stats redesign): they were four cards with a
   // paragraph and an Open button each, dressed as content. Under Body, where two of them live;
   // with the Body module off, at the end of Lifts, without the two that are Body's.
-  // Each row can be switched off in Customize, and the whole list hidden there (lib/page-layout.js).
+  // Each row can be switched off in Customize, and the whole list hidden there (lib/page-layout.ts).
   const keep = id => linkShown(S, id)
   const linkRows = [
     keep('measurements') && bodyOn && <Row key="m" title={t('Body measurements')} accessory="chevron" tour="stats-measure" className="stats-link"

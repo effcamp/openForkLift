@@ -1,4 +1,4 @@
-// The circuit player (lib/circuit.js, store/useCircuit.js): the whole screen for one clock. The
+// The circuit player (lib/circuit.ts, store/useCircuit.js): the whole screen for one clock. The
 // timer as large as the phone allows, the station you are on with its animation, what comes
 // next, and three buttons a sweaty thumb can find: Pause, Done, Skip. Opened from the circuit's
 // card in the workout; it can be closed and opened again while the clock keeps running.
@@ -9,72 +9,37 @@ import { t, tn } from '../lib/i18n.js'
 import { EXIDX as EXIDX_JS } from '../lib/exercises.js'
 import { exerciseNameText, fmtNum } from '../lib/format.js'
 import { viewRow, exUnitOf } from '../lib/ex-unit.js'
-import * as circuitJs from '../lib/circuit.js'
+import {
+  cleanCircuit,
+  compareResult,
+  leftOf,
+  nextProgram,
+  nextWorkAfter,
+  plannedLength,
+  previousResult,
+  runStep,
+  stationNow,
+  stationsOf,
+  stationSuggestions,
+  stepAt,
+  stepEndsAt,
+  type CircuitCfg,
+  type CircuitResult,
+  type Run,
+  type Station,
+  type Step
+} from '../lib/circuit.ts'
 import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../lib/circuit-copy.js'
-import { useWakeLock } from '../lib/wakelock.js'
+import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.js'
 import { circuitUnitAt as circuitUnitAtJs } from '../store/useCircuit.js'
 import { modeOf, fmtMetres } from '../lib/history.js'
 import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type { Exercise, State, Workout } from '../types/model.ts'
+import type { Exercise, State } from '../types/model.ts'
 
-/** A circuit's settings (lib/circuit.js cleanCircuit), as far as the player reads them. */
-interface CircuitCfg {
-  mode: string
-  cap?: number
-  level?: number
-  program?: string
-  roundRest?: number
-}
-/** One station: an exercise of the circuit with what a round of it asks for. */
-interface Station {
-  id: string
-  idx?: number
-  mode?: string
-  reps?: number
-  w?: number
-  sec?: number
-  m?: number
-  side?: 'L' | 'R'
-}
-/** A step of the run (lib/circuit.js stepAt). */
-interface Step {
-  k: 'prep' | 'work' | 'rest'
-  m: number
-  r: number
-  sec: number | null
-  warm?: boolean
-  emom?: boolean
-}
-/** The run on the clock (lib/circuit.js startRun). */
-interface Run {
-  cfg: CircuitCfg
-  stations: Station[]
-  unit: number[]
-  sg?: string | null
-  i: number
-  at: number
-  paused: number | null
-  capEndsAt: number | null
-  split: number | null
-  ended: string | null
-}
-/** A finished run's result (store/useCircuit.js finish). */
-interface CircuitResult {
-  mode?: string
-  ids?: string[]
-  ended?: string
-  roundTimes: number[]
-}
-interface Suggestion {
-  idx: number
-  id: string
-  field: 'reps' | 'sec'
-  from: number
-  to: number
-}
+/** The circuit group a workout entry belongs to (store/useCircuit.js circuitUnitAt). */
 interface CircuitUnit {
   unit: number[]
   sg: string | null
@@ -82,28 +47,8 @@ interface CircuitUnit {
   roundRest?: number
 }
 
-// Typed views, until lib/circuit.js and store/useCircuit.js are TypeScript.
+// Typed views, until lib/exercises.js and store/useCircuit.js are TypeScript.
 const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
-const runStep = circuitJs.runStep as (run: Run) => Step | null
-const stepEndsAt = circuitJs.stepEndsAt as (run: Run) => number | null
-const leftOf = circuitJs.leftOf as (run: Run, now?: number) => number
-const nextWorkAfter = circuitJs.nextWorkAfter as (cfg: CircuitCfg, stations: Station[], i: number) => Step | null
-const stationNow = circuitJs.stationNow as (run: Run, m: number) => Station | null
-const stationSuggestions = circuitJs.stationSuggestions as (run: Run, entries: unknown) => Suggestion[]
-const compareResult = circuitJs.compareResult as (today: CircuitResult, last: CircuitResult | null) => unknown
-const previousResult = circuitJs.previousResult as (
-  workouts: Workout[] | undefined,
-  result: Partial<CircuitResult>
-) => CircuitResult | null
-const plannedLength = circuitJs.plannedLength as (cfg: CircuitCfg, stations: Station[]) => number | null
-const stepAt = circuitJs.stepAt as (cfg: CircuitCfg, stations: Station[], i: number) => Step | null
-const cleanCircuit = circuitJs.cleanCircuit as (cfg: CircuitCfg) => CircuitCfg | null
-const nextProgram = circuitJs.nextProgram as (cfg: CircuitCfg, result: CircuitResult) => CircuitCfg | null
-const stationsOf = circuitJs.stationsOf as (
-  entries: unknown,
-  unit: number[],
-  modeOf: (cfg: unknown) => string
-) => Station[]
 const circuitUnitAt = circuitUnitAtJs as (active: unknown, idx: number | undefined) => CircuitUnit | null
 
 const nameOf = (id: string | null | undefined) => (id && EXIDX[id] ? exerciseNameText(EXIDX[id]) : (id ?? ''))
@@ -174,7 +119,7 @@ function Ready({ S, close }: { S: State; close: () => void }) {
       <ol className="cp-stations">
         {stations.map((st, m) => (
           <li key={m} className="cp-st">
-            <Thumb ex={EXIDX[st.id] ?? { id: st.id, n: st.id }} />
+            <Thumb ex={(st.id ? EXIDX[st.id] : undefined) ?? { id: st.id ?? '', n: st.id ?? '' }} />
             <span className="cp-st-m">
               <span className="cp-st-n">{nameOf(st.id)}</span>
               <span className="cp-st-s">
@@ -228,11 +173,14 @@ function Ask({ run, m }: { run: Run; m: number }) {
   )
 }
 
+// A run/walk program's level, the one mode that has one.
+const levelOf = (c: CircuitCfg | null) => (c?.mode === 'intervals' ? c.level : undefined)
+
 function Result({ S, run, result, close }: { S: State; run: Run; result: CircuitResult; close: () => void }) {
   const [applied, setApplied] = useState(false)
   const update = useStore(s => s.update)
   const A = S.active
-  const last = previousResult(S.workouts, result)
+  const last = previousResult<CircuitResult>(S.workouts, result)
   const cmp = compareLine(compareResult(result, last))
   const sugg = A ? stationSuggestions(run, A.entries) : []
   const apply = () => {
@@ -249,10 +197,12 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
   }
   const hasRoutine = !!(A?.entries?.[run.unit[0] ?? -1]?.rid || A?.routineId || A?.routineIds?.length)
   // A run/walk session that moves the ladder up says so here; the routine itself moves when the
-  // workout is saved (lib/circuit.js applyProgramAdvances), and stays put if it is discarded.
-  const from = run.cfg?.program === 'runwalk' ? cleanCircuit(run.cfg) : null
+  // workout is saved (lib/circuit.ts applyProgramAdvances), and stays put if it is discarded.
+  const from = run.cfg.mode === 'intervals' && run.cfg.program === 'runwalk' ? cleanCircuit(run.cfg) : null
   const up = from && hasRoutine ? nextProgram(run.cfg, result) : null
-  const nextLevel = up?.level != null && from?.level != null && up.level > from.level ? up.level : null
+  const upLevel = levelOf(up),
+    fromLevel = levelOf(from)
+  const nextLevel = upLevel != null && fromLevel != null && upLevel > fromLevel ? upLevel : null
   return (
     <div className="cp-body cp-result">
       <div className="cp-top">
@@ -334,14 +284,14 @@ function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
   const ahead = showRest
   const focus = ahead ? (upNext ?? step) : step
   const focusSt = stationNow(run, focus.m)
-  const ex = focusSt ? EXIDX[focusSt.id] : undefined
+  const ex = focusSt?.id ? EXIDX[focusSt.id] : undefined
   const after = ahead ? (upNext ? nextWorkAfter(run.cfg, run.stations, stepIndexOf(run, upNext)) : null) : upNext
   const total = step.sec
   const frac =
     end != null && total
       ? (end - (run.paused ?? now)) / (total * 1000)
       : run.capEndsAt
-        ? (run.capEndsAt - (run.paused ?? now)) / ((run.cfg.cap ?? Number.NaN) * 1000)
+        ? (run.capEndsAt - (run.paused ?? now)) / ((run.cfg.mode === 'amrap' ? run.cfg.cap : Number.NaN) * 1000)
         : null
   const word =
     phase === 'prep' ? t('Get ready') : phase === 'rest' ? (step.warm ? t('Warm-up walk') : t('Rest')) : t('Work')

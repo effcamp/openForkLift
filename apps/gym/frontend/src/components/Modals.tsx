@@ -7,9 +7,9 @@ import {
   type TouchEvent as ReactTouchEvent
 } from 'react'
 import { useUI } from '../store/useUI.js'
-import { keyboardOpen } from '../lib/viewport-guard.js'
-import { dismissesOnRelease, scrolledAboveTop as scrolledAboveTopJs } from '../lib/sheet-dismiss.js'
-import { trapTab as trapTabJs, canTakeFocusBack as canTakeFocusBackJs } from '../lib/focus-trap.js'
+import { keyboardOpen } from '../lib/viewport-guard.ts'
+import { dismissesOnRelease, scrolledAboveTop as scrolledAboveTopJs } from '../lib/sheet-dismiss.ts'
+import { trapTab as trapTabJs, canTakeFocusBack as canTakeFocusBackJs } from '../lib/focus-trap.ts'
 
 /** One open sheet (store/useUI.js openSheet). */
 export interface OpenSheet {
@@ -20,7 +20,7 @@ export interface OpenSheet {
   render: (close: () => void) => ReactNode
 }
 
-// Typed views, until lib/sheet-dismiss.js and lib/focus-trap.js are TypeScript.
+// Typed views, until lib/sheet-dismiss.ts and lib/focus-trap.ts are TypeScript.
 const scrolledAboveTop = scrolledAboveTopJs as (target: EventTarget, sheet: HTMLElement | null) => boolean
 const trapTab = trapTabJs as (box: Element | undefined, active: Element | null, shift: boolean) => HTMLElement | null
 const canTakeFocusBack = canTakeFocusBackJs as (el: Element | null) => el is HTMLElement
@@ -171,7 +171,7 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
       d = drag.current
     if (d.startY === null || !el) return
     el.style.transition = 'transform .2s'
-    // Where the pull was going decides, not where it was let go (lib/sheet-dismiss.js, #897).
+    // Where the pull was going decides, not where it was let go (lib/sheet-dismiss.ts, #897).
     // A release that has not moved for a moment carries no speed.
     const vy = performance.now() - d.lastT > 80 ? 0 : d.vy
     if (dismissesOnRelease({ delta: d.delta, vy, height: el.offsetHeight }) && !sheet.locked) {
@@ -359,7 +359,7 @@ export default function Modals() {
         const top = open[open.length - 1]
         if (top && !top.locked) useUI.getState().closeSheet(top.id)
       }
-      // Tab stays inside the sheet on top (lib/focus-trap.js).
+      // Tab stays inside the sheet on top (lib/focus-trap.ts).
       if (e.key === 'Tab') {
         const boxes = document.querySelectorAll('#modal-root [role="dialog"]')
         const to = trapTab(boxes[boxes.length - 1], document.activeElement, e.shiftKey)
@@ -417,7 +417,7 @@ export default function Modals() {
       // If the sheet closed with the keyboard still up (tap "+" in the picker, then finish),
       // iOS scrolls the page again while the keyboard dismisses — after the line above ran.
       // Ask once more when that animation is over. The window-level guard in
-      // lib/viewport-guard.js covers the keyboard closing while a sheet stays open.
+      // lib/viewport-guard.ts covers the keyboard closing while a sheet stays open.
       // This last one also hands the page over to anything that has been waiting for the sequence
       // to finish (afterScrollRestore), in this same callback, right after its own scrollTo, so a
       // scroll of someone else's cannot be undone by a re-assert still to come.

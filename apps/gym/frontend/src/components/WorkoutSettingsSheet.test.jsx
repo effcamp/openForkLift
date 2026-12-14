@@ -13,9 +13,9 @@ vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(),
   unlock: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(),
   vibrateSupported: () => sound.canVibrate, appleTouchDevice: () => sound.iPhone,
 }))
-vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => true }))
+vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => true }))
 const navTo = vi.hoisted(() => vi.fn())
-vi.mock('../lib/nav.js', async importOriginal => {
+vi.mock('../lib/nav.ts', async importOriginal => {
   const real = await importOriginal()
   real.setNav(navTo)
   return real

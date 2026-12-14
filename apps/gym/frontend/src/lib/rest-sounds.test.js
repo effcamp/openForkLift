@@ -4,7 +4,7 @@
 // the page plays from: a note changed on one side only fails here.
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { REST_SOUNDS, REST_SOUND_IDS } from './rest-sounds.js'
+import { REST_SOUNDS, REST_SOUND_IDS } from './rest-sounds.ts'
 import { TIMBRES } from './sound.js'
 
 const java = name => readFileSync(new URL(`../../android/app/src/main/java/io/github/effcamp/forklift/${name}.java`, import.meta.url), 'utf8')

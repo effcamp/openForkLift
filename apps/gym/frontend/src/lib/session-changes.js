@@ -15,7 +15,7 @@
 // when it cannot: never applied to whatever now sits at that index.
 import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
 import { supersetUnits, modeOf, barFloor, liveReramp } from './history.js'
-import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
+import { insertionIndexAfterCurrentUnit } from './supersetFlow.ts'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
 import { swapActiveExercise } from './active-exercise-swap.js'
 import { dropGrid } from './plates.js'

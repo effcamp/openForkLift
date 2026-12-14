@@ -1,7 +1,7 @@
 # Device link status
 
 > **openForkLift:** the watches, the iPhone app and its heart-rate source were removed. The sign now
-> shows the sync server only (`lib/device-link-status.js`); the watch rows below are upstream's
+> shows the sync server only (`lib/device-link-status.ts`); the watch rows below are upstream's
 > design, kept for reference.
 
 A small sign that tells the lifter, at a glance, whether the things around the workout are talking

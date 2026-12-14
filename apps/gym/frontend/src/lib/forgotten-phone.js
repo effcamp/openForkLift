@@ -1,6 +1,6 @@
 // The phone's side of Forgotten workouts (lib/forgotten-workout.js decides, this follows): a check
 // every 30 s while a workout runs and whenever the app comes to the front, the in-app card
-// (components/ForgottenPrompt.jsx), a local notification planned for the moment the question is
+// (components/ForgottenPrompt.tsx), a local notification planned for the moment the question is
 // due (Keep going / Finish right on it), the gym leave the native gym reminder noticed, and the
 // finish itself. Phone apps only: a laptop's tab never ends a phone's workout.
 //
@@ -10,7 +10,7 @@
 import { MOBILE } from './mobile.js'
 import { t } from './i18n-core.js'
 import { fmtClock } from './format.js'
-import { withoutAlarmPrompt } from './exact-alarm.js'
+import { withoutAlarmPrompt } from './exact-alarm.ts'
 import {
   decideForgotten, honestEnd, readForgottenPrefs, readForgottenState, writeForgottenState, keepGoingPatch, leaveGymOn,
 } from './forgotten-workout.js'

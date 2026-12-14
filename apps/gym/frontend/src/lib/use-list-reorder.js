@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { vibrate } from './sound.js'
-import { scrollHostFor, autoScrollStep } from './drag-scroll.js'
+import { scrollHostFor, autoScrollStep } from './drag-scroll.ts'
 
 // Moving a row in a list, the same way everywhere in the app (owner, 2026-11-23: "these little
 // things should be the same everywhere, otherwise you feel like you have to learn the app again

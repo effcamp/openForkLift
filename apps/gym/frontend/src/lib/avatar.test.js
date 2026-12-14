@@ -8,7 +8,7 @@ import { referencedHashes, uploadableFiles, keptHashes } from './media-refs.ts'
 import { stampEdits, mergeStates } from './sync-merge.js'
 import { exportBackupZip, readBackupFile, storeBackupMedia } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
-import { sha256Hex } from './sha256.js'
+import { sha256Hex } from './sha256.ts'
 import { bytes, latin1, jpeg, webpVp8 } from './media-samples.test-util.js'
 
 const H = c => c.repeat(64)

@@ -1,7 +1,7 @@
-// lib/exact-alarm.js: the notification plugin opens Android's "Alarms & reminders" screen on a
+// lib/exact-alarm.ts: the notification plugin opens Android's "Alarms & reminders" screen on a
 // schedule() that wants an exact alarm without that permission; planned through here it never does.
 import { describe, expect, it } from 'vitest'
-import { withoutAlarmPrompt } from './exact-alarm.js'
+import { withoutAlarmPrompt } from './exact-alarm.ts'
 
 const n = [{ id: 1, title: 'a', schedule: { at: new Date(0) } }, { id: 2, title: 'b', schedule: { at: new Date(0) } }]
 const plugin = state => ({ checkExactNotificationSetting: async () => ({ exact_alarm: state }) })

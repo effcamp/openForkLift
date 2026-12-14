@@ -20,7 +20,7 @@ export const PAGES = {
   integrations: { title: 'Integrations', icon: 'plug', tint: 'var(--indigo)' },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
-  // The phone app's own list of what it sent where this session (lib/net-log.js, views/NetworkLog.jsx).
+  // The phone app's own list of what it sent where this session (lib/net-log.ts, views/NetworkLog.jsx).
   network: { title: 'Network log', icon: 'shield', tint: 'var(--green)', parent: 'about' },
   account: { title: 'Account', icon: 'personCircle', tint: 'var(--grey)' },
   advanced: { title: 'Fine-tuning', icon: 'wrench', tint: 'var(--grey)', parent: 'workout' },

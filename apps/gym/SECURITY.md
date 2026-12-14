@@ -223,7 +223,7 @@ Read this before hosting openGym for anyone other than yourself.
   it read, and ends with revoke, expiry, "sign out everywhere", a new password, a disabled or a
   deleted account. Reads and writes are counted per token; making, revoking, every write and
   every refused change are in the activity log, without the token. The optional MCP container
-  (`mcp/src/http.js`, docs/MCP_REMOTE.md) holds no data and no secret: it takes only `ogt_`
+  (`mcp/src/http.ts`, docs/MCP_REMOTE.md) holds no data and no secret: it takes only `ogt_`
   tokens, checks each with the api on every request, and refuses browser origins other than
   `ORIGIN`.
 

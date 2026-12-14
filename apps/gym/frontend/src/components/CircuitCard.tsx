@@ -1,25 +1,16 @@
-// A circuit's card in the workout (lib/circuit.js): what the group is ("EMOM · every 1:00, 10
+// A circuit's card in the workout (lib/circuit.ts): what the group is ("EMOM · every 1:00, 10
 // times"), how it stands (ready, running, done with its score), and the one button that opens
 // the full-screen player (components/CircuitPlayer.tsx). The sets below it stay the usual rows,
 // filled in by the clock as the stations finish, and can be fixed by hand afterwards.
 import { useStore } from '../store/useStore.js'
 import { useCircuit } from '../store/useCircuit.js'
 import { t } from '../lib/i18n.js'
-import { circuitOf, previousResult, compareResult } from '../lib/circuit.js'
+import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
 import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.js'
-import { runStep } from '../lib/circuit.js'
+import { runStep } from '../lib/circuit.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import type { Workout } from '../types/model.ts'
-
-/** A finished circuit's result as the workout keeps it (lib/circuit.js). */
-interface CircuitResult {
-  sg?: string
-  name?: string
-  cfg?: unknown
-  roundTimes?: number[]
-  [key: string]: unknown
-}
 
 export default function CircuitCard({ unit }: { unit: readonly number[] | null | undefined }) {
   const A = useStore(s => s.S.active)

@@ -13,7 +13,7 @@ import {
   DURATIONS
 } from '../lib/session-builder.js'
 import { startBuiltSession, exerciseDetailSheet } from '../sheets.jsx'
-import { nav } from '../lib/nav.js'
+import { nav } from '../lib/nav.ts'
 import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button, Segmented } from './ui.tsx'

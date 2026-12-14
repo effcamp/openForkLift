@@ -9,7 +9,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const m = vi.hoisted(() => ({ rows: [], go: vi.fn(), retry: vi.fn(), pair: vi.fn(), connect: vi.fn(), signin: vi.fn() }))
 vi.mock('./useDeviceLink.js', () => ({ useDeviceLink: () => ({ rows: m.rows, overall: 'ok', checking: false }) }))
-vi.mock('../lib/nav.js', () => ({ closeThenNav: (_c, to) => m.go(to) }))
+vi.mock('../lib/nav.ts', () => ({ closeThenNav: (_c, to) => m.go(to) }))
 vi.mock('./ServerSync.tsx', () => ({
   syncNowWithToast: () => m.retry(), pairAgain: () => m.pair(), connectServer: () => m.connect(), signInAgain: () => m.signin(),
   actionLabel: v => ({ retry: 'Try again', pair: 'Pair again', signin: 'Sign in', connect: 'Connect' })[v.action] || null,

@@ -7,7 +7,7 @@ import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
-import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
+import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
 import { plateText } from '../lib/plate-text.js'
@@ -22,12 +22,12 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { api, beacon } from '../lib/api.js'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
+import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, transitionRestFor, restKindAfter } from '../lib/supersetFlow.ts'
 import Media from '../components/Media.tsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.tsx'
 import WorkoutChips from '../components/WorkoutChips.tsx'
 import { supersetMeta } from '../lib/superset-meta.ts'
-import { circuitOf } from '../lib/circuit.js'
+import { circuitOf } from '../lib/circuit.ts'
 import { circuitLine } from '../lib/circuit-copy.js'
 import CircuitCard from '../components/CircuitCard.tsx'
 import { useCircuit } from '../store/useCircuit.js'
@@ -55,7 +55,7 @@ import { ownRowsLine } from '../lib/warmup-ramp.js'
 // opened a moment later (after a dynamic import) took the menu's history entry with it on close.
 import { splitLabel } from '../lib/gym-split.ts'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.ts'
-import { glyphOf } from '../lib/glyphs.js'
+import { glyphOf } from '../lib/glyphs.ts'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
@@ -582,7 +582,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   // history) and folds the rest under one More row (MenuSheet's `more`): the exercise's
   // settings, the how-to, the order of the session and the progression toggle. Remove stays
   // last, on its own.
-  // The exercise's own rest, or the default it falls back to (lib/supersetFlow.js restSecFor).
+  // The exercise's own rest, or the default it falls back to (lib/supersetFlow.ts restSecFor).
   const ownRest = ownExerciseRest(entry.target)
   const restSub = ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(S.restSec))
   const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
@@ -1249,7 +1249,7 @@ function ActiveWorkout() {
   // A superset's heading: its own name and rest between rounds when it has them (#292).
   const ssTitle = u => {
     const m = supersetMeta(A.entries, u, { onTarget: true })
-    // A circuit says what it is: "Finisher · AMRAP · 12:00 on the clock" (lib/circuit.js).
+    // A circuit says what it is: "Finisher · AMRAP · 12:00 on the clock" (lib/circuit.ts).
     const circ = circuitOf(A.entries, u, { onTarget: true })
     if (circ) return m.name ? `${m.name} · ${circuitLine(circ)}` : circuitLine(circ)
     if (m.rest > 0) return t('{0} · back-to-back, {1} rest after each round', m.name || t('Superset'), fmtRest(m.rest))
@@ -2125,7 +2125,7 @@ function ActiveWorkout() {
     // Ticking a set ends the typing in that row: drop the keyboard before the rest timer, the
     // effort sheet or the next exercise moves in. WebKit keeps the input focused across the
     // button tap, and a focused input with its keyboard gone is what leaves the tab bar
-    // mid-screen on iOS (lib/viewport-guard.js).
+    // mid-screen on iOS (lib/viewport-guard.ts).
     if (typeof document !== 'undefined') { const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) a.blur?.() }
     const m = modeAt(idx)
     const cardioEntry = m === 'cardio'
@@ -2265,7 +2265,7 @@ function ActiveWorkout() {
     }
   }
   // A tap that ticks a set whose weight or reps look mistyped (300 for 30, 8 for 80; see
-  // lib/typo-check.js) asks first: what you tick becomes last time, the next target and maybe a
+  // lib/typo-check.ts) asks first: what you tick becomes last time, the next target and maybe a
   // PR. Fix it leaves the set unticked to correct; Log as typed ticks it. Only a tick by hand in
   // a live session: never an untick, a hold's timer, the watch, or a saved workout being edited.
   const checkedToggle = (idx, i, side, opts) => {

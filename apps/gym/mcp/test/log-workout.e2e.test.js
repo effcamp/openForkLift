@@ -67,10 +67,10 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     await recordsReady(base, owner())
     const made = await fetch(base + '/api/tokens', { method: 'POST', headers: { ...owner(), 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'mcp', scopes: { workouts: 'apply', plans: 'view', bodyweight: 'view' } }) })
     TOKEN = (await made.json()).token
-    ;({ logWorkout } = await import('../src/write-tools.js'))
-    ;({ withProfile } = await import('../src/state.js'))
-    ;({ TOOLS } = await import('../src/tools.js'))
-    ;({ createRemoteProfile } = await import('../src/remote.js'))
+    ;({ logWorkout } = await import('../src/write-tools.ts'))
+    ;({ withProfile } = await import('../src/state.ts'))
+    ;({ TOOLS } = await import('../src/tools.ts'))
+    ;({ createRemoteProfile } = await import('../src/remote.ts'))
   }, 30000)
   afterAll(() => {
     child?.kill('SIGKILL')

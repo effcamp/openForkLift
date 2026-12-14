@@ -8,7 +8,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { fmtAgo } from '../lib/format.js'
 import { platformNow } from '../lib/platform-now.ts'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.js'
-import { directory, cardState, CARD, PILL, WORKS_WITH } from '../lib/integrations.js'
+import { directory, cardState, CARD, PILL, WORKS_WITH } from '../lib/integrations.ts'
 import { menuSheet } from '../sheets.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import Icon from '../components/Icon.tsx'
@@ -19,7 +19,7 @@ import { tokensOn } from '../lib/api-tokens.js'
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
    Apple Health and Health Connect keep their switches on their own page, the imports and the CSV
-   export open the sheets Data & backup has always opened. lib/integrations.js decides which card
+   export open the sheets Data & backup has always opened. lib/integrations.ts decides which card
    shows where; this file only draws them. Webhooks, Strava and the calendar feed were removed
    (security cleanup): nothing here asks the server to call out on its own. */
 

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { z } from 'zod'
-import { createRoutineTool, updateRoutineTool } from '../src/routine-tools.js'
+import { createRoutineTool, updateRoutineTool } from '../src/routine-tools.ts'
 
 describe('routine cardio target contract', () => {
   test('create and update accept minutes, speed and incline for cardio slots', () => {
@@ -16,7 +16,7 @@ describe('routine cardio target contract', () => {
 })
 
 test('published MCP tool descriptions expose the cardio fields to clients', async () => {
-  const { buildServer } = await import('../src/server.js')
+  const { buildServer } = await import('../src/server.ts')
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
   const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js')
   const server = buildServer()

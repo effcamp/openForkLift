@@ -17,7 +17,7 @@ beforeEach(async () => {
     return { addEventListener() {}, release: async () => { if (!done) { done = true; live-- } } }
   } } })
   vi.resetModules()
-  ;({ useWakeLock } = await import('./wakelock.js'))
+  ;({ useWakeLock } = await import('./wakelock.ts'))
 })
 afterEach(() => { delete navigator.wakeLock })
 

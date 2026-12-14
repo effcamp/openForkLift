@@ -194,7 +194,7 @@ export function tokenFor(payload) {
 
 /* What a test server keeps in the database (core: users, sessions and the rest of what db.json
    held), read from the database the shared test setup gave the server with this data folder
-   (packages/test-postgres fresh-db.js). The same shape db.json had. */
+   (packages/test-postgres fresh-db.ts). The same shape db.json had. */
 export async function readServerDb(dataDir) {
   const { databaseFor } = await import('@forklift/test-postgres/fresh-db');
   const { default: pg } = await import('../../../../packages/test-postgres/node_modules/pg/lib/index.js');

@@ -6,7 +6,7 @@ import { uid } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { canRenderFmt, normalizeFmt } from '../lib/qr.js'
-import { encodeBars } from '../lib/barcode.js'
+import { encodeBars } from '../lib/barcode.ts'
 import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.js'
 import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.js'
 import Icon from '../components/Icon.tsx'
@@ -31,7 +31,7 @@ export function moveGymCard(cards, from, to) {
 // Gym check-in (reached from the Home "Check in" card; app and PWA alike). Shows each saved
 // membership code as a QR or barcode the turnstile can read, swiped through horizontally, with a
 // trailing "+" to add another. We only ever store the code's value + symbology; the picture is
-// regenerated from it here every time (see lib/qr.js, lib/barcode.js), so nothing sensitive is
+// regenerated from it here every time (see lib/qr.js, lib/barcode.ts), so nothing sensitive is
 // kept as an image.
 //
 // The rail reopens on the card you used last (lastGymCardId) and remembers the one you settle on,

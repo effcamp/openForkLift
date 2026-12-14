@@ -3,7 +3,7 @@
 // arrives from another device is applied here, and nothing is written when nothing differs.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { syncPrefs, savePrefs, prefsOf } from './device-prefs-sync.js'
-import { readDisplay, applyDisplay, _resetDisplay } from './display-prefs.js'
+import { readDisplay, applyDisplay, _resetDisplay } from './display-prefs.ts'
 
 const store = S => ({ S, update: fn => { fn(S) } })
 

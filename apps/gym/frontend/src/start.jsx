@@ -5,16 +5,16 @@ import App from './App.jsx'
 import { MOBILE } from './lib/mobile.js'
 import { useStore } from './store/useStore.js'
 import { startMediaSync } from './lib/media-sync.js'
-import { startNativeKeyboard } from './lib/native-keyboard.js'
+import { startNativeKeyboard } from './lib/native-keyboard.ts'
 import { registerDailyFormSource } from './lib/daily-form.js'
 // The Coach's styles stay in the main stylesheet, in the place they always had (before
 // index.css), although their screens are now loaded on demand (App.jsx).
 import './coach.css'
 import './index.css'
-import { handOverFromLaunchScreen } from './lib/boot.js'
-import { guardFocusZoom } from './lib/viewport-zoom.js'
-import { startNetLog } from './lib/net-log.js'
-import { applyDisplay } from './lib/display-prefs.js'
+import { handOverFromLaunchScreen } from './lib/boot.ts'
+import { guardFocusZoom } from './lib/viewport-zoom.ts'
+import { startNetLog } from './lib/net-log.ts'
+import { applyDisplay } from './lib/display-prefs.ts'
 
 handOverFromLaunchScreen()
 
@@ -27,7 +27,7 @@ if (!MOBILE) guardFocusZoom()
 // Settings → Look & Home → Motion and Text size, before anything draws.
 applyDisplay()
 
-// Settings → About → Network log (lib/net-log.js): from the very first request on.
+// Settings → About → Network log (lib/net-log.ts): from the very first request on.
 if (MOBILE) startNetLog()
 
 const render = () => createRoot(document.getElementById('root')).render(

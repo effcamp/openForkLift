@@ -1,11 +1,11 @@
 // Settings → About & updates → Network log (phone app): what this copy of openGym sent where since
-// it started (lib/net-log.js). A phone kept on its own should read "0 requests this session", and
+// it started (lib/net-log.ts). A phone kept on its own should read "0 requests this session", and
 // anyone can check that here instead of taking our word for it. openGym Offline adds why it can
 // only ever be 0: Android does not give it the internet permission.
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.js'
+import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.ts'
 import { useStore } from '../store/useStore.js'
 import { Section, Row } from '../components/ui.tsx'
 import Icon from '../components/Icon.tsx'

@@ -20,7 +20,7 @@ import { scheduleModeOf } from '../lib/rotation.js'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
-import { glyphOf } from '../lib/glyphs.js'
+import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { weighInAt } from '../lib/bodyweight.js'
 import WeightRate from '../components/WeightRate.tsx'
@@ -236,7 +236,7 @@ export default function Home() {
     {/* The week opens its calendar from its text (CardHead open); the weekly-sets line is a
         button of its own beside it, not inside a card that is a button. */}
     {/* The cards below the plan are yours to arrange: Customize at the end of the page
-        (components/PageLayout.jsx). Each keeps its own rule for when it has something to say. */}
+        (components/PageLayout.tsx). Each keeps its own rule for when it has something to say. */}
     <Arranged page="home" S={S} items={[
       // What has rested and what is still recovering, kindly (lib/recovery-hint.js).
       { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },

@@ -1,7 +1,7 @@
-// The words of a circuit (lib/circuit.js): what each mode is called, its one-line plan, what the
+// The words of a circuit (lib/circuit.ts): what each mode is called, its one-line plan, what the
 // player says out loud and what the history shows. Kept apart so the engine stays free of i18n.
 import { t, tn } from './i18n-core.js'
-import { RUNWALK } from './circuit.js'
+import { RUNWALK } from './circuit.ts'
 
 /** A clock face: 0:20, 1:00, 12:30, 1:05:00. Digits stay Western, as everywhere in the app. */
 export function fmtClock(sec) {
@@ -48,7 +48,7 @@ export function resultLine(res) {
   return `${tn('{0} round', '{0} rounds', res.rounds)} · ${fmtClock(res.sec)}`
 }
 
-/** Today against last time (lib/circuit.js compareResult), or ''. */
+/** Today against last time (lib/circuit.ts compareResult), or ''. */
 export function compareLine(cmp) {
   if (!cmp) return ''
   if (cmp.kind === 'same') return t('Same as last time. Consistency is a superpower.')

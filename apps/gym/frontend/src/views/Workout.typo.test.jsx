@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A likely typo asks at the tick (lib/typo-check.js): 300 typed where the best is 30 is not
+// A likely typo asks at the tick (lib/typo-check.ts): 300 typed where the best is 30 is not
 // logged until you say so, and Fix it leaves the set unticked to correct.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'

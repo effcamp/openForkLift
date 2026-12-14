@@ -21,9 +21,9 @@
  * as WebP, or JPEG where the browser cannot write WebP. A canvas has no EXIF, GPS or camera details
  * to give back, and hasImageMetadata checks the bytes anyway before anything is stored.
  */
-import { sniffKind, imageDims } from './media-sniff.js'
+import { sniffKind, imageDims } from './media-sniff.ts'
 import { normalizeMediaRef } from './media-refs.ts'
-import { sha256Hex } from './sha256.js'
+import { sha256Hex } from './sha256.ts'
 import { MB, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.js'
 import { MediaError, decodeImage, encodeImage } from './media-ingest.js'
 
@@ -33,7 +33,7 @@ export const WORK_EDGE = 1280               // px, the working copy the crop ste
 export const ZOOM_MAX = 4
 
 // Built-in pictures for people who would rather not use a photo: openGym's icon, or the emoji
-// with Settings → Icons on emoji (components/Glyph.jsx).
+// with Settings → Icons on emoji (components/Glyph.tsx).
 export const AVATAR_PRESETS = [
   { id: 'lifter', icon: 'figureStrength', emoji: '🏋️' },
   { id: 'arm', icon: 'arm', emoji: '💪' },

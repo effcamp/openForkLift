@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { unlock, chime } from '../lib/sound.js'
-import { REST_SOUND_IDS } from '../lib/rest-sounds.js'
+import { REST_SOUND_IDS } from '../lib/rest-sounds.ts'
 import {
   reminderSoundOf,
   setReminderSound,

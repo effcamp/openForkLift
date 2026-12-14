@@ -2,7 +2,7 @@
  *
  * "Export backup (JSON)" stays what it always was: the state, with each exercise's small
  * reference to its file and never the file. "Export with photos & videos" writes a store-only zip
- * (lib/zip.js) instead:
+ * (lib/zip.ts) instead:
  *
  *   forklift-backup.json     the very same JSON
  *   media/<sha256>.<ext>     every photo, GIF, video and poster the state refers to
@@ -18,10 +18,10 @@
  * and links go through the same gates as everywhere else (sanitizeCustomMedia).
  */
 import { dropBrokenRows } from './backup-sane.ts'
-import { zipStore, readZip, looksLikeZip } from './zip.js'
+import { zipStore, readZip, looksLikeZip } from './zip.ts'
 import { referencedFiles, normalizeMediaRef, workoutMediaOf, cleanUrl, MEDIA_MIMES } from './media-refs.ts'
-import { sniffKind } from './media-sniff.js'
-import { sha256Hex } from './sha256.js'
+import { sniffKind } from './media-sniff.ts'
+import { sha256Hex } from './sha256.ts'
 import { mediaStore } from './media-store.js'
 import { DEFAULT_LIMITS, MB } from './media-limits.js'
 import { t } from './i18n-core.js'

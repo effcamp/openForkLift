@@ -37,7 +37,7 @@ Not covered, so check these by hand when you bump the matching thing:
 
 - Node itself stays on 26 (`.nvmrc`, `engines`); `node` image and `@types/node` majors are ignored
   until we decide to move.
-- `POSTGRES_IMAGE` in `packages/test-postgres/index.js` should follow the compose file's Postgres.
+- `POSTGRES_IMAGE` in `packages/test-postgres/index.ts` should follow the compose file's Postgres.
 - `@aparajita/capacitor-secure-storage` has no Capacitor 9 release; the `overrides` in
   `pnpm-workspace.yaml` point its Capacitor dependencies at 9. Drop them when it ships one.
 

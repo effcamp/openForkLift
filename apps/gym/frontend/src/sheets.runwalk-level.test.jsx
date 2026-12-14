@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The run/walk ladder (lib/circuit.js): a finished session that earns the next level used to move
+// The run/walk ladder (lib/circuit.ts): a finished session that earns the next level used to move
 // the routine the moment the run ended, before the workout was saved, so a run that was then
 // discarded still counted. The step is now taken with the save, and the end screen says it.
 import React, { act } from 'react'
@@ -10,7 +10,7 @@ import { useUI } from './store/useUI.js'
 import { useCircuit } from './store/useCircuit.js'
 import { finishWorkoutNow } from './sheets.jsx'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
-import { cleanCircuit, PREP_SEC } from './lib/circuit.js'
+import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S

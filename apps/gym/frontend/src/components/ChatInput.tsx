@@ -1,11 +1,11 @@
 // The Coach's message box (views/CoachChat.jsx): it grows with what is typed, up to about 40% of
 // what the keyboard leaves of the screen, and scrolls inside after that. A toggle opens it into a
 // tall editor for a long message and back. The height is worked out from the space above the
-// keyboard (lib/native-keyboard.js visibleBottom: the visual viewport on iOS, the layout viewport
+// keyboard (lib/native-keyboard.ts visibleBottom: the visual viewport on iOS, the layout viewport
 // less the keyboard the Android app reports), so it never grows under the keyboard.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { visibleBottom, NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
+import { visibleBottom, NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
 import Icon from './Icon.tsx'
 
 export const MIN_HEIGHT = 44

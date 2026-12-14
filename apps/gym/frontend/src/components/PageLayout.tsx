@@ -1,6 +1,6 @@
-// The parts of "arrange your own Home and Stats" you can see (lib/page-layout.js has the rules):
+// The parts of "arrange your own Home and Stats" you can see (lib/page-layout.ts has the rules):
 //   <Arranged>      draws a page's cards in the person's order, folded ones as one line, and tells
-//                   lib/card-live.js which of them drew anything
+//                   lib/card-live.ts which of them drew anything
 //   <CustomizeLink> the quiet button at the end of the page that opens the sheet
 //   layoutSheet()   the sheet: Show / Collapsed / Hide per card, and its place among its neighbours
 //
@@ -15,50 +15,37 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.ts'
 import { useListReorder } from '../lib/use-list-reorder.js'
-import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
+import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.ts'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Switch } from './ui.tsx'
 import {
-  PAGES as PAGES_JS,
-  GROUP_LABELS as GROUP_LABELS_JS,
+  PAGES,
+  GROUP_LABELS,
   STATS_LINKS,
-  groupOf as groupOfJs,
+  groupOf,
   linkShown,
   setLinkShown,
-  arrange as arrangeJs,
-  cardState as cardStateJs,
-  orderedCards as orderedCardsJs,
+  arrange,
+  cardState,
+  orderedCards,
   setCardState,
   moveCard,
   placeCard,
   resetLayout,
   isCustom,
-  dismissedNote as dismissedNoteJs
-} from '../lib/page-layout.js'
+  dismissedNote,
+  type CardShown,
+  type Page,
+  type PageCard
+} from '../lib/page-layout.ts'
 import type { State } from '../types/model.ts'
 
 /** A page you can arrange. */
-export type LayoutPage = 'home' | 'stats'
-type CardShow = 'shown' | 'folded' | 'hidden'
-
-/** One card of a page (lib/page-layout.js PAGES). */
-interface CardDef {
-  id: string
-  label: string
-  needs?: string
-  group?: string | ((S: State) => string)
-}
+export type LayoutPage = Page
+type CardShow = CardShown
+type CardDef = PageCard
 
 type Update = (fn: (s: State) => void) => void
-
-// Typed views, until lib/page-layout.js is TypeScript.
-const PAGES = PAGES_JS as Record<LayoutPage, CardDef[]>
-const GROUP_LABELS: Record<string, string | undefined> = GROUP_LABELS_JS
-const groupOf = groupOfJs as (c: CardDef, S: State) => string | undefined
-const arrange = arrangeJs as (S: State, page: LayoutPage, ids: string[]) => string[]
-const cardState = cardStateJs as (S: State, page: LayoutPage, id: string) => CardShow
-const orderedCards = orderedCardsJs as (S: State, page: LayoutPage) => CardDef[]
-const dismissedNote = dismissedNoteJs as (S: State, page: LayoutPage, id: string) => string | null
 
 const labelOf = (page: LayoutPage, id: string) => t(PAGES[page].find(c => c.id === id)?.label ?? id)
 
@@ -159,7 +146,7 @@ export function CustomizeLink({ page }: { page: LayoutPage }) {
   )
 }
 
-const STATES = () => [
+const STATES = (): { value: CardShow; label: string }[] => [
   { value: 'shown', label: t('Show') },
   { value: 'folded', label: t('Collapsed') },
   { value: 'hidden', label: t('Hide') }
@@ -183,7 +170,9 @@ function LayoutGroup({
   const ids = cards.map(c => c.id)
   const r = useListReorder(cards.length, (from: number, to: number) =>
     update((s: State) => {
-      placeCard(s, page, ids[from], ids[to])
+      const id = ids[from],
+        target = ids[to]
+      if (id !== undefined && target !== undefined) placeCard(s, page, id, target)
     })
   )
   return (
