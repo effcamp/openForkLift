@@ -11,8 +11,7 @@ want. Run them from the repository root with Node 22 unless noted.
 | `build-coach-library.mjs` | Old name of the one above, only forwards to it |
 | `catalogue/validate.mjs` | Checks every entry in `catalogue/` (fields, words, ids) |
 | `catalogue/build.mjs` | Builds the app's exercise files from `catalogue/`. `--check` fails when they are out of date |
-| `catalogue/check-media.mjs` | Fails on any media file over 180 px (the licence) or in a format the app can't show |
-| `catalogue/stage-media.mjs` | Copies the stills and animations next to a built app (`npm run build:mobile`, the demo) |
+| `catalogue/stage-media.mjs` | Copies a private, licensed copy of the stills and animations (`APP_MEDIA_DIR`) next to a built app; skips without one |
 | `android/check-fdroid.sh` | The F-Droid build has nothing from Google Play services, Firebase or ML Kit (classpath, manifest, plugin list) |
 | `ci/fork-mr-pipelines.py` | GitLab mirror only: starts pipelines for merge requests from forks |
 
@@ -34,8 +33,6 @@ run on the maintainer's machine against the private media archive.
 
 | Script | What it does |
 |---|---|
-| `android/build-release.sh` | Builds and signs the APK and the Google Play bundle |
-| `android/make-asset-packs.mjs` | Adds the Play asset packs to the Android project for one build, and removes them again |
 | `media/make-pack-manifests.mjs` | Plans the Apple-hosted animation packs from file names alone |
 | `media/build-media.py` | Turns the Gym visual pack into the files openGym ships (ffmpeg only) |
 | `media/build-app-webp.py` | The phone apps' animated WebP animations |

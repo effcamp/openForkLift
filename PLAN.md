@@ -178,8 +178,8 @@ A server learns about a new version from the GitHub Release (feed or notificatio
    `pnpm exec cap sync android` → `./gradlew assembleRelease` with `versionName` = the version and
    `versionCode` = the plan step's `version_code` (`major*10000 + minor*100 + patch`, so it always rises)
    → sign → attach `openforklift-<version>.apk` to the GitHub Release. openGym's
-   `scripts/android/build-release.sh` and docs/APP_STORES.md show how upstream builds and signs; start from
-   that, without its media pipeline.
+   `scripts/android/build-release.sh` (removed here with the exercise media; see `upstream-gym`) and
+   docs/APP_STORES.md show how upstream builds and signs; start from that, without its media pipeline.
 4. **Obtainium** (see below) watches the repo's Releases and installs the new APK.
 5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
    warnings for it if they nag.
