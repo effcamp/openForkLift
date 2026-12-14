@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import { splitProfile, joinProfile, liftColumns, patchProfile, placeList } from '../src/records.ts'
 import { SAMPLE } from './sample.ts'
 
-
 test('split: one record per list item, map key and setting; the running workout stays on the device', () => {
   const recs = splitProfile(SAMPLE)
   const ids = (k: string) => recs.filter(r => r.kind === k).map(r => r.id)
@@ -18,8 +17,16 @@ test('split: one record per list item, map key and setting; the running workout 
 })
 
 test('a duplicate id in a list keeps both items', () => {
-  const recs = splitProfile({ routines: [{ id: 'r', name: 'a' }, { id: 'r', name: 'b' }] })
-  assert.deepEqual(recs.map(r => r.id), ['r', 'r#2'])
+  const recs = splitProfile({
+    routines: [
+      { id: 'r', name: 'a' },
+      { id: 'r', name: 'b' }
+    ]
+  })
+  assert.deepEqual(
+    recs.map(r => r.id),
+    ['r', 'r#2']
+  )
   assert.deepEqual((joinProfile(recs).routines as unknown[]).length, 2)
 })
 
@@ -29,14 +36,33 @@ test('join puts the document back as it was, lists in their order', () => {
   assert.deepEqual(back, {
     ...want,
     // every list and map kind is there, empty when it had nothing
-    exAliases: {}, exShownName: {}, barWeights: {}, balanceOverrides: {}, loadKind: {}, dbLoad: {}, dumbbells: {},
-    stackWeights: {}, exUnit: {}, dayPhotos: {}, exMerged: {}, exGym: {}, sessionTargets: {}, exMedia: {},
-    recoverySessions: {}, gymNotes: {}, journalFolders: {}, activities: {}, bodyComp: {},
+    exAliases: {},
+    exShownName: {},
+    barWeights: {},
+    balanceOverrides: {},
+    loadKind: {},
+    dbLoad: {},
+    dumbbells: {},
+    stackWeights: {},
+    exUnit: {},
+    dayPhotos: {},
+    exMerged: {},
+    exGym: {},
+    sessionTargets: {},
+    exMedia: {},
+    recoverySessions: {},
+    gymNotes: {},
+    journalFolders: {},
+    activities: {},
+    bodyComp: {}
   })
 })
 
-test('lifted columns: a workout\'s day and exercises, a weigh-in\'s day and weight', () => {
-  assert.deepEqual(liftColumns('workout', 'w1', SAMPLE.workouts[0]), { date: '2026-12-01', exerciseIds: ['bench', 'row'] })
+test("lifted columns: a workout's day and exercises, a weigh-in's day and weight", () => {
+  assert.deepEqual(liftColumns('workout', 'w1', SAMPLE.workouts[0]), {
+    date: '2026-12-01',
+    exerciseIds: ['bench', 'row']
+  })
   assert.deepEqual(liftColumns('weigh_in', 'x', { d: '2026-12-01', w: 81.4 }), { date: '2026-12-01', weight: 81.4 })
   assert.deepEqual(liftColumns('day_note', '2026-12-02', { tag: 'sick' }), { date: '2026-12-02', tag: 'sick' })
   assert.deepEqual(liftColumns('map_entry', 'plates:kg', {}), { map: 'plates', key: 'kg' })
@@ -44,8 +70,20 @@ test('lifted columns: a workout\'s day and exercises, a weigh-in\'s day and weig
 })
 
 test('the bookkeeping of the old document sync is no record', () => {
-  const recs = splitProfile({ ...SAMPLE, deleted: { workouts: { w9: 1 } }, edited: {}, undone: {}, resetAt: 5, resetIds: {}, _ts: 9, _wid: 'x' })
-  assert.deepEqual(recs.filter(r => r.kind === 'setting' && /^(_|deleted|edited|undone|reset)/.test(r.id)), [])
+  const recs = splitProfile({
+    ...SAMPLE,
+    deleted: { workouts: { w9: 1 } },
+    edited: {},
+    undone: {},
+    resetAt: 5,
+    resetIds: {},
+    _ts: 9,
+    _wid: 'x'
+  })
+  assert.deepEqual(
+    recs.filter(r => r.kind === 'setting' && /^(_|deleted|edited|undone|reset)/.test(r.id)),
+    []
+  )
 })
 
 test('patch: records written and deleted in place, the rest of the document as it was', () => {
@@ -56,11 +94,17 @@ test('patch: records written and deleted in place, the rest of the document as i
     { kind: 'workout', id: 'w1', data: { id: 'w1', d: '2026-12-01', entries: [] } },
     { kind: 'routine', id: 'r2', deleted: true },
     { kind: 'map_entry', id: 'exWeights:row', data: { w: 60 } },
-    { kind: 'day_note', id: '2026-12-02', deleted: true },
+    { kind: 'day_note', id: '2026-12-02', deleted: true }
   ])
   assert.equal(next.unit, 'lb')
   assert.ok(!('theme' in next))
-  assert.deepEqual((next.workouts as { id: string, entries: unknown[] }[]).map(w => [w.id, w.entries.length]), [['w1', 0], ['w2', 0]])
+  assert.deepEqual(
+    (next.workouts as { id: string; entries: unknown[] }[]).map(w => [w.id, w.entries.length]),
+    [
+      ['w1', 0],
+      ['w2', 0]
+    ]
+  )
   assert.deepEqual(next.routines, [{ id: 'r1', name: 'Push' }])
   assert.deepEqual(next.exWeights, { bench: { w: 80 }, row: { w: 60 } })
   assert.deepEqual(next.dayNotes, {})
@@ -88,7 +132,19 @@ test('placeList: items keep their places while they run in order; the rest go be
   assert.deepEqual([...placeList(['x', 'a', 'b'], at({ a: 0, b: 1 }))], [['x', -1]])
   assert.deepEqual([...placeList(['a', 'x', 'b'], at({ a: 0, b: 1 }))], [['x', 0.5]])
   assert.deepEqual([...placeList(['a', 'b', 'x'], at({ a: 0, b: 1 }))], [['x', 2]])
-  assert.deepEqual([...placeList(['x', 'y'], at({}))], [['x', 0], ['y', 1]])
+  assert.deepEqual(
+    [...placeList(['x', 'y'], at({}))],
+    [
+      ['x', 0],
+      ['y', 1]
+    ]
+  )
   // c moved to the front: it keeps its place, the others go after it
-  assert.deepEqual([...placeList(['c', 'a', 'b'], at({ a: 0, b: 1, c: 2 }))], [['a', 3], ['b', 4]])
+  assert.deepEqual(
+    [...placeList(['c', 'a', 'b'], at({ a: 0, b: 1, c: 2 }))],
+    [
+      ['a', 3],
+      ['b', 4]
+    ]
+  )
 })

@@ -26,7 +26,14 @@ const ZERO_CARB_CATEGORY = /^(Poultry|Beef|Pork|Lamb, Veal, and Game|Finfish and
 
 export function fillKnownZeros(f: NormalizedFood): Pick<NormalizedFood, 'nutrients' | 'nutrientFlags'> {
   const n = f.nutrients
-  if (f.source !== 'usda' || !f.category || !ZERO_CARB_CATEGORY.test(f.category) || n.carbohydrate !== undefined || n.protein === undefined) return f
+  if (
+    f.source !== 'usda' ||
+    !f.category ||
+    !ZERO_CARB_CATEGORY.test(f.category) ||
+    n.carbohydrate !== undefined ||
+    n.protein === undefined
+  )
+    return f
   return { nutrients: { ...n, carbohydrate: 0 }, nutrientFlags: { ...f.nutrientFlags, carbohydrate: 'derived' } }
 }
 
@@ -59,11 +66,16 @@ function toRow(raw: NormalizedFood, importRunId: number | null) {
     scores: f.scores ?? {},
     names: f.names ?? {},
     // every language's name finds the food: "lait" finds the carton labelled "Milch"
-    searchText: searchKey(f.name, f.brand, ...(f.synonyms ?? []), ...new Set(Object.values(f.names ?? {}).filter((n) => n && n !== f.name))).slice(0, 2000),
+    searchText: searchKey(
+      f.name,
+      f.brand,
+      ...(f.synonyms ?? []),
+      ...new Set(Object.values(f.names ?? {}).filter(n => n && n !== f.name))
+    ).slice(0, 2000),
     importRunId,
     importedAt: new Date(),
     sourceUpdatedAt: f.sourceUpdatedAt,
-    updatedAt: new Date(),
+    updatedAt: new Date()
   }
 }
 
@@ -72,12 +84,16 @@ function toRow(raw: NormalizedFood, importRunId: number | null) {
  * rewritten with the same values, a changed one is updated, nothing is duplicated.
  * Diary entries keep their own snapshots, so updates never alter history.
  */
-export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: number | null = null): Promise<{ id: string; sourceId: string }[]> {
+export async function upsertFoods(
+  db: Db,
+  list: NormalizedFood[],
+  importRunId: number | null = null
+): Promise<{ id: string; sourceId: string }[]> {
   if (list.length === 0) return []
   // de-duplicate within the batch: ON CONFLICT cannot touch the same row twice
   const byKey = new Map<string, NormalizedFood>()
   for (const f of list) byKey.set(`${f.source}:${f.sourceId}`, f)
-  const rows = [...byKey.values()].map((f) => toRow(f, importRunId))
+  const rows = [...byKey.values()].map(f => toRow(f, importRunId))
   const excluded = (col: string) => sql.raw(`excluded."${col}"`)
   const out = await db
     .insert(foods)
@@ -113,20 +129,21 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
         importRunId: excluded('import_run_id'),
         importedAt: excluded('imported_at'),
         sourceUpdatedAt: excluded('source_updated_at'),
-        updatedAt: excluded('updated_at'),
-      },
+        updatedAt: excluded('updated_at')
+      }
     })
     .returning({ id: foods.id, sourceId: foods.sourceId, source: foods.source })
 
-  const idByKey = new Map(out.map((r) => [`${r.source}:${r.sourceId}`, r.id]))
+  const idByKey = new Map(out.map(r => [`${r.source}:${r.sourceId}`, r.id]))
   const codes: { barcode: string; foodId: string }[] = []
   for (const f of byKey.values()) {
     const id = idByKey.get(`${f.source}:${f.sourceId}`)
     if (!id) continue
-    for (const b of new Set([f.barcode, ...f.barcodeAliases].filter(Boolean) as string[])) codes.push({ barcode: b, foodId: id })
+    for (const b of new Set([f.barcode, ...f.barcodeAliases].filter(Boolean) as string[]))
+      codes.push({ barcode: b, foodId: id })
   }
   if (codes.length) await db.insert(foodBarcodes).values(codes).onConflictDoNothing()
-  return out.map((r) => ({ id: r.id, sourceId: r.sourceId }))
+  return out.map(r => ({ id: r.id, sourceId: r.sourceId }))
 }
 
 /** A food the user may see: public and active, or their own contribution. */
@@ -136,7 +153,11 @@ function visibleTo(userId: string): SQL {
 
 export async function getFood(db: Db, userId: string, id: string): Promise<Food> {
   if (!z.uuid().safeParse(id).success) throw notFound('food')
-  const [f] = await db.select().from(foods).where(and(eq(foods.id, id), visibleTo(userId))).limit(1)
+  const [f] = await db
+    .select()
+    .from(foods)
+    .where(and(eq(foods.id, id), visibleTo(userId)))
+    .limit(1)
   if (!f) throw notFound('food')
   return f
 }
@@ -152,25 +173,25 @@ export const searchSchema = z.object({
   source: z
     .string()
     .optional()
-    .transform((s) => (s ? s.split(',').filter((x) => ['usda', 'off', 'csv', 'user'].includes(x)) : undefined)),
+    .transform(s => (s ? s.split(',').filter(x => ['usda', 'off', 'csv', 'user'].includes(x)) : undefined)),
   hasBarcode: z
     .enum(['true', 'false'])
     .optional()
-    .transform((v) => (v === undefined ? undefined : v === 'true')),
+    .transform(v => (v === undefined ? undefined : v === 'true')),
   complete: z
     .enum(['true', 'false'])
     .optional()
-    .transform((v) => v === 'true'),
+    .transform(v => v === 'true'),
   category: z.string().trim().max(80).optional(),
   /** only products this user added */
   mine: z
     .enum(['true', 'false'])
     .optional()
-    .transform((v) => v === 'true'),
+    .transform(v => v === 'true')
 })
 export type SearchInput = z.infer<typeof searchSchema>
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c)
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, c => '\\' + c)
 
 /** Catalogue categories with how many foods each holds, largest first (for browsing). */
 export async function foodCategories(db: Db, userId: string) {
@@ -181,11 +202,46 @@ export async function foodCategories(db: Db, userId: string) {
     .groupBy(foods.category)
     .orderBy(sql`count(*) desc`)
     .limit(40)
-  return rows.filter((r) => r.n >= 2).map((r) => ({ name: r.category as string, count: r.n }))
+  return rows.filter(r => r.n >= 2).map(r => ({ name: r.category as string, count: r.n }))
 }
 
 // Forms nobody means unless they type them: sorted after the plain food.
-const STOPWORDS = new Set(['of', 'the', 'and', 'with', 'a', 'an', 'de', 'di', 'da', 'do', 'du', 'des', 'del', 'della', 'dei', 'd', 'la', 'le', 'les', 'el', 'il', 'lo', 'et', 'e', 'y', 'con', 'avec', 'com', 'mit', 'und', 'der', 'die', 'das', 'von'])
+const STOPWORDS = new Set([
+  'of',
+  'the',
+  'and',
+  'with',
+  'a',
+  'an',
+  'de',
+  'di',
+  'da',
+  'do',
+  'du',
+  'des',
+  'del',
+  'della',
+  'dei',
+  'd',
+  'la',
+  'le',
+  'les',
+  'el',
+  'il',
+  'lo',
+  'et',
+  'e',
+  'y',
+  'con',
+  'avec',
+  'com',
+  'mit',
+  'und',
+  'der',
+  'die',
+  'das',
+  'von'
+])
 // Vietnamese searches: unaccented syllables collide with most of the list above (la = lá leaf, le = lê pear,
 // da = da skin, do = đỏ red, de = dê goat, di = dì, du = đu đủ, d = đ, lo = lò/lọ, e = ê, y = ý, con = con
 // classifier, com = cơm rice), so only words that cannot be Vietnamese food words stay:
@@ -193,19 +249,86 @@ const STOPWORDS = new Set(['of', 'the', 'and', 'with', 'a', 'an', 'de', 'di', 'd
 // Left out on purpose: "an" (ăn, to eat: "đồ ăn vặt") and "a" (à/á).
 const STOPWORDS_VI = new Set(['va', 'voi', 'of', 'the', 'and', 'with'])
 // Whole words (plural and -d forms too), so "pie" never hits "pieces".
-const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
+const UNUSUAL = [
+  'dried',
+  'dehydrated',
+  'powder',
+  'freeze',
+  'frozen',
+  'canned',
+  'babyfood',
+  'infant',
+  'imitation',
+  'juice',
+  'nectar',
+  'sauce',
+  'chip',
+  'overripe',
+  'unripe',
+  'sweetened',
+  'concentrate',
+  'strained',
+  'fried',
+  'coated',
+  'breaded',
+  'cake',
+  'patty',
+  'patties',
+  'sandwich',
+  'salad',
+  'stick',
+  'scalloped',
+  'flavored',
+  'pie',
+  'soup',
+  'casserole',
+  'dip',
+  'melon',
+  'nugget',
+  'alaska',
+  'getrocknet',
+  'gedorrt',
+  'paniert',
+  'frittiert'
+]
 // Words that mark the everyday version of a food; more of them ranks higher (English and Swiss German).
-const STAPLE = ['raw', 'whole', 'plain', 'fresh', 'breast', 'rolled', 'ripe', 'skinless', 'boneless', 'brewed', 'roh', 'nature', 'naturell']
+const STAPLE = [
+  'raw',
+  'whole',
+  'plain',
+  'fresh',
+  'breast',
+  'rolled',
+  'ripe',
+  'skinless',
+  'boneless',
+  'brewed',
+  'roh',
+  'nature',
+  'naturell'
+]
 // a few foods have an everyday kind that is not a general word: rice is usually white, an egg a whole one
-const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], egg: ['whole'], eggs: ['whole'], ei: ['whole'] }
+const STAPLE_FOR: Record<string, string[]> = {
+  rice: ['white'],
+  reis: ['poliert'],
+  egg: ['whole'],
+  eggs: ['whole'],
+  ei: ['whole']
+}
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** `locale`: the person's language, so a record named in that language (Swiss database) ranks by that name. */
-export async function searchFoods(db: Db, userId: string, input: SearchInput, locale?: string): Promise<{ items: Food[]; hasMore: boolean }> {
+export async function searchFoods(
+  db: Db,
+  userId: string,
+  input: SearchInput,
+  locale?: string
+): Promise<{ items: Food[]; hasMore: boolean }> {
   const key = searchKey(input.q)
   const where: SQL[] = [visibleTo(userId), isNull(foods.duplicateOf)]
   if (input.source?.length) where.push(inArray(foods.source, input.source as Food['source'][]))
-  if (input.hasBarcode !== undefined) where.push(input.hasBarcode ? sql`${foods.barcode} is not null` : isNull(foods.barcode))
+  if (input.hasBarcode !== undefined)
+    where.push(input.hasBarcode ? sql`${foods.barcode} is not null` : isNull(foods.barcode))
   if (input.complete) where.push(sql`${foods.completeness} >= 0.75`)
   if (input.category) where.push(sql`${foods.category} ilike ${'%' + escapeLike(input.category) + '%'}`)
   if (input.mine) where.push(eq(foods.createdBy, userId))
@@ -216,27 +339,32 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   let order: SQL[]
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
-    const words = key.split(' ').filter((t) => t.length > 0)
+    const words = key.split(' ').filter(t => t.length > 0)
     const stop = locale === 'vi' ? STOPWORDS_VI : STOPWORDS
-    const content = words.filter((t) => !stop.has(t))
+    const content = words.filter(t => !stop.has(t))
     const picked = content.length ? content : words
     const tokens = (locale === 'vi' ? vietnameseTokens(picked) : picked).slice(0, 8)
     const like = (w: string) => sql`${foods.searchText} like ${'%' + escapeLike(w) + '%'}`
     // each word, or its English equivalent ("haferflocken" -> "oats"), must appear
     const allTokens = sql.join(
-      tokens.map((t) => {
-        const alts = englishFor(t, locale).map((a) => sql.join(a.split(' ').map(like), sql` and `))
-        return alts.length ? sql`(${like(t)} or ${sql.join(alts.map((a) => sql`(${a})`), sql` or `)})` : like(t)
+      tokens.map(t => {
+        const alts = englishFor(t, locale).map(a => sql.join(a.split(' ').map(like), sql` and `))
+        return alts.length
+          ? sql`(${like(t)} or ${sql.join(
+              alts.map(a => sql`(${a})`),
+              sql` or `
+            )})`
+          : like(t)
       }),
-      sql` and `,
+      sql` and `
     )
     // the same query in English, for ranking
-    const en = tokens.map((t) => englishFor(t, locale)[0] ?? t).join(' ')
+    const en = tokens.map(t => englishFor(t, locale)[0] ?? t).join(' ')
     // token match OR trigram word similarity, so "protien" still finds "protein"
     where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
     const first = englishFor(tokens[0], locale)[0] ?? tokens[0]
-    const unusual = UNUSUAL.filter((w) => !key.includes(w.slice(0, 5)))
-    const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter((w) => !key.includes(w))
+    const unusual = UNUSUAL.filter(w => !key.includes(w.slice(0, 5)))
+    const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter(w => !key.includes(w))
     // names compared without commas, word by word: "chicken breast" is the start of "Chicken, breast, raw",
     // and "salmon" is not the start of "Salmonberries"
     const plain = sql`regexp_replace(${foods.searchText}, ',', '', 'g')`
@@ -248,7 +376,11 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
       // what this person actually eats beats any catalogue guess
       sql`(select count(*) from nutrition.diary_entries de where de.user_id = ${userId} and de.food_id = ${foods.id} and de.date > current_date - 120) desc`,
       // the plain food first: "chicken breast" means the meat, not fried coated breast or a salad, unless asked for
-      ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')(s|es|d|ed)?\\M'} then 1 else 0 end) asc`] : []),
+      ...(unusual.length
+        ? [
+            sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')(s|es|d|ed)?\\M'} then 1 else 0 end) asc`
+          ]
+        : []),
       // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats";
       // in French "pomme" is the name of an apple, not the start of "Pommes frites"
       sql`(case when ${locale && locale !== 'en' ? sql`lower(${locale === 'zh-Hant' ? sql`coalesce(${foods.names} ->> 'zh-Hant', ${foods.names} ->> 'zh-TW')` : sql`${foods.names} ->> ${locale}`}) ~ ${'^' + reEscape(input.q.trim().toLowerCase()) + '(s|es)?\\s*(,|\\(|$)'}` : sql`false`} then 3 when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
@@ -258,7 +390,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
       ...(staple.length ? [sql`regexp_count(${foods.searchText}, ${'\\m(' + staple.join('|') + ')\\M'}) desc`] : []),
       sql`greatest(word_similarity(${key}, ${foods.searchText}), word_similarity(${en}, ${foods.searchText})) desc`,
       sql`length(${foods.searchText}) asc`,
-      desc(foods.completeness),
+      desc(foods.completeness)
     ]
   } else {
     order = [...(input.sort === 'protein' ? [proteinDensity] : []), desc(foods.completeness), sql`${foods.name}`]
@@ -283,7 +415,11 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
     .where(and(...where))
     .as('ranked')
   const copies = db
-    .select({ ...Object.fromEntries(Object.keys(getTableColumns(foods)).map((k) => [k, ranked[k as keyof typeof ranked]])), pos: ranked.pos, copy: sql<number>`row_number() over (partition by ${ranked.searchText} order by ${ranked.pos})`.as('copy') })
+    .select({
+      ...Object.fromEntries(Object.keys(getTableColumns(foods)).map(k => [k, ranked[k as keyof typeof ranked]])),
+      pos: ranked.pos,
+      copy: sql<number>`row_number() over (partition by ${ranked.searchText} order by ${ranked.pos})`.as('copy')
+    })
     .from(ranked)
     .as('copies')
   const rows = await db
@@ -311,12 +447,23 @@ export async function rememberSearch(db: Db, userId: string, q: string) {
 }
 
 export async function recentSearchList(db: Db, userId: string): Promise<string[]> {
-  const rows = await db.select({ q: recentSearches.query }).from(recentSearches).where(eq(recentSearches.userId, userId)).orderBy(desc(recentSearches.createdAt)).limit(15)
-  return rows.map((r) => r.q)
+  const rows = await db
+    .select({ q: recentSearches.query })
+    .from(recentSearches)
+    .where(eq(recentSearches.userId, userId))
+    .orderBy(desc(recentSearches.createdAt))
+    .limit(15)
+  return rows.map(r => r.q)
 }
 
 /** Explicit search of a live provider (never per keystroke). Results are stored locally so they get stable ids. */
-export async function searchExternal(db: Db, userId: string, providerId: string, q: string, opts: { countryTag?: string } = {}): Promise<Food[]> {
+export async function searchExternal(
+  db: Db,
+  userId: string,
+  providerId: string,
+  q: string,
+  opts: { countryTag?: string } = {}
+): Promise<Food[]> {
   const p = searchProvider(providerId)
   if (!p?.search) throw new HttpError(400, 'provider_unavailable', 'This provider is not enabled on this server')
   if (q.trim().length < 2) return []
@@ -328,14 +475,26 @@ export async function searchExternal(db: Db, userId: string, providerId: string,
   }
   if (!p.persistable || found.length === 0) return []
   const ids = await upsertFoods(db, found)
-  const rows = await db.select().from(foods).where(and(inArray(foods.id, ids.map((i) => i.id)), visibleTo(userId)))
+  const rows = await db
+    .select()
+    .from(foods)
+    .where(
+      and(
+        inArray(
+          foods.id,
+          ids.map(i => i.id)
+        ),
+        visibleTo(userId)
+      )
+    )
   const order = new Map(ids.map((r, i) => [r.id, i]))
   return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
 }
 
 function providerHttpError(e: unknown): HttpError {
   if (e instanceof ProviderError) {
-    const status = e.kind === 'rate_limited' ? 429 : e.kind === 'not_configured' ? 400 : e.kind === 'timeout' ? 504 : 502
+    const status =
+      e.kind === 'rate_limited' ? 429 : e.kind === 'not_configured' ? 400 : e.kind === 'timeout' ? 504 : 502
     return new HttpError(status, `provider_${e.kind}`, e.message)
   }
   return new HttpError(502, 'provider_error', (e as Error).message)
@@ -365,7 +524,11 @@ async function localBarcode(db: Db, userId: string, keys: string[]): Promise<Foo
     .innerJoin(foods, eq(foods.id, foodBarcodes.foodId))
     .where(and(inArray(foodBarcodes.barcode, keys), visibleTo(userId)))
     // your own product first (a copy you filled in wins over the catalogue's gaps), then originals, then the most complete
-    .orderBy(sql`(case when ${foods.createdBy} = ${userId} then 0 else 1 end)`, sql`(case when ${foods.duplicateOf} is null then 0 else 1 end)`, desc(foods.completeness))
+    .orderBy(
+      sql`(case when ${foods.createdBy} = ${userId} then 0 else 1 end)`,
+      sql`(case when ${foods.duplicateOf} is null then 0 else 1 end)`,
+      desc(foods.completeness)
+    )
     .limit(1)
   return rows[0]?.food ?? null
 }
@@ -375,7 +538,12 @@ async function localBarcode(db: Db, userId: string, keys: string[]): Promise<Foo
  * code share one request, and misses are remembered for ten minutes so a product that is
  * not in Open Food Facts is not re-queried on every scan.
  */
-export async function lookupBarcode(db: Db, userId: string, raw: string, format?: BarcodeFormat): Promise<BarcodeResult> {
+export async function lookupBarcode(
+  db: Db,
+  userId: string,
+  raw: string,
+  format?: BarcodeFormat
+): Promise<BarcodeResult> {
   const n = normalizeBarcode(raw, format)
   if (!n) return { status: 'invalid' }
   const keys = allBarcodeKeys(n)
@@ -426,7 +594,9 @@ export async function lookupBarcode(db: Db, userId: string, raw: string, format?
 export async function findDuplicates(db: Db, userId: string, id: string): Promise<Food[]> {
   const f = await getFood(db, userId, id)
   const out = new Map<string, Food>()
-  const codes = (await db.select({ b: foodBarcodes.barcode }).from(foodBarcodes).where(eq(foodBarcodes.foodId, f.id))).map((r) => r.b)
+  const codes = (
+    await db.select({ b: foodBarcodes.barcode }).from(foodBarcodes).where(eq(foodBarcodes.foodId, f.id))
+  ).map(r => r.b)
   if (codes.length) {
     const rows = await db
       .selectDistinct({ food: foods })
@@ -439,7 +609,9 @@ export async function findDuplicates(db: Db, userId: string, id: string): Promis
   const similar = await db
     .select()
     .from(foods)
-    .where(and(sql`${foods.id} <> ${f.id}`, visibleTo(userId), sql`similarity(${foods.searchText}, ${f.searchText}) > 0.6`))
+    .where(
+      and(sql`${foods.id} <> ${f.id}`, visibleTo(userId), sql`similarity(${foods.searchText}, ${f.searchText}) > 0.6`)
+    )
     .limit(50)
   for (const s of similar) {
     if (dedupeKey(s.name, s.brand) !== key) continue
@@ -463,7 +635,7 @@ export async function markDuplicate(db: Db, id: string, duplicateOf: string | nu
 const servingInput = z.object({
   label: z.string().trim().min(1).max(80),
   quantity: z.number().positive().max(100000),
-  unit: z.enum(['g', 'ml']),
+  unit: z.enum(['g', 'ml'])
 })
 
 export const contributionSchema = z.object({
@@ -479,7 +651,7 @@ export const contributionSchema = z.object({
   density: z.number().positive().max(5).nullish(),
   ingredientsText: z.string().max(4000).nullish(),
   /** a copy of a catalogue food, filled in by hand (TestFlight: "copy and edit it as your own"): it may share the barcode */
-  copyOf: z.string().uuid().nullish(),
+  copyOf: z.string().uuid().nullish()
 })
 
 export async function contributeFood(db: Db, user: User, input: z.infer<typeof contributionSchema>): Promise<Food> {
@@ -521,28 +693,43 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
       // admins publish directly; everyone else waits for review but can use it right away
       status: user.role === 'admin' ? 'active' : 'pending',
       createdBy: user.id,
-      searchText: searchKey(input.name, input.brand),
+      searchText: searchKey(input.name, input.brand)
     })
     .returning()
-  if (bc) await db.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: row.id }))).onConflictDoNothing()
+  if (bc)
+    await db
+      .insert(foodBarcodes)
+      .values(allBarcodeKeys(bc).map(b => ({ barcode: b, foodId: row.id })))
+      .onConflictDoNothing()
   return row
 }
 
 async function ownFood(db: Db, user: User, id: string) {
-  const [f] = await db.select().from(foods).where(and(eq(foods.id, id), eq(foods.source, 'user'))).limit(1)
-  if (!f || (f.createdBy !== user.id && user.role !== 'admin')) throw new HttpError(404, 'not_found', 'No food of yours with this id')
+  const [f] = await db
+    .select()
+    .from(foods)
+    .where(and(eq(foods.id, id), eq(foods.source, 'user')))
+    .limit(1)
+  if (!f || (f.createdBy !== user.id && user.role !== 'admin'))
+    throw new HttpError(404, 'not_found', 'No food of yours with this id')
   return f
 }
 
 /** Change a product you added. Others see the change after review again, unless an admin made it. */
-export async function updateContribution(db: Db, user: User, id: string, input: z.infer<typeof contributionSchema>): Promise<Food> {
+export async function updateContribution(
+  db: Db,
+  user: User,
+  id: string,
+  input: z.infer<typeof contributionSchema>
+): Promise<Food> {
   const before = await ownFood(db, user, id)
   let bc = null
   if (input.barcode) {
     bc = normalizeBarcode(input.barcode)
     if (!bc) throw new HttpError(400, 'invalid_barcode', 'That barcode is not a valid EAN/UPC code')
     const existing = await localBarcode(db, user.id, allBarcodeKeys(bc))
-    if (existing && existing.id !== id) throw new HttpError(409, 'barcode_exists', 'A product with this barcode already exists', { foodId: existing.id })
+    if (existing && existing.id !== id)
+      throw new HttpError(409, 'barcode_exists', 'A product with this barcode already exists', { foodId: existing.id })
   }
   const nutrients = cleanNutrients(input.nutrients)
   if (nutrients.energy === undefined) throw new HttpError(400, 'energy_required', 'Energy (kcal) is required')
@@ -566,12 +753,16 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
       qualityFlags: energyLooksInconsistent(nutrients) ? ['energy_inconsistent'] : [],
       status: user.role === 'admin' ? before.status : 'pending',
       searchText: searchKey(input.name, input.brand),
-      updatedAt: new Date(),
+      updatedAt: new Date()
     })
     .where(eq(foods.id, id))
     .returning()
   await db.delete(foodBarcodes).where(eq(foodBarcodes.foodId, id))
-  if (bc) await db.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: id }))).onConflictDoNothing()
+  if (bc)
+    await db
+      .insert(foodBarcodes)
+      .values(allBarcodeKeys(bc).map(b => ({ barcode: b, foodId: id })))
+      .onConflictDoNothing()
   return row
 }
 
@@ -583,7 +774,12 @@ export async function deleteContribution(db: Db, user: User, id: string) {
 
 export async function pendingContributions(db: Db) {
   // own foods brought over from another app are private: they are not offered for review
-  return db.select().from(foods).where(and(eq(foods.status, 'pending'), notLike(foods.sourceId, 'import:%'))).orderBy(foods.createdAt).limit(200)
+  return db
+    .select()
+    .from(foods)
+    .where(and(eq(foods.status, 'pending'), notLike(foods.sourceId, 'import:%')))
+    .orderBy(foods.createdAt)
+    .limit(200)
 }
 
 export async function reviewContribution(db: Db, id: string, decision: 'approve' | 'reject', note: string | null) {

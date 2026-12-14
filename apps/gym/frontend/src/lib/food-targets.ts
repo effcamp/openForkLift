@@ -26,7 +26,7 @@ export interface Answers {
 
 export const PACE_KG_PER_WEEK: Record<'lose' | 'gain', Record<Pace, number>> = {
   lose: { easy: 0.25, normal: 0.5, fast: 0.75 },
-  gain: { easy: 0.1, normal: 0.25, fast: 0.4 },
+  gain: { easy: 0.1, normal: 0.25, fast: 0.4 }
 }
 const EVERYDAY_FACTOR: Record<Everyday, number> = { sitting: 1.25, mixed: 1.4, active: 1.6 }
 const PROTEIN_PER_KG: Record<Goal, number> = { lose: 2.0, maintain: 1.6, gain: 1.8, recomp: 2.0 }
@@ -53,7 +53,8 @@ export function suggestTargets(p: Answers, year = new Date().getFullYear()): Sug
   const age = Math.min(100, Math.max(14, year - p.birthYear))
   const sex = p.sex === 'other' && p.calcAs ? p.calcAs : p.sex
   const sexTerm = sex === 'male' ? 5 : sex === 'female' ? -161 : -78
-  const bmr = p.restingKcal && p.restingKcal > 0 ? p.restingKcal : 10 * p.weightKg + 6.25 * p.heightCm - 5 * age + sexTerm
+  const bmr =
+    p.restingKcal && p.restingKcal > 0 ? p.restingKcal : 10 * p.weightKg + 6.25 * p.heightCm - 5 * age + sexTerm
   const factor = Math.min(2.1, EVERYDAY_FACTOR[p.everyday] + 0.05 * Math.min(7, Math.max(0, p.trainingDays)))
   const tdee = bmr * factor
   let adjustment = 0
@@ -69,13 +70,38 @@ export function suggestTargets(p: Answers, year = new Date().getFullYear()): Sug
   const carbohydrate = round(Math.max(0, (energy - protein * 4 - fat * 9) / 4), 5)
   const fibre = round(Math.max(25, (energy / 1000) * 14), 1)
   const water = Math.min(4000, Math.max(1500, round(35 * p.weightKg + Math.max(0, p.trainingDays - 3) * 100, 100)))
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), adjustment: Math.round(adjustment), floored: raw < floor, energy, protein, carbohydrate, fat, fibre, water }
+  return {
+    bmr: Math.round(bmr),
+    tdee: Math.round(tdee),
+    adjustment: Math.round(adjustment),
+    floored: raw < floor,
+    energy,
+    protein,
+    carbohydrate,
+    fat,
+    fibre,
+    water
+  }
 }
 
 /** Whether the body answers are enough to work with (and not a typo). */
-export function bodyOk(a: { birthYear: number | null; heightCm: number | null; weightKg: number | null; restingKcal?: number | null }, year = new Date().getFullYear()): boolean {
+export function bodyOk(
+  a: { birthYear: number | null; heightCm: number | null; weightKg: number | null; restingKcal?: number | null },
+  year = new Date().getFullYear()
+): boolean {
   const { birthYear: b, heightCm: h, weightKg: w, restingKcal: r } = a
-  return !!b && b > year - 100 && b < year - 12 && !!h && h > 100 && h < 250 && !!w && w > 30 && w < 300 && (r == null || (r >= 600 && r <= 5000))
+  return (
+    !!b &&
+    b > year - 100 &&
+    b < year - 12 &&
+    !!h &&
+    h > 100 &&
+    h < 250 &&
+    !!w &&
+    w > 30 &&
+    w < 300 &&
+    (r == null || (r >= 600 && r <= 5000))
+  )
 }
 
 /**
@@ -95,25 +121,44 @@ export const MACRO_PRESETS = [
   { id: 'balanced', p: 25, c: 45, f: 30 },
   { id: 'highProtein', p: 35, c: 35, f: 30 },
   { id: 'lowCarb', p: 30, c: 25, f: 45 },
-  { id: 'keto', p: 25, c: 5, f: 70 },
+  { id: 'keto', p: 25, c: 5, f: 70 }
 ] as const
 
 /** Grams for a split in percent of `kcal` (4 / 4 / 9 kcal per g; protein and carbs to 5 g). */
-export function splitGrams(kcal: number, p: number, c: number, f: number): { protein: number; carbohydrate: number; fat: number } {
-  return { protein: round((kcal * p) / 400, 5), carbohydrate: round((kcal * c) / 400, 5), fat: Math.round((kcal * f) / 900) }
+export function splitGrams(
+  kcal: number,
+  p: number,
+  c: number,
+  f: number
+): { protein: number; carbohydrate: number; fat: number } {
+  return {
+    protein: round((kcal * p) / 400, 5),
+    carbohydrate: round((kcal * c) / 400, 5),
+    fat: Math.round((kcal * f) / 900)
+  }
 }
 
 /** Grams from protein and fat per kg of body weight; carbohydrate takes what is left of the energy. */
-export function gramsPerKg(pk: { protein: number; fat: number }, weightKg: number, kcal: number | null): { protein: number; fat: number; carbohydrate?: number } {
+export function gramsPerKg(
+  pk: { protein: number; fat: number },
+  weightKg: number,
+  kcal: number | null
+): { protein: number; fat: number; carbohydrate?: number } {
   const protein = round(pk.protein * weightKg, 5)
   const fat = round(pk.fat * weightKg, 5)
   return { protein, fat, ...(kcal ? { carbohydrate: round(Math.max(0, (kcal - protein * 4 - fat * 9) / 4), 5) } : {}) }
 }
 
 /** Per-kg values to start from: what the grams are now, within what the server takes. */
-export function perKgFrom(g: { protein: number | null; fat: number | null }, weightKg: number): { protein: number; fat: number } {
+export function perKgFrom(
+  g: { protein: number | null; fat: number | null },
+  weightKg: number
+): { protein: number; fat: number } {
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v * 10) / 10))
-  return { protein: clamp(g.protein ? g.protein / weightKg : 2, 0.5, 4), fat: clamp(g.fat ? g.fat / weightKg : 0.8, 0.3, 2.5) }
+  return {
+    protein: clamp(g.protein ? g.protein / weightKg : 2, 0.5, 4),
+    fat: clamp(g.fat ? g.fat / weightKg : 0.8, 0.3, 2.5)
+  }
 }
 
 /** The share of the energy a macro brings, in percent; null without both numbers. */
@@ -125,7 +170,12 @@ export function shareOf(kcal: number | null, grams: number | null, kcalPerG: num
  * Whether protein, carbs and fat add up to the energy: `off` kcal over (+) or under (-), and `fits`
  * within 8 %. Null until all four are there.
  */
-export function macroFit(kcal: number | null, protein: number | null, carbohydrate: number | null, fat: number | null): { sum: number; off: number; fits: boolean } | null {
+export function macroFit(
+  kcal: number | null,
+  protein: number | null,
+  carbohydrate: number | null,
+  fat: number | null
+): { sum: number; off: number; fits: boolean } | null {
   if (!kcal || !protein || !carbohydrate || !fat) return null
   const sum = protein * 4 + carbohydrate * 4 + fat * 9
   const off = Math.round(sum - kcal)
@@ -134,7 +184,12 @@ export function macroFit(kcal: number | null, protein: number | null, carbohydra
 
 // ------------------------------------------------------------------ training days and your own week --
 
-export const DEFAULT_DAY_TARGETS: DayTargetsConf = { enabled: false, source: 'gym', weekdays: [1, 3, 5], extraKcal: 200 }
+export const DEFAULT_DAY_TARGETS: DayTargetsConf = {
+  enabled: false,
+  source: 'gym',
+  weekdays: [1, 3, 5],
+  extraKcal: 200
+}
 
 /** What a custom week adds up to against seven base days (0 = the week total is kept). */
 export const weekBalance = (perDay: number[] | undefined): number => (perDay ?? []).reduce((a, v) => a + (v || 0), 0)
@@ -171,15 +226,24 @@ export const nearestPace = (v: number): number => PACES.reduce((a, b) => (Math.a
  * The pace a setting means now: 0 once the goal is reached, else the % pace, the kg pace set, or
  * (nothing set) the full pace the server works with before the soft landing.
  */
-export function paceNow(s: { reached: boolean; kgPerWeek: number; fullKgPerWeek?: number }, set: { kgPerWeek?: number; pctPerWeek?: number } | undefined): number {
+export function paceNow(
+  s: { reached: boolean; kgPerWeek: number; fullKgPerWeek?: number },
+  set: { kgPerWeek?: number; pctPerWeek?: number } | undefined
+): number {
   if (s.reached) return 0
   if (set?.pctPerWeek !== undefined) return set.pctPerWeek
   return set?.kgPerWeek ?? s.fullKgPerWeek ?? s.kgPerWeek
 }
 
 /** Switching between kg and % a week keeps about the same pace. */
-export function switchPaceUnit(to: 'kg' | 'pct', kgPerWeek: number, bodyKg: number | null): { kgPerWeek?: number; pctPerWeek?: number } {
-  return to === 'pct' ? { pctPerWeek: bodyKg ? nearestPace((kgPerWeek / bodyKg) * 100) : -0.5, kgPerWeek: undefined } : { kgPerWeek: nearestPace(kgPerWeek), pctPerWeek: undefined }
+export function switchPaceUnit(
+  to: 'kg' | 'pct',
+  kgPerWeek: number,
+  bodyKg: number | null
+): { kgPerWeek?: number; pctPerWeek?: number } {
+  return to === 'pct'
+    ? { pctPerWeek: bodyKg ? nearestPace((kgPerWeek / bodyKg) * 100) : -0.5, kgPerWeek: undefined }
+    : { kgPerWeek: nearestPace(kgPerWeek), pctPerWeek: undefined }
 }
 
 /** When lifts slip on a cut: one step slower, never below a quarter a week. Null otherwise. */

@@ -23,7 +23,15 @@ function findRecipe(node: unknown): Record<string, unknown> | null {
   return findRecipe(o['@graph']) ?? findRecipe(o.mainEntity) ?? null
 }
 
-const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#039;/g, "'").replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+const decode = (s: string) =>
+  s
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#039;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 /** The schema.org Recipe in an HTML page, or null. */
 export function recipeFromHtml(html: string, url: string | null = null): RecipeDraft | null {
@@ -38,11 +46,22 @@ export function recipeFromHtml(html: string, url: string | null = null): RecipeD
     }
     const r = findRecipe(data)
     if (!r) continue
-    const ingredients = (Array.isArray(r.recipeIngredient) ? r.recipeIngredient : Array.isArray(r.ingredients) ? r.ingredients : []).filter((x): x is string => typeof x === 'string').map(decode).filter(Boolean).slice(0, 60)
+    const ingredients = (
+      Array.isArray(r.recipeIngredient) ? r.recipeIngredient : Array.isArray(r.ingredients) ? r.ingredients : []
+    )
+      .filter((x): x is string => typeof x === 'string')
+      .map(decode)
+      .filter(Boolean)
+      .slice(0, 60)
     if (!ingredients.length) continue
     const y = Array.isArray(r.recipeYield) ? r.recipeYield[0] : r.recipeYield
     const servings = typeof y === 'number' ? y : typeof y === 'string' ? Number(/\d+/.exec(y)?.[0]) || null : null
-    return { name: decode(String(r.name ?? '')).slice(0, 120) || 'Recipe', servings: servings && servings > 0 && servings <= 100 ? servings : null, ingredients, url }
+    return {
+      name: decode(String(r.name ?? '')).slice(0, 120) || 'Recipe',
+      servings: servings && servings > 0 && servings <= 100 ? servings : null,
+      ingredients,
+      url
+    }
   }
   return null
 }
@@ -69,18 +88,19 @@ const UNITS: [RegExp, string, number][] = [
   [/^(tbsp|tbs|tablespoons?|el|essl(ö|oe)ffel?)\.?$/i, 'tbsp', 1],
   [/^(tsp|teaspoons?|tl|teel(ö|oe)ffel?)\.?$/i, 'tsp', 1],
   [/^(oz|ounces?)$/i, 'oz', 1],
-  [/^(lbs?|pounds?)$/i, 'lb', 1],
+  [/^(lbs?|pounds?)$/i, 'lb', 1]
 ]
 // Vietnamese: units are often two words ("thìa canh") and a count takes a classifier ("2 quả trứng",
 // "1 tô phở"). The classifier is not part of the food's name, so it is dropped and the count stays a count.
 const VI_UNITS: [RegExp, string][] = [
   [/^(?:thìa|muỗng)\s+(?:canh|to)\s+/i, 'tbsp'],
   [/^(?:thìa|muỗng)\s+(?:cà\s+phê|nhỏ|cafe)\s+/i, 'tsp'],
-  [/^(?:cốc|ly)\s+/i, 'cup'],
+  [/^(?:cốc|ly)\s+/i, 'cup']
 ]
 // Only after a count, and not where the word starts a food's own name ("trái cây" fruit, "củ cải" radish,
 // "củ sen" lotus root): "2 kg trái cây" keeps "trái cây", "2 quả trứng" becomes "trứng".
-const VI_CLASSIFIER = /^(?:quả|trái(?!\s+cây)|cái|con|miếng|lát|củ(?!\s+(?:cải|sen|đậu|kiệu|hành|dền|năng|từ))|hộp|gói|lon|chai|tô|bát|chén|đĩa|suất|phần|cuốn|ổ|viên|bịch|nắm|khúc)\s+/i
+const VI_CLASSIFIER =
+  /^(?:quả|trái(?!\s+cây)|cái|con|miếng|lát|củ(?!\s+(?:cải|sen|đậu|kiệu|hành|dền|năng|từ))|hộp|gói|lon|chai|tô|bát|chén|đĩa|suất|phần|cuốn|ổ|viên|bịch|nắm|khúc)\s+/i
 // Chinese: the unit follows the number with no space between them ("200克鸡胸肉", "2汤匙橄榄油"), and a count
 // takes a classifier ("2个鸡蛋") that is not part of the food's name. 两 is both a count word and a 50 g unit,
 // which is why the number words are folded in before the unit is read.
@@ -98,14 +118,30 @@ const ZH_UNITS: [RegExp, string, number][] = [
   [/^\s*(?:盎司)\s*/, 'oz', 1],
   [/^\s*(?:磅)\s*/, 'lb', 1],
   [/^\s*(?:斤)\s*/, 'g', 500],
-  [/^\s*(?:两)\s*/, 'g', 50],
+  [/^\s*(?:两)\s*/, 'g', 50]
 ]
 // 杯 is a unit and stays out of here; 两 is a unit too. Traditional (Taiwan) forms sit next to the
 // Simplified ones; there 兩 is only the number two, never the old 50 g unit.
-const ZH_CLASSIFIER = /^(?:个|個|只|隻|条|條|片|块|塊|根|颗|顆|粒|枚|把|碗|盘|盤|份|袋|包|瓶|罐|盒|串|头|頭|尾|张|張|朵|瓣|段|撮|支|扎)\s*/
-const ZH_NUMBER: Record<string, string> = { 一: '1', 二: '2', 两: '2', 兩: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10', 半: '0.5' }
+const ZH_CLASSIFIER =
+  /^(?:个|個|只|隻|条|條|片|块|塊|根|颗|顆|粒|枚|把|碗|盘|盤|份|袋|包|瓶|罐|盒|串|头|頭|尾|张|張|朵|瓣|段|撮|支|扎)\s*/
+const ZH_NUMBER: Record<string, string> = {
+  一: '1',
+  二: '2',
+  两: '2',
+  兩: '2',
+  三: '3',
+  四: '4',
+  五: '5',
+  六: '6',
+  七: '7',
+  八: '8',
+  九: '9',
+  十: '10',
+  半: '0.5'
+}
 // 十二 is 12 and 三十 is 30: a ten with a digit word before or after it is one number
-const ZH_COUNT = /^([一二两兩三四五六七八九]?十[一二三四五六七八九]?|一|二|两|兩|三|四|五|六|七|八|九|半)(?=(?:个|個|只|隻|条|條|片|块|塊|根|颗|顆|粒|枚|把|碗|盘|盤|份|袋|包|瓶|罐|盒|串|头|頭|尾|张|張|朵|瓣|段|撮|支|扎|杯|克|升|斤|两|公克|公斤|千克|毫克|毫升|分升|公升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|盎司|磅))/
+const ZH_COUNT =
+  /^([一二两兩三四五六七八九]?十[一二三四五六七八九]?|一|二|两|兩|三|四|五|六|七|八|九|半)(?=(?:个|個|只|隻|条|條|片|块|塊|根|颗|顆|粒|枚|把|碗|盘|盤|份|袋|包|瓶|罐|盒|串|头|頭|尾|张|張|朵|瓣|段|撮|支|扎|杯|克|升|斤|两|公克|公斤|千克|毫克|毫升|分升|公升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|盎司|磅))/
 function zhCount(w: string): string {
   const ten = w.indexOf('十')
   if (ten < 0) return ZH_NUMBER[w]
@@ -114,22 +150,26 @@ function zhCount(w: string): string {
 // "一个半", "一杯半": the half after the classifier or unit adds to the count; 半熟蛋, 半糖, 半肥瘦肉 or
 // 半脫脂牛奶 is a name
 const ZH_HALF_AFTER = /^半(?!熟|糖|生|筋|成品|肥|瘦|脫|脱|乾|干|硬|軟|软|脂|透明)\s*/
-const ZH_NOISE = /适量|適量|少许|少許|可选|可選|若干|少量|切碎|切丁|切丝|切絲|切片|去皮|去骨|去核|新鲜|新鮮|大号|大號|小号|小號|中号|中號|按口味|装饰用|裝飾用|备用|備用/g
+const ZH_NOISE =
+  /适量|適量|少许|少許|可选|可選|若干|少量|切碎|切丁|切丝|切絲|切片|去皮|去骨|去核|新鲜|新鮮|大号|大號|小号|小號|中号|中號|按口味|装饰用|裝飾用|备用|備用/g
 // Number-prefixed dish names are names, not amounts: 三杯鸡 is a dish, not three cups of chicken.
 // The prefix form also protects 三杯鸡翅 and keeps the tail amount in "三杯鸡 500克".
 const ZH_DISH = /^(?:三杯鸡|三杯雞|三杯鸭|三杯鴨|三杯鱼|三杯魚|三杯豆腐|三杯杏鲍菇|三杯杏鮑菇)/
 // A unit means the rest is the food: 200克包菜 keeps 包菜, even though 包 is also a classifier.
 const ZH_NAME_PREFIX = /^(?:包菜|杯面|杯麵|碗面|碗麵|罐头|罐頭|盒饭|盒飯|袋装|袋裝|瓶装|瓶裝|罐装|罐裝)/
 // A parenthetical that carries a quantity is kept (chicken (200 g)); a note such as （大） is dropped.
-const QTY_IN_PARENS = /(?:\d|半|一|二|两|兩|三|四|五|六|七|八|九|十)\s*(?:千克|公斤|毫克|克|公克|毫升|分升|公升|升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|勺|杯|盎司|磅|斤|两|g|kg|mg|ml|cl|dl|l|oz|lb|cups?|tbsp|tsp)/i
+const QTY_IN_PARENS =
+  /(?:\d|半|一|二|两|兩|三|四|五|六|七|八|九|十)\s*(?:千克|公斤|毫克|克|公克|毫升|分升|公升|升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|勺|杯|盎司|磅|斤|两|g|kg|mg|ml|cl|dl|l|oz|lb|cups?|tbsp|tsp)/i
 // Chinese recipes put the amount after the food too ("鸡胸肉 200克", "鸡蛋 2个").
-const ZH_TAIL = /(?:约|約|大约|大約)?\s*(\d+(?:[.,]\d+)?)\s*(千克|公斤|毫克|克|公克|毫升|分升|公升|升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|勺|杯|盎司|磅|斤|两|c\.c\.|cc|g|kg|mg|ml|cl|dl|l|oz|lb|cups?|tbsp|tsp|个|個|只|隻|条|條|片|块|塊|根|颗|顆|粒|枚|把|碗|盘|盤|份|袋|包|瓶|罐|盒|串|头|頭|尾|张|張|朵|瓣|段|撮|支|扎)\s*(?:左右|上下)?\s*$/i
+const ZH_TAIL =
+  /(?:约|約|大约|大約)?\s*(\d+(?:[.,]\d+)?)\s*(千克|公斤|毫克|克|公克|毫升|分升|公升|升|汤匙|湯匙|大匙|大勺|茶匙|小匙|小勺|勺|杯|盎司|磅|斤|两|c\.c\.|cc|g|kg|mg|ml|cl|dl|l|oz|lb|cups?|tbsp|tsp|个|個|只|隻|条|條|片|块|塊|根|颗|顆|粒|枚|把|碗|盘|盤|份|袋|包|瓶|罐|盒|串|头|頭|尾|张|張|朵|瓣|段|撮|支|扎)\s*(?:左右|上下)?\s*$/i
 function unitInfo(word: string): { unit: string; factor: number } | null {
   for (const [re, unit, factor] of ZH_UNITS) if (re.test(word)) return { unit, factor }
   for (const [re, unit, factor] of UNITS) if (re.test(word)) return { unit, factor }
   return null
 }
-const NOISE = /\b(to taste|nach belieben|optional|for serving|zum servieren|finely|fein|chopped|gehackt|diced|gewürfelt|sliced|geschnitten|minced|fresh|frisch|large|gross|small|klein|medium|mittel|about|etwa|ca\.?|of)\b/gi
+const NOISE =
+  /\b(to taste|nach belieben|optional|for serving|zum servieren|finely|fein|chopped|gehackt|diced|gewürfelt|sliced|geschnitten|minced|fresh|frisch|large|gross|small|klein|medium|mittel|about|etwa|ca\.?|of)\b/gi
 
 export function parseIngredientLine(line: string): ParsedLine {
   // whitespace folded first: a long run of it cannot make the patterns below backtrack for long
@@ -141,13 +181,62 @@ export function parseIngredientLine(line: string): ParsedLine {
     .replace(/,(\s.*)?$/, '') // "0,5 kg" keeps its decimal comma
     .trim()
     .replace(/^(?:约|約|大约|大約)\s*/, '')
-  for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
+  for (const [k, v] of Object.entries(FRACTIONS))
+    s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
   // "两个鸡蛋", "半杯牛奶": the count is a character, with no space after it
-  if (!ZH_DISH.test(s)) s = s.replace(ZH_COUNT, (c) => `${zhCount(c)} `)
+  if (!ZH_DISH.test(s)) s = s.replace(ZH_COUNT, c => `${zhCount(c)} `)
   // "a banana", "two eggs", "zwei Eier": number words count too
-  const words = /^(a|an|one|ein|eine|einen|two|zwei|three|drei|four|vier|five|fünf|half|halbe?n?|un|une|deux|trois|uno|una|due|tre|dos|tres|três|um|uma|dois|duas|mezzo|mezza|medio|media|meio|meia|demi|demie|một|hai|nửa)\s+/i.exec(s)
+  const words =
+    /^(a|an|one|ein|eine|einen|two|zwei|three|drei|four|vier|five|fünf|half|halbe?n?|un|une|deux|trois|uno|una|due|tre|dos|tres|três|um|uma|dois|duas|mezzo|mezza|medio|media|meio|meia|demi|demie|một|hai|nửa)\s+/i.exec(
+      s
+    )
   if (words) {
-    const n: Record<string, number> = { a: 1, an: 1, one: 1, ein: 1, eine: 1, einen: 1, two: 2, zwei: 2, three: 3, drei: 3, four: 4, vier: 4, five: 5, fünf: 5, half: 0.5, halb: 0.5, halbe: 0.5, halben: 0.5, un: 1, une: 1, deux: 2, trois: 3, uno: 1, una: 1, due: 2, tre: 3, dos: 2, tres: 3, três: 3, um: 1, uma: 1, dois: 2, duas: 2, mezzo: 0.5, mezza: 0.5, medio: 0.5, media: 0.5, meio: 0.5, meia: 0.5, demi: 0.5, demie: 0.5, một: 1, hai: 2, nửa: 0.5 }
+    const n: Record<string, number> = {
+      a: 1,
+      an: 1,
+      one: 1,
+      ein: 1,
+      eine: 1,
+      einen: 1,
+      two: 2,
+      zwei: 2,
+      three: 3,
+      drei: 3,
+      four: 4,
+      vier: 4,
+      five: 5,
+      fünf: 5,
+      half: 0.5,
+      halb: 0.5,
+      halbe: 0.5,
+      halben: 0.5,
+      un: 1,
+      une: 1,
+      deux: 2,
+      trois: 3,
+      uno: 1,
+      una: 1,
+      due: 2,
+      tre: 3,
+      dos: 2,
+      tres: 3,
+      três: 3,
+      um: 1,
+      uma: 1,
+      dois: 2,
+      duas: 2,
+      mezzo: 0.5,
+      mezza: 0.5,
+      medio: 0.5,
+      media: 0.5,
+      meio: 0.5,
+      meia: 0.5,
+      demi: 0.5,
+      demie: 0.5,
+      một: 1,
+      hai: 2,
+      nửa: 0.5
+    }
     s = `${n[words[1].toLowerCase()] ?? 1} ${s.slice(words[0].length)}`
   }
   let amount: number | null = null
@@ -217,6 +306,11 @@ export function parseIngredientLine(line: string): ParsedLine {
     amount *= hit[2]
     s = glued![3]
   }
-  const food = s.replace(NOISE, ' ').replace(ZH_NOISE, ' ').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const food = s
+    .replace(NOISE, ' ')
+    .replace(ZH_NOISE, ' ')
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   return { line, amount: amount === null ? null : Math.round(amount * 100) / 100, unit, food }
 }

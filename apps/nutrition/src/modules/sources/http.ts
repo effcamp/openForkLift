@@ -1,7 +1,11 @@
 import { ProviderError } from './types'
 
 /** fetch with a timeout and provider-typed errors. */
-export async function fetchJson(provider: string, url: string, init: RequestInit & { timeoutMs: number }): Promise<{ status: number; data: unknown }> {
+export async function fetchJson(
+  provider: string,
+  url: string,
+  init: RequestInit & { timeoutMs: number }
+): Promise<{ status: number; data: unknown }> {
   const timeout = AbortSignal.timeout(init.timeoutMs)
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
   let res: Response
@@ -27,12 +31,17 @@ export class ProviderThrottle {
   constructor(
     private provider: string,
     private max: number,
-    private windowMs: number,
+    private windowMs: number
   ) {}
   take() {
     const now = Date.now()
-    this.stamps = this.stamps.filter((t) => now - t < this.windowMs)
-    if (this.stamps.length >= this.max) throw new ProviderError(this.provider, 'rate_limited', `${this.provider} request budget used up, try again in a minute`)
+    this.stamps = this.stamps.filter(t => now - t < this.windowMs)
+    if (this.stamps.length >= this.max)
+      throw new ProviderError(
+        this.provider,
+        'rate_limited',
+        `${this.provider} request budget used up, try again in a minute`
+      )
     this.stamps.push(now)
   }
 }

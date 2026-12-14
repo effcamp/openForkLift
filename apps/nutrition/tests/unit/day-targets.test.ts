@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { adjustForDay, balanceWeek, isTrainingDay, trainingPerWeek, weekBalance, type DayTargetsConf } from '@/lib/dayTargets'
+import {
+  adjustForDay,
+  balanceWeek,
+  isTrainingDay,
+  trainingPerWeek,
+  weekBalance,
+  type DayTargetsConf
+} from '@/lib/dayTargets'
 
 const conf: DayTargetsConf = { enabled: true, source: 'weekdays', weekdays: [1, 3, 5], extraKcal: 200 }
 const base = { energy: 2500, protein: 170, carbohydrate: 280, fat: 80 }
@@ -26,13 +33,20 @@ describe('training-day targets', () => {
     expect(isTrainingDay(c, '2026-10-20', og)).toBe(true)
     expect(isTrainingDay(c, '2026-10-21', og)).toBe(false)
     expect(isTrainingDay(c, '2026-10-15', og)).toBe(false)
-    expect(trainingPerWeek(c, { plan: { a: 'Legs', b: 'rest', c: 'Push', d: 'rest', e: 'Pull', f: 'rest', g: 'rest' } })).toBe(3)
+    expect(
+      trainingPerWeek(c, { plan: { a: 'Legs', b: 'rest', c: 'Push', d: 'rest', e: 'Pull', f: 'rest', g: 'rest' } })
+    ).toBe(3)
   })
 })
 
 describe('training-day targets: limits', () => {
   it('rest days never drop below three quarters of the base, and repeated weekdays count once', () => {
-    const r = adjustForDay({ energy: 2000, carbohydrate: 200 }, { enabled: true, source: 'weekdays', weekdays: [1, 2, 3, 4, 5, 6], extraKcal: 1000 }, false, 6)
+    const r = adjustForDay(
+      { energy: 2000, carbohydrate: 200 },
+      { enabled: true, source: 'weekdays', weekdays: [1, 2, 3, 4, 5, 6], extraKcal: 1000 },
+      false,
+      6
+    )
     expect(r.targets!.energy).toBe(1500)
     expect(trainingPerWeek({ enabled: true, source: 'weekdays', weekdays: [1, 1, 1], extraKcal: 200 })).toBe(1)
   })
@@ -40,12 +54,22 @@ describe('training-day targets: limits', () => {
     // Sunday first: a refeed Saturday, lower weekdays
     const c: DayTargetsConf = { ...conf, source: 'custom', perDay: [0, -100, -100, -100, -100, -100, 500] }
     expect(weekBalance(c.perDay)).toBe(0)
-    expect(adjustForDay(base, c, null, 0, '2026-10-24').targets).toEqual({ energy: 3000, protein: 170, carbohydrate: 405, fat: 80 }) // a Saturday
-    expect(adjustForDay(base, c, null, 0, '2026-10-19')).toMatchObject({ delta: -100, targets: { energy: 2400, carbohydrate: 255 } })
+    expect(adjustForDay(base, c, null, 0, '2026-10-24').targets).toEqual({
+      energy: 3000,
+      protein: 170,
+      carbohydrate: 405,
+      fat: 80
+    }) // a Saturday
+    expect(adjustForDay(base, c, null, 0, '2026-10-19')).toMatchObject({
+      delta: -100,
+      targets: { energy: 2400, carbohydrate: 255 }
+    })
     expect(adjustForDay(base, c, null, 0, '2026-10-18').delta).toBe(0)
     expect(isTrainingDay(c, '2026-10-19', null)).toBe(null)
     // never below 60 % of the base, whatever was typed
-    expect(adjustForDay(base, { ...c, perDay: [-1500, 0, 0, 0, 0, 0, 0] }, null, 0, '2026-10-18').targets!.energy).toBe(1500)
+    expect(adjustForDay(base, { ...c, perDay: [-1500, 0, 0, 0, 0, 0, 0] }, null, 0, '2026-10-18').targets!.energy).toBe(
+      1500
+    )
   })
   it('balancing a custom week keeps the high days and spreads the difference over the others', () => {
     const b = balanceWeek([0, 0, 0, 0, 0, 300, 400])

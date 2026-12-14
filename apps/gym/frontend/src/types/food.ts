@@ -66,7 +66,10 @@ export type BarcodeLookup =
   | { status: 'invalid' }
 
 /** A catalogue group and how many foods are in it (GET /foods/categories). */
-export interface FoodCategory { name: string; count: number }
+export interface FoodCategory {
+  name: string
+  count: number
+}
 
 /** A food of your own as the server takes it (POST and PUT /foods): values per 100 g or 100 ml. */
 export interface OwnFoodBody {
@@ -190,7 +193,16 @@ export interface SupplementIngredient {
   elementalSource: 'declared' | 'calculated' | null
 }
 
-export type SupplementCategory = 'creatine' | 'protein' | 'preworkout' | 'electrolyte' | 'vitamin' | 'mineral' | 'multivitamin' | 'omega3' | 'other'
+export type SupplementCategory =
+  | 'creatine'
+  | 'protein'
+  | 'preworkout'
+  | 'electrolyte'
+  | 'vitamin'
+  | 'mineral'
+  | 'multivitamin'
+  | 'omega3'
+  | 'other'
 export type SupplementForm = 'powder' | 'capsule' | 'tablet' | 'softgel' | 'liquid' | 'gummy' | 'other'
 
 /** A product: from the NIH label database (DSLD) or entered by this person from its label. */
@@ -214,7 +226,11 @@ export interface Supplement {
 }
 
 /** When a supplement is taken: times of day (HH:MM), weekdays (0 = Sunday; none = every day) and servings per dose. */
-export interface StackSchedule { times: string[]; days: number[]; servings: number }
+export interface StackSchedule {
+  times: string[]
+  days: number[]
+  servings: number
+}
 
 /** A supplement in the stack, with the doses due on the day asked for (GET /stack?date=). */
 export interface StackItem {
@@ -241,10 +257,21 @@ export interface Intake {
 }
 
 /** A chemical form the server can turn into an elemental amount (GET /supplements/compounds). */
-export interface Compound { id: string; name: string; formula: string; nutrient: string; fraction: number }
+export interface Compound {
+  id: string
+  name: string
+  formula: string
+  nutrient: string
+  fraction: number
+}
 
 /** A label found in the NIH database, not imported yet. */
-export interface DsldHit { id: string; brand: string; name: string; offMarket: boolean }
+export interface DsldHit {
+  id: string
+  brand: string
+  name: string
+  offMarket: boolean
+}
 
 /** A product of your own as the server takes it (POST /supplements, PUT /supplements/:id). */
 export interface SupplementBody {
@@ -256,7 +283,14 @@ export interface SupplementBody {
   servingUnit: string
   servingWeightG: number | null
   barcode: string | null
-  ingredients: { name: string; amount: number | null; unit: string | null; amountBasis: SupplementIngredient['amountBasis']; nutrientCode: string | null; compoundId: string | null }[]
+  ingredients: {
+    name: string
+    amount: number | null
+    unit: string | null
+    amountBasis: SupplementIngredient['amountBasis']
+    nutrientCode: string | null
+    compoundId: string | null
+  }[]
 }
 
 /** The day's targets (GET /me/targets): null until they are set. */
@@ -378,12 +412,24 @@ export interface CheckInState {
   due: boolean
   paused: boolean
   goalKg: number | null
-  training: { sessions: number; kcal: number; trends: LiftTrend[]; verdict: 'slipping' | 'holding' | 'climbing' | null } | null
+  training: {
+    sessions: number
+    kcal: number
+    trends: LiftTrend[]
+    verdict: 'slipping' | 'holding' | 'climbing' | null
+  } | null
   estimate: {
     tdee: number
     prior: number
     confidence: number
-    basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null; observed?: number } | null
+    basis: {
+      days: number
+      completeDays: number
+      weighIns: number
+      meanIntake: number | null
+      trendChangeKg: number | null
+      observed?: number
+    } | null
     points: { date: ISODate; tdee: number; trendKg: number | null }[]
   }
   trendKg: number | null
@@ -409,7 +455,18 @@ export interface NewEntry {
   /** numbers someone guessed or read off a menu, not weighed */
   estimated?: boolean
   /** a food that is not in the catalogue (an entry logged again from its own snapshot) */
-  snapshot?: { name: string; brand: string | null; source: string; sourceId?: string; basisUnit: 'g' | 'ml' | 'serving'; nutrients: NutrientMap; servings: Serving[]; defaultServingId: string | null; license: string | null; attribution: string | null }
+  snapshot?: {
+    name: string
+    brand: string | null
+    source: string
+    sourceId?: string
+    basisUnit: 'g' | 'ml' | 'serving'
+    nutrients: NutrientMap
+    servings: Serving[]
+    defaultServingId: string | null
+    license: string | null
+    attribution: string | null
+  }
 }
 
 /** A change to an entry (PATCH /diary/entries/:id). */
@@ -427,8 +484,23 @@ export interface Recipe {
   servings: number
   cookedWeightG: number | null
   notes: string | null
-  ingredients: { id: string; foodId: string | null; amount: number; unit: string; name: string; brand: string | null; snapshot: EntrySnapshot & { flags?: NutrientFlags } }[]
-  nutrition: { total: NutrientMap; perServing: NutrientMap; flags: NutrientFlags; missing: Partial<Record<string, number>>; rawWeightG: number | null; weightG: number | null }
+  ingredients: {
+    id: string
+    foodId: string | null
+    amount: number
+    unit: string
+    name: string
+    brand: string | null
+    snapshot: EntrySnapshot & { flags?: NutrientFlags }
+  }[]
+  nutrition: {
+    total: NutrientMap
+    perServing: NutrientMap
+    flags: NutrientFlags
+    missing: Partial<Record<string, number>>
+    rawWeightG: number | null
+    weightG: number | null
+  }
 }
 
 /** A recipe as the server takes it (POST /recipes, PUT /recipes/:id). */

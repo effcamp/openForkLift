@@ -8,13 +8,13 @@ import { clientToday } from '@/server/today'
 const day = (req: Request, fallback?: string) => clientToday(new URL(req.url).searchParams.get('date') ?? fallback)
 
 /** The expenditure estimate, the proposal for this week and past check-ins. */
-export const GET = route(async (req) => {
+export const GET = route(async req => {
   const { db, user } = await withUser(req)
   return json(await checkInState(db, user, day(req)))
 })
 
 /** Accept, edit or skip this week's proposal. */
-export const POST = route(async (req) => {
+export const POST = route(async req => {
   const { db, user } = await withUser(req)
   const input = await body(req, decideSchema.extend({ date: z.iso.date().optional() }))
   return json({ checkIn: await decideCheckIn(db, user, day(req, input.date), input) }, { status: 201 })

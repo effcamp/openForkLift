@@ -6,25 +6,42 @@ let n = 0
 const id = () => 'op' + ++n
 const doc = () => ({
   unit: 'kg',
-  workouts: [{ id: 'w1', d: '2026-12-01', entries: [] }, { id: 'w2', d: '2026-12-02', entries: [] }],
+  workouts: [
+    { id: 'w1', d: '2026-12-01', entries: [] },
+    { id: 'w2', d: '2026-12-02', entries: [] }
+  ],
   routines: [{ id: 'r1', name: 'Push' }],
   exWeights: { squat: { w: 100 } },
   active: { id: 'running' },
-  _ts: 5,
+  _ts: 5
 })
 // What the server answers when it writes every change it is sent.
-const okAll = (sent: Change[]): ChangeResult[] => sent.map((c, i) => ({ opId: c.opId, status: 'ok', version: c.baseVersion + 1, seq: 100 + i }))
+const okAll = (sent: Change[]): ChangeResult[] =>
+  sent.map((c, i) => ({ opId: c.opId, status: 'ok', version: c.baseVersion + 1, seq: 100 + i }))
 const synced = (S: ReturnType<typeof doc>) => {
   const sent = pendingChanges(S, {}, 1, id)
   return applyResults(S, {}, sent, okAll(sent)).known
 }
-const rec = (over: Partial<SyncedRecord> & Pick<SyncedRecord, 'kind' | 'id'>): SyncedRecord => ({ version: 2, seq: 200, ord: null, deleted: false, data: null, ...over })
+const rec = (over: Partial<SyncedRecord> & Pick<SyncedRecord, 'kind' | 'id'>): SyncedRecord => ({
+  version: 2,
+  seq: 200,
+  ord: null,
+  deleted: false,
+  data: null,
+  ...over
+})
 
 describe('record sync, the app side', () => {
   it('sends every record of a copy the server has never seen, and nothing once it confirmed them', () => {
     const S = doc()
     const sent = pendingChanges(S, {}, 1000, id)
-    expect(sent.map(c => keyOf(c.kind, c.id)).sort()).toEqual(['map_entry:exWeights:squat', 'routine:r1', 'setting:unit', 'workout:w1', 'workout:w2'])
+    expect(sent.map(c => keyOf(c.kind, c.id)).sort()).toEqual([
+      'map_entry:exWeights:squat',
+      'routine:r1',
+      'setting:unit',
+      'workout:w1',
+      'workout:w2'
+    ])
     expect(sent.every(c => c.baseVersion === 0 && c.at === 1000)).toBe(true)
     expect(sent.filter(c => c.kind === 'workout').map(c => c.ord)).toEqual([0, 1])
     const { known, changed } = applyResults(S, {}, sent, okAll(sent))
@@ -36,21 +53,27 @@ describe('record sync, the app side', () => {
   it('an edit, a new item at the top and a deletion are three changes, made on the versions last seen', () => {
     const S = doc()
     const known = synced(S)
-    const next = { ...S, workouts: [{ id: 'w0', d: '2026-11-30', entries: [] }, { ...S.workouts[0]!, note: 'x' }, S.workouts[1]!], routines: [] }
+    const next = {
+      ...S,
+      workouts: [{ id: 'w0', d: '2026-11-30', entries: [] }, { ...S.workouts[0]!, note: 'x' }, S.workouts[1]!],
+      routines: []
+    }
     const sent = pendingChanges(next, known, 2000, id)
     expect(sent.map(c => [c.kind, c.id, c.baseVersion, c.ord ?? null, !!c.deleted])).toEqual([
       ['workout', 'w0', 0, -1, false],
       ['workout', 'w1', 1, 0, false],
-      ['routine', 'r1', 1, null, true],
+      ['routine', 'r1', 1, null, true]
     ])
   })
 
-  it('a change that lost to a later edit takes the server\'s record into the copy', () => {
+  it("a change that lost to a later edit takes the server's record into the copy", () => {
     const S = doc()
     const known = synced(S)
     const next = { ...S, unit: 'lb' }
     const sent = pendingChanges(next, known, 3000, id)
-    const out = applyResults(next, known, sent, [{ opId: sent[0]!.opId, status: 'kept', record: rec({ kind: 'setting', id: 'unit', version: 3, data: 'st' }) }])
+    const out = applyResults(next, known, sent, [
+      { opId: sent[0]!.opId, status: 'kept', record: rec({ kind: 'setting', id: 'unit', version: 3, data: 'st' }) }
+    ])
     expect(out.changed).toBe(true)
     expect(out.S.unit).toBe('st')
     expect(out.known['setting:unit']!.v).toBe(3)
@@ -65,7 +88,7 @@ describe('record sync, the app side', () => {
       rec({ kind: 'routine', id: 'r1', data: { id: 'r1', name: 'Push (theirs)' } }),
       rec({ kind: 'workout', id: 'w2', deleted: true }),
       rec({ kind: 'workout', id: 'w3', ord: 0.5, data: { id: 'w3', d: '2026-12-01', entries: [] } }),
-      rec({ kind: 'map_entry', id: 'exWeights:bench', data: { w: 80 } }),
+      rec({ kind: 'map_entry', id: 'exWeights:bench', data: { w: 80 } })
     ])
     expect(out.S.routines).toEqual([{ id: 'r1', name: 'Push (mine)' }])
     expect((out.S.workouts as { id: string }[]).map(w => w.id)).toEqual(['w1', 'w3'])
@@ -86,14 +109,21 @@ describe('record sync, the app side', () => {
     expect(countPending(out.S, out.known)).toBe(0)
   })
 
-  it('the first pull takes the server\'s records over this copy\'s, and what only this copy has goes up after', () => {
+  it("the first pull takes the server's records over this copy's, and what only this copy has goes up after", () => {
     const S = { ...doc(), unit: 'lb', routines: [{ id: 'r9', name: 'Mine' }] }
-    const out = applyPulled(S, {}, [
-      rec({ kind: 'setting', id: 'unit', data: 'kg' }),
-      rec({ kind: 'routine', id: 'r1', ord: 0, data: { id: 'r1', name: 'Push' } }),
-    ], { adopt: true })
+    const out = applyPulled(
+      S,
+      {},
+      [
+        rec({ kind: 'setting', id: 'unit', data: 'kg' }),
+        rec({ kind: 'routine', id: 'r1', ord: 0, data: { id: 'r1', name: 'Push' } })
+      ],
+      { adopt: true }
+    )
     expect(out.S.unit).toBe('kg')
-    const left = pendingChanges(out.S, out.known, 1, id).map(c => keyOf(c.kind, c.id)).sort()
+    const left = pendingChanges(out.S, out.known, 1, id)
+      .map(c => keyOf(c.kind, c.id))
+      .sort()
     expect(left).toEqual(['map_entry:exWeights:squat', 'routine:r9', 'workout:w1', 'workout:w2'])
   })
 
@@ -102,16 +132,18 @@ describe('record sync, the app side', () => {
     expect(hashOf({ a: 1 })).not.toBe(hashOf({ a: 2 }))
     const S = doc()
     const known: Known = synced(S)
-    const out = applyPulled(S, known, [rec({ kind: 'workout', id: 'w1', version: 1, ord: 0, data: { entries: [], d: '2026-12-01', id: 'w1' } })])
+    const out = applyPulled(S, known, [
+      rec({ kind: 'workout', id: 'w1', version: 1, ord: 0, data: { entries: [], d: '2026-12-01', id: 'w1' } })
+    ])
     expect(out.changed).toBe(false)
   })
 })
 
 // A conflict goes to the later edit, so a phone stamps its edits on the server's clock (#92).
 describe('clockOffset', () => {
-  it('is the server\'s clock minus this device\'s, at the middle of the round trip', () => {
-    expect(clockOffset(10_000, 1_000, 1_200)).toBe(8_900)       // device 8.9 s behind
-    expect(clockOffset(1_000, 3_600_000, 3_600_400)).toBe(-3_599_200)   // device an hour ahead
+  it("is the server's clock minus this device's, at the middle of the round trip", () => {
+    expect(clockOffset(10_000, 1_000, 1_200)).toBe(8_900) // device 8.9 s behind
+    expect(clockOffset(1_000, 3_600_000, 3_600_400)).toBe(-3_599_200) // device an hour ahead
   })
   it('is null for an answer without a clock, a clock that is not one, or a round trip too slow to tell', () => {
     expect(clockOffset(undefined, 1, 2)).toBeNull()

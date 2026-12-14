@@ -17,7 +17,7 @@ const MEALS: Record<string, () => string> = {
   lunch: () => t('Lunch'),
   dinner: () => t('Dinner'),
   snacks: () => t('Snacks'),
-  drinks: () => t('Drinks'),
+  drinks: () => t('Drinks')
 }
 
 /** A meal's name: the built-in ones in the app's language, the rest as they were named. */
@@ -34,20 +34,41 @@ export const foodsCount = (n: number): string => (n === 1 ? t('1 food') : t('{0}
 export const daysCount = (n: number): string => (n === 1 ? t('1 day') : t('{0} days', fmtNum(n)))
 
 const NUTRIENTS: Record<string, () => string> = {
-  vitamin_a: () => t('Vitamin A'), vitamin_b1: () => t('Vitamin B1'), vitamin_b2: () => t('Vitamin B2'), vitamin_b3: () => t('Niacin'),
-  vitamin_b5: () => t('Pantothenic acid'), vitamin_b6: () => t('Vitamin B6'), vitamin_b7: () => t('Biotin'), vitamin_b9: () => t('Folate'),
-  vitamin_b12: () => t('Vitamin B12'), vitamin_c: () => t('Vitamin C'), vitamin_d: () => t('Vitamin D'), vitamin_e: () => t('Vitamin E'),
-  vitamin_k: () => t('Vitamin K'), calcium: () => t('Calcium'), iron: () => t('Iron'), magnesium: () => t('Magnesium'),
-  phosphorus: () => t('Phosphorus'), potassium: () => t('Potassium'), zinc: () => t('Zinc'), copper: () => t('Copper'),
-  manganese: () => t('Manganese'), selenium: () => t('Selenium'), iodine: () => t('Iodine'), omega3_ala: () => t('Omega-3 ALA'),
-  sodium: () => t('Sodium'), caffeine: () => t('Caffeine'), fibre: () => t('Fibre'),
+  vitamin_a: () => t('Vitamin A'),
+  vitamin_b1: () => t('Vitamin B1'),
+  vitamin_b2: () => t('Vitamin B2'),
+  vitamin_b3: () => t('Niacin'),
+  vitamin_b5: () => t('Pantothenic acid'),
+  vitamin_b6: () => t('Vitamin B6'),
+  vitamin_b7: () => t('Biotin'),
+  vitamin_b9: () => t('Folate'),
+  vitamin_b12: () => t('Vitamin B12'),
+  vitamin_c: () => t('Vitamin C'),
+  vitamin_d: () => t('Vitamin D'),
+  vitamin_e: () => t('Vitamin E'),
+  vitamin_k: () => t('Vitamin K'),
+  calcium: () => t('Calcium'),
+  iron: () => t('Iron'),
+  magnesium: () => t('Magnesium'),
+  phosphorus: () => t('Phosphorus'),
+  potassium: () => t('Potassium'),
+  zinc: () => t('Zinc'),
+  copper: () => t('Copper'),
+  manganese: () => t('Manganese'),
+  selenium: () => t('Selenium'),
+  iodine: () => t('Iodine'),
+  omega3_ala: () => t('Omega-3 ALA'),
+  sodium: () => t('Sodium'),
+  caffeine: () => t('Caffeine'),
+  fibre: () => t('Fibre')
 }
 
 /** A vitamin's or mineral's name in the app's language (nutrition's registry codes). */
 export const nutrientLabel = (code: string): string => (NUTRIENTS[code] ?? (() => code))()
 
 /** A vitamin or mineral amount: "14 mg", "2.4 µg" (one decimal under 10). */
-export const amountText = (v: number, unit: string): string => `${fmtNum(v < 10 ? Math.round(v * 10) / 10 : Math.round(v))} ${unit}`
+export const amountText = (v: number, unit: string): string =>
+  `${fmtNum(v < 10 ? Math.round(v * 10) / 10 : Math.round(v))} ${unit}`
 
 // ------------------------------------------------- energy and amounts, as the settings say --
 
@@ -55,10 +76,12 @@ export const amountText = (v: number, unit: string): string => `${fmtNum(v < 10 
 export const energyUnitLabel = (p: FoodPrefs = foodPrefs()): string => (p.energyUnit === 'kj' ? 'kJ' : t('kcal'))
 
 /** An energy as a whole number in the unit shown ("2,000" or "8,368"), from kcal. */
-export const energyNum = (kcal: number, p: FoodPrefs = foodPrefs()): string => fmtNum(Math.round(energyIn(kcal, p.energyUnit)))
+export const energyNum = (kcal: number, p: FoodPrefs = foodPrefs()): string =>
+  fmtNum(Math.round(energyIn(kcal, p.energyUnit)))
 
 /** An energy with its unit: "2,000 kcal" or "8,368 kJ", from kcal. */
-export const energyText = (kcal: number, p: FoodPrefs = foodPrefs()): string => `${energyNum(kcal, p)} ${energyUnitLabel(p)}`
+export const energyText = (kcal: number, p: FoodPrefs = foodPrefs()): string =>
+  `${energyNum(kcal, p)} ${energyUnitLabel(p)}`
 
 /** A weight or volume as it reads with the setting: "115 g", "4.1 oz", "8.5 fl oz". */
 export function measureText(q: number, unit: 'g' | 'ml', p: FoodPrefs = foodPrefs()): string {
@@ -79,4 +102,5 @@ export const volumeUnitLabel = (p: FoodPrefs = foodPrefs()): string => (p.unitSy
 export const macroNum = (code: string, v: number): string => (code === 'energy' ? energyNum(v) : fmtNum(Math.round(v)))
 
 /** A drink's amount as typed and logged: "250 ml" or "8 fl oz" (kept in ml either way). */
-export const volumeText = (ml: number, p: FoodPrefs = foodPrefs()): string => `${fmtNum(volumeIn(ml, p.unitSystem))} ${volumeUnitLabel(p)}`
+export const volumeText = (ml: number, p: FoodPrefs = foodPrefs()): string =>
+  `${fmtNum(volumeIn(ml, p.unitSystem))} ${volumeUnitLabel(p)}`

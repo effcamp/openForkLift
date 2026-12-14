@@ -9,4 +9,9 @@ export interface TestPostgres {
   password: string
   stop: () => Promise<unknown>
 }
-export declare function startPostgres(opts?: { image?: string, database?: string, username?: string, password?: string }): Promise<TestPostgres>
+export declare function startPostgres(opts?: {
+  image?: string
+  database?: string
+  username?: string
+  password?: string
+}): Promise<TestPostgres>

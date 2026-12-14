@@ -17,7 +17,7 @@ export const LIFTS: Record<string, string> = {
   '0314': 'dbIncline',
   '0739': 'legPress',
   '2267': 'legPress',
-  '1060': 'hipThrust',
+  '1060': 'hipThrust'
 }
 
 export interface LiftBest {
@@ -62,7 +62,8 @@ export interface LiftTrend {
 }
 
 const dayMs = 86_400_000
-const shift = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * dayMs).toISOString().slice(0, 10)
+const shift = (iso: string, n: number) =>
+  new Date(Date.parse(iso + 'T12:00:00Z') + n * dayMs).toISOString().slice(0, 10)
 
 /**
  * Strength next to the diet: each lift's best estimate in the last 14 days against the three weeks
@@ -86,7 +87,14 @@ export function liftTrends(workouts: WorkoutLike[], today: string): LiftTrend[] 
     .filter(([, v]) => v.before > 0 && v.now > 0)
     .sort((a, b) => b[1].n - a[1].n)
     .slice(0, 3)
-    .map(([id, v]) => ({ id, key: v.key, name: v.name, before: Math.round(v.before * 10) / 10, now: Math.round(v.now * 10) / 10, pct: Math.round(((v.now - v.before) / v.before) * 1000) / 10 }))
+    .map(([id, v]) => ({
+      id,
+      key: v.key,
+      name: v.name,
+      before: Math.round(v.before * 10) / 10,
+      now: Math.round(v.now * 10) / 10,
+      pct: Math.round(((v.now - v.before) / v.before) * 1000) / 10
+    }))
 }
 
 export type StrengthVerdict = 'slipping' | 'holding' | 'climbing' | null
@@ -106,8 +114,12 @@ export function strengthVerdict(trends: LiftTrend[]): StrengthVerdict {
  * Four is the goal (fewer if the diary has fewer meals); it is a nudge, there is no hard ceiling per meal (Trommelen 2023).
  */
 export function proteinFeedings(mealProtein: number[], weightKg: number | null, proteinTarget?: number, slots = 4) {
-  const per = weightKg ? Math.max(20, Math.round(weightKg * 0.4)) : proteinTarget ? Math.max(20, Math.round(proteinTarget / 4)) : 25
-  return { per, count: mealProtein.filter((g) => g >= per).length, goal: Math.max(1, Math.min(4, slots)) }
+  const per = weightKg
+    ? Math.max(20, Math.round(weightKg * 0.4))
+    : proteinTarget
+      ? Math.max(20, Math.round(proteinTarget / 4))
+      : 25
+  return { per, count: mealProtein.filter(g => g >= per).length, goal: Math.max(1, Math.min(4, slots)) }
 }
 
 /**
@@ -117,8 +129,8 @@ export function proteinFeedings(mealProtein: number[], weightKg: number | null, 
  */
 export function usualStartMinutes(workouts: { endMs?: number; minutes: number | null }[]): number | null {
   const mins = workouts
-    .filter((w) => w.endMs && w.minutes)
-    .map((w) => {
+    .filter(w => w.endMs && w.minutes)
+    .map(w => {
       const d = new Date(w.endMs! - w.minutes! * 60_000)
       return d.getHours() * 60 + d.getMinutes()
     })

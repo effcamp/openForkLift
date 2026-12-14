@@ -27,13 +27,18 @@ export function tidySearches(list: readonly string[], max = 6): string[] {
 
 /** Grams of protein per 100 kcal, or null when the food does not say, or has next to no energy. */
 export function proteinPer100kcal(n: NutrientMap): number | null {
-  const p = n.protein, e = n.energy
+  const p = n.protein,
+    e = n.energy
   if (typeof p !== 'number' || typeof e !== 'number' || e < 10) return null
   return Math.round((p / e) * 1000) / 10
 }
 
 /** The food's own portions and, after them, the ones this person named for it ("my scoop"). */
-export function withOwnServings(b: NutritionBasis, foodId: string | null | undefined, mine: readonly MyServing[]): NutritionBasis {
+export function withOwnServings(
+  b: NutritionBasis,
+  foodId: string | null | undefined,
+  mine: readonly MyServing[]
+): NutritionBasis {
   if (!foodId) return b
   const have = new Set((b.servings ?? []).map(s => s.id))
   const add = mine.filter(m => m.foodId === foodId && !have.has(m.id)).map(({ foodId: _f, ...s }) => s)
@@ -82,7 +87,14 @@ export interface DescribedItem {
 export function describedItems(lines: readonly DescribedLine[]): DescribedItem[] {
   return lines.map((l, i) => {
     const start = l.food && l.amount == null ? defaultAmount(basisOf(l.food)) : null
-    return { key: `${i}`, line: l.line, food: l.food, amount: start ? start.amount : l.amount, unit: start ? start.unit : l.unit, on: !!l.food }
+    return {
+      key: `${i}`,
+      line: l.line,
+      food: l.food,
+      amount: start ? start.amount : l.amount,
+      unit: start ? start.unit : l.unit,
+      on: !!l.food
+    }
   })
 }
 
@@ -92,9 +104,14 @@ export function describedNutrients(i: DescribedItem): NutrientMap | null {
 }
 
 /** The ticked foods with an amount, and their kcal; `atLeast` when some of them do not say. */
-export function describedTotal(items: readonly DescribedItem[]): { chosen: DescribedItem[]; kcal: number; atLeast: boolean } {
+export function describedTotal(items: readonly DescribedItem[]): {
+  chosen: DescribedItem[]
+  kcal: number
+  atLeast: boolean
+} {
   const chosen = items.filter(i => i.on && i.food && i.amount && i.amount > 0)
-  let kcal = 0, atLeast = false
+  let kcal = 0,
+    atLeast = false
   for (const i of chosen) {
     const e = describedNutrients(i)?.energy
     if (typeof e === 'number') kcal += e

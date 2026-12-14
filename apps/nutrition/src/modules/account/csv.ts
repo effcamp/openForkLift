@@ -22,37 +22,62 @@ export function csvCell(v: Cell): string {
 }
 
 export function toCsv(rows: Cell[][]): string {
-  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'
+  return rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }
 
 /** Only the nutrients that occur somewhere, in registry order, so the sheet stays readable. */
 function nutrientColumns(maps: NutrientMap[]): NutrientCode[] {
   const seen = new Set<string>()
   for (const m of maps) for (const k of Object.keys(m)) seen.add(k)
-  return NUTRIENT_CODES.filter((c) => seen.has(c))
+  return NUTRIENT_CODES.filter(c => seen.has(c))
 }
 
 export async function exportCsv(db: Db, user: User, kind: CsvKind): Promise<string> {
   const uid = user.id
   if (kind === 'intakes') {
-    const rows = await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(asc(supplementIntakes.date), asc(supplementIntakes.takenAt))
-    const cols = nutrientColumns(rows.map((r) => r.nutrients))
+    const rows = await db
+      .select()
+      .from(supplementIntakes)
+      .where(eq(supplementIntakes.userId, uid))
+      .orderBy(asc(supplementIntakes.date), asc(supplementIntakes.takenAt))
+    const cols = nutrientColumns(rows.map(r => r.nutrients))
     return toCsv([
       ['date', 'taken_at', 'supplement', 'servings', 'scheduled_time', ...cols.map(head)],
-      ...rows.map((r) => [r.date, r.takenAt.toISOString(), r.snapshot?.name, r.servings, r.scheduledTime, ...cols.map((c) => r.nutrients[c])]),
+      ...rows.map(r => [
+        r.date,
+        r.takenAt.toISOString(),
+        r.snapshot?.name,
+        r.servings,
+        r.scheduledTime,
+        ...cols.map(c => r.nutrients[c])
+      ])
     ])
   }
-  const rows = await db.select().from(diaryEntries).where(eq(diaryEntries.userId, uid)).orderBy(asc(diaryEntries.date), asc(diaryEntries.mealSlot), asc(diaryEntries.position))
-  const cols = nutrientColumns(rows.map((r) => r.nutrients))
+  const rows = await db
+    .select()
+    .from(diaryEntries)
+    .where(eq(diaryEntries.userId, uid))
+    .orderBy(asc(diaryEntries.date), asc(diaryEntries.mealSlot), asc(diaryEntries.position))
+  const cols = nutrientColumns(rows.map(r => r.nutrients))
   return toCsv([
     ['date', 'meal', 'name', 'brand', 'amount', 'unit', 'grams_or_ml', 'estimated', ...cols.map(head)],
-    ...rows.map((r) => [r.date, r.mealSlot, r.name, r.brand, r.amount, unitLabel(r.unit, r.snapshot?.servings), r.equivalentQuantity, r.estimated, ...cols.map((c) => r.nutrients[c])]),
+    ...rows.map(r => [
+      r.date,
+      r.mealSlot,
+      r.name,
+      r.brand,
+      r.amount,
+      unitLabel(r.unit, r.snapshot?.servings),
+      r.equivalentQuantity,
+      r.estimated,
+      ...cols.map(c => r.nutrients[c])
+    ])
   ])
 }
 
 function unitLabel(unit: string, servings: { id: string; label: string }[] | undefined): string {
   if (!unit.startsWith('serving:')) return unit
-  return servings?.find((s) => `serving:${s.id}` === unit)?.label ?? 'serving'
+  return servings?.find(s => `serving:${s.id}` === unit)?.label ?? 'serving'
 }
 
 function head(code: NutrientCode): string {

@@ -46,7 +46,7 @@ export class FoodBatcher {
   constructor(
     private db: Db,
     private runId: number,
-    private size = 500,
+    private size = 500
   ) {}
   async add(f: NormalizedFood | null) {
     this.stats.read++

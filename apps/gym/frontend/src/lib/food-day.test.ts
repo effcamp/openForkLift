@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { dayFrom, kcalOf, macroLines, mealFor, shiftDay } from './food-day.ts'
 import { mealLabel } from './food-labels.ts'
 
-const totals = (t: Record<string, number>, flags: Record<string, string> = {}) => ({ totals: t, flags, missing: {}, count: 2 })
+const totals = (t: Record<string, number>, flags: Record<string, string> = {}) => ({
+  totals: t,
+  flags,
+  missing: {},
+  count: 2
+})
 
 describe('macroLines', () => {
   it('reads the four macros against the targets', () => {
-    const l = macroLines(totals({ energy: 1500, protein: 90, carbohydrate: 150, fat: 80 }), { energy: 2000, protein: 120, fat: 70 })
+    const l = macroLines(totals({ energy: 1500, protein: 90, carbohydrate: 150, fat: 80 }), {
+      energy: 2000,
+      protein: 120,
+      fat: 70
+    })
     expect(l.map(x => x.code)).toEqual(['energy', 'protein', 'carbohydrate', 'fat'])
     expect(l[0]).toMatchObject({ value: 1500, target: 2000, share: 0.75, over: false, atLeast: false })
     expect(l[2]).toMatchObject({ value: 150, target: null, share: null })

@@ -20,7 +20,9 @@ afterEach(() => {
 afterAll(() => h.close())
 
 const offSearch = () => {
-  const f = vi.fn(async (_url: string) => new Response(JSON.stringify({ count: 1, products: [nutella.product] }), { status: 200 }))
+  const f = vi.fn(
+    async (_url: string) => new Response(JSON.stringify({ count: 1, products: [nutella.product] }), { status: 200 })
+  )
   vi.stubGlobal('fetch', f)
   return f
 }
@@ -40,9 +42,19 @@ describe('Open Food Facts country (#59)', () => {
   })
 
   it('searches in the chosen country only when asked, and everywhere otherwise', async () => {
-    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'IT' } } })).json.user.settings.offCountry).toBe('IT')
+    expect(
+      (await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'IT' } } })).json.user
+        .settings.offCountry
+    ).toBe('IT')
     let f = offSearch()
-    expect((await call(external, 'POST', '/x', { cookie: ola.cookie, body: { provider: 'off', q: 'nutella', inCountry: true } })).status).toBe(200)
+    expect(
+      (
+        await call(external, 'POST', '/x', {
+          cookie: ola.cookie,
+          body: { provider: 'off', q: 'nutella', inCountry: true }
+        })
+      ).status
+    ).toBe(200)
     const url = new URL(String(f.mock.calls[0][0]))
     expect(url.searchParams.get('tagtype_0')).toBe('countries')
     expect(url.searchParams.get('tag_0')).toBe('en:italy')
@@ -56,7 +68,12 @@ describe('Open Food Facts country (#59)', () => {
     const f = offSearch()
     await call(external, 'POST', '/x', { cookie: ola.cookie, body: { provider: 'off', q: 'nutella', inCountry: true } })
     expect(new URL(String(f.mock.calls[0][0])).searchParams.get('tag_0')).toBeNull()
-    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'QQ' } } })).status).toBe(400)
-    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'switzerland' } } })).status).toBe(400)
+    expect(
+      (await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'QQ' } } })).status
+    ).toBe(400)
+    expect(
+      (await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'switzerland' } } }))
+        .status
+    ).toBe(400)
   })
 })

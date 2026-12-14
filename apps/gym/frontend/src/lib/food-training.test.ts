@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { proteinFeedings, proteinMealsOf, sessionKcal, trainingDay, usualStartMinutes, workoutMinutes } from './food-training.ts'
+import {
+  proteinFeedings,
+  proteinMealsOf,
+  sessionKcal,
+  trainingDay,
+  usualStartMinutes,
+  workoutMinutes
+} from './food-training.ts'
 
 // a session on `d` starting at hh:mm local time, `min` minutes long
 const at = (d: string, hh: number, mm = 0, min = 60, more: Record<string, unknown> = {}) => {
@@ -7,7 +14,10 @@ const at = (d: string, hh: number, mm = 0, min = 60, more: Record<string, unknow
   const start = new Date(y!, m! - 1, day!, hh, mm).getTime()
   return { id: d + hh, d, start, end: start + min * 60_000, ...more }
 }
-const meal = (protein: number | undefined, n = 1) => ({ entries: Array(n).fill({}), subtotal: { totals: protein == null ? {} : { protein } } })
+const meal = (protein: number | undefined, n = 1) => ({
+  entries: Array(n).fill({}),
+  subtotal: { totals: protein == null ? {} : { protein } }
+})
 
 describe('proteinFeedings', () => {
   it('counts the meals with 0.4 g per kg, at least 20 g', () => {
@@ -61,11 +71,15 @@ describe('workoutMinutes', () => {
 
 describe('usualStartMinutes', () => {
   it('is the median start, to the quarter hour', () => {
-    expect(usualStartMinutes([at('2026-12-01', 17, 5), at('2026-12-03', 17, 20), at('2026-12-05', 18, 40)])).toBe(17 * 60 + 15)
+    expect(usualStartMinutes([at('2026-12-01', 17, 5), at('2026-12-03', 17, 20), at('2026-12-05', 18, 40)])).toBe(
+      17 * 60 + 15
+    )
   })
   it('needs three timed sessions and a habit', () => {
     expect(usualStartMinutes([at('2026-12-01', 17), at('2026-12-03', 17)])).toBeNull()
-    expect(usualStartMinutes([at('2026-12-01', 6), at('2026-12-02', 7), at('2026-12-03', 19), at('2026-12-04', 20)])).toBeNull()
+    expect(
+      usualStartMinutes([at('2026-12-01', 6), at('2026-12-02', 7), at('2026-12-03', 19), at('2026-12-04', 20)])
+    ).toBeNull()
     expect(usualStartMinutes([at('2026-12-01', 17), at('2026-12-03', 17), { start: 1 }])).toBeNull()
   })
 })

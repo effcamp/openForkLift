@@ -65,7 +65,11 @@ export function normalizeBarcode(raw: string, hint?: BarcodeFormat): NormalizedB
   }
   if (digits.length === 13) {
     if (!isValidGtin(digits)) return null
-    return { canonical: digits, format: digits.startsWith('0') ? 'upc_a' : 'ean_13', aliases: digits.startsWith('0') ? [digits.slice(1)] : [] }
+    return {
+      canonical: digits,
+      format: digits.startsWith('0') ? 'upc_a' : 'ean_13',
+      aliases: digits.startsWith('0') ? [digits.slice(1)] : []
+    }
   }
   if (digits.length === 14) {
     if (!isValidGtin(digits) || !digits.startsWith('0')) return null

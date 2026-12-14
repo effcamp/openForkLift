@@ -32,7 +32,7 @@ export const TABLES = {
   gym_card: schema.gymCards,
   equipment_profile: schema.equipmentProfiles,
   map_entry: schema.mapEntries,
-  setting: schema.settings,
+  setting: schema.settings
 } as const satisfies Record<Kind, unknown>
 
 const MIGRATIONS = fileURLToPath(new URL('../drizzle', import.meta.url))
@@ -45,7 +45,11 @@ export function openDb(url: string, { max = 5 }: { max?: number } = {}): Db {
 
 /** Brings the core and gym schemas up to date. Safe to run on every start. */
 export async function migrate(db: Db): Promise<void> {
-  await runMigrations(db, { migrationsFolder: MIGRATIONS, migrationsTable: 'forklift_migrations', migrationsSchema: 'drizzle' })
+  await runMigrations(db, {
+    migrationsFolder: MIGRATIONS,
+    migrationsTable: 'forklift_migrations',
+    migrationsSchema: 'drizzle'
+  })
 }
 
 /** Whether the gym profile has any record yet, a deleted one included. */
@@ -73,7 +77,13 @@ export async function importProfile(db: Db, S: Record<string, unknown>): Promise
     for (const [kind, list] of byKind) {
       const t = TABLES[kind]
       for (let i = 0; i < list.length; i += 500) {
-        await tx.insert(t).values(list.slice(i, i + 500).map(r => ({ id: r.id, ord: r.ord, data: r.data ?? null, ...liftColumns(kind, r.id, r.data) })) as never)
+        await tx
+          .insert(t)
+          .values(
+            list
+              .slice(i, i + 500)
+              .map(r => ({ id: r.id, ord: r.ord, data: r.data ?? null, ...liftColumns(kind, r.id, r.data) })) as never
+          )
       }
     }
     return true

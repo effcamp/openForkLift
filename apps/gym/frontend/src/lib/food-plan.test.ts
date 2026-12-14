@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { isLogged, lastPlanDay, newPlanId, plannedOn, sameDays, shoppingAmount, shoppingKey, shoppingRange, shoppingText, toggleDay, weekdayOf, withinPlan } from './food-plan.ts'
+import {
+  isLogged,
+  lastPlanDay,
+  newPlanId,
+  plannedOn,
+  sameDays,
+  shoppingAmount,
+  shoppingKey,
+  shoppingRange,
+  shoppingText,
+  toggleDay,
+  weekdayOf,
+  withinPlan
+} from './food-plan.ts'
 
-const item = (name: string, quantity: number | null, unit: 'g' | 'ml' | null, times = 1) => ({ name, foodId: null, unit, quantity, times })
+const item = (name: string, quantity: number | null, unit: 'g' | 'ml' | null, times = 1) => ({
+  name,
+  foodId: null,
+  unit,
+  quantity,
+  times
+})
 
 describe('plan ahead', () => {
   it('goes a week ahead and no further', () => {
@@ -25,13 +44,18 @@ describe('plan ahead', () => {
     expect(shoppingAmount(item('Rice', 1200, 'g'), String, 'imperial')).toBe('2.6 lb')
     expect(shoppingAmount(item('Milk', 1750, 'ml'), String, 'imperial')).toBe('59 fl oz')
     expect(shoppingAmount(item('Sandwich', null, null, 2), String, 'imperial')).toBe('2 ×')
-    expect(shoppingText([item('Oats', 360, 'g'), item('Sandwich', null, null, 2)])).toBe('- Oats: 360 g\n- Sandwich: 2 ×')
+    expect(shoppingText([item('Oats', 360, 'g'), item('Sandwich', null, null, 2)])).toBe(
+      '- Oats: 360 g\n- Sandwich: 2 ×'
+    )
     expect(shoppingKey(item('Oats', 360, 'g'))).toBe('Oats|g')
   })
 })
 
 describe('the meal plan', () => {
-  const plan = [{ id: 'a', mealId: 'oats', slot: 'breakfast', days: [1, 2, 3, 4, 5] }, { id: 'b', mealId: 'pizza', slot: 'dinner', days: [5] }]
+  const plan = [
+    { id: 'a', mealId: 'oats', slot: 'breakfast', days: [1, 2, 3, 4, 5] },
+    { id: 'b', mealId: 'pizza', slot: 'dinner', days: [5] }
+  ]
   it('puts saved meals on their weekdays', () => {
     expect(weekdayOf('2026-12-14')).toBe(1)
     expect(plannedOn(plan, '2026-12-18').map(p => p.id)).toEqual(['a', 'b'])

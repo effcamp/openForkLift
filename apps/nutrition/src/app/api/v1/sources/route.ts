@@ -15,11 +15,11 @@ async function csvTables() {
       .from(foods)
       .where(sql`${foods.source} = 'csv'`)
       .limit(20)
-    return rows.map((r) => ({
+    return rows.map(r => ({
       id: 'csv',
       name: r.attribution.split(': ')[0],
       live: false,
-      license: { id: r.license, name: r.license, url: r.url ?? '', attribution: r.attribution, redistributable: true },
+      license: { id: r.license, name: r.license, url: r.url ?? '', attribution: r.attribution, redistributable: true }
     }))
   } catch {
     return []
@@ -35,12 +35,12 @@ export async function GET() {
       { id: 'usda', name: 'USDA FoodData Central', live: c.USDA_ENABLED && !!c.USDA_API_KEY, license: LICENSES.usda },
       ...(await csvTables()),
       { id: 'dsld', name: 'NIH Dietary Supplement Label Database', live: c.DSLD_ENABLED, license: LICENSES.dsld },
-      { id: 'user', name: 'Community contributions', live: false, license: LICENSES.user },
+      { id: 'user', name: 'Community contributions', live: false, license: LICENSES.user }
     ],
     operator: {
       name: c.PRIVACY_OPERATOR?.trim() || null,
       contact: c.PRIVACY_CONTACT?.trim() || null,
-      backupRetention: c.PRIVACY_BACKUP_RETENTION?.trim() || null,
-    },
+      backupRetention: c.PRIVACY_BACKUP_RETENTION?.trim() || null
+    }
   })
 }

@@ -3,7 +3,13 @@
 // serving with --per=serving). Server admins import it with `npm run import:csv` (#64, idea by
 // @crackedpotato007). Columns are matched loosely: "Energy (kcal)", "energy_kcal" and "Calories"
 // are the same column, and any nutrient openNutrition knows can be a column under its code.
-import { isNutrientCode, NUTRIENT_BY_CODE, type NutrientCode, type NutrientFlags, type NutrientMap } from '@/lib/nutrients/registry'
+import {
+  isNutrientCode,
+  NUTRIENT_BY_CODE,
+  type NutrientCode,
+  type NutrientFlags,
+  type NutrientMap
+} from '@/lib/nutrients/registry'
 import type { NormalizedFood } from './types'
 
 /** The dataset every row of one import belongs to. */
@@ -19,26 +25,79 @@ export interface CsvDataset {
   language?: string | null
 }
 
-type Field = 'id' | 'name' | 'brand' | 'category' | 'barcode' | 'servingG' | 'servingName' | 'energyKj' | 'salt' | NutrientCode
+type Field =
+  | 'id'
+  | 'name'
+  | 'brand'
+  | 'category'
+  | 'barcode'
+  | 'servingG'
+  | 'servingName'
+  | 'energyKj'
+  | 'salt'
+  | NutrientCode
 
 /** Header words for the fields that are not just a nutrient code (after key(): lower case, units and punctuation gone). */
 const ALIASES: Record<string, Field> = {
-  id: 'id', code: 'id', food_id: 'id', food_code: 'id',
-  name: 'name', food: 'name', food_name: 'name', description: 'name', product: 'name', product_name: 'name',
-  brand: 'brand', brands: 'brand', manufacturer: 'brand',
-  category: 'category', group: 'category', food_group: 'category',
-  barcode: 'barcode', ean: 'barcode', gtin: 'barcode', upc: 'barcode',
-  serving: 'servingG', serving_g: 'servingG', serving_size: 'servingG', portion: 'servingG', portion_g: 'servingG',
-  serving_name: 'servingName', serving_label: 'servingName', portion_name: 'servingName',
-  energy: 'energy', kcal: 'energy', calories: 'energy', energy_kcal: 'energy', calorie: 'energy',
-  kj: 'energyKj', energy_kj: 'energyKj', kilojoules: 'energyKj',
-  protein: 'protein', proteins: 'protein',
-  carbs: 'carbohydrate', carb: 'carbohydrate', carbohydrates: 'carbohydrate', carbohydrate: 'carbohydrate', total_carbohydrate: 'carbohydrate',
-  fat: 'fat', fats: 'fat', total_fat: 'fat', lipids: 'fat',
-  saturated_fat: 'saturated_fat', saturates: 'saturated_fat', saturated: 'saturated_fat', sat_fat: 'saturated_fat',
-  sugar: 'sugars', sugars: 'sugars', total_sugars: 'sugars',
-  fiber: 'fibre', fibre: 'fibre', dietary_fiber: 'fibre', dietary_fibre: 'fibre',
-  salt: 'salt',
+  id: 'id',
+  code: 'id',
+  food_id: 'id',
+  food_code: 'id',
+  name: 'name',
+  food: 'name',
+  food_name: 'name',
+  description: 'name',
+  product: 'name',
+  product_name: 'name',
+  brand: 'brand',
+  brands: 'brand',
+  manufacturer: 'brand',
+  category: 'category',
+  group: 'category',
+  food_group: 'category',
+  barcode: 'barcode',
+  ean: 'barcode',
+  gtin: 'barcode',
+  upc: 'barcode',
+  serving: 'servingG',
+  serving_g: 'servingG',
+  serving_size: 'servingG',
+  portion: 'servingG',
+  portion_g: 'servingG',
+  serving_name: 'servingName',
+  serving_label: 'servingName',
+  portion_name: 'servingName',
+  energy: 'energy',
+  kcal: 'energy',
+  calories: 'energy',
+  energy_kcal: 'energy',
+  calorie: 'energy',
+  kj: 'energyKj',
+  energy_kj: 'energyKj',
+  kilojoules: 'energyKj',
+  protein: 'protein',
+  proteins: 'protein',
+  carbs: 'carbohydrate',
+  carb: 'carbohydrate',
+  carbohydrates: 'carbohydrate',
+  carbohydrate: 'carbohydrate',
+  total_carbohydrate: 'carbohydrate',
+  fat: 'fat',
+  fats: 'fat',
+  total_fat: 'fat',
+  lipids: 'fat',
+  saturated_fat: 'saturated_fat',
+  saturates: 'saturated_fat',
+  saturated: 'saturated_fat',
+  sat_fat: 'saturated_fat',
+  sugar: 'sugars',
+  sugars: 'sugars',
+  total_sugars: 'sugars',
+  fiber: 'fibre',
+  fibre: 'fibre',
+  dietary_fiber: 'fibre',
+  dietary_fibre: 'fibre',
+  salt: 'salt'
 }
 
 /** "Energy (kcal)" → "energy", "Saturated fat [g]" → "saturated_fat", "Energy, kJ" → "energy_kj" */
@@ -63,7 +122,8 @@ export function mapHeader(header: string[]): Map<number, Field> {
     const f = ALIASES[k] ?? (isNutrientCode(k) ? k : undefined)
     if (f && ![...out.values()].includes(f)) out.set(i, f)
   })
-  if (![...out.values()].includes('name')) throw new Error('The CSV needs a column with the food name (name, food or description)')
+  if (![...out.values()].includes('name'))
+    throw new Error('The CSV needs a column with the food name (name, food or description)')
   return out
 }
 
@@ -108,10 +168,22 @@ function num(raw: string | undefined, decimalComma: boolean): number | 'trace' |
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
-const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
+const slug = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60)
 
 /** One row into a food, or null when it has no name or not a single number. */
-export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: CsvDataset, decimalComma: boolean): NormalizedFood | null {
+export function normalizeCsvRow(
+  cells: string[],
+  map: Map<number, Field>,
+  ds: CsvDataset,
+  decimalComma: boolean
+): NormalizedFood | null {
   const text: Partial<Record<Field, string>> = {}
   const nutrients: NutrientMap = {}
   const flags: NutrientFlags = {}
@@ -145,12 +217,27 @@ export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: Cs
   }
   if (!Object.keys(nutrients).length) return null
   // energy from the macros when the table leaves it out (4/4/9), marked as worked out
-  if (nutrients.energy === undefined && nutrients.protein !== undefined && nutrients.carbohydrate !== undefined && nutrients.fat !== undefined) {
+  if (
+    nutrients.energy === undefined &&
+    nutrients.protein !== undefined &&
+    nutrients.carbohydrate !== undefined &&
+    nutrients.fat !== undefined
+  ) {
     nutrients.energy = Math.round(nutrients.protein * 4 + nutrients.carbohydrate * 4 + nutrients.fat * 9)
     flags.energy = 'calculated'
   }
   const serving = Number(text.servingG)
-  const servings = serving > 0 && ds.per !== 'serving' ? [{ id: 'csv', label: text.servingName ?? `1 ${ds.per === 'ml' ? 'portion' : 'serving'}`, quantity: serving, unit: ds.per === 'ml' ? ('ml' as const) : ('g' as const) }] : []
+  const servings =
+    serving > 0 && ds.per !== 'serving'
+      ? [
+          {
+            id: 'csv',
+            label: text.servingName ?? `1 ${ds.per === 'ml' ? 'portion' : 'serving'}`,
+            quantity: serving,
+            unit: ds.per === 'ml' ? ('ml' as const) : ('g' as const)
+          }
+        ]
+      : []
   const barcode = text.barcode && /^\d{8,14}$/.test(text.barcode) ? text.barcode : null
   return {
     source: 'csv',
@@ -176,7 +263,7 @@ export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: Cs
     sourceUrl: ds.url ?? null,
     language: ds.language ?? null,
     qualityFlags: [],
-    sourceUpdatedAt: null,
+    sourceUpdatedAt: null
   }
 }
 

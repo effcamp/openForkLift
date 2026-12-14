@@ -3,9 +3,27 @@
 // "Take" counts as, a schedule from the form, what a label line's amount means, and a product of
 // your own from its label. Pure, so the rules have tests beside them. Which doses are due on a day
 // is the server's answer (GET /stack?date=); this only orders and groups it.
-import type { Compound, StackItem, StackSchedule, SupplementBody, SupplementCategory, SupplementForm, SupplementIngredient } from '../types/food.ts'
+import type {
+  Compound,
+  StackItem,
+  StackSchedule,
+  SupplementBody,
+  SupplementCategory,
+  SupplementForm,
+  SupplementIngredient
+} from '../types/food.ts'
 
-export const CATEGORIES: SupplementCategory[] = ['creatine', 'protein', 'preworkout', 'electrolyte', 'vitamin', 'mineral', 'multivitamin', 'omega3', 'other']
+export const CATEGORIES: SupplementCategory[] = [
+  'creatine',
+  'protein',
+  'preworkout',
+  'electrolyte',
+  'vitamin',
+  'mineral',
+  'multivitamin',
+  'omega3',
+  'other'
+]
 export const FORMS: SupplementForm[] = ['powder', 'capsule', 'tablet', 'softgel', 'liquid', 'gummy', 'other']
 /** Units a label line is given in. */
 export const AMOUNT_UNITS = ['g', 'mg', 'µg', 'IU', 'kcal']
@@ -14,7 +32,12 @@ export const SERVING_UNITS = ['capsule', 'tablet', 'softgel', 'scoop', 'g', 'ml'
 /** The week from Monday, as the day chips show it (0 = Sunday). */
 export const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
-export interface Dose { item: StackItem; time: string; servings: number; taken: boolean }
+export interface Dose {
+  item: StackItem
+  time: string
+  servings: number
+  taken: boolean
+}
 
 /** Every dose due on the day, by time of day, then by name. */
 export function dueDoses(items: StackItem[]): Dose[] {
@@ -28,7 +51,7 @@ export function dosesByTime(doses: Dose[]): { time: string; doses: Dose[]; open:
   const out: { time: string; doses: Dose[]; open: Dose[] }[] = []
   for (const d of doses) {
     let g = out.find(x => x.time === d.time)
-    if (!g) out.push(g = { time: d.time, doses: [], open: [] })
+    if (!g) out.push((g = { time: d.time, doses: [], open: [] }))
     g.doses.push(d)
     if (!d.taken) g.open.push(d)
   }
@@ -79,8 +102,10 @@ export function addTime(times: string[], time: string): string[] {
 export type LineMeaning = 'declared' | 'calculated' | 'compound-known' | 'compound-unknown' | 'not-counted'
 
 export function lineMeaning(i: SupplementIngredient): LineMeaning {
-  if (i.amountBasis === 'compound') return i.nutrientCode && i.elementalAmount != null ? 'compound-known' : 'compound-unknown'
-  if (i.amountBasis === 'nutrient' && i.nutrientCode && i.elementalAmount != null) return i.elementalSource === 'calculated' ? 'calculated' : 'declared'
+  if (i.amountBasis === 'compound')
+    return i.nutrientCode && i.elementalAmount != null ? 'compound-known' : 'compound-unknown'
+  if (i.amountBasis === 'nutrient' && i.nutrientCode && i.elementalAmount != null)
+    return i.elementalSource === 'calculated' ? 'calculated' : 'declared'
   return 'not-counted'
 }
 
@@ -114,24 +139,65 @@ export interface SupplementFormValues {
 }
 
 let rowSeq = 0
-export const blankRow = (): IngredientRow => ({ key: `r${++rowSeq}`, name: '', amount: null, unit: 'mg', amountBasis: 'nutrient', nutrientCode: '', compoundId: '' })
+export const blankRow = (): IngredientRow => ({
+  key: `r${++rowSeq}`,
+  name: '',
+  amount: null,
+  unit: 'mg',
+  amountBasis: 'nutrient',
+  nutrientCode: '',
+  compoundId: ''
+})
 
 export function emptySupplementForm(name = ''): SupplementFormValues {
-  return { brand: '', name, category: 'other', form: 'capsule', servingQuantity: 1, servingUnit: 'capsule', servingWeightG: null, barcode: '', ingredients: [blankRow()] }
+  return {
+    brand: '',
+    name,
+    category: 'other',
+    form: 'capsule',
+    servingQuantity: 1,
+    servingUnit: 'capsule',
+    servingWeightG: null,
+    barcode: '',
+    ingredients: [blankRow()]
+  }
 }
 
 /** The form filled from a product of your own. The server keeps a chemical form by its name. */
-export function formFromSupplement(s: { brand: string | null; name: string; category: SupplementCategory; form: SupplementForm; servingQuantity: number; servingUnit: string; servingWeightG: number | null; barcode: string | null; ingredients: SupplementIngredient[] }, compounds: Compound[]): SupplementFormValues {
+export function formFromSupplement(
+  s: {
+    brand: string | null
+    name: string
+    category: SupplementCategory
+    form: SupplementForm
+    servingQuantity: number
+    servingUnit: string
+    servingWeightG: number | null
+    barcode: string | null
+    ingredients: SupplementIngredient[]
+  },
+  compounds: Compound[]
+): SupplementFormValues {
   return {
-    brand: s.brand ?? '', name: s.name, category: s.category, form: s.form, servingQuantity: s.servingQuantity, servingUnit: s.servingUnit,
-    servingWeightG: s.servingWeightG, barcode: s.barcode ?? '',
+    brand: s.brand ?? '',
+    name: s.name,
+    category: s.category,
+    form: s.form,
+    servingQuantity: s.servingQuantity,
+    servingUnit: s.servingUnit,
+    servingWeightG: s.servingWeightG,
+    barcode: s.barcode ?? '',
     ingredients: s.ingredients.length
       ? s.ingredients.map(i => ({
-        ...blankRow(), name: i.name, amount: i.amount, unit: i.unit ?? 'mg', amountBasis: i.amountBasis,
-        nutrientCode: i.amountBasis === 'nutrient' ? (i.nutrientCode ?? '') : '',
-        compoundId: i.amountBasis === 'compound' ? (compounds.find(c => c.name === i.form)?.id ?? '') : '',
-      }))
-      : [blankRow()],
+          ...blankRow(),
+          name: i.name,
+          amount: i.amount,
+          unit: i.unit ?? 'mg',
+          amountBasis: i.amountBasis,
+          nutrientCode: i.amountBasis === 'nutrient' ? (i.nutrientCode ?? '') : '',
+          compoundId: i.amountBasis === 'compound' ? (compounds.find(c => c.name === i.form)?.id ?? '') : ''
+        }))
+      : [blankRow()]
   }
 }
 
@@ -153,14 +219,16 @@ export function supplementBody(f: SupplementFormValues): SupplementBody {
     servingUnit: f.servingUnit.trim() || 'serving',
     servingWeightG: f.servingWeightG && f.servingWeightG > 0 ? f.servingWeightG : null,
     barcode: f.barcode.replace(/\D/g, '') || null,
-    ingredients: f.ingredients.filter(i => i.name.trim()).map(i => ({
-      name: i.name.trim(),
-      amount: i.amount,
-      unit: i.amount == null ? null : i.unit,
-      amountBasis: i.amountBasis,
-      nutrientCode: i.amountBasis === 'nutrient' && i.nutrientCode ? i.nutrientCode : null,
-      compoundId: i.amountBasis === 'compound' && i.compoundId ? i.compoundId : null,
-    })),
+    ingredients: f.ingredients
+      .filter(i => i.name.trim())
+      .map(i => ({
+        name: i.name.trim(),
+        amount: i.amount,
+        unit: i.amount == null ? null : i.unit,
+        amountBasis: i.amountBasis,
+        nutrientCode: i.amountBasis === 'nutrient' && i.nutrientCode ? i.nutrientCode : null,
+        compoundId: i.amountBasis === 'compound' && i.compoundId ? i.compoundId : null
+      }))
   }
 }
 

@@ -16,8 +16,10 @@ import { setTargets, targetHistory, targetsOn } from '../account/service'
 
 const LOOKBACK = 120 // days of history the estimate walks through
 const DAY = 86_400_000
-const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
+const addDays = (iso: string, n: number) =>
+  new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
+const daysBetween = (a: string, b: string) =>
+  Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
 
 /**
  * The soft landing: over the last stretch before the goal weight the pace fades, so the diet does
@@ -33,7 +35,16 @@ export function taperFactor(kgPerWeek: number, trendKg: number | null, goalKg: n
 }
 
 /** kg per week the person is aiming for: their own setting, else the survey goal and pace. */
-export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: number; reached: boolean; pctPerWeek?: number; /** share of the full pace left near the goal, only when it is easing off */ taper?: number; fullKgPerWeek?: number } {
+export function wantedPace(
+  user: User,
+  trendKg: number | null
+): {
+  kgPerWeek: number
+  reached: boolean
+  pctPerWeek?: number /** share of the full pace left near the goal, only when it is easing off */
+  taper?: number
+  fullKgPerWeek?: number
+} {
   const s = user.settings
   const pct = s.checkIn?.pctPerWeek
   const bodyKg = trendKg
@@ -41,7 +52,12 @@ export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: num
   let kg = pct !== undefined && bodyKg ? Math.round(pct * bodyKg) / 100 : s.checkIn?.kgPerWeek
   if (kg === undefined) {
     const p = s.profile
-    kg = !p || p.goal === 'maintain' ? 0 : p.goal === 'recomp' ? -0.1 : (p.goal === 'lose' ? -1 : 1) * PACE_KG_PER_WEEK[p.goal][p.pace ?? 'normal']
+    kg =
+      !p || p.goal === 'maintain'
+        ? 0
+        : p.goal === 'recomp'
+          ? -0.1
+          : (p.goal === 'lose' ? -1 : 1) * PACE_KG_PER_WEEK[p.goal][p.pace ?? 'normal']
   }
   // past the goal weight the maths aims to hold it
   const goal = s.targetWeightKg
@@ -54,18 +70,24 @@ export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: num
 }
 
 /** Daily kcal for days that look completely logged, and every weigh-in, over the look-back window. */
-async function dailyData(db: Db, userId: string, from: string, to: string, targets: Awaited<ReturnType<typeof targetHistory>>) {
+async function dailyData(
+  db: Db,
+  userId: string,
+  from: string,
+  to: string,
+  targets: Awaited<ReturnType<typeof targetHistory>>
+) {
   const rows = (await db
     .select({
       date: diaryEntries.date,
       kcal: sql<number>`coalesce(sum((${diaryEntries.nutrients}->>'energy')::float), 0)`,
       entries: sql<number>`count(*)::int`,
-      unknown: sql<number>`count(*) filter (where not (${diaryEntries.nutrients} ? 'energy'))::int`,
+      unknown: sql<number>`count(*) filter (where not (${diaryEntries.nutrients} ? 'energy'))::int`
     })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, userId), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
     .groupBy(diaryEntries.date)) as { date: string; kcal: number; entries: number; unknown: number }[]
-  const weights = (await body().weights(db, userId, from, to)).map((w) => ({ date: w.date, kg: w.weightKg }))
+  const weights = (await body().weights(db, userId, from, to)).map(w => ({ date: w.date, kg: w.weightKg }))
   const by = new Map<string, { intake?: number; weightKg?: number }>()
   for (const r of rows) {
     // a day counts when nothing in it is unknown and it is not obviously half logged
@@ -99,7 +121,12 @@ const floorFor = (user: User) => {
 export function withGymBody(user: User, gym: BodyProfile | null): User {
   if (!gym) return user
   const p = user.settings.profile
-  const profile = p && { ...p, ...(gym.sex ? { sex: gym.sex, calcAs: undefined } : {}), ...(gym.birthYear ? { birthYear: gym.birthYear } : {}), ...(gym.heightCm ? { heightCm: gym.heightCm } : {}) }
+  const profile = p && {
+    ...p,
+    ...(gym.sex ? { sex: gym.sex, calcAs: undefined } : {}),
+    ...(gym.birthYear ? { birthYear: gym.birthYear } : {}),
+    ...(gym.heightCm ? { heightCm: gym.heightCm } : {})
+  }
   return { ...user, settings: { ...user.settings, profile, targetWeightKg: gym.goalKg } }
 }
 
@@ -114,29 +141,53 @@ export async function checkInState(db: Db, owner: User, today: string) {
   const days = consecutiveDays(from, to, by)
   const prior = priorFor(user, firstWeight, targets[0]?.targets.energy)
   const est = estimateExpenditure(days, prior)
-  const trendKg = [...est.points].reverse().find((p) => p.trendKg !== null)?.trendKg ?? null
+  const trendKg = [...est.points].reverse().find(p => p.trendKg !== null)?.trendKg ?? null
   const current = targetsOn(targets, today) ?? {}
   const pace = wantedPace(user, trendKg)
-  const [last] = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(1)
-  const history = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(12)
+  const [last] = await db
+    .select()
+    .from(checkIns)
+    .where(eq(checkIns.userId, user.id))
+    .orderBy(desc(checkIns.date))
+    .limit(1)
+  const history = await db
+    .select()
+    .from(checkIns)
+    .where(eq(checkIns.userId, user.id))
+    .orderBy(desc(checkIns.date))
+    .limit(12)
   const ready = est.basis !== null && est.confidence >= 0.25 && trendKg !== null
   const due = ready && !user.settings.checkIn?.paused && (!last || daysBetween(last.date, today) >= 7)
-  const proposal = ready ? proposeTargets({ tdee: est.tdee, trendKg: trendKg!, kgPerWeek: pace.kgPerWeek, current, floor: floorFor(user), perKg: user.settings.macroPerKg }) : null
+  const proposal = ready
+    ? proposeTargets({
+        tdee: est.tdee,
+        trendKg: trendKg!,
+        kgPerWeek: pace.kgPerWeek,
+        current,
+        floor: floorFor(user),
+        perKg: user.settings.macroPerKg
+      })
+    : null
   // what is still missing before the first estimate, in plain numbers
   const recent = days.slice(-21)
   // openGym: strength next to the diet, and what the sessions roughly cost (already inside the estimate)
   const og = await gymTraining(db, user.id, addDays(today, -34), today, { today })
-  const recentSessions = og.workouts.filter((w) => w.d >= addDays(today, -20) && w.d <= to)
+  const recentSessions = og.workouts.filter(w => w.d >= addDays(today, -20) && w.d <= to)
   const trends = og.linked ? liftTrends(og.workouts, today) : []
   const trainingInfo = og.linked
     ? {
         sessions: recentSessions.length,
         kcal: recentSessions.reduce((a, w) => a + (sessionKcal(w.minutes, trendKg) ?? 0), 0),
         trends,
-        verdict: strengthVerdict(trends),
+        verdict: strengthVerdict(trends)
       }
     : null
-  const missing = ready ? null : { completeDays: Math.max(0, 7 - recent.filter((d) => d.intake !== undefined).length), weighIns: Math.max(0, 3 - recent.filter((d) => d.weightKg !== undefined).length) }
+  const missing = ready
+    ? null
+    : {
+        completeDays: Math.max(0, 7 - recent.filter(d => d.intake !== undefined).length),
+        weighIns: Math.max(0, 3 - recent.filter(d => d.weightKg !== undefined).length)
+      }
   return {
     today,
     ready,
@@ -144,7 +195,13 @@ export async function checkInState(db: Db, owner: User, today: string) {
     paused: !!user.settings.checkIn?.paused,
     /** the goal weight the soft landing aims at, kg */
     goalKg: user.settings.targetWeightKg ?? null,
-    estimate: { tdee: est.tdee, prior, confidence: est.confidence, basis: est.basis, points: est.points.slice(-56).map((p) => ({ date: p.date, tdee: p.tdee, trendKg: p.trendKg })) },
+    estimate: {
+      tdee: est.tdee,
+      prior,
+      confidence: est.confidence,
+      basis: est.basis,
+      points: est.points.slice(-56).map(p => ({ date: p.date, tdee: p.tdee, trendKg: p.trendKg }))
+    },
     trendKg,
     pace,
     current,
@@ -152,7 +209,7 @@ export async function checkInState(db: Db, owner: User, today: string) {
     missing,
     training: trainingInfo,
     last: last ?? null,
-    history,
+    history
   }
 }
 
@@ -160,8 +217,13 @@ export const decideSchema = z.object({
   action: z.enum(['accept', 'edit', 'skip']),
   /** only for "edit": the targets as the person changed them */
   targets: z
-    .object({ energy: z.number().min(800).max(10000), protein: z.number().min(0).max(1000), carbohydrate: z.number().min(0).max(2000), fat: z.number().min(0).max(1000) })
-    .optional(),
+    .object({
+      energy: z.number().min(800).max(10000),
+      protein: z.number().min(0).max(1000),
+      carbohydrate: z.number().min(0).max(2000),
+      fat: z.number().min(0).max(1000)
+    })
+    .optional()
 })
 
 export async function decideCheckIn(db: Db, user: User, today: string, input: z.infer<typeof decideSchema>) {
@@ -169,10 +231,12 @@ export async function decideCheckIn(db: Db, user: User, today: string, input: z.
   if (!state.ready || !state.proposal) throw new HttpError(409, 'not_ready', 'Not enough data for a check-in yet')
   if (input.action === 'edit' && !input.targets) throw new HttpError(400, 'targets_required', 'Send the edited targets')
   // once a day: accepting twice would move the targets halfway again on the same data
-  if (input.action !== 'skip' && state.last?.date === today && state.last.status !== 'skipped') throw new HttpError(409, 'already_checked_in', 'You already checked in today')
+  if (input.action !== 'skip' && state.last?.date === today && state.last.status !== 'skipped')
+    throw new HttpError(409, 'already_checked_in', 'You already checked in today')
   const { energy, protein, carbohydrate, fat } = state.proposal
   const proposed: MacroTargets = { energy, protein, carbohydrate, fat }
-  const applied: MacroTargets | null = input.action === 'accept' ? proposed : input.action === 'edit' ? input.targets! : null
+  const applied: MacroTargets | null =
+    input.action === 'accept' ? proposed : input.action === 'edit' ? input.targets! : null
   const b = state.estimate.basis!
   const explanation = {
     meanIntake: b.meanIntake,
@@ -184,10 +248,27 @@ export async function decideCheckIn(db: Db, user: User, today: string, input: z.
     goalReached: state.pace.reached,
     rawTarget: state.proposal.raw,
     confidence: state.estimate.confidence,
-    kcalPerKg: KCAL_PER_KG,
+    kcalPerKg: KCAL_PER_KG
   }
-  const values = { userId: user.id, date: today, tdee: state.estimate.tdee, trendKg: state.trendKg, previous: state.current, proposed, applied, explanation, status: (input.action === 'accept' ? 'accepted' : input.action === 'edit' ? 'edited' : 'skipped') as 'accepted' | 'edited' | 'skipped' }
-  const [row] = await db.insert(checkIns).values(values).onConflictDoUpdate({ target: [checkIns.userId, checkIns.date], set: values }).returning()
+  const values = {
+    userId: user.id,
+    date: today,
+    tdee: state.estimate.tdee,
+    trendKg: state.trendKg,
+    previous: state.current,
+    proposed,
+    applied,
+    explanation,
+    status: (input.action === 'accept' ? 'accepted' : input.action === 'edit' ? 'edited' : 'skipped') as
+      | 'accepted'
+      | 'edited'
+      | 'skipped'
+  }
+  const [row] = await db
+    .insert(checkIns)
+    .values(values)
+    .onConflictDoUpdate({ target: [checkIns.userId, checkIns.date], set: values })
+    .returning()
   // accepted targets are ordinary targets from today on; fibre, water and the rest stay as they were
   if (applied) await setTargets(db, user.id, { effectiveFrom: today, targets: { ...state.current, ...applied } })
   return row

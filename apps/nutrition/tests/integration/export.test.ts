@@ -11,8 +11,29 @@ beforeAll(async () => {
   h = await freshDb()
   alice = await signUp('alice')
   resetRateLimits()
-  await call(add, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-14', mealSlot: 'lunch', custom: { name: 'Pasta, "al dente"', nutrients: { energy: 650, protein: 25 } }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
-  await call(add, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-15', mealSlot: 'breakfast', custom: { name: '=HYPERLINK("x")', nutrients: { energy: 100 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+  await call(add, 'POST', '/x', {
+    cookie: alice.cookie,
+    body: {
+      date: '2026-10-14',
+      mealSlot: 'lunch',
+      custom: { name: 'Pasta, "al dente"', nutrients: { energy: 650, protein: 25 } },
+      amount: 1,
+      unit: 'serving',
+      sourceKind: 'custom',
+      estimated: true
+    }
+  })
+  await call(add, 'POST', '/x', {
+    cookie: alice.cookie,
+    body: {
+      date: '2026-10-15',
+      mealSlot: 'breakfast',
+      custom: { name: '=HYPERLINK("x")', nutrients: { energy: 100 } },
+      amount: 1,
+      unit: 'serving',
+      sourceKind: 'custom'
+    }
+  })
 })
 afterAll(() => h.close())
 
@@ -42,11 +63,13 @@ describe('CSV export (B12)', () => {
     expect(r.json).not.toHaveProperty('bodyWeights')
     expect(r.headers.get('content-disposition')).toMatch(/forklift-food-\d{4}-\d{2}-\d{2}\.json/)
   })
-  it('exports the supplements taken, and nothing that is the gym\'s (weigh-ins, measurements, notes)', async () => {
+  it("exports the supplements taken, and nothing that is the gym's (weigh-ins, measurements, notes)", async () => {
     const i = await call(exportMe, 'GET', '/api/v1/me/export?format=csv&kind=intakes', { cookie: alice.cookie })
     expect(i.status).toBe(200)
     expect(i.headers.get('content-disposition')).toMatch(/forklift-food-intakes-\d{4}-\d{2}-\d{2}\.csv/)
-    expect((i.json as string).replace(/^\uFEFF/, '').split('\r\n')[0]).toBe('date,taken_at,supplement,servings,scheduled_time')
+    expect((i.json as string).replace(/^\uFEFF/, '').split('\r\n')[0]).toBe(
+      'date,taken_at,supplement,servings,scheduled_time'
+    )
     for (const kind of ['weights', 'measurements', 'notes', 'passwords']) {
       const bad = await call(exportMe, 'GET', `/api/v1/me/export?format=csv&kind=${kind}`, { cookie: alice.cookie })
       expect(bad.status, kind).toBe(400)

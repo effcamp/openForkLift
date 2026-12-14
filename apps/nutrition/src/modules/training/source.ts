@@ -43,10 +43,20 @@ export const fromGym = () => current !== null
  * Finished workouts from `from` to `to` as day summaries, and the plan from `today`. `entries: false`
  * is enough to know the days (training-day targets) and spares reading every set.
  */
-export async function training(db: Db, userId: string, from: string, to: string, { entries = true, today = new Date().toISOString().slice(0, 10) }: { entries?: boolean; today?: string } = {}): Promise<Training> {
+export async function training(
+  db: Db,
+  userId: string,
+  from: string,
+  to: string,
+  { entries = true, today = new Date().toISOString().slice(0, 10) }: { entries?: boolean; today?: string } = {}
+): Promise<Training> {
   if (!current) return linkTraining(db, userId, from, to)
   // the 400-day cutoff of remoteWorkouts counts back from `to`
   const state = await current.state(db, userId, from, to, { entries })
   const data = { state: state as Parameters<typeof remoteWorkouts>[0]['state'] }
-  return { linked: true, workouts: remoteWorkouts(data, to).filter((w) => w.d >= from && w.d <= to), plan: remotePlan(data, today) }
+  return {
+    linked: true,
+    workouts: remoteWorkouts(data, to).filter(w => w.d >= from && w.d <= to),
+    plan: remotePlan(data, today)
+  }
 }

@@ -11,7 +11,7 @@ beforeAll(async () => {
 afterAll(() => h.close())
 
 describe('body data', () => {
-  it('day notes and measurements stay out of the food export: they are the gym\'s records, in its backup', async () => {
+  it("day notes and measurements stay out of the food export: they are the gym's records, in its backup", async () => {
     const ex = await call(exportAll, 'GET', '/x', { cookie: noa.cookie })
     expect(ex.json).not.toHaveProperty('dayNotes')
     expect(ex.json).not.toHaveProperty('bodyMeasurements')

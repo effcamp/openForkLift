@@ -55,13 +55,16 @@ export function canonicalBarcode(raw: string, hint?: BarcodeFormat): string | nu
   }
   if (digits.length === 12) return isValidGtin(digits) ? '0' + digits : null
   if (digits.length === 13) return isValidGtin(digits) ? digits : null
-  if (digits.length === 14) return isValidGtin(digits) && digits.startsWith('0') ? canonicalBarcode(digits.slice(1)) : null
+  if (digits.length === 14)
+    return isValidGtin(digits) && digits.startsWith('0') ? canonicalBarcode(digits.slice(1)) : null
   return null
 }
 
 /** The scanner's format token (lib/qr.js normalizeFmt: 'ean13', 'upce', ...) as the server's hint. */
 export function formatOf(fmt: string | null | undefined): BarcodeFormat {
-  const s = String(fmt ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const s = String(fmt ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
   if (s === 'ean13') return 'ean_13'
   if (s === 'ean8') return 'ean_8'
   if (s === 'upca') return 'upc_a'

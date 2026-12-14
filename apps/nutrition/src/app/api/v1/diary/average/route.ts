@@ -4,7 +4,7 @@ import { withUser } from '@/server/api'
 import { HttpError, json, notFound, route } from '@/server/http'
 
 /** "My average dinner": what this meal usually is for this person, for a day they forgot to track. */
-export const GET = route(async (req) => {
+export const GET = route(async req => {
   const { db, user } = await withUser(req)
   const q = new URL(req.url).searchParams
   const date = q.get('date') ?? ''

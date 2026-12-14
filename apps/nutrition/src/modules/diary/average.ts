@@ -27,7 +27,8 @@ export interface DayOfMeal {
 /** The mean of each nutrient over the days; a nutrient a day does not have counts as none of it. */
 export function meanOfDays(days: DayOfMeal[]): Record<string, number> {
   const sum: Record<string, number> = {}
-  for (const d of days) for (const [k, v] of Object.entries(d.nutrients)) if (Number.isFinite(v)) sum[k] = (sum[k] ?? 0) + v
+  for (const d of days)
+    for (const [k, v] of Object.entries(d.nutrients)) if (Number.isFinite(v)) sum[k] = (sum[k] ?? 0) + v
   const out: Record<string, number> = {}
   for (const [k, v] of Object.entries(sum)) {
     const m = v / days.length
@@ -39,9 +40,16 @@ export function meanOfDays(days: DayOfMeal[]): Record<string, number> {
 
 // Simplified and Traditional (Taiwan) names of the three main meals
 const ZH_MEALS: Record<string, string> = {
-  早餐: 'breakfast', 早饭: 'breakfast', 早飯: 'breakfast',
-  午餐: 'lunch', 午饭: 'lunch', 午飯: 'lunch', 中餐: 'lunch',
-  晚餐: 'dinner', 晚饭: 'dinner', 晚飯: 'dinner',
+  早餐: 'breakfast',
+  早饭: 'breakfast',
+  早飯: 'breakfast',
+  午餐: 'lunch',
+  午饭: 'lunch',
+  午飯: 'lunch',
+  中餐: 'lunch',
+  晚餐: 'dinner',
+  晚饭: 'dinner',
+  晚飯: 'dinner'
 }
 
 /**
@@ -55,7 +63,8 @@ export function mealShare(slot: { id: string; name: string }, slots: { id: strin
     const zh = ZH_MEALS[s.name.trim()]
     if (zh) return zh
     const w = `${s.id} ${s.name}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    if (/breakfast|fruhstuck|zmorge|petit|dejeuner du matin|colazione|desayuno|pequeno|bua sang/.test(w)) return 'breakfast'
+    if (/breakfast|fruhstuck|zmorge|petit|dejeuner du matin|colazione|desayuno|pequeno|bua sang/.test(w))
+      return 'breakfast'
     if (/lunch|mittag|zmittag|dejeuner|pranzo|almuerzo|comida|almoco|bua trua/.test(w)) return 'lunch'
     if (/dinner|supper|abend|znacht|diner|cena|jantar|bua toi/.test(w)) return 'dinner'
     return 'other'
@@ -63,9 +72,9 @@ export function mealShare(slot: { id: string; name: string }, slots: { id: strin
   const MAIN: Record<string, number> = { breakfast: 0.25, lunch: 0.3, dinner: 0.3 }
   const k = kind(slot)
   if (k !== 'other') return MAIN[k]
-  const mains = new Set(slots.map(kind).filter((x) => x !== 'other'))
+  const mains = new Set(slots.map(kind).filter(x => x !== 'other'))
   const left = 1 - [...mains].reduce((a, m) => a + MAIN[m], 0)
-  const others = slots.filter((s) => kind(s) === 'other').length || 1
+  const others = slots.filter(s => kind(s) === 'other').length || 1
   return Math.max(0.05, left / others)
 }
 
@@ -81,28 +90,39 @@ export interface AverageMeal {
 }
 
 export async function averageMeal(db: Db, user: User, slotId: string, today: string): Promise<AverageMeal | null> {
-  const slot = user.settings.mealSlots.find((s) => s.id === slotId)
+  const slot = user.settings.mealSlots.find(s => s.id === slotId)
   if (!slot || slotId === DRINKS_SLOT) return null
   const from = new Date(Date.parse(today + 'T00:00:00Z') - AVERAGE_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10)
   const rows = await db
     .select({ date: diaryEntries.date, nutrients: diaryEntries.nutrients })
     .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.mealSlot, slotId), gte(diaryEntries.date, from), lt(diaryEntries.date, today), sql`coalesce(${diaryEntries.snapshot}->>'source', '') <> ${AVERAGE_SOURCE}`))
+    .where(
+      and(
+        eq(diaryEntries.userId, user.id),
+        eq(diaryEntries.mealSlot, slotId),
+        gte(diaryEntries.date, from),
+        lt(diaryEntries.date, today),
+        sql`coalesce(${diaryEntries.snapshot}->>'source', '') <> ${AVERAGE_SOURCE}`
+      )
+    )
   const byDate = new Map<string, Record<string, number>>()
   for (const r of rows) {
     const day = byDate.get(r.date) ?? {}
-    for (const [k, v] of Object.entries(r.nutrients ?? {})) if (typeof v === 'number' && Number.isFinite(v)) day[k] = (day[k] ?? 0) + v
+    for (const [k, v] of Object.entries(r.nutrients ?? {}))
+      if (typeof v === 'number' && Number.isFinite(v)) day[k] = (day[k] ?? 0) + v
     byDate.set(r.date, day)
   }
   // a day whose meal has no energy at all (a glass of water, a supplement) is not a meal
-  const days = [...byDate].map(([date, nutrients]) => ({ date, nutrients })).filter((d) => (d.nutrients.energy ?? 0) > 0)
+  const days = [...byDate].map(([date, nutrients]) => ({ date, nutrients })).filter(d => (d.nutrients.energy ?? 0) > 0)
   const share = mealShare(slot, user.settings.mealSlots)
-  if (days.length >= AVERAGE_MIN_DAYS) return { basis: 'own', days: days.length, fromTargets: false, share, nutrients: meanOfDays(days) }
+  if (days.length >= AVERAGE_MIN_DAYS)
+    return { basis: 'own', days: days.length, fromTargets: false, share, nutrients: meanOfDays(days) }
 
   const targets = targetsOn(await targetHistory(db, user.id), today) as Record<string, number | undefined> | null
   const fromTargets = !!targets?.energy
   const day: Record<string, number | undefined> = fromTargets ? targets! : REFERENCE_DAY
   const nutrients: Record<string, number> = {}
-  for (const k of MACROS) if (day[k]) nutrients[k] = k === 'energy' ? Math.round(day[k]! * share) : Math.round(day[k]! * share * 10) / 10
+  for (const k of MACROS)
+    if (day[k]) nutrients[k] = k === 'energy' ? Math.round(day[k]! * share) : Math.round(day[k]! * share * 10) / 10
   return { basis: 'typical', days: days.length, fromTargets, share, nutrients }
 }

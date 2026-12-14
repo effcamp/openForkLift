@@ -1,14 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import {
-  amountIn, cleanDayStart, cmFrom, drinkIn, energyIn, energyStep, feetInches, foodDay, glassesMl, kcalFrom,
-  mealsChanged, mealsToSave, mlFrom, newMealId, prefsOf, volumeIn,
+  amountIn,
+  cleanDayStart,
+  cmFrom,
+  drinkIn,
+  energyIn,
+  energyStep,
+  feetInches,
+  foodDay,
+  glassesMl,
+  kcalFrom,
+  mealsChanged,
+  mealsToSave,
+  mlFrom,
+  newMealId,
+  prefsOf,
+  volumeIn
 } from './food-prefs.ts'
 
 describe('prefsOf', () => {
-  it('reads nutrition\'s user, with metric, kcal and midnight where it says nothing', () => {
+  it("reads nutrition's user, with metric, kcal and midnight where it says nothing", () => {
     expect(prefsOf(null)).toEqual({ energyUnit: 'kcal', unitSystem: 'metric', dayStartHour: 0 })
-    expect(prefsOf({ energyUnit: 'kj', unitSystem: 'imperial', settings: { dayStartHour: 4 } })).toEqual({ energyUnit: 'kj', unitSystem: 'imperial', dayStartHour: 4 })
-    expect(prefsOf({ energyUnit: 'cal', unitSystem: 'us', settings: { dayStartHour: 9 } })).toEqual({ energyUnit: 'kcal', unitSystem: 'metric', dayStartHour: 0 })
+    expect(prefsOf({ energyUnit: 'kj', unitSystem: 'imperial', settings: { dayStartHour: 4 } })).toEqual({
+      energyUnit: 'kj',
+      unitSystem: 'imperial',
+      dayStartHour: 4
+    })
+    expect(prefsOf({ energyUnit: 'cal', unitSystem: 'us', settings: { dayStartHour: 9 } })).toEqual({
+      energyUnit: 'kcal',
+      unitSystem: 'metric',
+      dayStartHour: 0
+    })
   })
   it('takes a day start from 1 to 6 hours, anything else is midnight', () => {
     expect([0, 1, 6, 7, -1, 2.5, '3', null].map(cleanDayStart)).toEqual([0, 1, 6, 0, 0, 2, 0, 0])
@@ -51,7 +73,7 @@ describe('amounts and volumes', () => {
     expect(glassesMl('imperial')).toEqual([237, 473])
     expect(glassesMl('metric')).toEqual([250, 500])
   })
-  it('reads a day\'s drinks in litres or fl oz', () => {
+  it("reads a day's drinks in litres or fl oz", () => {
     expect(drinkIn(2500, 'metric')).toEqual({ value: 2.5, unit: 'l' })
     expect(drinkIn(750, 'metric')).toEqual({ value: 750, unit: 'ml' })
     expect(drinkIn(2000, 'imperial')).toEqual({ value: 68, unit: 'fl oz' })
@@ -64,24 +86,71 @@ describe('amounts and volumes', () => {
 })
 
 describe('meals', () => {
-  const label = (m: { id: string; name: string }) => (m.id === 'breakfast' && m.name === 'Breakfast' ? 'Frühstück' : m.name)
-  const before = [{ id: 'breakfast', name: 'Breakfast' }, { id: 'lunch', name: 'Lunch' }]
+  const label = (m: { id: string; name: string }) =>
+    m.id === 'breakfast' && m.name === 'Breakfast' ? 'Frühstück' : m.name
+  const before = [
+    { id: 'breakfast', name: 'Breakfast' },
+    { id: 'lunch', name: 'Lunch' }
+  ]
 
-  it('keeps a built-in meal\'s own name while it reads as the app shows it, so it follows the language', () => {
-    expect(mealsToSave([{ id: 'breakfast', name: 'Frühstück ' }, { id: 'lunch', name: 'Lunch' }], before, label)).toEqual(before)
-    expect(mealsChanged([{ id: 'breakfast', name: 'Frühstück' }, { id: 'lunch', name: 'Lunch' }], before, label)).toBe(false)
+  it("keeps a built-in meal's own name while it reads as the app shows it, so it follows the language", () => {
+    expect(
+      mealsToSave(
+        [
+          { id: 'breakfast', name: 'Frühstück ' },
+          { id: 'lunch', name: 'Lunch' }
+        ],
+        before,
+        label
+      )
+    ).toEqual(before)
+    expect(
+      mealsChanged(
+        [
+          { id: 'breakfast', name: 'Frühstück' },
+          { id: 'lunch', name: 'Lunch' }
+        ],
+        before,
+        label
+      )
+    ).toBe(false)
   })
   it('saves a rename, a new meal and a removal', () => {
-    const next = mealsToSave([{ id: 'breakfast', name: 'First meal' }, { id: 'meal_x', name: ' Pre-workout ' }], before, label)
-    expect(next).toEqual([{ id: 'breakfast', name: 'First meal' }, { id: 'meal_x', name: 'Pre-workout' }])
+    const next = mealsToSave(
+      [
+        { id: 'breakfast', name: 'First meal' },
+        { id: 'meal_x', name: ' Pre-workout ' }
+      ],
+      before,
+      label
+    )
+    expect(next).toEqual([
+      { id: 'breakfast', name: 'First meal' },
+      { id: 'meal_x', name: 'Pre-workout' }
+    ])
     expect(mealsChanged([{ id: 'breakfast', name: 'Frühstück' }], before, label)).toBe(true)
   })
   it('will not save no meal, an empty name, a name over 40 characters or more than ten meals', () => {
     expect(mealsToSave([], before, label)).toBeNull()
     expect(mealsToSave([{ id: 'lunch', name: '  ' }], before, label)).toBeNull()
     expect(mealsToSave([{ id: 'lunch', name: 'x'.repeat(41) }], before, label)).toBeNull()
-    expect(mealsToSave(Array.from({ length: 11 }, (_, i) => ({ id: 'm' + i, name: 'M' })), before, label)).toBeNull()
-    expect(mealsChanged([{ id: 'lunch', name: '' }, { id: 'breakfast', name: 'x' }], before, label)).toBe(true)
+    expect(
+      mealsToSave(
+        Array.from({ length: 11 }, (_, i) => ({ id: 'm' + i, name: 'M' })),
+        before,
+        label
+      )
+    ).toBeNull()
+    expect(
+      mealsChanged(
+        [
+          { id: 'lunch', name: '' },
+          { id: 'breakfast', name: 'x' }
+        ],
+        before,
+        label
+      )
+    ).toBe(true)
   })
   it('makes an id nutrition takes, not one in use', () => {
     const id = newMealId([], 1_000)
