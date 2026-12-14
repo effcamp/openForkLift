@@ -4271,7 +4271,7 @@ export default {
   "{0} per side on a {1} bar": "{1} 바에 한쪽당 {0}",
   "Lighter than the {0} bar": "바({0})보다 가벼워요",
   "Hidden for today. Back tomorrow.": "오늘은 숨겼어요. 내일 다시 나와요.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "예전 트레이너",
   "Add a trainer": "트레이너 추가",
   "An admin opened your training data": "관리자가 내 운동 데이터를 열람했어요",

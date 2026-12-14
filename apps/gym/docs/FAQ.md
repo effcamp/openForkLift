@@ -86,9 +86,8 @@ Yes, if the instance allows it: set `PASSWORD_LOGIN=1`. It's off by default. See
 
 ### Can several people use one instance?
 
-Yes. Everyone creates their own profile and sees only their own data. You can make signup
-invite-only and give yourself an admin dashboard; see
-[multiple users](SELF_HOSTING.md#4-multiple-users).
+No. ForkLift is for one person: the first profile is the owner and sign-up closes after it; see
+[one profile per server](SELF_HOSTING.md#4-one-profile-per-server).
 
 ### How do I update?
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* A one-time recovery code for a profile that lost every way in (#584), from the server itself:
- * for the owner, who nobody else can help, and for anyone else when there is no admin to ask.
+/* A one-time recovery code for the owner who lost every way in (#584), from the server itself.
+ * The admin dashboard that could also make one is gone (one profile per server).
  *
  *   docker compose exec api node recover.js "Their name"
  *   docker compose exec api node recover.js --id <profile id>     when several share the name

@@ -4281,7 +4281,7 @@ export default {
   "The server is running out of disk space.": "Lo spazio su disco del server sta per esaurirsi.",
   "Too many uploads. Try again later.": "Ci sono troppi caricamenti. Riprova più tardi.",
   "Too many attempts. Try again later.": "Troppi tentativi. Riprova più tardi.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "Un ex trainer",
   "Add a trainer": "Aggiungi un trainer",
   "An admin opened your training data": "Un admin ha aperto i tuoi dati di allenamento",

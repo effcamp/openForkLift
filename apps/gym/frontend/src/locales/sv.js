@@ -4318,7 +4318,7 @@ export default {
   "{0} per side on a {1} bar": "{0} per sida på en {1}-stång",
   "Lighter than the {0} bar": "Lättare än stången ({0})",
   "Hidden for today. Back tomorrow.": "Dold för i dag. Tillbaka i morgon.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "En tidigare tränare",
   "Add a trainer": "Lägg till en tränare",
   "An admin opened your training data": "En admin öppnade din träningsdata",

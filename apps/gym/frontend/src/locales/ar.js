@@ -4326,7 +4326,7 @@ export default {
   "{0} per side on a {1} bar": "{0} لكل جانب على بار {1}",
   "Lighter than the {0} bar": "أخف من البار ({0})",
   "Hidden for today. Back tomorrow.": "مخفية لليوم. تعود غدًا.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "مدرّب سابق",
   "Add a trainer": "أضف مدرّبًا",
   "An admin opened your training data": "فتح مشرف بيانات تدريبك",

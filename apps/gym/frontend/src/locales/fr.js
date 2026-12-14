@@ -4271,7 +4271,7 @@ export default {
   "{0} per side on a {1} bar": "{0} par côté sur une barre de {1}",
   "Lighter than the {0} bar": "Plus léger que la barre ({0})",
   "Hidden for today. Back tomorrow.": "Masquée pour aujourd’hui. De retour demain.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "Un ancien coach",
   "Add a trainer": "Ajouter un coach",
   "An admin opened your training data": "Un admin a ouvert tes données d'entraînement",

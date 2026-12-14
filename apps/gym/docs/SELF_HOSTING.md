@@ -8,7 +8,7 @@ This guide takes you from "just cloned it" to "using it from my phone over the i
 1. [Run it locally](#1-run-it-locally-5-minutes) — five minutes, nothing else needed
 2. [The passkey requirement](#2-understand-the-passkey-requirement-important) — why your phone needs HTTPS
 3. [HTTPS on your own domain](#3-expose-it-over-https-on-your-own-domain) — Cloudflare Tunnel, Caddy, Traefik, nginx, Tailscale Serve
-4. [Multiple users](#4-multiple-users) — admin dashboard, invites, language, activity log, password sign-in
+4. [One profile per server](#4-one-profile-per-server) — language, activity log, password sign-in
 5. [Fitting into an existing stack](#5-fitting-it-into-an-existing-stack) — ports, [NAS](#on-a-nas-synology-qnap-unraid-truenas), subpaths, media uploads
 6. [Backups](#6-backups)
 7. [Notifications](#7-notifications)
@@ -223,52 +223,20 @@ plain `http://` address on your LAN (type the `http://`; #428). Sign in on the w
 to make the code, since passkeys need https. Over http the code and the app's token cross your
 network unencrypted, so keep it to a network you trust.
 
-## 4. Multiple users
+## 4. One profile per server
 
-Anyone who can reach the URL can create their own profile — each gets isolated data. That's the
-default: open signup. With `FIRST_USER_ADMIN=1` in `.env`, **the first profile created on the
-instance becomes its admin**, so a fresh install needs no `ADMIN_UIDS` edit. It is off by default,
-because an existing instance with no profiles yet would hand admin to whoever signs up first; if
-you turn it on, register your own profile before you share the address.
+ForkLift is for one person. The first profile created on an empty server is its **owner**, and
+sign-up closes right after: the sign-in screen no longer offers **Create new profile**, and the
+API refuses any further sign-up (`403`, code `closed`). There are no invites, guest mode, trainers
+or other accounts. Register your profile before you share the address.
 
-"First" is decided at the moment of registration: the instance had no profiles at all. It is
-never applied after the fact — an instance that already has profiles promotes nobody when it is
-upgraded — and an instance whose profiles were all deleted counts as fresh again. The flag is
-stored as `"admin": true` on that profile's entry in `./data/db.json`; delete that line (with the
-stack stopped) to take it back.
+The owner flag is stored as `"admin": true, "owner": true` on that profile's entry in
+`./data/db.json`. A server that already had profiles before this rule stays closed. `ADMIN_UIDS`
+(comma-separated user ids from **Settings → Account → Account ID**) marks extra owners, which only
+an old multi-profile server needs.
 
-If you'd rather control who gets in, these optional settings in `.env` turn that around:
-
-```bash
-ADMIN_UIDS=youruserid      # comma-separated; these users get the admin dashboard too
-INVITE_ONLY=1              # new profiles need an invite code
-ALLOW_GUEST=0              # remove "Continue without account"
-FIRST_USER_ADMIN=1         # the first profile on an empty instance becomes its admin
-```
-
-Create your own profile before you switch `INVITE_ONLY` on: with no profile and no admin yet,
-nobody could generate the first code.
-
-For more admins (or on an instance that existed before `FIRST_USER_ADMIN`), copy the id from
-**Settings → Account → Account ID** (tap it to copy; it is also in `./data/db.json` under
-`users[].id`) and put it in `ADMIN_UIDS`. The same row is how anyone on your instance tells you
-which account is theirs when they need help. Admins get an **Admin dashboard** link in Settings → Account: who's training
-right now, each user's workout history and body weight, the ability to disable an account (signed
-out and locked out everywhere until you re-enable it), and — with `INVITE_ONLY=1` — generating and
-revoking invite codes. Existing accounts keep working when you switch invite-only on. Admin access
-is gated by your passkey and enforced server-side, so it needs no separate login.
-
-**Already registered and there's no Admin dashboard?** That's the usual way to find out
-`FIRST_USER_ADMIN` was off when you signed up (it is by default). It only ever applies to the very
-first profile, so switching it on now does nothing. Do this instead:
-
-1. Copy your id from **Settings → Account → Account ID** (tap it to copy).
-2. Put it in `.env`: `ADMIN_UIDS=<that id>`.
-3. `docker compose up -d`. Not `docker compose restart`: that keeps the old environment.
-4. Reload the app. **Settings → Account → Admin dashboard** is there now.
-
-The [AI Coach](AI_COACH.md#turning-it-on), invite codes and recovery codes all live in that
-dashboard, so this is step one for each of them.
+Locked out? See [Recovery codes](#recovery-codes-when-every-way-in-is-gone): a command on the
+server makes a one-time code.
 
 ### Default language
 
@@ -297,10 +265,9 @@ asks for, is written in `DEFAULT_LANG` when it is set.
 
 ### The activity log
 
-The dashboard also keeps an **activity log**: sign-ins, sign-outs, failed attempts, refused
-signups, and every admin action (disabling an account, creating or revoking an invite code). It
-lives in `./data/audit.log` as one JSON object per line, so `tail -f data/audit.log` and `jq`
-work on it directly, and the dashboard reads the same file.
+The server keeps an **activity log**: sign-ins, sign-outs, failed attempts, refused signups and
+account changes. It lives in `./data/audit.log` as one JSON object per line; read it with
+`tail -f data/audit.log` and `jq`.
 
 It is on by default and keeps the last 5,000 events or 90 days, whichever comes first
 (`AUDIT_LOG=0` turns it off entirely; `AUDIT_MAX` and `AUDIT_DAYS` change the caps). **IP
@@ -308,24 +275,6 @@ addresses are not recorded** unless you set `AUDIT_IP=net` (network only, e.g. `
 or `AUDIT_IP=full`. Neither the browser's user-agent nor the passkey id of a failed sign-in is
 ever stored: the first is a fingerprint, and the second would let you follow an unknown device
 from one attempt to the next.
-
-Two things worth expecting. **Guests never appear** — guest mode never talks to the server, so
-there is nothing to log, exactly as there is nothing for the rest of the dashboard to show. And
-**a disabled account goes quiet**: a disabled user is refused at the session check, so their only
-entries are the failed sign-ins they keep making.
-
-Clearing the log from the dashboard records the clear itself, and the event ids keep counting, so
-a gap is always visible.
-
-`INVITE_ONLY=1` and `ALLOW_GUEST=0` answer different questions and are usually set together.
-Invite-only controls who may *create a profile*; it says nothing about the **Continue without
-account** button, which never creates one. Guest mode keeps everything in that browser and never
-talks to the server — there is no account, no sync and nothing for the admin dashboard to show —
-so on an instance meant for a known set of people it is a door that leads nowhere useful. With
-`ALLOW_GUEST=0` the button is gone, and anyone already using the app as a guest is returned to the
-login screen on their next visit. Their data is not deleted: it stays in that browser and comes
-back if you ever switch guests on again, or moves into a real profile if they create one on the
-same device.
 
 Prefer to keep the whole thing off the open internet? A VPN or an auth proxy (Authelia, Cloudflare
 Access…) in front still works, and composes with the above.
@@ -354,8 +303,7 @@ PASSWORD_LOGIN=1
 What changes when it is on:
 
 - The sign-in screen offers **Sign in with password**, and **Create new profile** can use a
-  password instead of a passkey — in browsers without passkey support too. With `INVITE_ONLY=1`
-  it asks for the invite code exactly like passkey signup does.
+  password instead of a passkey — in browsers without passkey support too.
 - Settings → Account gets a **Password** row. Nobody has a password until they set one there.
   Setting a first password asks for the profile's passkey; changing it asks for the current
   password (or the passkey, if it was forgotten). Either signs the profile out everywhere else,
@@ -375,15 +323,14 @@ What changes when it is on:
 longer confirms anything either: an old or reused one must not be enough to add a passkey. A
 profile that only has a password can then neither sign in nor add a passkey, even from a
 browser that is still signed in. Before you switch it off, have those profiles add a passkey
-(**Settings → Account → Passkeys → Add a passkey**, confirmed with their password); the admin
-dashboard marks every profile that has a password.
+(**Settings → Account → Passkeys → Add a passkey**, confirmed with their password).
 
 **Signing in with an e-mail.** Settings → Account also gets a **Sign-in e-mail** row, right under
 the password, and **Create new profile** with a password has an optional e-mail field. Whoever
 adds an address can type it at **Sign in with password** instead of their profile name (case and
 spaces do not matter). openGym has no mail server and **never sends anything** to it: there is no
-verification mail and no reset mail — a forgotten password is still reset with the admin's code
-below, which can be redeemed with the name or the e-mail. So the address is not proven to belong
+verification mail and no reset mail — a forgotten password is handled with a recovery code from
+the server (below). So the address is not proven to belong
 to anyone; it is only a second name that points at the account, and the password still opens it.
 
 - Adding, changing and removing it asks for the same proof as setting a password (the current
@@ -393,8 +340,7 @@ to anyone; it is only a second name that points at the account, and the password
   *What an e-mail gives away* below for what that says and how it is limited.
 - Wrong passwords count against the **account**, whether it was named by its name or its e-mail,
   so switching between the two does not get around the pause.
-- Only the owner (in Settings) and admins (the user list and the user's page in the admin
-  dashboard) ever see the address. It is not written to the activity log (entries show it masked,
+- Only the owner (in Settings) ever sees the address. It is not written to the activity log (entries show it masked,
   `a…@e…`) or the container log, is not part of what the Coach, the MCP server or plan sharing
   see, and is not in `/api/me`. It is stored in `db.json` as `email` on the user, lower-cased.
 - With `PASSWORD_LOGIN` off, the row and the field are hidden and the address is not used; it
@@ -405,24 +351,18 @@ which says "some profile on this instance uses this address" — never which one
 accepting it silently, would leave someone who typed their address on a second profile believing
 it worked. So the answer is made expensive instead: in Settings it comes only after the proof (a
 passkey prompt or a password check per try). Signing up with a password needs no proof, so there
-the answer costs less: it comes after the new password is hashed and, with `INVITE_ONLY=1`, only
-to someone with a valid invite code (a refusal leaves the code unused); on an open instance
-anyone can ask. Every such refusal — in Settings or on signup — counts against the visitor's
+the answer costs less: it comes after the new password is hashed, and only while sign-up is still
+open (an empty server). Every such refusal — in Settings or on signup — counts against the visitor's
 address (and in Settings the account): 20 are free, then a pause of 30 seconds doubling to 15
 minutes. That leaves a few tries an hour, comparable to what the
 name-taken answer already says about names. The other thing to know: once someone has paused an
 account by wrong passwords under its name, trying a guessed address shows the same pause, which
 ties that address to that name — the price of not letting a switch to the e-mail skip the pause.
 
-**Resetting a password.** There is no e-mail. In the admin dashboard open the user and choose
-**Reset password**. You get a one-time code such as `K7WQ-2MZP-4HXA` to hand over in person or
-by message: it is shown once, works once, is valid for 24 hours and is stored only as a hash.
-Issuing it removes their current password and signs them out everywhere at once — their passkeys
-keep working. They enter their name (or their sign-in e-mail), the code and a new password under **Sign in with password →
-Have a reset code?**. The same code gets someone back in who lost their only passkey (#219).
-Admin accounts cannot be reset from the dashboard, so one admin cannot take over another's login;
-an admin sets their own password in Settings. Every step is in the activity log
-(`admin.password.reset`, `auth.password.reset`, `auth.password.ok` / `fail` / `locked`, and
+**A forgotten password.** There is no e-mail and no reset code. Make a recovery code on the server
+([Recovery codes](#recovery-codes-when-every-way-in-is-gone)); it signs the profile in with a new
+passkey, and the password can then be changed in Settings. Every step is in the activity log
+(`server.recovery.create`, `auth.recovery.ok`, `auth.password.ok` / `fail` / `locked`, and
 `auth.email.set` / `change` / `remove` / `fail` for the sign-in e-mail).
 
 **On a plain-HTTP LAN**, set `ORIGIN` to exactly the address people type, for example
@@ -448,11 +388,9 @@ a LAN-only address, see [SELF_HOSTING_HTTPS.md](./SELF_HOSTING_HTTPS.md).
   Passkey sign-in, passkey signup and phone pairing are not throttled at all, so they are never
   paused. The counters live in memory, so a restart clears them.
 - The flip side: anyone who knows a name can keep that name's *password* sign-in paused. The
-  activity log shows it (`auth.password.locked`), and passkeys still work. A reset code is not
+  activity log shows it (`auth.password.locked`), and passkeys still work. A recovery code is not
   paused per name — it is 60 random bits and lives a day — so nobody can keep a real code from
   working by sending wrong ones.
-- A pending reset code keeps its profile's name: until it is used or expires, nobody else can
-  register that name with a password or set a first password on another profile of that name.
 - Passwords need 10 to 256 characters and may not be one of a short built-in list of the
   passwords guessing scripts try first (`Password123!`, `qwerty…`, the profile's own name with
   digits). A long passphrase is the point.
@@ -474,186 +412,6 @@ that only has a password cannot sign in.
 
 The mobile app keeps pairing: someone with a password signs in to the website with it and pairs
 from Settings → Account → "Pair the mobile app", as with a passkey.
-
-### Sign in with your identity provider (OIDC, optional)
-
-Already running Authentik, Authelia, Keycloak, voidAuth or Pocket ID for the rest of your
-homelab? openGym can sign people in through it, next to passkeys (not instead of them). Off
-until you set an issuer and a client:
-
-```bash
-OIDC_ISSUER=https://auth.example.com/application/o/opengym   # whatever the provider calls its issuer
-OIDC_CLIENT_ID=opengym
-OIDC_CLIENT_SECRET=...            # leave out for a public client (PKCE only)
-OIDC_LABEL=Authentik              # the name on the button: "Sign in with Authentik"
-```
-
-At the provider, make a client with the **authorization code** flow and register exactly one
-redirect URI: `<ORIGIN>/api/oidc/callback`, e.g. `https://gym.example.com/api/oidc/callback`
-(on a subpath install, set `OIDC_REDIRECT_URI` to the full callback address). openGym reads
-`<OIDC_ISSUER>/.well-known/openid-configuration` at the first sign-in and every hour after, so
-the issuer you set must be the one that document names.
-
-What it does:
-
-- The sign-in screen shows **Sign in with {label}** first. A first sign-in makes a profile, named
-  after what the provider calls the person, and `FIRST_USER_ADMIN` works for it exactly as for a
-  passkey sign-up: the very first profile on an empty instance becomes its admin and owner.
-- The phone app finds the button on its "Connect to my server" sheet as soon as the address is
-  typed. It opens the provider in the system browser (Safari's sign-in sheet on iPhone, a Custom Tab
-  on Android) and comes back on `opengym://oidc`. Nothing to register for that: the app's way back
-  is a one-time code the server hands out itself, and it only works with a secret that never
-  leaves the phone.
-- A passkey profile can link the provider in Settings → Account → **Sign in with {label}**
-  (it asks the usual passkey or password check first), and unlink it again while it has another
-  way in. Someone who only ever signed in through the provider can still add passkeys, and
-  confirms sensitive changes (pairing a phone, adding a passkey, deleting the account) with a
-  fresh sign-in at the provider.
-- Admin → **Identity provider** shows what the server was told, whether the provider answered,
-  how many signing keys it loaded, and the last error. **Check now** asks again without a restart.
-
-**Who gets in.** With no group settings, anyone your provider signs in gets a profile. To let
-in only a group (the "being in the openGym group is the invite" setup):
-
-```bash
-OIDC_SCOPES=openid profile email groups     # add whatever scope makes your provider send groups
-OIDC_GROUPS_CLAIM=groups                    # the claim name; a dotted path works (realm_access.roles)
-OIDC_ALLOWED_GROUPS=opengym                 # comma separated; one of them is enough
-```
-
-Groups are read from the ID token, or from userinfo when the ID token has none. Someone taken out of
-the group is refused at their next provider sign-in, and every session their profile still had
-ends right then. With `INVITE_ONLY=1` and no groups set, provider sign-in only works for profiles
-that already exist (linked in Settings); with groups set, the group is the invite.
-
-**Roles from groups.** `OIDC_ROLE_MAP` maps groups onto openGym roles, `role=group` pairs, comma
-separated. `access` lets a group in, `admin` makes its members admins, `trainer` free trainers,
-and with `TRAINERS=on` a studio role names its gym id:
-
-```bash
-OIDC_ROLE_MAP="access=opengym, admin=opengym-admins, trainer=pt-freelance, lead@g_x1=fitbox-leads, trainer@g_x1=fitbox-staff, member@g_x1=fitbox"
-```
-
-A role the map gave is taken away again when the group goes; a role an admin gave by hand never is,
-and the owner always stays admin. Roles are applied at each provider sign-in.
-
-**Linking by e-mail** is off. With `OIDC_EMAIL_LINKING=1`, a first provider sign-in whose address
-matches a profile's sign-in e-mail (Settings → Account, with `PASSWORD_LOGIN`) is linked to that
-profile, but only when the provider says `email_verified: true`. Turn it on only if your provider
-really verifies addresses (some let people type any address and still call it verified); otherwise
-link from Settings. An unverified match is always refused, never linked and never duplicated.
-
-**Provider only.** `OIDC_ONLY=1` makes the provider the way in: no passkey or password sign-ups,
-and passkey and password sign-ins only for admins, so a provider outage never locks you out of your
-own server. Pairing a phone and existing sessions keep working.
-
-**Signing out there too.** `OIDC_LOGOUT=1` sends the browser on to the provider's
-`end_session_endpoint` after Sign out (with `client_id` and `post_logout_redirect_uri=<ORIGIN>/`,
-which some providers want registered as well). Providers without one (Authelia, for one) simply
-ignore it.
-
-**Other knobs.** `OIDC_TOKEN_AUTH=post` sends the client secret in the form instead of as Basic
-auth, for providers that want `client_secret_post`. `SESSION_SAMESITE=strict` keeps the session
-cookie off every request another site starts (the default `lax` is what older installs had).
-
-**What is checked.** The authorization code flow with PKCE (S256), a fresh `state` and `nonce`
-for each sign-in and a 10-minute cookie that ties the callback to the browser that started it. The
-ID token's signature is verified against the provider's JWKS (RS, PS, ES and EdDSA; never `none`
-or HS), and `iss`, `aud`/`azp`, `exp`, `iat`, `nbf` and the `nonce` have to match. The callback is
-rate-limited per address, and wrong states and tokens count toward the same pause as wrong
-passwords. A failure is in the activity log with the check that refused it.
-
-#### Recipes
-
-Each provider below needs the client described above: authorization code, PKCE allowed, the
-redirect URI `https://gym.example.com/api/oidc/callback`, scopes `openid profile email` plus
-whatever carries groups.
-
-**Authentik.** Applications → Create with provider → OAuth2/OpenID Provider. Client type
-confidential, redirect URI as above, signing key set (any certificate; without one Authentik signs
-with HS256, which openGym refuses). The default `profile` scope mapping sends `groups`.
-
-```bash
-OIDC_ISSUER=https://authentik.example.com/application/o/opengym/
-OIDC_CLIENT_ID=<client id>
-OIDC_CLIENT_SECRET=<client secret>
-OIDC_LABEL=Authentik
-OIDC_ALLOWED_GROUPS=opengym
-```
-
-**Authelia.** In `configuration.yml`, under `identity_providers.oidc.clients`:
-
-```yaml
-- client_id: opengym
-  client_name: openGym
-  client_secret: '$pbkdf2-sha512$...'   # authelia crypto hash generate
-  authorization_policy: one_factor
-  require_pkce: true
-  pkce_challenge_method: S256
-  redirect_uris: ['https://gym.example.com/api/oidc/callback']
-  scopes: [openid, profile, email, groups]
-  token_endpoint_auth_method: client_secret_basic
-```
-
-```bash
-OIDC_ISSUER=https://auth.example.com
-OIDC_CLIENT_ID=opengym
-OIDC_CLIENT_SECRET=<the secret before hashing>
-OIDC_SCOPES=openid profile email groups
-OIDC_LABEL=Authelia
-OIDC_ALLOWED_GROUPS=opengym
-```
-
-Authelia sends groups from userinfo, which openGym reads by itself.
-
-**Keycloak.** Clients → Create client, OpenID Connect, client authentication on, standard flow
-on, valid redirect URI as above, Advanced → PKCE method S256. For groups add a mapper (Client
-scopes → `<client>-dedicated` → Add mapper → Group Membership, token claim name `groups`, full
-group path off), or use realm roles:
-
-```bash
-OIDC_ISSUER=https://keycloak.example.com/realms/home
-OIDC_CLIENT_ID=opengym
-OIDC_CLIENT_SECRET=<credentials tab>
-OIDC_LABEL=Keycloak
-OIDC_ALLOWED_GROUPS=opengym          # with the group mapper
-# or: OIDC_GROUPS_CLAIM=realm_access.roles and a realm role
-OIDC_LOGOUT=1                        # Keycloak has an end_session_endpoint
-```
-
-**voidAuth.** Admin → OIDC Apps → Add, redirect URL as above, auth method `client_secret_basic`,
-PKCE allowed. voidAuth sends the user's groups in `groups` with the `groups` scope. Take the issuer
-from the discovery address voidAuth shows for the app (the part before `/.well-known/...`).
-
-```bash
-OIDC_ISSUER=https://voidauth.example.com/oidc
-OIDC_CLIENT_ID=opengym
-OIDC_CLIENT_SECRET=<client secret>
-OIDC_SCOPES=openid profile email groups
-OIDC_LABEL=voidAuth
-OIDC_ALLOWED_GROUPS=opengym
-```
-
-**Pocket ID.** OIDC Clients → Add, callback URL as above. Pocket ID clients can be public (PKCE
-only, leave the secret out); groups come with the `groups` scope, and "Allowed user groups" on the
-client already limits who Pocket ID lets through.
-
-```bash
-OIDC_ISSUER=https://id.example.com
-OIDC_CLIENT_ID=<client id>
-OIDC_SCOPES=openid profile email groups
-OIDC_LABEL=Pocket ID
-OIDC_ALLOWED_GROUPS=opengym
-```
-
-**If it does not work.** Admin → Identity provider says whether the discovery document and the
-keys came through. "the discovery document names another issuer": `OIDC_ISSUER` has to be the
-exact `issuer` in `/.well-known/openid-configuration` (a trailing slash does not matter, a path
-does). A sign-in that comes back with "could not verify" is in the activity log as
-`auth.oidc.fail` with the check: `signature` or `alg` is usually an HS256 client (give it a
-signing key), `audience` a client id mismatch, `expired` a clock that is off on one of the two
-machines. "came from another tab" means the callback arrived in a browser without the cookie from
-the start, often a redirect URI pointing at another host name than the one you opened.
 
 ## 5. Fitting it into an existing stack
 
@@ -1119,88 +877,6 @@ instances whose users you trust. Connections live in `data/integrations/`, the U
 secret encrypted with a key from `data/secret`. Payloads, signatures and retries are in
 [INTEGRATIONS.md](INTEGRATIONS.md).
 
-### The community library (`LIBRARY`)
-
-```
-LIBRARY=on
-```
-
-turns on Community: people can share exercises, plans, sounds, gym profiles, tips, looks and
-measurement fields with everyone on this server, one item at a time after a consent, and others
-take a copy into their own profile. Off by default: then there are no routes and nothing of it in
-the app. Items live in `data/shared/items.json` (with `items.json.bak`), their files in
-`data/shared/media/`, apart from `data/uploads/`, and removed files on `data/shared/blocklist.json`.
-Put `data/shared/` in your backups with the rest of `data/`.
-
-```
-SHARE_REVIEW=on              # every new item (and new version) waits for an admin's approval
-SHARE_PERSONAL_MEDIA=on      # workout photos, progress photos and form videos can be shared too (always reviewed)
-SHARE_TYPES=sound,exercise   # only these kinds (default: all of them)
-SHARE_QUOTA_MB=50            # per person, across everything they share; 0 = no cap
-SHARE_VIDEO_MAX_MB=25        # tighter than private uploads: many people load a shared video
-SHARE_AUTOHIDE_REPORTS=3     # reports from different people before an item steps out of sight
-SHARE_ITEMS_PER_TYPE=50      # per person and kind
-SHARE_GC_GRACE_DAYS=14       # a withdrawn item's files stay this long
-SHARING=off                  # closes the library even with LIBRARY=on
-```
-
-Moderation is in the admin dashboard (card Community): reported items, items waiting for review,
-and everything, with approve, hide, restore, remove and pausing sharing for a person, each with a
-reason in the activity log. Removing deletes the files from `data/shared/media/` and from the
-upload folder of everyone who took a copy, and blocks them by checksum. The licensed exercise media
-of the built-in catalogue can never be shared: `api/library/catalogue-hashes.json` lists the
-SHA-256 of every catalogue file (`node scripts/catalogue/media-hashes.mjs` makes it from the bytes
-alone). As the host you answer for what people share: say in your terms how to report something
-and that you remove it when told. Details: [dev/SHARED-LIBRARY-API.md](dev/SHARED-LIBRARY-API.md).
-
-### Trainers and gyms (`TRAINERS`) and what admins see (`ADMIN_DATA_VIEW`)
-
-```
-TRAINERS=on
-```
-
-turns on gyms (studios), gym leads and trainers. An admin creates gyms in the admin dashboard and
-gives people the lead or trainer role, or allows someone to train freely without a gym. A trainer
-hands out a code (or its QR), and a member decides on a consent screen, per category, what that
-trainer may see, suggest or change. With a gym trainer the gym lead gets a row of its own, never
-more than see, and the member can switch any category off. The member can change it or
-disconnect any time, and it counts on the trainer's next request. Everything lives in
-`data/org.json` (with `org.json.bak`) and one sharing log per member in `data/share/`; put both in
-your backups. Off by default: then none of it shows anywhere.
-
-```
-TRAINERS_LEAD_ACCESS=row     # row (default) | mirror | none
-SHARE_LOG_DAYS=365           # how long a member's sharing log keeps its lines, 0 = forever
-```
-
-`TRAINERS_LEAD_ACCESS` decides how the gym lead sees a member: `row` is its own consent row,
-pre-filled from the trainer's read levels; `mirror` always shows the lead what the trainer sees
-(capped at see); `none` shows the lead names only. Details and the API are in
-[TRAINERS.md](TRAINERS.md).
-
-Trainers and gym leads get the trainer dashboard (Settings → Account → Trainer dashboard). A
-trainer's change to a member's plan or weigh-ins is written on the server and reaches the
-member's devices on their next sync check like a change from another device; the member can undo
-each one for 30 days. Members are told by push when a connection is made or their sharing
-changes, so give the server push keys as for reminders (it does without, the notice in the app
-stays). To fill the nutrition category from openNutrition:
-
-```
-NUTRITION_SOURCE=opennutrition
-NUTRITION_URL=https://nutrition.example.com
-```
-
-Since 1.4.5 the admin dashboard no longer shows anyone's workouts or weigh-ins: the user detail
-has counts, storage and last sync only. The data is still readable on disk by whoever runs the
-server, just not in the app. For a small instance that liked the old view:
-
-```
-ADMIN_DATA_VIEW=on
-```
-
-brings back the workout history and the weigh-ins, and every look is written to the activity log
-and to that member's own sharing log.
-
 ## 8. Updating
 
 Running prebuilt images:
@@ -1310,7 +986,7 @@ copied cookie. Removing a passkey asks for the same, since a copied cookie could
 which of your passkeys is left. The code works
 once, for ten minutes, and is stored only as a hash; making a new one, signing out everywhere or
 changing the password voids it. Wrong codes count toward a per-address pause of code redemption,
-like wrong reset codes, and every passkey added or removed and every code made or used is in the
+like wrong recovery codes, and every passkey added or removed and every code made or used is in the
 activity log (`auth.passkey.*`, `auth.link.*`).
 
 The last way into a profile cannot be removed: its only passkey stays unless a password can sign
@@ -1338,9 +1014,7 @@ being a lost profile.
 For someone who lost every device and passkey and has no password, on any instance, with or
 without `PASSWORD_LOGIN`:
 
-- **An admin** opens the profile in the admin dashboard and taps **Recovery code**. Any admin can
-  make one for a profile that is not an admin; only the owner for an admin; nobody for the owner
-  (see below), and nobody for themselves.
+- **The owner** makes the code with a command on the server (below).
 - **The person** taps **Lost access? → I have a code** on the sign-in screen (or **Use a code from
   your other device**) and enters it. The device they use gets a new passkey for their profile
   and is signed in. In the phone app: redeem the code in a browser, then pair the app again.
@@ -1348,13 +1022,12 @@ without `PASSWORD_LOGIN`:
   and, where `PASSWORD_LOGIN=1`, set a password there too.
 
 A recovery code is 12 characters (60 bits), works once, for 24 hours, and is stored only as a
-hash, like a password reset code. Making one signs the profile out everywhere at once (a lost
+hash. Making one signs the profile out everywhere at once (a lost
 phone should not stay signed in for that day) and voids any device link or pairing code; the
 profile's passkeys and password stay. Wrong codes count toward the same per-address pause as
-wrong reset and device codes, and a wrong code looks the same whoever it was meant for. A
+wrong device codes, and a wrong code looks the same whoever it was meant for. A
 profile already holding the maximum number of passkeys still gets back in: the passkey used
-longest ago makes room. The activity log records each code made (`admin.recovery.create`,
-`server.recovery.create`) and used (`auth.recovery.ok`).
+longest ago makes room. The activity log records each code made (`server.recovery.create`) and used (`auth.recovery.ok`).
 
 **The owner, or anyone, from the server itself.** No one in the app may take over the owner's
 login, so the owner's way back is a command on the server, which works for any profile:
@@ -1391,7 +1064,6 @@ browser (see section 2).
 | No "Reminders" page in Settings | Requires a signed-in profile and HTTPS (or `localhost`) — guest mode and plain HTTP over LAN can't subscribe. |
 | Day reminder fires at the wrong time | Toggle it off and on in Settings → Reminders so it re-detects your browser's timezone (also happens automatically on every app load — see section 7). |
 | Notifications switch is off although I turned it on | The server no longer holds the subscription (rebuilt `data/db.json`, regenerated `vapid.json`); the app re-registers on the next start, or switch it on again. On iOS, push only works from the Home Screen icon. |
-| No Admin dashboard in Settings, so no AI Coach either | Nobody is admin yet. Put your **Settings → Account → Account ID** in `ADMIN_UIDS`, `docker compose up -d`, reload. See [§4](#4-multiple-users). |
 | Under a subpath: the page loads but no profile can be created, or you sign up and are "not signed in" | `BASE_PATH` doesn't match what the proxy does, or `proxy_cookie_path` rewrote the session cookie. See [nginx under /gym](#nginx-under-gym-both-ways). |
 | Want to reset a stuck login | Delete the cookie in your browser; sessions are just signed cookies. |
 | The app says "Your server no longer accepts this phone" (or "this browser") | The server answered 401. Usual causes: "sign out everywhere" was used, the account was disabled, `data/secret` was lost or replaced when the stack was moved (every session and pairing dies with it), or a proxy with its own login rejects requests that carry `Authorization: Bearer`. Nothing on the device is lost: pair the phone again (browser: Settings → "Pair the mobile app"), or sign in again in the browser, and what the device kept is merged into the account. |

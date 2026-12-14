@@ -3,8 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {
-  hashPassword, verifyPassword, needsRehash, passwordProblem, nameKey,
-  makeResetCode, hashResetCode, resetCodeMatches
+  hashPassword, verifyPassword, needsRehash, passwordProblem, nameKey
 } from '../password.js';
 
 test('a hash is a versioned scrypt string with its own salt, and only the password verifies', async () => {
@@ -58,13 +57,3 @@ test('names compare folded and trimmed', () => {
   assert.equal(nameKey('ＡＮＡ'), 'ana');
 });
 
-test('reset codes: readable, compared on the hash, typed any way, dead after expiry', () => {
-  const code = makeResetCode();
-  assert.match(code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
-  const stored = { h: hashResetCode(code), exp: Date.now() + 60000 };
-  assert.equal(stored.h.includes(code), false);
-  assert.equal(resetCodeMatches(code.toLowerCase().replace(/-/g, ' '), stored), true);
-  assert.equal(resetCodeMatches(makeResetCode(), stored), false);
-  assert.equal(resetCodeMatches(code, { ...stored, exp: Date.now() - 1 }), false);
-  assert.equal(resetCodeMatches(code, null), false);
-});

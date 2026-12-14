@@ -1,8 +1,7 @@
-/* Recovery codes (#584): for someone who lost every way in, on any instance. An admin makes one in
-   the dashboard (any admin for a profile that is not an admin, the owner for an admin, nobody for
-   the owner), or the server's own command does (recover.js, through the local admin socket, for
-   anyone, the owner included). The person redeems it like a device link: the device gets a new
-   passkey and is signed in. One-time, a day, hashed at rest, counted like a reset code. */
+/* Recovery codes (#584): for the owner who lost every way in. The server's own command makes one
+   (recover.js, through the local admin socket); the admin dashboard that could make them is gone
+   with the multi-user cut. The owner redeems it like a device link: the device gets a new passkey
+   and is signed in. One-time, a day, hashed at rest, wrong codes counted against the address. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -27,9 +26,9 @@ const CODE = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 async function startServer(t, { env = {}, users = [], creds = [] } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rec-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [] }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [] }));
   // Password sign-in OFF: recovery has to work without it.
-  const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', PASSWORD_LOGIN: '', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env };
+  const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', PASSWORD_LOGIN: '', TRUST_PROXY: '1', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env };
   const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
   const h = { api: '', log: '', dataDir, env: childEnv, child };
   child.stdout.on('data', d => h.log += d);
@@ -55,7 +54,15 @@ const user = (id, name, extra = {}) => ({ id, name, created: new Date().toISOStr
 const OWNER = user('o1', 'Olga', { admin: true, owner: true });
 const ADMIN = user('a1', 'Arne', { admin: true });
 const ANA = user('u1', 'Ana');
-const BEA = user('u2', 'Bea');
+
+// A recovery code from the server's own command, for a profile named.
+async function makeCode(h, ...args) {
+  const r = await h.cli(...args);
+  assert.equal(r.code, 0, r.err);
+  const code = r.out.match(/[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/)?.[0];
+  assert.ok(code, r.out);
+  return { code, out: r.out };
+}
 
 async function redeem(h, code, fresh, ip = '198.51.100.9', name = 'New phone') {
   const opt = await h.req('POST', '/api/device-link/options', { body: { code }, ip });
@@ -64,56 +71,35 @@ async function redeem(h, code, fresh, ip = '198.51.100.9', name = 'New phone') {
   return { opt, done };
 }
 
-test('an admin makes a recovery code on an instance without password sign-in; it adds a passkey once and signs the device in', async t => {
+test('a recovery code on an instance without password sign-in adds a passkey once and signs the device in', async t => {
   const lost = softPasskey(), fresh = softPasskey();
-  const h = await startServer(t, { users: [OWNER, ADMIN, ANA], creds: [lost.row('u1')] });
-  const made = await h.req('POST', '/api/admin/user/recovery', { body: { id: 'u1' }, cookie: mintSession('a1') });
-  assert.equal(made.status, 200);
-  assert.match(made.body.code, CODE);
-  assert.equal(made.body.name, 'Ana');
-  assert.ok(made.body.expires > Date.now() + 23 * 3600000 && made.body.expires <= Date.now() + 24 * 3600000);
-  // Kept only as a hash, marked as a recovery code and by whom.
+  const h = await startServer(t, { users: [OWNER], creds: [lost.row('o1')] });
+  const { code } = await makeCode(h, 'Olga');
+  assert.match(code, CODE);
+  const link = h.db().deviceLinks[0];
+  assert.ok(link.exp > Date.now() + 23 * 3600000 && link.exp <= Date.now() + 24 * 3600000);
+  // Kept only as a hash, marked as a recovery code made by the server.
   const raw = fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8');
-  assert.doesNotMatch(raw, new RegExp(made.body.code.replace(/-/g, '')));
-  assert.deepEqual(h.db().deviceLinks.map(l => [l.userId, l.h, l.kind, l.by]), [['u1', hashLinkCode(made.body.code), 'recovery', 'a1']]);
+  assert.doesNotMatch(raw, new RegExp(code.replace(/-/g, '')));
+  assert.deepEqual(h.db().deviceLinks.map(l => [l.userId, l.h, l.kind, l.by]), [['o1', hashLinkCode(code), 'recovery', 'server']]);
   // Every session of the profile ends.
-  assert.equal((await h.req('GET', '/api/me', { cookie: mintSession('u1') })).status, 401);
-  assert.ok(h.audit().some(e => e.ev === 'admin.recovery.create' && e.uid === 'a1' && e.tgt === 'u1'));
-  // The dashboard says until when it is good.
-  const drill = await h.req('GET', '/api/admin/user?id=u1', { cookie: mintSession('a1') });
-  assert.equal(drill.body.user.recoveryUntil, made.body.expires);
+  assert.equal((await h.req('GET', '/api/me', { cookie: mintSession('o1') })).status, 401);
 
-  const { opt, done } = await redeem(h, made.body.code.toLowerCase().replace(/-/g, ' '), fresh);
+  const { opt, done } = await redeem(h, code.toLowerCase().replace(/-/g, ' '), fresh);
   assert.equal(opt.body.recovery, true);
-  assert.equal(opt.body.name, 'Ana');
+  assert.equal(opt.body.name, 'Olga');
   assert.equal(done.status, 200);
-  assert.equal(done.body.user.id, 'u1');
+  assert.equal(done.body.user.id, 'o1');
   assert.ok(done.cookie, 'signed in');
-  assert.deepEqual(h.db().creds.filter(c => c.userId === 'u1').map(c => c.id).sort(), [lost.id, fresh.id].sort());
-  assert.ok(h.audit().some(e => e.ev === 'auth.recovery.ok' && e.uid === 'u1'));
+  assert.deepEqual(h.db().creds.filter(c => c.userId === 'o1').map(c => c.id).sort(), [lost.id, fresh.id].sort());
+  assert.ok(h.audit().some(e => e.ev === 'auth.recovery.ok' && e.uid === 'o1'));
   assert.equal(h.db().deviceLinks.length, 0, 'burned');
-  assert.equal((await redeem(h, made.body.code, softPasskey())).opt.body.code, 'link-invalid', 'once only');
-  assert.equal((await h.req('GET', '/api/admin/user?id=u1', { cookie: mintSession('a1') })).body.user.recoveryUntil, null);
+  assert.equal((await redeem(h, code, softPasskey())).opt.body.code, 'link-invalid', 'once only');
 });
 
-test('who may make one for whom', async t => {
-  const h = await startServer(t, { users: [OWNER, ADMIN, user('a2', 'Ada', { admin: true }), ANA, user('u3', 'Cy', { disabled: true })] });
-  const ask = (by, id) => h.req('POST', '/api/admin/user/recovery', { body: { id }, cookie: mintSession(by) });
-  assert.equal((await ask('u1', 'u3')).status, 403, 'not an admin');
-  assert.equal((await ask('a1', 'a2')).status, 403, 'an admin for another admin');
-  assert.ok(h.audit().some(e => e.ev === 'admin.denied' && e.uid === 'a1' && e.tgt === 'a2'));
-  assert.equal((await ask('a1', 'o1')).body.code, 'owner', 'nobody for the owner here');
-  assert.equal((await ask('o1', 'o1')).body.code, 'self');
-  assert.equal((await ask('a1', 'a1')).body.code, 'self');
-  assert.equal((await ask('a1', 'u3')).body.code, 'disabled');
-  assert.equal((await ask('a1', 'nope')).status, 404);
-  assert.equal((await ask('o1', 'a2')).status, 200, 'the owner for an admin');
-  assert.equal((await ask('a1', 'u1')).status, 200, 'any admin for a plain profile');
-});
-
-test('a wrong code says nothing about anyone, and is counted like a reset code', async t => {
-  const h = await startServer(t, { users: [OWNER, ANA] });
-  await h.req('POST', '/api/admin/user/recovery', { body: { id: 'u1' }, cookie: mintSession('o1') });
+test('a wrong code says nothing about anyone, and counts against the address', async t => {
+  const h = await startServer(t, { users: [OWNER] });
+  await makeCode(h, 'Olga');
   const ip = '198.51.100.77';
   const statuses = [];
   for (let i = 0; i < 22; i++) statuses.push((await h.req('POST', '/api/device-link/options', { body: { code: 'AAAA-AAAA-AAA' + (i % 9 + 2) }, ip })).status);
@@ -125,14 +111,14 @@ test('a wrong code says nothing about anyone, and is counted like a reset code',
 
 test('a profile full of passkeys still gets back in: the one used longest ago makes room', async t => {
   const keys = Array.from({ length: MAX_PASSKEYS }, () => softPasskey());
-  const rows = keys.map((k, i) => k.row('u1', { name: 'Key ' + i, lastUsed: new Date(Date.UTC(2026, 0, 1 + i)).toISOString() }));
-  const h = await startServer(t, { users: [OWNER, ANA], creds: rows });
-  const { body } = await h.req('POST', '/api/admin/user/recovery', { body: { id: 'u1' }, cookie: mintSession('o1') });
+  const rows = keys.map((k, i) => k.row('o1', { name: 'Key ' + i, lastUsed: new Date(Date.UTC(2026, 0, 1 + i)).toISOString() }));
+  const h = await startServer(t, { users: [OWNER], creds: rows });
+  const { code } = await makeCode(h, 'Olga');
   const fresh = softPasskey();
-  const { opt, done } = await redeem(h, body.code, fresh);
+  const { opt, done } = await redeem(h, code, fresh);
   assert.equal(opt.status, 200);
   assert.equal(done.status, 200);
-  const ids = h.db().creds.filter(c => c.userId === 'u1').map(c => c.id);
+  const ids = h.db().creds.filter(c => c.userId === 'o1').map(c => c.id);
   assert.equal(ids.length, MAX_PASSKEYS);
   assert.ok(ids.includes(fresh.id));
   assert.ok(!ids.includes(keys[0].id), 'Key 0 was the oldest');
@@ -142,11 +128,8 @@ test('a profile full of passkeys still gets back in: the one used longest ago ma
 test('recover.js asks the running server for the owner’s code, by name or by id', async t => {
   const fresh = softPasskey();
   const h = await startServer(t, { users: [OWNER, ADMIN, ANA, user('u9', 'Ana')] });
-  const r = await h.cli('Olga');
-  assert.equal(r.code, 0, r.err);
-  const code = r.out.match(/[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/)?.[0];
-  assert.ok(code, r.out);
-  assert.match(r.out, /owner/);
+  const { code, out } = await makeCode(h, 'Olga');
+  assert.match(out, /owner/);
   assert.deepEqual(h.db().deviceLinks.map(l => [l.userId, l.kind, l.by]), [['o1', 'recovery', 'server']]);
   assert.ok(h.audit().some(e => e.ev === 'server.recovery.create' && e.tgt === 'o1'));
   assert.equal((await redeem(h, code, fresh)).done.body.user.id, 'o1');

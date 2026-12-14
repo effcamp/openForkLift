@@ -44,12 +44,12 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
 ## In scope
 
 - **`api/server.js`**: forging or replaying a session cookie, bypassing passkey verification,
-  reading or writing another user's data through `/api/data`, reaching `/api/admin/*` without
-  being an admin, or creating a profile without a valid code while `INVITE_ONLY=1`. With
+  reading or writing another user's data through `/api/data`, or creating a second profile on a
+  server that already has one (sign-up closes after the first). With
   `PASSWORD_LOGIN=1`: getting a password checked past the sign-in throttle, telling which names
-  have a password, setting a password on someone else's profile, or using a reset code twice or
+  have a password, setting a password on someone else's profile, or using a recovery code twice or
   after it expired (`api/password.js`, `api/rate-limit.js`); reading another profile's sign-in
-  e-mail without being an admin, setting one without the owner's proof, or dodging the account
+  e-mail without being its owner, setting one without the owner's proof, or dodging the account
   pause by switching between name and e-mail. Adding a passkey to a profile that
   is not yours, removing a profile's last way in, or redeeming a device code twice, after it
   expired, or for a profile it was not made for (`api/passkeys-store.js`, `api/device-link.js`).
@@ -68,11 +68,9 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
 
 - Anything that already assumes access to the host, to `./data`, or to the Docker socket. The
   operator is trusted by design, see the security model below.
-- Admins reading their users' workout history. That is the documented purpose of the admin
-  dashboard, not a leak.
 - **Missing rate limiting** on anything but password sign-in and device codes, or "I sent 100k
   requests and it got slow". With `PASSWORD_LOGIN=1` the API throttles its password routes
-  (sign-in, password signup, reset codes, changing a password), and it always throttles the
+  (sign-in, password signup, changing a password), and it always throttles the
   redemption of one-time device codes; nothing else. Volume against the rest, passkey sign-in and
   pairing included, belongs in the reverse proxy you put in front of it. A way past that
   throttle *is* in scope, and so is genuine amplification (one small request causing unbounded
@@ -113,9 +111,7 @@ Read this before hosting openGym for anyone other than yourself.
   assertion), and either ends every other session of the account. Removing it needs the same
   proof (the password itself or a fresh assertion), and it cannot be removed while it is the
   profile's only way in. Password routes keep the origin check below (no login CSRF).
-  An admin can issue a one-time reset code (60 random bits, stored as a SHA-256, 24 hours, single
-  use), which also removes the old password and ends every session; admin accounts cannot be
-  reset that way (`api/password.js`, the password block in `api/server.js`).
+  A forgotten password is handled with a recovery code made on the server (`api/recover.js`).
 - **More than one passkey, and one-time device codes.** A profile can hold up to 20 passkeys.
   Adding one from Settings, removing one, or making the code that lets another device add its
   own, needs proof that the owner is there right now (a fresh assertion by one of that
@@ -125,14 +121,14 @@ Read this before hosting openGym for anyone other than yourself.
   `PASSWORD_LOGIN=1`: with the flag off, a password kept from before is not checked at all, so
   an old or reused one cannot be guessed into a new passkey. The code is
   12 characters (60 bits), shown once, stored as a SHA-256, good for ten minutes and one passkey;
-  a newer code, signing out everywhere, a new password, an admin reset or a disable voids it. It
+  a newer code, signing out everywhere, a new password or a recovery code voids it. It
   never opens a session by itself: redeeming it registers a passkey on that profile (bound to
   `ORIGIN`/`RP_ID` like any other), and that passkey signs the device in. The redemption routes
   keep the origin check. A profile's last way in (its only passkey, unless a password can sign
   in) cannot be removed. Every addition, removal, code and redemption is audited
   (`api/passkeys-store.js`, `api/device-link.js`, the passkeys block in `api/server.js`).
 - **Password sign-in is throttled.** Every password route spends a budget of 60 requests a minute
-  per address; wrong passwords, reset codes and (on password signup) invite codes pause the
+  per address; wrong passwords and recovery codes pause the
   address from the 21st on (30 s, doubling to 15 min); wrong passwords pause the *account* from the 6th on (1 min,
   doubling to 1 h), keyed by the account the name or sign-in e-mail resolves to, so switching
   between the two does not reset it, and by the identifier as typed when it resolves to nobody. A password check is counted the moment it starts, so guesses
@@ -151,13 +147,12 @@ Read this before hosting openGym for anyone other than yourself.
   holder's name, so an identifier never points at two accounts. Taking one in use answers `409
   email-taken`. In Settings that answer comes only after the owner's proof (a passkey prompt or
   the current password per try). Password signup needs no session, so there it is the cheaper
-  question: it comes after the new password has been hashed and, with `INVITE_ONLY=1`, only to
-  someone holding a valid unused invite code (which a refusal does not use up); on an open
-  instance anyone can ask. Each refusal, in Settings or on signup, counts against the caller's
+  question: it comes after the new password has been hashed, and only while sign-up is still open
+  (an empty server). Each refusal, in Settings or on signup, counts against the caller's
   address (and in Settings the account) like a wrong invite code, so probing which addresses are
   registered runs into a pause after about 20 tries.
   The full address is never logged or audited (masked to `a…@e…`) and is returned only to its
-  owner (`GET /api/account/password`) and to admins (`GET /api/admin/users`, `/api/admin/user`);
+  owner (`GET /api/account/password`);
   it is not in `/api/me`, Coach payloads, the MCP bridge or plan sharing.
 - **Sessions are a signed cookie.** It carries `<uid>:<expiry>:<version>` plus an
   HMAC-SHA256 tag over it, compared in constant time (`sign` and `verifySig` in `api/server.js`).
@@ -311,10 +306,6 @@ Read this before hosting openGym for anyone other than yourself.
   sign-in then answers `503` until they stop (passkeys are unaffected). The only password
   policy is 10–256 characters and a short built-in list of the passwords guessing scripts try
   first; no breached-password database is bundled.
-- **Disabling someone isn't a ban.** They can still register a fresh profile with a new passkey
-  unless `INVITE_ONLY=1` is set. It also makes them near-invisible in the activity log: a disabled
-  account is refused at the session check, so nothing it does produces an entry except the failed
-  sign-ins it keeps attempting.
 - **HTTPS is required and the app doesn't provide it.** The API container speaks plain HTTP and
   nginx listens on `:80` by default (`NGINX_PORT`, `web/nginx.conf.template`); TLS is your reverse
   proxy's job. Without it,

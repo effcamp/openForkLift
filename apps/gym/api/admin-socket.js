@@ -4,8 +4,7 @@
  * Why a socket and not the file: the server keeps db.json in memory and writes all of it on every
  * change (saveDb). A second process editing db.json while the server runs would be overwritten by
  * the next save, or overwrite one the server just made. So the command never touches the data: it
- * asks the server, which makes the code through the same code path an admin's request takes, in
- * its own memory, and saves and audits it like any other change.
+ * asks the server, which makes the code in its own memory, and saves and audits it like any other change.
  *
  * Who may ask: whoever can open the socket. It is a Unix socket in a directory only this process's
  * user can enter (0700, checked: ours, not a symlink, nobody else's bits), the socket itself 0600.

@@ -36,7 +36,7 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {
   const all = {
     admin: { id: ADMIN, name: 'Adminna', created: new Date().toISOString(), admin: true, pw },
     admin2: { id: ADMIN2, name: 'Second', created: new Date().toISOString(), admin: true, pw },
-    user: { id: USER, name: 'Mallory', created: new Date().toISOString(), invitedBy: 'CODE1', pw },
+    user: { id: USER, name: 'Mallory', created: new Date().toISOString(), pw },
     // Passkey-only: no password that could prove anything.
     nopw: { id: 'u_nopw', name: 'Keyonly', created: new Date().toISOString() },
   };
@@ -44,7 +44,6 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {
     users: which.map(k => all[k]),
     creds: [{ id: 'c-user', userId: USER, publicKey: 'x' }, { id: 'c-admin', userId: ADMIN, publicKey: 'y' }],
     subs: [{ endpoint: 'https://push/user', userId: USER }, { endpoint: 'https://push/admin', userId: ADMIN }],
-    invites: [{ code: 'CODE1', usedBy: USER, usedAt: new Date().toISOString() }],
   }));
   for (const uid of [USER, ADMIN]) fs.writeFileSync(path.join(dataDir, `state-${uid}.json`), JSON.stringify({ unit: 'kg', workouts: [], _rev: 3 }));
   const child = spawn(process.execPath, ['server.js'], {
@@ -80,7 +79,6 @@ test('removes the account and everything attached to it, and ends the session', 
   assert.deepEqual(db.subs.map(s => s.userId), [ADMIN], 'their push subscriptions are gone');
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${ADMIN}.json`)), true, 'nobody else’s is touched');
-  assert.equal(db.invites[0].usedBy, USER, 'the code they joined with stays burned');
 
   const me = await fetch(`${h.api}/api/me`, { headers: as(USER) });
   assert.equal(me.status, 401, 'a cookie for a deleted account is worthless');

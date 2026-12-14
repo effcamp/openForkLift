@@ -41,12 +41,12 @@ async function startServer(t, { env = {}, users = [], creds = [], deviceLinks } 
   pwHash ??= await hashPassword(GOOD);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pk-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [], ...(deviceLinks ? { deviceLinks } : {}) }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], ...(deviceLinks ? { deviceLinks } : {}) }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost',
-      PASSWORD_LOGIN: '1', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
+      PASSWORD_LOGIN: '1', TRUST_PROXY: '1', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
     }
   });
   const h = { api: '', log: '', dataDir };
@@ -302,11 +302,10 @@ test('removing a passkey needs proof made for it: none, another profile’s pass
   await refused(await h.stepUp(bea, ip), 'passkey');
   assert.ok(h.audit().some(e => e.ev === 'auth.proof.fail' && e.act === 'passkey-remove' && e.uid === 'u1' && e.msg === 'step-up-failed'));
   // Challenges handed out for another ceremony, signed as if they were a sign-in's: adding a
-  // passkey in Settings, a sign-up, redeeming a device link.
+  // passkey in Settings, redeeming a device link. (A sign-up hands out no challenge on a server
+  // that has its profile.)
   const add = (await h.req('POST', '/api/account/passkeys/options', { body: await h.stepUp(b, ip), cookie, ip })).body;
   await refused({ cid: add.cid, credential: b.assertion(add.options.challenge) }, 'passkey');
-  const reg = (await h.req('POST', '/api/register/options', { body: { name: 'Mallory' }, ip })).body;
-  await refused({ cid: reg.cid, credential: b.assertion(reg.options.challenge) }, 'passkey');
   const { code } = (await h.req('POST', '/api/account/device-link', { body: await h.stepUp(b, ip), cookie, ip })).body;
   const link = (await h.req('POST', '/api/device-link/options', { body: { code }, ip })).body;
   await refused({ cid: link.cid, credential: b.assertion(link.options.challenge) }, 'passkey');
@@ -640,7 +639,7 @@ test('link redemption keeps the origin check; the account routes do too', async 
 });
 
 test('a Settings or device-link challenge never finishes a sign-up, a sign-in or a proof — and the code stays good once', async t => {
-  const key = softPasskey(), thief = softPasskey(), phone = softPasskey(), newcomer = softPasskey();
+  const key = softPasskey(), thief = softPasskey(), phone = softPasskey();
   const h = await startServer(t, { users: [user('u1', 'Ana')], creds: [key.row('u1')] });
   const ip = '198.51.100.53', other = '203.0.113.53';
   const { code } = (await makeLink(h, key, 'u1', ip)).body;
@@ -679,10 +678,6 @@ test('a Settings or device-link challenge never finishes a sign-up, a sign-in or
   const proof = await h.req('POST', '/api/account/device-link', { body: { cid: asProof.cid, credential: key.assertion(asProof.options.challenge) }, cookie: mintSession('u1'), ip });
   assert.equal(proof.status, 403);
   assert.equal(proof.body.code, 'passkey');
-  // …and a sign-up's challenge proves nothing.
-  const reg = (await h.req('POST', '/api/register/options', { body: { name: 'Mallory' }, ip })).body;
-  const regProof = await h.req('POST', '/api/account/device-link', { body: { cid: reg.cid, credential: key.assertion(reg.options.challenge) }, cookie: mintSession('u1'), ip });
-  assert.equal(regProof.status, 403);
   unchanged();
 
   // A link challenge fetched before "sign out everywhere" finishes nothing afterwards.
@@ -704,22 +699,18 @@ test('a Settings or device-link challenge never finishes a sign-up, a sign-in or
   assert.equal((await redeem(h, next, softPasskey(), ip)).status, 400);
   assert.deepEqual(h.db().creds.map(c => [c.id, c.userId]), [[key.id, 'u1'], [phone.id, 'u1']]);
 
-  // Sign-up with its own challenge still works, and makes one new profile.
-  const signUp = (await h.req('POST', '/api/register/options', { body: { name: 'Cleo' }, ip })).body;
-  const made = await h.req('POST', '/api/register/verify', { body: { cid: signUp.cid, credential: newcomer.attestation(signUp.options.challenge) }, ip });
-  assert.equal(made.status, 200, JSON.stringify(made.body));
-  assert.equal(made.body.user.name, 'Cleo');
-  assert.ok(made.cookie);
-  assert.equal(h.db().users.length, 2);
+  // And sign-up stays closed: the server has its profile.
+  assert.equal((await h.req('POST', '/api/register/options', { body: { name: 'Cleo' }, ip })).body.code, 'closed');
+  assert.equal(h.db().users.length, 1);
 });
 
 // The app says these in the UI language, so each refusal carries a stable code beside its English line.
 test('passkey sign-up and sign-in refusals carry a code the app can translate', async t => {
   const known = softPasskey(), stranger = softPasskey();
-  const h = await startServer(t, { env: { INVITE_ONLY: '1' }, users: [user('u1', 'Ana', { disabled: true })], creds: [known.row('u1')] });
-  const reg = await h.req('POST', '/api/register/options', { body: { name: 'Bo', code: 'NOPE' } });
+  const h = await startServer(t, { users: [user('u1', 'Ana', { disabled: true })], creds: [known.row('u1')] });
+  const reg = await h.req('POST', '/api/register/options', { body: { name: 'Bo' } });
   assert.equal(reg.status, 403);
-  assert.equal(reg.body.code, 'invite');
+  assert.equal(reg.body.code, 'closed');
   const expired = await h.req('POST', '/api/register/verify', { body: { cid: 'gone', credential: stranger.attestation('x') } });
   assert.equal(expired.status, 400);
   assert.equal(expired.body.code, 'challenge-expired');

@@ -19,7 +19,7 @@ function seedDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-health-'));
   fs.writeFileSync(path.join(dir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify({
-    users: [{ id: 'u_h_1', name: 'H', created: new Date().toISOString() }], creds: [], subs: [], invites: []
+    users: [{ id: 'u_h_1', name: 'H', created: new Date().toISOString() }], creds: [], subs: []
   }));
   // Boot writes this one if it is missing, which a read-only directory would refuse before the
   // server ever listened — the point here is a server that is up and cannot write, not one that

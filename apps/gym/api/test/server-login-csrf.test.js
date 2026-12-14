@@ -66,7 +66,7 @@ async function startServer(t, extraEnv = {}) {
       { id: 'u_attacker', name: 'Attacker', created: new Date().toISOString() }
     ],
     creds: [{ id: CRED_ID, userId: 'u_attacker', publicKey: b64u(coseKey()), counter: 0, transports: ['internal'] }],
-    subs: [], invites: []
+    subs: []
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -194,7 +194,7 @@ test('a valid Bearer, even the attacker\'s own, does not switch the origin check
 test('a valid Bearer does not switch the origin check off on the password and device-code routes', async t => {
   const h = await startServer(t, { PASSWORD_LOGIN: '1' });
   const own = { Authorization: `Bearer ${mintSession('u_attacker')}`, 'Content-Type': 'application/json', Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' };
-  for (const p of ['/api/login/password', '/api/register/password', '/api/login/password-reset', '/api/device-link/options', '/api/device-link/verify']) {
+  for (const p of ['/api/login/password', '/api/register/password', '/api/device-link/options', '/api/device-link/verify']) {
     const r = await fetch(`${h.api}${p}`, { method: 'POST', headers: own, body: JSON.stringify({ name: 'Attacker', password: 'correct horse battery', code: 'x' }) });
     assert.equal(r.status, 403, p);
     assert.equal(sessionUid(r), null, p);

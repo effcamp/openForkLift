@@ -4236,7 +4236,7 @@ export default {
   "{0} per side on a {1} bar": "{0} per sisi di barbel {1}",
   "Lighter than the {0} bar": "Lebih ringan dari barbel ({0})",
   "Hidden for today. Back tomorrow.": "Disembunyikan untuk hari ini. Besok kembali.",
-  // --- trainer & gym (docs/TRAINERS.md) ---
+  // --- trainer & gym (cut upstream feature) ---
   "A former trainer": "Mantan trainer",
   "Add a trainer": "Tambah trainer",
   "An admin opened your training data": "Admin membuka data latihanmu",
