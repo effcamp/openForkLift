@@ -88,3 +88,13 @@
 .food-ci th,.food-ci td{padding:6px 4px;text-align:end}
 .food-ci th[scope=row]{text-align:start;font-weight:500}
 .food-ci-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+/* Recipes (views/RecipeEdit.tsx, components/FoodPickerSheet.tsx). */
+.food-ing{align-items:flex-start}
+.food-ing-amt{display:flex;align-items:center;gap:8px;margin-top:8px}
+.food-miss{color:var(--orange-ink)}
+.food-import{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.food-recipe-sum{margin-top:14px}
+.food-picker-list{max-height:55vh;overflow:auto}
+.food-ing-amt{flex-wrap:wrap;min-width:0}
+.food-ing-amt .menu-btn{max-width:100%;min-width:0}
+.food-ing-amt .menu-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

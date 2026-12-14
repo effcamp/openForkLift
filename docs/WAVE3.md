@@ -110,7 +110,13 @@ numbers are FEATURES.md's.
    the catalogue's groups, reached from the add screen; tap logs, the pencil edits),
    `views/OwnFood.tsx` (a food from its label, per 100 or per serving; delete; "looks like the same
    food", which hides yours as a copy), `lib/own-food.ts`, `lib/food-categories.ts`,
-   `lib/food-library-api.ts`, `components/FoodLog.ts`. Recipes follow in a second PR._
+   `lib/food-library-api.ts`, `components/FoodLog.ts`._
+   _Recipes ported in #93: the Recipes list on the same screen (tap logs a portion, the pencil
+   edits), `views/RecipeEdit.tsx` (ingredients with their own units, portions, cooked weight, the
+   numbers per portion as you type; a new recipe can start from a recipe page's link or a pasted
+   list, with the lines no food was found for left to place), `components/FoodPickerSheet.tsx`,
+   `lib/recipe.ts` (nutrition's computeRecipe, ported). Making a recipe from a logged meal is not
+   ported: it belongs with area 2's saved meals._
 5. **Drinks, water and supplements.** The water goal and quick drinks, the supplement stack,
    "Taken", label lookups (DSLD). §8, §12.
 6. **Targets and the weekly check-in.** Targets and presets, protein and fat per kg, the check-in
