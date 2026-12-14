@@ -49,7 +49,7 @@ is one simple, honest answer in the place the lifter is looking.
 
 ## Phone: the icon
 
-- Lives in `views/Workout.jsx` header bar (`.hdr.whdr-bar`), which already holds Minimize, the name
+- Lives in `views/Workout.tsx` header bar (`.hdr.whdr-bar`), which already holds Minimize, the name
   block, the muscle map, ⋯ and Finish. Where exactly it goes, and its shape per state, is decided in
   the design rounds; it must not push Finish or wrap at 320 px.
 - Shown in a live workout. In the editor of a saved workout or a backfilled workout: hidden (nothing

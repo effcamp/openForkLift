@@ -36,7 +36,7 @@ function install(sets) {
   useStore.setState({ S: st, user: null })
 }
 
-// Shaped like the row's own callback in views/Workout.jsx: it writes what was held into the set.
+// Shaped like the row's own callback in views/Workout.tsx: it writes what was held into the set.
 const holdInto = set => vi.fn(elapsed => useStore.getState().update(s => { s.active.entries[0].sets[set].sec = elapsed }))
 
 beforeEach(() => {

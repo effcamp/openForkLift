@@ -84,6 +84,7 @@ import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.tsx'
 import { isoDir } from '../lib/bidi.js'
+import type { State } from '../types/model.ts'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
@@ -176,7 +177,7 @@ function LadderNext ({ entry, next }) {
   const slot = routine ? routine.ex.findIndex(x => x.id === entry.id) : -1
   const [done, setDone] = useState(false)
   const swap = () => {
-    update(s => {
+    update((s: State) => {
       const r = (s.routines || []).find(x => x.id === entry.rid)
       const i = r ? r.ex.findIndex(x => x.id === entry.id) : -1
       if (i < 0) return
@@ -212,15 +213,15 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   // Drops/bursts mutate the row in place — same card, not a new set with its own long rest.
   // A planned exercise (see the exercise's "Intensifier" config) arrives with these already
   // filled in by applyIntensifierPlan; these only add/edit/remove entries live from here on.
-  const mutSet = (i, fn) => update(s => inEntryUnit(s, entryIdx, e => { e.sets[i] = fn(e.sets[i]) }), true)
+  const mutSet = (i, fn) => update((s: State) => inEntryUnit(s, entryIdx, e => { e.sets[i] = fn(e.sets[i]) }), true)
   // A row as it is now in the store (not the render's copy), in the exercise's unit.
   const liveRow = i => { const st = useStore.getState().S; return viewEntry(st, st.active?.entries[entryIdx])?.sets[i] }
   // Warm-up or work is the row's phase; switching it moves the row to the edge of the warm-ups.
-  const setPhaseAt = (i, warm) => update(s => {
+  const setPhaseAt = (i, warm) => update((s: State) => {
     const e = s.active.entries[entryIdx]
     e.sets = warm ? makeWarmupAt(e.sets, i) : makeWorkAt(e.sets, i)
   }, true)
-  const toggleFailureAt = i => update(s => {
+  const toggleFailureAt = i => update((s: State) => {
     const e = s.active.entries[entryIdx]
     const [start, count] = setSpanAt(e.sets, i)
     const on = !isFailureSet(e.sets[i])
@@ -232,7 +233,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   const setRestAt = (i, sec) => {
     const at = useStore.getState().S.active
     const ref = { id: at?.id, entryId: at?.entries?.[entryIdx]?.id, rows: at?.entries?.[entryIdx]?.sets?.length }
-    return () => update(s => {
+    return () => update((s: State) => {
       const e = s.active?.entries?.[entryIdx]
       if (!e || s.active.id !== ref.id || e.id !== ref.entryId || e.sets.length !== ref.rows) return
       const row = e.sets[setSpanAt(e.sets, i)[0]]
@@ -246,7 +247,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   const setTempoAt = (i, tempo) => {
     const at = useStore.getState().S.active
     const ref = { id: at?.id, entryId: at?.entries?.[entryIdx]?.id, rows: at?.entries?.[entryIdx]?.sets?.length }
-    update(s => {
+    update((s: State) => {
       const e = s.active?.entries?.[entryIdx]
       if (!e || s.active.id !== ref.id || e.id !== ref.entryId || e.sets.length !== ref.rows) return
       const row = e.sets[setSpanAt(e.sets, i)[0]]
@@ -287,7 +288,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   // still fires the rest timer / auto-advance / workout-complete flow.
   const setSide = (i, side, field, v) => {
     if (field !== 'w') return mutSet(i, row => markWarmupEdited(setSideField(row, side, field, v), field))
-    update(s => inEntryUnit(s, entryIdx, e => {
+    update((s: State) => inEntryUnit(s, entryIdx, e => {
       const prev = e.sets[i]?.sides?.[side]?.w
       const row = setSideField(e.sets[i], side, field, v)
       row.sides[side].weightOrigin = WEIGHT_ORIGIN_MANUAL
@@ -415,7 +416,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   // carries both, the reference first as it reads on screen, then the switch.
   const refLine = refText ? <button type="button" className="refline small dim"
     title={refAction} aria-label={`${refText}. ${refAction}`}
-    onClick={() => update(s => { s.logRef = refBest ? 'last' : 'best' })}>
+    onClick={() => update((s: State) => { s.logRef = refBest ? 'last' : 'best' })}>
     {/* Each set on its own left-to-right island. In Arabic the first one followed the label's
         direction and read 8×60, while those after a Latin "RIR" read 60×8. A set that carries
         words of a right-to-left script keeps its own direction, still isolated (lib/bidi.js). */}
@@ -929,7 +930,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
         first set is on screen without scrolling; a tap brings the full animation back. */}
     {!thumb && <Media ex={ex} notes={entry.target?.notes} key={entry.id} compact={compact} minimizable sayAs={exSay} />}
     <div className="row between exhd" style={{ marginBottom: 8 }}>
-      {thumb && <WorkoutThumb ex={ex} sayAs={exSay} onExpand={() => update(s => { s.gifSize = 'full' })} />}
+      {thumb && <WorkoutThumb ex={ex} sayAs={exSay} onExpand={() => update((s: State) => { s.gifSize = 'full' })} />}
       <div style={{ flex: 1, minWidth: 0, fontSize: compact ? 'var(--fs-body)' : 'var(--fs-title3)', fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.2 }} className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</div>
       <div className="row" style={{ gap: 2, flex: 'none' }}>
         {entry.note && <button className="iconbtn" aria-label={inEx(t('Note'))} title={t('Note')} style={{ color: 'var(--acc-ink)' }}
@@ -1141,7 +1142,7 @@ export function deleteActiveSet(idx, i, { editing = false } = {}) {
   const n = setNumberAt(e.sets, i)
   const warm = isWarmupRow(row)
   const token = { activeId: A.id, idx, entryId: e.id, i: start, rows: structuredClone(e.sets.slice(start, start + count)) }
-  useStore.getState().update(s => {
+  useStore.getState().update((s: State) => {
     const en = s.active?.entries?.[idx]
     if (!en) return
     if (editing) en.sets.splice(start, count)
@@ -1164,7 +1165,7 @@ export function undoDeleteSet(token) {
   const rows = token.rows || [token.row]
   const i = Math.min(token.i, A.entries[at].sets.length)
   shiftRowRefs(at, i, rows.length)
-  useStore.getState().update(s => {
+  useStore.getState().update((s: State) => {
     const en = s.active.entries[at]
     en.sets = rows.reduce((acc, r, k) => insertRowAt(acc, i + k, r), en.sets)
   }, true)
@@ -1177,7 +1178,7 @@ export function copyActiveSet(idx, i) {
   if (!e?.sets?.[i]) return false
   const { start, end } = copySpanAt(e.sets, i)
   shiftRowRefs(idx, end + 1, end - start + 1)
-  useStore.getState().update(s => {
+  useStore.getState().update((s: State) => {
     const en = s.active?.entries?.[idx]
     if (en) en.sets = copyRowAt(en.sets, i)
   }, true)
@@ -1198,7 +1199,7 @@ export function removeActiveExercise(idx) {
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx) useUI.getState().stopRest()
   else useUI.getState().shiftRestOwner(idx + 1, -1)
-  useStore.getState().update(s => {
+  useStore.getState().update((s: State) => {
     if (!s.active || !Array.isArray(s.active.entries)) return
     if (idx < 0 || idx >= s.active.entries.length) return
     s.active.entries.splice(idx, 1)
@@ -1363,7 +1364,7 @@ function ActiveWorkout() {
         if (j >= 0) { at = { idx: k, i: j }; break }
       }
       if (!at) return
-      update(s => { s.hints = { ...(s.hints || {}), swipeSets: true } })
+      update((s: State) => { s.hints = { ...(s.hints || {}), swipeSets: true } })
       const id = Date.now()
       setUI({ swipeHint: { ...at, id } })
       clearTimeout(hintTm.current)
@@ -1493,7 +1494,7 @@ function ActiveWorkout() {
 
   // An exercise with a unit of its own (#657) is changed in that unit, as it is shown and typed:
   // a weight from its row, a cascade, an added set or warm-up, the watch's numbers.
-  const mutEntry = (idx, fn) => update(s => { inEntryUnit(s, idx, fn) }, true)
+  const mutEntry = (idx, fn) => update((s: State) => { inEntryUnit(s, idx, fn) }, true)
   // Clearing an optional field drops the key rather than storing null, so a set only carries
   // what was actually logged — in the session, in history and in a backup.
   const setField = (idx, i, field, v) => mutEntry(idx, e => {
@@ -1557,10 +1558,10 @@ function ActiveWorkout() {
   })
   // The set-number menu's Remove and the swipe both go through deleteActiveSet, Undo and all.
   const removeSetAt = (idx, i) => deleteActiveSet(idx, i, { editing })
-  const pairAt = (first, second) => update(s => {
+  const pairAt = (first, second) => update((s: State) => {
     s.active.entries = pairAdjacent(s.active.entries, first, second)
   })
-  const unpairAt = idx => update(s => {
+  const unpairAt = idx => update((s: State) => {
     s.active.entries = unpairSuperset(s.active.entries, idx)
   })
   // `member`: the exercise ⋯ menu's move, which reorders a superset member inside its superset
@@ -1574,7 +1575,7 @@ function ActiveWorkout() {
     // Invalidate an old timed callback before indexes shift. A running rest is not cancelled:
     // it belongs to an exercise (timer.forIdx), and that exercise only changes position.
     ui.stopWork()
-    update(s => { remapMoved(s, (member ? moveActiveWorkoutEntry : moveActiveWorkoutUnit)(s.active, at, direction)) }, true)
+    update((s: State) => { remapMoved(s, (member ? moveActiveWorkoutEntry : moveActiveWorkoutUnit)(s.active, at, direction)) }, true)
   }
   // What every move does after the entries changed places: per-index state follows its entry.
   const remapMoved = (s, moved) => {
@@ -1597,7 +1598,7 @@ function ActiveWorkout() {
     const at = units[fromUnit]?.[0]
     if (ui.work || at == null) return
     ui.stopWork()
-    update(s => { remapMoved(s, moveActiveWorkoutUnitTo(s.active, at, toUnit)) }, true)
+    update((s: State) => { remapMoved(s, moveActiveWorkoutUnitTo(s.active, at, toUnit)) }, true)
   }
   const unitReorder = useListReorder(units.length, moveUnitTo)
 
@@ -1610,7 +1611,7 @@ function ActiveWorkout() {
   // Unlike a deload's, its rows keep the prescription through any rebuild (builtOutOfProgression),
   // so switching it off again leaves the numbers this session should count at. Counting one
   // exercise again also ends "the whole workout" from the header ⋮ (lib/session-noprog.ts).
-  const setNoProg = (idx, on) => update(s => setEntryNoProg(s.active, idx, on))
+  const setNoProg = (idx, on) => update((s: State) => setEntryNoProg(s.active, idx, on))
   // A deload or rehab routine keeps its own exercises out (RoutineEdit). That is the routine's
   // setting, so its entries get the marker but no switch.
   const routineKeepsOut = e => !!e?.rid && S.routines.some(r => r.id === e.rid && r.excludeFromProgression === true)
@@ -1619,7 +1620,7 @@ function ActiveWorkout() {
   // Absent when a deload or rehab routine already keeps every exercise out, since nothing is left
   // for the switch to change. Off counts them all again, apart from those.
   const noProgSwitchable = !A.entries.length || A.entries.some(e => !routineKeepsOut(e))
-  const toggleSessionNoProg = () => update(s => setSessionNoProg(s.active, !sessionNoProg(s.active), routineKeepsOut))
+  const toggleSessionNoProg = () => update((s: State) => setSessionNoProg(s.active, !sessionNoProg(s.active), routineKeepsOut))
   // Warm-ups added in the session, and the rest or note edited on the exercise's settings sheet
   // from inside it, belong to this session only: the routine is the plan, and finishing never
   // edits it (lib/session-routines.js). This is the explicit way to keep them — an item in the
@@ -1645,7 +1646,7 @@ function ActiveWorkout() {
         confirmText: t('Update routine'),
         onConfirm: () => {
           let applied = null
-          update(s => {
+          update((s: State) => {
             // The sheet can outlive the workout, or the exercise at this index: fail closed.
             const target = s.routines.find(r => r.id === routine.id)
             if (!target || s.active?.id !== activeId || s.active.entries?.[idx]?.id !== entryId) return
@@ -1670,7 +1671,7 @@ function ActiveWorkout() {
     const activeId = A.id, entryId = entry.id
     return () => {
       let kept = false
-      update(s => {
+      update((s: State) => {
         const target = s.routines.find(r => r.id === routine.id)
         if (!target || s.active?.id !== activeId || s.active.entries?.[idx]?.id !== entryId) return
         const slot = target.ex[routineSlotIndex(target, s.active.entries, idx)]
@@ -1725,7 +1726,7 @@ function ActiveWorkout() {
       return freshUnitIdx < 0 ? null : freshUnits[stepUnitIndex(active.entries, freshUnits, freshUnitIdx, direction, false)]?.[0] ?? null
     }
     if (targetFor(useStore.getState().S.active) == null) return
-    update(s => {
+    update((s: State) => {
       const target = targetFor(s.active)
       if (target != null) s.active.cur = target
     })
@@ -1735,7 +1736,7 @@ function ActiveWorkout() {
   // keep operating on it, and completing sets still advances it on its own.
   // The tap only moves the mark: the layout stays the one you picked (#641). It used to go back
   // to cards when the list was picked for this session only (#260).
-  const focusUnit = firstIdx => update(s => {
+  const focusUnit = firstIdx => update((s: State) => {
     if (!s.active) return
     s.active.cur = firstIdx
   })
@@ -1743,7 +1744,7 @@ function ActiveWorkout() {
   // offers the finish, the same sheet the last set of a live session opens. What went
   // differently is still edited on the rows before finishing.
   const markAllDone = () => {
-    update(s => { if (s.active) s.active.entries = markAllSetsDone(s.active.entries) }, true)
+    update((s: State) => { if (s.active) s.active.entries = markAllSetsDone(s.active.entries) }, true)
     const fresh = useStore.getState().S.active
     // Ticked here rather than row by row: without this, unticking and reticking one of them
     // would count as new progress and replay the flow a first tick runs.
@@ -1765,7 +1766,7 @@ function ActiveWorkout() {
       const entries = before?.entries
       markAllDone()
       useUI.getState().toast(t('Every set ticked'), { action: t('Undo'), onAction: () => {
-        update(s => { if (s.active && s.active.id === id) s.active.entries = entries })
+        update((s: State) => { if (s.active && s.active.id === id) s.active.entries = entries })
         progressHighWater.current = entries.map(e => e.sets.filter(x => x.done).length)
       } })
     },
@@ -1790,7 +1791,7 @@ function ActiveWorkout() {
     // target when progression is off, while progression-enabled sessions keep their path.
     const seed = freestyle ? freestyleConfig(sessionHistory(S), { id: ex.id, ...pickedExerciseConfig(ex.id, undefined, S) }) : null
     const commit = cfg => {
-      update(s => {
+      update((s: State) => {
         // A planned session builds the exercise the way its routine would (prescription, reps
         // source, target); freestyle reproduces what you did last time (buildSessionEntry).
         const built = buildSessionEntry(s, ex.id, cfg, routine, curEntry)
@@ -1813,7 +1814,7 @@ function ActiveWorkout() {
   // Ending the session without saving it, from the Finish sheet only. It used to end the header ⋯
   // as a red trash too, right where the exercise ⋯ keeps Remove exercise, and after a hard session
   // the two got mixed up (#751).
-  const discardNow = () => { update(s => { s.active = null }); stopRest(); stopWork(); nav('/home') }
+  const discardNow = () => { update((s: State) => { s.active = null }); stopRest(); stopWork(); nav('/home') }
   const discardWorkout = () => confirmSheet({
     title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
     onConfirm: discardNow,
@@ -1833,7 +1834,7 @@ function ActiveWorkout() {
       message: t('Sets you haven’t done yet move onto the plates, dumbbells and stacks there.'),
       confirmText: t('Switch'),
       onConfirm: () => {
-        update(s => { if (switchGym(s, g.id)) reRoundOpenSets(s) })
+        update((s: State) => { if (switchGym(s, g.id)) reRoundOpenSets(s) })
         useUI.getState().toast(t('Using {0} equipment', gymLabel(g)))
       },
     })
@@ -1853,10 +1854,10 @@ function ActiveWorkout() {
   const togglePause = () => {
     const ui = useUI.getState()
     if (isPaused(useStore.getState().S.active)) {
-      update(s => { if (s.active) resumeWorkout(s.active) })
+      update((s: State) => { if (s.active) resumeWorkout(s.active) })
       ui.resumeAuto()
     } else {
-      update(s => { if (s.active) pauseWorkout(s.active) })
+      update((s: State) => { if (s.active) pauseWorkout(s.active) })
       ui.pauseAuto()
     }
   }
@@ -1874,7 +1875,7 @@ function ActiveWorkout() {
         { icon: 'plusCircle', label: t('Add exercise'), onClick: addExercise },
         { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
         { icon: 'minimize', label: t('Collapse completed exercises'), sub: t('Keep the current exercise open'), on: collapseOn,
-          onClick: () => update(s => { if (s.active) s.active.collapseCompleted = !collapseOn }) },
+          onClick: () => update((s: State) => { if (s.active) s.active.collapseCompleted = !collapseOn }) },
       ] },
       { more: [{ items: [
         !editing && { icon: 'clipboard', label: t('Add routine'), sub: t('Bring another routine into this session'), onClick: addRoutineToSessionSheet },
@@ -1895,7 +1896,7 @@ function ActiveWorkout() {
     const activeId = state.active.id
     const entryId = entry.id
     const own = ownExerciseRest(entry.target)
-    const setRest = sec => update(s => {
+    const setRest = sec => update((s: State) => {
       const e = s.active?.id === activeId ? s.active.entries?.[idx] : null
       if (!e || e.id !== entryId) return
       const { restSec: _sec, restOff: _off, ...target } = e.target || {}
@@ -1936,7 +1937,7 @@ function ActiveWorkout() {
       // exercise at the captured index is what "nothing shifted" means.
       const current = useStore.getState().S
       if (current.active?.id !== activeId || current.active.entries?.length !== entryCount || current.active.entries?.[idx]?.id !== entryId) return
-      update(s => {
+      update((s: State) => {
         const activeEntry = s.active?.id === activeId ? s.active.entries?.[idx] : null
         // The sheet may outlive its workout or entry. Never apply its result to whatever later
         // happens to occupy the same index.
@@ -1993,7 +1994,7 @@ function ActiveWorkout() {
   }
   const removeExerciseSheet = () => {
     if (unit.length > 1) {
-      useUI.getState().openSheet(close => (
+      useUI.getState().openSheet((close: () => void) => (
         <div>
           <h3>{t('Remove exercise')}</h3>
           <div className="muted small" style={{ marginBottom: 12 }}>{t('Which exercise in this superset do you want to remove?')}</div>
@@ -2088,10 +2089,10 @@ function ActiveWorkout() {
       const next = nextAutoHold(live, timedAt)
       return next && { ...next, label: exerciseNameText(exOr(next.id)) }
     },
-    focus: owner => { if (!owner.current) update(s => { if (s.active && s.active.entries?.[owner.idx]?.id === owner.id) s.active.cur = owner.idx }) },
+    focus: owner => { if (!owner.current) update((s: State) => { if (s.active && s.active.entries?.[owner.idx]?.id === owner.id) s.active.cur = owner.idx }) },
     startHold: (owner, startedAt) => autoStartRef.current?.(owner, startedAt),
     forecast: owner => forecastHolds(useStore.getState().S, owner, { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }),
-    stop: () => update(s => { if (s.active) s.active.autoHoldsOff = true }),
+    stop: () => update((s: State) => { if (s.active) s.active.autoHoldsOff = true }),
   }), [])
   // A hold that came back from a reload has no handler yet: this screen gives it its own.
   const holdDoneRef = useRef(holdDone)
@@ -2130,7 +2131,7 @@ function ActiveWorkout() {
     const m = modeAt(idx)
     const cardioEntry = m === 'cardio'
     let exJustDone = false, workoutDone = false, checked = false
-    update(s => {
+    update((s: State) => {
       const e = s.active.entries[idx]
       // A per-side tick flips just that side; the row's own `done` (both sides) is then
       // recomputed by toggleSide, so every completion check below still reads a single boolean.
@@ -2225,7 +2226,7 @@ function ActiveWorkout() {
       // progress, never on a re-tick, and never in the other layouts, where the marker stays put.
       if (collapseOn && freshUnitDone && nextUnit && freshUnit?.includes(fresh.cur)) {
         revealCur.current = true
-        update(s => { if (s.active) s.active.cur = nextUnit[0] })
+        update((s: State) => { if (s.active) s.active.cur = nextUnit[0] })
       }
 
       // Between the two sides of one timed per-side set (a side plank's left, then its right):
@@ -2258,7 +2259,7 @@ function ActiveWorkout() {
       if (step.unitDone) {
         if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
       } else {
-        if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
+        if (step.nextIdx != null) update((s: State) => { if (s.active) s.active.cur = step.nextIdx })
         if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
@@ -2359,7 +2360,7 @@ function ActiveWorkout() {
       if (late > 1 && rest && rest !== restBefore && !rest.ready && !rest.paused) useUI.getState().addRest(-late)
     },
     // Next exercise and Skip rest: what this screen's own Next and the rest bar's Skip do.
-    next: idx => update(s => { if (s.active && !s.active.editingWorkoutId && s.active.entries?.[idx]) s.active.cur = idx }),
+    next: idx => update((s: State) => { if (s.active && !s.active.editingWorkoutId && s.active.entries?.[idx]) s.active.cur = idx }),
     restSkip: () => (useUI.getState().skipRest || useUI.getState().stopRest)(),
     // Stop auto on the Lock Screen: the chain ends, as with the bar's own button.
     autoStop: () => useUI.getState().stopAuto?.(),

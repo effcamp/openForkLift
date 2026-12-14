@@ -1,6 +1,6 @@
 # Workout view — cards / list / compact / focus
 
-The active workout screen (`frontend/src/views/Workout.jsx`) has four layouts, chosen by
+The active workout screen (`frontend/src/views/Workout.tsx`) has four layouts, chosen by
 `S.workoutView` (`'cards' | 'list' | 'compact' | 'focus'`, default `'cards'`). All four use the
 same active session and completion pipeline.
 

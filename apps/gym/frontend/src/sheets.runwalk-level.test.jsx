@@ -77,7 +77,7 @@ describe('run/walk: the next level comes with the save', () => {
   it('a discarded workout does not count its run', () => {
     runToTheEnd()
     expect(useCircuit.getState().result.ended).toBe('done')
-    // Discard (views/Workout.jsx discardNow): the session goes, nothing is saved.
+    // Discard (views/Workout.tsx discardNow): the session goes, nothing is saved.
     act(() => useStore.getState().update(s => { s.active = null }))
     expect(level()).toMatchObject({ level: 1, n: 2 })
     expect(S().workouts).toHaveLength(0)

@@ -6,7 +6,7 @@
 // store, only widened. Every start path routes through here, including a single-routine start
 // (a one-element list) and freestyle (an empty list → no entries, no rid).
 //
-// Imported only by sheets.jsx and views/Workout.jsx; imports session-start.js (which pulls in
+// Imported only by sheets.jsx and views/Workout.tsx; imports session-start.js (which pulls in
 // history.js + progression.js). Nothing in that chain imports this file, so there is no cycle.
 import { buildSessionEntries } from './session-start.js'
 
