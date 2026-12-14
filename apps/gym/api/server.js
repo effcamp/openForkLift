@@ -1,5 +1,5 @@
 /* gym-api: the owner's password, sessions and device tokens, and the gym's records sync
-   No framework; the server's state and the records are in Postgres (records.js). */
+   No framework; the server's state and the records are in Postgres (records.ts). */
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -8,27 +8,27 @@ import https from 'node:https';
 import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import * as webpush from 'web-push'; // v4 is ESM with named exports only
-import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
-import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
-import { originHint } from './verify-error.js';
+import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.ts';
+import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.ts';
+import { originHint } from './verify-error.ts';
 import {
   hashPassword, verifyPassword, needsRehash, passwordProblem, passwordLength, BusyError,
   MIN_LENGTH, MAX_LENGTH, warmUp
-} from './password.js';
-import { createBackoff, createWindow } from './rate-limit.js';
-import { createSession, findSession, matchSession, rotateDevice, touchSession, listSessions, revokeSession, revokeAllSessions, sweepSessions } from './sessions.js';
-import { startAdminSocket } from './admin-socket.js';
+} from './password.ts';
+import { createBackoff, createWindow } from './rate-limit.ts';
+import { createSession, findSession, matchSession, rotateDevice, touchSession, listSessions, revokeSession, revokeAllSessions, sweepSessions } from './sessions.ts';
+import { startAdminSocket } from './admin-socket.ts';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
-import { effectiveRoutineId } from './queue.js';
-import { instantAt, wallClock, zoneOf } from './zone.js';
-import { atomicWrite as durableWrite } from './durable.js';
-import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
-import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
-import { createShareLog } from './share-log.js';
-import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
+import { effectiveRoutineId } from './queue.ts';
+import { instantAt, wallClock, zoneOf } from './zone.ts';
+import { atomicWrite as durableWrite } from './durable.ts';
+import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.ts';
+import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts';
+import { createShareLog } from './share-log.ts';
+import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.ts';
 import * as oauth from './oauth.js';
 import { PREFIX as NUTRITION, openNutrition, serveNutrition } from './nutrition.js';
-import { recordsOn, databaseUrl, openDatabase, startRecords, stopRecords, records as recordStore, recordsStarted as recordsOpen, cachedProfile, onProfile, refreshProfile, profileOf } from './records.js';
+import { recordsOn, databaseUrl, openDatabase, startRecords, stopRecords, records as recordStore, recordsStarted as recordsOpen, cachedProfile, onProfile, refreshProfile, profileOf } from './records.ts';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -71,7 +71,7 @@ const TRUST_PROXY = /^(1|true|yes|on)$/i.test(process.env.TRUST_PROXY || '');
 // internet don't want the same number. Only affects cookies minted from now on — the expiry is
 // baked into each cookie when it's issued, so lowering this never cuts an existing session short.
 const SESSION_DAYS = Math.max(1, +(process.env.SESSION_DAYS || 90) || 90);
-// The phone's device token (sessions.js): signed out after this many days without a use, and
+// The phone's device token (sessions.ts): signed out after this many days without a use, and
 // replaced with a new one once it is this old. 0 turns either off.
 const dayCount = (v, d) => { const n = v === undefined || v === '' ? d : Math.floor(+v); return Number.isFinite(n) && n >= 0 ? n : d; };
 const DEVICE_IDLE_DAYS = dayCount(process.env.DEVICE_IDLE_DAYS, 180);
@@ -150,7 +150,7 @@ let importedDbJson = false;
 if (!db) { db = loadDb(); importedDbJson = fs.existsSync(dbFile); }
 db.users = db.users || [];
 db.subs = db.subs || [];
-db.sessions = Array.isArray(db.sessions) ? db.sessions : [];   // browsers and devices signed in (sessions.js)
+db.sessions = Array.isArray(db.sessions) ? db.sessions : [];   // browsers and devices signed in (sessions.ts)
 // Left by the passkeys, device links and e-mail sign-in this server no longer has: gone at the
 // next save. Their sessions were signed cookies, which no longer verify, so everyone signs in
 // once with the password.
@@ -195,14 +195,14 @@ if (importedDbJson) {
     console.log('gym-api: moved db.json into the database (kept as db.json.imported)');
   }
 }
-// Flushed before and after the rename (durable.js): a host reset must not bring back the file
+// Flushed before and after the rename (durable.ts): a host reset must not bring back the file
 // the client was told had been replaced.
 function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
-// The owner's profile document from before records: only read once, by the import (records.js).
+// The owner's profile document from before records: only read once, by the import (records.ts).
 const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
 // The mailbox file of the removed Zepp watch relay: only deleted, with the account.
 const watchFile = uid => path.join(DATA, 'watch-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
-// The owner's profile as the records hold it (records.js cachedProfile): what the reminder tick,
+// The owner's profile as the records hold it (records.ts cachedProfile): what the reminder tick,
 // the nudge check and the media store read. Null for anyone else, and until the records are read.
 function readState(uid) {
   const c = uid && uid === ownerId() ? cachedProfile() : null;
@@ -240,14 +240,14 @@ const PUSH_TIMEOUT_MS = 10000;
 const PUSH_CONCURRENCY = 6;
 const MAX_SUBS_PER_USER = 20;
 
-// Same shape as dns.lookup (net-guard.js guardedLookup), so https.Agent can use it directly.
+// Same shape as dns.lookup (net-guard.ts guardedLookup), so https.Agent can use it directly.
 const PUSH_AGENT = new https.Agent({ lookup: guardedLookup, keepAlive: false });
 
 // Real push services hand out endpoints of a few hundred characters (FCM, Mozilla, Apple are all
 // well under 1 KB) and keys of 87 (p256dh, a 65-byte point) and 22 (auth, 16 bytes) base64url
 // characters. Everything here lands in db.json, which every save rewrites whole, so nothing bigger
 // is ever stored (GHSA-g65f-rj2m-6wj9).
-// MAX_PUSH_ENDPOINT comes from net-guard.js, next to the endpoint check itself.
+// MAX_PUSH_ENDPOINT comes from net-guard.ts, next to the endpoint check itself.
 const MAX_PUSH_KEY = 256;
 const PUSH_KEY_RE = /^[A-Za-z0-9_\-+/]+={0,2}$/;
 function pushKeyError(v) {
@@ -355,7 +355,7 @@ function cancelRestTimer(userId, deviceId) {
 const deviceIdOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : undefined);
 
 // "Workout planned today" reminder — one per user per day, at their chosen time.
-// effectiveRoutineId (queue-aware) lives in ./queue.js — see there for the DONE RULE.
+// effectiveRoutineId (queue-aware) lives in ./queue.ts — see there for the DONE RULE.
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
 function userNow(tz) {
@@ -375,14 +375,14 @@ const REMINDER_WINDOW_MIN = 15;
 const REMINDER_TICK_MS = Math.max(50, +(process.env.REMINDER_TICK_MS || 10000));
 // Minutes since the reminder's time on the user's clock; negative before it, NaN when either
 // side does not parse. Same-day only — a 23:55 reminder is not owed at 00:05 the next day.
-// Counted between instants (zone.js instantAt), not clock faces: on the night the clock springs
+// Counted between instants (zone.ts instantAt), not clock faces: on the night the clock springs
 // forward a 02:30 reminder is due at 03:30, as on the phone, where comparing faces found it
 // already 30 minutes late at 03:00 and lost that day's reminder (#92).
 const minutesLate = (time, now) => {
   const due = instantAt(now.date, time, now.tz);
   return Number.isFinite(due) ? Math.floor((now.ms - due) / 60000) : NaN;
 };
-// Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
+// Missed-workout nudge (nudge.ts): opt-in on top of the reminder, so it needs everything the
 // reminder does (a push subscription, the reminder on, a zone). Owed from 20:00 — or 2 h after the
 // reminder — until 21:30 on the user's clock, the same catch-up idea as the reminder's window: a
 // restart inside the evening still sends it. Once per local date (`user.lastNudge`), never while
@@ -407,11 +407,11 @@ function stateSummary(uid) {
   const S = readState(uid);
   if (!S) { stateSummaries.delete(uid); return null; }
   const had = stateSummaries.get(uid);
-  if (had && had.S === S) return had;
+  if (had?.S === S) return had;
   const r = S?.reminder;
   const sum = {
     S,
-    // The profile's zone (zone.js zoneOf): the phone stamps it on every load, reminder on or off.
+    // The profile's zone (zone.ts zoneOf): the phone stamps it on every load, reminder on or off.
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: zoneOf(S), time: r.time, nudge: !!r.nudge } : { on: false },
     settled: '',   // a local date the reminder was found to owe nothing on, for this profile
     chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: zoneOf(S), time: c.time }; })(),
@@ -420,7 +420,7 @@ function stateSummary(uid) {
   stateSummaries.set(uid, sum);
   return sum;
 }
-// The check-in reminder (checkin-reminder.js, frontend/src/lib/checkin-reminder.js): one push on a
+// The check-in reminder (checkin-reminder.ts, frontend/src/lib/checkin-reminder.js): one push on a
 // day where a measurement, a weigh-in or a progress photo is due, at its own time on the user's
 // clock, with the same catch-up window and once-per-date rule as the workout reminder
 // (`user.lastCheckin`). Its own switch: it goes out with the workout reminder off too.
@@ -460,7 +460,7 @@ setInterval(() => {
       // Nothing below depends on anything but the profile, so an answer of "nothing owed today"
       // holds until the profile changes (which drops the summary) or the date does.
       if ((S.workouts || []).some(w => w?.d === now.date)) { sum.settled = now.date; continue; }
-      if (excusedOn(S, now.date)) { sum.settled = now.date; continue; } // noted as sick, away, … (nudge.js excusedOn)
+      if (excusedOn(S, now.date)) { sum.settled = now.date; continue; } // noted as sick, away, … (nudge.ts excusedOn)
       const rid = effectiveRoutineId(S, now.date);
       if (!rid) { sum.settled = now.date; continue; } // rest day — nothing planned
       const routine = (S.routines || []).find(r => r?.id === rid);
@@ -476,7 +476,7 @@ setInterval(() => {
 // interval could sit on your target minute for up to 59s before noticing. 10s caps that at ~9s.
 }, REMINDER_TICK_MS).unref();
 
-/* ---------- sessions (sessions.js) ---------- */
+/* ---------- sessions (sessions.ts) ---------- */
 // With the __Host- prefix the *browser* guarantees the cookie is host-only (no Domain attribute
 // is even allowed), which is what stops a sibling subdomain from planting a second session cookie
 // for the shared parent domain and having it shadow the real one. The prefix also requires
@@ -573,7 +573,7 @@ const clearCookie = COOKIE === LEGACY_COOKIE
 //
 // The browser's password routes are deliberately NOT exempt: a cross-site POST that set a cookie
 // would let any site sign a visitor's browser in or out behind their back (login CSRF).
-// A scoped token's write (tokens.js) is the same kind: the token in the
+// A scoped token's write (tokens.ts) is the same kind: the token in the
 // Authorization header is the only credential the route reads, and no browser attaches one.
 // The connector's OAuth registration and token exchange (oauth.js) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
@@ -892,7 +892,7 @@ if (AUDIT_ON) {
 }
 
 /* ---------- sign-in throttle ---------- */
-// The password routes are counted (rate-limit.js). Their failures are written to the audit log,
+// The password routes are counted (rate-limit.ts). Their failures are written to the audit log,
 // but only a few per address a minute (auditFail below), so a flood of junk cannot push
 // everything else out of it. Three counts:
 //
@@ -996,7 +996,7 @@ function auditFail(req, ev, f) {
   audit(req, ev, f);
 }
 
-/* ---------- scoped tokens (tokens.js) ---------- */
+/* ---------- scoped tokens (tokens.ts) ---------- */
 // API_TOKENS=off takes the routes away (404). MCP=on tells the app a /mcp endpoint is served next
 // to it (the mcp container, docs/MCP_REMOTE.md), so Settings can show its address.
 const API_TOKENS = !/^(0|false|no|off)$/i.test(process.env.API_TOKENS || '');
@@ -1062,8 +1062,8 @@ async function tokenProfile(t, res) {
 
 /* ---------- the owner's password (docs/WAVE2_DESIGN.md) ---------- */
 // One profile per server, and its password is the one way in: a browser trades it for a session
-// cookie, the phone app for a device token (sessions.js). Hashing and the policy live in
-// password.js, the throttle above. The name is not asked at sign-in, since there is only one
+// cookie, the phone app for a device token (sessions.ts). Hashing and the policy live in
+// password.ts, the throttle above. The name is not asked at sign-in, since there is only one
 // profile to sign in to; an older app that still sends one is not refused for it.
 const hasPassword = u => !!(u && u.pw && typeof u.pw.h === 'string');
 const acctKey = u => 'acct:' + u.id;
@@ -1252,7 +1252,7 @@ const passwordRoutes = {
 
 /* ---------- lockout: a new password from the server itself (recover.js) ---------- */
 // The owner who forgot the password runs recover.js where the server runs; it asks for a new
-// password and hands it over the admin socket (admin-socket.js). Being able to run a command in
+// password and hands it over the admin socket (admin-socket.ts). Being able to run a command in
 // the container is the proof. Every session ends, as with any new password.
 async function resetPassword(req, user, pw) {
   const problem = passwordProblem(pw, user.name);
@@ -1473,7 +1473,7 @@ function readForm(req) {
 const redirectTo = (res, location) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
 const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
 const userById = uid => db.users.find(u => u.id === uid) || null;
-// A client metadata document (CIMD) comes from the public internet only (net-guard.js outboundLookup),
+// A client metadata document (CIMD) comes from the public internet only (net-guard.ts outboundLookup),
 // so a client_id pointing into the server's own network is never fetched.
 const CIMD_LOOKUP = outboundLookup();
 // Registering a client and starting a sign-in need no session: a budget per address, so nobody
@@ -1625,7 +1625,7 @@ const routes = {
     });
   },
   // The phone app asks this at every start: a device token DEVICE_ROTATE_DAYS old gets its
-  // replacement in `deviceToken`, which the app keeps from then on (sessions.js rotateDevice).
+  // replacement in `deviceToken`, which the app keeps from then on (sessions.ts rotateDevice).
   'GET /api/me': async (req, res) => {
     const s = sessionOf(req);
     if (!s) return json(res, 401, { error: 'not signed in' });
@@ -1687,7 +1687,7 @@ const routes = {
     json(res, 200, { ok: true });
   },
 
-  /* ---------- scoped tokens (tokens.js, docs/API_TOKENS.md) ---------- */
+  /* ---------- scoped tokens (tokens.ts, docs/API_TOKENS.md) ---------- */
   // Made and revoked by the profile itself, in Settings, with a session. The token is shown once.
   // A token never reaches these three: they are session routes, and readSession() does not know
   // a token.
@@ -1731,7 +1731,7 @@ const routes = {
       const t = tokenAuth(req, res); if (!t) return;
       json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null } });
     },
-    // The part of the profile the token may read (tokens.js scopedState), put back together from
+    // The part of the profile the token may read (tokens.ts scopedState), put back together from
     // the records, with the revision to write back over: the records' cursor, which moves with
     // every write of a record.
     'GET /api/token/data': async (req, res) => {
@@ -1791,7 +1791,7 @@ const routes = {
   // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
   // the whole document, which can be megabytes, because iOS gives a background refresh some
   // seconds and the phone pays for every byte of it: `done` (a workout dated that day, or a day
-  // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.js, would still nudge
+  // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.ts, would still nudge
   // that day; a plan changed on another device moves it too) and the records' cursor it was read
   // at. Nothing of the workouts themselves.
   'GET /api/nudge-check': async (req, res) => {
@@ -2087,7 +2087,7 @@ const server = http.createServer(async (req, res) => {
       if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code, ...e.extra }, e.headers);
       return;
     }
-    // Every hashing slot and the short queue behind them are taken (password.js).
+    // Every hashing slot and the short queue behind them are taken (password.ts).
     if (e instanceof BusyError) {
       if (!res.headersSent) json(res, 503, { error: 'the server is busy, try again in a moment', code: 'busy' }, { 'Retry-After': '2' });
       return;
@@ -2115,7 +2115,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
     process.exit(0);
   });
 }
-// The owner's document from before records goes in once and is kept aside (records.js).
+// The owner's document from before records goes in once and is kept aside (records.ts).
 const recordsStarted = startRecords({ file: ownerId() ? stateFile(ownerId()) : null });
 // Nutrition's tables and handlers, on the same database. In the background: the gym's routes do not
 // wait for them, and theirs answer 503 until they are ready.
@@ -2147,10 +2147,10 @@ const recordsStarted = startRecords({ file: ownerId() ? stateFile(ownerId()) : n
 })();
 
 // The server's own command for a locked-out owner (recover.js): asked over a local socket only
-// this process's user can open (admin-socket.js explains why not by editing db.json). One
+// this process's user can open (admin-socket.ts explains why not by editing db.json). One
 // command: a new password for the owner.
 const CLI_REQ = { headers: {}, socket: {} };
-warmUp();
+void warmUp();
 startAdminSocket({
   handle: async msg => {
     if (!msg || msg.cmd !== 'password') return { error: 'unknown command' };

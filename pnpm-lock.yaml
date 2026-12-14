@@ -246,6 +246,12 @@ importers:
       '@forklift/test-postgres':
         specifier: workspace:*
         version: link:../../../packages/test-postgres
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
 
   apps/gym/frontend:
     dependencies:

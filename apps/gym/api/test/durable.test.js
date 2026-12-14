@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { atomicWrite } from '../durable.js';
+import { atomicWrite } from '../durable.ts';
 
 test('atomicWrite: bytes flushed, then the rename, then the directory', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'durable-'));
