@@ -8,9 +8,9 @@ import { todayISO } from '../lib/format.ts'
 import { fatigueOf, LB_TO_KG } from '../lib/recovery.js'
 import { recoveryHint, hintText } from '../lib/recovery-hint.js'
 import { useUI } from '../store/useUI.js'
-import { lastBW } from '../lib/history.js'
+import { lastBW } from '../lib/history.ts'
 import { dayOverrideSheet } from '../sheets.jsx'
-import { activityStimuli } from '../lib/activities.js'
+import { activityStimuli } from '../lib/activities.ts'
 import type { State } from '../types/model.ts'
 
 // The recovery hint on Home (lib/recovery-hint.js): one short, kind line about what has rested
@@ -27,7 +27,8 @@ export default function RecoveryHint({ S }: { S: State }) {
     // oxlint-disable-next-line react/purity -- recomputed with the deps below
     const now = Date.now()
     const bw = lastBW(S)
-    const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
+    const bwW = bw?.w ?? 0
+    const bodyweightKg = bw && bwW > 0 ? (S.unit === 'lb' ? bwW * LB_TO_KG : bwW) : undefined
     return recoveryHint(S, {
       now,
       today,

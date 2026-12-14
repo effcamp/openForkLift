@@ -46,7 +46,7 @@ const dayBefore = (iso: string) => new Date(Date.parse(iso + 'T12:00:00Z') - 864
 const records = <T>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(x => x && typeof x === 'object') as T[]) : [])
 type Clean = Omit<Profile, 'workouts' | 'routines'> & { workouts: Workout[]; routines: Routine[] }
 const logged = (S: Clean, iso: string) => S.workouts.some(w => w.d === iso)
-// A day whose note has a quick pick (frontend lib/day-notes.js: sick, travelling, rest, injured) is
+// A day whose note has a quick pick (frontend lib/day-notes.ts: sick, travelling, rest, injured) is
 // excused: never a missed day, never nudged or reminded about. A line of text alone is not.
 const DAY_NOTE_TAGS: readonly unknown[] = ['sick', 'travel', 'rest', 'injured']
 export function excusedOn(S: Profile | null | undefined, iso: string): boolean {

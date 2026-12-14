@@ -1,6 +1,6 @@
-// Where one warm-up rung lands on the bar. Kept apart from lib/warmup-ramp.js because history.js
+// Where one warm-up rung lands on the bar. Kept apart from lib/warmup-ramp.ts because history.ts
 // needs it too (rerampWarmups re-aims a generated block when the work weight moves) and
-// warmup-ramp.js already imports history.js.
+// warmup-ramp.ts already imports history.ts.
 import { ownedFloor } from './dumbbells.ts'
 
 const EPS = 1e-9

@@ -33,7 +33,7 @@ import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../l
 import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.js'
 import { circuitUnitAt as circuitUnitAtJs } from '../store/useCircuit.js'
-import { modeOf, fmtMetres } from '../lib/history.js'
+import { modeOf, fmtMetres } from '../lib/history.ts'
 import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'

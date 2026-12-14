@@ -2,7 +2,7 @@
 // the profile's unit, and exact both ways for what a person types.
 import { afterEach, describe, it, expect } from 'vitest'
 import { KMH_PER_MPH, speedUnitOf, speedLabel, toSpeed, fromSpeed, fmtSpeed } from './speed.ts'
-import { setLabel, exLine } from './history.js'
+import { setLabel, exLine } from './history.ts'
 import { setWeightDecimals } from './format.ts'
 
 const BIKE = '2138'   // stationary bike, cardio

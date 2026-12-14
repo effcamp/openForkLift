@@ -8,7 +8,7 @@ vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'ios' 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const N = await import('./live-notes.js')
-const G = await import('./live-glance.js')
+const G = await import('./live-glance.ts')
 const LA = await import('./live-activity.js')
 
 const S = (over = {}) => ({ unit: 'kg', restSec: 90, effort: 'rir', lang: 'en', workouts: [], routines: [], exWeights: {}, ...over })

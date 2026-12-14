@@ -1,7 +1,7 @@
 // The set a rest is for, in one line for the notification at its end (QOL Q6): "Bench press,
 // 80 kg × 8", "Plank, 45 s", "Treadmill, 20 min", in the unit the exercise is shown in.
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { modeOf, supersetUnits } from './history.js'
+import { modeOf, supersetUnits } from './history.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
 import { t, tn } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'

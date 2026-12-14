@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bodyCSV } from './export-csv.js'
+import { bodyCSV } from './export-csv.ts'
 import { parseCSV } from '../test-utils/csv.js'
 import {
   CUSTOM_MEASUREMENT_UNITS, fromMeasurementDisplay, measurementSeries, measurementUnitLabel,

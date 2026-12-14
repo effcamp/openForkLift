@@ -1,6 +1,6 @@
-import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from './onerm.js'
+import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from './onerm.ts'
 import { LB_TO_KG } from './recovery.js'
-import { isBw } from './history.js'
+import { isBw } from './history.ts'
 import { EXIDX, isAssisted } from './exercises.ts'
 import { isSideSet, isWarmupRow } from './workout-model.ts'
 import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './structuralBalanceTemplates.ts'
@@ -8,7 +8,7 @@ import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './struc
 const kgOf = (n, unit) => (unit === 'lb' ? Number(n) * LB_TO_KG : Number(n))
 
 // Mirrors the Stats.jsx `MuscleBalance` bodyweight read exactly (sort by date string, `.at(-1)`,
-// convert lb -> kg) rather than the unsorted-assuming `lastBW()` in history.js.
+// convert lb -> kg) rather than the unsorted-assuming `lastBW()` in history.ts.
 export function bodyweightKgOf(S) {
   const entries = S.bodyweight || []
   if (!entries.length) return null
@@ -17,8 +17,8 @@ export function bodyweightKgOf(S) {
   return kgOf(last.w, S.unit)
 }
 
-// An assistance machine (exercises.js isAssisted, issue #232), read the way onerm.js and
-// history.js read a logged entry — by the exercise, so the same machine counts the same way on
+// An assistance machine (exercises.js isAssisted, issue #232), read the way onerm.ts and
+// history.ts read a logged entry — by the exercise, so the same machine counts the same way on
 // every screen.
 const isAssistedEntry = entry => isAssisted(entry?.id ? { id: entry.id } : entry)
 
@@ -38,7 +38,7 @@ const beltOnLifter = id => {
 }
 
 // What one completed set actually moved, in kg. On a bodyweight-configured entry `w` holds only
-// what was *added* (history.js: "`w` means *added* weight"), so the lifter's own mass has to be
+// what was *added* (history.ts: "`w` means *added* weight"), so the lifter's own mass has to be
 // added back: a chin-up with +10 kg is not a 10 kg lift, and Poliquin's dip/pull-up ratios are
 // against bodyweight + load. The weigh-in stamped on that session is the honest figure for an
 // old workout, with the profile's latest as the fallback; with neither, the set is left unscored
@@ -47,7 +47,7 @@ const beltOnLifter = id => {
 // On an assistance machine `w` is the help the stack gave, so it comes off the lifter's mass
 // instead: 20 kg of help at 80 kg is a 60 kg pull-up. Counting it as load — or adding it to the
 // body when the entry is flagged bodyweight — would score more help as a stronger lift. A 0
-// there is a row with no help entered, not a set done without any (history.js), and help at or
+// there is a row with no help entered, not a set done without any (history.ts), and help at or
 // above body mass moved nothing: both are left unscored.
 export const onLifter = entry => {
   const bodyweight = entry.target?.bodyweight ?? entry.bodyweight
@@ -80,7 +80,7 @@ function waitsOnBodyweight(S, role, exerciseIds, current, bodyweightKg) {
 
 // The lifts one logged row stands for, each as the { w, r } it is read from. A unilateral row's
 // `r` is the both-sides total and its `w` the heavier side (workout-model.js), so it is read as
-// its two sides instead, the better one counting — as bestRepsOf() does below and progression.js
+// its two sides instead, the better one counting — as bestRepsOf() does below and progression.ts
 // halves the total for: 20 kg for 6 a leg is 20 kg for 6, not for 12, which would overstate it,
 // and a 15-a-leg step-up would read as 30 reps and fall outside every estimate.
 const liftsOf = set => (isSideSet(set) ? [set.sides.L, set.sides.R] : [set])
@@ -116,7 +116,7 @@ function unrounded1RM(loadKg, reps) {
 
 // Best reading across a whitelist of exercise ids, in kg: the estimated 1RM (`estKg`), or with
 // `reps` the load for that many reps (`repsKg`, loadAtReps). Scans the log directly instead of
-// calling onerm.js's best1RM(), which reads `s.w` raw and so cannot see the body mass a dip or a
+// calling onerm.ts's best1RM(), which reads `s.w` raw and so cannot see the body mass a dip or a
 // pull-up moves, nor a unilateral row's sides; the 1RM itself still comes from the shared
 // estimate1RM()'s formula and rep cap.
 export function resolveCurrent(S, exerciseIds, bodyweightKg, reps = null) {
@@ -147,7 +147,7 @@ export function resolveCurrent(S, exerciseIds, bodyweightKg, reps = null) {
 // weight > 0 (a rep with no load isn't an estimate of anything), which makes it unusable for
 // rep-count roles that are meant to be scored at pure bodyweight (pull-ups, dips, Nordic curl —
 // no added-weight expected at all): a lifelong-bodyweight pull-up set would otherwise always
-// read as 'no-data'. This mirrors onerm.js's bestSetOf()'s done/warmup filtering but drops the
+// read as 'no-data'. This mirrors onerm.ts's bestSetOf()'s done/warmup filtering but drops the
 // weight requirement, since reps — not an estimated 1RM — is the whole signal here.
 function bestRepsOf(entry) {
   let best = null

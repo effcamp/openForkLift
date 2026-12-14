@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest'
 import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandardBars, plateSplit } from './bar.ts'
 import { baseWeightFor, rowLoad, dropGrid } from './plates.js'
-import { barFloor } from './history.js'
-import { convertStateUnit } from './units.js'
+import { barFloor } from './history.ts'
+import { convertStateUnit } from './units.ts'
 import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.js'
 import { EXDB } from './exercises-data.js'
 

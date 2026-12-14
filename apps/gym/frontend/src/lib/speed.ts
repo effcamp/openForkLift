@@ -4,7 +4,7 @@
 // what the Coach and the MCP bridge read. Only what is shown and what is typed follow the
 // profile's speed unit. Switching the unit therefore rewrites nothing, two devices on different
 // settings never disagree about a number, and a plan shared between a km/h and an mph profile
-// needs no conversion. The weight unit works the other way round (lib/units.js walks every
+// needs no conversion. The weight unit works the other way round (lib/units.ts walks every
 // stored weight), because a load has to land on plates in the unit you load; a speed does not.
 import { fmtNum } from './format.ts'
 

@@ -10,12 +10,12 @@
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
 // does not have, comes back as a problem with candidates instead of a guess.
 import { resolveExercise } from './log-workout.js'
-import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
+import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
 import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'
-import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
+import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.ts'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.ts'
 
@@ -146,7 +146,7 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
       else delete slot.incline
     }
   }
-  // A weight on a band-loaded slot stops its bands from ever moving up (history.js bandSeed): a
+  // A weight on a band-loaded slot stops its bands from ever moving up (history.ts bandSeed): a
   // band's resistance is not a load to add. Said, instead of the slot quietly losing its climb.
   if (num(ex?.weight) > 0 && mode === 'reps' && usesBands(S, hit.id, slot)) {
     problems.push({ field: `${at}.weight`, problem: 'this exercise is loaded with bands: a weight here would stop its bands from moving up. Leave weight out and set bands; an exercise with both bands and a weight is set up in the app' })

@@ -4,11 +4,11 @@ import {
   exUnitOf, exConverted, withExUnit, shownWeight, storedWeight, exView, viewTarget, storedTarget,
   viewRow, storedRow, viewEntry, storedEntry, storedBar,
 } from './ex-unit.js'
-import { convertStateUnit, convertExact, convertStep } from './units.js'
+import { convertStateUnit, convertExact, convertStep } from './units.ts'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
 import { inventoryFor, baseWeightFor, rowLoad } from './plates.js'
 import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
-import { weightIncrement, stepWeight } from './progression.js'
+import { weightIncrement, stepWeight } from './progression.ts'
 import { pctWeight } from './programmes.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 import { EXIDX } from './exercises.ts'

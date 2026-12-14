@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { workoutAt } from './history.js'
+import { workoutAt } from './history.ts'
 import { muscleBalanceWindow } from './muscles.js'
 
 // Several copies of "when did this workout happen" had drifted apart, and the two ways they were
@@ -58,7 +58,7 @@ describe('muscleBalanceWindow dates its cutoff the same way', () => {
   })
 })
 
-/* Several call sites had their own copy of the rule: Stats.jsx twice, recovery.js, effort.js,
+/* Several call sites had their own copy of the rule: Stats.jsx twice, recovery.js, effort.ts,
    coach-demo.js, coach-insights.js, muscles.js, strength-exercises.js and the MCP server's
    muscle_balance. A grep is the only guard that would have caught that, so here it is. */
 describe('nothing re-implements the rule', () => {
@@ -72,10 +72,10 @@ describe('nothing re-implements the rule', () => {
       if (e.isDirectory()) return e.name === 'locales' ? [] : walk(p)
       return /\.(js|jsx|ts|tsx)$/.test(e.name) && !/\.test\.(js|jsx|ts|tsx)$/.test(e.name) ? [p] : []
     })
-    // `w.start || new Date(w.d)` and its spellings. history.js itself is where the rule lives.
+    // `w.start || new Date(w.d)` and its spellings. history.ts itself is where the rule lives.
     const handRolled = /\bstart\s*(\|\||\?\?)\s*(Number\()?new Date\s*\(/
     const offenders = [...walk(root), ...walk(mcp)]
-      .filter(p => !p.endsWith(path.join('lib', 'history.js')))
+      .filter(p => !p.endsWith(path.join('lib', 'history.ts')))
       .filter(p => handRolled.test(fs.readFileSync(p, 'utf8')))
       .map(p => path.relative(root, p))
     expect(offenders).toEqual([])

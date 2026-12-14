@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.js'
+import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.ts'
 import { mergeStates } from './sync-merge.js'
 
 // Tempo (#572) has to survive every way a profile leaves the app and comes back: the CSV, a

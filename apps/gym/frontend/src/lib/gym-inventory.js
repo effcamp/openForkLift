@@ -32,7 +32,7 @@
 import { t } from './i18n-core.ts'
 import { dropGrid } from './plates.js'
 import { exConverted } from './ex-unit.js'
-import { modeOf } from './history.js'
+import { modeOf } from './history.ts'
 
 export const INV_KEYS = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).

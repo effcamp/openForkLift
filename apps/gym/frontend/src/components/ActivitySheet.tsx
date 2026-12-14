@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
-import { NOTE_MAX } from '../lib/history.js'
+import { NOTE_MAX } from '../lib/history.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import {
   SPORTS,
@@ -14,17 +14,17 @@ import {
   activitiesOf,
   withActivity,
   activityName
-} from '../lib/activities.js'
+} from '../lib/activities.ts'
 import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
-// Activities (lib/activities.js): a run, a ride, a padel match. Most arrive by themselves from
+// Activities (lib/activities.ts): a run, a ride, a padel match. Most arrive by themselves from
 // Apple Health or Health Connect, or from an import; this sheet logs one by hand (web, no watch)
 // and opens an existing one to fix or remove. Opened from History and a day in the calendar.
 
-/** One activity as lib/activities.js activitiesOf reads it back. */
+/** One activity as lib/activities.ts activitiesOf reads it back. */
 export interface Activity {
   id: string
   d: string

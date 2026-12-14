@@ -1,7 +1,7 @@
 // Pyramid sets (CONTEXT.md): one rep target per set, in order — a number, or PYRAMID_MAX for
 // "as many reps as you can". A set may carry its own planned weight (pyramidWeight); the
 // exercise is never progressed.
-// Imports nothing from history.js, which imports this module.
+// Imports nothing from history.ts, which imports this module.
 import { t } from './i18n-core.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { textOf } from './text.ts'

@@ -17,7 +17,7 @@ import {
   insightProgress as insightProgressJs,
   workoutPerformance
 } from '../lib/form-insights.js'
-import { displayScale } from '../lib/effort.js'
+import { displayScale } from '../lib/effort.ts'
 import CardHead from './CardHead.tsx'
 import type { State } from '../types/model.ts'
 import type { DailyForm } from './DailyCheckin.tsx'

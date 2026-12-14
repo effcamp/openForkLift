@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { makeSideSet, setSideField, toggleSide, addSideDrop, setSideDropAt, isSideSet } from './workout-model.ts'
-import { applyPrescription } from './progression.js'
+import { applyPrescription } from './progression.ts'
 import { buildSessionEntries } from './session-start.js'
-import { workoutVolume, applyIntensifierPlan, setLabel, setsDone } from './history.js'
-import { convertStateUnit } from './units.js'
+import { workoutVolume, applyIntensifierPlan, setLabel, setsDone } from './history.ts'
+import { convertStateUnit } from './units.ts'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { exerciseHistory } from './exercise-history.js'
 

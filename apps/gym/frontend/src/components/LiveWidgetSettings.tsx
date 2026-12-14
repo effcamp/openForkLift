@@ -7,7 +7,6 @@ import {
   GlanceNotification,
   GlanceStrip,
   buttonWords,
-  type GlanceView,
   type LiveGlanceData
 } from './LiveGlance.tsx'
 import { t } from '../lib/i18n.ts'
@@ -19,34 +18,27 @@ import { ACTIONS } from '../lib/live-layout.ts'
 import * as liveActivityJs from '../lib/live-activity.js'
 import { openAppSettings } from '../lib/app-settings.js'
 import { recordHintsOn as recordHintsOnJs } from '../lib/set-records.js'
-import * as liveGlanceJs from '../lib/live-glance.js'
+import {
+  glanceOf,
+  glanceView,
+  shortOf,
+  isDefaultGlance,
+  normalizeGlance,
+  KINDS,
+  KIND_DETAILS,
+  KIND_BUTTONS,
+  detailsFor,
+  workButtons,
+  type Glance,
+  type GlanceKind,
+  type KindPicks
+} from '../lib/live-glance.ts'
 import * as liveSamplesJs from '../lib/live-samples.js'
 import * as liveNotesJs from '../lib/live-notes.js'
-import { EFFORT as EFFORT_JS, effortOf as effortOfJs } from '../lib/history.js'
+import { EFFORT as EFFORT_JS, effortOf as effortOfJs } from '../lib/history.ts'
 import type { State } from '../types/model.ts'
 
 type Os = 'ios' | 'android'
-/** The widget's settings (lib/live-glance.js normalizeGlance). */
-interface Glance {
-  look: string
-  card: boolean
-  show: {
-    heart: boolean
-    next: boolean
-    elapsed: boolean
-    picture: boolean
-    effort: boolean
-    record: boolean
-    calories: boolean
-  }
-  buttons: { adjust: boolean; addRest: boolean; nextEx: boolean; pause: boolean }
-  kinds: Record<string, KindPicks | undefined>
-}
-/** One exercise type's own details (`d`) and buttons (`b`). */
-interface KindPicks {
-  d: string[]
-  b: string[]
-}
 /** What the phone says about the widget (lib/live-activity.js liveStatus). */
 interface LiveStatus {
   native: boolean
@@ -68,21 +60,6 @@ const setLiveOff = (v: boolean) => {
 }
 const askLiveNotifications = (): Promise<boolean> => liveActivityJs.askLiveNotifications()
 const recordHintsOn = recordHintsOnJs as (S: State) => boolean
-const glanceOf = liveGlanceJs.glanceOf as unknown as (S: State) => Glance
-const glanceView = liveGlanceJs.glanceView as (
-  attributes: unknown,
-  state: unknown,
-  surface: string,
-  now: number
-) => GlanceView
-const shortOf = liveGlanceJs.shortOf as (set: unknown) => string
-const isDefaultGlance = liveGlanceJs.isDefaultGlance as (G: Glance) => boolean
-const normalizeGlance = liveGlanceJs.normalizeGlance as unknown as (raw: unknown) => Glance
-const KINDS = liveGlanceJs.KINDS
-const KIND_DETAILS = liveGlanceJs.KIND_DETAILS as Record<string, string[]>
-const KIND_BUTTONS = liveGlanceJs.KIND_BUTTONS as Record<string, string[]>
-const detailsFor = liveGlanceJs.detailsFor as (G: Glance, kind: string) => string[]
-const workButtons = liveGlanceJs.workButtons as (G: Glance, kind: string) => string[]
 const sampleLive = liveSamplesJs.sampleLive as unknown as (
   S: State,
   id: string,
@@ -1047,7 +1024,7 @@ export function LiveWidgetCustomise() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const G = useMemo(() => glanceOf(S), [S.liveWidget, S.liveLayout])
-  const [kind, setKind] = useState('lift')
+  const [kind, setKind] = useState<GlanceKind>('lift')
   const status = useLiveStatus()
   const os = MOBILE ? platformNow() : null
   const surface = os === 'android' ? 'android' : 'lock'
@@ -1067,7 +1044,7 @@ export function LiveWidgetCustomise() {
     [own, S, G, kind, os, sample]
   )
   const effortOn = effortOf(S) !== 'none'
-  const set = (fn: (x: KindPicks) => KindPicks) =>
+  const set = (fn: (x: Required<KindPicks>) => KindPicks) =>
     update((s: State) => {
       const next = normalizeGlance(glanceOf(s))
       const cur: Partial<KindPicks> = next.kinds[kind] ?? {}

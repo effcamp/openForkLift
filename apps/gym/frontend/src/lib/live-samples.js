@@ -5,7 +5,7 @@
 // the way they will on the phone. "Your workout" leads when one is running.
 import { t, tn } from './i18n.ts'
 import { buildLiveActivity, LIVE_BUDGET } from './live-activity.js'
-import { glanceOf, detailsFor } from './live-glance.js'
+import { glanceOf, detailsFor } from './live-glance.ts'
 import { recordHintsOn } from './set-records.js'
 import { starterBands, bandsOf } from './bands.ts'
 

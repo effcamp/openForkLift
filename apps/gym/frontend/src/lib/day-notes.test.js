@@ -1,8 +1,8 @@
 // #261: a note on a day you did not train. The helpers, and how two devices merge their notes.
 import { describe, expect, it } from 'vitest'
-import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, canTagDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from './day-notes.js'
+import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, canTagDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from './day-notes.ts'
 import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange, STAMPED_MAPS } from './sync-merge.js'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { buildReminderNotifications } from './mobile.js'
 
 const base = (over = {}) => ({

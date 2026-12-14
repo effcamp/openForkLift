@@ -47,7 +47,7 @@ ticket's resolution comment are the migration checklist; the load-bearing groups
 | **S1** `S.week[d]` value | scalar id → `string[]` | 44 sites: 17 new-shape writers, plural-helper conversions, 11 array-tolerant reads, 4 array-tolerant writes (remove-from-list + delete-when-empty). `S.dayPlan` **excluded** — stays scalar. |
 | **S2** `s.active.routineId` | → `routineIds: []` + per-entry `rid` | 24 sites: `beginWorkout` / `beginBackfill` writers, 9 per-entry `rid` reads (swap, progression settings, add-exercise), the 6-site `startFlow` caller cluster. |
 | **S3** `w.routineId` | → `routineIds: []` + `routineId` mirror | 6 sites. Only `WorkoutRow`'s glyph reads it, and the mirror covers that. `buildCompletedWorkout` is the sole writer. Nothing aggregates saved workouts by routine. |
-| **S4** `effectiveRoutineId` / `effectiveRoutine` / `nextTrainingDay` | plural primaries + thin singular wrappers | 10 call sites (2 internal to `history.js`, 8 across `sheets.jsx`, `mobile.js`, `TabBar.jsx`, `Workout.jsx`, `Home.jsx`). |
+| **S4** `effectiveRoutineId` / `effectiveRoutine` / `nextTrainingDay` | plural primaries + thin singular wrappers | 10 call sites (2 internal to `history.ts`, 8 across `sheets.jsx`, `mobile.js`, `TabBar.jsx`, `Workout.jsx`, `Home.jsx`). |
 
 **Gotchas the implementation must not trip on** (full list in ENG-10): empty-array
 truthiness (`[]` is truthy — writers must `delete` the key, never store `[]`); `=== id`
@@ -200,7 +200,7 @@ export function beginWorkout(routineIds, bw) {
 
 ## 4. Planner resolver — plural helpers
 
-`frontend/src/lib/history.js` gains the plural primaries; the singular helpers stay as thin
+`frontend/src/lib/history.ts` gains the plural primaries; the singular helpers stay as thin
 wrappers (fewer call sites to touch, and "first routine" is already load-bearing for the
 glyph).
 
@@ -279,20 +279,20 @@ From [ENG-11](https://linear.app/factical/issue/ENG-11). "Excluded from progress
 from a whole-workout flag to a **per-entry** one, so a rehab routine combined with real work
 excludes only its own exercises.
 
-- **One shared predicate**, exported from `history.js` and unit-tested once:
+- **One shared predicate**, exported from `history.ts` and unit-tested once:
   `entryExcluded(w, entry) → w.excludeFromProgression === true || entry.noProg === true`.
   A legacy workout (whole-workout flag, no per-entry field) reads as all-entries-excluded.
 - **`noProg` is derived purely from the source routine's `excludeFromProgression`** at build
   time and frozen onto the entry. No per-exercise toggle; editing the routine flag later does
   not rewrite a saved session. Written only when `true`.
 
-**`progression.js` — `sessionsFor` (`:150-161`)**: drop the whole-workout
+**`progression.ts` — `sessionsFor` (`:150-161`)**: drop the whole-workout
 `if (w.excludeFromProgression === true) return`; after `const entry = w.entries.find(...)`,
 add `if (entryExcluded(w, entry)) return`. This is the **only** progression-exclusion path in
 the file — `nextPrescription → sessionsFor` is the sole caller; `stallCount` / `readSession`
 work on the list it returns. A `noProg` gap at the same weight does not reset a stall.
 
-**`history.js` — `lastEntryFor`**: becomes universally `noProg`-aware (skips
+**`history.ts` — `lastEntryFor`**: becomes universally `noProg`-aware (skips
 `entryExcluded(w, entry)` entries) for all four call sites (`buildWorkSets`,
 `freestyleConfig`, `sheets.jsx:626` `ExerciseDetail`, `Workout.jsx:111` recap). The
 `regular`-wrapper hack in `buildWorkSets` (`:335-337`, which rebuilt `S` with excluded
@@ -419,7 +419,7 @@ scalar**.
   - **Swap → keep the replaced slot's `rid`.** In-place substitution; routine identity
     unchanged. Sites: `sheets.jsx:955-973` (`swapTo` — resolve routine from
     `entries[index].rid`, stamp `current.rid` onto `replacement`);
-    `lib/active-exercise-swap.js:38-41` (split-insert literal — add
+    `lib/active-exercise-swap.ts:38-41` (split-insert literal — add
     `...(current.rid ? { rid: current.rid } : {})`, the way `sg` is already preserved).
   - **`noProg` follows that `rid`**, frozen at insert. An added exercise is never
     independently `noProg`.

@@ -27,9 +27,9 @@ import { activeProfile, exAvailable } from './equipment.ts'
 import { fatigueOf, LB_TO_KG } from './recovery.js'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.js'
 import { favIds } from './favourites.ts'
-import { defaultConfig, lastBW } from './history.js'
+import { defaultConfig, lastBW } from './history.ts'
 import { isoOf } from './format.ts'
-import { activityStimuli } from './activities.js'
+import { activityStimuli } from './activities.ts'
 
 export const DURATIONS = [20, 40, 60]
 export const MAX_PICKS = 9

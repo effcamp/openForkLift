@@ -11,7 +11,7 @@ import { useUI } from './store/useUI.js'
 import { dayOverrideSheet, dayNoteSheet, calendarSheet } from './sheets.jsx'
 import Heatmap from './components/Heatmap.tsx'
 import History, { historyRows } from './views/History.tsx'
-import { withDayNote, dayNoteOf } from './lib/day-notes.js'
+import { withDayNote, dayNoteOf } from './lib/day-notes.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S

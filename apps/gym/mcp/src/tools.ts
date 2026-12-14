@@ -18,13 +18,13 @@ import {
   effectiveRoutineIds,
   lastEntryFor,
   workoutAt
-} from '../../frontend/src/lib/history.js'
+} from '../../frontend/src/lib/history.ts'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
-import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../frontend/src/lib/onerm.js'
+import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../frontend/src/lib/onerm.ts'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
-import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
+import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.ts'
@@ -71,7 +71,7 @@ export interface ProfileState extends State {
 }
 /** An exercise as these tools read it: a catalogue or custom one, with its category. */
 type Ex = Exercise
-/** One set's best estimate (lib/onerm.js bestSetOf, best1RM). */
+/** One set's best estimate (lib/onerm.ts bestSetOf, best1RM). */
 interface BestSet {
   est: number
   w: number
@@ -169,7 +169,7 @@ export function entryView(
 ) {
   const ex = exerciseOf(e.id, S)
   // Spread id into the cfg the way every call site in the app does (Workout.jsx, Stats.jsx,
-  // progression.js) — the sheet saves a cardio target as {sets, min, speed} with no id and no
+  // progression.ts) — the sheet saves a cardio target as {sets, min, speed} with no id and no
   // mode, so modeOf needs the id to fall through to isCardio(id).
   const cfg = { ...e.target, id: e.id }
   const mode = modeOf(cfg)
@@ -205,7 +205,7 @@ export function entryView(
 // read each side's own reps, and a row with one side still unchecked is not `done` here but is completed
 // work for the limb that finished it. The exercise then had a 1RM and no line in the PR table at once.
 // An assistance machine is left out the same way (issue #232): the load is the help you were given.
-// Warm-ups are skipped for the same reason bestSetOf() skips them (onerm.js): a heavy ramp row is not a
+// Warm-ups are skipped for the same reason bestSetOf() skips them (onerm.ts): a heavy ramp row is not a
 // record. Without this the coach's PR and the athlete's PR silently disagree for the same exercise.
 function prTable(S: ProfileState, formula: string) {
   const byId = new Map<
@@ -214,7 +214,7 @@ function prTable(S: ProfileState, formula: string) {
   >()
   for (const w of S.workouts || []) {
     for (const e of w.entries || []) {
-      const best = bestSetOf(e, formula) as BestSet | null
+      const best = bestSetOf(e, formula)
       if (!best) continue
       const prev = byId.get(e.id)
       if (!prev || best.est > prev.est) {
@@ -259,7 +259,7 @@ export const listRoutines = defineTool({
 export const getRoutine = defineTool({
   name: 'get_routine',
   description: t('tool_get_routine'),
-  schema: { routine_id: z.string().min(1).describe(t('arg_routine_id')) },
+  schema: { routine_id: z.string().min(1) },
   handler: ({ routine_id }) => {
     const S = stateOf()
     if (!S) return noState()
@@ -353,7 +353,7 @@ export const getWeekPlan = defineTool({
     const routines = S.routines || []
     const nameOf = (id: string | undefined) => routines.find(x => x.id === id)?.name || null
     // A weekday holds a routine-id list (combine routines); older states hold one id.
-    const week: Partial<Record<string, string[]>> = S.week ?? {}
+    const week: Partial<Record<string, string[] | string>> = S.week ?? {}
     const weekdayIds = (d: Weekday): string[] =>
       ([] as string[]).concat(week[d] ?? []).filter(id => routines.some(x => x.id === id))
     const todayIds = effectiveRoutineIds(S, isoToday, isoToday)
@@ -1113,9 +1113,9 @@ export const searchExercises = defineTool({
   ].join(' '),
   schema: {
     query: z.string().max(80).optional().describe('Words to look for. Omit to list by the filters alone.'),
-    body_part: z.enum(BODY_PARTS).optional().describe('Only exercises for this body part.'),
-    equipment: z.string().max(40).optional().describe('Only exercises with this equipment, e.g. "dumbbell".'),
-    category: z.enum(CATEGORIES).optional().describe('Only exercises of this kind.'),
+    body_part: z.enum(BODY_PARTS).optional(),
+    equipment: z.string().max(40).optional(),
+    category: z.enum(CATEGORIES).optional(),
     limit: z.number().int().min(1).max(50).optional().describe('How many to return, 15 by default.')
   },
   handler: p => {

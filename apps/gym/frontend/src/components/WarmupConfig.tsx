@@ -1,10 +1,10 @@
 // The warm-up part of an exercise's settings (#156, #525): where its warm-ups come from, and the
-// rows of a block of your own. The rules live in lib/warmup-ramp.js; this only edits the slot's
+// rows of a block of your own. The rules live in lib/warmup-ramp.ts; this only edits the slot's
 // `warmup`, `warmupRows` and the older `warmupSets` count.
 import { t } from '../lib/i18n.ts'
 import { SelectRow, Stepper, Button } from './ui.tsx'
 import { fmtNum } from '../lib/format.ts'
-import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.js'
+import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.ts'
 import { dropGrid } from '../lib/plates.js'
 import {
   warmupAutoOf,
@@ -16,7 +16,7 @@ import {
   rampOf as rampOfJs,
   MAX_OWN_WARMUPS,
   OWN_PCT_MAX
-} from '../lib/warmup-ramp.js'
+} from '../lib/warmup-ramp.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { isAssisted } from '../lib/exercises.ts'
 import { isoRun } from '../lib/bidi.ts'
@@ -37,7 +37,7 @@ export type WarmupSlot = Partial<RoutineSlot> & {
   weight?: number | string
 }
 
-// Typed views of lib/warmup-ramp.js, until it is TypeScript.
+// Typed views of lib/warmup-ramp.ts, until it is TypeScript.
 const warmupBlock = warmupBlockJs as unknown as (
   st: State,
   cfg: WarmupSlot,

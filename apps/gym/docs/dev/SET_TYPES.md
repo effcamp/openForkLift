@@ -93,7 +93,7 @@ config:
 { intensifier: { type: 'restpause', totalReps: 12, restSec: 15 } }
 ```
 
-`applyIntensifierPlan(sets, cfg)` (`history.js`) applies that. It must run **after**
+`applyIntensifierPlan(sets, cfg)` (`history.ts`) applies that. It must run **after**
 `applyPrescription`: a drop-set's chain of drops is a percentage of each row's own `w`, so it has
 to use the final prescribed weight, not the pre-progression one `buildSets` started from — same
 reasoning for where the two rest-pause rows get their weight from. Both call sites chain it last:
@@ -113,7 +113,7 @@ rest-pause, `applyIntensifierPlan` discards all of them but the weight).
   usually well above that goal. In practice this means a rest-pause exercise will almost always
   read as "hit the goal" and progress — not obviously wrong, but not a deliberately designed
   comparison either.
-- `onerm.js`'s `estimate1RM` refuses anything past `REP_CAP` (12 reps) as "work capacity, not
+- `onerm.ts`'s `estimate1RM` refuses anything past `REP_CAP` (12 reps) as "work capacity, not
   strength" — a rest-pause row's `r` being the total means any rest-pause exercise with a total
   over 12 (most of them) never contributes a 1RM estimate or PR. Also not fixed — it falls out
   naturally from an existing, deliberate rule, not a new one, but worth knowing it applies here.
@@ -148,18 +148,18 @@ A planned exercise's own `intensifier.restSec` always overrides this.
 
 ## Why most of the app didn't need to change
 
-1RM estimation (`onerm.js`) and the progression engine (`progression.js`) read a set row's own
+1RM estimation (`onerm.ts`) and the progression engine (`progression.ts`) read a set row's own
 `w`/`r`/`sec` directly, never anything nested — so a drop-set's main set, or a rest-pause row's
 own total, is automatically the only thing they see; `drops`/`clusters` never had to be taught to
 either of them. What *did* need a one-line hook, because they sum across a session rather than
 reading one row:
 
-- `workoutVolume` (`history.js`) — adds `extraVolumeOf(s)` on top of `w×r` per row. Drop-set
+- `workoutVolume` (`history.ts`) — adds `extraVolumeOf(s)` on top of `w×r` per row. Drop-set
   drops count; rest-pause clusters don't (see above — they're already inside the row's own `r`).
 - `sessionEffSets` (`recovery.js`) — same split: each drop-set drop counts as an extra
   set at its own RIR weight against the 90-day anchor, and rest-pause is a no-op
   for the same double-counting reason.
-- `applyPrescription` (`progression.js`) — when a policy grows the set count (bodyweight double
+- `applyPrescription` (`progression.ts`) — when a policy grows the set count (bodyweight double
   progression, issue #33), the newly appended row keeps the seed's `type` (that's the exercise's
   plan) but never its already-logged `drops`/`clusters` (that's specific work the new row never
   actually did).
@@ -172,7 +172,7 @@ weight-based to begin with.
 
 No backend or schema change was needed. `api/server.ts` writes `state-<uid>.json` verbatim with
 no set-shape validation beyond "is an object". The MCP server (`mcp/src`) re-imports the same
-`workoutVolume`/`onerm.js`/`muscles.js` helpers from `frontend/src/lib` rather than duplicating
+`workoutVolume`/`onerm.ts`/`muscles.js` helpers from `frontend/src/lib` rather than duplicating
 them, so its reported volume/1RM figures pick up the fix automatically too.
 
 ## i18n
@@ -194,7 +194,7 @@ failure. It is not a `type`, because a drop-set or a rest-pause set can be taken
 
 - `isFailureSet(set)` / `toggleFailure(set)` in `workout-model.js`. A warm-up is never one, even
   if it carries the key.
-- Effort: `effort.js rirOf` reads a failure set as RIR 0 when nothing was rated by hand, so the
+- Effort: `effort.ts rirOf` reads a failure set as RIR 0 when nothing was rated by hand, so the
   effort stats, the "hard sets" filter and the fatigue model (`recovery.js resolveSetRir`, which
   calls `rirOf` first) all agree. A logged RIR/RPE wins.
 - Everything that reads `w`/`r` is unchanged: volume, records, 1RM and progression treat it as the
@@ -202,7 +202,7 @@ failure. It is not a `type`, because a drop-set or a rest-pause set can be taken
 - Shown as an "F": on the set number in the workout (cards, list, compact), on the focus card, in
   `setLabel` (history, text export, the set menu, MCP labels) and on the finish summary.
 - Planned with `cfg.lastToFailure: true` ("Last set to failure" in `ExConfig`): `applyFailurePlan`
-  in `history.js`, run inside `applyIntensifierPlan`, marks the last work row (both halves of a
+  in `history.ts`, run inside `applyIntensifierPlan`, marks the last work row (both halves of a
   timed per-side pair) of a freshly built exercise. Choosing Greyskull in the sheet turns it on.
 - Imports: a Hevy or CSV "failure" set type becomes `failure: true`.
 

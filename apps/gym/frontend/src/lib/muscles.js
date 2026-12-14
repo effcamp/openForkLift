@@ -18,8 +18,8 @@ import { EXIDX, smOf, isBuiltinEx } from './exercises.ts'
 import { todayISO, weekKey, MONDAY } from './format.ts'
 import { queueOf } from './queue.ts'
 import { sequenceOf, REST } from './rotation.ts'
-import { weekTargetOf } from './week-left.js'
-import { workoutAt } from './history.js'
+import { weekTargetOf } from './week-left.ts'
+import { workoutAt } from './history.ts'
 
 // The muscles a map can shade, in head-to-toe order — also the order of any list
 // built from them, so "what am I neglecting" reads top-down like a body.
@@ -395,7 +395,7 @@ export function sessionLevels({ done, planned }) {
  * A floating week or rotation (S.queue, lib/queue.ts) is the plan too: each of its sessions once,
  * beside your own weekday routines — the same split the Home streak card tallies (weekTally).
  *
- * Your own rotation with a weekly target (Settings, Workouts per week, lib/week-left.js) is a loop,
+ * Your own rotation with a weekly target (Settings, Workouts per week, lib/week-left.ts) is a loop,
  * not a week (#1249): one turn of it, repeats counted, is scaled to the sessions a week holds.
  * A loop of 6 sessions at 4 a week plans 4/6 of the loop's sets. With no target a loop has no week
  * to scale to, and it counts as before.

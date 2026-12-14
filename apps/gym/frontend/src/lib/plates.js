@@ -11,8 +11,8 @@
 
 import { exerciseOf as exOf } from './exercises.ts'
 import { usesBar, barTypeWeight } from './bar.ts'
-import { isBw } from './history.js'
-import { weightIncrement } from './progression.js'
+import { isBw } from './history.ts'
+import { weightIncrement } from './progression.ts'
 import { ownedWeightsFor, ownedFloor } from './dumbbells.ts'
 
 /** The plate sizes the inventory editor lists, heaviest first, per unit. The kg list has the

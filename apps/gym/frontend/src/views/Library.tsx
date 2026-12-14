@@ -17,7 +17,7 @@ import {
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { NotHereButton } from '../components/MachinePicker.tsx'
-import { bestWeightFor } from '../lib/history.js'
+import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { said } from '../lib/a11y-name.ts'

@@ -58,7 +58,7 @@ const said = () => host.querySelector('.gl-stage').getAttribute('aria-label')
 const flip = async title => { await click(rowSwitch(title)); await rerender(<LiveWidgetSettings />) }
 
 const { sampleLive } = await import('../lib/live-samples.js')
-const { glanceOf, normalizeGlance, detailsFor } = await import('../lib/live-glance.js')
+const { glanceOf, normalizeGlance, detailsFor } = await import('../lib/live-glance.ts')
 
 // What the phone is sent for the three moments and a superset, with the profile as it is now.
 const payload = () => ['strength', 'rest', 'done', 'superset'].map(m => JSON.stringify(sampleLive(mocks.S, m, { glance: glanceOf(mocks.S), now: 1e12 }))).join('\n')

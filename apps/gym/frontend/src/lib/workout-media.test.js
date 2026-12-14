@@ -7,7 +7,7 @@ import { WORKOUT_MEDIA_MAX, workoutMediaOf, referencedHashes, referencedFiles, s
 import { mergeStates } from './sync-merge.js'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.js'
 import { workoutText } from './workout-text.js'
-import { saveSessionAsRoutine } from './session-routines.js'
+import { saveSessionAsRoutine } from './session-routines.ts'
 
 const H = n => String(n).repeat(64).slice(0, 64)
 const photo = (h, poster) => ({ kind: 'image', hash: h, mime: 'image/webp', size: 1000, width: 800, height: 600, ...(poster ? { poster: { hash: poster, mime: 'image/webp', size: 100, width: 480, height: 360 } } : {}), at: 1 })

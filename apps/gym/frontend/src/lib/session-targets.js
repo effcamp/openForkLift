@@ -30,7 +30,7 @@
 // a mode the rows cannot express (cardio, per-side), a row without its numbers. The start of the
 // workout says so (refusalsFor), and the routine builds as it always does. A target for another
 // day does nothing at all.
-import { convertExact, EXACT_STORE } from './units.js'
+import { convertExact, EXACT_STORE } from './units.ts'
 
 // The longest rest a row may ask for: lib/duration.ts REST_MAX (that file pulls in the locales,
 // this one is read while a session is built; session-targets.test.js holds the two together).
@@ -56,7 +56,7 @@ const numIn = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >=
 /**
  * Checks a target against the routine it is for and the profile. `{ ok: true, slots }` with the
  * rows per routine position, or `{ ok: false, errors }` in plain words. `modeOf(cfg)` and
- * `isPerSide(cfg)` come from the caller (lib/history.js), so this file stays free of them.
+ * `isPerSide(cfg)` come from the caller (lib/history.ts), so this file stays free of them.
  */
 export function checkTarget(target, routine, { modeOf, isPerSide }) {
   const errors = []

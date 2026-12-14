@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from './history.js'
+import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from './history.ts'
 import { modeForSet } from './workout-model.ts'
-import { workoutsCSV } from './export-csv.js'
+import { workoutsCSV } from './export-csv.ts'
 import { exerciseHistory } from './exercise-history.js'
 
 // Reddit + #1011/#1012: carries and sleds by distance, a load over metres per set.

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Hardware keys on the workout screen (issue #133), against the real store and timers: what a
-// key press does to the session, not only what lib/workout-keys.js decides.
+// key press does to the session, not only what lib/workout-keys.ts decides.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'

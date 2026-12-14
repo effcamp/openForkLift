@@ -368,7 +368,7 @@ export function measurementEntryHasValues(entry: Partial<MeasurementEntry> | nul
   )
 }
 
-// ---- CSV columns (lib/export-csv.js bodyCSV) ----
+// ---- CSV columns (lib/export-csv.ts bodyCSV) ----
 // A built-in field is a fixed snake_case column in cm (body fat in percent). A custom field's
 // column is its name with its unit in brackets, "Muscle ratio (%)", its values in that unit; a
 // legacy field without a unit stores cm, so its column says cm. A unitless field is its bare name.

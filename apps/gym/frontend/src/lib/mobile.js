@@ -10,9 +10,9 @@
 // web bundles; the Capacitor plugins are only ever imported behind it.
 import { t, tn } from './i18n-core.ts'
 import { isoOf, todayISO } from './format.ts'
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
-import { excusedOn } from './day-notes.js'
+import { excusedOn } from './day-notes.ts'
 import { stateJson } from './state-json.ts'
 import { buildCheckinNotifications, checkinNames, reminderOf, CHECKIN_WINDOW_DAYS, CHECKIN_ID_BASE } from './checkin-reminder.ts'
 
@@ -170,7 +170,7 @@ export function buildReminderNotifications(S, now = new Date()) {
     const day = new Date(date)
     day.setDate(date.getDate() + offset)
     const iso = isoOf(day)
-    // A day you noted as sick or away (lib/day-notes.js) is off the hook, reminder included.
+    // A day you noted as sick or away (lib/day-notes.ts) is off the hook, reminder included.
     if (completed.has(iso) || excusedOn(S, iso)) continue
     // A weekday can hold several routines; name them all, or fall back to a count. Each day is
     // asked as if it were today: a coach week's next session is due every day until it is done,

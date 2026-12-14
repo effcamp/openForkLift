@@ -1,20 +1,15 @@
 // Settings → Workout → New exercises start with (QOL Q10): the sets and reps (and the hold's
 // seconds) an exercise gets when you add it to a routine or a workout. Saved as S.newExDefaults;
-// lib/history.js pickedExerciseConfig reads it. Cardio keeps its one block of time.
+// lib/history.ts pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.ts'
-import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.js'
+import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.ts'
 import { Stepper, Button } from './ui.tsx'
 import { isoRun } from '../lib/bidi.ts'
 import type { State } from '../types/model.ts'
 
-interface NewExDefaults {
-  sets: number
-  reps: number
-  sec: number
-}
-const defaultsOf = (S: State) => newExDefaultsOf(S) as NewExDefaults
+const defaultsOf = (S: State) => newExDefaultsOf(S)
 
 /** "3 × 10 · 3 × 0:45", as the settings row shows it. */
 export const newExLine = (S: State): string => {

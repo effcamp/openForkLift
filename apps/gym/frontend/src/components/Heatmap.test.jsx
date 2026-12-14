@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Heatmap from './Heatmap.tsx'
 import { isoOf } from '../lib/format.ts'
-import { workoutDay } from '../lib/history.js'
+import { workoutDay } from '../lib/history.ts'
 
 let root, host
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

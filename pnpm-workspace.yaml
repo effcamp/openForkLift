@@ -18,11 +18,9 @@ allowBuilds:
   esbuild: true
   protobufjs: false
   ssh2: false
-# @playwright/cli and @trpc/server offer agent skills; the repo keeps its own (.claude/skills/validate-in-browser).
+# @playwright/cli offers agent skills; the repo keeps its own (.claude/skills/validate-in-browser).
 permissions:
   '@playwright/cli':
-    skills: false
-  '@trpc/server':
     skills: false
 # One version of each dependency several packages share, so they can't drift apart (#90). A package
 # asks for it as "catalog:"; bump it here.
@@ -46,13 +44,6 @@ overrides:
   '@aparajita/capacitor-secure-storage>@capacitor/core': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/ios': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/keyboard': ^9.0.0
-# @trpc/server names TypeScript as a peer for its types only; marked optional so `pnpm deploy --prod`
-# leaves TypeScript (about 30 MB) out of the API image. Every package that type-checks has its own.
-packageExtensions:
-  '@trpc/server':
-    peerDependenciesMeta:
-      typescript:
-        optional: true
 # Supply chain (#99, docs/DEPENDENCIES.md): a version must be a week old before pnpm installs it,
 # transitive ones too; the same week as Dependabot's cooldown. For a security fix that can't wait,
 # list the exact version under minimumReleaseAgeExclude, then take the entry out once its week has

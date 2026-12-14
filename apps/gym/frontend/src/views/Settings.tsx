@@ -15,7 +15,7 @@ import {
 } from '../lib/health-sync.js'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { speedUnitOf } from '../lib/speed.ts'
-import { formulaOf, FORMULA_NAMES } from '../lib/onerm.js'
+import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.js'
@@ -24,7 +24,7 @@ import { inventoryFor, ownsPlates } from '../lib/plates.js'
 import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
 import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.ts'
 import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.ts'
-import { effortOf, warmupEffortOn } from '../lib/history.js'
+import { effortOf, warmupEffortOn } from '../lib/history.ts'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
 import { languageOptions } from '../components/LanguageChip.tsx'
@@ -38,7 +38,7 @@ import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../lib/rotation.ts'
 import { queueOf } from '../lib/queue.ts'
-import { weekTargetOf } from '../lib/week-left.js'
+import { weekTargetOf } from '../lib/week-left.ts'
 import { bandsSheet } from '../components/Bands.tsx'
 import { bandsOf } from '../lib/bands.ts'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
@@ -83,14 +83,14 @@ import {
 import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
 import { foodExport, withFood } from '../lib/backup-food.ts'
-import { warmupAutoOf } from '../lib/warmup-ramp.js'
+import { warmupAutoOf } from '../lib/warmup-ramp.ts'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.tsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.tsx'
 import { liveOff } from '../lib/live-activity.js'
 import ForgottenRows from '../components/ForgottenRows.tsx'
-import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.js'
-import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.js'
+import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
+import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
 import { PAGES as PAGES_JS, ROOT_GROUPS as ROOT_GROUPS_JS, pageVisible, onRoot } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.ts'
 import { pathBefore } from '../lib/nav.ts'
@@ -578,7 +578,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   // Default for a rest-pause burst added live on a plain set. A planned exercise's own "Rest (s)"
   // (in its drop set / burst config) overrides it, the same way the main rest timer is the
   // fallback for an exercise without a rest of its own. On the wheel too, 5 s to 5 min: the
-  // burst's rest is never 0 (lib/history.js keeps it at 5 s at least), so the wheel stops there.
+  // burst's rest is never 0 (lib/history.ts keeps it at 5 s at least), so the wheel stops there.
   const restPauseRow = (
     <Row
       icon="bolt"
@@ -696,7 +696,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     'live-custom': () => <LiveWidgetCustomise />,
     workout: () => (
       <>
-        {/* Warm-ups that build themselves from the work weight (#156, lib/warmup-ramp.js). Off by
+        {/* Warm-ups that build themselves from the work weight (#156, lib/warmup-ramp.ts). Off by
           default, so nothing changes until someone asks; an exercise can still pick Auto, its own
           rows or none in its settings, and one with its own number of ramp sets keeps them. */}
         {on('plates') && (
@@ -876,7 +876,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             />
           </Row>
-          {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (lib/history.js newExDefaultsOf). */}
+          {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (lib/history.ts newExDefaultsOf). */}
           <Row
             icon="plus"
             iconTint="var(--green)"
@@ -885,7 +885,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             accessory="chevron"
             onClick={() => useUI.getState().openSheet((close: () => void) => <NewExDefaultsSheet close={close} />)}
           />
-          {/* #1423: one warm-up ramp of your own instead of the built-in one (lib/warmup-ramp.js rampOf). */}
+          {/* #1423: one warm-up ramp of your own instead of the built-in one (lib/warmup-ramp.ts rampOf). */}
           {on('plates') && (
             <Row
               icon="sunrise"
@@ -1106,7 +1106,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       return (
         <>
           <Section title={t('Sessions and timed sets')}>
-            {/* The rule of every reps exercise whose routine sets none (lib/progression.js
+            {/* The rule of every reps exercise whose routine sets none (lib/progression.ts
               profileRule). Absent reads as linear, the way the app always behaved. A routine's or
               an exercise's own rule still wins. */}
             <SelectRow
@@ -1121,8 +1121,8 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
               options={POLICIES_FOR.reps.map(p => ({
                 value: p,
-                label: t((POLICY_NAME as Record<string, string>)[p] ?? p),
-                subtitle: t((POLICY_DESC as Record<string, string>)[p] ?? '')
+                label: t(POLICY_NAME[p] ?? p),
+                subtitle: t(POLICY_DESC[p] ?? '')
               }))}
             />
             {/* A deload week every N weeks without a programme, and the suggestion (lib/deload-cycle.js). */}
@@ -1157,7 +1157,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 }
               ]}
             />
-            {/* Where "last time" is read from (lib/history.js lastAcrossRoutines, #770): the routine's
+            {/* Where "last time" is read from (lib/history.ts lastAcrossRoutines, #770): the routine's
               own last session by default (#216), so a heavy and a light day keep their numbers.
               'any' reads the exercise's newest session wherever it was. Absent reads as the routine. */}
             <SelectRow
@@ -1471,7 +1471,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           )}
           {/* A loop has no week of its own: this is the count Home's "2 of 4 left this week" uses
-            for it (#753, lib/week-left.js). Off says nothing. */}
+            for it (#753, lib/week-left.ts). Off says nothing. */}
           {mode === 'rotation' && !externalQ && (
             <SelectRow
               icon="target"
@@ -1609,7 +1609,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             />
           </Row>
-          {/* One step for every exercise (lib/weight-step.js): Automatic is each lift's own default
+          {/* One step for every exercise (lib/weight-step.ts): Automatic is each lift's own default
             (2.5 kg, 5 for the legs). Kept per unit, like the plates. An exercise's own Step still
             wins; "Apply to all exercises" clears those after asking, naming how many change. */}
           <SelectRow
@@ -1717,7 +1717,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           />
           {/* Gross volume for people comparing with other apps (#719). Off is the app's own rule,
             work sets only; on, every screen that shows a volume counts done warm-ups too
-            (lib/history.js sessionVolume). Records and progression never read warm-ups. */}
+            (lib/history.ts sessionVolume). Records and progression never read warm-ups. */}
           <Row
             icon="sunrise"
             iconTint="var(--teal)"
@@ -3446,7 +3446,7 @@ function HealthConnectCard({
           }
         />
       </Row>
-      {/* Sport (v1.4.5, gm-hooks, lib/activities.js): runs, rides and matches other apps saved,
+      {/* Sport (v1.4.5, gm-hooks, lib/activities.ts): runs, rides and matches other apps saved,
           as activities in the calendar and the recovery map. ForkLift's own workouts stay out. */}
       <Row
         icon="figureRun"

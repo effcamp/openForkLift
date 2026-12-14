@@ -350,7 +350,7 @@ export const isBodyweightEq = (idOrEx: ExRef): boolean => BODYWEIGHT_EQ.has(exer
 // one of these logged at 0 kg is a number nobody typed in. The rest of the catalogue that is not
 // bodyweight — an ab wheel, a stability ball, a bosu, a rope, a roller, the "assisted" straps —
 // often has no load to enter at all, so 0 there is the honest number and progression moves the
-// reps instead (lib/progression.js).
+// reps instead (lib/progression.ts).
 const LOADED_EQ = new Set([
   'barbell',
   'ez barbell',
@@ -396,8 +396,8 @@ const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
 
 // Default load step. Lower-body lifts take the bigger jump — that is the "lift-specific
 // increment" a linear program lives on; an exercise can override it with cfg.inc.
-// (progression.js re-exports this; it lives here so history.js can reach it without a cycle.)
-// The profile's own default step (Settings → Weight step, lib/weight-step.js), one per unit, read
+// (progression.ts re-exports this; it lives here so history.ts can reach it without a cycle.)
+// The profile's own default step (Settings → Weight step, lib/weight-step.ts), one per unit, read
 // here rather than passed through every caller, the way format.ts reads the weight decimals;
 // App.jsx pushes it whenever `S.wstep` changes. Nothing set keeps the per-lift default below.
 let profileSteps: Partial<Record<'kg' | 'lb', number>> = {}

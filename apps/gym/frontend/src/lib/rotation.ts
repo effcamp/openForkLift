@@ -131,7 +131,7 @@ const sinceAfter = (s: RotationState, q: Queue, now: number): number =>
  * Clears dayPlan pins dated `today` or later that name one of `ids` — a pass no longer owns
  * them (dropped by an edit, thrown away by a restart, or ended outright), so a leftover pin never
  * resurfaces as an "open" pin on a session that isn't this pass's any more (pinState, queue.ts)
- * or, once no queue is left at all, as a plain routine override history.js was never meant to
+ * or, once no queue is left at all, as a plain routine override history.ts was never meant to
  * read it as. A refill (refillAfter) does not call it: a day planned ahead for a session of the
  * rotation is the user's plan for the next round too.
  */
@@ -285,7 +285,7 @@ function advanceLoop(s: RotationState, q: Queue, bound: string | null | undefine
 /**
  * Ends the current pass without touching the saved sequence — "Use Fixed Week", or the editor
  * emptied down to nothing. Sweeps the same future pins saveRotation does, so a dropped pass never
- * resurfaces as a plain routine override (history.js) once the weekday plan is back in charge.
+ * resurfaces as a plain routine override (history.ts) once the weekday plan is back in charge.
  */
 export function stopPass(s: RotationState, today = todayISO()): void {
   const q = queueOf(s)

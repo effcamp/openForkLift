@@ -11,14 +11,14 @@
 // gone. withCardioGoals writes both every time.
 //
 // What counts for an activity: a cardio exercise by its name (the catalogue's or your own) and its
-// equipment, and an activity (lib/activities.js: Health, Strava through Health, an import, by hand)
+// equipment, and an activity (lib/activities.ts: Health, Strava through Health, an import, by hand)
 // by its sport. Everything that is cardio counts for "any". Pure, from the profile.
 import { isWarmupRow } from './workout-model.ts'
-import { doneUnits, workoutDay } from './history.js'
+import { doneUnits, workoutDay } from './history.ts'
 import { EXIDX, isCardio, exerciseOf } from './exercises.ts'
 import { kindOfName } from './cardio-kind.ts'
 export { kindOfName }
-import { activitiesOf } from './activities.js'
+import { activitiesOf } from './activities.ts'
 import { distanceKmOf, distUnitOf } from './distance.ts'
 import { weekKey, weekStartOf, todayISO, isoOf } from './format.ts'
 
@@ -57,7 +57,7 @@ export const SUGGESTED_MIN = 150
 
 /* ---------------------------------------------------------------- activity ---- */
 
-// A name to a kind lives in lib/cardio-kind.ts (a leaf, so lib/history.js can ask it too).
+// A name to a kind lives in lib/cardio-kind.ts (a leaf, so lib/history.ts can ask it too).
 const exOf = (S, id) => (Array.isArray(S?.customEx) ? S.customEx.find(c => c && c.id === id) : null) || exerciseOf(id) || null
 
 /** The kind a logged entry is, from its exercise: null when it is not one of the kinds. */
@@ -66,7 +66,7 @@ export function kindOfEntry(e, S) {
   return ex ? kindOfName(ex.n || ex.name || ex._name, ex.eq) : null
 }
 
-// Sport from lib/activities.js. Any sport that keeps you moving is cardio; yoga, climbing and
+// Sport from lib/activities.ts. Any sport that keeps you moving is cardio; yoga, climbing and
 // "other" are not counted at all.
 const SPORT_KIND = { run: 'run', ride: 'ride', swim: 'swim', hike: 'hike', row: 'row', ski: 'ski', football: 'any', racket: 'any', ball: 'any', dance: 'any', fight: 'any' }
 export const kindOfSport = sport => SPORT_KIND[sport] || null

@@ -1,15 +1,15 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.js'
+import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
-import { dayApart, nextSessionIds } from '../lib/day-sessions.js'
+import { dayApart, nextSessionIds } from '../lib/day-sessions.ts'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 import Elapsed from './Elapsed.tsx'
 import { useConnectionTrouble } from './SyncBanner.tsx'
 import { retapTab } from '../lib/scroll-top.ts'
-import type { Routine, State } from '../types/model.ts'
+import type { State } from '../types/model.ts'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -106,15 +106,15 @@ export default function TabBar({
       }
       // A day trained separately (#908) starts its next session not done yet.
       if (dayApart(S, todayISO())) {
-        const ids = nextSessionIds(S, todayISO()) as string[] | null
+        const ids = nextSessionIds(S, todayISO())
         if (ids) {
           onStart(ids)
           return
         }
         // A weekday can hold several routines; start the combined session if any of them has
         // exercises, otherwise fall through to the picker.
-      } else if ((effectiveRoutines(S, todayISO()) as Routine[]).some(r => r.ex.length)) {
-        onStart(effectiveRoutineIds(S, todayISO()) as string[])
+      } else if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) {
+        onStart(effectiveRoutineIds(S, todayISO()))
         return
       }
     }

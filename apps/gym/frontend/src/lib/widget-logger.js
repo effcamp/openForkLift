@@ -17,12 +17,12 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
-import { modeOf, isBw, repStep, bestWeightForEntry } from './history.js'
+import { modeOf, isBw, repStep, bestWeightForEntry } from './history.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { upcomingSets } from './live-activity.js'
 import { weightLadder, LADDER, withNumbers } from './live-adjust.js'
-import { glanceOf, detailsFor, kindOf } from './live-glance.js'
+import { glanceOf, detailsFor, kindOf } from './live-glance.ts'
 import { setValues, clip } from './live-tiles.js'
 export { weightLadder, LADDER }
 
@@ -76,7 +76,7 @@ export function buildLogger (S) {
   if (!A || !Array.isArray(A.entries) || !A.entries.length || A.editingWorkoutId) return null
   const sets = []
   const up = upcomingSets(S)
-  // The set's details from Settings > Workout > Live widget (lib/live-glance.js), as one short
+  // The set's details from Settings > Workout > Live widget (lib/live-glance.ts), as one short
   // line under it: "RIR 2 · 2 more reps for a record". Only the set's own: a widget line waits for
   // the next update, so a heart rate there would be old news.
   let G = null

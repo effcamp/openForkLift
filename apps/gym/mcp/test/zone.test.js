@@ -3,7 +3,6 @@
 // the zone the phone stamps on the profile (S.tz).
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
-import { asTrpc } from './trpc-stub.js'
 import { withProfile, zoneOf } from '../src/state.ts'
 import { TOOLS } from '../src/tools.ts'
 import { logWorkout, _resetWriteWindow } from '../src/write-tools.ts'
@@ -55,7 +54,7 @@ test('zoneOf skips what is not a zone', () => {
 // A stand-in for the api's token routes, as in write-tools.test.js: it keeps what it is sent.
 function stubApi(doc) {
   const s = { doc: structuredClone(doc), rev: 7 }
-  const server = http.createServer(asTrpc(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)) }
     if (req.url === '/api/token/me') return send(200, { user: { id: 'u1', name: 'Me' }, token: { id: 't1', scopes: null } })
     if (req.url === '/api/token/data' && req.method === 'GET') return send(200, { state: s.doc, rev: s.rev })
@@ -67,7 +66,7 @@ function stubApi(doc) {
       return send(200, { ok: true, rev: s.rev })
     }
     send(404, { error: 'not found' })
-  }))
+  })
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => {
     s.server = server
     s.env = { FORKLIFT_URL: `http://127.0.0.1:${server.address().port}`, FORKLIFT_TOKEN: TOKEN }

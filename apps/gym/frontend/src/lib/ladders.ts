@@ -1,5 +1,5 @@
 // Calisthenics ladders (1.4.5, gm-builder): chains of bodyweight exercises from easier to harder,
-// so "harder variation" (lib/progression.js) has a name. The `ladder` progression rule climbs the
+// so "harder variation" (lib/progression.ts) has a name. The `ladder` progression rule climbs the
 // reps of a rung to the top of its range, then names the next rung; the workout offers to swap it
 // into the routine with one tap.
 //

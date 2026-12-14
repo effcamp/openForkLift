@@ -101,7 +101,7 @@ should come as a GitHub pull request.
 - Exercise translations: any language in `catalogue/i18n/` with gaps, or a new one
   (see [catalogue/README.md](catalogue/README.md#translating))
 - Percentage or training-max programming (5/3/1 style) on top of the progression engine in
-  `src/lib/progression.js`; the policy interface is already there
+  `src/lib/progression.ts`; the policy interface is already there
 - Accessibility passes on the workout and chart screens
 
 ## Where to ask what

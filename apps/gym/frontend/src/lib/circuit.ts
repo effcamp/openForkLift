@@ -5,7 +5,7 @@
 // Where it lives: on the members of a group, like a superset's name and rest (lib/superset-meta.ts):
 // every member of group `sg` carries the same `sgCircuit` ({ mode, rounds, ... }), so a reorder,
 // a copy or the routine copied into a session keeps it with no second structure. A group of one is
-// allowed for a circuit (a one-exercise EMOM is the most common EMOM there is), lib/history.js
+// allowed for a circuit (a one-exercise EMOM is the most common EMOM there is), lib/history.ts
 // cleanupSg leaves its tag alone. The superset's own `sgRest` is the rest between rounds.
 //
 // The modes:

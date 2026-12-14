@@ -5,7 +5,7 @@
 // lift. This asks it set by set, which is where a session usually goes wrong: the first two sets
 // are up and the third drops off.
 //
-//  - "Last time" is what the workout screen already calls last time (history.js lastEntryFor:
+//  - "Last time" is what the workout screen already calls last time (history.ts lastEntryFor:
 //    the same routine first, or any workout with Settings → "Last time means: Any workout"),
 //    read from the log as it stood BEFORE the workout in question, so an old workout is held
 //    against the one before it, never a later one.
@@ -13,18 +13,18 @@
 //    counterpart has nothing to say, and neither has a set that is not done yet.
 //  - Better is decided weight first, then reps: more of one and no less of the other is up.
 //    When they pull in different directions (heavier but fewer reps), the estimated 1RM with the
-//    profile's formula (onerm.js) settles it, so 70 × 6 beats 60 × 8. On an assisted machine less
+//    profile's formula (onerm.ts) settles it, so 70 × 6 beats 60 × 8. On an assisted machine less
 //    help is more. A set with no load goes by reps, a hold by its seconds, cardio by its minutes
 //    and then its speed. A per-side set compares its summary (the heavier side, both sides' reps).
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
-import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
+import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.ts'
 import { isAssisted } from './exercises.ts'
-import { estimate1RM } from './onerm.js'
+import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
 import { fmtNum } from './format.ts'
-import { fmtSec } from './history.js'
+import { fmtSec } from './history.ts'
 
 const EPS = 1e-6
 const num = v => Number(v) || 0

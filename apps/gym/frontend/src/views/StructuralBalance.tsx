@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { countedS } from '../lib/counted-log.js'
+import { countedS } from '../lib/counted-log.ts'
 import { exOr } from '../lib/exercises.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -45,7 +45,7 @@ const exerciseName = (id: string | null | undefined) => (id ? exerciseNameFor(ex
 
 export default function StructuralBalance() {
   const nav = useNavigate()
-  // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
+  // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.ts).
   const S = countedS(useStore(s => s.S))
   const update = useStore(s => s.update)
   // Own keys only: a synced or imported id such as "constructor" would otherwise find an

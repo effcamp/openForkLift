@@ -16,8 +16,8 @@ import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
 import { startForgotten } from './lib/forgotten-phone.js'
 import { openForgottenPrompt } from './components/ForgottenPrompt.tsx'
 import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.js'
-import { applyProfileSteps, profileStep } from './lib/weight-step.js'
-import { stepPlaces } from './lib/progression.js'
+import { applyProfileSteps, profileStep } from './lib/weight-step.ts'
+import { stepPlaces } from './lib/progression.ts'
 import { applyOrientation } from './lib/orientation.ts'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
@@ -25,7 +25,7 @@ import { pageMotion } from './lib/page-motion.ts'
 import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetActions } from './lib/widget-logger.js'
 import { startWidgetLinks } from './lib/widget-links.js'
-import { todayRoutineIds } from './lib/voice.js'
+import { todayRoutineIds } from './lib/voice.ts'
 import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js'
 import { syncPrefs } from './lib/device-prefs-sync.ts'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
@@ -195,7 +195,7 @@ function Shell() {
   const lang = effectiveLang(S, config)
   useEffect(() => { setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true) }, [lang, S.enParens, S.enOnly])
   // Same shape as the language: a module-level display setting, pushed when it changes (#139).
-  // The profile's weight step (Settings → Weight step, lib/weight-step.js) stands in for each lift's
+  // The profile's weight step (Settings → Weight step, lib/weight-step.ts) stands in for each lift's
   // default step. Set while the shell renders, before the screens under it work out a step, and
   // cheap enough to repeat. A step that needs two places (0.25) shows weights with two as well, or
   // 52.25 would read 52.3.

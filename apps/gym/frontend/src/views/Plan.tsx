@@ -43,7 +43,7 @@ import {
 import { groupRoutines as groupRoutinesJs, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
-import { routineSources } from '../lib/session-routines.js'
+import { routineSources } from '../lib/session-routines.ts'
 import type { Rotation, Routine, State } from '../types/model.ts'
 
 /** The pass that runs (lib/queue.ts queueOf). */
@@ -477,7 +477,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
     )
   }
   // Beside a loop, a weekday shows only what it adds to it: a routine that is in the loop already
-  // is the loop's session, the same rule Home follows (effectiveRoutineIds, history.js).
+  // is the loop's session, the same rule Home follows (effectiveRoutineIds, history.ts).
   const extraRoutines = (d: number) => dayRoutines(d).filter(r => !seq.includes(r.id))
   const plannedDays = weekOrder(ws).filter(d => extraRoutines(d).length)
   const doneCount = qv ? qv.items.filter(i => i.state === 'done').length : 0
@@ -747,7 +747,7 @@ function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav:
               </Button>
             )}
           </div>
-          {/* The weekday routines ride along beside a loop (effectiveRoutineIds, history.js) and feed
+          {/* The weekday routines ride along beside a loop (effectiveRoutineIds, history.ts) and feed
           the same tally (weekTally, queue.ts), so the days that still add one stay in sight; a
           day whose only routines are in the loop already adds nothing and is left out. */}
           {plannedDays.length > 0 && (

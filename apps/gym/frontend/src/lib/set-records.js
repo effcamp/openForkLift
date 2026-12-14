@@ -8,7 +8,7 @@
 //   reps    the most reps at this weight or heavier (on an assistance machine, at this much help
 //           or less). Only once there is something at that weight to beat: a weight never lifted
 //           before is a weight record, not a rep record.
-//   e1rm    the best estimated 1RM, with the profile's formula (lib/onerm.js).
+//   e1rm    the best estimated 1RM, with the profile's formula (lib/onerm.ts).
 //   volume  the biggest single set, weight × reps.
 // A set is held against the history before its session plus the sets before it in that session,
 // so set 3 can beat set 2 and both keep the trophy they earned. An exercise logged for the first
@@ -17,9 +17,9 @@
 // Warm-ups never count. A per-side row counts each side as its own set. Only rep work with a
 // load or with reps has records here; holds and cardio have their own lines elsewhere.
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.js'
+import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
 import { isAssisted, beatsWeight } from './exercises.ts'
-import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.js'
+import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
 import { historyAs } from './dumbbells.ts'
 import { t, tn } from './i18n.ts'
 
@@ -98,7 +98,7 @@ export function repsRecordAt(base, w) {
 
 /**
  * The kinds of record one set `{ w, r, rir }` sets against `base`, in RECORD_KINDS order.
- * `formula` is the profile's (onerm.js formulaOf).
+ * `formula` is the profile's (onerm.ts formulaOf).
  */
 export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
   if (!base?.any || !set) return []

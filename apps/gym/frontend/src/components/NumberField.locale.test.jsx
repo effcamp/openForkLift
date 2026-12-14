@@ -9,7 +9,7 @@ import { NumberField, Stepper, numWidthCh } from './ui.tsx'
 import { setLang } from '../lib/i18n.ts'
 import { _setLangState } from '../lib/i18n-core.ts'
 import { fmtNum, fmtWeight } from '../lib/format.ts'
-import { convertExact, EXACT_VIEW } from '../lib/units.js'
+import { convertExact, EXACT_VIEW } from '../lib/units.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

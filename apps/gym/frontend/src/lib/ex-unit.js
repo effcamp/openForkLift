@@ -8,7 +8,7 @@
 // "last time", records, history and chart. Totals that mix exercises stay in the profile unit.
 //
 // The conversion sits at the edge. `exView(S, id)` is the state as that exercise sees it: the
-// unit swapped and the exercise's own weights converted exactly (lib/units.js convertExact, three
+// unit swapped and the exercise's own weights converted exactly (lib/units.ts convertExact, three
 // places), everything else untouched. The helpers that build, progress and plate-load a lift take
 // any state, so they run on the view unchanged and land on the pinned unit's grid (5 lb steps,
 // the lb plate set). What comes out goes back through `stored*`, four places in the profile unit:
@@ -18,7 +18,7 @@
 // An exercise that is not pinned, or pinned to the profile's own unit, gets the state itself back
 // from every helper here: nothing changes for it. Older apps do not know the map and show the
 // stored numbers in the profile unit, which is what they are.
-import { convertExact, convertStep, exUnitPin, mapEntryWeights, mapSetWeights, mapTargetWeights, EXACT_STORE, EXACT_VIEW } from './units.js'
+import { convertExact, convertStep, exUnitPin, mapEntryWeights, mapSetWeights, mapTargetWeights, EXACT_STORE, EXACT_VIEW } from './units.ts'
 
 export { exUnitPin }
 

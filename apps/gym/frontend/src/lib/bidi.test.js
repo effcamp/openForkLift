@@ -5,7 +5,7 @@ import { _setLangState } from './i18n-core.ts'
 import ar from '../locales/ar.js'
 import fa from '../locales/fa.js'
 import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, stripBidi, rtlLang } from './bidi.ts'
-import { setLabel, setsRepsOf, exLine } from './history.js'
+import { setLabel, setsRepsOf, exLine } from './history.ts'
 import { fmtVol, fmtWeight } from './format.ts'
 
 const lri = s => LRI + s + PDI

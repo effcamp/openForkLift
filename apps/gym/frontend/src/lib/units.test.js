@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { convertWeight, convertStateUnit } from './units.js'
-import { workoutVolume } from './history.js'
+import { convertWeight, convertStateUnit } from './units.ts'
+import { workoutVolume } from './history.ts'
 import { inventoryFor, withPlatePairs } from './plates.js'
 
 describe('convertWeight', () => {

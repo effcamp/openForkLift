@@ -10,14 +10,14 @@
 //  - the 1RM trend is e1rmSeries, the Exercise progress card's "Est. 1RM";
 //  - new bests are the ones each workout recorded when it was finished (w.prs).
 // Nothing here writes to the state.
-import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits } from './history.js'
+import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.js'
-import { e1rmSeries, bestSetOf, formulaOf } from './onerm.js'
+import { e1rmSeries, bestSetOf, formulaOf } from './onerm.ts'
 import { isAssisted } from './exercises.ts'
 import { weighInAt } from './bodyweight.ts'
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
-import { activityTotals } from './activities.js'
+import { activityTotals } from './activities.ts'
 
 const DAY = 86400000
 
@@ -210,7 +210,7 @@ function longestDayRun(workouts) {
  * `prev` holds the same totals for the stretch of equal length just before, for the "vs before"
  * line under each number.
  *
- * Activities (lib/activities.js: runs, matches) are always counted, as `R.activities`.
+ * Activities (lib/activities.ts: runs, matches) are always counted, as `R.activities`.
  */
 export function reportData(S, { range = '4w', from, to, today = todayISO() } = {}) {
   const r = reportRange(range, { from, to, today })

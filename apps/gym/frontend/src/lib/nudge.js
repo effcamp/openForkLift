@@ -11,7 +11,7 @@
 //           reads, coach week/rotation included) and no workout dated on it. A floating coach
 //           week or rotation names a session every day until it is done, so on such a day the
 //           day right after a workout is a rest day, not a miss — only the second day off in a
-//           row counts. A day you left a note on (lib/day-notes.js: sick, travelling, …) is
+//           row counts. A day you left a note on (lib/day-notes.ts: sick, travelling, …) is
 //           excused, never missed: it is not nudged about and does not count towards the back-off.
 //   HOW OFTEN — back-off: the missed days since the last workout are counted (14 days back at
 //           most). After 3 of them the nudge goes quiet until the next workout is logged, so a
@@ -22,9 +22,9 @@
 // always gets the same one and consecutive days rotate. Keys are the English source strings;
 // api/nudge-copy.js carries the server's copy of their translations (a test keeps the two equal).
 import { isoOf } from './format.ts'
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
 import { queueLiveOn } from './queue.ts'
-import { excusedOn } from './day-notes.js'
+import { excusedOn } from './day-notes.ts'
 
 export const NUDGE_TONES = ['friendly', 'guilt', 'drill']
 export const NUDGE_MAX_MISSES = 3

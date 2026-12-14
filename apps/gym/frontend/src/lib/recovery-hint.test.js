@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { recoveryHint, lastWorked, HINT_NEGLECT_DAYS, hintText, hintDay } from './recovery-hint.js'
 import { fatigueOf } from './recovery.js'
-import { activityStimuli } from './activities.js'
+import { activityStimuli } from './activities.ts'
 
 const SQUAT = '0043', BENCH = '0025', ROW = '0027', RDL = '0085', OHP = '0091'
 // Wednesday 28 Oct 2026, 09:00.

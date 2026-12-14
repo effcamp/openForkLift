@@ -1,5 +1,5 @@
 import { queueView, queueRemaining } from '../lib/queue.ts'
-import { effectiveRoutineIds } from '../lib/history.js'
+import { effectiveRoutineIds } from '../lib/history.ts'
 import { fmtDate, isoOf } from '../lib/format.ts'
 import { workoutsOn } from '../lib/backfill.js'
 import { t } from '../lib/i18n.ts'
@@ -38,7 +38,7 @@ function nextPlannedDay(S: State, today: ISODate): { iso: ISODate; ids: string[]
     const trained = (workoutsOn(S, iso) as Workout[]).flatMap(w =>
       Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]
     )
-    const ids = (effectiveRoutineIds(S, iso, today) as string[]).filter(
+    const ids = effectiveRoutineIds(S, iso, today).filter(
       id => (iso === today && due.includes(id)) || !trained.includes(id)
     )
     if (ids.length) return { iso, ids }
@@ -77,7 +77,7 @@ export default function QueueRow({
     .sort((a, b) => ((a.on ?? '') < (b.on ?? '') ? -1 : (a.on ?? '') > (b.on ?? '') ? 1 : 0))[0]
   // "today" only when the today row really offers it: a 'rest' or routine override for today
   // wins over the queue there (effectiveRoutineIds), and this line must not contradict it.
-  const shownToday = !!next && (effectiveRoutineIds(S, today, today) as string[]).includes(next.id)
+  const shownToday = !!next && effectiveRoutineIds(S, today, today).includes(next.id)
   const day = !v.complete && !v.waiting ? nextPlannedDay(S, today) : null
   const dayNames = day?.ids.map(id => S.routines.find((r: Routine) => r.id === id)?.name ?? id).join(' + ')
   // A pass this app manages refills itself (lib/rotation.ts) — "ask the coach" and naming a

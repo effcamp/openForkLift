@@ -6,10 +6,10 @@ import { useUI } from '../store/useUI.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
-import { setLabel } from '../lib/history.js'
+import { setLabel } from '../lib/history.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries as buildCombinedEntriesJs, deriveSessionName } from '../lib/session-merge.js'
-import { daySessionsStatus as daySessionsStatusJs } from '../lib/day-sessions.js'
+import { daySessionsStatus, type DaySession } from '../lib/day-sessions.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { glyphOf } from '../lib/glyphs.ts'
@@ -26,13 +26,6 @@ interface Leftovers {
   ex: unknown[]
 }
 
-/** One of today's planned sessions (lib/day-sessions.js). */
-interface DaySession {
-  ids: string[]
-  routines: Routine[]
-  done: boolean
-}
-
 /** A session as Start builds it (lib/session-merge.js). */
 interface BuiltSession {
   routines: Routine[]
@@ -42,7 +35,6 @@ interface BuiltSession {
 
 // Typed views of the readers, until those lib files are TypeScript.
 const leftoversBefore = leftoversBeforeJs as (S: State, today: string, ids: readonly string[]) => Leftovers | null
-const daySessionsStatus = daySessionsStatusJs as (S: State, today: string) => DaySession[]
 const buildCombinedEntries = buildCombinedEntriesJs as (S: State, ids: readonly string[]) => BuiltSession
 const idsOf = (ids: string | readonly string[] | null | undefined): string[] => ([] as string[]).concat(ids ?? [])
 

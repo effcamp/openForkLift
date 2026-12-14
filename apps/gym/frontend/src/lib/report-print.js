@@ -4,7 +4,7 @@
 // lib/print-doc.js. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
 import { EXIDX } from './exercises.ts'
-import { setLabel, sessionSections, workoutVolume, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.js'
+import { setLabel, sessionSections, workoutVolume, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
 import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
 import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
@@ -12,7 +12,7 @@ import { speedUnitOf } from './speed.ts'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
 import { reportData, workSetsOf } from './report.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
-import { SPORT_LABEL } from './activities.js'
+import { SPORT_LABEL } from './activities.ts'
 import { isoRun } from './bidi.ts'
 
 /**
@@ -403,7 +403,7 @@ function calendarHTML(R) {
     + `<div class="facts-row" style="flex-direction:column;gap:3pt">${facts.map(([k, v]) => `<div>${esc(k)}: <b>${esc(v)}</b></div>`).join('')}</div></div>`
 }
 
-// Runs, rides and matches in the range (lib/activities.js): how many, how long, how far, by sport.
+// Runs, rides and matches in the range (lib/activities.ts): how many, how long, how far, by sport.
 function activitiesHTML(R, unit) {
   const A = R.activities
   const mi = unit === 'lb'

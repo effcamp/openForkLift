@@ -1,6 +1,6 @@
-import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.js'
+import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
 import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
-import { bestSetOf } from './onerm.js'
+import { bestSetOf } from './onerm.ts'
 import { beatsWeight } from './exercises.ts'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
 

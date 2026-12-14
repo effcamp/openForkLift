@@ -1,10 +1,10 @@
 // One weight step for every exercise (Settings → Weight step): "do I have to change the step to
 // 0.25 for every exercise in my routines or can I apply it to every exercise at once?"
 import { afterEach, describe, expect, it } from 'vitest'
-import { STEPS, profileStep, nextStep, applyProfileSteps, stepOverrides, applyStepToAll, fmtStepLabel } from './weight-step.js'
-import { defaultIncrement, weightIncrement, addStep, snapWeight, stepWeight, roundToStep, stepPlaces, deloadTo } from './progression.js'
-import { rerampWarmups } from './history.js'
-import { convertStateUnit, convertStep } from './units.js'
+import { STEPS, profileStep, nextStep, applyProfileSteps, stepOverrides, applyStepToAll, fmtStepLabel } from './weight-step.ts'
+import { defaultIncrement, weightIncrement, addStep, snapWeight, stepWeight, roundToStep, stepPlaces, deloadTo } from './progression.ts'
+import { rerampWarmups } from './history.ts'
+import { convertStateUnit, convertStep } from './units.ts'
 
 afterEach(() => applyProfileSteps({}))
 

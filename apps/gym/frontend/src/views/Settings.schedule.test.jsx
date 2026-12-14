@@ -104,7 +104,7 @@ describe('Settings — How you train (Plan & schedule)', () => {
       rotation: { id: 'r1', sequence: ['a', 'b'], label: 'Rotation' },
       week: { 1: ['a'] },
       // a pin dated today names a session the dropped pass no longer has to give — left as a
-      // plain override, history.js would otherwise read it as a routine choice nobody made
+      // plain override, history.ts would otherwise read it as a routine choice nobody made
       dayPlan: { [todayISO()]: 'a', '2020-01-01': 'b' },
     })
     pick('Fixed Week')

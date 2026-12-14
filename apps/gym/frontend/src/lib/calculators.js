@@ -2,7 +2,7 @@
 // app for. Pure and unit-free in, kilograms and centimetres inside; the page converts lb and in at
 // its edges. Every formula names where it comes from, and the tests check each against published
 // values.
-import { estimate1RM, DEFAULT_FORMULA } from './onerm.js'
+import { estimate1RM, DEFAULT_FORMULA } from './onerm.ts'
 import { repFactor } from './set-records.js'
 import { snapDown } from './warmup-snap.ts'
 
@@ -19,14 +19,16 @@ export const PCT_STEPS = [100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 40]
  * Rounded load table: each percentage of `oneRm`, snapped down to something the gym can load
  * (`grid`: plates.js dropGrid, the same rounding warm-ups use), with the reps the profile's
  * formula says that load is good for (the formula turned around; null past 12 reps).
+ * @param {{ grid?: import('./warmup-snap.ts').Grid, formula?: string, steps?: number[] }} [options]
  */
-export function percentTable(oneRm, { grid = 2.5, formula = DEFAULT_FORMULA, steps = PCT_STEPS } = {}) {
+export function percentTable(oneRm, options = {}) {
+  const { grid = 2.5, formula = DEFAULT_FORMULA, steps = PCT_STEPS } = options
   if (!ok(oneRm)) return []
   return steps.map(pct => {
     const raw = oneRm * pct / 100
     let reps = null
     for (let r = 1; r <= 12; r++) { const f = repFactor(r, formula); if (f && oneRm / f >= raw - 1e-9) reps = r }
-    // Lighter than 12 reps' worth: more than the formulas honestly say (onerm.js REP_CAP).
+    // Lighter than 12 reps' worth: more than the formulas honestly say (onerm.ts REP_CAP).
     if (reps === 12 && oneRm / repFactor(12, formula) > raw * 1.02) reps = null
     return { pct, raw, w: snapDown(raw, grid) || raw, reps: pct === 100 ? 1 : reps }
   })
@@ -34,7 +36,7 @@ export function percentTable(oneRm, { grid = 2.5, formula = DEFAULT_FORMULA, ste
 
 // ── RPE load ───────────────────────────────────────────────────────────────────
 // Mike Tuchscherer's RPE chart (Reactive Training Systems), as % of 1RM by reps to failure
-// (reps done + reps in reserve): 1 → 100, 2 → 95.5 … The same table onerm.js uses for its RIR
+// (reps done + reps in reserve): 1 → 100, 2 → 95.5 … The same table onerm.ts uses for its RIR
 // blend. Half RPEs sit halfway between their neighbours.
 const RTS = [100, 95.5, 92.2, 89.2, 86.3, 83.7, 81.1, 78.6, 76.2, 73.9, 71.7, 69.5, 67.5, 65.5, 63.6]
 
@@ -48,7 +50,10 @@ export function rpePercent(reps, rpe) {
   return Math.round((RTS[lo] + (RTS[hi] - RTS[lo]) * (toFail - lo)) * 10) / 10
 }
 
-/** The load for `reps` at `rpe` from a 1RM, rounded down to the grid. */
+/**
+ * The load for `reps` at `rpe` from a 1RM, rounded down to the grid.
+ * @param {import('./warmup-snap.ts').Grid} [grid]
+ */
 export function rpeLoad(oneRm, reps, rpe, grid = 2.5) {
   const pct = rpePercent(reps, rpe)
   if (pct == null || !ok(oneRm)) return null

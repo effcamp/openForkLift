@@ -8,7 +8,7 @@ import {
   togglePick
 } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
-import { bestWeightFor } from '../lib/history.js'
+import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
 import { MUSCLES, MUSCLE_NAME as MUSCLE_NAME_JS, musclesOf as musclesOfJs } from '../lib/muscles.js'
 import {

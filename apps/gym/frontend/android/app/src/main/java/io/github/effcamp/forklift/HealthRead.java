@@ -16,7 +16,7 @@ import java.util.List;
 final class HealthRead {
     private HealthRead() {}
 
-    // Beyond this no reading is plausible; lib/heart-rate.js applies the same bounds again.
+    // Beyond this no reading is plausible; lib/heart-rate.ts applies the same bounds again.
     static final long BPM_MIN = 25;
     static final long BPM_MAX = 250;
     // A workout of a few hours at one sample a second is well under this.
@@ -103,7 +103,7 @@ final class HealthRead {
         }
     }
 
-    // Health Connect's exercise types to the sports lib/activities.js knows (SPORTS), plus
+    // Health Connect's exercise types to the sports lib/activities.ts knows (SPORTS), plus
     // 'strength', 'gym' (machines, HIIT, classes) and 'walk', which JS keeps out of the activities.
     private static final java.util.Map<Integer, String> SPORT = new java.util.HashMap<>();
     private static void sport(String name, int... types) { for (int t : types) SPORT.put(t, name); }
@@ -142,7 +142,7 @@ final class HealthRead {
                 ExerciseSessionRecord.EXERCISE_TYPE_GUIDED_BREATHING);
     }
 
-    /** The sport name JS reads (lib/activities.js), 'other' for anything not listed. */
+    /** The sport name JS reads (lib/activities.ts), 'other' for anything not listed. */
     static String sportName(int type) {
         String s = SPORT.get(type);
         return s == null ? "other" : s;

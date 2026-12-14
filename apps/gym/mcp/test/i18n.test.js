@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
+import { buildDemoState } from '../../frontend/src/lib/demoSeed.ts'
 
 afterEach(() => vi.unstubAllEnvs())
 

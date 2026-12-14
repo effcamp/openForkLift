@@ -29,7 +29,7 @@ import {
   mealLabel,
   measureText
 } from '../lib/food-labels.ts'
-import { dayNoteOf } from '../lib/day-notes.js'
+import { dayNoteOf } from '../lib/day-notes.ts'
 import { DayNoteRow, confirmSheet } from '../sheets.jsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'

@@ -3,7 +3,7 @@
 // one exercise by stamping that entry's `noProg`; this stamps every entry. The entries are what
 // everything downstream reads: the saved workout keeps each entry's flag and gets the whole-workout
 // `excludeFromProgression` when every entry carries it (finish-workout.js), and the history and the
-// next prescription read past them (history.js entryExcluded). So a session kept out as a whole
+// next prescription read past them (history.ts entryExcluded). So a session kept out as a whole
 // saves exactly like one whose exercises were each kept out by hand.
 //
 // `active.noProg` records that the choice was made for the session as a whole, which the entries

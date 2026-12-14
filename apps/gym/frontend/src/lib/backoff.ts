@@ -8,19 +8,19 @@
 // (26/24/22 → 28/26/24). Whether it is raised is the ordinary policy's call, which already
 // reads every planned set: one back-off set short of its reps holds the whole sequence.
 //
-// Imports nothing from history.js or progression.js — both import this module.
+// Imports nothing from history.ts or progression.ts — both import this module.
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.ts'
 import type { SetRow } from '../types/model.ts'
 
 /** The plan fields back-off sets read. */
 export interface BackoffCfg {
-  id: string
+  id?: string
   backoff?: unknown
   mode?: string
   pyramid?: unknown
   intensifier?: { type?: string } | null
-  inc?: number
+  inc?: number | null
   [key: string]: unknown
 }
 
@@ -56,11 +56,11 @@ export function backoffAt(top: unknown, k: number, step: unknown): number {
 }
 
 /** The step back-off sets use: the exercise's own (cfg.inc), else its default — the same
- *  number progression.js's weightIncrement gives, and 0 where back-off sets do not apply. An
+ *  number progression.ts's weightIncrement gives, and 0 where back-off sets do not apply. An
  *  assistance machine is left out: less load is harder there, so "lighter" is the wrong way. */
 export function backoffStepOf(cfg: BackoffCfg | null | undefined, unit?: string | null): number {
   if (!cfg || !isBackoff(cfg) || isAssisted(cfg)) return 0
-  return cfg.inc && cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
+  return cfg.inc && cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id ?? '', unit)
 }
 
 /** The planned weights for `n` work sets: "26 → 24 → 22". */

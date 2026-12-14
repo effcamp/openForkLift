@@ -3,7 +3,7 @@
 // it. The caller opens the picker, so this stays a plain button with no sheet of its own.
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
-import { effortColor } from '../lib/effort.js'
+import { effortColor } from '../lib/effort.ts'
 import type { CSSProperties } from 'react'
 import Icon from './Icon.tsx'
 

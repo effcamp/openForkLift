@@ -74,21 +74,21 @@
  * exercise, weigh-in or favourite the other device had removed meanwhile.
  */
 import { beatsWeight } from './exercises.ts'
-import { bestWeightForEntry } from './history.js'
-import { convertStateUnit, convertBodyWeight } from './units.js'
+import { bestWeightForEntry } from './history.ts'
+import { convertStateUnit, convertBodyWeight } from './units.ts'
 import { sanitizeAccent } from './accent.ts'
-import { readDayNote as readNote } from './day-notes.js'
+import { readDayNote as readNote } from './day-notes.ts'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.ts'
 import { applyExerciseMerges } from './exercise-merge.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const list = v => (Array.isArray(v) ? v : [])
 // The maps whose every entry carries its own edit time (mergeStampedMap). dayNotes is a day's
-// note on a day off (lib/day-notes.js), one entry per date.
+// note on a day off (lib/day-notes.ts), one entry per date.
 // dayPhotos is a progress photo filed under a day (lib/day-photos.js), one entry per photo.
 // recoverySessions is a sauna or an ice bath (cut 2026-12-13; still merged so older data syncs cleanly), one entry per session;
 // gymNotes a note pinned at one gym, journalFolders a saved journal filter (lib/journal.js),
-// activities a run or a football match (lib/activities.js), one entry per session; bodyComp a body
+// activities a run or a football match (lib/activities.ts), one entry per session; bodyComp a body
 // fat, lean mass, ... reading from the phone's health hub (lib/health-read.js addBodyComp).
 export const STAMPED_MAPS = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'bodyComp']
 
