@@ -4,13 +4,13 @@
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { body } from '@/modules/body/source'
+import { body, type BodyProfile } from '@/modules/body/source'
 import { checkIns, diaryEntries, type MacroTargets } from '@/db/schema'
 import { consecutiveDays, estimateExpenditure, KCAL_PER_KG, proposeTargets } from '@/lib/expenditure'
 import { PACE_KG_PER_WEEK, suggestTargets } from '@/lib/targets'
 import { liftTrends, sessionKcal, strengthVerdict } from '@/lib/training'
 import { HttpError } from '@/server/http'
-import { training as openGymTraining } from '../integration/opengym'
+import { training as gymTraining } from '../training/source'
 import type { User } from '@/server/session'
 import { setTargets, targetHistory, targetsOn } from '../account/service'
 
@@ -91,7 +91,21 @@ const floorFor = (user: User) => {
   return sex === 'female' ? 1200 : sex === 'male' ? 1500 : 1350
 }
 
-export async function checkInState(db: Db, user: User, today: string) {
+/**
+ * The person as the maths sees them: with the gym's profile plugged in (the one API), its goal
+ * weight is the one that counts (none there means none), and its sex, birth year and height win
+ * over the copies the setup screen saved.
+ */
+export function withGymBody(user: User, gym: BodyProfile | null): User {
+  if (!gym) return user
+  const p = user.settings.profile
+  const profile = p && { ...p, ...(gym.sex ? { sex: gym.sex, calcAs: undefined } : {}), ...(gym.birthYear ? { birthYear: gym.birthYear } : {}), ...(gym.heightCm ? { heightCm: gym.heightCm } : {}) }
+  return { ...user, settings: { ...user.settings, profile, targetWeightKg: gym.goalKg } }
+}
+
+export async function checkInState(db: Db, owner: User, today: string) {
+  const src = body()
+  const user = withGymBody(owner, src.profile ? await src.profile(db, owner.id) : null)
   // today is not over: the estimate runs up to yesterday
   const to = addDays(today, -1)
   const from = addDays(to, -(LOOKBACK - 1))
@@ -111,7 +125,7 @@ export async function checkInState(db: Db, user: User, today: string) {
   // what is still missing before the first estimate, in plain numbers
   const recent = days.slice(-21)
   // openGym: strength next to the diet, and what the sessions roughly cost (already inside the estimate)
-  const og = await openGymTraining(db, user.id, addDays(today, -34), today)
+  const og = await gymTraining(db, user.id, addDays(today, -34), today, { today })
   const recentSessions = og.workouts.filter((w) => w.d >= addDays(today, -20) && w.d <= to)
   const trends = og.linked ? liftTrends(og.workouts, today) : []
   const trainingInfo = og.linked
@@ -128,6 +142,8 @@ export async function checkInState(db: Db, user: User, today: string) {
     ready,
     due,
     paused: !!user.settings.checkIn?.paused,
+    /** the goal weight the soft landing aims at, kg */
+    goalKg: user.settings.targetWeightKg ?? null,
     estimate: { tdee: est.tdee, prior, confidence: est.confidence, basis: est.basis, points: est.points.slice(-56).map((p) => ({ date: p.date, tdee: p.tdee, trendKg: p.trendKg })) },
     trendKg,
     pace,

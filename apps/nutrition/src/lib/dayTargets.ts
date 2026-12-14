@@ -4,8 +4,9 @@ import type { MacroTargets } from '@/db/schema'
 
 export interface DayTargetsConf {
   enabled: boolean
-  /** which days count as training: fixed weekdays, or what openGym says (done or planned) */
-  source: 'weekdays' | 'opengym' | 'custom'
+  /** which days count as training: fixed weekdays, or what the gym says (done or planned; 'opengym'
+   *  is the same, from the days of the link between the two apps) */
+  source: 'weekdays' | 'gym' | 'opengym' | 'custom'
   /** 0 = Sunday .. 6 = Saturday */
   weekdays: number[]
   /** kcal more on a training day */

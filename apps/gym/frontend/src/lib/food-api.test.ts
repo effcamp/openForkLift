@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setTransport, addEntry, againOf, deleteEntry, foodError, getDay, getTargets, searchFoods, updateEntry } from './food-api.ts'
+import { _setTransport, addEntry, againOf, decideCheckIn, deleteEntry, foodError, getCheckIn, getDay, getTargets, getTargetsInfo, patchSettings, putTargets, searchFoods, updateEntry } from './food-api.ts'
 import type { DiaryEntry } from '../types/food.ts'
 
 type Call = { path: string; opts?: { method?: string; body?: string; headers?: Record<string, string> } }
@@ -22,6 +22,25 @@ describe('the food calls', () => {
   it('says no targets as null', async () => {
     record({ current: null })
     expect(await getTargets('2026-12-14')).toBeNull()
+  })
+  it('reads the targets with the training day and history, and fills in what an older server leaves out', async () => {
+    record({ current: { energy: 2200 }, base: { energy: 2000 }, day: { training: true, delta: 200 }, history: [{ effectiveFrom: '2026-12-01', targets: { energy: 2000 } }] })
+    expect(await getTargetsInfo('2026-12-14')).toMatchObject({ base: { energy: 2000 }, day: { training: true, delta: 200 } })
+    record({ current: { energy: 2000 } })
+    expect(await getTargetsInfo('2026-12-14')).toEqual({ current: { energy: 2000 }, base: { energy: 2000 }, day: { training: null, delta: 0 }, history: [] })
+  })
+  it('saves targets, settings and a check-in decision', async () => {
+    const calls = record({ user: { id: 'u', settings: {} }, checkIn: { id: 'c' } })
+    await putTargets('2026-12-14', { energy: 2100 })
+    await patchSettings({ macroPerKg: null })
+    await getCheckIn('2026-12-14')
+    await decideCheckIn('2026-12-14', 'skip')
+    expect(calls.map(c => [c.path, c.opts?.method, c.opts?.body])).toEqual([
+      ['/api/nutrition/v1/me/targets', 'PUT', JSON.stringify({ effectiveFrom: '2026-12-14', targets: { energy: 2100 } })],
+      ['/api/nutrition/v1/me', 'PATCH', JSON.stringify({ settings: { macroPerKg: null } })],
+      ['/api/nutrition/v1/checkin?date=2026-12-14', undefined, undefined],
+      ['/api/nutrition/v1/checkin', 'POST', JSON.stringify({ action: 'skip', date: '2026-12-14' })],
+    ])
   })
   it('searches with the words escaped and remembers the search', async () => {
     const calls = record({ items: [{ id: 'a' }], hasMore: true })
