@@ -12,6 +12,7 @@ import type { Kind, ProfileRecord } from './records.ts'
 
 export { schema }
 export * from './records.ts'
+export * from './sync.ts'
 
 export type Db = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql }
 

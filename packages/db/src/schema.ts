@@ -30,6 +30,9 @@ const synced = () => ({
   // Position in an ordered list (routines, cards): the app's own order survives the round trip.
   ord: doublePrecision('ord'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  // When the device made the edit (ms), which decides a conflict: the later edit wins. Null for
+  // a record that came in through the one-time import.
+  editedAt: bigint('edited_at', { mode: 'number' }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   // JSON null is stored as SQL null: a setting such as targetW is often null.
   data: jsonb('data'),
@@ -37,6 +40,14 @@ const synced = () => ({
 const bySeq = (name: string) => (t: { seq: AnyPgColumn }) => [index(name).on(t.seq)]
 
 /* ---------------------------------------------------------------- core ---- */
+
+/** The answer to every sync change already applied, by its `opId`: a retried batch gets the same
+    answers and changes nothing. Old entries are dropped after 30 days. */
+export const syncOps = core.table('sync_ops', {
+  opId: text('op_id').primaryKey(),
+  result: jsonb('result').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
 
 /** One note per date (docs/WAVE2_DESIGN.md, one day note). `id` is the date. */
 export const dayNotes = core.table('day_notes', {
