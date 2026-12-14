@@ -223,7 +223,7 @@ describe('a guest tab while the other tab signs in or creates a profile', () => 
     const B = await openTab(null)
     expect(B.getState().S.active?.id).toBe('act1')
     h.toasts = []
-    // Register (views/Login.jsx): setUser without a question, then the push of this copy.
+    // Register (views/Login.tsx): setUser without a question, then the push of this copy.
     await act(A, () => A.getState().setUser({ id: OWNER, name: 'Nova' }))
     expect(ids(B.getState().S)).toEqual(['gW1'])          // not blank
     expect(B.getState().S.active?.id).toBe('act1')

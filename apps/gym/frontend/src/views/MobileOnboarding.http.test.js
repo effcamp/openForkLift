@@ -8,7 +8,7 @@ vi.mock('../sheets.jsx', () => ({ askAddDeviceData: () => {} }))
 vi.mock('../components/Icon.tsx', () => ({ default: () => null }))
 vi.mock('../components/ui.tsx', () => ({ Button: () => null }))
 
-const { plainHttp } = await import('./MobileOnboarding.jsx')
+const { plainHttp } = await import('./MobileOnboarding.tsx')
 
 describe('plainHttp', () => {
   it('warns for an http:// server on the network', () => {

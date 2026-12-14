@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exercisePicker } from './sheets.jsx'
-import Library from './views/Library.jsx'
+import Library from './views/Library.tsx'
 import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { EXDB, searchExercises } from './lib/exercises.js'
 

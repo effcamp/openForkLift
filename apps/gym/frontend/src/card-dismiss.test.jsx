@@ -12,7 +12,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { todayISO } from './lib/format.js'
 import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.jsx'
-import Library from './views/Library.jsx'
+import Library from './views/Library.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import Home from './views/Home.jsx'
 

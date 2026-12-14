@@ -32,7 +32,7 @@ vi.mock('../store/useStore.js', () => {
   return { useStore }
 })
 
-const { default: PermissionSteps } = await import('./PermissionSteps.jsx')
+const { default: PermissionSteps } = await import('./PermissionSteps.tsx')
 const { pendingSteps, SEEN_KEY } = await import('../lib/onboarding-perms.js')
 const { NOTIF_ASKED_KEY, _resetNotifAsk } = await import('../lib/rest-alert.js')
 

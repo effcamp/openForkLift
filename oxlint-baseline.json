@@ -2414,17 +2414,25 @@
    "vitest(expect-expect)": 2,
    "vitest(no-conditional-expect)": 1
   },
-  "apps/gym/frontend/src/views/ApiTokens.jsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "promise(always-return)": 3,
-   "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 4
-  },
   "apps/gym/frontend/src/views/ApiTokens.test.jsx": {
    "typescript(no-floating-promises)": 1
   },
-  "apps/gym/frontend/src/views/Assistants.jsx": {
-   "eslint(no-unused-vars)": 1,
+  "apps/gym/frontend/src/views/ApiTokens.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "promise(always-return)": 3,
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 4,
+   "typescript(no-unsafe-argument)": 6,
+   "typescript(no-unsafe-assignment)": 34,
+   "typescript(no-unsafe-call)": 7,
+   "typescript(no-unsafe-member-access)": 8,
+   "typescript(no-unsafe-return)": 10,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "apps/gym/frontend/src/views/Assistants.test.jsx": {
+   "typescript(no-floating-promises)": 1
+  },
+  "apps/gym/frontend/src/views/Assistants.tsx": {
    "jsx-a11y(no-interactive-element-to-noninteractive-role)": 1,
    "jsx-a11y(prefer-tag-over-role)": 4,
    "jsx-a11y(role-supports-aria-props)": 1,
@@ -2433,10 +2441,12 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 3,
-   "typescript(no-misused-promises)": 4
-  },
-  "apps/gym/frontend/src/views/Assistants.test.jsx": {
-   "typescript(no-floating-promises)": 1
+   "typescript(no-misused-promises)": 4,
+   "typescript(no-unsafe-assignment)": 21,
+   "typescript(no-unsafe-call)": 6,
+   "typescript(no-unsafe-member-access)": 5,
+   "typescript(no-unsafe-return)": 5,
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/views/CheckIn.jsx": {
    "eslint(no-unused-vars)": 1,
@@ -2449,13 +2459,16 @@
    "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 5
   },
-  "apps/gym/frontend/src/views/Connect.jsx": {
-   "promise(always-return)": 1,
-   "typescript(no-misused-promises)": 3
-  },
   "apps/gym/frontend/src/views/Connect.test.jsx": {
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-spread)": 1
+  },
+  "apps/gym/frontend/src/views/Connect.tsx": {
+   "promise(always-return)": 1,
+   "typescript(no-misused-promises)": 3,
+   "typescript(no-unsafe-argument)": 3,
+   "typescript(no-unsafe-assignment)": 8,
+   "typescript(no-unsafe-member-access)": 1
   },
   "apps/gym/frontend/src/views/Food.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,
@@ -2621,11 +2634,15 @@
    "typescript(no-floating-promises)": 3,
    "unicorn(no-useless-spread)": 1
   },
-  "apps/gym/frontend/src/views/History.jsx": {
+  "apps/gym/frontend/src/views/History.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
    "react(set-state-in-effect)": 1,
    "typescript(consistent-return)": 1,
-   "typescript(no-misused-promises)": 1
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(no-unsafe-assignment)": 4,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/views/Home.done-today.test.jsx": {
    "typescript(no-floating-promises)": 4
@@ -2675,20 +2692,31 @@
   "apps/gym/frontend/src/views/Journal.test.jsx": {
    "typescript(no-floating-promises)": 6
   },
-  "apps/gym/frontend/src/views/Library.jsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "react(memo-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
-   "typescript(no-misused-promises)": 1,
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/views/Library.test.jsx": {
    "typescript(no-floating-promises)": 4,
    "typescript(require-array-sort-compare)": 1,
    "typescript(unbound-method)": 2
   },
+  "apps/gym/frontend/src/views/Library.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "react(memo-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unsafe-argument)": 7,
+   "typescript(no-unsafe-assignment)": 19,
+   "typescript(no-unsafe-call)": 5,
+   "typescript(no-unsafe-member-access)": 20,
+   "typescript(no-unsafe-return)": 6,
+   "typescript(prefer-optional-chain)": 1
+  },
   "apps/gym/frontend/src/views/Login.test.jsx": {
    "typescript(no-floating-promises)": 3
+  },
+  "apps/gym/frontend/src/views/Login.tsx": {
+   "typescript(no-unsafe-assignment)": 2,
+   "typescript(no-unsafe-call)": 3,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/views/Measurements.jsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -2714,23 +2742,36 @@
   "apps/gym/frontend/src/views/MobileOnboarding.ios-keyboard.test.jsx": {
    "typescript(no-floating-promises)": 5
   },
-  "apps/gym/frontend/src/views/MobileOnboarding.jsx": {
+  "apps/gym/frontend/src/views/MobileOnboarding.tsx": {
    "promise(always-return)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-base-to-string)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 3,
-   "typescript(no-misused-spread)": 1
+   "typescript(no-misused-spread)": 1,
+   "typescript(no-unsafe-argument)": 2,
+   "typescript(no-unsafe-assignment)": 8,
+   "typescript(no-unsafe-call)": 8,
+   "typescript(no-unsafe-member-access)": 7,
+   "typescript(no-unsafe-return)": 4
   },
-  "apps/gym/frontend/src/views/Muscles.jsx": {
-   "typescript(no-misused-promises)": 1
-  },
-  "apps/gym/frontend/src/views/NetworkLog.jsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "typescript(no-misused-promises)": 1
+  "apps/gym/frontend/src/views/Muscles.tsx": {
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-member-access)": 1
   },
   "apps/gym/frontend/src/views/NetworkLog.test.jsx": {
    "typescript(no-floating-promises)": 4
+  },
+  "apps/gym/frontend/src/views/NetworkLog.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(no-unsafe-argument)": 2,
+   "typescript(no-unsafe-assignment)": 8,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/views/OwnFood.tsx": {
    "eslint(no-unused-vars)": 1,
@@ -2748,14 +2789,17 @@
    "typescript(no-unsafe-member-access)": 1,
    "typescript(no-unsafe-return)": 7
   },
-  "apps/gym/frontend/src/views/PermissionSteps.jsx": {
+  "apps/gym/frontend/src/views/PermissionSteps.test.jsx": {
+   "typescript(no-floating-promises)": 3
+  },
+  "apps/gym/frontend/src/views/PermissionSteps.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 1,
-   "typescript(prefer-optional-chain)": 1
-  },
-  "apps/gym/frontend/src/views/PermissionSteps.test.jsx": {
-   "typescript(no-floating-promises)": 3
+   "typescript(no-unsafe-assignment)": 8,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 1,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/views/Plan.day-rows.test.jsx": {
    "typescript(no-floating-promises)": 6
@@ -2982,11 +3026,16 @@
   "apps/gym/frontend/src/views/Stats.weight-window.test.jsx": {
    "typescript(no-floating-promises)": 8
   },
-  "apps/gym/frontend/src/views/StructuralBalance.jsx": {
-   "typescript(no-misused-promises)": 1
-  },
   "apps/gym/frontend/src/views/StructuralBalance.test.jsx": {
    "typescript(no-floating-promises)": 9
+  },
+  "apps/gym/frontend/src/views/StructuralBalance.tsx": {
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(no-unsafe-assignment)": 10,
+   "typescript(no-unsafe-call)": 3,
+   "typescript(no-unsafe-member-access)": 5,
+   "typescript(no-unsafe-return)": 8
   },
   "apps/gym/frontend/src/views/SupplementEdit.tsx": {
    "jsx-a11y(no-autofocus)": 1,

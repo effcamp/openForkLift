@@ -11,7 +11,7 @@ import { MOBILE, shareExport } from '../lib/mobile.js'
 import * as mediaSyncJs from '../lib/media-sync.js'
 import { DEMO } from '../lib/demo.ts'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
-import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
+import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.tsx'
 import { openPasswordSignIn } from './PasswordAuth.tsx'
 import { Section, Row, Button } from './ui.tsx'
 

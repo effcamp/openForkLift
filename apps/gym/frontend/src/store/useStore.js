@@ -265,7 +265,7 @@ export const DEF = {
   // is the last time in that routine, 'best' the best set of the exercise ever logged. Tapping
   // the line switches it. Absent reads as 'last', the line as it always was.
   logRef: 'last',
-  // Structural Balance (views/StructuralBalance.jsx): which built-in ratio template is active,
+  // Structural Balance (views/StructuralBalance.tsx): which built-in ratio template is active,
   // and per-role exercise overrides keyed by `${templateId}:${roleId}` — see
   // lib/structuralBalance.js's overrideKey(). An override (`{ id, _ts }`, `id: null` once
   // cleared) replaces that role's curated exercise-id whitelist with a single user-chosen
@@ -1608,7 +1608,7 @@ export const useStore = create((set, get) => {
     config: null,
     needsMobileOnboarding: false,   // mobile build only: true while the phone is not paired (the connect screen)
     onboardingAgain: false,         // that screen after Disconnect: no first-start permission steps after it
-    // Mobile build only: the first-start permission steps (views/PermissionSteps.jsx) are due.
+    // Mobile build only: the first-start permission steps (views/PermissionSteps.tsx) are due.
     // Set when that first launch's choice is made; never persisted, the steps keep their own
     // once-per-device record (lib/onboarding-perms.js).
     permSteps: false,

@@ -20,10 +20,10 @@ import Home from './views/Home.jsx'
 import Plan from './views/Plan.jsx'
 import RoutineEdit from './views/RoutineEdit.jsx'
 import Workout from './views/Workout.jsx'
-import History from './views/History.jsx'
+import History from './views/History.tsx'
 import Stats from './views/Stats.jsx'
-import Library from './views/Library.jsx'
-import StructuralBalance from './views/StructuralBalance.jsx'
+import Library from './views/Library.tsx'
+import StructuralBalance from './views/StructuralBalance.tsx'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 

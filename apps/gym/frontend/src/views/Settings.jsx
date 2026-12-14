@@ -73,13 +73,13 @@ import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.ts'
 import { pathBefore } from '../lib/nav.ts'
 import IntegrationsPage from './Integrations.jsx'
-import ApiTokensPage from './ApiTokens.jsx'
+import ApiTokensPage from './ApiTokens.tsx'
 import { isOn } from '../lib/modules.ts'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.ts'
 import { readOrientation, setOrientation } from '../lib/orientation.ts'
 import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
-import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
+import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
 
@@ -1084,7 +1084,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home }) {
           {g.ids.map(id => <Row key={id} icon={PAGES[id].icon} iconTint={PAGES[id].tint} title={t(PAGES[id].title)}
             value={preview[id]?.() || null} accessory="chevron" onClick={() => open(id)} className="sp-root-row" tour={'settings-' + id} />)}
           {/* Claude, ChatGPT or Gemini on the plan people already pay for, with openGym as their
-              connector (views/Assistants.jsx). Everywhere but the demo. */}
+              connector (views/Assistants.tsx). Everywhere but the demo. */}
           {g.title === 'Connections' && !DEMO && <Row icon="chat" iconTint="var(--acc)" title={t('Use your subscription')}
             accessory="chevron" onClick={() => nav('/assistants')} className="sp-root-row" />}
         </Section>
