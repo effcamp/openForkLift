@@ -523,7 +523,7 @@ function sessionUser(tok, req = null) {
   if (!m) return null;
   if (m.gone) {
     saveDb();
-    if (req && m.gone.kind === 'device') audit(req, 'auth.device.idle', { ok: false, uid: m.gone.userId, msg: (m.gone.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days' });
+    if (req && m.gone.kind === 'device') audit(req, 'auth.device.idle', { ok: false, uid: m.gone.userId, msg: (m.gone.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days', kind: 'device', label: m.gone.label });
     return null;
   }
   const { row } = m;
@@ -542,7 +542,7 @@ const SWEEP_REQ = { headers: {}, socket: {} };   // what the hourly sweep is aud
 setInterval(() => {
   const gone = sweepSessions(db, { idleDays: DEVICE_IDLE_DAYS });
   if (!gone.length) return;
-  for (const r of gone) if (r.kind === 'device') audit(SWEEP_REQ, 'auth.device.idle', { ok: false, uid: r.userId, msg: (r.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days' });
+  for (const r of gone) if (r.kind === 'device') audit(SWEEP_REQ, 'auth.device.idle', { ok: false, uid: r.userId, msg: (r.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days', kind: 'device', label: r.label, otherDevice: true });
   try { saveDb(); } catch (e) { console.error('db save failed', e.message); }
 }, 3600000).unref();
 // SESSION_SAMESITE=strict keeps the session cookie off every request another site starts.
@@ -821,8 +821,53 @@ function compactAudit() {
   catch (e) { console.error('audit compact failed', e.message); }
 }
 
+// Settings → Recent sign-ins: the account's last SIGNINS_MAX sign-in events, kept with the
+// server's state in the database (core.server_state row "signins"), so a database backup carries
+// them and they do not depend on AUDIT_LOG; AUDIT_DAYS ages them out like the log. The address is
+// recorded as the audit log records it (AUDIT_IP: off by default), and only for what the caller
+// did themselves, never on an event about another device. Wrong passwords in a row fold into one
+// entry with a count (`n`, since `first`) and `locked` once they paused the account, so someone
+// trying passwords cannot push the owner's own sign-ins out of the list.
+const SIGNIN_EVENTS = new Set(['auth.password.ok', 'auth.register.ok', 'auth.password.fail', 'auth.proof.fail',
+  'auth.password.locked', 'auth.password.change', 'auth.logout', 'auth.logout.all', 'auth.session.revoke',
+  'auth.device.idle', 'server.password.reset']);
+const SIGNIN_FAILS = new Set(['auth.password.fail', 'auth.proof.fail']);
+const SIGNINS_MAX = 50;
+function recentSignIns() {
+  const list = Array.isArray(db.signins) ? db.signins : [];
+  if (!AUDIT_DAYS) return list;
+  const cut = Date.now() - AUDIT_DAYS * 86400000;
+  return list.filter(r => r.ts >= cut);
+}
+function noteSignIn(req, ev, f) {
+  const uid = f.user?.id || f.uid;
+  if (!uid) return;
+  const list = recentSignIns();
+  const last = list[list.length - 1];
+  const now = Date.now();
+  const folds = last && last.uid === uid && SIGNIN_FAILS.has(last.ev);
+  if (ev === 'auth.password.locked') {
+    if (folds) { db.signins = list.map(r => (r === last ? { ...r, locked: true } : r)); saveDb(); }
+    return;
+  }
+  const device = f.kind ? f.kind === 'device' : /\/device$/.test(String(req.url || '').split('?')[0]) || (req.headers?.authorization || '').startsWith('Bearer ');
+  const rec = { ts: now, ev, uid, ok: f.ok !== false, kind: f.kind === 'server' ? 'server' : device ? 'device' : 'browser' };
+  const label = f.label != null ? f.label : device || !req.headers ? '' : browserLabel(req);
+  if (label) rec.label = String(label).slice(0, 60);
+  const ip = f.otherDevice ? null : clientIp(req);
+  if (ip) rec.ip = ip;
+  if (SIGNIN_FAILS.has(ev) && folds) {
+    rec.n = (last.n || 1) + 1; rec.first = last.first || last.ts;
+    if (last.locked) rec.locked = true;
+    db.signins = [...list.slice(0, -1), rec];
+  } else {
+    db.signins = [...list, rec].slice(-SIGNINS_MAX);
+  }
+  saveDb();
+}
 // Never throws: a log that can't be written must not break signing in.
 function audit(req, ev, f = {}) {
+  if (SIGNIN_EVENTS.has(ev)) { try { noteSignIn(req, ev, f); } catch (e) { console.error('sign-in note failed', e.message); } }
   if (!AUDIT_ON) return;
   const rec = { id: ++auditSeq, ts: Date.now(), ev, ok: f.ok !== false };
   if (f.user) { rec.uid = f.user.id; rec.name = String(f.user.name || '').slice(0, 40); }
@@ -1070,9 +1115,9 @@ function passwordAttempt(req, res, k) {
       try { return passwordLength(pw) <= MAX_LENGTH && await verifyPassword(pw, stored); }
       catch (e) { settle(); throw e; }
     },
-    failed(user, msg, { ev = 'auth.password.fail', act } = {}) {
+    failed(user, msg, { ev = 'auth.password.fail', act, kind, label } = {}) {
       byName.keep(); byAddr.keep();
-      audit(req, ev, user ? { ok: false, user, msg, act } : { ok: false, msg: 'no-owner', act });
+      audit(req, ev, user ? { ok: false, user, msg, act, kind, label } : { ok: false, msg: 'no-owner', act });
       if (byName.lock) audit(req, 'auth.password.locked', user ? { ok: false, user } : { ok: false });
       if (byAddr.lock) audit(req, 'auth.throttled', { ok: false, msg: 'password' });
     },
@@ -1095,7 +1140,7 @@ function signedIn(req, res, user, body, ev, wantsDevice) {
     ? { kind: 'device', label: text(body.label) || 'Phone' }
     : { kind: 'browser', label: browserLabel(req), days: SESSION_DAYS });
   saveDb();
-  audit(req, ev, { user, msg: row.kind });
+  audit(req, ev, { user, msg: row.kind, kind: row.kind, label: row.label });
   if (wantsDevice) return json(res, 200, { user: publicUser(user), token });
   json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(token) });
 }
@@ -1190,7 +1235,7 @@ const passwordRoutes = {
     if (!check) return;
     const rec = user.pw;
     if (!(await check.verify(current, rec?.h))) {
-      check.failed(user, 'bad-current', { ev: 'auth.proof.fail', act: 'password' });
+      check.failed(user, 'bad-current', { ev: 'auth.proof.fail', act: 'password', kind: s.row.kind, label: s.row.label });
       return json(res, 403, { error: 'your current password is not right', code: 'current-wrong' });
     }
     if (user.pw !== rec) { check.void(); return json(res, 403, { error: 'your current password is not right', code: 'current-wrong' }); }
@@ -1200,7 +1245,7 @@ const passwordRoutes = {
     if (sessionOf(req)?.row !== s.row) return json(res, 401, { error: 'not signed in' });
     setPassword(user, h, s.row.id);
     saveDb();
-    audit(req, 'auth.password.change', { user });
+    audit(req, 'auth.password.change', { user, kind: s.row.kind, label: s.row.label });
     json(res, 200, { ok: true });
   }
 };
@@ -1216,7 +1261,7 @@ async function resetPassword(req, user, pw) {
   setPassword(user, h);
   ACCOUNT_FAILS.clear(acctKey(user));
   saveDb();
-  audit(req, 'server.password.reset', { user, msg: 'recover.js' });
+  audit(req, 'server.password.reset', { user, msg: 'recover.js', kind: 'server' });
   return { ok: true };
 }
 
@@ -1597,7 +1642,7 @@ const routes = {
     if (s) {
       revokeSession(db, s.user.id, s.row.id);
       saveDb();
-      audit(req, 'auth.logout', { user: s.user, msg: s.row.kind });
+      audit(req, 'auth.logout', { user: s.user, msg: s.row.kind, kind: s.row.kind, label: s.row.label });
     }
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
@@ -1606,12 +1651,21 @@ const routes = {
   // and so does every scoped token and assistant connection (their `sv` stops matching). The
   // password is untouched: signing back in works at once.
   'POST /api/logout/all': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
+    const s = sessionOf(req);
+    if (!s) return json(res, 401, { error: 'not signed in' });
+    const { user } = s;
     endEverySession(user);
     saveDb();
-    audit(req, 'auth.logout.all', { user });
+    audit(req, 'auth.logout.all', { user, kind: s.row.kind, label: s.row.label });
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
+  },
+
+  // Settings → Recent sign-ins: the account's last 20 sign-in events, newest first (noteSignIn).
+  'GET /api/signins': async (req, res) => {
+    const s = sessionOf(req);
+    if (!s) return json(res, 401, { error: 'not signed in' });
+    const mine = recentSignIns().filter(r => r.uid === s.user.id);
+    json(res, 200, { signins: mine.slice(-20).reverse().map(({ uid, ...r }) => r) });
   },
 
   // Settings → Devices: every browser and phone signed in, and taking one away.
@@ -1626,9 +1680,10 @@ const routes = {
     const body = await readBody(req);
     const id = text(body.id);
     if (!id) return json(res, 400, { error: 'id required' });
+    const gone = (db.sessions || []).find(r => r.userId === s.user.id && r.id === id);
     if (!revokeSession(db, s.user.id, id)) return json(res, 404, { error: 'no such session' });
     saveDb();
-    audit(req, 'auth.session.revoke', { user: s.user, msg: id });
+    audit(req, 'auth.session.revoke', { user: s.user, msg: id, kind: gone.kind, label: gone.label, otherDevice: true });
     json(res, 200, { ok: true });
   },
 

@@ -57,7 +57,7 @@ import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.jsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer } from '../components/ServerSync.jsx'
-import { PasswordRow, SessionsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
+import { PasswordRow, SessionsRow, SignInsRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
 import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
 import { foodExport, withFood } from '../lib/backup-food.ts'
@@ -1000,6 +1000,7 @@ export default function Settings({ page = null }) {
       {user && !DEMO && <ServerSyncSection>
         {MOBILE && <>
           <SessionsRow />
+          <SignInsRow />
           <AccountIdRow id={user.id} />
           <Row icon="signOut" iconTint="var(--red)" title={t('Disconnect')} danger onClick={disconnect} />
         </>}
@@ -1017,6 +1018,7 @@ export default function Settings({ page = null }) {
         </> : user ? <>
           <PasswordRow />
           <SessionsRow />
+          <SignInsRow />
           <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={signOutHere} />
           <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
           <AccountIdRow id={user.id} />

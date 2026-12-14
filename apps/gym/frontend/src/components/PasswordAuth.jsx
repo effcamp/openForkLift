@@ -242,3 +242,55 @@ export function SessionsSheet({ close }) {
     <Button variant="ghost" className="dim" onClick={close}>{t('Close')}</Button>
   </>
 }
+
+/* Settings → Account → Recent sign-ins: the account's last 20 sign-in events (GET /api/signins),
+   newest first, in this device's time zone. The address shows only when the server records one
+   (AUDIT_IP). */
+const SIGNIN_WORDS = {
+  'auth.password.ok': () => t('Signed in'),
+  'auth.register.ok': () => t('Account created'),
+  'auth.password.change': () => t('Password changed'),
+  'server.password.reset': () => t('Password reset on the server'),
+  'auth.logout': () => t('Signed out'),
+  'auth.logout.all': () => t('Signed out everywhere'),
+  'auth.session.revoke': () => t('Signed out from Settings'),
+  'auth.device.idle': () => t('Signed out after a long time unused'),
+}
+// Wrong passwords in a row come as one entry: `n` of them, `locked` once they paused sign-in.
+export const signInWords = r => {
+  if (r.ev === 'auth.password.fail' || r.ev === 'auth.proof.fail') {
+    const n = r.n || 1
+    if (r.locked) return n > 1 ? t('Wrong password {0} times, then sign-in paused', n) : t('Wrong password, then sign-in paused')
+    return n > 1 ? t('Wrong password {0} times', n) : t('Wrong password')
+  }
+  return (SIGNIN_WORDS[r.ev] || (() => r.ev))()
+}
+const fmtWhen = ts => {
+  try { return new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(ts) }
+  catch { return new Date(ts).toLocaleString() }
+}
+export const signInDetail = r => [r.label || (r.kind === 'server' ? '' : r.kind === 'device' ? t('Phone') : t('Browser')), fmtWhen(r.ts), r.ip].filter(Boolean).join(' · ')
+const signInIcon = r => (!r.ok ? 'shield' : r.kind === 'server' ? 'key' : r.kind === 'device' ? 'phoneScreen' : 'globe')
+
+export function SignInsRow() {
+  return <Row icon="history" iconTint="var(--blue)" title={t('Recent sign-ins')} accessory="chevron"
+    onClick={() => ui().openSheet(close => <SignInsSheet close={close} />)} />
+}
+
+export function SignInsSheet({ close }) {
+  const [list, setList] = useState(null)
+  const [err, setErr] = useState(null)
+  useEffect(() => {
+    api('/api/signins').then(r => setList(r.signins || [])).catch(e => setErr(e?.message || t('Something went wrong. Try again.')))
+  }, [])
+  return <>
+    <h3>{t('Recent sign-ins')}</h3>
+    {err && <div className="small" role="alert" style={errStyle}>{err}</div>}
+    {!list && !err && <div className="muted small">{t('Loading…')}</div>}
+    {list && !list.length && <div className="muted small">{t('No sign-ins yet.')}</div>}
+    {list && list.map((r, i) => <Row key={r.ts + ':' + i} icon={signInIcon(r)}
+      iconTint={r.ok ? 'var(--blue)' : 'var(--red)'} title={signInWords(r)} subtitle={signInDetail(r)} />)}
+    <div style={{ height: 12 }} />
+    <Button variant="ghost" className="dim" onClick={close}>{t('Close')}</Button>
+  </>
+}

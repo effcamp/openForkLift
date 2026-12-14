@@ -73,11 +73,11 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
 
 describe('Settings → Account with one login', () => {
-  it('a signed-in browser: Change password, Signed-in devices, Sign out, Sign out everywhere', async () => {
+  it('a signed-in browser: Change password, Signed-in devices, Recent sign-ins, Sign out, Sign out everywhere', async () => {
     const page = mount(<Settings page="account" />)
     await settle()
     const account = section(page, 'Account')
-    expect(titles(account)).toEqual(['Change password', 'Signed-in devices', 'Sign out', 'Sign out everywhere', 'Account ID'])
+    expect(titles(account)).toEqual(['Change password', 'Signed-in devices', 'Recent sign-ins', 'Sign out', 'Sign out everywhere', 'Account ID'])
     expect(page.textContent).not.toMatch(/passkey|Pair the mobile app|Delete my account/i)
   })
 

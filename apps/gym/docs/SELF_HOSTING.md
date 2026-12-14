@@ -268,6 +268,9 @@ asks for, is written in `DEFAULT_LANG` when it is set.
 The server keeps an **activity log**: sign-ins, sign-outs, failed attempts, refused signups and
 account changes. It lives in `./data/audit.log` as one JSON object per line; read it with
 `tail -f data/audit.log` and `jq`.
+The last 50 sign-in events are also kept in the database, so a database backup carries them, and
+Settings → **Recent sign-ins** shows the last 20 (in the browser and on the phone), whatever
+`AUDIT_LOG` says.
 
 It is on by default and keeps the last 5,000 events or 90 days, whichever comes first
 (`AUDIT_LOG=0` turns it off entirely; `AUDIT_MAX` and `AUDIT_DAYS` change the caps). **IP
