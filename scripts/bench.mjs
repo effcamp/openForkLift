@@ -45,7 +45,7 @@ const want = group => (!only || only.includes(group)) && !skip.includes(group)
 const outDir = opt('out') ? resolve(opt('out')) : join(here, 'docs/perf')
 
 const rootScripts = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts ?? {}
-const androidHome = process.env.ANDROID_HOME || '/opt/android-sdk'
+const androidHome = process.env.ANDROID_HOME ?? '/opt/android-sdk'
 
 // name, group, cwd, command; runs (default 3) and warmup (default 1) are per task. `before` runs
 // untimed ahead of every timed run (e.g. a clean); `skipIf` returns a reason not to run.
