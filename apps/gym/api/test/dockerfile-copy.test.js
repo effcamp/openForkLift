@@ -29,7 +29,7 @@ test('every root-level module server.js needs is on the Dockerfile COPY line', (
       if (!needed.has(dep)) { needed.add(dep); queue.push(dep); }
     }
   }
-  assert.ok(needed.has('media.js'), 'the walk finds the media store');
+  assert.ok(needed.has('media.ts'), 'the walk finds the media store');
   const missing = [...needed].filter(f => !copied.has(f));
   assert.deepEqual(missing, [], `add ${missing.join(', ')} to the COPY line in api/Dockerfile`);
   for (const f of copied) assert.ok(fs.existsSync(path.join(API, f)), `${f} is copied but does not exist`);

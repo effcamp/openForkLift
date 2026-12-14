@@ -7,19 +7,6 @@
    "typescript(prefer-optional-chain)": 2,
    "typescript(require-array-sort-compare)": 1
   },
-  "apps/gym/api/media.js": {
-   "typescript(no-dynamic-delete)": 3,
-   "typescript(no-unnecessary-type-conversion)": 4,
-   "typescript(no-useless-default-assignment)": 1,
-   "typescript(prefer-promise-reject-errors)": 2,
-   "unicorn(no-useless-fallback-in-spread)": 1,
-   "unicorn(no-useless-spread)": 1
-  },
-  "apps/gym/api/oauth.js": {
-   "eslint(no-control-regex)": 1,
-   "typescript(prefer-optional-chain)": 2,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
   "apps/gym/api/server.js": {
    "eslint(no-unused-vars)": 6,
    "typescript(consistent-return)": 4,
@@ -54,7 +41,7 @@
   },
   "apps/gym/api/test/media-refs.test.js": {
    "typescript(no-floating-promises)": 3,
-   "typescript(require-array-sort-compare)": 2
+   "typescript(require-array-sort-compare)": 1
   },
   "apps/gym/api/test/media-samples.mjs": {
    "typescript(no-unnecessary-boolean-literal-compare)": 1

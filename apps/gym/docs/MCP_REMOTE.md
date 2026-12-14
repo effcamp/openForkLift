@@ -67,7 +67,7 @@ else is needed on the server.
 Organisations with Claude's request-header connectors (beta) can instead put
 `Authorization: Bearer ogt_…` there.
 
-What the sign-in is, for the curious (api/oauth.js), checked against
+What the sign-in is, for the curious (api/oauth.ts), checked against
 [Claude's connector requirements](https://claude.com/docs/connectors/building/authentication) and
 [ChatGPT's](https://developers.openai.com/apps-sdk/build/auth):
 
