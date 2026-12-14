@@ -57,7 +57,7 @@ export const services = {
   // nutrition -- …`, nutrition's scripts (migrate, seed, imports) with its environment.
   nutrition: {
     dir: 'apps/nutrition',
-    paths: ['DATABASE_URL'],
+    paths: [],
     command: null
   }
 }
