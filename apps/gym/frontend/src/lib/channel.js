@@ -18,7 +18,7 @@ const NATIVE = new Set(['play', 'fdroid', 'offline'])
 let infoP = null
 function channelInfo() {
   return infoP || (infoP = (async () => {
-    if (!MOBILE) return { channel: 'web' }
+    if (!MOBILE) return { channel: 'web', httpsOnly: false }
     const { Capacitor, registerPlugin } = await import('@capacitor/core')
     const platform = Capacitor.getPlatform()
     if (platform === 'ios') return { channel: 'appstore' }
@@ -26,9 +26,9 @@ function channelInfo() {
     try {
       const r = await registerPlugin('Channel').get()
       const channel = NATIVE.has(r?.channel) ? r.channel : 'sideload'
-      return { channel }
+      return { channel, httpsOnly: r?.debug === false }
     } catch {
-      return { channel: 'sideload' }
+      return { channel: 'sideload', httpsOnly: false }
     }
   })().catch(() => ({ channel: 'web' })))
 }
@@ -37,6 +37,12 @@ export async function getChannel() {
   return (await channelInfo()).channel
 }
 
+/** Whether this is a release APK (BuildConfig.DEBUG false), which pairs with https:// servers
+ *  only (lib/remote.js, res/xml/network_security_config.xml). A debug APK, the browser and the
+ *  mobile bundle in a dev browser are not held to it. */
+export async function httpsOnlyBuild() {
+  return (await channelInfo()).httpsOnly === true
+}
 
 /** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and openGym
  *  Offline leave it out (closed source) and scan with the WebView's camera, like the browser

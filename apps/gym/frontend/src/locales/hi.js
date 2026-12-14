@@ -1352,6 +1352,7 @@ export default {
   'Enter your server address and the code': 'अपने सर्वर का पता और कोड डालें',
   'Connected': 'कनेक्ट हो गया',
   'Could not connect': 'कनेक्ट नहीं हो सका',
+  'This app only connects to servers over https://.': 'यह ऐप सर्वर से केवल https:// पर जुड़ता है।',
   'Server address (e.g. gym.example.com)': 'सर्वर का पता (जैसे gym.example.com)',
   'Pairing code': 'पेयरिंग कोड',
   'Connecting…': 'कनेक्ट हो रहा है…',
