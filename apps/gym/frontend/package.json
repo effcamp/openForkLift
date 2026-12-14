@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:changed": "vitest run --changed",
     "test:related": "vitest related --run",
+    "test:tz": "node scripts/test-tz.mjs",
     "typecheck": "tsc -p .",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
     "pdf:check": "node scripts/pdf/render-samples.mjs --out pdf-samples --langs en,de,ar --paper A4,Letter --check",
@@ -31,6 +32,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
+    "temporal-polyfill": "1.0.9",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
