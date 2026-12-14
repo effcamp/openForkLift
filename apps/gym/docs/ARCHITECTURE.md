@@ -56,7 +56,6 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 | `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
 | `frontend/android/`, `frontend/ios/` | The Capacitor shells and the native plugins (rest alarm, Health Connect, Apple Health, watch, widgets, animation packs) |
 | `api/` | `server.ts` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.ts`, `records.ts`, `queue.ts`, `nudge.ts`, `rate-limit.ts`, `durable.ts`, `password.ts`, `sessions.ts`, `tokens.ts` |
-| `api/coach/` | The optional AI Coach. `core/` has no server state and is shared with the phone apps |
 | `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
 | `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
 | `mcp/` | Optional MCP server for AI clients: reads and writes through the API with a scoped token |
@@ -99,11 +98,10 @@ imported. When you change one side, change the other in the same pull request:
 
 | Frontend | Server | Held together by |
 |---|---|---|
-| `lib/glyphs.ts` | `api/coach/core/glyphs.js` | `lib/coach-parity.test.js` |
 | `lib/nudge.js` | `api/nudge.ts` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
 | `lib/queue.js` | `api/queue.ts` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
 
-The last two have no test that compares the code itself, so a change on one side only is not
+Neither has a test that compares the code itself, so a change on one side only is not
 caught automatically.
 
 Equipment per gym (#808) needed no new rule on either side, on purpose. Each equipment profile
@@ -112,10 +110,6 @@ carries its gym's `plates`, `dumbbells`, `barDefaults` and `stackWeights` as ord
 out), and the top-level fields of the same names stay the active gym's copy, which every reader and
 every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each
 change; its header says how and why.
-
-The Coach goes the other way: `frontend/src/lib/coach-local.js` imports `api/coach/core/` directly,
-so the phone apps run the same prompts and validation as the server. That is why the web image
-copies `api/coach/core/` into its build stage.
 
 ## Server
 

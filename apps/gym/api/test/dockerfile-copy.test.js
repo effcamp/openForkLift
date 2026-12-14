@@ -1,4 +1,4 @@
-/* The api image carries only the files named on api/Dockerfile's COPY line (plus coach/). A
+/* The api image carries only the files named on api/Dockerfile's COPY line. A
    root-level module that server.ts imports and that line forgets is invisible to every test run
    from the source tree and shows up only when the published image boots — as
    ERR_MODULE_NOT_FOUND, on every instance that pulled it (oidc/ did that once). So the COPY lines are checked here, for
@@ -13,8 +13,7 @@ const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Type-only imports are erased when Node strips the types, so they need nothing in the image.
 const read = f => fs.readFileSync(path.join(API, f), 'utf8').replace(/^\s*(?:import|export)\s+type\s+(?:\*\s+as\s+\w+|\{[^}]*\}|\w+)\s+from\s+['"][^'"]+['"];?/gm, '');
 
-// Every `./name.js` or `./name.ts` a file imports, statically or dynamically — root-level only; coach/ is
-// copied as a whole directory.
+// Every `./name.js` or `./name.ts` a file imports, statically or dynamically — root-level only.
 const rootImports = src => [...src.matchAll(/(?:from\s+|import\s*\(\s*)['"]\.\/([^'"/]+\.[jt]s)['"]/g)].map(m => m[1]);
 
 test('every root-level module server.ts needs is on the Dockerfile COPY line', () => {

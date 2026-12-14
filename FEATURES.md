@@ -69,7 +69,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Form videos per set | Film a set, attach it to the set | `lib/set-videos.js`, `components/SetVideo.jsx` | cut | Decided 2026-12-13: cut |
 | Live heart rate during a workout | From the watch via the health store | `components/LiveHeartRate.jsx` | later | Decided 2026-12-13: probably not needed; revisit later |
 | Daily form check-in | Four taps before a workout (sleep, energy, soreness), "go lighter" | `lib/daily-form.js`, `components/DailyFormCard.jsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
-| Ask the Coach mid-workout | AI adapts the session in progress | `lib/coach-adapt.js`, `components/WorkoutCoachSheet.jsx` | cut | AI coach is cut (§13). Leftovers went in #69: the change engine stays as `lib/session-changes.js` for the daily check-in's "go lighter", the secure storage as `lib/secure-store.ts`, and `api/coach/core` keeps only the exercise library |
+| Ask the Coach mid-workout | AI adapts the session in progress | `lib/coach-adapt.js`, `components/WorkoutCoachSheet.jsx` | cut | AI coach is cut (§13). Leftovers went in #69: the change engine stays as `lib/session-changes.js` for the daily check-in's "go lighter", the secure storage as `lib/secure-store.ts`, and `api/coach/core`, which only a test still read, went in the server TypeScript pass |
 
 ## 2. History and editing
 
