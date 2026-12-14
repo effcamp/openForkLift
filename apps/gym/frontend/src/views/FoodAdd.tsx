@@ -223,7 +223,7 @@ export default function FoodAdd() {
       {searches.length > 0 && <div className="chips food-chips" role="group" aria-label={t('Recent searches')}>
         {searches.map(s => <button key={s} type="button" className="chip nocap" onClick={() => setQ(s)}><Icon name="history" /> {s}</button>)}
       </div>}
-      <Segmented value={view} onChange={setView} options={[{ value: 'recent', label: t('Recent') }, { value: 'favourites', label: t('Favourites') }]} className="food-seg" />
+      <Segmented value={view} onChange={setView} options={[{ value: 'recent', label: t('Recent') }, { value: 'favourites', label: t('Favourites') }]} className="food-add-seg" />
       {error && <div className="muted small food-note">{error}</div>}
       {view === 'recent' && <div className="chips food-chips" role="group" aria-label={t('Order')}>
         <button type="button" className={'chip nocap' + (often ? '' : ' on')} aria-pressed={!often} onClick={() => setOrder(false)}>{t('Latest')}</button>
