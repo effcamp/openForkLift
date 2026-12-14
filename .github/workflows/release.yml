@@ -6,14 +6,17 @@
 #   2. checks  typecheck, lint and unit tests; the gym frontend suite runs in shards.
 #   3. images  builds every service image, checks it holds no env files or keys, pushes it to
 #              GHCR as :X.Y.Z.
+#      apk     builds the sideloaded Android APK (scripts/release-apk.sh), signed with the ANDROID_*
+#              secrets, versionName X.Y.Z and versionCode from plan; runs beside images.
 #   4. publish merges `main` into `release` with a merge commit, tags it vX.Y.Z, pushes both, creates
-#              the GitHub Release, then moves every image's :stable tag to X.Y.Z.
+#              the GitHub Release with the APK attached, then moves every image's :stable tag to X.Y.Z.
 # A red step stops the run: `release`, the tag, the GitHub Release and :stable only change once
 # everything before them passed. Images already pushed as :X.Y.Z are harmless; the next run reuses
 # the same number and overwrites them.
 #
 # test_release: a dry run that publishes for real but out of the way: version X.Y.Z-rc.<run>,
-# images tagged with that, a GitHub *pre-release*, no change to `release` and no :stable.
+# images tagged with that, a GitHub *pre-release*, no change to `release` and no :stable. Its APK is
+# signed when the ANDROID_* secrets are there, and attached as ...-unsigned.apk when they are not.
 name: Release
 
 on:
@@ -65,6 +68,18 @@ jobs:
         run: |
           if [ -z "$KEY" ]; then
             echo "::error::Add the RELEASE_DEPLOY_KEY secret (docs/RELEASES.md): the rulesets let only that deploy key push release and v* tags."
+            exit 1
+          fi
+
+      - name: The Android signing key is set
+        if: env.TEST_RELEASE == 'false'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ] || [ -z "$ALIAS" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS secrets (docs/RELEASES.md): every APK must be signed with the same key."
             exit 1
           fi
 
@@ -229,8 +244,67 @@ jobs:
         env:
           IMAGE: ${{ env.IMAGE_PREFIX }}${{ matrix.image }}:${{ needs.plan.outputs.version }}
 
+  apk:
+    needs: [plan, checks]
+    runs-on: ubuntu-latest
+    name: apk (sideload)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21 # Capacitor 8 compiles for Java 21 (docs/DEV_ENVIRONMENT.md)
+          cache: gradle
+      - name: Android SDK packages (compileSdk in apps/gym/frontend/android/variables.gradle)
+        run: |
+          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+      - run: pnpm install --frozen-lockfile
+
+      # The keystore goes to a temporary file outside the checkout and is gone with the runner.
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "No ANDROID_KEYSTORE_BASE64: the APK stays unsigned (test runs only)."; exit 0; }
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build, check and sign
+        id: apk
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: scripts/release-apk.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}" "$RUNNER_TEMP/apk"
+
+      - name: A real release is signed
+        if: needs.plan.outputs.test == 'false' && steps.apk.outputs.signed != 'true'
+        run: |
+          echo "::error::The APK is unsigned; a real release needs the ANDROID_* secrets."
+          exit 1
+
+      - name: Summary
+        run: |
+          {
+            echo "APK \`${{ steps.apk.outputs.name }}\`, versionName ${{ needs.plan.outputs.version }}, versionCode ${{ needs.plan.outputs.version_code }}."
+            if [ "${{ steps.apk.outputs.signed }}" = true ]; then echo "Signing certificate SHA-256: \`${{ steps.apk.outputs.cert }}\` (must match every earlier release)."; else echo "Unsigned (no ANDROID_* secrets)."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: ${{ runner.temp }}/apk/
+          if-no-files-found: error
+
   publish:
-    needs: [plan, checks, images]
+    needs: [plan, checks, images, apk]
     runs-on: ubuntu-latest
     permissions:
       contents: write # push `release` and the tag, create the GitHub Release
@@ -246,6 +320,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: release-notes
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: apk
 
       # `release` and v* tags are locked by rulesets that only the deploy key bypasses, so pushes go
       # over SSH with it. Without the key (allowed for test runs only) the job token pushes.
@@ -274,7 +352,7 @@ jobs:
         run: |
           flags=(--title "$TAG" --notes-file release-notes.md --verify-tag)
           if [ "${{ needs.plan.outputs.test }}" != false ]; then flags+=(--prerelease); else flags+=(--latest); fi
-          gh release create "$TAG" "${flags[@]}"
+          gh release create "$TAG" "${flags[@]}" apk/*.apk apk/*.apk.sha256
 
       - uses: docker/login-action@v4
         if: needs.plan.outputs.test == 'false'
@@ -296,7 +374,7 @@ jobs:
       - name: Summary
         run: |
           {
-            echo "Published [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG)."
+            echo "Published [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG), with $(cd apk && ls ./*.apk | sed 's|^\./||')."
             for image in gym-api gym-web gym-mcp nutrition nutrition-tools; do
               echo "- \`${IMAGE_PREFIX}${image}:${VERSION}\`"
             done

@@ -16,8 +16,8 @@ TestFlight beta) on an iPhone, the APK on Android. Then read
 | **Android, Google Play** | Coming: the account has to run a closed test first | Google Play, sharper animations as downloads |
 
 The APK and the Google Play app are signed with the same key, so a phone can move from one to
-the other, or between Standard, Plus and HD, without losing its data. How the store builds are made and
-released is in [APP_STORES.md](APP_STORES.md).
+the other, or between Standard, Plus and HD, without losing its data. ForkLift ships only the sideloaded APK, built and signed by
+the Release workflow: [RELEASES.md](../../../docs/RELEASES.md).
 
 ## How the phone app works
 
@@ -459,7 +459,7 @@ with them; until then the long-press shortcuts are what Android users get.
 - **Android:** Android Studio (bundles the SDK, API 37). Java 21 for Gradle.
 - **iOS:** a Mac with Xcode 26 and CocoaPods (`brew install cocoapods`). A free Apple ID
   is enough to run the app on your own iPhone (see below); paid membership is only needed
-  for App Store and TestFlight distribution ([APP_STORES.md](APP_STORES.md)).
+  for App Store and TestFlight distribution (upstream's, not ForkLift's).
 
 ## Build & run
 
@@ -503,8 +503,8 @@ needs its activity-alias in `AndroidManifest.xml`, its name in `AppIcons.java` a
 The signed APK stays the way to get openGym on Android without a store. It does not update itself
 (the in-app updater was removed): install a newer APK over it, by hand or with a tool such as Obtainium.
 The [App Store app](https://apps.apple.com/app/id6822275400) and the
-Google Play build come from the same code; how they are built and uploaded is in
-[APP_STORES.md](APP_STORES.md).
+Google Play build are upstream's. ForkLift's APK is built and signed by the Release workflow
+([RELEASES.md](../../../docs/RELEASES.md)).
 
 ### Android: sideload the APK
 
@@ -519,11 +519,8 @@ Same app id, same key: install one over another and the data stays. Android asks
 standard for any app from outside Google Play. Check the `.sha256` if you got the file from
 anywhere else.
 
-The release APKs are built and signed on the release machine (`scripts/android/build-release.sh`,
-[APP_STORES.md](APP_STORES.md)), not in CI, because the animations inside them are larger than
-the 180 px the licence allows in a repository or a CI run. GitLab CI on the mirror can still build
-a test APK with the repo's 180 px media (`build:apk`, a manual job on `main` and merge requests,
-never on a tag); its releases link to GitHub's.
+ForkLift's release APK is built and signed in the Release workflow (`scripts/release-apk.sh`,
+[RELEASES.md](../../../docs/RELEASES.md)), with no exercise media inside.
 
 The release APK carries native code for ARM only (`arm64-v8a`, `armeabi-v7a`), which is every
 phone; the x86 builds of the barcode scanner's library would add about 12 MB for emulators
@@ -564,8 +561,8 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
 - Bump `versionName`/`versionCode` in `android/app/build.gradle` per release, and
   `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in the iOS project; keep them in step with
   `frontend/package.json`. `versionCode` must strictly increase or updates won't install over an
-  existing APK. `scripts/android/build-release.sh` refuses to build when `package.json` and
-  `build.gradle` disagree. The full release list is in [APP_STORES.md](APP_STORES.md).
+  existing APK. In ForkLift the Release workflow passes the release's version and `versionCode` to Gradle
+  ([RELEASES.md](../../../docs/RELEASES.md)).
 - Don't push a version tag you don't mean to release: the published release is what builds the
   images (`docker-publish.yml`).
 - **License:** openGym is AGPL-3.0, which by itself sits badly with app-store terms of

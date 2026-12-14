@@ -369,8 +369,8 @@ one app and one database, so the link itself goes; the features built on it stay
 | Drizzle migrations | Versioned schema | `nut/drizzle/` | keep | PLAN: migrations only |
 | Helm, Kubernetes, Nix, Cloudflare Worker, Mac/Tailscale guides | Other deployments | `gym/helm`, `gym/kubernetes`, `gym/contrib`, `gym/cloudflare`, docs | cut | One NAS, docker compose |
 | Websites | opengym.ch, opennutrition.ch | `gym/website`, `nut/website` | cut | Not ours |
-| fastlane, app-store docs, iOS builds | Store releases | `gym/fastlane`, `docs/APP_STORES.md` | cut | GitHub Releases + Obtainium |
-| Release scripts (APK signing) | Build and sign the APK | `gym/scripts/`, `docs/MOBILE.md` | rewrite | Into `android-release.yml` (Phase 2) |
+| fastlane, app-store docs, iOS builds | Store releases | `gym/fastlane`, `docs/APP_STORES.md` | cut | GitHub Releases + Obtainium; APP_STORES.md removed in #74 |
+| Release scripts (APK signing) | Build and sign the APK | `gym/scripts/`, `docs/MOBILE.md` | rewrite | Done in #74: `scripts/release-apk.sh`, the `apk` job in `release.yml` |
 | Bench, e2e tap-count tests | Performance and Playwright tests | `nut/bench`, `nut/e2e` | keep | Decided 2026-12-13: port the e2e tap-count tests |
 
 ---

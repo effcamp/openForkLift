@@ -27,8 +27,10 @@ android {
         applicationId "io.github.effcamp.forklift"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 57
-        versionName "1.4.6"
+        // The Release workflow passes the release's version (scripts/release-apk.sh); a local build
+        // keeps these.
+        versionCode((project.findProperty('forkliftVersionCode') ?: '57') as Integer)
+        versionName((project.findProperty('forkliftVersionName') ?: '1.4.6') as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -95,7 +97,7 @@ android {
     // "fdroid" is the build F-Droid makes from the public source: nothing from Google Play services
     // (the code scanner is zxing-cpp, open source, in every build), F-Droid updates it,
     // the repository's 180 px animations only. Same applicationId and versionCode as the APK;
-    // F-Droid signs it with its own key unless its build matches ours (docs/APP_STORES.md).
+    // F-Droid signs it with its own key unless its build matches ours.
     // "offline" is openGym Offline: the F-Droid build with the INTERNET permission taken out
     // (src/offline/AndroidManifest.xml), so the phone itself guarantees it never talks to anyone.
     // Its own applicationId and name, so it sits next to the normal app; the page hides everything

@@ -174,12 +174,10 @@ A server learns about a new version from the GitHub Release (feed or notificatio
 2. **Signing key**: generate one release keystore once, keep it in a password manager **and** an offline
    backup, and store it in GitHub Actions secrets. Every update must be signed with the same key, or
    Android refuses to update and you have to uninstall (and lose local data).
-3. **An `apk` job in `release.yml`**, beside `images`: `pnpm install --frozen-lockfile` → build the web app →
-   `pnpm exec cap sync android` → `./gradlew assembleRelease` with `versionName` = the version and
-   `versionCode` = the plan step's `version_code` (`major*10000 + minor*100 + patch`, so it always rises)
-   → sign → attach `openforklift-<version>.apk` to the GitHub Release. openGym's
-   `scripts/android/build-release.sh` (removed here with the exercise media; see `upstream-gym`) and
-   docs/APP_STORES.md show how upstream builds and signs; start from that, without its media pipeline.
+3. **An `apk` job in `release.yml`**, beside `images` (done, #74): `scripts/release-apk.sh` builds the web
+   app, syncs it, runs `assembleSideloadRelease` with `versionName` = the version and `versionCode` = the
+   plan step's `version_code` (`major*10000 + minor*100 + patch`, so it always rises), checks the signature,
+   and `publish` attaches `openforklift-<version>.apk` to the GitHub Release (docs/RELEASES.md, *The APK*).
 4. **Obtainium** (see below) watches the repo's Releases and installs the new APK.
 5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
    warnings for it if they nag.
@@ -313,7 +311,7 @@ Each phase ends with something working. Tick items off here as they're done.
       the Gradle build signs release builds when given it, #46)
 - [x] `release` branch, rulesets on `release` and `v*` tags, Release workflow: checks → images on GHCR →
       merge into `release`, tag, GitHub Release (docs/RELEASES.md)
-- [ ] `apk` job in `release.yml`: signed APK with the release's version on the GitHub Release
+- [x] `apk` job in `release.yml` (#74): signed APK with the release's version on the GitHub Release
 - [ ] Obtainium installed and tracking the repo; first install on the phone
 - [ ] App connects to `gym.example.com` at home and over the VPN
 
