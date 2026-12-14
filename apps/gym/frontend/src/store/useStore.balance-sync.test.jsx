@@ -13,16 +13,17 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
 import { withOverride } from '../lib/structuralBalance.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const DIPS = 'poliquin:dips'
 const PULLUPS = 'atg:pullups'
 const clone = value => JSON.parse(JSON.stringify(value))
-const httpError = (status, data = {}) => Object.assign(new Error(data.error || 'HTTP ' + status), { status, data })
 const netError = () => new TypeError('Failed to fetch')
-const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
 const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const signedIn = S => useStore.setState({ S, user: USER, ready: true, sync: { ...fresh } })
+// The server holds `S` and this device agrees with it.
+const inStep = S => { signedIn(clone(S)); const srv = recordServer(api, S); srv.markInStep(USER.id); return srv }
 // What the screen's "Change exercise" and "Use default exercise" write.
 const choose = (key, id) => useStore.getState().update(s => { s.balanceOverrides = withOverride(s.balanceOverrides, key, id) })
 
@@ -38,23 +39,21 @@ afterEach(() => {
 })
 
 describe('a role chosen here and a conflict with the other device', () => {
-  it('keeps the choice and the clear made here over the older ones in a newer copy', async () => {
-    const shared = { ...clone(DEF), _ts: 100, balanceOverrides: { [PULLUPS]: { id: '0017', _ts: 90 } } }
-    signedIn(clone(shared))
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
+  it('keeps the choice and the clear made here over the older ones the other device wrote', async () => {
+    const srv = inStep({ ...clone(DEF), balanceOverrides: { [PULLUPS]: { id: '0017', _ts: 90 } } })
+    // The other device picked the dips machine before the choice here, then logged a set.
+    const there = srv.doc()
+    there.balanceOverrides[DIPS] = { id: '0251', _ts: 50 }
+    srv.write(there, Date.now() - 1000)
+    srv.write({ ...srv.doc(), restSec: 45, workouts: [{ id: 'w9', d: '2026-09-20', start: 1, entries: [] }] }, Date.now() + 60_000)
     choose(DIPS, '0009')
     choose(PULLUPS, null)
-    // The other device logged a set after that, and had picked the dips machine long before.
-    const there = { ...clone(shared), _ts: Date.now() + 60_000, restSec: 45, workouts: [{ id: 'w9', d: '2026-09-20', start: 1, entries: [] }] }
-    there.balanceOverrides[DIPS] = { id: '0251', _ts: 50 }
-    api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...there, _rev: 2 } }))
-    api.mockResolvedValueOnce({ ok: true, rev: 3 })
 
     await useStore.getState().pushState()
+    await useStore.getState().pullState()
 
-    expect(puts()).toHaveLength(2)
-    for (const S of [puts()[1].state, useStore.getState().S]) {
-      expect(S.restSec).toBe(45)                                   // settings: the newer copy
+    for (const S of [srv.doc(), useStore.getState().S]) {
+      expect(S.restSec).toBe(45)
       expect(S.workouts.map(w => w.id)).toEqual(['w9'])
       expect(S.balanceOverrides[DIPS].id).toBe('0009')             // chosen here, later
       expect(S.balanceOverrides[PULLUPS].id).toBe(null)            // cleared here, later
@@ -62,28 +61,21 @@ describe('a role chosen here and a conflict with the other device', () => {
   })
 
   it('takes the other device\'s choice when it was made after the one here', async () => {
-    signedIn({ ...clone(DEF), _ts: 100 })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
+    const srv = inStep({ ...clone(DEF) })
     choose(DIPS, '0009')
     const mine = useStore.getState().S.balanceOverrides[DIPS]._ts
-    const there = { ...clone(DEF), _ts: 50, balanceOverrides: { [DIPS]: { id: '2364', _ts: mine + 1_000 } } }
-    api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...there, _rev: 2 } }))
-    api.mockResolvedValueOnce({ ok: true, rev: 3 })
+    srv.write({ ...srv.doc(), balanceOverrides: { [DIPS]: { id: '2364', _ts: mine + 1_000 } } }, Date.now() + 1_000)
 
     await useStore.getState().pushState()
 
-    expect(puts()[1].state.balanceOverrides[DIPS].id).toBe('2364')
+    expect(srv.doc().balanceOverrides[DIPS].id).toBe('2364')
     expect(useStore.getState().S.balanceOverrides[DIPS].id).toBe('2364')
   })
 })
 
 describe('a role chosen before a forced sign-out', () => {
   it('is kept aside and comes back on the next sign-in over the server\'s older choice', async () => {
-    signedIn({ ...clone(DEF), _ts: 100 })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ rev: 1 })   // a check in step: the fingerprint of rev 1 is taken
-    window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 10))
+    inStep({ ...clone(DEF) })
 
     choose(DIPS, '0009')
     const chosen = clone(useStore.getState().S.balanceOverrides[DIPS])
@@ -94,13 +86,13 @@ describe('a role chosen before a forced sign-out', () => {
     expect(await useStore.getState().signOut({ force: true })).toMatchObject({ owed: true, stashed: true })
     expect(useStore.getState().S.balanceOverrides).toEqual({})
 
-    const server = { ...clone(DEF), _ts: 50, _rev: 2, balanceOverrides: { [DIPS]: { id: '0251', _ts: 20 }, [PULLUPS]: { id: '0017', _ts: 30 } } }
     api.mockReset()
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 3 } : { state: clone(server), rev: 2 }))
+    const srv = recordServer(api, { ...clone(DEF), balanceOverrides: { [DIPS]: { id: '0251', _ts: 20 }, [PULLUPS]: { id: '0017', _ts: 30 } } })
     useStore.getState().setUser(USER)
     await useStore.getState().adoptProfile(async () => false)
+    await useStore.getState().pushState()
 
-    for (const S of [useStore.getState().S, puts().at(-1).state]) {
+    for (const S of [useStore.getState().S, srv.doc()]) {
       expect(S.balanceOverrides[DIPS]).toEqual(chosen)
       expect(S.balanceOverrides[PULLUPS]).toEqual({ id: '0017', _ts: 30 })
     }

@@ -39,6 +39,8 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {} }) } 
 // The question a resumed adoption asks (useStore resumeAdoption): the sign-in's own sheet.
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: extras => h.ask(extras) }))
 
+import { recordServer } from './record-server.test-helper.js'
+
 const BASE = 'https://gym.example.com'
 const USER = { id: 'u1', name: 'andi' }
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -66,22 +68,16 @@ function installFetch() {
     return res(404, '{}')
   })
 }
+// The server: sign-in answers, and the owner's records (record-server.test-helper.js) behind
+// /api/gym/sync. `posts` are the batches of changes devices sent.
 function serverWith(doc) {
-  const srv = { doc: clone(doc), puts: [] }
-  h.server = (path, method, init) => {
+  const records = vi.fn()
+  const srv = recordServer(records, doc)
+  h.server = async (path, method, init) => {
     if (path === '/api/me') return json(200, { user: USER })
     if (path === '/api/config') return json(200, { invite_only: false, allow_guest: true })
     if (path === '/api/login/device') return json(200, { token: 'TOKEN', user: USER })
-    if (path === '/api/data/rev') return json(200, { rev: srv.doc._rev })
-    if (path === '/api/data' && method === 'GET') return json(200, { state: clone(srv.doc), rev: srv.doc._rev })
-    if (path === '/api/data' && method === 'PUT') {
-      const body = JSON.parse(init.body)
-      srv.puts.push(body)
-      if (body.baseRev != null && body.baseRev !== srv.doc._rev) return json(409, { error: 'conflict', rev: srv.doc._rev, state: clone(srv.doc) })
-      srv.doc = { ...body.state, _rev: srv.doc._rev + 1 }
-      delete srv.doc.active
-      return json(200, { ok: true, rev: srv.doc._rev })
-    }
+    if (path.startsWith('/api/gym/sync')) return json(200, await records(path, { method, body: init.body }))
     return json(404, { error: 'not found' })
   }
   return srv
@@ -142,20 +138,19 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     while (!ask.mock.calls.length) await sleep(5)
 
     await everySyncTrigger(useStore)
-    expect(srv.puts).toHaveLength(0)
-    expect(ids(srv.doc.workouts)).toHaveLength(12)
+    expect(srv.posts).toHaveLength(0)
+    expect(ids(srv.doc().workouts)).toHaveLength(12)
 
     answer.resolve(false)   // Keep profile as is
     await pairing
-    expect(srv.puts).toHaveLength(0)
-    expect(ids(srv.doc.workouts)).toHaveLength(12)
+    expect(srv.posts).toHaveLength(0)
+    expect(ids(srv.doc().workouts)).toHaveLength(12)
     expect(ids(useStore.getState().S.workouts)).toEqual(ids(TWELVE))
     expect(localStorage.getItem('gym_adopt')).toBeNull()
     // and sync is back: the next change goes to the server as usual
     useStore.getState().update(s => { s.workouts.push(workout('after', '2026-09-25')) })
     await useStore.getState().pushState()
-    expect(srv.puts.at(-1).baseRev).toBe(5)
-    expect(ids(srv.doc.workouts)).toHaveLength(13)
+    expect(ids(srv.doc().workouts)).toHaveLength(13)
   })
 
   it('Keep takes the server\'s copy as it is when the question closes, not as it was when it opened', async () => {
@@ -168,16 +163,15 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     const pairing = useStore.getState().connectToServer('gym.example.com', 'ABCD2345', ask)
     while (!ask.mock.calls.length) await sleep(5)
     // another device logs a workout meanwhile
-    srv.doc = { ...srv.doc, workouts: [...srv.doc.workouts, workout('web-new', '2026-09-26')], _ts: 6000, _rev: 6 }
+    srv.write({ ...srv.doc(), workouts: [...srv.doc().workouts, workout('web-new', '2026-09-26')] })
 
     answer.resolve(false)
     await pairing
     expect(ids(useStore.getState().S.workouts)).toContain('web-new')
-    expect(JSON.parse(localStorage.getItem('gym_sync')).rev).toBe(6)
-    expect(srv.puts).toHaveLength(0)
+    expect(srv.posts).toHaveLength(0)
   })
 
-  it('Add them merges into the server\'s current copy and pushes against its revision', async () => {
+  it('Add them merges into the server\'s current copy and sends what the phone adds', async () => {
     localPhone()
     const srv = serverWith(SERVER)
     const useStore = await freshStore()
@@ -186,13 +180,12 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     const ask = vi.fn(() => answer.p)
     const pairing = useStore.getState().connectToServer('gym.example.com', 'ABCD2345', ask)
     while (!ask.mock.calls.length) await sleep(5)
-    srv.doc = { ...srv.doc, workouts: [...srv.doc.workouts, workout('web-new', '2026-09-26')], _ts: 6000, _rev: 6 }
+    srv.write({ ...srv.doc(), workouts: [...srv.doc().workouts, workout('web-new', '2026-09-26')] })
 
     answer.resolve(true)
     await pairing
-    expect(srv.puts).toHaveLength(1)
-    expect(srv.puts[0].baseRev).toBe(6)
-    expect(ids(srv.doc.workouts).sort()).toEqual([...ids(TWELVE), 'phone-1', 'web-new'].sort())
+    expect(srv.sent().map(c => c.id)).toContain('phone-1')
+    expect(ids(srv.doc().workouts).sort()).toEqual([...ids(TWELVE), 'phone-1', 'web-new'].sort())
   })
 
   it('closed with the question open, the next start asks again and pushes nothing before the answer', async () => {
@@ -213,13 +206,13 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     while (!h.ask.mock.calls.length) await sleep(5)
     expect(h.ask).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1 }))
     await everySyncTrigger(useStore)
-    expect(srv.puts).toHaveLength(0)
+    expect(srv.posts).toHaveLength(0)
 
     answer.resolve(false)
     while (localStorage.getItem('gym_adopt')) await sleep(5)
     await sleep(20)
-    expect(srv.puts).toHaveLength(0)
-    expect(ids(srv.doc.workouts)).toHaveLength(12)
+    expect(srv.posts).toHaveLength(0)
+    expect(ids(srv.doc().workouts)).toHaveLength(12)
     expect(ids(useStore.getState().S.workouts)).toEqual(ids(TWELVE))
   })
 })

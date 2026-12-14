@@ -16,6 +16,7 @@ import { api } from '../lib/api.js'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.js'
 import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.js'
 import { DEF, useStore } from './useStore.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const USER = { id: 'user-1', name: 'One' }
@@ -43,13 +44,14 @@ afterEach(() => {
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh }, config: null })
 })
 
+// The server holds `S` and this device agrees with it.
+const inStep = S => recordServer(api, S, { fallback: async () => ({ ok: true }) }).markInStep(USER.id)
 // Signed in, with a copy the server already has (the push lands, nothing else is owed).
 async function signedInWithPendingPhoto() {
   await media.put(A, new Blob(['abc']), { mime: 'image/webp', pending: true })
   await media.put(P, new Blob(['abc']), { mime: 'image/webp', pending: false })
   useStore.setState({ S: withPhoto(), user: USER, ready: true, sync: { ...fresh } })
-  localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-  api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 2 } : { ok: true }))
+  inStep(withPhoto())
 }
 
 describe('owed photos and videos', () => {
@@ -91,8 +93,7 @@ describe('owed photos and videos', () => {
     await media.put(A, new Blob(['abc']), { mime: 'image/webp', pending: false })
     await new Promise(r => setTimeout(r, 5))   // put before the sign-out, not during it
     useStore.setState({ S: { ...clone(DEF), _ts: 100 }, user: USER, ready: true, sync: { ...fresh } })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 2 } : { ok: true }))
+    inStep({ ...clone(DEF), _ts: 100 })
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
     await vi.waitFor(async () => expect(await media.has(A)).toBe(false), { timeout: 3000 })   // the purge runs after the wiped copy is written
   })
@@ -147,8 +148,7 @@ describe('owed photos and videos of a logged workout', () => {
     await media.put(V, new Blob(['abc']), { mime: 'video/mp4', pending: true })
     await media.put(VP, new Blob(['abc']), { mime: 'image/webp', pending: true })
     useStore.setState({ S: withWorkoutMedia(), user: USER, ready: true, sync: { ...fresh } })
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockImplementation(async (path, o) => (o?.method === 'PUT' ? { ok: true, rev: 2 } : { ok: true }))
+    inStep(withWorkoutMedia())
   }
 
   it('a clip that has not reached the server is owed, counted once with its poster', async () => {

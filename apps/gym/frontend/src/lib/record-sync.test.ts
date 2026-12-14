@@ -77,6 +77,15 @@ describe('record sync, the app side', () => {
     expect(pendingChanges(out.S, out.known, 1, id).map(c => [c.id, c.baseVersion])).toEqual([['r1', 1]])
   })
 
+  it('a change made the same way on two devices is not sent again once the pull brings it', () => {
+    const S = doc()
+    const known = synced(S)
+    const mine = { ...S, routines: [{ id: 'r1', name: 'Pull' }] }
+    const out = applyPulled(mine, known, [rec({ kind: 'routine', id: 'r1', ord: 0, data: { id: 'r1', name: 'Pull' } })])
+    expect(out.known['routine:r1']!.v).toBe(2)
+    expect(countPending(out.S, out.known)).toBe(0)
+  })
+
   it('the first pull takes the server\'s records over this copy\'s, and what only this copy has goes up after', () => {
     const S = { ...doc(), unit: 'lb', routines: [{ id: 'r9', name: 'Mine' }] }
     const out = applyPulled(S, {}, [

@@ -11,6 +11,7 @@ vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => true }))
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const w = (id, d = '2026-09-01') => ({ id, d, start: 1, end: 2, entries: [] })
@@ -40,13 +41,14 @@ describe('signing out while a sign-in is held', () => {
     expect(ids(stash.state.workouts)).toEqual(['g1', 'g2', 'h1'])
 
     // back as the same account: the server's profile, with the kept workouts added to it
-    const server = { ...clone(DEF), _ts: 50, restSec: 70, workouts: [w('w1', '2026-08-01')], _rev: 3 }
     api.mockReset()
-    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 4 } : { state: clone(server), rev: 3 }))
+    const server = recordServer(api, { ...clone(DEF), restSec: 70, workouts: [w('w1', '2026-08-01')] })
     useStore.getState().setUser(U, { adopt: true })
     await useStore.getState().adoptProfile(async () => false)
     const S = useStore.getState().S
     expect(ids(S.workouts)).toEqual(['g1', 'g2', 'h1', 'w1'])
     expect(S.restSec).toBe(70)   // the account's settings
+    await useStore.getState().pushState()
+    expect(ids(server.doc().workouts)).toEqual(['g1', 'g2', 'h1', 'w1'])
   })
 })
