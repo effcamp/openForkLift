@@ -97,25 +97,27 @@ Each step is its own branch/PR, so it's easy to revert:
 
 ---
 
-## Status (2026-12-13)
+## Status (2026-12-14)
 
 | Item | State | Where |
 |---|---|---|
-| A2, A3, A4, C5 (FUNDING.yml files), E1, E2, E3 | **Done**, in review | `chore/remove-inert-upstream-files` |
-| E4 (routines service), E5 (websites, fastlane, cloudflare) | **Done**, in review | PR #3 `chore/remove-deployment-and-platforms` (FEATURES.md session) |
-| iOS, Apple/Garmin/Zepp/Wear OS watches | Next on the FEATURES.md session's list, branched from `main` after `chore/remove-inert-upstream-files` merges (both edit `apps/gym/frontend/src/lib/rest-alert.native.test.js`) | not started |
-| **B1** AI Coach | Decided **cut** in FEATURES.md (§13, PR #1). Removal not started | next |
-| **B2** AI meal photos, label scanner, Claude Code bridge, Ollama service | Decided **cut** in FEATURES.md (§13). Removal not started. Also fix PLAN.md's "openNutrition has no AI" | next |
-| **C1** self-updater + `REQUEST_INSTALL_PACKAGES` | Decided **cut** in FEATURES.md. Removal not started | next |
-| **F2** exercise media | Decided **cut** in FEATURES.md (180 px or nothing; nothing). Removal not started. The build, tests and `web/Dockerfile` use `catalogue/media`, so this one touches code | next |
-| F1 api container non-root | After B1 | — |
-| C3, C4, D1, D2, F3 | With the Phase 2/3 identity change and gutting | — |
-| C2 | Phase 1: build images from source, don't pull upstream's `:latest` | — |
-| C5 (donation buttons in `Settings.jsx`) | With the identity change | — |
-| B3 | Security review before the Cloudflare tunnel (Phase 7) | — |
-
-Suggested branches: `chore/remove-ai-coach`, `chore/remove-ai-meal-photos`, `chore/remove-self-updater`,
-`chore/remove-exercise-media`, one worktree each (see CLAUDE.md).
+| A2, A3, A4, C5 (FUNDING.yml files), E1, E2, E3 | **Done** | #4 |
+| E4 (routines service), E5 (websites, fastlane, cloudflare) | **Done** | #3 |
+| iOS, Apple/Garmin/Zepp/Wear OS watches | **Done** | #32 |
+| **B1** AI Coach | **Done**. A few shared helpers still live under `api/coach/core/` (routine library, starter plans, validation) | #24 |
+| **B2** AI meal photos, label scanner, Claude Code bridge, Ollama service | **Done** | #25 |
+| **C1** self-updater + `REQUEST_INSTALL_PACKAGES` | **Done** | #27 |
+| **F2** exercise media | **Done** (removed from the tree; still in git history until the history rewrite) | #40 |
+| F1 api container non-root | **Done** | #42 |
+| C2 upstream `:latest` images | **Done**: our own images, built from source by the Release workflow | #9, #26 |
+| D1 cleartext and mixed content | **Done**: release builds are HTTPS only | #43 |
+| D2 excess Android permissions | **Done**: background location, NFC and mic cut | #45 |
+| F3 multi-user surface | **Done**: one profile per server; trainers, invites, admin, library, OIDC and guest cut | #36 |
+| D4 `ch.duartesantos.*` IDs | **Done**: `io.github.effcamp.forklift` | #33 |
+| C3 upstream domains | **Open**: `opengym.ch` is still in the routine library and share links, print/card output, the privacy URL in `MainActivity.java` and App Links in `AndroidManifest.xml` | — |
+| C4 third-party APIs | **Open**: maps and geocoding went with #45; Strava, the outbound webhook, Hevy import and YouTube embeds remain | — |
+| C5 donation buttons in `Settings.jsx` | **Open** | — |
+| B3 assistant connectors and OAuth server | **Open**: security review before the Cloudflare tunnel (Phase 7) | — |
 
 ### Repo size (follow-up to F2)
 
