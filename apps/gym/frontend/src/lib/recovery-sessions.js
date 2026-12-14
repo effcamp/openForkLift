@@ -1,11 +1,9 @@
 // Recovery sessions (#313): a sauna, an ice bath, a massage, a stretch or a walk, logged in two
 // taps with how long it took. They are not workouts: no sets, no volume, no PRs, and they stay out
 // of everything that reads S.workouts. They show in History and the month calendar beside the
-// workouts, in the journal when they carry a note, and they count for the week streak only when
-// the profile asks for it (`S.recoveryStreak`, Settings → Look & Home; the walk is
-// api/coach/core/streak.js, shared with the server so a trainer sees the same number).
+// workouts and in the journal when they carry a note.
 //
-// Stored one entry per session, keyed by its id, the way day photos are (lib/day-photos.js):
+// Stored one entry per session, keyed by its id:
 //
 //   S.recoverySessions = { '<id>': { d: '2026-11-06', kind: 'sauna', min: 20, note: '…', _ts }, … }
 //

@@ -10,9 +10,7 @@
 //   - later openRunning, over the pairing contract in docs/dev/SISTER_APPS.md ('or').
 //
 // They show in History and the month calendar, they load the muscles they use in the recovery
-// model (lib/recovery.js `activities`), and they count for the week streak only when the profile
-// asks for it (`S.activityStreak`, Settings → Look & Home; the walk is api/coach/core/streak.js,
-// shared with the server).
+// model (lib/recovery.js `activities`).
 //
 // Stored one entry per session, keyed by its id, like recovery sessions:
 //

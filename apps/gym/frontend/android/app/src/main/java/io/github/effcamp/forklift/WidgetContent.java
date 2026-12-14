@@ -13,11 +13,11 @@ import org.json.JSONObject;
  * start?r=<routine ids>. Keep the three in step.
  */
 final class WidgetContent {
-    static final String[] KINDS = {"streak", "weight", "week", "next", "records", "volume", "challenges"};
-    static final String DEFAULT_KIND = "streak";
+    static final String[] KINDS = {"week", "weight", "next", "records", "volume"};
+    static final String DEFAULT_KIND = "week";
 
     /** The drawable each kind shows (res/drawable/ic_widget_*). */
-    enum Icon { FLAME, SCALE, CALENDAR, DUMBBELL, TROPHY, CHART, MEDAL }
+    enum Icon { SCALE, CALENDAR, DUMBBELL, TROPHY, CHART }
 
     final String kind;
     final Icon icon;
@@ -27,10 +27,8 @@ final class WidgetContent {
     final String link;
     /** The weight goal's last weigh-ins, oldest first; empty for every other kind. */
     final double[] trend;
-    /** Streak freezes banked, shown as snowflakes beside the streak. */
-    final int freezes;
 
-    private WidgetContent(String kind, Icon icon, String title, String value, String caption, String link, double[] trend, int freezes) {
+    private WidgetContent(String kind, Icon icon, String title, String value, String caption, String link, double[] trend) {
         this.kind = kind;
         this.icon = icon;
         this.title = title == null ? "" : title;
@@ -38,7 +36,6 @@ final class WidgetContent {
         this.caption = caption == null ? "" : caption;
         this.link = link;
         this.trend = trend == null ? new double[0] : trend;
-        this.freezes = freezes;
     }
 
     static String validKind(String kind) {
@@ -48,7 +45,7 @@ final class WidgetContent {
 
     /** The second block's kind on a wide widget when none was chosen: something else than the first. */
     static String defaultSecond(String first) {
-        return "week".equals(first) ? "streak" : "week";
+        return "week".equals(first) ? "next" : "week";
     }
 
     private static String label(JSONObject labels, String key, String fallback) {
@@ -69,36 +66,25 @@ final class WidgetContent {
      */
     static WidgetContent of(String kindIn, JSONObject snap, String today, String emptyText) {
         String kind = validKind(kindIn);
-        if (snap == null) return new WidgetContent(kind, Icon.DUMBBELL, "openGym", "", emptyText, "opengym://home", null, 0);
+        if (snap == null) return new WidgetContent(kind, Icon.DUMBBELL, "openGym", "", emptyText, "opengym://home", null);
         JSONObject labels = snap.optJSONObject("labels");
         switch (kind) {
             case "weight": {
                 JSONObject w = snap.optJSONObject("weight");
                 String title = label(labels, "weightGoal", "Weight goal");
-                if (w == null) return new WidgetContent(kind, Icon.SCALE, title, "–", label(labels, "noWeighIn", "No weigh-ins yet"), "opengym://weigh-in", null, 0);
+                if (w == null) return new WidgetContent(kind, Icon.SCALE, title, "–", label(labels, "noWeighIn", "No weigh-ins yet"), "opengym://weigh-in", null);
                 JSONArray tr = w.optJSONArray("trend");
                 double[] trend = new double[tr == null ? 0 : tr.length()];
                 for (int i = 0; i < trend.length; i++) trend[i] = tr.optDouble(i, Double.NaN);
-                return new WidgetContent(kind, Icon.SCALE, title, str(w, "currentText"), str(w, "line"), "opengym://weigh-in", trend, 0);
-            }
-            case "week": {
-                JSONObject wk = snap.optJSONObject("week");
-                int done = wk == null ? 0 : wk.optInt("done", 0);
-                int planned = wk == null ? 0 : wk.optInt("planned", 0);
-                // A snapshot from last week says nothing about this one.
-                String until = str(snap, "weekUntil");
-                if (until != null && today.compareTo(until) >= 0) done = 0;
-                JSONObject st = snap.optJSONObject("streakInfo");
-                String value = planned > 0 ? done + " / " + planned : String.valueOf(done);
-                return new WidgetContent(kind, Icon.CALENDAR, label(labels, "thisWeek", "This week"), value, st == null ? null : str(st, "line"), "opengym://home", null, 0);
+                return new WidgetContent(kind, Icon.SCALE, title, str(w, "currentText"), str(w, "line"), "opengym://weigh-in", trend);
             }
             case "next": {
                 String title = label(labels, "nextWorkout", "Next workout");
                 JSONObject day = nextDay(snap, today);
-                if (day == null) return new WidgetContent(kind, Icon.DUMBBELL, title, label(labels, "nothingPlanned", "Nothing planned"), label(labels, "restDay", null), "opengym://home", null, 0);
+                if (day == null) return new WidgetContent(kind, Icon.DUMBBELL, title, label(labels, "nothingPlanned", "Nothing planned"), label(labels, "restDay", null), "opengym://home", null);
                 boolean isToday = today.equals(day.optString("iso"));
                 String when = isToday ? label(labels, "today", "Today") : str(day, "weekday");
-                return new WidgetContent(kind, Icon.DUMBBELL, title, str(day, "name"), when, startLink(day.optJSONArray("ids")), null, 0);
+                return new WidgetContent(kind, Icon.DUMBBELL, title, str(day, "name"), when, startLink(day.optJSONArray("ids")), null);
             }
             case "records": {
                 JSONObject r = snap.optJSONObject("records");
@@ -110,25 +96,21 @@ final class WidgetContent {
                     if (line != null) caption = line;
                 }
                 String value = r == null ? "0" : String.valueOf(r.optInt("month", 0));
-                return new WidgetContent(kind, Icon.TROPHY, label(labels, "records", "Records"), value, caption, "opengym://stats", null, 0);
+                return new WidgetContent(kind, Icon.TROPHY, label(labels, "records", "Records"), value, caption, "opengym://stats", null);
             }
             case "volume": {
                 JSONObject v = snap.optJSONObject("volume");
-                return new WidgetContent(kind, Icon.CHART, label(labels, "volume", "Volume"), v == null ? "0" : str(v, "nowText"), v == null ? null : str(v, "line"), "opengym://stats", null, 0);
-            }
-            case "challenges": {
-                // The month's challenges (lib/widgets.js challengesOfWidget): "2 / 3" and the first one still open.
-                JSONObject c = snap.optJSONObject("challenges");
-                String value = c == null ? "–" : c.optInt("done", 0) + " / " + c.optInt("total", 0);
-                String caption = c == null ? null : (str(c, "next") != null ? str(c, "next") : str(c, "line"));
-                return new WidgetContent(kind, Icon.MEDAL, label(labels, "challenges", "Challenges"), value, caption, "opengym://home", null, 0);
+                return new WidgetContent(kind, Icon.CHART, label(labels, "volume", "Volume"), v == null ? "0" : str(v, "nowText"), v == null ? null : str(v, "line"), "opengym://stats", null);
             }
             default: {
-                JSONObject st = snap.optJSONObject("streakInfo");
-                int current = st == null ? snap.optInt("streak", 0) : st.optInt("current", 0);
-                int freezes = st == null ? 0 : st.optInt("freezes", 0);
-                String caption = st == null ? null : str(st, "bestLine");
-                return new WidgetContent("streak", Icon.FLAME, label(labels, "weekStreak", "Week streak"), String.valueOf(current), caption, "opengym://stats", null, freezes);
+                JSONObject wk = snap.optJSONObject("week");
+                int done = wk == null ? 0 : wk.optInt("done", 0);
+                int planned = wk == null ? 0 : wk.optInt("planned", 0);
+                // A snapshot from last week says nothing about this one.
+                String until = str(snap, "weekUntil");
+                if (until != null && today.compareTo(until) >= 0) done = 0;
+                String value = planned > 0 ? done + " / " + planned : String.valueOf(done);
+                return new WidgetContent("week", Icon.CALENDAR, label(labels, "thisWeek", "This week"), value, null, "opengym://home", null);
             }
         }
     }
