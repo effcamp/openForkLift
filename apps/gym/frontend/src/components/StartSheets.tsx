@@ -8,14 +8,43 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
 import { setLabel } from '../lib/history.js'
 import { isWarmupRow } from '../lib/workout-model.js'
-import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
-import { daySessionsStatus } from '../lib/day-sessions.js'
+import { buildCombinedEntries as buildCombinedEntriesJs, deriveSessionName } from '../lib/session-merge.js'
+import { daySessionsStatus as daySessionsStatusJs } from '../lib/day-sessions.js'
 import { exOr } from '../lib/exercises.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
-import { leftoversBefore } from '../lib/leftovers.js'
+import { leftoversBefore as leftoversBeforeJs } from '../lib/leftovers.js'
 import { Button, Row } from './ui.tsx'
 import MiniBodyMap from './MiniBodyMap.tsx'
+import type { Entry, Routine, State } from '../types/model.ts'
+
+/** What the last session left undone (lib/leftovers.js). */
+interface Leftovers {
+  key: string
+  d: string
+  routines: Routine[]
+  ex: unknown[]
+}
+
+/** One of today's planned sessions (lib/day-sessions.js). */
+interface DaySession {
+  ids: string[]
+  routines: Routine[]
+  done: boolean
+}
+
+/** A session as Start builds it (lib/session-merge.js). */
+interface BuiltSession {
+  routines: Routine[]
+  routineIds: string[]
+  entries: (Entry & { target?: unknown })[]
+}
+
+// Typed views of the readers, until those lib files are TypeScript.
+const leftoversBefore = leftoversBeforeJs as (S: State, today: string, ids: readonly string[]) => Leftovers | null
+const daySessionsStatus = daySessionsStatusJs as (S: State, today: string) => DaySession[]
+const buildCombinedEntries = buildCombinedEntriesJs as (S: State, ids: readonly string[]) => BuiltSession
+const idsOf = (ids: string | readonly string[] | null | undefined): string[] => ([] as string[]).concat(ids ?? [])
 
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S
@@ -23,8 +52,8 @@ const S = () => useStore.getState().S
 // Settings → Workout → "Preview before starting" (#976): a planned session opens on what it
 // holds, with Start at its foot, instead of starting on the tap. Off (the default) starts at once,
 // the way it always did. Every start of a planned session goes through here.
-export function startOrPreview(routineIds) {
-  const ids = [].concat(routineIds || [])
+export function startOrPreview(routineIds?: string | readonly string[] | null) {
+  const ids = idsOf(routineIds)
   // #985: the last session ended before its routine did. Asked once per such session, then the
   // answer is remembered (S.leftoverSeen) and Start goes back to one tap.
   const left = ids.length ? leftoversBefore(S(), todayISO(), ids) : null
@@ -33,14 +62,14 @@ export function startOrPreview(routineIds) {
   startFlow(ids)
 }
 
-const answered = left => useStore.getState().update(s => { s.leftoverSeen = left.key })
-const leftFrom = left => t('From {0}, {1}', deriveSessionName(left.routines.map(r => r.name)), fmtDaysAgo(left.d))
+const answered = (left: Leftovers) => useStore.getState().update((s: State) => { s.leftoverSeen = left.key })
+const leftFrom = (left: Leftovers) => t('From {0}, {1}', deriveSessionName(left.routines.map(r => r.name)), fmtDaysAgo(left.d))
 /** Starts the leftovers first, then `ids` (today's plan, or nothing). */
-export function startWithLeftovers(left, ids = []) {
+export function startWithLeftovers(left: Leftovers, ids: readonly string[] = []) {
   answered(left)
   startFlow(ids, { lead: left })
 }
-function askLeftovers(left, ids) {
+function askLeftovers(left: Leftovers, ids: string[]) {
   const n = left.ex.length
   menuSheet({
     title: tn('You didn’t get to {0} exercise last time', 'You didn’t get to {0} exercises last time', n),
@@ -57,15 +86,15 @@ function askLeftovers(left, ids) {
 // Settings → Workout → Start button → "Lets you pick"), and from Home's "Choose a different
 // workout": today's plan on top, every other routine below it (scheduled on another day or on
 // none), and a freestyle session last. One tap starts it, or opens its preview.
-function StartPicker({ close }) {
+function StartPicker({ close }: { close: () => void }) {
   const st = useStore(s => s.S)
   const today = todayISO()
   const sessions = daySessionsStatus(st, today).filter(x => x.routines.length)
   const planned = new Set(sessions.flatMap(x => x.ids))
   // Starred routines first (lib/routine-favs.js, #327), each half in Plan's order.
-  const others = favRoutinesFirst((st.routines || []).filter(r => !planned.has(r.id)))
-  const go = ids => { close(); startOrPreview(ids) }
-  const nameOf = s => deriveSessionName(s.routines.map(r => r.name))
+  const others = favRoutinesFirst((st.routines || []).filter((r: Routine) => !planned.has(r.id))) as Routine[]
+  const go = (ids: string[]) => { close(); startOrPreview(ids) }
+  const nameOf = (s: DaySession) => deriveSessionName(s.routines.map(r => r.name))
   const firstOpen = sessions.find(x => !x.done)
   const left = leftoversBefore(st, today, firstOpen ? firstOpen.ids : [])
   return <>
@@ -81,7 +110,7 @@ function StartPicker({ close }) {
     {sessions.length > 0 && <>
       <h4 className="sec">{t('Today')} · {t(DAYN[new Date(today + 'T12:00:00').getDay()])}</h4>
       <div className="list menu-list start-today" style={{ marginBottom: 14 }}>
-        {sessions.map((s, i) => <Row key={s.ids.join('+')} icon={s.done ? 'checkCircle' : glyphOf(s.routines[0].emoji)}
+        {sessions.map((s, i) => <Row key={s.ids.join('+')} icon={s.done ? 'checkCircle' : glyphOf(s.routines[0]?.emoji)}
           iconTint={s.done ? 'var(--green)' : 'var(--acc)'} title={nameOf(s)}
           subtitle={s.done ? t('Done today. Again?') : exCount(s.routines.reduce((n, r) => n + (r.ex || []).length, 0))}
           accessory="chevron" className={!s.done && i === sessions.findIndex(x => !x.done) ? 'start-first' : ''}
@@ -101,13 +130,13 @@ function StartPicker({ close }) {
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
-export const startPickerSheet = () => ui().openSheet(close => <StartPicker close={close} />)
+export const startPickerSheet = () => ui().openSheet((close: () => void) => <StartPicker close={close} />)
 
 /* ---------- the preview (#976) ---------- */
 // What the session will put on screen, built the way Start builds it (lib/session-merge.js), so
 // the weights shown are the ones you will get: each exercise with its work sets, and the warm-ups
 // counted. Nothing is started or stored until Start.
-function setsLine(entry, speedUnit) {
+function setsLine(entry: BuiltSession['entries'][number], speedUnit: string) {
   const sets = entry.sets || []
   const work = sets.filter(s => !isWarmupRow(s))
   const warm = sets.length - work.length
@@ -117,7 +146,7 @@ function setsLine(entry, speedUnit) {
   return [body, warm ? t('warm-ups: {0}', String(warm)) : ''].filter(Boolean).join(' · ')
 }
 
-function Preview({ ids, close }) {
+function Preview({ ids, close }: { ids: string[]; close: () => void }) {
   const st = useStore(s => s.S)
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
@@ -150,4 +179,4 @@ function Preview({ ids, close }) {
     <Button variant="ghost" className="dim" icon="swap" onClick={other}>{t('Choose a different workout')}</Button>
   </>
 }
-export const previewSheet = ids => ui().openSheet(close => <Preview ids={[].concat(ids || [])} close={close} />)
+export const previewSheet = (ids: string | readonly string[] | null | undefined) => ui().openSheet((close: () => void) => <Preview ids={idsOf(ids)} close={close} />)

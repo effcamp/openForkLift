@@ -9,7 +9,7 @@
 // arrow buttons are still there for a keyboard and a screen reader, out of sight. The sheet only
 // lists the cards that have something to show today, plus the hidden ones (so they can come
 // back); a card turned on that has nothing yet says when it will show up.
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -18,9 +18,36 @@ import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Switch } from './ui.tsx'
-import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote } from '../lib/page-layout.js'
+import {
+  PAGES as PAGES_JS, GROUP_LABELS as GROUP_LABELS_JS, STATS_LINKS, groupOf as groupOfJs, linkShown, setLinkShown, arrange as arrangeJs, cardState as cardStateJs,
+  orderedCards as orderedCardsJs, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote as dismissedNoteJs,
+} from '../lib/page-layout.js'
+import type { State } from '../types/model.ts'
 
-const labelOf = (page, id) => t(PAGES[page].find(c => c.id === id).label)
+/** A page you can arrange. */
+export type LayoutPage = 'home' | 'stats'
+type CardShow = 'shown' | 'folded' | 'hidden'
+
+/** One card of a page (lib/page-layout.js PAGES). */
+interface CardDef {
+  id: string
+  label: string
+  needs?: string
+  group?: string | ((S: State) => string)
+}
+
+type Update = (fn: (s: State) => void) => void
+
+// Typed views, until lib/page-layout.js is TypeScript.
+const PAGES = PAGES_JS as Record<LayoutPage, CardDef[]>
+const GROUP_LABELS: Record<string, string | undefined> = GROUP_LABELS_JS
+const groupOf = groupOfJs as (c: CardDef, S: State) => string | undefined
+const arrange = arrangeJs as (S: State, page: LayoutPage, ids: string[]) => string[]
+const cardState = cardStateJs as (S: State, page: LayoutPage, id: string) => CardShow
+const orderedCards = orderedCardsJs as (S: State, page: LayoutPage) => CardDef[]
+const dismissedNote = dismissedNoteJs as (S: State, page: LayoutPage, id: string) => string | null
+
+const labelOf = (page: LayoutPage, id: string) => t(PAGES[page].find(c => c.id === id)?.label ?? id)
 
 /**
  * A folded card: one line with its name. A tap opens it for this visit and the line stays as its
@@ -28,10 +55,10 @@ const labelOf = (page, id) => t(PAGES[page].find(c => c.id === id).label)
  * anything to show (no deload this week, no challenge yet); a card that draws nothing gets no
  * line either, which is why the card is always rendered and only hidden.
  */
-function Fold({ page, id, label, children }) {
+function Fold({ page, id, label, children }: { page: LayoutPage; id: string; label: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [has, setHas] = useState(true)
-  const body = useRef(null)
+  const body = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const now = !!body.current && body.current.childElementCount > 0
     if (now !== has) setHas(now)
@@ -45,8 +72,8 @@ function Fold({ page, id, label, children }) {
   </div>
 }
 
-function Shown({ page, id, children }) {
-  const el = useRef(null)
+function Shown({ page, id, children }: { page: LayoutPage; id: string; children?: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { reportCard(page, id, !!el.current && el.current.childElementCount > 0) })
   return <div ref={el} className="arr" data-card={id}>{children}</div>
 }
@@ -55,17 +82,23 @@ function Shown({ page, id, children }) {
  * `items`: [{ id, node }] in the built-in order; falsy nodes are cards that do not apply right now.
  * `group` (Stats) limits the list to one part of the page.
  */
-export function Arranged({ page, items, S }) {
-  const live = items.filter(x => x && x.node)
+/** A card of the page: its node, or a falsy node when it does not apply right now. */
+export interface ArrangedItem {
+  id: string
+  node?: ReactNode
+}
+
+export function Arranged({ page, items, S }: { page: LayoutPage; items: (ArrangedItem | null | false | undefined)[]; S: State }) {
+  const live = items.filter((x): x is ArrangedItem => !!x && !!x.node)
   const byId = new Map(live.map(x => [x.id, x.node]))
-  const off = items.filter(x => x && !x.node).map(x => x.id).join(',')
+  const off = items.filter((x): x is ArrangedItem => !!x && !x.node).map(x => x.id).join(',')
   useLayoutEffect(() => { for (const id of off ? off.split(',') : []) reportCard(page, id, false) }, [page, off])
   return arrange(S, page, live.map(x => x.id)).map(id => cardState(S, page, id) === 'folded'
     ? <Fold key={id} page={page} id={id} label={labelOf(page, id)}>{byId.get(id)}</Fold>
     : <Shown key={id} page={page} id={id}>{byId.get(id)}</Shown>)
 }
 
-export function CustomizeLink({ page }) {
+export function CustomizeLink({ page }: { page: LayoutPage }) {
   return <div className="customize-link">
     <Button size="sm" variant="ghost" className="dim" icon="layout" onClick={() => layoutSheet(page)}>{t('Customize')}</Button>
   </div>
@@ -74,19 +107,19 @@ export function CustomizeLink({ page }) {
 const STATES = () => [{ value: 'shown', label: t('Show') }, { value: 'folded', label: t('Collapsed') }, { value: 'hidden', label: t('Hide') }]
 
 /** One part of the page (all of Home, or one of Stats' parts): its rows, in order, movable. */
-function LayoutGroup({ page, group, cards, S, update }) {
+function LayoutGroup({ page, group, cards, S, update }: { page: LayoutPage; group?: string; cards: CardDef[]; S: State; update: Update }) {
   useSyncExternalStore(subscribeLive, liveVersion)
   const ids = cards.map(c => c.id)
-  const r = useListReorder(cards.length, (from, to) => update(s => { placeCard(s, page, ids[from], ids[to]) }))
+  const r = useListReorder(cards.length, (from: number, to: number) => update((s: State) => { placeCard(s, page, ids[from], ids[to]) }))
   return <div className="lay-group">
-    {group && <h4 className="sec">{t(GROUP_LABELS[group])}</h4>}
+    {group && <h4 className="sec">{t(GROUP_LABELS[group] ?? group)}</h4>}
     <div className="sect-b lay-list" ref={r.listRef}>
       {cards.map((c, i) => {
         // A card put away with its own × reads as hidden, with until when; Show brings it back.
         const note = dismissedNote(S, page, c.id)
         const name = t(c.label), state = note ? 'hidden' : cardState(S, page, c.id)
         const empty = state !== 'hidden' && cardLive(page, c.id) === false
-        return <div key={c.id} data-reorder-row data-reorder-key={c.id} data-lay={c.id} style={r.rowStyle(i)} {...r.press(i)}
+        return <div key={c.id} data-reorder-row data-reorder-key={c.id} data-lay={c.id} style={r.rowStyle(i) as CSSProperties} {...r.press(i)}
           className={'lay-row' + (state === 'hidden' ? ' off' : '') + (r.held(i) ? ' held' : '')}>
           <div className="lay-top">
             {cards.length > 1 && <button type="button" className="lay-grip" aria-label={t('Move {0}', name)} title={t('Drag to reorder')} {...r.handle(i)}>
@@ -95,12 +128,12 @@ function LayoutGroup({ page, group, cards, S, update }) {
             <span className="lay-name">{name}{empty && <span className="lay-hint">{t('Shows up when there is something to show')}</span>}{note && <span className="lay-hint" data-dismissed>{t(note)}</span>}</span>
             <span className="lay-move">
               <button type="button" className="vh" aria-label={t('Move {0} up', name)} disabled={i === 0}
-                onClick={() => update(s => { moveCard(s, page, c.id, -1) })}><Icon name="chevronUp" /></button>
+                onClick={() => update((s: State) => { moveCard(s, page, c.id, -1) })}><Icon name="chevronUp" /></button>
               <button type="button" className="vh" aria-label={t('Move {0} down', name)} disabled={i === cards.length - 1}
-                onClick={() => update(s => { moveCard(s, page, c.id, 1) })}><Icon name="chevronDown" /></button>
+                onClick={() => update((s: State) => { moveCard(s, page, c.id, 1) })}><Icon name="chevronDown" /></button>
             </span>
           </div>
-          <Segmented of={name} value={state} options={STATES()} onChange={v => update(s => { setCardState(s, page, c.id, v) })} />
+          <Segmented of={name} value={state} options={STATES()} onChange={v => update((s: State) => { setCardState(s, page, c.id, v) })} />
           {page === 'stats' && c.id === 'links' && state !== 'hidden' && <LinkSwitches S={S} update={update} />}
         </div>
       })}
@@ -109,17 +142,17 @@ function LayoutGroup({ page, group, cards, S, update }) {
 }
 
 /** The rows of Stats' More list, each with its own switch (owner 2026-11-24). */
-function LinkSwitches({ S, update }) {
+function LinkSwitches({ S, update }: { S: State; update: Update }) {
   const rows = STATS_LINKS.filter(l => !l.needs || isOn(S, l.needs))
   return <div className="lay-subs" data-lay-links>
     {rows.map(l => <label key={l.id} className="lay-sub" data-lay-link={l.id}>
       <span>{t(l.label)}</span>
-      <Switch checked={linkShown(S, l.id)} aria-label={t(l.label)} onChange={v => update(s => { setLinkShown(s, l.id, v) })} />
+      <Switch checked={linkShown(S, l.id)} aria-label={t(l.label)} onChange={v => update((s: State) => { setLinkShown(s, l.id, v) })} />
     </label>)}
   </div>
 }
 
-function LayoutSheet({ page, close }) {
+function LayoutSheet({ page, close }: { page: LayoutPage; close: () => void }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   // Which cards to offer is decided once, as the sheet opens: what the page drew, plus the hidden
@@ -134,8 +167,8 @@ function LayoutSheet({ page, close }) {
     {groups.map(g => <LayoutGroup key={g || 'all'} page={page} group={g} cards={cards.filter(c => groupOf(c, S) === g)} S={S} update={update} />)}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
-    {isCustom(S, page) && <><div style={{ height: 8 }} /><Button onClick={() => update(s => { resetLayout(s, page) })}>{t('Reset')}</Button></>}
+    {isCustom(S, page) && <><div style={{ height: 8 }} /><Button onClick={() => update((s: State) => { resetLayout(s, page) })}>{t('Reset')}</Button></>}
   </>
 }
 
-export const layoutSheet = page => useUI.getState().openSheet(close => <LayoutSheet page={page} close={close} />)
+export const layoutSheet = (page: LayoutPage) => useUI.getState().openSheet((close: () => void) => <LayoutSheet page={page} close={close} />)

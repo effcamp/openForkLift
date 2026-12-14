@@ -5,6 +5,7 @@ import { DEMO } from '../lib/demo.js'
 import { t } from '../lib/i18n.js'
 import { connectionView, actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain, useOnline } from './ServerSync.jsx'
 import Icon from './Icon.tsx'
+import type { State } from '../types/model.ts'
 
 // How long a change may sit unsent while the server is reachable before it is worth a word: the
 // push after an edit, or the one boot owes, lands well within this, and saying "not synced" for
@@ -27,11 +28,11 @@ export const PENDING_GRACE_MS = 5000
 // What the indicator would say right now, and whether it would say it: shared by the banner and
 // by the dot that stands in for it when the banner is switched off (useConnectionTrouble).
 // Whether a 'pending' sync has lasted past the grace: before that it is just a sync on its way.
-export function usePendingWaited(status) {
+export function usePendingWaited(status: string | undefined): boolean {
   const [waited, setWaited] = useState(false)
   useEffect(() => {
     setWaited(false)
-    if (status !== 'pending') return
+    if (status !== 'pending') return undefined
     const tm = setTimeout(() => setWaited(true), PENDING_GRACE_MS)
     return () => clearTimeout(tm)
   }, [status])
@@ -57,12 +58,12 @@ function useConnection() {
 // "Show connection status" (#369, #330): on by default, and an older profile without the key
 // reads as on. Off hides the banner — for a phone kept local on purpose it is a line that never
 // goes — but a sync that is stuck still has to be noticed somewhere.
-export const showsConnection = S => S?.connStatus !== false
+export const showsConnection = (S: State | null | undefined): boolean => S?.connStatus !== false
 
 // The quiet "no server" line (#454): a phone kept local or a guest has chosen that, and a line
 // saying so on every screen, for good, is a nag. Its × sets this off; offline, an error or a
 // refusal still show, since only the 'quiet' tone is ever hidden by it.
-export const showsLocalLine = S => S?.connLocal !== false
+export const showsLocalLine = (S: State | null | undefined): boolean => S?.connLocal !== false
 
 /* True while the banner is switched off and the connection has a problem worth seeing: offline,
    the server unreachable or answering with an error, refusing this device, a sign-in question
@@ -72,7 +73,7 @@ export const showsLocalLine = S => S?.connLocal !== false
 export function useConnectionTrouble() {
   const on = useStore(s => showsConnection(s.S))
   const { view, show } = useConnection()
-  return !on && show && (view.tone === 'off' || view.tone === 'bad' || view.tone === 'wait')
+  return !on && show && !!view && (view.tone === 'off' || view.tone === 'bad' || view.tone === 'wait')
 }
 
 export default function SyncBanner() {
@@ -84,7 +85,7 @@ export default function SyncBanner() {
   const { view, user, status } = conn
   const quiet = view?.tone === 'quiet'
   const show = conn.show && on && (!quiet || local)
-  const row = useRef(null)
+  const row = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -97,15 +98,17 @@ export default function SyncBanner() {
     return () => { ro?.disconnect(); root.style.removeProperty('--conn') }
   }, [show])
 
-  if (!show) return null
-  const act = {
-    retry: () => { syncNowWithToast() },
+  // `show` needs the view's banner, so the view is there whenever the banner is.
+  if (!show || !view) return null
+  const acts: Record<string, (() => void) | undefined> = {
+    retry: () => { void syncNowWithToast() },
     pair: pairAgain,
     connect: connectServer,
     // Signed in, or with a session the server ended: the password right here. A guest goes to
     // Settings, where signing in sits next to creating a profile.
-    signin: () => (user || status === 'auth' ? signInAgain() : nav('/settings/account')),
-  }[view.action]
+    signin: () => { if (user || status === 'auth') signInAgain(); else void nav('/settings/account') },
+  }
+  const act = view.action ? acts[view.action] : undefined
   const label = actionLabel(view)
   const inner = <>
     <Icon name={view.icon} />
@@ -116,7 +119,7 @@ export default function SyncBanner() {
     <div className="conn-row" ref={row} role="status" aria-live="polite">
       {act ? <button className="conn" onClick={act}>{inner}</button> : <div className="conn">{inner}</div>}
       {/* Connecting or signing in is still in Settings, so hiding the line takes nothing away. */}
-      {quiet && <button type="button" className="conn-x" aria-label={t('Close')} onClick={() => update(s => { s.connLocal = false })}><Icon name="xmark" /></button>}
+      {quiet && <button type="button" className="conn-x" aria-label={t('Close')} onClick={() => update((s: State) => { s.connLocal = false })}><Icon name="xmark" /></button>}
     </div>
   </div>
 }

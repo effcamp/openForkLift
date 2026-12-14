@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // takes over a second here on its own and longer on a busy runner.
 vi.setConfig({ testTimeout: 15000 })
 import { createRoot } from 'react-dom/client'
-import MuscleExplorer from './MuscleExplorer.jsx'
+import MuscleExplorer from './MuscleExplorer.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

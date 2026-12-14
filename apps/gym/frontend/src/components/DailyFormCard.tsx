@@ -7,17 +7,53 @@ import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
-import { loadHealth, onHealthChange } from '../lib/health-sync.js'
-import { vitalsSummary } from '../lib/vitals.js'
-import { formDays, formScore, offerCheckin } from '../lib/daily-form.js'
+import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.js'
+import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.js'
+import { formDays as formDaysJs, formScore, offerCheckin } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
 import { Button } from './ui.tsx'
-import { formInsights, insightProgress, workoutPerformance } from '../lib/form-insights.js'
+import { formInsights as formInsightsJs, insightProgress as insightProgressJs, workoutPerformance } from '../lib/form-insights.js'
 import { displayScale } from '../lib/effort.js'
 import CardHead from './CardHead.tsx'
+import type { State } from '../types/model.ts'
+import type { DailyForm } from './DailyCheckin.tsx'
+
+/** One comparison (lib/form-insights.js formInsights). */
+export interface Insight {
+  factor: string
+  metric: string
+  good: { n: number; mean?: number }
+  other: { n: number; mean?: number }
+  diff: number
+  flat: boolean
+  confidence: string
+}
+
+/** One vital: the latest value, its day, and your usual (lib/vitals.js vitalsSummary). */
+interface Vital {
+  v: number
+  d: string
+  usual?: number | null
+}
+
+type Vitals = Partial<Record<'sleep' | 'rhr' | 'hrv' | 'steps', Vital | null>>
+
+/** What the phone's health store keeps (lib/health-sync.js), as far as this card reads it. */
+interface HealthFile {
+  readVitals?: boolean
+  vitals?: { hrvKind?: string; [key: string]: unknown }
+}
+
+// Typed views, until those lib files are TypeScript.
+const loadHealth = loadHealthJs as () => Promise<HealthFile | null>
+const onHealthChange = onHealthChangeJs as (cb: (f: HealthFile | null) => void) => () => void
+const vitalsSummary = vitalsSummaryJs as (store: NonNullable<HealthFile['vitals']>, today: string) => Vitals
+const formDays = formDaysJs as unknown as (S: State) => (DailyForm & { d: string })[]
+const formInsights = formInsightsJs as (S: State, opts: { vitals: unknown; perf: unknown }) => Insight[]
+const insightProgress = insightProgressJs as (S: State, opts: { vitals: unknown; perf: unknown }) => { have: number; need: number }
 
 // The good side of each factor, as the row's title.
-const FACTOR_LABEL = {
+const FACTOR_LABEL: Record<string, (() => string) | undefined> = {
   sleepHours: () => t('After 7 hours of sleep or more'),
   sleep: () => t('When you rate your sleep 4 or 5'),
   energy: () => t('When your energy is 4 or 5'),
@@ -25,22 +61,22 @@ const FACTOR_LABEL = {
   stress: () => t('When stress is 1 or 2'),
   form: () => t('On your good-form days'),
 }
-const METRIC_LABEL = { strength: () => t('Estimated strength'), volume: () => t('Volume'), effort: () => t('Reps in reserve') }
-const SURE = { chance: () => t('Could easily be chance'), maybe: () => t('Leaning that way'), consistent: () => t('Pretty consistent so far') }
+const METRIC_LABEL: Record<string, (() => string) | undefined> = { strength: () => t('Estimated strength'), volume: () => t('Volume'), effort: () => t('Reps in reserve') }
+const SURE: Record<string, (() => string) | undefined> = { chance: () => t('Could easily be chance'), maybe: () => t('Leaning that way'), consistent: () => t('Pretty consistent so far') }
 
-const signed = (n, digits = 0) => (n > 0 ? '+' : n < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(n * 10 ** digits) / 10 ** digits))
+const signed = (n: number, digits = 0) => (n > 0 ? '+' : n < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(n * 10 ** digits) / 10 ** digits))
 
 /** The words of one insight row: { title, value, sub }. */
-export function insightWords(x, S) {
+export function insightWords(x: Insight, S: State) {
   const value = x.flat ? t('About the same')
     : x.metric === 'effort'
       ? (displayScale(S) === 'rpe' ? t('{0} RPE', signed(-x.diff, 1)) : t('{0} RIR', signed(x.diff, 1)))
       : signed(x.diff) + ' %'
-  const sub = [METRIC_LABEL[x.metric](), t('{0} vs {1} workouts', fmtNum(x.good.n), fmtNum(x.other.n)), SURE[x.confidence]()].join(' · ')
-  return { title: FACTOR_LABEL[x.factor](), value, sub }
+  const sub = [METRIC_LABEL[x.metric]?.() ?? x.metric, t('{0} vs {1} workouts', fmtNum(x.good.n), fmtNum(x.other.n)), SURE[x.confidence]?.() ?? x.confidence].join(' · ')
+  return { title: FACTOR_LABEL[x.factor]?.() ?? x.factor, value, sub }
 }
 
-function Vital({ label, value, unit, usual }) {
+function Vital({ label, value, unit, usual }: { label: string; value: string; unit?: string; usual?: string | null }) {
   return <div className="dfc-vital">
     <span className="dfc-vital-k">{label}</span>
     <b>{value}{unit && <i> {unit}</i>}</b>
@@ -50,8 +86,8 @@ function Vital({ label, value, unit, usual }) {
 
 // One computation per workout list (the store keeps the same array until a workout changes), so
 // coming back to Stats does not walk the whole history again.
-let perfCache = null
-export function cachedPerformance(S) {
+let perfCache: { key: unknown[]; perf: unknown } | null = null
+export function cachedPerformance(S: State): unknown {
   // Everything workoutPerformance reads: the 1RM formula and what counts towards volume too.
   const key = [S.workouts, S.unit, S.oneRmFormula, S.volumeWarmups, S.volumeBodyweight, S.bodyweight]
   if (perfCache && perfCache.key.every((k, i) => k === key[i])) return perfCache.perf
@@ -60,18 +96,18 @@ export function cachedPerformance(S) {
   return perf
 }
 
-export default function DailyFormCard({ S }) {
-  const [h, setH] = useState(null)
-  const [platform, setPlatform] = useState(null)
+export default function DailyFormCard({ S }: { S: State }) {
+  const [h, setH] = useState<HealthFile | null>(null)
+  const [platform, setPlatform] = useState<string | null>(null)
   useEffect(() => {
-    if (!MOBILE) return
+    if (!MOBILE) return undefined
     let gone = false
     loadHealth().then(f => { if (!gone) setH(f) }).catch(() => {})
     nativePlatform().then(p => { if (!gone) setPlatform(p) }).catch(() => {})
     const off = onHealthChange(f => { if (!gone) setH(f) })
     return () => { gone = true; off() }
   }, [])
-  const vitals = h?.readVitals ? h.vitals : null
+  const vitals = h?.readVitals ? (h.vitals ?? null) : null
   const today = todayISO()
   const days = formDays(S)
   const vs = vitals ? vitalsSummary(vitals, today) : null
@@ -84,7 +120,7 @@ export default function DailyFormCard({ S }) {
   const insights = useMemo(() => (needPerf ? formInsights(S, { vitals, perf }) : []), [needPerf, perf, S.dayForm, vitals]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!days.length && !anyVital && S.dailyForm !== true && !offer) return null
   // Asked once, here and never on Start: switched on, the check-in opens before the next workout.
-  const setOn = v => useStore.getState().update(s => { s.dailyForm = v })
+  const setOn = (v: boolean) => useStore.getState().update((s: State) => { s.dailyForm = v })
   if (offer && !days.length && !anyVital) return <div className="card dform-card" data-daily-form="offer">
     <CardHead icon="moon" tint="var(--indigo)" eyebrow={t('Daily form')} title={t('Check in before workouts?')}
       sub={t('Four taps on sleep, energy, soreness and stress. On a rough day ForkLift offers to go lighter, and after a few weeks you see what your good days have in common.')} />
@@ -105,17 +141,17 @@ export default function DailyFormCard({ S }) {
   const shown = insights.filter(x => !x.flat).slice(0, 3)
   const flatOnes = insights.filter(x => x.flat)
   const progress = !insights.length ? insightProgress(S, { vitals, perf }) : null
-  const hm = m => { const hh = Math.floor(m / 60), mm = Math.round(m % 60); return mm ? t('{0} h {1} min', fmtNum(hh), fmtNum(mm)) : t('{0} h', fmtNum(hh)) }
-  const usual = (u, f) => (u ? t('Usually {0}', f(u)) : null)
+  const hm = (m: number) => { const hh = Math.floor(m / 60), mm = Math.round(m % 60); return mm ? t('{0} h {1} min', fmtNum(hh), fmtNum(mm)) : t('{0} h', fmtNum(hh)) }
+  const usual = (u: number | null | undefined, f: (v: number) => string) => (u ? t('Usually {0}', f(u)) : null)
 
   return <div className="card dform-card" data-daily-form>
     <CardHead icon="moon" tint="var(--indigo)" eyebrow={t('Daily form')} title={title} sub={sub} />
     {anyVital && <>
       <div className="dfc-vitals">
-        {vs.sleep && <Vital label={t('Sleep')} value={hm(vs.sleep.v)} usual={usual(vs.sleep.usual, hm)} />}
-        {vs.rhr && <Vital label={t('Resting heart rate')} value={fmtNum(vs.rhr.v)} unit="bpm" usual={usual(vs.rhr.usual, v => fmtNum(v))} />}
-        {vs.hrv && <Vital label={vitals.hrvKind === 'sdnn' ? t('HRV (SDNN)') : t('HRV (RMSSD)')} value={fmtNum(vs.hrv.v)} unit="ms" usual={usual(vs.hrv.usual, v => fmtNum(v))} />}
-        {vs.steps && <Vital label={vs.steps.d === today ? t('Steps today') : t('Steps')} value={fmtNum(vs.steps.v)} usual={usual(vs.steps.usual, v => fmtNum(v))} />}
+        {vs?.sleep && <Vital label={t('Sleep')} value={hm(vs.sleep.v)} usual={usual(vs.sleep.usual, hm)} />}
+        {vs?.rhr && <Vital label={t('Resting heart rate')} value={fmtNum(vs.rhr.v)} unit="bpm" usual={usual(vs.rhr.usual, v => fmtNum(v))} />}
+        {vs?.hrv && <Vital label={vitals?.hrvKind === 'sdnn' ? t('HRV (SDNN)') : t('HRV (RMSSD)')} value={fmtNum(vs.hrv.v)} unit="ms" usual={usual(vs.hrv.usual, v => fmtNum(v))} />}
+        {vs?.steps && <Vital label={vs.steps.d === today ? t('Steps today') : t('Steps')} value={fmtNum(vs.steps.v)} usual={usual(vs.steps.usual, v => fmtNum(v))} />}
       </div>
       <div className="small dim dfc-src">{platform === 'ios' ? t('From Apple Health, read-only, on this phone only.') : t('From Health Connect, read-only, on this phone only.')}</div>
     </>}
@@ -131,7 +167,7 @@ export default function DailyFormCard({ S }) {
   </div>
 }
 
-function isoBack(iso, n) {
+function isoBack(iso: string, n: number) {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() - n)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

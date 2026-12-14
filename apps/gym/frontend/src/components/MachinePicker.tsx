@@ -10,15 +10,35 @@ import { exerciseNameText } from '../lib/format.js'
 import {
   MACHINE_GROUPS, MACHINE_KINDS, KIND_IDS, KIND_BY_ID, KIND_COUNT, searchKinds, withoutKind, removableKind,
 } from '../lib/machine-kinds.js'
+import type { EquipProfile, Exercise, State } from '../types/model.ts'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
 
-function MachinePicker({ gymName, initial, onDone, close }) {
-  const [on, setOn] = useState(() => new Set(initial))
+/** One machine card (lib/machine-kinds.js MACHINE_KINDS). */
+interface MachineKind {
+  id: string
+  group: string
+  icon: string
+  label: () => string
+}
+
+// Typed views, until lib/machine-kinds.js is TypeScript.
+const KINDS = KIND_BY_ID as Record<string, MachineKind | undefined>
+const COUNT: Record<string, number | undefined> = KIND_COUNT
+const kindName = (kind: string) => KINDS[kind]?.label() ?? kind
+
+interface MachinePickerOpts {
+  gymName?: string | null
+  initial?: Iterable<string> | null
+  onDone: (kinds: string[]) => void
+}
+
+function MachinePicker({ gymName, initial, onDone, close }: MachinePickerOpts & { close: () => void }) {
+  const [on, setOn] = useState(() => new Set<string>(initial))
   const [q, setQ] = useState('')
   const shown = new Set(searchKinds(q).map(k => k.id))
-  const toggle = id => setOn(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
-  const setGroup = (ids, v) => setOn(s => { const n = new Set(s); ids.forEach(id => (v ? n.add(id) : n.delete(id))); return n })
+  const toggle = (id: string) => setOn(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const setGroup = (ids: string[], v: boolean) => setOn(s => { const n = new Set(s); ids.forEach(id => (v ? n.add(id) : n.delete(id))); return n })
   const everything = on.size === KIND_IDS.length
   const save = () => { onDone(KIND_IDS.filter(id => on.has(id))); close() }
   return <>
@@ -56,7 +76,7 @@ function MachinePicker({ gymName, initial, onDone, close }) {
               <span className="mk-ic" aria-hidden="true"><Icon name={k.icon} /></span>
               <span className="mk-tx">
                 <span className="mk-n">{k.label()}</span>
-                <span className="mk-c">{tn('{0} exercise', '{0} exercises', KIND_COUNT[k.id] || 0)}</span>
+                <span className="mk-c">{tn('{0} exercise', '{0} exercises', COUNT[k.id] ?? 0)}</span>
               </span>
               <span className="mk-ck" aria-hidden="true">{isOn && <Icon name="check" />}</span>
             </button>
@@ -72,28 +92,28 @@ function MachinePicker({ gymName, initial, onDone, close }) {
 }
 
 /** Opens the machine cards. `onDone(kinds)` gets the ticked kind ids (none ticked = no machines). */
-export const machinePickerSheet = ({ gymName, initial, onDone }) =>
-  useUI.getState().openSheet(close => <MachinePicker gymName={gymName} initial={initial} onDone={onDone} close={close} />)
+export const machinePickerSheet = ({ gymName, initial, onDone }: MachinePickerOpts) =>
+  useUI.getState().openSheet((close: () => void) => <MachinePicker gymName={gymName} initial={initial} onDone={onDone} close={close} />)
 
 /**
  * "Not at my gym": takes the exercise's machine out of profile `profileId`, with Undo. The undo
  * puts back exactly the two fields it changed (the machine list and the machine equipment values).
  */
-export function notAtMyGym(profileId, ex) {
+export function notAtMyGym(profileId: string, ex: Exercise): boolean {
   const st = useStore.getState()
-  const p = (st.S.equipProfiles || []).find(x => x && x.id === profileId)
-  const kind = removableKind(p, ex)
-  const next = kind && withoutKind(p, kind)
-  if (!next) return false
+  const p = ((st.S as State).equipProfiles ?? []).find(x => x && x.id === profileId)
+  const kind = removableKind(p, ex) as string | null
+  const next = kind && (withoutKind(p, kind) as Pick<EquipProfile, 'equipment' | 'machines'> | null)
+  if (!p || !kind || !next) return false
   const before = { equipment: p.equipment, had: 'machines' in p, machines: p.machines }
-  st.update(s => {
+  st.update((s: State) => {
     const q = (s.equipProfiles || []).find(x => x && x.id === profileId)
     if (q) { q.equipment = next.equipment; q.machines = next.machines }
   })
-  const name = KIND_BY_ID[kind].label()
+  const name = kindName(kind)
   useUI.getState().toast(t('{0}: not at {1}. Got it.', name, p.name || t('My gym')), {
     action: t('Undo'),
-    onAction: () => useStore.getState().update(s => {
+    onAction: () => useStore.getState().update((s: State) => {
       const q = (s.equipProfiles || []).find(x => x && x.id === profileId)
       if (!q) return
       q.equipment = before.equipment
@@ -104,10 +124,10 @@ export function notAtMyGym(profileId, ex) {
 }
 
 /** The small "Not at my gym" button beside a machine exercise, when there is one to take out. */
-export function NotHereButton({ profile, ex, onDone }) {
-  const kind = removableKind(profile, ex)
+export function NotHereButton({ profile, ex, onDone }: { profile: EquipProfile; ex: Exercise; onDone?: () => void }) {
+  const kind = removableKind(profile, ex) as string | null
   if (!kind) return null
-  const label = t('Not at my gym: {0}', KIND_BY_ID[kind].label())
+  const label = t('Not at my gym: {0}', kindName(kind))
   // One per row of a list, so a screen reader hears the exercise first (P4).
   return <button type="button" className="iconbtn mk-not" aria-label={nameIn(exerciseNameText(ex), label)} title={label}
     onClick={ev => { ev.stopPropagation(); if (notAtMyGym(profile.id, ex)) onDone?.() }}>

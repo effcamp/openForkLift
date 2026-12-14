@@ -7,7 +7,7 @@ import { dayApart, nextSessionIds } from '../lib/day-sessions.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.tsx'
 import Elapsed from './Elapsed.tsx'
-import { useConnectionTrouble } from './SyncBanner.jsx'
+import { useConnectionTrouble } from './SyncBanner.tsx'
 import { retapTab } from '../lib/scroll-top.js'
 import type { Routine, State } from '../types/model.ts'
 

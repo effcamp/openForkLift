@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { logPastWorkoutSheet, typedWorkoutSheet } from '../sheets.jsx'
-import { TypedWorkout, typedSetsText } from './TypedWorkoutSheet.jsx'
+import { TypedWorkout, typedSetsText } from './TypedWorkoutSheet.tsx'
 
 const mounted = []
 const mount = el => {

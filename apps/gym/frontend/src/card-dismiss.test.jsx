@@ -13,7 +13,7 @@ import { useUI } from './store/useUI.js'
 import { todayISO } from './lib/format.js'
 import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.jsx'
 import Library from './views/Library.jsx'
-import MuscleExplorer from './components/MuscleExplorer.jsx'
+import MuscleExplorer from './components/MuscleExplorer.tsx'
 import Home from './views/Home.jsx'
 
 const { navSpy } = vi.hoisted(() => ({ navSpy: vi.fn() }))

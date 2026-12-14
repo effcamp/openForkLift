@@ -6,27 +6,54 @@ import { SelectRow, Stepper, Button } from './ui.tsx'
 import { fmtNum } from '../lib/format.js'
 import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.js'
 import { dropGrid } from '../lib/plates.js'
-import { warmupAutoOf, warmupModeOf, warmupBlock, isCompoundEx, ownRowsOf, autoRungs, rampOf, MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../lib/warmup-ramp.js'
+import { warmupAutoOf, warmupModeOf, warmupBlock as warmupBlockJs, isCompoundEx, ownRowsOf as ownRowsOfJs, autoRungs as autoRungsJs, rampOf as rampOfJs, MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../lib/warmup-ramp.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { isAssisted } from '../lib/exercises.js'
 import { isoRun } from '../lib/bidi.js'
+import type { Exercise, RoutineSlot, SetRow, State } from '../types/model.ts'
+
+/** One warm-up row of your own: the bar (wb) or a share of the work weight (wp), for r reps. */
+export interface WarmupRow {
+  wb?: boolean
+  wp?: number
+  r: number
+}
+
+/** A plan slot's settings, with the warm-up keys this edits. */
+export type WarmupSlot = Partial<RoutineSlot> & {
+  warmup?: string
+  warmupRows?: WarmupRow[]
+  warmupSets?: number
+  weight?: number | string
+}
+
+// Typed views of lib/warmup-ramp.js, until it is TypeScript.
+const warmupBlock = warmupBlockJs as unknown as (
+  st: State,
+  cfg: WarmupSlot,
+  work: { w: number; r: number }[],
+  opts: { grid: unknown; floor: number; unit: string }
+) => SetRow[] | null
+const ownRowsOf = ownRowsOfJs as (c: WarmupSlot) => WarmupRow[]
+const rampOf = rampOfJs as (st: State) => WarmupRow[]
+const autoRungs = autoRungsJs as (o: { work: number; kg: number; bar: number; compound: boolean; bw: boolean }) => WarmupRow[]
 
 const LB_KG = 0.45359237
 
 /** Which of the five choices the sheet shows for a config. */
-export const warmupChoiceOf = c => warmupModeOf(c) || ((Math.round(c?.warmupSets) || 0) > 0 ? 'count' : 'default')
+export const warmupChoiceOf = (c: WarmupSlot): string => warmupModeOf(c) || ((Math.round(c?.warmupSets ?? NaN) || 0) > 0 ? 'count' : 'default')
 
 /** The config with `choice` picked: the keys of the others cleared, a block of your own seeded. */
-export function withWarmupChoice(c, choice, seedRows) {
+export function withWarmupChoice(c: WarmupSlot, choice: string, seedRows: WarmupRow[]): WarmupSlot {
   const { warmup: _w, warmupRows, warmupSets: _s, ...rest } = c
   if (choice === 'default') return rest
-  if (choice === 'count') return { ...rest, warmupSets: Math.max(1, Math.round(c.warmupSets) || 2) }
+  if (choice === 'count') return { ...rest, warmupSets: Math.max(1, Math.round(c.warmupSets ?? NaN) || 2) }
   if (choice === 'own') return { ...rest, warmup: 'own', warmupRows: warmupRows?.length ? warmupRows : seedRows }
   return { ...rest, warmup: choice }
 }
 
 /** The rows today's work weight would open with, as "20 × 10 · 40 × 5". Null when there is none to show. */
-function previewLine(st, cfg, work, unit) {
+function previewLine(st: State, cfg: WarmupSlot, work: number, unit: string) {
   if (!(work > 0)) return null
   const rows = warmupBlock(st, cfg, [{ w: work, r: cfg.reps || 5 }], { grid: dropGrid(st, cfg), floor: barFloor(st, cfg.id), unit })
   if (!rows) return null
@@ -34,7 +61,14 @@ function previewLine(st, cfg, work, unit) {
   return rows.filter(isWarmupRow).map(r => isoRun(fmtNum(r.w) + ' × ' + (r.sides ? r.sides.L.r : r.r))).join(' · ')
 }
 
-export default function WarmupConfig({ st, ex, c, setC }) {
+interface WarmupConfigProps {
+  st: State
+  ex: Exercise
+  c: WarmupSlot
+  setC: (fn: (x: WarmupSlot) => WarmupSlot) => void
+}
+
+export default function WarmupConfig({ st, ex, c, setC }: WarmupConfigProps) {
   const cfg = { ...c, id: ex.id }
   const mode = modeOf(cfg)
   const choice = warmupChoiceOf(c)
@@ -57,9 +91,9 @@ export default function WarmupConfig({ st, ex, c, setC }) {
     const rungs = autoRungs({ work: work || 100, kg: kg || 100, bar: floor, compound: isCompoundEx(ex.id), bw })
     return (rungs.length ? rungs : [{ wp: 50, r: 10 }]).slice(0, MAX_OWN_WARMUPS)
   }
-  const pick = v => setC(x => withWarmupChoice(x, v, seed()))
+  const pick = (v: string) => setC(x => withWarmupChoice(x, v, seed()))
   const rows = ownRowsOf(c)
-  const setRows = next => setC(x => ({ ...x, warmup: 'own', warmupRows: next }))
+  const setRows = (next: WarmupRow[]) => setC(x => ({ ...x, warmup: 'own', warmupRows: next }))
   const options = [
     { value: 'default', label: defaultLabel, subtitle: t('Follows Settings → Workout → Automatic warm-ups.') },
     { value: 'auto', label: t('Auto'), subtitle: ramp.length ? t('Your warm-up ramp from Settings, scaled to the work weight.') : t('Ramped from the work weight: more rungs when it is heavy, fewer when it is light.') },
@@ -97,17 +131,24 @@ export default function WarmupConfig({ st, ex, c, setC }) {
   </div>
 }
 
-const pctLabel = r => (r.wb ? t('Bar') : r.wp === 0 ? t('Body') : r.wp + '%')
+const pctLabel = (r: WarmupRow) => (r.wb ? t('Bar') : r.wp === 0 ? t('Body') : r.wp + '%')
 
 /**
  * The rows of a block of your own: a share of the work weight and the reps, per row. `lowest` is
  * the lightest a row may go (0 lets it reach the bar or the body alone), `bar` whether that 0 is
  * the bar. Shared by an exercise's settings and Settings → Your warm-up ramp (#1423).
  */
-export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false }) {
+interface OwnWarmupRowsProps {
+  rows: WarmupRow[]
+  setRows: (rows: WarmupRow[]) => void
+  lowest?: number
+  bar?: boolean
+}
+
+export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false }: OwnWarmupRowsProps) {
   return <div className="warmup-rows">
     {rows.map((r, i) => <div className="row cfgrow warmup-row" key={i} style={{ marginBottom: 6, alignItems: 'flex-end' }}>
-      <Stepper label={t('Warm-up {0}', i + 1)} value={r.wb ? 0 : r.wp} step={5} min={lowest} max={OWN_PCT_MAX} decimal={false}
+      <Stepper label={t('Warm-up {0}', i + 1)} value={r.wb ? 0 : (r.wp ?? 0)} step={5} min={lowest} max={OWN_PCT_MAX} decimal={false}
         ariaLabel={t('Warm-up {0}', i + 1) + ': ' + pctLabel(r)}
         unit="%" display={r.wb ? t('Bar') : r.wp === 0 ? t('Body') : undefined}
         onChange={v => setRows(rows.map((x, j) => j !== i ? x : v <= 0 ? (bar ? { wb: true, r: x.r } : { wp: 0, r: x.r }) : { wp: Math.max(5, v), r: x.r }))} />
@@ -117,7 +158,7 @@ export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false }) {
     </div>)}
     {rows.length < MAX_OWN_WARMUPS && <Button size="sm" icon="plus" onClick={() => {
       const last = rows[rows.length - 1]
-      const next = last ? { wp: Math.min(OWN_PCT_MAX, (last.wb ? 40 : last.wp) + 20), r: Math.max(1, last.r - 2) } : { wp: 50, r: 8 }
+      const next = last ? { wp: Math.min(OWN_PCT_MAX, (last.wb ? 40 : (last.wp ?? 0)) + 20), r: Math.max(1, last.r - 2) } : { wp: 50, r: 8 }
       setRows([...rows, next])
     }}>{t('Add a warm-up')}</Button>}
   </div>

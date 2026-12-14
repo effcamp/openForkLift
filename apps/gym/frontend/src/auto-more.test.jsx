@@ -10,7 +10,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exercisePicker } from './sheets.jsx'
 import Library from './views/Library.jsx'
-import MuscleExplorer from './components/MuscleExplorer.jsx'
+import MuscleExplorer from './components/MuscleExplorer.tsx'
 import { BODYPARTS, EXDB } from './lib/exercises.js'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))

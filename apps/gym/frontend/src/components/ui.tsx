@@ -33,6 +33,7 @@ import type {
   KeyboardEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
+  Ref,
   TextareaHTMLAttributes
 } from 'react'
 import Icon from './Icon.tsx'
@@ -1118,6 +1119,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: string
   trailingIcon?: string
   children?: ReactNode
+  /** A prop in React 19; passed on to the button. */
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({

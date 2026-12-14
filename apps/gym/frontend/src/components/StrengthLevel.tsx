@@ -9,24 +9,47 @@ import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.js'
 import { dateLocale } from '../lib/i18n-core.js'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.
-const fmtRatio = r => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
-import { EXIDX } from '../lib/exercises.js'
-import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.js'
+const fmtRatio = (r: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
+import { EXIDX as EXIDX_JS } from '../lib/exercises.js'
+import { strengthLevel as strengthLevelJs, strengthLevels as strengthLevelsJs, liftOf, LEVELS, LEVEL_NAME as LEVEL_NAME_JS, sexOf } from '../lib/strength-level.js'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
 import { isOn } from '../lib/modules.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
+import type { Exercise, State } from '../types/model.ts'
 
-const weightOf = (lv, w, unit) => (lv.perBell ? t('{0} each', fmtNum(w)) : fmtNum(w)) + ' ' + unit
+/** One lift's level (lib/strength-level.js strengthLevel). */
+interface StrengthLevel {
+  lift: string
+  level: number
+  name: string
+  ratio: number
+  w?: number
+  r?: number
+  d?: string
+  bw: number
+  approx: boolean
+  next: { level: number; name: string; ratio: number; weight: number } | null
+  perBell: boolean
+}
+
+// Typed views of the readers, until lib/strength-level.js is TypeScript.
+const strengthLevel = strengthLevelJs as (S: State, exId: string) => StrengthLevel | null
+const strengthLevels = strengthLevelsJs as (S: State) => (StrengthLevel & { id: string })[]
+const LEVEL_NAME: Record<string, string | undefined> = LEVEL_NAME_JS
+const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
+const levelName = (name: string) => t(LEVEL_NAME[name] ?? name)
+
+const weightOf = (lv: StrengthLevel, w: number | undefined, unit: string | undefined) => (lv.perBell ? t('{0} each', fmtNum(w)) : fmtNum(w)) + ' ' + unit
 
 /** Five steps, the reached ones filled. */
-function LevelBar({ level }) {
+function LevelBar({ level }: { level: number }) {
   return <div className="slevel-bar" aria-hidden="true">
     {LEVELS.map((name, i) => <span key={name} className={i <= level ? 'on' : ''} />)}
   </div>
 }
 
-function SexHint({ S }) {
+function SexHint({ S }: { S: State }) {
   if (sexOf(S)) return <div className="small dim slevel-src">{t('Against published strength standards, worked out on this device.')}</div>
   return <div className="small dim slevel-src">
     {t('Using the men’s table for now. Add your sex and year of birth for a fairer read.')}{' '}
@@ -35,7 +58,7 @@ function SexHint({ S }) {
 }
 
 /** Exercise details: this lift's level, hidden when it has no standard, no estimate or no weigh-in. */
-export function StrengthLevelBlock({ exId }) {
+export function StrengthLevelBlock({ exId }: { exId: string }) {
   const S = useStore(s => s.S)
   // Without the Strength area (lib/modules.js) the block is hidden; nothing is computed for it.
   if (!liftOf(exId) || !isOn(S, 'strength')) return null
@@ -44,7 +67,7 @@ export function StrengthLevelBlock({ exId }) {
   return <div className="slevel" data-strength-level>
     <h4 className="sec">{t('Strength level')}</h4>
     <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
-      <div className="slevel-name">{t(LEVEL_NAME[lv.name])}</div>
+      <div className="slevel-name">{levelName(lv.name)}</div>
       <div className="small muted">{t('{0} × body weight', fmtRatio(lv.ratio))}</div>
     </div>
     <LevelBar level={lv.level} />
@@ -54,7 +77,7 @@ export function StrengthLevelBlock({ exId }) {
       {lv.approx && <> {t('No weigh-in within a month of it, so the nearest one stands in.')}</>}
     </div>}
     <div className="small muted">{lv.next
-      ? t('{0} from an estimated 1RM of {1}', t(LEVEL_NAME[lv.next.name]), weightOf(lv, lv.next.weight, S.unit))
+      ? t('{0} from an estimated 1RM of {1}', levelName(lv.next.name), weightOf(lv, lv.next.weight, S.unit))
       : t('Top of the table. Take a bow.')}</div>
     <SexHint S={S} />
   </div>
@@ -64,7 +87,7 @@ export function StrengthLevelBlock({ exId }) {
  *  without one. One line a lift (stats redesign): the lift, then its level and the ratio; the five
  *  segmented steps under every lift made it the tallest list on the page and a fourth bar style. */
 const LEVEL_ROWS = 5
-export function StrengthLevelsCard({ S }) {
+export function StrengthLevelsCard({ S }: { S: State }) {
   const [all, setAll] = useState(false)
   const rows = strengthLevels(S)
   if (!rows.length) return null
@@ -75,9 +98,9 @@ export function StrengthLevelsCard({ S }) {
       <Button size="sm" icon="person" onClick={aboutYouSheet}>{t('About you')}</Button>
     </div>
     {shown.map(lv => <div key={lv.lift} className="slevel-row" role="group"
-      aria-label={(EXIDX[lv.id] ? exerciseNameText(EXIDX[lv.id]) : lv.id) + ': ' + t(LEVEL_NAME[lv.name]) + ', ' + t('{0} × body weight', fmtRatio(lv.ratio))}>
+      aria-label={(EXIDX[lv.id] ? exerciseNameText(EXIDX[lv.id]) : lv.id) + ': ' + levelName(lv.name) + ', ' + t('{0} × body weight', fmtRatio(lv.ratio))}>
       <span className="slevel-ex">{EXIDX[lv.id] ? exerciseNameText(EXIDX[lv.id]) : lv.id}</span>
-      <span className="slevel-meta" aria-hidden="true"><b>{t(LEVEL_NAME[lv.name])}</b> · {fmtRatio(lv.ratio)}×</span>
+      <span className="slevel-meta" aria-hidden="true"><b>{levelName(lv.name)}</b> · {fmtRatio(lv.ratio)}×</span>
     </div>)}
     {rows.length > LEVEL_ROWS && <Button className="sbar-more" trailingIcon={all ? 'chevronUp' : 'chevronDown'} aria-expanded={all} aria-label={nameIn(t('Strength levels'), t(all ? 'Show less' : 'Show more'))}
       onClick={() => setAll(v => !v)}>{t(all ? 'Show less' : 'Show more')}</Button>}
@@ -86,7 +109,7 @@ export function StrengthLevelsCard({ S }) {
 }
 
 function AboutYou() {
-  const fieldsRef = useRef(null)
+  const fieldsRef = useRef<HTMLDivElement>(null)
   const syncKeyboard = useSheetKeyboard(fieldsRef, true, { reveal: true })
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -97,15 +120,15 @@ function AboutYou() {
     <div className="muted small" style={{ marginBottom: 14 }}>{t('Only used to grade your strength levels, on this device. Leave it blank if you like.')}</div>
     <div className="about-lbl" id="about-sex">{t('Sex')}</div>
     <Segmented ariaLabelledby="about-sex" options={[{ value: '', label: t('Not set') }, { value: 'female', label: t('Female') }, { value: 'male', label: t('Male') }]}
-      value={sexOf(S) || ''} onChange={v => update(s => { if (v) s.sex = v; else delete s.sex })} />
+      value={sexOf(S) || ''} onChange={v => update((s: State) => { if (v) s.sex = v; else delete s.sex })} />
     <div style={{ height: 16 }} />
     <div className="about-lbl">{t('Year of birth')}</div>
     <div ref={fieldsRef} className="row kb-lift" style={{ gap: 8 }} onFocus={syncKeyboard}>
       {/* Unset, the stepper offers a starting year in the placeholder grey, so it does not read
           as a saved 1996 above the words "Not set". */}
       <Stepper ariaLabel={t('Year of birth')} className={born ? '' : 'unset'} value={born ?? year - 30} step={1} min={1920} max={year - 10} decimal={false}
-        onChange={v => update(s => { s.birthYear = Math.round(v) })} />
-      {born && <Button size="sm" variant="ghost" icon="xmark" onClick={() => update(s => { delete s.birthYear })}>{t('Clear')}</Button>}
+        onChange={v => update((s: State) => { s.birthYear = Math.round(v) })} />
+      {born && <Button size="sm" variant="ghost" icon="xmark" onClick={() => update((s: State) => { delete s.birthYear })}>{t('Clear')}</Button>}
     </div>
     {!born && <div className="small dim about-hint"><Icon name="info" /><span>{t('Not set')}</span></div>}
   </>

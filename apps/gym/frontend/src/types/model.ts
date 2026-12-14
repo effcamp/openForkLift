@@ -50,6 +50,17 @@ export interface SetRow {
   rir?: number | null
   rpe?: number | null
   failure?: boolean
+  /** A per-side set: each side's own numbers (the row's w and r are their aggregate). */
+  sides?: { L: SideSet; R: SideSet }
+  [key: string]: unknown
+}
+
+/** One side of a per-side set. */
+export interface SideSet {
+  w?: number | null
+  r?: number | null
+  sec?: number | null
+  done?: boolean
   [key: string]: unknown
 }
 
@@ -127,10 +138,27 @@ export interface State {
   recapSeen?: string | null
   /** Your own exercises. */
   customEx?: Exercise[]
+  /** The confirmed working weight per exercise id. */
+  exWeights?: Record<string, { w?: number; [key: string]: unknown } | undefined>
+  /** Gyms and the kit each one has. */
+  equipProfiles?: EquipProfile[]
+  /** The gym in use. */
+  activeEquipId?: string | null
   /** Other names a built-in exercise is found by, by exercise id. */
   exAliases?: Record<string, string[]>
   /** Which of its names an exercise is shown by (null: its own), by exercise id. */
   exShownName?: Record<string, string | null>
+  [key: string]: unknown
+}
+
+/** A gym and its kit (Settings → Equipment; lib/equipment.js, lib/machine-kinds.js). */
+export interface EquipProfile {
+  id: string
+  name?: string
+  /** Equipment values it has. */
+  equipment?: string[]
+  /** Machine kinds it has (lib/machine-kinds.js); missing: no refinement. */
+  machines?: string[]
   [key: string]: unknown
 }
 

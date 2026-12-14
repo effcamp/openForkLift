@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
-import { BODYPARTS, allExercises, byEquipment, togglePick } from '../lib/exercises.js'
+import { BODYPARTS, allExercises as allExercisesJs, byEquipment as byEquipmentJs, togglePick } from '../lib/exercises.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { bestWeightFor } from '../lib/history.js'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.js'
-import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
-import { MUSCLE_GROUPS, groupTerm, groupOfTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from '../lib/muscle-filter.js'
+import { MUSCLES, MUSCLE_NAME as MUSCLE_NAME_JS, musclesOf as musclesOfJs } from '../lib/muscles.js'
+import { MUSCLE_GROUPS, groupTerm, groupOfTerm, matchesTerms, toggleTerm as toggleTermJs, shownMuscles, termsWeight } from '../lib/muscle-filter.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import BodyMap from './BodyMap.tsx'
@@ -16,21 +16,41 @@ import ExerciseViewToggle from './ExerciseViewToggle.tsx'
 import { Button, Segmented } from './ui.tsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
 import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.js'
+import type { Exercise, State } from '../types/model.ts'
+
+// Typed views, until those lib files are TypeScript.
+const allExercises = allExercisesJs as (S: State) => Exercise[]
+const byEquipment = byEquipmentJs as (list: Exercise[], eqs: string[]) => { opts: string[]; on: string[]; list: Exercise[] }
+const musclesOf = musclesOfJs as (e: Exercise) => Record<string, number | undefined>
+const toggleTerm = toggleTermJs as (cur: string[], term: string) => string[]
+const MUSCLE_NAME: Record<string, string | undefined> = MUSCLE_NAME_JS
+
+type MuscleGroup = (typeof MUSCLE_GROUPS)[number]
+
+interface MuscleExplorerProps {
+  /** Turns a result into a selection (the catalogue pickers). */
+  onPick?: (ex: Exercise) => void
+  onDetail?: (ex: Exercise) => void
+  onPlan?: (ex: Exercise) => void
+  onBuild?: (terms: string[]) => void
+  pickIcon?: string
+  initial?: string | null
+}
 
 const FAV = '☆'
 
 // One explorer for the Library and every catalogue picker. Supplying `onPick` turns
 // a result into a selection; without it the explorer behaves like the normal Library.
-export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pickIcon = 'plus', initial = null }) {
+export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pickIcon = 'plus', initial = null }: MuscleExplorerProps) {
   const S = useStore(s => s.S)
   // The filter (#885, #900, lib/muscle-filter.js): muscles and groups, AND by default. A group
   // chip picks the whole group and opens its muscles in the strip below, to pick one instead.
-  const [terms, setTerms] = useState(() => (initial ? [initial] : []))
+  const [terms, setTerms] = useState<string[]>(() => (initial ? [initial] : []))
   const [match, setMatch] = useState('all')
-  const [openGroup, setOpenGroup] = useState(null)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
-  const [eq, setEq] = useState([])   // several picks, as in the Library
+  const [eq, setEq] = useState<string[]>([])   // several picks, as in the Library
   const [shown, setShown] = useState(40)
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   const moreRef = useAutoMore(() => setShown(s => s + 40))
@@ -44,18 +64,19 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   // One pass over the catalogue: asking musclesOf again for each of the muscles (5,632 exercises
   // times every muscle) was a 450 ms freeze when the page opened, 1.8 s on a slow phone (QA 1.4.5).
   const counts = useMemo(() => {
-    const n = Object.fromEntries(MUSCLES.map(m => [m, 0]))
+    const n: Record<string, number> = Object.fromEntries(MUSCLES.map(m => [m, 0]))
     for (const e of catalog) {
       const hit = musclesOf(e)
-      for (const m in hit) if (hit[m] && m in n) n[m]++
+      for (const m in hit) if (hit[m] && m in n) n[m] = (n[m] ?? 0) + 1
     }
     return n
   }, [catalog])
   const reset = () => { setEq([]); setShown(40) }
-  const pick = muscle => { setTerms(cur => toggleTerm(cur, muscle)); reset() }
-  const pickGroup = g => {
+  const pick = (muscle: string) => { setTerms(cur => toggleTerm(cur, muscle)); reset() }
+  const pickGroup = (g: MuscleGroup) => {
     // A group of one muscle is just that muscle.
-    if (g.muscles.length === 1) { pick(g.muscles[0]); return }
+    const only = g.muscles.length === 1 ? g.muscles[0] : undefined
+    if (only) { pick(only); return }
     const term = groupTerm(g.id)
     const on = terms.includes(term)
     setTerms(cur => toggleTerm(cur, term))
@@ -65,13 +86,13 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const clearAll = () => { setTerms([]); setOpenGroup(null); reset() }
   const selected = terms.length > 0
   const lit = shownMuscles(terms)
-  const termName = term => { const g = groupOfTerm(term); return g ? t(g.name) : t(MUSCLE_NAME[term]) }
+  const termName = (term: string) => { const g = groupOfTerm(term); return g ? t(g.name) : t(MUSCLE_NAME[term] ?? term) }
   const targeted = useMemo(() => {
     if (!terms.length) return []
     const hits = catalog.filter(e => matchesTerms(musclesOf(e), terms, match))
     // One muscle keeps the catalogue's order; a group or several rank by the most-worked of them.
     if (terms.length === 1 && !groupOfTerm(terms[0])) return hits
-    return hits.map((e, i) => [e, termsWeight(musclesOf(e), terms), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])
+    return hits.map((e, i) => ({ e, w: termsWeight(musclesOf(e), terms) as number, i })).sort((a, b) => b.w - a.w || a.i - b.i).map(x => x.e)
   }, [catalog, terms, match])
   // The picker's Favourites chip (#669), here for the chosen muscle: '☆' in place of a body part.
   const favOn = bp === FAV
@@ -79,8 +100,8 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const base = searchWithBrands(targeted.filter(e => favOn ? isFav(S, e.id) : (!bp || e.bp === bp)), S, q)
   const { opts: eqOpts, on: eqOn, list: byEq } = byEquipment(base, eq)
   // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order.
-  const exercises = sortFavouritesFirst(byEq, S)
-  const choose = ex => onPick ? onPick(ex) : onDetail(ex)
+  const exercises = sortFavouritesFirst(byEq, S) as Exercise[]
+  const choose = (ex: Exercise) => (onPick ? onPick(ex) : onDetail?.(ex))
   // The live count and the × of the Library's search (#338): the count while a search or a
   // filter narrows the muscle's list, the × while there is text.
   const narrowed = !!(q.trim() || bp || eqOn.length || terms.length > 1)
@@ -98,7 +119,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
       <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label={t('Muscle groups')}>
         {MUSCLE_GROUPS.map(g => {
           const single = g.muscles.length === 1
-          const on = single ? terms.includes(g.muscles[0]) : terms.includes(groupTerm(g.id))
+          const on = single ? terms.includes(g.muscles[0] ?? '') : terms.includes(groupTerm(g.id))
           return <button key={g.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
             aria-expanded={single ? undefined : openGroup === g.id} onClick={() => pickGroup(g)}>
             {t(g.name)}{!single && <Icon name={openGroup === g.id ? 'chevronUp' : 'chevronDown'} className="mx-chev" />}
@@ -108,7 +129,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
       <div className="chips" style={{ marginTop: 8 }}>
         {(MUSCLE_GROUPS.find(g => g.id === openGroup)?.muscles || MUSCLES).map(m => <button key={m} className={'chip' + (terms.includes(m) ? ' on' : '')}
           aria-pressed={terms.includes(m)} onClick={() => pick(m)}>
-          {t(MUSCLE_NAME[m])} <span className="dim">{counts[m]}</span>
+          {t(MUSCLE_NAME[m] ?? m)} <span className="dim">{counts[m]}</span>
         </button>)}
       </div>
       {terms.length > 1 && <div style={{ marginTop: 10 }}>
@@ -153,10 +174,10 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
           // The name is the row's button, stretched over it; Plan is its sibling (card dismiss pass).
           return <div key={e.id} className="item tap-host">
             <Thumb ex={e} />
-            <button type="button" className="grow item-open tap-main" onClick={() => choose(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss">{t(primary ? 'Primary target' : 'Also trains')} · <span className="capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></span></button>
+            <button type="button" className="grow item-open tap-main" onClick={() => choose(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss">{t(primary ? 'Primary target' : 'Also trains')} · <span className="capitalize">{t((e.tg && MUSCLE_NAME[e.tg]) || e.tg || e.bp || '')} · {t(e.eq ?? '')}</span></span></button>
             {onPick ? <Icon name={pickIcon} className="chev" /> : <>
               {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
-              <Button size="sm" variant="tinted" icon="plus" aria-label={nameIn(exerciseNameText(e), t('Plan'))} onClick={() => onPlan(e)}>{t('Plan')}</Button>
+              <Button size="sm" variant="tinted" icon="plus" aria-label={nameIn(exerciseNameText(e), t('Plan'))} onClick={() => onPlan?.(e)}>{t('Plan')}</Button>
             </>}
           </div>
         })}
