@@ -48,8 +48,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   next or reads a logged session back (progression, 1RM, finishing a workout) lives in
   `frontend/src/lib/` with a same-folder `*.test.js`.
 - **Code that exists twice on purpose.** The API image can't import the frontend, so some rules are
-  hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
-  `api/queue.js` (mirrored test cases only), and the workout card's buttons in
+  hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.ts`, `lib/queue.js` and
+  `api/queue.ts` (mirrored test cases only), and the workout card's buttons in
   `android/.../WorkoutCard.java` and `lib/live-glance.js`. The other way round,
   `lib/` imports `api/coach/core/` (the exercise library, all that is left there) directly.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
@@ -61,11 +61,11 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
-  profile from the records (`api/records.js` `cachedProfile`); the API token routes and the MCP
+  profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP
   server read and write records too.
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
-  (`api/sessions.js`), kept in Postgres `core.sessions` like the rest of the server's state. There
+  (`api/sessions.ts`), kept in Postgres `core.sessions` like the rest of the server's state. There
   are no passkeys, pairing codes or device links any more, whatever upstream's docs say.
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
   tests start one per run (`packages/test-postgres/shared.js`) with a database per server started,

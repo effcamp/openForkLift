@@ -7,32 +7,54 @@
 // one. The device that had been told "saved" then took the older copy and deleted the workout
 // locally too (QA 2026-10-06, on a host known to hard-reset). So the bytes are flushed before the
 // rename, and the directory after it. A few milliseconds per write.
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from 'node:fs'
+import path from 'node:path'
 
 /** fsync of a directory, so a rename inside it is on disk. Best effort: some filesystems refuse. */
-export function syncDir(dir) {
-  let fd = null;
-  try { fd = fs.openSync(dir, 'r'); fs.fsyncSync(fd); }
-  catch { /* a filesystem that cannot fsync a directory */ }
-  finally { if (fd != null) try { fs.closeSync(fd); } catch { /* closed */ } }
+export function syncDir(dir: string): void {
+  let fd: number | null = null
+  try {
+    fd = fs.openSync(dir, 'r')
+    fs.fsyncSync(fd)
+  } catch {
+    /* a filesystem that cannot fsync a directory */
+  } finally {
+    if (fd != null)
+      try {
+        fs.closeSync(fd)
+      } catch {
+        /* closed */
+      }
+  }
 }
 
 /** fsync of a file that is already written (an upload streamed to disk). */
-export function syncFile(file) {
-  const fd = fs.openSync(file, 'r+');
-  try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+export function syncFile(file: string): void {
+  const fd = fs.openSync(file, 'r+')
+  try {
+    fs.fsyncSync(fd)
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 
 /** `content` at `file`, durably: temporary file, fsync, rename, fsync of the directory. */
-export function atomicWrite(file, content, mode) {
-  const tmp = file + '.tmp';
-  const fd = fs.openSync(tmp, 'w', mode);
+export function atomicWrite(file: string, content: string | NodeJS.ArrayBufferView, mode?: number): void {
+  const tmp = file + '.tmp'
+  const fd = fs.openSync(tmp, 'w', mode)
   try {
-    fs.writeFileSync(fd, content);
-    fs.fsyncSync(fd);
-  } finally { fs.closeSync(fd); }
-  if (mode != null) { try { fs.chmodSync(tmp, mode); } catch { /* a host filesystem that refuses chmod */ } }
-  fs.renameSync(tmp, file);
-  syncDir(path.dirname(file));
+    fs.writeFileSync(fd, content)
+    fs.fsyncSync(fd)
+  } finally {
+    fs.closeSync(fd)
+  }
+  if (mode != null) {
+    try {
+      fs.chmodSync(tmp, mode)
+    } catch {
+      /* a host filesystem that refuses chmod */
+    }
+  }
+  fs.renameSync(tmp, file)
+  syncDir(path.dirname(file))
 }

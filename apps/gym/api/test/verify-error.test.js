@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { originHint } from '../verify-error.js';
+import { originHint } from '../verify-error.ts';
 
 
 test('a refused write names the setting that fixes it when the browser is just at another address', () => {

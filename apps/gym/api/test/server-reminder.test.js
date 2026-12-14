@@ -66,7 +66,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 test('a reminder whose minute passed 3 minutes ago still fires — once', async t => {
   const late = hhmmMinusMinutes(3);
-  if (!late.sameDay) return t.skip('just after midnight UTC — a same-day window cannot be set up');
+  if (!late.sameDay) { t.skip('just after midnight UTC — a same-day window cannot be set up'); return; }
   const h = await startServer(t, [sub]);
   await h.write(goodState(late.hhmm));
   const deadline = Date.now() + 30000;
@@ -82,7 +82,7 @@ test('a reminder whose minute passed 3 minutes ago still fires — once', async 
 test('a reminder 20 minutes past is not delivered late, and a day already trained is skipped', async t => {
   const stale = hhmmMinusMinutes(20);
   const late = hhmmMinusMinutes(2);
-  if (!stale.sameDay || !late.sameDay) return t.skip('just after midnight UTC — a same-day window cannot be set up');
+  if (!stale.sameDay || !late.sameDay) { t.skip('just after midnight UTC — a same-day window cannot be set up'); return; }
   const h = await startServer(t, [sub]);
   await h.write(goodState(stale.hhmm));
   await wait(1500);   // several ticks
@@ -103,7 +103,7 @@ test('a reminder 20 minutes past is not delivered late, and a day already traine
 // a change to it (here: a rest day turned into a training day) has to be read again.
 test('a day that owed nothing is asked again once the profile changes', async t => {
   const late = hhmmMinusMinutes(2);
-  if (!late.sameDay) return t.skip('just after midnight UTC — a same-day window cannot be set up');
+  if (!late.sameDay) { t.skip('just after midnight UTC — a same-day window cannot be set up'); return; }
   const h = await startServer(t, [sub]);
   await h.write(goodState(late.hhmm, { week: {} }));
   await wait(1500);
@@ -116,7 +116,7 @@ test('a day that owed nothing is asked again once the profile changes', async t 
 
 test('a disabled profile gets no reminder', async t => {
   const late = hhmmMinusMinutes(2);
-  if (!late.sameDay) return t.skip('just after midnight UTC — a same-day window cannot be set up');
+  if (!late.sameDay) { t.skip('just after midnight UTC — a same-day window cannot be set up'); return; }
   const h = await startServer(t, [sub]);
   const db = (await readServerDb(h.dataDir));
   assert.equal(db.users[0].id, 'u_test_1');

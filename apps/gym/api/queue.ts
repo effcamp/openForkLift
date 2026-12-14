@@ -1,4 +1,5 @@
-import { zoneOf } from './zone.js';
+import type { Profile, Routine, Workout } from './profile.ts'
+import { zoneOf } from './zone.ts'
 
 // Floating coach week — the "what's next" rule for web-push reminders. Hand-copied (not
 // imported) from frontend/src/lib/queue.js / lib/history.js: the same rules on both sides, kept
@@ -39,15 +40,15 @@ import { zoneOf } from './zone.js';
 // The `?.` on each workout is this copy's own, like the one on each routine below: a record whose
 // data is null puts one in the list, and a throw here is
 // caught by the tick and logged, so that profile's day reminders stop with nothing to say why.
-function routineIdsOf(w) {
-  return Array.isArray(w?.routineIds) ? w.routineIds : (w?.routineId ? [w.routineId] : []);
+function routineIdsOf(w: Workout | null | undefined): unknown[] {
+  return Array.isArray(w?.routineIds) ? (w.routineIds as unknown[]) : w?.routineId ? [w.routineId] : []
 }
 // Does this workout's name name this routine? The frontend's namesRoutine: a routine can itself
 // be named 'Push + Pull', so the name is looked for at a ' + ' boundary, never split out.
-function namesRoutine(w, name) {
-  if (!name) return false;
-  const n = String(w.name || '');
-  return n === name || n.startsWith(name + ' + ') || n.endsWith(' + ' + name) || n.includes(' + ' + name + ' + ');
+function namesRoutine(w: Workout, name: string | undefined): boolean {
+  if (!name) return false
+  const n = typeof w.name === 'string' ? w.name : ''
+  return n === name || n.startsWith(name + ' + ') || n.endsWith(' + ' + name) || n.includes(' + ' + name + ' + ')
 }
 // The reminder tick runs everything below every ten seconds for each profile with a reminder on,
 // over whatever its state file holds: a queue, routines and workouts of any length a 5 MB PUT
@@ -56,7 +57,7 @@ function namesRoutine(w, name) {
 // session, the routines once per weekday entry) held the event loop for minutes on a crafted
 // file, and every other user's requests and reminders waited behind it.
 //
-// The nudge (nudge.js) then asks these functions about up to fifteen days of one state, and each
+// The nudge (nudge.ts) then asks these functions about up to fifteen days of one state, and each
 // answer worked the queue out again: a dedupe over every id in `S.queue.ids`, a Set of every
 // routine id, and doneIds' Sets of the same. Near the 5 MB limit that was seconds per nudge, and
 // GET /api/nudge-check runs one whenever a signed-in client asks. What they work out depends only
@@ -64,82 +65,129 @@ function namesRoutine(w, name) {
 // those are the same objects. A state read from disk is never edited in place; the list lengths,
 // the week's dates and the zone are compared too, so a caller that adds to a list or moves the
 // week between questions gets fresh answers.
-const derived = new WeakMap();
-function stateQueue(S) {
-  const q = S.queue;
-  if (!q || typeof q !== 'object' || !Array.isArray(q.ids)) return null;
-  if (q.strict === true && !(q.since > 0)) return null; // a strict pass with no clock, as in the frontend
-  const routines = S.routines, tz = zoneOf(S);
-  const hit = derived.get(q);
-  if (hit && hit.routines === routines && hit.routineCount === (routines?.length ?? 0) && hit.ids === q.ids
-    && hit.idCount === q.ids.length && hit.rawStartsOn === q.startsOn && hit.since === q.since && hit.tz === tz) return hit;
-  const known = new Set((routines || []).map(r => r?.id));
-  const startsOn = typeof q.startsOn === 'string' ? q.startsOn : (q.since > 0 ? dayIn(q.since, tz) : null);
+interface QueueView {
+  ids: unknown[]
+  startsOn: string
+  want: Set<unknown>
+  names: Map<unknown, string | undefined>
+}
+interface Derived {
+  routines: Profile['routines']
+  routineCount: number
+  ids: unknown[]
+  idCount: number
+  rawStartsOn: unknown
+  since: number | undefined
+  tz: string | null
+  known: Set<unknown>
+  queue: QueueView | null
+}
+const derived = new WeakMap<object, Derived>()
+function stateQueue(S: Profile): Derived | null {
+  const q = S.queue
+  if (!q || typeof q !== 'object' || !Array.isArray(q.ids)) return null
+  const qids: unknown[] = q.ids
+  if (q.strict === true && !((q.since ?? 0) > 0)) return null // a strict pass with no clock, as in the frontend
+  const routines = S.routines,
+    tz = zoneOf(S)
+  const hit = derived.get(q)
+  if (
+    hit &&
+    hit.routines === routines &&
+    hit.routineCount === (routines?.length ?? 0) &&
+    hit.ids === qids &&
+    hit.idCount === qids.length &&
+    hit.rawStartsOn === q.startsOn &&
+    hit.since === q.since &&
+    hit.tz === tz
+  )
+    return hit
+  const known = new Set<unknown>((routines ?? []).map(r => r?.id))
+  const since = q.since
+  const startsOn =
+    typeof q.startsOn === 'string' ? q.startsOn : since !== undefined && since > 0 ? dayIn(since, tz) : null
   // First valid occurrence of each id — the same normalization as the frontend's queueOf.
-  const ids = [...new Set(q.ids)].filter(id => known.has(id));
-  const want = new Set(ids), names = new Map();
-  for (const r of routines || []) if (want.has(r?.id) && !names.has(r.id)) names.set(r.id, r.name);
-  const entry = {
-    routines, routineCount: routines?.length ?? 0, ids: q.ids, idCount: q.ids.length,
-    rawStartsOn: q.startsOn, since: q.since, tz, known,
-    queue: ids.length && startsOn ? { ids, startsOn, want, names } : null,
-  };
-  derived.set(q, entry);
-  return entry;
+  const ids = [...new Set(qids)].filter(id => known.has(id))
+  const want = new Set(ids),
+    names = new Map<unknown, string | undefined>()
+  for (const r of routines ?? []) if (r && want.has(r.id) && !names.has(r.id)) names.set(r.id, r.name)
+  const entry: Derived = {
+    routines,
+    routineCount: routines?.length ?? 0,
+    ids: qids,
+    idCount: qids.length,
+    rawStartsOn: q.startsOn,
+    since: q.since,
+    tz,
+    known,
+    queue: ids.length && startsOn ? { ids, startsOn, want, names } : null
+  }
+  derived.set(q, entry)
+  return entry
 }
 // The sessions of `q` that count as done under the DONE RULE as of `today`, in one pass over the
 // workouts. A session's name is that of the first routine with its id, as the rule reads it. The
 // pass stops once every session is done.
-function doneIds(S, q, today) {
-  const { want, names } = q, done = new Set();
-  for (const w of S.workouts || []) {
-    if (done.size === want.size) break;
-    const ids = routineIdsOf(w);
-    const byClock = S.queue.since > 0 && (w?.start ?? 0) >= S.queue.since;
-    const byName = S.queue.strict !== true && String(w?.d || '') >= q.startsOn && String(w?.d || '') <= today;
-    if (!byClock && !byName) continue;
+function doneIds(S: Profile, q: QueueView, today: string): Set<unknown> {
+  const { want, names } = q,
+    done = new Set<unknown>()
+  const since = S.queue?.since ?? 0
+  for (const w of S.workouts ?? []) {
+    if (done.size === want.size) break
+    const ids = routineIdsOf(w)
+    const byClock = since > 0 && (w?.start ?? 0) >= since
+    const byName = S.queue?.strict !== true && (w?.d || '') >= q.startsOn && (w?.d || '') <= today
+    if (!byClock && !byName) continue
     for (const id of ids) {
-      if (!want.has(id) || done.has(id)) continue;
-      if (byClock || namesRoutine(w, names.get(id))) done.add(id);
+      if (!want.has(id) || done.has(id)) continue
+      // byName is false for a null workout, so `w` is one here.
+      if (byClock || (w && namesRoutine(w, names.get(id)))) done.add(id)
     }
   }
-  return done;
+  return done
 }
 // The calendar date of an instant where the USER is. The frontend's fallback for a missing
 // startsOn is the device's local date of the apply; the closest thing here is the profile's zone
-// (zone.js zoneOf: S.tz, which the phone stamps on every load, else the reminder's), so the two
+// (zone.ts zoneOf: S.tz, which the phone stamps on every load, else the reminder's), so the two
 // copies name the same day. UTC when the zone is unset or invalid (Intl throws on an unknown zone).
-function dayIn(ms, tz) {
+function dayIn(ms: number, tz: string | null): string {
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms));
-    const g = t => parts.find(x => x.type === t)?.value;
-    return `${g('year')}-${g('month')}-${g('day')}`;
-  } catch { return new Date(ms).toISOString().slice(0, 10); }
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz || 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date(ms))
+    const g = (t: Intl.DateTimeFormatPartTypes) => parts.find(x => x.type === t)?.value
+    return `${g('year')}-${g('month')}-${g('day')}`
+  } catch {
+    return new Date(ms).toISOString().slice(0, 10)
+  }
 }
 // Tolerant reader, as in the frontend: a missing or malformed queue reads as none. A missing
 // startsOn means active since the day of the apply (dayIn above), and one with no apply time
 // either is none, as in the frontend: dated from 0 the week began in 1970 and read as finished.
-// A session whose routine was deleted is dropped from the week (the frontend's queue.js does the
+// A session whose routine was deleted is dropped from the week (the frontend's queue.ts does the
 // same — it could never be started or logged).
-function queueOf(S) {
-  return stateQueue(S)?.queue ?? null;
+function queueOf(S: Profile): QueueView | null {
+  return stateQueue(S)?.queue ?? null
 }
 // The reminder tick only ever asks "what's next right now" — there is no separate "today" to
 // preview a different date against, so `today` in the spec's `next(iso, today)` is just `iso`.
 // That collapses `iso === max(today, startsOn)` to the equivalent, simpler `iso >= startsOn`, and
 // "pins dated today or later" to "pins dated `iso` or later", and the DONE RULE's "up to today"
 // to "up to `iso`".
-function queueNext(S, iso) {
-  const q = queueOf(S);
-  if (!q || iso < q.startsOn) return null;
-  const done = doneIds(S, q, iso);
-  const remaining = q.ids.filter(id => !done.has(id));
-  const open = new Set(remaining);
-  const pins = Object.entries(S.dayPlan || {}).filter(([d, id]) => d >= iso && open.has(id));
-  const here = pins.find(([d]) => d === iso);
-  if (here) return here[1];
-  const pinned = new Set(pins.map(([, id]) => id));
-  return remaining.find(id => !pinned.has(id)) ?? null;
+function queueNext(S: Profile, iso: string): unknown {
+  const q = queueOf(S)
+  if (!q || iso < q.startsOn) return null
+  const done = doneIds(S, q, iso)
+  const remaining = q.ids.filter(id => !done.has(id))
+  const open = new Set(remaining)
+  const pins = Object.entries(S.dayPlan ?? {}).filter(([d, id]) => d >= iso && open.has(id))
+  const here = pins.find(([d]) => d === iso)
+  if (here) return here[1]
+  const pinned = new Set<unknown>(pins.map(([, id]) => id))
+  return remaining.find(id => !pinned.has(id)) ?? null
 }
 
 // What a per-date override pointing at `id` on the date `iso` means for the queue: 'open' — the
@@ -149,25 +197,30 @@ function queueNext(S, iso) {
 // the plain override rules apply. As of `today`: by default the user's date in the zone the
 // reminder fires by, as the frontend's copy defaults to the device's. Without `iso` a done
 // session's pin is fulfilled, the rule for a pin before today.
-export function pinState(S, id, today = dayIn(Date.now(), zoneOf(S)), iso) {
-  const q = queueOf(S);
-  if (!q || !id || !q.ids.includes(id)) return null;
-  if (!doneIds(S, q, today).has(id)) return 'open';
-  if (!iso || iso < today) return 'done';
-  const from = weekStartOn(iso, S.weekStart === 0 || S.weekStart === 6 ? S.weekStart : 1);
-  for (const w of S.workouts || []) {
-    const d = String(w?.d || '');
-    if (d >= from && d <= iso && routineIdsOf(w).includes(id)) return 'done';
+export function pinState(
+  S: Profile,
+  id: unknown,
+  today: string = dayIn(Date.now(), zoneOf(S)),
+  iso?: string
+): 'open' | 'done' | null {
+  const q = queueOf(S)
+  if (!q || !id || !q.ids.includes(id)) return null
+  if (!doneIds(S, q, today).has(id)) return 'open'
+  if (!iso || iso < today) return 'done'
+  const from = weekStartOn(iso, S.weekStart === 0 || S.weekStart === 6 ? S.weekStart : 1)
+  for (const w of S.workouts ?? []) {
+    const d = w?.d || ''
+    if (d >= from && d <= iso && routineIdsOf(w).includes(id)) return 'done'
   }
-  return 'open';
+  return 'open'
 }
 
 // The first day of the calendar week `iso` is in, for a week starting on weekday `ws` (0 Sunday,
 // 1 Monday): the frontend's weekKey (lib/format.js). Noon, so a DST change cannot move the day.
-function weekStartOn(iso, ws) {
-  const d = new Date(iso + 'T12:00:00');
-  d.setDate(d.getDate() - (d.getDay() - ws + 7) % 7);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function weekStartOn(iso: string, ws: number): string {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() - ((d.getDay() - ws + 7) % 7))
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 // A weekday can hold a routine-id list (combine routines); the reminder only needs the first.
@@ -179,32 +232,32 @@ function weekStartOn(iso, ws) {
 // pin on a done session is fulfilled even when `iso` is asked about as if it were today. Otherwise a live queue's
 // next session wins over the plain weekday assignment, falling back to the weekday only once the
 // queue is finished, not yet started, or absent.
-export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), zoneOf(S))) {
-  const ov = S.dayPlan?.[iso];
-  if (ov === 'rest') return null;
-  const pin = pinState(S, ov, today, iso);
-  if (pin === 'open') return ov;
-  if (!pin && ov && S.routines?.some(r => r?.id === ov)) return ov;
-  const q = queueNext(S, iso);
-  if (q) return q;
-  const wd = new Date(iso + 'T12:00:00').getDay();
+export function effectiveRoutineId(S: Profile, iso: string, today: string = dayIn(Date.now(), zoneOf(S))): unknown {
+  const ov = S.dayPlan?.[iso]
+  if (ov === 'rest') return null
+  const pin = pinState(S, ov, today, iso)
+  if (pin === 'open') return ov
+  if (!pin && ov && S.routines?.some((r: Routine | null) => r?.id === ov)) return ov
+  const q = queueNext(S, iso)
+  if (q) return q
+  const wd = new Date(iso + 'T12:00:00').getDay()
   // The planner's weekday pointers stay hidden on a live queue day even when it has no session for
-  // it (every remaining one pinned to another day): those sessions have their days.
-  const live = queueLiveOn(S, iso);
-  const list = [].concat(S.week?.[wd] || []);
-  if (!list.length) return null;
-  const sq = stateQueue(S);
-  const known = sq ? sq.known : new Set((S.routines || []).map(r => r?.id));
+  // that day (every remaining one pinned to another day): those sessions have their days.
+  const live = queueLiveOn(S, iso)
+  const list = ([] as unknown[]).concat(S.week?.[wd] || [])
+  if (!list.length) return null
+  const sq = stateQueue(S)
+  const known = sq ? sq.known : new Set<unknown>((S.routines ?? []).map(r => r?.id))
   // A live queue has its known ids in `want`, and only known ids are looked up in it.
-  const queued = live ? sq.queue.want : null;
-  return list.find(id => known.has(id) && !(live && queued.has(id))) || null;
+  const queued = live ? sq?.queue?.want : null
+  return list.find(id => known.has(id) && !(live && queued?.has(id))) || null
 }
 
 // Is `iso` a day the queue speaks for, with sessions still to do? (`today === iso` here, so
 // "the queue's day" is any day from startsOn on.)
-export function queueLiveOn(S, iso) {
-  const q = queueOf(S);
-  if (!q || iso < q.startsOn) return false;
-  const done = doneIds(S, q, iso);
-  return q.ids.some(id => !done.has(id));
+export function queueLiveOn(S: Profile, iso: string): boolean {
+  const q = queueOf(S)
+  if (!q || iso < q.startsOn) return false
+  const done = doneIds(S, q, iso)
+  return q.ids.some(id => !done.has(id))
 }

@@ -10,11 +10,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = f => fs.readFileSync(path.join(API, f), 'utf8');
+// Type-only imports are erased when Node strips the types, so they need nothing in the image.
+const read = f => fs.readFileSync(path.join(API, f), 'utf8').replace(/^\s*(?:import|export)\s+type\b[\s\S]*?\bfrom\s+['"][^'"]+['"];?/gm, '');
 
-// Every `./name.js` a file imports, statically or dynamically — root-level only; coach/ is
+// Every `./name.js` or `./name.ts` a file imports, statically or dynamically — root-level only; coach/ is
 // copied as a whole directory.
-const rootImports = src => [...src.matchAll(/(?:from\s+|import\s*\(\s*)['"]\.\/([^'"/]+\.js)['"]/g)].map(m => m[1]);
+const rootImports = src => [...src.matchAll(/(?:from\s+|import\s*\(\s*)['"]\.\/([^'"/]+\.[jt]s)['"]/g)].map(m => m[1]);
 
 test('every root-level module server.js needs is on the Dockerfile COPY line', () => {
   const line = read('Dockerfile').split('\n').find(l => /^COPY\s+server\.js\b/.test(l));
@@ -52,10 +53,10 @@ test('every local module and folder server.js reaches, at any depth, is copied i
       if (rel.startsWith('..')) { outside.push(`${file} -> ${spec}`); continue; }
       if (seen.has(rel) || !fs.existsSync(path.join(API, rel))) continue;
       seen.add(rel);
-      if (/\.m?js$/.test(rel)) queue.push(rel);
+      if (/\.m?[jt]s$/.test(rel)) queue.push(rel);
     }
   }
-  assert.ok(seen.has('net-guard.js') && seen.has('tokens.js'), 'the walk follows server.js into its modules');
+  assert.ok(seen.has('net-guard.ts') && seen.has('tokens.ts'), 'the walk follows server.js into its modules');
   assert.deepEqual(outside, [], 'the image only holds api/, so nothing may import from outside it');
   const missing = [...seen].filter(f => {
     const top = f.split(path.sep)[0];
