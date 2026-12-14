@@ -79,7 +79,7 @@ const Journal = lazyView(() => import('./views/Journal.tsx'))
 // The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
 // only needs Home, and these are fetched right behind it the same way.
 const CheckIn = lazyView(() => import('./views/CheckIn.tsx'))
-const RoutineEdit = lazyView(() => import('./views/RoutineEdit.jsx'))
+const RoutineEdit = lazyView(() => import('./views/RoutineEdit.tsx'))
 const Programmes = lazyView(() => import('./views/Programmes.tsx'))
 const ProgrammeEdit = lazyView(() => import('./views/Programmes.tsx').then(m => ({ default: m.ProgrammeEdit })))
 const Stats = lazyView(() => import('./views/Stats.jsx'))

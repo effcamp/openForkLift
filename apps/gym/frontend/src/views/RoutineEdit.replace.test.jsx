@@ -14,7 +14,7 @@ vi.mock('../sheets.jsx', () => sheets)
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
-import RoutineEdit from './RoutineEdit.jsx'
+import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { EXIDX } from '../lib/exercises.js'

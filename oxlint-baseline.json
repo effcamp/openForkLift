@@ -2908,15 +2908,6 @@
   "apps/gym/frontend/src/views/RoutineEdit.grip.test.jsx": {
    "typescript(no-floating-promises)": 8
   },
-  "apps/gym/frontend/src/views/RoutineEdit.jsx": {
-   "react(exhaustive-effect-dependencies)": 2,
-   "react(refs)": 3,
-   "react-hooks(exhaustive-deps)": 2,
-   "typescript(no-floating-promises)": 3,
-   "typescript(no-misused-promises)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/views/RoutineEdit.move.test.jsx": {
    "typescript(no-floating-promises)": 11
   },
@@ -2929,6 +2920,23 @@
   "apps/gym/frontend/src/views/RoutineEdit.swipe.test.jsx": {
    "typescript(no-floating-promises)": 10,
    "typescript(unbound-method)": 1
+  },
+  "apps/gym/frontend/src/views/RoutineEdit.tsx": {
+   "react(exhaustive-effect-dependencies)": 2,
+   "react(refs)": 3,
+   "react-hooks(exhaustive-deps)": 2,
+   "typescript(no-floating-promises)": 3,
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unnecessary-boolean-literal-compare)": 1,
+   "typescript(no-unnecessary-type-assertion)": 1,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(no-unsafe-argument)": 3,
+   "typescript(no-unsafe-assignment)": 41,
+   "typescript(no-unsafe-call)": 12,
+   "typescript(no-unsafe-member-access)": 23,
+   "typescript(no-unsafe-return)": 8,
+   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/views/Settings.account-id.test.jsx": {
    "typescript(no-deprecated)": 1,

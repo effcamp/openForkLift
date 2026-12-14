@@ -5,7 +5,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import RoutineEdit from './RoutineEdit.jsx'
+import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { POLICY_DESC } from '../lib/progression.js'
 
