@@ -1,0 +1,208 @@
+import { useMemo, useState } from 'react'
+import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.js'
+import { uid } from '../lib/format.js'
+import { exOr } from '../lib/exercises.js'
+import { MUSCLE_NAME } from '../lib/muscles.js'
+import { groupOfTerm } from '../lib/muscle-filter.js'
+import {
+  buildSession as buildSessionJs,
+  swapPick as swapPickJs,
+  sessionRoutine as sessionRoutineJs,
+  DURATIONS
+} from '../lib/session-builder.js'
+import { startBuiltSession, exerciseDetailSheet } from '../sheets.jsx'
+import { nav } from '../lib/nav.js'
+import { Thumb } from './Media.jsx'
+import Icon from './Icon.tsx'
+import { Button, Segmented } from './ui.tsx'
+import { isoRun } from '../lib/bidi.js'
+import type { Routine, RoutineSlot, State } from '../types/model.ts'
+
+/* Tap muscles, get a session (lib/session-builder.js). Opened from Exercises → By muscle once a
+   muscle or a group is picked: how long you have, the session it makes with a line on why each
+   exercise is there, one exercise swapped or the whole thing shuffled, then Start or Save as
+   routine. It reads the active gym, the bench, your own kit and what is still recovering. */
+
+/** One routine entry the builder picked, and why (lib/session-builder.js). */
+interface SessionPick {
+  id: string
+  cfg: RoutineSlot & { mode?: string }
+  muscles: string[]
+  /** i18n keys with their arguments. */
+  why: [string, ...(string | number)[]][]
+  compound?: boolean
+}
+
+interface BuiltSession {
+  picks: SessionPick[]
+  minutes: number
+  tired: string[]
+  allTired: boolean
+  profileName?: string | null
+  muscles: string[]
+}
+
+// Typed views of the builder, until lib/session-builder.js is TypeScript.
+const buildSession = buildSessionJs as unknown as (
+  S: State,
+  opts: { terms: readonly string[]; minutes: number; seed: number }
+) => BuiltSession
+const swapPick = swapPickJs as (S: State, session: BuiltSession, index: number, opts: { seed: number }) => BuiltSession
+const sessionRoutine = sessionRoutineJs as (session: BuiltSession, opts: { id: string; name: string }) => Routine
+const MUSCLE: Record<string, string | undefined> = MUSCLE_NAME
+
+const termName = (term: string) => {
+  const g = groupOfTerm(term)
+  return g ? t(g.name) : t(MUSCLE[term] || term)
+}
+const whyLine = (why: SessionPick['why']) =>
+  why.map(w => (w[0] === 'A classic for {0}' ? t(w[0], t(w[1])) : t(...w))).join(' · ')
+const amount = (c: SessionPick['cfg']) => isoRun(c.mode === 'time' ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
+
+export function SessionBuilder({ terms, close }: { terms: readonly string[]; close: () => void }) {
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const [minutes, setMinutes] = useState(40)
+  const [seed, setSeed] = useState(1)
+  const [swaps, setSwaps] = useState<[number, number][]>([]) // [index, seed] in order, replayed over the base
+  // The parts of S the builder reads.
+  /* oxlint-disable react-hooks/exhaustive-deps, react/memo-dependencies */
+  const session = useMemo(() => {
+    let out = buildSession(S, { terms, minutes, seed })
+    for (const [i, sd] of swaps) out = swapPick(S, out, i, { seed: sd })
+    return out
+  }, [
+    S.workouts,
+    S.equipProfiles,
+    S.activeEquipId,
+    S.equipFilterOn,
+    S.bench,
+    S.dumbbells,
+    S.customEx,
+    S.favEx,
+    terms,
+    minutes,
+    seed,
+    swaps
+  ])
+  /* oxlint-enable react-hooks/exhaustive-deps, react/memo-dependencies */
+  const title = terms.map(termName).join(' + ')
+  const shuffle = () => {
+    setSwaps([])
+    setSeed(x => x + 1)
+  }
+  const swapOne = (i: number) => setSwaps(list => [...list, [i, seed * 31 + list.length + 7]])
+  const start = () =>
+    startBuiltSession(
+      session.picks.map(p => p.cfg),
+      title,
+      close
+    )
+  const save = () => {
+    const r = sessionRoutine(session, { id: uid(), name: title })
+    update((s: State) => {
+      s.routines.push(r)
+    })
+    close()
+    useUI.getState().toast(t('Saved as “{0}”.', r.name))
+    nav('/plan/r/' + r.id)
+  }
+  const empty = !session.picks.length
+  return (
+    <div className="sb" data-session-builder>
+      <h3 style={{ marginBottom: 2 }}>{t('Session for {0}', title)}</h3>
+      <div className="muted small" style={{ marginBottom: 12 }}>
+        {session.profileName
+          ? t('Built from what “{0}” has.', session.profileName)
+          : t('Built from the whole library. Pick a gym in Settings to narrow it.')}
+      </div>
+      <Segmented
+        value={String(minutes)}
+        onChange={v => {
+          setSwaps([])
+          setMinutes(Number(v))
+        }}
+        options={DURATIONS.map(m => ({ value: String(m), label: t('{0} min', m) }))}
+      />
+      {session.tired.length > 0 && (
+        <div className="sb-note small" data-sb-tired>
+          <Icon name="figureStrength" />
+          <span>
+            {tn(
+              '{1} is still recovering, so it sits this one out.',
+              '{1} are still recovering, so they sit this one out.',
+              session.tired.length,
+              new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(
+                session.tired.map(m => t(MUSCLE[m] ?? m))
+              )
+            )}
+          </span>
+        </div>
+      )}
+      {session.allTired && (
+        <div className="sb-note small" data-sb-alltired>
+          <Icon name="info" />
+          <span>{t('Everything you picked is still recovering. Here it is anyway, go easy.')}</span>
+        </div>
+      )}
+      {empty ? (
+        <div className="empty" style={{ marginTop: 14 }}>
+          <div className="ico">
+            <Icon name="kettlebell" />
+          </div>
+          {t('Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.')}
+        </div>
+      ) : (
+        <div className="list sb-list" style={{ marginTop: 14 }}>
+          {session.picks.map((p, i) => {
+            const ex = exOr(p.id)
+            return (
+              <div key={p.id + ':' + i} className="item sb-item tap-host">
+                <Thumb ex={ex} />
+                <button type="button" className="grow item-open tap-main" onClick={() => exerciseDetailSheet(ex)}>
+                  <span className={'tt ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</span>
+                  <span className="ss">
+                    {amount(p.cfg)}
+                    {p.why.length ? ' · ' + whyLine(p.why) : ''}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="iconbtn"
+                  aria-label={t('Swap {0}', exerciseNameFor(ex))}
+                  title={t('Swap')}
+                  onClick={() => swapOne(i)}
+                >
+                  <Icon name="swap" />
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {!empty && (
+        <div className="small muted sb-total">
+          {t('About {0} min, {1}.', session.minutes, tn('{0} exercise', '{0} exercises', session.picks.length))}
+        </div>
+      )}
+      <div className="sb-actions">
+        <Button variant="primary" icon="play" disabled={empty} onClick={start}>
+          {t('Start workout')}
+        </Button>
+        <div className="sb-actions-2">
+          <Button variant="tinted" icon="shuffle" onClick={shuffle}>
+            {t('Shuffle')}
+          </Button>
+          <Button variant="tinted" icon="clipboard" disabled={empty} onClick={save}>
+            {t('Save as routine')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export const sessionBuilderSheet = (terms: readonly string[]) =>
+  useUI.getState().openSheet((close: () => void) => <SessionBuilder terms={terms} close={close} />)

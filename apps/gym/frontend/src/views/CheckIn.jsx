@@ -11,7 +11,7 @@ import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.js'
 import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.js'
 import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.tsx'
-import CameraScan from '../components/CameraScan.jsx'
+import CameraScan from '../components/CameraScan.tsx'
 import { Button, TextField, MenuButton } from '../components/ui.tsx'
 import { confirmSheet } from '../sheets.jsx'
 

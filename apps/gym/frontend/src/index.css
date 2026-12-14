@@ -1091,7 +1091,7 @@ body.chips-dragging *{cursor:inherit}
 .hc-body-cell b{font-size:var(--fs-title3);font-weight:600;font-variant-numeric:tabular-nums;color:var(--label)}
 .hc-body-cell b i{font-style:normal;font-weight:400;font-size:var(--fs-footnote);color:var(--label-3)}
 .hc-body-s{font-size:var(--fs-caption);color:var(--label-3)}
-/* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.jsx)
+/* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.tsx)
    and the card in Stats (components/DailyFormCard.jsx). The scale is five equal pips in a tone-step
    track; the chosen one takes the accent. No borders, the surfaces step in tone. */
 .dfc-sub{margin:-2px 0 14px;line-height:1.45}
@@ -2576,7 +2576,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .bodymap.bm-mini .bm-ph{height:46px;width:44px}
 .bodymap.bm-mini .bm-sil{fill:color-mix(in srgb,var(--label) 34%,var(--surface))}
 .bodymap.bm-mini .bm-v path{stroke-width:3}
-/* The live session's body (#670, components/SessionMuscles.jsx): at the end of the exercise
+/* The live session's body (#670, components/SessionMuscles.tsx): at the end of the exercise
    chips, and no taller than their 37px row, so it moves nothing in any layout. */
 .iconbtn.whdr-map{width:auto;height:32px;padding:0 2px;border-radius:10px}
 .wchips-row{display:flex;align-items:center;gap:4px}
@@ -3012,7 +3012,7 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 /* A recovery session's row (components/RecoverySheet.jsx): the teal of its calendar dot. */
 .rec-i{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal-ink)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.rec-i{background:var(--surface-3)}}
-/* An activity's row (components/ActivitySheet.jsx): the blue of its calendar dot. */
+/* An activity's row (components/ActivitySheet.tsx): the blue of its calendar dot. */
 .act-i{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue-ink)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.act-i{background:var(--surface-3)}}
 /* A planned day gone by without a workout: a hollow ring, not the plan's grey dot (that one is a
@@ -3078,7 +3078,7 @@ button.cal-wk:active{background:var(--press-fill)}
 .streak-howto li .wk-legend-g{margin-top:1px}
 @keyframes howto-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.streak-howto{animation:none}}
-/* --- openGym date field + picker (#809, components/DateField.jsx) ---
+/* --- openGym date field + picker (#809, components/DateField.tsx) ---
    The field is a button dressed as the field or row value it replaces; the picker reuses the
    calendar's cells above. Cells are at least 44px tall: at 320px seven columns cannot also be
    44px wide, so the grid gives up gap before it gives up height. */
@@ -3408,7 +3408,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ci-dots{display:flex;justify-content:center;gap:7px;margin-top:4px}
 .ci-dot{width:7px;height:7px;border-radius:50%;background:var(--surface-3);transition:background var(--fast),transform var(--fast)}
 .ci-dot.on{background:var(--acc);transform:scale(1.15)}
-/* browser camera sheet (components/CameraScan.jsx): the video fills a portrait plate, a dashed
+/* browser camera sheet (components/CameraScan.tsx): the video fills a portrait plate, a dashed
    square in the middle says "put the code here" — decoding reads the whole frame regardless. */
 .cam-wrap{position:relative;width:100%;aspect-ratio:3/4;max-height:58vh;border-radius:var(--r-lg);overflow:hidden;background:#000}
 .cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
@@ -4117,7 +4117,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ladder-next b{font-weight:600;font-size:var(--fs-callout);overflow-wrap:anywhere}
 .ladder-next-i{flex:none;color:var(--acc-ink);font-size:var(--fs-title3)}
 .ladder-next-ok{flex:none;color:var(--green)}
-/* The session builder (components/SessionBuilder.jsx): a duration switch, the picks as a plain
+/* The session builder (components/SessionBuilder.tsx): a duration switch, the picks as a plain
    list with why each is there, the total, then Start and the two quieter actions. */
 .mx-build{margin-top:12px}
 .sb-note{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--surface);color:var(--label-2);line-height:var(--lh-small);text-wrap:pretty}

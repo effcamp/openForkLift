@@ -48,7 +48,7 @@ vi.mock('../sheets.jsx', () => ({
   confirmSheet: o => { mocks.confirm = o },
   menuSheet: o => { mocks.menu = o },
 }))
-vi.mock('../components/CsvExportSheet.jsx', () => ({ csvExportSheet: vi.fn() }))
+vi.mock('../components/CsvExportSheet.tsx', () => ({ csvExportSheet: vi.fn() }))
 
 import IntegrationsPage from './Integrations.jsx'
 

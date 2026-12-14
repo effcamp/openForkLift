@@ -16,7 +16,7 @@ vi.mock('../store/useStore.js', () => {
   return { useStore }
 })
 vi.mock('../lib/format.js', async orig => ({ ...(await orig()), todayISO: () => '2026-11-04' }))
-const { DeloadCard } = await import('./DeloadCard.jsx')
+const { DeloadCard } = await import('./DeloadCard.tsx')
 
 let host, root
 beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host) })

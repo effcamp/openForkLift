@@ -140,6 +140,14 @@ export interface State {
   recapSeen?: string | null
   /** Favourite exercises (catalogue or custom ids), floated to the top of pickers (lib/favourites.ts). */
   favEx?: string[]
+  /** The workout screen's optional control groups, by name (lib/workout-controls.ts). */
+  wc?: Partial<Record<string, boolean>>
+  /** Your own exercises. */
+  customEx?: Exercise[]
+  /** Other names a built-in exercise is found by, by exercise id. */
+  exAliases?: Record<string, string[]>
+  /** Which of its names an exercise is shown by (null: its own), by exercise id. */
+  exShownName?: Record<string, string | null>
   [key: string]: unknown
 }
 

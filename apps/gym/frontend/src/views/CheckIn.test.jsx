@@ -65,7 +65,7 @@ vi.mock('../lib/scan.js', () => ({
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 // The browser camera sheet is a device surface; capture its props so a test can answer as the
 // camera would. It renders nothing.
-vi.mock('../components/CameraScan.jsx', () => ({ default: props => { mocks.camera = props; return null } }))
+vi.mock('../components/CameraScan.tsx', () => ({ default: props => { mocks.camera = props; return null } }))
 // lean-qr loads through a dynamic import and draws to a real canvas. The value it is asked to
 // draw is the part that matters here, so the stub simply reflects it back into the DOM.
 vi.mock('../components/QrCanvas.tsx', () => ({ default: ({ value, fmt }) => <i data-qr={value} data-fmt={fmt} /> }))

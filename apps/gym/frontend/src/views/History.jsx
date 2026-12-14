@@ -9,7 +9,7 @@ import EmptyState from '../components/EmptyState.tsx'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { todayISO } from '../lib/format.js'
 import { activitiesOf } from '../lib/activities.js'
-import { ActivityRow } from '../components/ActivitySheet.jsx'
+import { ActivityRow } from '../components/ActivitySheet.tsx'
 
 // Newest first: every workout, and in between them every day you left a note on, trained or not
 // (one day note: the note is about the day). An activity (a run, a match: lib/activities.js) is

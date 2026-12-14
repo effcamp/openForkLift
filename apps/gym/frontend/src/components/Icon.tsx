@@ -135,7 +135,7 @@ const P: Record<string, JSX.Element> = {
   ),
   // Steps going up: a skill ladder's next rung (lib/ladders.js).
   stairs: <path d="M3.6 19.4h4.6v-4.6h4.6v-4.6h4.6V5.6h3" />,
-  // A half-full battery on its side: a deload week, recharging (components/DeloadCard.jsx).
+  // A half-full battery on its side: a deload week, recharging (components/DeloadCard.tsx).
   battery: (
     <>
       <rect x="3.4" y="7.6" width="15" height="8.8" rx="2.2" />

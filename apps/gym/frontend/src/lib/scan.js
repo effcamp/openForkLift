@@ -2,7 +2,7 @@
 //   1. type it            — no plugin, handled entirely in the view
 //   2. import a photo      — importCodeFromImage(file): decode a picture the user already has
 //   3. scan with camera    — scanCode(): the app's own camera screen (app build); in a browser
-//                            the view opens components/CameraScan.jsx instead
+//                            the view opens components/CameraScan.tsx instead
 //
 // The app build (MOBILE, every Android channel) scans with its own CodeScanner plugin
 // (android/.../CodeScannerPlugin.java, ScanActivity.java): CameraX and zxing-cpp, open source and

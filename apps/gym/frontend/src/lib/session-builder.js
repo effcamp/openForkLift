@@ -17,7 +17,7 @@
 //   { picks: [{ id, cfg, muscles, why: [[key, ...args]], compound }], minutes, tired, allTired,
 //     profileName, muscles }
 // `why` entries are i18n keys with their arguments, so the sheet says "You did it 6 times", "One
-// of your favourites", "Fits Home gym" in the reader's language (components/SessionBuilder.jsx).
+// of your favourites", "Fits Home gym" in the reader's language (components/SessionBuilder.tsx).
 // `cfg` is a routine entry ({ id, sets, reps | sec, weight, mode, restSec }), so the session can
 // be started at once or saved as a routine.
 import { allExercises, everydayScore, isClassicEx, isCardio, isHold, isBodyweightEq, isLoadedEq, isCustomEx } from './exercises.js'

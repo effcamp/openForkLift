@@ -13,7 +13,7 @@ const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
 vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
 import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.jsx'
-import TabBar, { START_HOLD_MS } from './TabBar.jsx'
+import TabBar, { START_HOLD_MS } from './TabBar.tsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {}, useLocation: () => ({ pathname: '/home' }) }))
 
