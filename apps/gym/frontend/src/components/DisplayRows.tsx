@@ -4,13 +4,8 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
 import { t } from '../lib/i18n.js'
-import { readDisplay, applyDisplay } from '../lib/display-prefs.ts'
+import { readDisplay, applyDisplay, type DisplayPrefs } from '../lib/display-prefs.ts'
 import { Row, Segmented } from './ui.tsx'
-
-interface DisplayPrefs {
-  motion: 'system' | 'less'
-  text: string
-}
 
 export default function DisplayRows() {
   const [d, setD] = useState<DisplayPrefs>(() => readDisplay())

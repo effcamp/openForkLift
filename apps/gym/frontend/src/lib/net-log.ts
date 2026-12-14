@@ -85,7 +85,7 @@ const WRAPPED = new Set(['fetch', 'xmlhttprequest', 'beacon', 'other'])
 type Ctor = new (url: string | URL, opts?: unknown) => unknown
 interface NetWindow {
   fetch?: typeof fetch
-  XMLHttpRequest?: { prototype?: { open?: (...a: unknown[]) => void } }
+  XMLHttpRequest?: { prototype?: { open?: (...a: unknown[]) => unknown } }
   navigator?: { sendBeacon?: (url: string | URL, data?: unknown) => boolean }
   EventSource?: Ctor
   WebSocket?: Ctor
@@ -120,7 +120,7 @@ export function startNetLog(win: NetWindow | null | undefined = globalThis as Ne
       } catch {
         /* as above */
       }
-      open.apply(this, args)
+      return open.apply(this, args)
     }
   }
   const nav = win.navigator

@@ -4,7 +4,13 @@ import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
 import { MOBILE, syncReminder } from '../lib/mobile.js'
 import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.ts'
-import { reminderOf as reminderOfJs, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.ts'
+import {
+  reminderOf,
+  withReminder,
+  checkinLabel,
+  EVERY_CHOICES,
+  type CheckinReminder as ReminderView
+} from '../lib/checkin-reminder.ts'
 import { isOn } from '../lib/modules.ts'
 import { Button, Row, Section, SelectRow, Switch } from './ui.tsx'
 import type { State } from '../types/model.ts'
@@ -13,26 +19,7 @@ import type { State } from '../types/model.ts'
 // one notification for whatever is due that morning. Body measurements → the bell, Progress photos
 // → the bell, Settings → Notifications → Check-in reminders.
 
-interface ReminderItem {
-  every: number
-  since?: string
-}
-
-interface ReminderView {
-  on: boolean
-  time: string
-  tz?: string
-  items: Record<string, ReminderItem | undefined>
-}
-
-interface ReminderPatch {
-  on?: boolean
-  time?: string
-  items?: Record<string, ReminderItem | undefined>
-}
-
-// A typed view of the reader, until lib/checkin-reminder.ts is TypeScript.
-const reminderOf = reminderOfJs as (S: State) => ReminderView
+type ReminderPatch = Partial<ReminderView>
 
 const zone = () => {
   try {
