@@ -25,6 +25,7 @@ import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
 import { WaterCard } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
+import { ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
 import { PlanMeal, PlannedDay, PlannedRow, WeekSoFar, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
 import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import { Button, Icon, Row, Section, TextField } from '../components/typed.ts'
@@ -41,7 +42,7 @@ function dayTitle(date: string, today: string): string {
   return fmtDate(date, true)
 }
 
-function Totals({ totals, targets, training }: { totals: NutrientTotals; targets: DayTargets | null; training: { training: boolean | null; delta: number } | null }) {
+function Totals({ day, totals, targets, training }: { day: DiaryDay; totals: NutrientTotals; targets: DayTargets | null; training: { training: boolean | null; delta: number } | null }) {
   const nav = useNavigate()
   const lines = macroLines(totals, targets)
   return <div className="card food-totals">
@@ -64,6 +65,7 @@ function Totals({ totals, targets, training }: { totals: NutrientTotals; targets
       {training.training ? t('Training day: {0} kcal more', fmtNum(training.delta)) : t('Rest day: {0} kcal less', fmtNum(Math.abs(training.delta)))}
     </div>}
     {lines.some(l => l.atLeast) && <div className="muted small food-note">{t('≥ means some foods do not say how much they hold.')}</div>}
+    <ProteinMeals day={day} targets={targets} />
   </div>
 }
 
@@ -285,7 +287,8 @@ export default function Food() {
     {!day && loading && <div className="muted food-loading">{t('Loading…')}</div>}
 
     {day && <>
-      <Totals totals={day.totals.combined} targets={targets} training={training} />
+      <TrainingChips date={date} />
+      <Totals day={day} totals={day.totals.combined} targets={targets} training={training} />
       {date === today && <WeekSoFar today={today} />}
       {date > today && <PlannedDay />}
       {date === today && <CheckInDue />}

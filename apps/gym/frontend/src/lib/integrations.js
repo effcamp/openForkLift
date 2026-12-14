@@ -12,8 +12,6 @@ export const CATEGORIES = [
   { id: 'health', title: 'Health & devices' },
   { id: 'training', title: 'Training apps' },
   { id: 'ai', title: 'AI & API' },
-  // openGym's own family (gm-hooks, docs/dev/SISTER_APPS.md): read-only links, off until linked.
-  { id: 'sister', title: 'Sister apps' },
 ]
 
 // `syncs`: the lines of "What it does" in the detail sheet.
@@ -37,11 +35,6 @@ export const CARDS = [
     id: 'mcp', cat: 'ai', name: 'MCP server', translate: true, icon: 'plug', tint: 'var(--purple)',
     desc: 'Let Claude Desktop, Cursor and friends read your training log.',
     syncs: ['Runs next to your server, or over HTTPS with a token from Settings.', 'Sees and changes only what the token was given.'],
-  },
-  {
-    id: 'opennutrition', cat: 'sister', name: 'ForkLift Nutrition', icon: 'tree', tint: 'var(--green)',
-    desc: 'Calories and protein, next to your training.',
-    syncs: ['Reads what you ate, never changes it.', 'Shows in your report, your month story and on Home.', 'The link stays on this device.'],
   },
 ]
 export const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]))
@@ -76,8 +69,7 @@ const healthTrouble = h => !!(h && ((h.on && h.error === 'permission') || (healt
  * What a card shows here, or null when it does not show at all.
  * ctx: { mobile, platform ('ios' | 'android' | null), user, demo, admin,
  *        health: { status, on, readHr, readWeight, error, readError } | null  (this phone's store)
- *        tokens: whether the server has scoped tokens,
- *        nutrition: this device's openNutrition link (lib/sister-nutrition.js loadLink) | null }
+ *        tokens: whether the server has scoped tokens }
  * Answers { status: key of PILL | null, action: 'connect' | 'manage' | 'export' | 'open' | null }.
  */
 export function cardState(id, ctx) {
@@ -100,20 +92,13 @@ export function cardState(id, ctx) {
     case 'mcp':
       if (ctx.demo || !ctx.user) return { status: 'server', action: null }
       return { status: null, action: 'open' }
-    case 'opennutrition': {
-      // This device talks to openNutrition itself (lib/sister-nutrition.js): no openGym server needed.
-      if (ctx.demo) return null
-      const l = ctx.nutrition
-      if (!l) return { status: 'off', action: 'connect' }
-      return l.error ? { status: 'attention', action: 'manage' } : { status: 'connected', action: 'manage' }
-    }
     default:
       return null
   }
 }
 
 // The area (lib/modules.js) a card belongs to: in a build without it, the card is not in the directory.
-export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', mcp: 'integrations', opennutrition: 'integrations' }
+export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', mcp: 'integrations' }
 
 /** The directory for this device: categories with their visible cards, empty ones left out.
  *  `ctx.mod(id)` says whether a module is on (absent: all on). */

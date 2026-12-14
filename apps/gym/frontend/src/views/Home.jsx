@@ -29,6 +29,7 @@ import { DeloadCard } from '../components/DeloadCard.jsx'
 import RecoveryHint from '../components/RecoveryHint.jsx'
 import { isOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
@@ -284,6 +285,8 @@ export default function Home() {
         <Button size="sm" variant="ghost" icon="target" className="bw-goal" style={{ marginTop: 6, ...(S.targetW ? { color: 'var(--gold-ink)' } : {}) }} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
       </>}
     </div> },
+      // Today's food from the diary, against the day's targets (components/FoodHome.tsx).
+      { id: 'food', node: foodOnHome() && <FoodHome /> },
       // This week against the plan, and the month calendar of planned and trained days behind it.
       { id: 'week', node: <div className="card tap-host week-card">
       <CardHead icon="calendar" tint="var(--orange)" title={t('This week')} open={{ onClick: () => calendarSheet(), haspopup: 'dialog' }}
