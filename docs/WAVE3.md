@@ -31,10 +31,14 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    into the gym's records (`gym.weigh_ins`, `gym.measurements`, `core.day_notes`), one of each.
 3. **The login in `core`.** The owner, password and sessions (`db.json`, `api/sessions.js`) move
    into `core` tables; nutrition's own users, sessions, passkeys and pairing go.
+   _The gym API keeps its state in `core.users`, `core.sessions` and `core.server_state` (push
+   subscriptions, API tokens, OAuth clients, one row per collection) and now needs `DATABASE_URL`.
+   On its first start with the database it moves `db.json` in and keeps the file aside as
+   `db.json.imported`. Nutrition's own login goes with its handlers (4)._
 4. **One API.** Nutrition's route handlers (framework-free services in `src/modules`) are served
    by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login.
 5. **JSON gone.** The server's readers of the document read records; the document sync and
-   `/api/data` go, and the dev scripts start a Postgres for the gym API.
+   `/api/data` go.
 
 ## The database package (`packages/db`)
 

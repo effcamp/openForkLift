@@ -27,7 +27,7 @@ import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { createShareLog } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
-import { recordsOn, startRecords, records as recordStore, writeThrough, mirror, profileOf } from './records.js';
+import { recordsOn, openDatabase, startRecords, stopRecords, records as recordStore, writeThrough, mirror, profileOf } from './records.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -109,12 +109,15 @@ if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(
 const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
 
 const dbFile = path.join(DATA, 'db.json');
-// Every account and passkey. Only a missing file starts empty: an unreadable one (a write
-// cut short by a power loss, a damaged restore) used to boot with no users at all, and the first
-// save then replaced it — every profile locked out, every training history orphaned, and the first
-// visitor could have signed up as the owner. Now the damaged file is kept aside and the copy
-// saveDb keeps of each version it writes (db.json.bak) is used; with neither readable the server
-// refuses to start, saying why, rather than start as a new instance.
+// The server's own state (the owner, the sessions, push subscriptions, API tokens, ...) lives in the
+// one Postgres, in `core` (root docs/WAVE3.md, packages/db server-store.ts). A server that kept it in
+// db.json moves it there on its first start with the database (importDbJson); db.json is then kept
+// aside as db.json.imported and never read again.
+const DATABASE = await openDatabase();
+// db.json as the server last wrote it before the database: what the import reads. Only a missing
+// file starts empty. An unreadable one (a write cut short, a damaged restore) is kept aside and
+// db.json.bak, the copy of its last save, is imported instead; with neither readable the server
+// refuses to start, saying why, rather than start as a new instance anyone could sign up to.
 function loadDb() {
   let raw;
   try { raw = fs.readFileSync(dbFile, 'utf8'); }
@@ -134,7 +137,11 @@ function loadDb() {
     }
   }
 }
-let db = loadDb();
+let db = await DATABASE.mod.loadServerDb(DATABASE.db);
+// What core holds now, to write only what each save changes.
+let savedCore = db ? DATABASE.mod.snapshotOf(db) : null;
+let importedDbJson = false;
+if (!db) { db = loadDb(); importedDbJson = fs.existsSync(dbFile); }
 db.users = db.users || [];
 db.subs = db.subs || [];
 db.sessions = Array.isArray(db.sessions) ? db.sessions : [];   // browsers and devices signed in (sessions.js)
@@ -157,17 +164,29 @@ function ownerId() {
 const isOwner = user => !!user && isAdmin(user) && user.id === ownerId();
 // Each profile's sharing log (share/<uid>.json): what scoped tokens read and wrote.
 const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0) });
-// 0600: db.json holds passkey credential material. It used to be covered by a blanket 0700 on
-// the whole directory; now that the directory stays traversable, the file carries its own mode.
-// Once the new version is on disk, a second copy of it goes to db.json.bak, the same durable
-// way: loadDb falls back to it. A copy of the version being replaced, as it used to be, lost
-// whatever the last save wrote (a profile just created) when db.json was later found unreadable.
-// A write cut short leaves the previous db.json.bak whole (temporary file and rename).
+// Saving to core is asynchronous: one save at a time, the next one covering every change made
+// meanwhile. json() holds a response until the save in flight is done, so a client is never told
+// of a change the database does not have yet. A save that fails stays owed: the next one writes
+// everything that differs from what core last took.
+let saving = null, saveAgain = false;
 function saveDb() {
-  const text = JSON.stringify(db, null, 2);
-  atomicWrite(dbFile, text, 0o600);
-  try { atomicWrite(dbFile + '.bak', text, 0o600); }
-  catch (e) { console.error('db.json.bak could not be written', e.message); }
+  if (saving) { saveAgain = true; return saving; }
+  saving = (async () => {
+    do {
+      saveAgain = false;
+      try { savedCore = await DATABASE.mod.saveServerDb(DATABASE.db, savedCore, db); }
+      catch (e) { console.error('gym-api: saving to the database failed:', e.message); return; }
+    } while (saveAgain);
+  })().finally(() => { saving = null; });
+  return saving;
+}
+// The first start with the database: what db.json held goes into core, and db.json is kept aside.
+if (importedDbJson) {
+  await saveDb();
+  if (savedCore) {
+    for (const f of [dbFile, dbFile + '.bak']) { try { fs.renameSync(f, f.replace(/db\.json/, 'db.json.imported')); } catch { /* not there */ } }
+    console.log('gym-api: moved db.json into the database (kept as db.json.imported)');
+  }
 }
 // Flushed before and after the rename (durable.js): a host reset must not bring back the file
 // the client was told had been replaced.
@@ -319,10 +338,9 @@ async function sendPush(userId, payload, deviceId) {
   // Pruning dead subscriptions is bookkeeping, not the send. Most callers do not await this
   // function at all (the rest-timer setTimeout, the Coach proposal hook), so a ./data that cannot
   // be written right now — disk full, read-only mount, EIO — would turn the throw into an
-  // unhandled rejection and take the process down. The row is already gone from db.subs in
-  // memory, so only the copy on disk lags: the next saveDb() that succeeds, from any route,
-  // writes it out, and a restart re-reads the old file and prunes it again on the next send.
-  if (dirty) { try { saveDb(); } catch (e) { console.error('push: could not save db.json', e.message); } }
+  // unhandled rejection and take the process down. saveDb() never rejects: the row is already gone
+  // from db.subs in memory, and a save that fails stays owed to the next one.
+  if (dirty) saveDb();
 }
 
 // Rest-timer alerts: client schedules on start/extend, cancels on skip or on-screen completion —
@@ -712,8 +730,12 @@ function csrfOk(req, key) {
 /* ---------- helpers ---------- */
 function json(res, code, obj, extraHeaders) {
   const body = JSON.stringify(obj);
-  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
-  res.end(body);
+  const send = () => {
+    res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
+    res.end(body);
+  };
+  // A change this request made is in the database before the client hears of it (saveDb).
+  if (saving) saving.then(send, send); else send();
 }
 // A request the caller got wrong. The catch-all at the bottom answers it with this status and
 // message and does not log it: three of the routes below are reachable without a session, and a
@@ -2183,6 +2205,14 @@ server.headersTimeout = 60000;
 // (the tests spawn the server that way, and so does anyone running two instances on one box) has
 // no other way to learn it.
 server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (origin=${ORIGIN})`));
+// Stopped (docker stop, Ctrl-C): the save in flight and the write-throughs in line finish first.
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.once(sig, async () => {
+    server.close();
+    try { await saving; await stopRecords(); } catch { /* exiting anyway */ }
+    process.exit(0);
+  });
+}
 startRecords({
   readOwnerState: () => {
     const uid = ownerId();

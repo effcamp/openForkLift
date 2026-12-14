@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -48,7 +48,7 @@ async function startServer(t, subs = []) {
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
-const readDb = h => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+const readDb = h => readServerDb(h.dataDir);
 const post = (h, p, body, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const status = (h, endpoint, hdr = cookie) => fetch(`${h.api}/api/push/status?endpoint=${encodeURIComponent(endpoint)}`, { headers: hdr }).then(r => r.json());
 
@@ -64,7 +64,7 @@ test('an oversized endpoint or key is refused and nothing is stored', async t =>
   assert.equal(r.status, 400);
   r = await post(h, '/api/push/subscribe', { subscription: { endpoint: 'https://push.example/k', keys: { p256dh: { a: 1 }, auth: 'a' } } });
   assert.equal(r.status, 400);
-  assert.equal(readDb(h).subs.length, 0);
+  assert.equal((await readDb(h)).subs.length, 0);
 });
 
 test('a real-sized subscription still works', async t => {
@@ -72,13 +72,13 @@ test('a real-sized subscription still works', async t => {
   const real = { p256dh: 'B' + 'x'.repeat(86), auth: 'y'.repeat(22) };
   const endpoint = 'https://fcm.googleapis.com/fcm/send/' + 'z'.repeat(150);
   assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: real } })).status, 200);
-  assert.equal(readDb(h).subs.length, 1);
+  assert.equal((await readDb(h)).subs.length, 1);
 });
 
 test('an oversized row from an older db.json is dropped at boot', async t => {
   const ok = { userId: 'u_test_1', endpoint: 'https://push.example/ok', keys, created: new Date().toISOString() };
   const big = { userId: 'u_test_1', endpoint: 'https://push.example/' + 'b'.repeat(10000), keys, created: new Date().toISOString() };
   const h = await startServer(t, [ok, big]);
-  const subs = readDb(h).subs;
+  const subs = (await readDb(h)).subs;
   assert.deepEqual(subs.map(s => s.endpoint), ['https://push.example/ok']);
 });

@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -39,7 +39,7 @@ async function startServer(t, subs = [sub]) {
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
   h.write = state => fs.writeFileSync(path.join(dataDir, 'state-' + UID + '.json'), JSON.stringify(state));
-  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  h.db = () => readServerDb(dataDir);
   return h;
 }
 
@@ -75,7 +75,7 @@ test('fires once on the evening of a missed planned day, in the user\'s zone', a
   assert.equal(firings(h.log), 1, h.log);
   await wait(1200);  // several more ticks: once per local date
   assert.equal(firings(h.log), 1, 'fired twice in one evening');
-  assert.equal(h.db().users[0].lastNudge, dateIn(tz));
+  assert.equal((await h.db()).users[0].lastNudge, dateIn(tz));
   // the plain reminder (08:00 there) is long past its window and stays out of it
   assert.doesNotMatch(h.log, /reminder firing/);
 });
@@ -99,7 +99,7 @@ test('silent outside the evening, on a rest day, on a trained day, and when swit
     await wait(700);
     assert.equal(firings(h.log), 0, `${name}:\n${h.log}`);
   }
-  assert.equal(h.db().users[0].lastNudge, undefined);
+  assert.equal((await h.db()).users[0].lastNudge, undefined);
   // …and the same server does fire once the day really is a missed one
   h.write(missedToday(eve));
   await until(() => firings(h.log) > 0);

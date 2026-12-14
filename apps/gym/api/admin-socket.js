@@ -1,16 +1,16 @@
 /* The server's local admin socket (#584): how `node recover.js <name>` asks the running server for
  * a recovery code.
  *
- * Why a socket and not the file: the server keeps db.json in memory and writes all of it on every
- * change (saveDb). A second process editing db.json while the server runs would be overwritten by
- * the next save, or overwrite one the server just made. So the command never touches the data: it
+ * Why a socket and not the database: the server keeps its state in memory and writes what changed
+ * to the database on every change (saveDb). A second process editing those rows while the server
+ * runs would be overwritten by the next save, or overwrite one the server just made. So the command never touches the data: it
  * asks the server, which makes the code in its own memory, and saves and audits it like any other change.
  *
  * Who may ask: whoever can open the socket. It is a Unix socket in a directory only this process's
  * user can enter (0700, checked: ours, not a symlink, nobody else's bits), the socket itself 0600.
  * In the Docker image that is root, which is who `docker compose exec api` runs as; the Coach's
  * jobs run as their own unprivileged user and cannot reach it, any more than they can read /data.
- * Being able to reach it is being able to read db.json anyway. Nothing listens on the network.
+ * Being able to reach it is being able to read the server's data anyway. Nothing listens on the network.
  *
  * The path is derived from the data directory, so two instances on one machine do not meet, and
  * recover.js finds it from the same environment the server has (DATA_DIR, or ADMIN_SOCKET_DIR).

@@ -1,9 +1,9 @@
-/* Sessions: every way a device stays signed in, one row each in db.sessions (docs/WAVE2_DESIGN.md).
+/* Sessions: every way a device stays signed in, one row each in db.sessions, stored in core.sessions (docs/WAVE2_DESIGN.md).
  *
  * A browser gets its token in an HttpOnly cookie (`kind: 'browser'`, a sliding expiry); the phone
  * app gets one to send as a Bearer (`kind: 'device'`, no expiry while it is used, a label the
  * owner reads in Settings). Either is 32 random bytes the server never stores: a row keeps only
- * the token's SHA-256, so a copy of db.json cannot be replayed as a session. A row is revoked by
+ * the token's SHA-256, so a copy of the database cannot be replayed as a session. A row is revoked by
  * deleting it; "sign out everywhere" and a new password delete them all.
  *
  *   { id, h, userId, kind, label, created, lastUsed, exp }
@@ -11,8 +11,8 @@
  * `id` is a short public handle for Settings (never the token, never its hash). `exp` is null for
  * a device. `lastUsed` is written at most once an hour, so a request does not cost a save.
  *
- * Pure functions over the db object; server.js saves db.json after a call that returns true or
- * changes rows. Wave 3 moves the rows as they are into a `core.sessions` table. */
+ * Pure functions over the db object; server.js saves it to the database after a call that returns
+ * true or changes rows. */
 import crypto from 'node:crypto';
 
 export const TOKEN_PREFIX = 'fls_';
@@ -38,7 +38,7 @@ export function createSession(db, user, { kind = 'browser', label = '', days = 9
   };
   const list = rows(db);
   list.push(row);
-  // A ceiling, so a script signing in in a loop cannot grow db.json without end: past it the
+  // A ceiling, so a script signing in in a loop cannot grow the table without end: past it the
   // browser session used longest ago goes first, a device only when there are no browsers left.
   const mine = list.filter(r => r.userId === user.id);
   if (mine.length > MAX_SESSIONS) {

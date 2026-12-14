@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -100,6 +100,6 @@ test('a private literal already stored as an endpoint is refused at send time, n
   assert.equal(r.status, 200);
   assert.deepEqual(hits, [], 'no socket reached the private address');
   assert.match(h.log, /push endpoint refused u_test_1/);
-  const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  const db = (await readServerDb(h.dataDir));
   assert.equal(db.subs.length, 0, 'the unusable subscription is gone from db.json');
 });

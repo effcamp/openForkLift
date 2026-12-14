@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test --test-global-setup=../../../packages/test-postgres/shared.js test/*.test.js",
+    "test:file": "node --test --test-global-setup=../../../packages/test-postgres/shared.js"
   },
   "dependencies": {
     "web-push": "^3.6.7"

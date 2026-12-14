@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../password.js';
-import { boundPort } from './helpers.mjs';
+import { boundPort, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
@@ -44,7 +44,7 @@ async function startServer(t, { users = [], extra = {}, env = {} } = {}) {
     const set = r.headers.getSetCookie().find(c => c.startsWith('gymsid=') && !c.startsWith('gymsid=;'));
     return { status: r.status, body: await r.json(), cookie: set ? set.split(';')[0] : null, setCookie: r.headers.getSetCookie() };
   };
-  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  h.db = () => readServerDb(dataDir);
   h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
   h.cli = input => new Promise(resolve => {
     const c = execFile(process.execPath, ['recover.js'], { cwd: API, env: childEnv }, (err, out, errOut) => resolve({ code: err ? err.code : 0, out, err: errOut }));
@@ -69,9 +69,9 @@ test('the first sign-up is the owner and closes sign-up; a browser gets a cookie
     assert.equal(again.status, 403);
     assert.equal(again.body.code, 'closed');
   }
-  assert.equal(h.db().users.length, 1);
+  assert.equal((await h.db()).users.length, 1);
   // Only the hash of a token is kept.
-  const raw = fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8');
+  const raw = JSON.stringify(await h.db());
   assert.ok(!raw.includes(made.cookie.slice('gymsid='.length)));
 });
 
@@ -130,7 +130,7 @@ test('sign out everywhere ends every session and device token', async t => {
   assert.equal((await h.req('POST', '/api/logout/all', { bearer: phone })).status, 200);
   assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401);
   assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).status, 401);
-  assert.equal(h.db().sessions.length, 0);
+  assert.equal((await h.db()).sessions.length, 0);
   // The password still works.
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD } })).status, 200);
 });
@@ -177,7 +177,7 @@ test('the browser routes are origin-checked; the app routes answer from any orig
   assert.equal(form.status, 415);
 });
 
-test('passkeys, device links and e-mail sign-in left in an older db.json are dropped at boot', async t => {
+test('passkeys, device links and e-mail sign-in left in an older db.json are dropped when it moves into the database', async t => {
   const h = await startServer(t, {
     users: [{ ...owner(), email: 'olga@example.com', pwReset: { h: 'x' } }],
     extra: { creds: [{ id: 'c1', userId: 'o1', publicKey: 'x', counter: 0 }], deviceLinks: [{ h: 'x', userId: 'o1' }] }
@@ -187,7 +187,7 @@ test('passkeys, device links and e-mail sign-in left in an older db.json are dro
   }
   // The next save writes the cleaned copy.
   await h.req('POST', '/api/login/password', { body: { password: GOOD } });
-  const db = h.db();
+  const db = await h.db();
   assert.equal(db.creds, undefined);
   assert.equal(db.deviceLinks, undefined);
   assert.equal(db.users[0].email, undefined);
