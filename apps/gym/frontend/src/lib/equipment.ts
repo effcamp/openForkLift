@@ -45,7 +45,8 @@ const SELF_CONTAINED = new Set(['leverage machine', 'sled machine', 'assisted'])
 // "Incline" and "decline" in a name that is not about lying or sitting on a bench: a push-up with
 // the hands up on something (a box, a wall, a Smith bar, a chair), a plank, a pushdown, a push press,
 // a jump. A flat bench or any step does those, or nothing at all does.
-const NO_TILT_BENCH = /push[- ]?ups?\b|pushups?\b|plank|pushdown|push press|jump|against (the |a )?wall|on (a )?box|chair|smith bar|suspender|stability ball|step[- ]?up|treadmill|walk|run\b|sprint|bike|cycl/
+const NO_TILT_BENCH =
+  /push[- ]?ups?\b|pushups?\b|plank|pushdown|push press|jump|against (the |a )?wall|on (a )?box|chair|smith bar|suspender|stability ball|step[- ]?up|treadmill|walk|run\b|sprint|bike|cycl/
 
 // Which accessories an exercise needs, e.g. ['bench', 'adjustable bench'] for "dumbbell incline
 // bench press" and ['bench'] for "dumbbell bench press". Incline and decline work on a bench needs
@@ -58,7 +59,8 @@ export function accessoriesOf(ex: KitEx): string[] {
   if (/\bbench\b/.test(n) || tilt) need.push('bench')
   if (tilt) need.push('adjustable bench')
   if (/pull-up|pull up|chin-up|\bchin\b|hanging|dead hang|muscle-up|muscle up/.test(n)) need.push('pull-up bar')
-  for (const a of (Array.isArray(ex.nd) ? ex.nd : []) as unknown[]) if (typeof a === 'string' && ACCESSORIES.includes(a) && !need.includes(a)) need.push(a)
+  for (const a of (Array.isArray(ex.nd) ? ex.nd : []) as unknown[])
+    if (typeof a === 'string' && ACCESSORIES.includes(a) && !need.includes(a)) need.push(a)
   return need
 }
 
@@ -66,7 +68,9 @@ export function accessoriesOf(ex: KitEx): string[] {
 // this becomes the checklist Settings shows when you build a profile.
 export const ALL_EQUIPMENT: string[] = (() => {
   const c: Record<string, number> = {}
-  EXDB.forEach(e => { if (e.eq) c[e.eq] = (c[e.eq] ?? 0) + 1 })
+  EXDB.forEach(e => {
+    if (e.eq) c[e.eq] = (c[e.eq] ?? 0) + 1
+  })
   const ranked = Object.keys(c).sort((a, b) => (c[b] ?? 0) - (c[a] ?? 0) || (a < b ? -1 : 1))
   // Clubbell and macebell have no catalogue entries yet (issue #393). They still belong on the
   // profile checklist and the custom-exercise chips, after everything the catalogue already uses.
@@ -87,7 +91,8 @@ const ALWAYS_AVAILABLE = 'body weight'
 // so nothing changes for anyone who never says), 'flat' or 'none'. Like the dumbbell switch it
 // stands in as the active profile when no profile filters, everything but what it rules out.
 export const BENCH_KINDS: BenchKind[] = ['adjustable', 'flat', 'none']
-export const benchSetting = (S: EquipState | null | undefined): BenchKind => (S?.bench === 'flat' || S?.bench === 'none' ? S.bench : 'adjustable')
+export const benchSetting = (S: EquipState | null | undefined): BenchKind =>
+  S?.bench === 'flat' || S?.bench === 'none' ? S.bench : 'adjustable'
 /** The bench an equipment list has: 'adjustable', 'flat' or 'none'. */
 export function benchIn(equipment: readonly string[] | null | undefined): BenchKind {
   const have = equipment ?? []
@@ -110,12 +115,26 @@ const filteringProfile = (S: EquipState): EquipProfile | null =>
 const homeKitProfile = (S: EquipState): ActiveProfile => {
   const noBells = ownsNoDumbbells(S)
   const bench = benchSetting(S)
-  const name = noBells && bench === 'adjustable' ? t('Everything but dumbbells')
-    : !noBells && bench === 'flat' ? t('Everything, flat bench only')
-      : !noBells && bench === 'none' ? t('Everything but a bench')
-        : t('Your equipment')
-  const equipment = withBench(ALL_EQUIPMENT.filter(e => !(noBells && e === 'dumbbell')), bench)
-  return { id: '', name, equipment, accV: ACC_V, ...(noBells ? { noDumbbells: true } : {}), ...(bench !== 'adjustable' ? { bench } : {}) }
+  const name =
+    noBells && bench === 'adjustable'
+      ? t('Everything but dumbbells')
+      : !noBells && bench === 'flat'
+        ? t('Everything, flat bench only')
+        : !noBells && bench === 'none'
+          ? t('Everything but a bench')
+          : t('Your equipment')
+  const equipment = withBench(
+    ALL_EQUIPMENT.filter(e => !(noBells && e === 'dumbbell')),
+    bench
+  )
+  return {
+    id: '',
+    name,
+    equipment,
+    accV: ACC_V,
+    ...(noBells ? { noDumbbells: true } : {}),
+    ...(bench !== 'adjustable' ? { bench } : {})
+  }
 }
 
 export function activeProfile(S: EquipState): ActiveProfile | null {
@@ -145,15 +164,22 @@ export function exAvailable(S: EquipState, ex: KitEx): boolean {
 export const KIT_MAX = 24
 export const KIT_NAME_MAX = 30
 export const cleanKitName = (v: unknown): string =>
-  textOf(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, KIT_NAME_MAX)
+  textOf(v ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, KIT_NAME_MAX)
 const kitKey = (v: unknown): string => cleanKitName(v).toLowerCase()
 /** A kit list cleaned: names, no repeats (by key), at most KIT_MAX. */
 export function cleanKit(list: unknown): string[] {
-  const out: string[] = [], seen = new Set<string>()
+  const out: string[] = [],
+    seen = new Set<string>()
   for (const v of (Array.isArray(list) ? list : []) as unknown[]) {
-    const n = cleanKitName(v), k = n.toLowerCase()
+    const n = cleanKitName(v),
+      k = n.toLowerCase()
     if (!n || seen.has(k)) continue
-    seen.add(k); out.push(n)
+    seen.add(k)
+    out.push(n)
     if (out.length >= KIT_MAX) break
   }
   return out
@@ -193,7 +219,11 @@ export function profileEquipment(p: EquipProfile | null | undefined): string[] {
 // machine equipment values decide as they always did; with kinds, they decide every catalogue
 // machine exercise instead, whatever its equipment value, and an "assisted" row that needs no
 // machine at all (a partner, a band) stays like body weight.
-export function eqAvailable(equipment: readonly string[] | null | undefined, ex: KitEx, machines?: readonly string[] | null): boolean {
+export function eqAvailable(
+  equipment: readonly string[] | null | undefined,
+  ex: KitEx,
+  machines?: readonly string[] | null
+): boolean {
   const have = equipment ?? []
   const kind = Array.isArray(machines) && machines.length ? machineKindOf(ex) : null
   if (kind) {
@@ -208,5 +238,10 @@ export function eqAvailable(equipment: readonly string[] | null | undefined, ex:
 }
 
 export function newProfile(name: string): EquipProfile & { name: string; equipment: string[]; accV: number } {
-  return { id: 'eq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, equipment: [], accV: ACC_V }
+  return {
+    id: 'eq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name,
+    equipment: [],
+    accV: ACC_V
+  }
 }

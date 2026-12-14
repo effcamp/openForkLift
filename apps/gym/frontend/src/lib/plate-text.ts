@@ -23,5 +23,7 @@ export function plateText(
   if (L.barOnly) return t('Bar only')
   const stack = L.plates.map(w => fmtPlate(w)).join(' + ') || '–'
   if (L.kind !== 'pairs') return t('Load {0}', stack)
-  return first && bar && base > 0 ? t('{0} per side on a {1} bar', stack, fmtPlate(base) + ' ' + (unit ?? '')) : t('{0} per side', stack)
+  return first && bar && base > 0
+    ? t('{0} per side on a {1} bar', stack, fmtPlate(base) + ' ' + (unit ?? ''))
+    : t('{0} per side', stack)
 }

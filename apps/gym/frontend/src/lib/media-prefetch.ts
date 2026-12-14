@@ -64,8 +64,14 @@ export function planMediaUrls(
 ): string[] {
   if (!base) return []
   const ids = new Set<string>()
-  ;(S?.routines ?? []).forEach(r => (r?.ex ?? []).forEach(e => { if (e?.id) ids.add(e.id) }))
-  ;(S?.active?.entries ?? []).forEach(en => { if (en?.id) ids.add(en.id) })
+  ;(S?.routines ?? []).forEach(r =>
+    (r?.ex ?? []).forEach(e => {
+      if (e?.id) ids.add(e.id)
+    })
+  )
+  ;(S?.active?.entries ?? []).forEach(en => {
+    if (en?.id) ids.add(en.id)
+  })
   const origin = new URL(base).origin
   const urls = new Set<string>()
   for (const id of ids) {
@@ -92,13 +98,22 @@ const STANDALONE = '(display-mode: standalone)'
  * app there has had since before it knew display modes. `win.matchMedia` is called on `win` —
  * a detached matchMedia throws in a browser.
  */
-export function installedApp(win: WinLike | null | undefined = globalThis as WinLike, nav: NavLike | null | undefined = win?.navigator): boolean {
+export function installedApp(
+  win: WinLike | null | undefined = globalThis as WinLike,
+  nav: NavLike | null | undefined = win?.navigator
+): boolean {
   if (nav?.standalone === true) return true
-  try { return !!win?.matchMedia?.(STANDALONE)?.matches } catch { return false }
+  try {
+    return !!win?.matchMedia?.(STANDALONE)?.matches
+  } catch {
+    return false
+  }
 }
 
 /** Whether the connection is one to spend a few megabytes on without asking. */
-export function prefetchAllowed(nav: NavLike | null | undefined = globalThis.navigator as NavLike | undefined): boolean {
+export function prefetchAllowed(
+  nav: NavLike | null | undefined = globalThis.navigator as NavLike | undefined
+): boolean {
   if (!nav || nav.onLine === false) return false
   const c = nav.connection
   if (!c) return true
@@ -118,10 +133,16 @@ export async function prefetchMedia(
     cache,
     fetchImpl = globalThis.fetch,
     allowed = prefetchAllowed
-  }: { cache?: Pick<Cache, 'match'> | null; fetchImpl?: (u: string, init: RequestInit) => Promise<Response>; allowed?: () => boolean } = {}
+  }: {
+    cache?: Pick<Cache, 'match'> | null
+    fetchImpl?: (u: string, init: RequestInit) => Promise<Response>
+    allowed?: () => boolean
+  } = {}
 ): Promise<{ wanted: number; missing: number; fetched: number }> {
   const missing: string[] = cache
-    ? (await Promise.all(urls.map(async u => ((await cache.match(u).catch(() => null)) ? null : u)))).filter((u): u is string => !!u)
+    ? (await Promise.all(urls.map(async u => ((await cache.match(u).catch(() => null)) ? null : u)))).filter(
+        (u): u is string => !!u
+      )
     : urls.slice()
   let next = 0
   let fetched = 0
@@ -133,8 +154,13 @@ export async function prefetchMedia(
         const res = await fetchImpl(u, { priority: 'low' })
         // Read to the end, so the worker's copy of the same stream is complete as well.
         await res.arrayBuffer()
-        if (res.ok) { fetched++; failures = 0 } else failures++
-      } catch { failures++ }
+        if (res.ok) {
+          fetched++
+          failures = 0
+        } else failures++
+      } catch {
+        failures++
+      }
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, lane))
@@ -174,8 +200,11 @@ export function startMediaPrefetch(
     try {
       const r = await prefetchMedia(urls, { cache: await cachesApi.open(MEDIA_CACHE), allowed })
       if (r.fetched === r.missing) done = key
-    } catch { /* best effort: the next change or reconnect tries again */ }
-    finally { running = false }
+    } catch {
+      /* best effort: the next change or reconnect tries again */
+    } finally {
+      running = false
+    }
   }
   const schedule = () => {
     if (timer) clearTimeout(timer)
@@ -195,7 +224,11 @@ export function startMediaPrefetch(
   // A tab moved into the app's window becomes the installed app without a reload.
   // Safari before 14 has no addEventListener on a MediaQueryList.
   let mode: Partial<Pick<MediaQueryList, 'addEventListener' | 'removeEventListener'>> | null = null
-  try { mode = win?.matchMedia?.(STANDALONE) || null } catch { /* no display modes to follow */ }
+  try {
+    mode = win?.matchMedia?.(STANDALONE) || null
+  } catch {
+    /* no display modes to follow */
+  }
   globalThis.addEventListener?.('online', schedule)
   sw.addEventListener?.('controllerchange', schedule)
   mode?.addEventListener?.('change', schedule)

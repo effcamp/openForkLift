@@ -37,8 +37,9 @@ export function rungWeight(rung: Rung, work: number, grid: Grid, floor: number =
   if (rung.wb) return Math.min(work, Math.max(0, floor))
   const pct = Number(rung.wp)
   if (!(pct > 0)) return 0
-  return Math.min(work, Math.max(0, floor, snapDown(work * pct / 100, grid)))
+  return Math.min(work, Math.max(0, floor, snapDown((work * pct) / 100, grid)))
 }
 
 /** Whether a set row was made from a rung (a generated or a saved warm-up), not by halving. */
-export const isRungRow = (row: { wb?: unknown; wp?: unknown } | null | undefined): boolean => !!row && (row.wb === true || Number.isFinite(row.wp))
+export const isRungRow = (row: { wb?: unknown; wp?: unknown } | null | undefined): boolean =>
+  !!row && (row.wb === true || Number.isFinite(row.wp))

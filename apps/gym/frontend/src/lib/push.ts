@@ -5,14 +5,19 @@ import { api } from './api.ts'
 // start.jsx registers the service worker on https only, so on any other origin there is no
 // worker and `navigator.serviceWorker.ready` never settles — the toggle looked usable and hung.
 const secureOrigin = (): boolean => typeof location === 'undefined' || location.protocol === 'https:'
-export const pushSupported = (): boolean => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && secureOrigin()
+export const pushSupported = (): boolean =>
+  'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && secureOrigin()
 
 const urlBase64ToUint8Array = (b64: string): Uint8Array<ArrayBuffer> => {
-  const padded = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')
+  const padded = (b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
   const raw = atob(padded)
   return Uint8Array.from([...raw].map(c => c.charCodeAt(0)))
 }
-const bytesToUrlBase64 = (buf: ArrayBuffer): string => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const bytesToUrlBase64 = (buf: ArrayBuffer): string =>
+  btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
 
 // One token per browser profile, made up here and never shown: it tells the server which of
 // the account's subscriptions belong to this device, so a rest-timer alert goes to the phone
@@ -27,11 +32,16 @@ export function deviceId(): string | undefined {
   try {
     let id = localStorage.getItem(DEVICE_KEY)
     if (!id || !DEVICE_ID_RULE.test(id)) {
-      id = (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')).replace(/-/g, '')
+      id = (
+        crypto.randomUUID?.() ||
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+      ).replace(/-/g, '')
       localStorage.setItem(DEVICE_KEY, id)
     }
     return id
-  } catch { return undefined }
+  } catch {
+    return undefined
+  }
 }
 
 // The worker re-registers a subscription the push service rotated (public/sw.js,
@@ -44,17 +54,26 @@ const DEVICE_URL = '/opengym-device-id'
 async function shareDeviceId(): Promise<void> {
   const id = deviceId()
   if (!id) return
-  try { await (await caches.open(DEVICE_CACHE)).put(DEVICE_URL, new Response(id)) } catch { /* no Cache API: the worker sends none, as before */ }
+  try {
+    await (await caches.open(DEVICE_CACHE)).put(DEVICE_URL, new Response(id))
+  } catch {
+    /* no Cache API: the worker sends none, as before */
+  }
 }
 
 // The worker is registered at boot; on https it is there within a moment, but a promise that
 // never settles must not hang a settings screen or the boot path — give it a bounded wait.
-const readyWorker = (ms: number = 8000): Promise<ServiceWorkerRegistration> => Promise.race([
-  navigator.serviceWorker.ready,
-  new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), ms))
-])
+const readyWorker = (ms: number = 8000): Promise<ServiceWorkerRegistration> =>
+  Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), ms))
+  ])
 
-const post = (sub: PushSubscription): Promise<unknown> => api('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), deviceId: deviceId() }) })
+const post = (sub: PushSubscription): Promise<unknown> =>
+  api('/api/push/subscribe', {
+    method: 'POST',
+    body: JSON.stringify({ subscription: sub.toJSON(), deviceId: deviceId() })
+  })
 
 /* Hands the server this browser's subscription. A 409 means the server has this endpoint filed
    under another account with keys other than the ones sent, and moves it only for a caller that
@@ -68,11 +87,23 @@ const post = (sub: PushSubscription): Promise<unknown> => api('/api/push/subscri
 /** A failed request (lib/api.ts ApiError), maybe marked as the server's refusal. */
 type PushError = Error & { status?: number; refused?: boolean }
 async function register(reg: ServiceWorkerRegistration, key: string, sub: PushSubscription): Promise<unknown> {
-  try { return await post(sub) } catch (e) { if ((e as PushError).status !== 409) throw e }
+  try {
+    return await post(sub)
+  } catch (e) {
+    if ((e as PushError).status !== 409) throw e
+  }
   try {
     await sub.unsubscribe().catch(() => {})
-    const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
-    try { return await post(fresh) } catch (e) { await fresh.unsubscribe().catch(() => {}); throw e }
+    const fresh = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(key)
+    })
+    try {
+      return await post(fresh)
+    } catch (e) {
+      await fresh.unsubscribe().catch(() => {})
+      throw e
+    }
   } catch (e) {
     throw (e as PushError).status ? Object.assign(e as PushError, { refused: true }) : e
   }
@@ -84,7 +115,10 @@ export async function enablePush(): Promise<void> {
   if (perm !== 'granted') throw new Error('Notifications permission was not granted')
   const reg = await readyWorker()
   const { key } = await api<{ key: string }>('/api/push/public-key')
-  const subscription = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
+  const subscription = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(key)
+  })
   await shareDeviceId()
   await register(reg, key, subscription)
 }
@@ -95,7 +129,9 @@ export async function disablePush(): Promise<void> {
   const sub = await reg.pushManager.getSubscription()
   if (!sub) return
   await sub.unsubscribe()
-  await api('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {})
+  await api('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(
+    () => {}
+  )
 }
 
 /* Brings the server's copy of this browser's subscription back in line with the browser's.
@@ -133,7 +169,9 @@ export async function syncPushSubscription(): Promise<boolean> {
   // a rotated subscription with no id to hand, and the check used to stop at "subscribed". An api
   // from before this answer sends no deviceId at all (not null): it cannot say, and a re-send it
   // never reports back would be a db.json write on every boot.
-  const { subscribed, deviceId: storedAs } = await api<{ subscribed?: boolean; deviceId?: string | null }>('/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint))
+  const { subscribed, deviceId: storedAs } = await api<{ subscribed?: boolean; deviceId?: string | null }>(
+    '/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint)
+  )
   const id = deviceId()
   if (!subscribed || (id && storedAs !== undefined && storedAs !== id)) await register(reg, key, sub)
   return true

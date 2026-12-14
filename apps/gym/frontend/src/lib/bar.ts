@@ -25,10 +25,21 @@ export interface BarState {
 export const BAR_EQ = new Set(['barbell', 'olympic barbell', 'ez barbell', 'smith machine', 'trap bar'])
 
 /** Typical bar weights per equipment type, for a kg profile. */
-export const DEFAULT_BAR_KG: BarMap = { barbell: 20, 'olympic barbell': 20, 'ez barbell': 10, 'smith machine': 9, 'trap bar': 25 }
+export const DEFAULT_BAR_KG: BarMap = {
+  barbell: 20,
+  'olympic barbell': 20,
+  'ez barbell': 10,
+  'smith machine': 9,
+  'trap bar': 25
+}
 /** The same bars as a lb profile knows them — real markings, not converted kg. */
-export const DEFAULT_BAR_LB: BarMap = { barbell: 45, 'olympic barbell': 45, 'ez barbell': 25, 'smith machine': 20, 'trap bar': 55 }
-
+export const DEFAULT_BAR_LB: BarMap = {
+  barbell: 45,
+  'olympic barbell': 45,
+  'ez barbell': 25,
+  'smith machine': 20,
+  'trap bar': 55
+}
 
 /** Whether this exercise (object or id) is done with a bar. */
 export const usesBar = (exOrId: ExRef): boolean => BAR_EQ.has(exOf(exOrId)?.eq ?? '')
@@ -58,19 +69,28 @@ export function ownBarDefault(S: BarState | null | undefined, eq: string): numbe
 }
 
 /** The bar an exercise of this type starts from: yours for the type, else the built-in. */
-export const barTypeWeight = (S: BarState | null | undefined, eq: string): number | null => ownBarDefault(S, eq) ?? defaultBarWeight(eq, S?.unit)
+export const barTypeWeight = (S: BarState | null | undefined, eq: string): number | null =>
+  ownBarDefault(S, eq) ?? defaultBarWeight(eq, S?.unit)
 
 /**
  * A new S.barDefaults with the profile unit's `eq` set to `w`, or back on the built-in for
  * anything not above 0 (or the built-in weight itself). Empty unit maps are dropped.
  */
-export function withBarDefault(S: BarState | null | undefined, eq: string, w: unknown): Partial<Record<string, BarMap>> {
+export function withBarDefault(
+  S: BarState | null | undefined,
+  eq: string,
+  w: unknown
+): Partial<Record<string, BarMap>> {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
-  const all: Partial<Record<string, BarMap>> = { ...(S?.barDefaults && typeof S.barDefaults === 'object' ? S.barDefaults : {}) }
+  const all: Partial<Record<string, BarMap>> = {
+    ...(S?.barDefaults && typeof S.barDefaults === 'object' ? S.barDefaults : {})
+  }
   const mine: BarMap = { ...(all[unit] ?? {}) }
   const n = Math.round((Number(w) || 0) * 100) / 100
-  if (n > 0 && n !== defaultBarWeight(eq, unit)) mine[eq] = n; else delete mine[eq]
-  if (Object.keys(mine).length) all[unit] = mine; else delete all[unit]
+  if (n > 0 && n !== defaultBarWeight(eq, unit)) mine[eq] = n
+  else delete mine[eq]
+  if (Object.keys(mine).length) all[unit] = mine
+  else delete all[unit]
   return all
 }
 

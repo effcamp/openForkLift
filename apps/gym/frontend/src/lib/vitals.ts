@@ -83,7 +83,10 @@ export function minus(a: readonly Span[], b: readonly Span[]): Span[] {
     for (const [s, e] of b) {
       const next: Span[] = []
       for (const [x, y] of cur) {
-        if (e <= x || s >= y) { next.push([x, y]); continue }
+        if (e <= x || s >= y) {
+          next.push([x, y])
+          continue
+        }
         if (s > x) next.push([x, s])
         if (e < y) next.push([e, y])
       }
@@ -98,7 +101,11 @@ export function minus(a: readonly Span[], b: readonly Span[]): Span[] {
 export function sleepByDay(sleep: unknown): Record<string, number> {
   const rows = (Array.isArray(sleep) ? sleep : []) as (SleepRow | null)[]
   const pick = (a: number): Span[] =>
-    unionOf(rows.filter((r): r is SleepRow => !!r && (Number(r.a) || 0) === a && Number(r.e) > Number(r.s)).map((r): Span => [Number(r.s), Number(r.e)]))
+    unionOf(
+      rows
+        .filter((r): r is SleepRow => !!r && (Number(r.a) || 0) === a && Number(r.e) > Number(r.s))
+        .map((r): Span => [Number(r.s), Number(r.e)])
+    )
   const asleep = minus(pick(0), pick(1))
   const inBed = pick(2)
   const night = (segs: Span[]): Record<string, number> => {
@@ -121,7 +128,8 @@ export function sleepByDay(sleep: unknown): Record<string, number> {
 function perDay(list: unknown, [lo, hi]: Span, how: 'last' | 'mean'): Record<string, number> {
   const by: Record<string, Span[]> = {}
   for (const r of (Array.isArray(list) ? list : []) as ({ t?: unknown; v?: unknown } | null)[]) {
-    const t = Number(r?.t), v = Number(r?.v)
+    const t = Number(r?.t),
+      v = Number(r?.v)
     if (!(t > 0) || !(v >= lo && v <= hi)) continue
     const d = dayOf(t)
     ;(by[d] ??= []).push([t, v])
@@ -129,7 +137,8 @@ function perDay(list: unknown, [lo, hi]: Span, how: 'last' | 'mean'): Record<str
   const out: Record<string, number> = {}
   for (const [d, xs] of Object.entries(by)) {
     xs.sort((a, b) => a[0] - b[0])
-    out[d] = how === 'last' ? Math.round(xs.at(-1)?.[1] ?? NaN) : Math.round(xs.reduce((s, x) => s + x[1], 0) / xs.length)
+    out[d] =
+      how === 'last' ? Math.round(xs.at(-1)?.[1] ?? NaN) : Math.round(xs.reduce((s, x) => s + x[1], 0) / xs.length)
   }
   return out
 }
@@ -183,14 +192,24 @@ export function vitalsSummary(
   today: string = todayHere()
 ): Record<'sleep' | 'rhr' | 'hrv' | 'steps', VitalSummary | null> {
   const days: Record<string, VitalsDay> = isMap(store?.days) ? store.days : {}
-  const keys = Object.keys(days).filter(d => d <= today).sort()
+  const keys = Object.keys(days)
+    .filter(d => d <= today)
+    .sort()
   const weekAgo = back(today, 7)
   const KIND = { sleep: 'sleepMin', rhr: 'rhr', hrv: 'hrv', steps: 'steps' } as const
-  const out: Record<'sleep' | 'rhr' | 'hrv' | 'steps', VitalSummary | null> = { sleep: null, rhr: null, hrv: null, steps: null }
+  const out: Record<'sleep' | 'rhr' | 'hrv' | 'steps', VitalSummary | null> = {
+    sleep: null,
+    rhr: null,
+    hrv: null,
+    steps: null
+  }
   for (const [name, k] of Object.entries(KIND) as ['sleep' | 'rhr' | 'hrv' | 'steps', keyof VitalsDay][]) {
     const withIt = keys.filter(d => Number(days[d]?.[k]) > 0)
     const d = withIt.at(-1)
-    if (!d || d < weekAgo) { out[name] = null; continue }
+    if (!d || d < weekAgo) {
+      out[name] = null
+      continue
+    }
     const base = withIt.filter(x => x < d && x >= back(d, 30)).map(x => Number(days[x]?.[k]))
     out[name] = { v: Number(days[d]?.[k]), d, usual: base.length >= 7 ? Math.round(mean(base)) : null }
   }

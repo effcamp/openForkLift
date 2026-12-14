@@ -27,27 +27,41 @@ interface PickedFile {
   size: number
 }
 
-export const MAX_EDGE = 1280            // px, the long edge of a shrunk clip
-export const MAX_BITRATE = 2_500_000    // bit/s: 1280 px of gym footage looks fine at this
+export const MAX_EDGE = 1280 // px, the long edge of a shrunk clip
+export const MAX_BITRATE = 2_500_000 // bit/s: 1280 px of gym footage looks fine at this
 export const MIN_BITRATE = 400_000
-export const SHRINK_ABOVE_MB = 12       // an MP4 clip smaller than this is kept as it is
+export const SHRINK_ABOVE_MB = 12 // an MP4 clip smaller than this is kept as it is
 const FPS = 30
 
 const MP4 = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4']
 const WEBM = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
 
 /** The type a MediaRecorder here can write, MP4 first; null where there is no recorder at all. */
-export function recorderType(MR: typeof MediaRecorder | undefined = globalThis.MediaRecorder as typeof MediaRecorder | undefined): string | null {
+export function recorderType(
+  MR: typeof MediaRecorder | undefined = globalThis.MediaRecorder as typeof MediaRecorder | undefined
+): string | null {
   // A test or an old browser may hand over something that is not a recorder at all.
-  if (typeof MR !== 'function' || typeof (MR as { isTypeSupported?: unknown }).isTypeSupported !== 'function') return null
-  for (const t of [...MP4, ...WEBM]) { try { if (MR.isTypeSupported(t)) return t } catch { /* next */ } }
+  if (typeof MR !== 'function' || typeof (MR as { isTypeSupported?: unknown }).isTypeSupported !== 'function')
+    return null
+  for (const t of [...MP4, ...WEBM]) {
+    try {
+      if (MR.isTypeSupported(t)) return t
+    } catch {
+      /* next */
+    }
+  }
   return null
 }
 
-const looksLikeVideo = (file: PickedFile | null | undefined): boolean => /^video\//.test(file?.type ?? '') || /\.(mp4|m4v|mov|webm)$/i.test(file?.name ?? '')
+const looksLikeVideo = (file: PickedFile | null | undefined): boolean =>
+  /^video\//.test(file?.type ?? '') || /\.(mp4|m4v|mov|webm)$/i.test(file?.name ?? '')
 
 /** Whether a picked file is worth shrinking here: a video, big enough, with a recorder that helps. */
-export function shouldShrink(file: PickedFile | null | undefined, limits: ShrinkLimits | null | undefined, type: string | null = recorderType()): boolean {
+export function shouldShrink(
+  file: PickedFile | null | undefined,
+  limits: ShrinkLimits | null | undefined,
+  type: string | null = recorderType()
+): boolean {
   if (!file || !type || !looksLikeVideo(file)) return false
   const cap = (Number(limits?.videoMB) || 0) * MB
   if (/^video\/mp4/.test(type)) return file.size > Math.min(SHRINK_ABOVE_MB * MB, cap || Infinity)
@@ -58,25 +72,43 @@ export function shouldShrink(file: PickedFile | null | undefined, limits: Shrink
 export function scaledSize(w: number, h: number, edge: number = MAX_EDGE): { width: number; height: number } | null {
   if (!(w > 0) || !(h > 0)) return null
   const k = Math.min(1, edge / Math.max(w, h))
-  const even = (v: number): number => Math.max(2, Math.round(v * k / 2) * 2)
+  const even = (v: number): number => Math.max(2, Math.round((v * k) / 2) * 2)
   return { width: even(w), height: even(h) }
 }
 
 /** A bitrate that lands a clip of `sec` seconds well inside `capMB`, between the floor and MAX_BITRATE. */
 export function bitrateFor(sec: number, capMB: number | null | undefined): number {
   if (!(sec > 0)) return MAX_BITRATE
-  const fit = capMB != null && capMB > 0 ? Math.floor(capMB * MB * 8 * 0.8 / sec) : MAX_BITRATE
+  const fit = capMB != null && capMB > 0 ? Math.floor((capMB * MB * 8 * 0.8) / sec) : MAX_BITRATE
   return Math.max(MIN_BITRATE, Math.min(MAX_BITRATE, fit))
 }
 
-const once = (el: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, ev: string, ms: number): Promise<void> => new Promise<void>((resolve, reject) => {
-  const tm = setTimeout(() => { cleanup(); reject(new Error('timeout')) }, ms)
-  const ok = () => { cleanup(); resolve() }
-  const bad = () => { cleanup(); reject(new Error('error')) }
-  const cleanup = () => { clearTimeout(tm); el.removeEventListener(ev, ok); el.removeEventListener('error', bad) }
-  el.addEventListener(ev, ok)
-  el.addEventListener('error', bad)
-})
+const once = (
+  el: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>,
+  ev: string,
+  ms: number
+): Promise<void> =>
+  new Promise<void>((resolve, reject) => {
+    const tm = setTimeout(() => {
+      cleanup()
+      reject(new Error('timeout'))
+    }, ms)
+    const ok = () => {
+      cleanup()
+      resolve()
+    }
+    const bad = () => {
+      cleanup()
+      reject(new Error('error'))
+    }
+    const cleanup = () => {
+      clearTimeout(tm)
+      el.removeEventListener(ev, ok)
+      el.removeEventListener('error', bad)
+    }
+    el.addEventListener(ev, ok)
+    el.addEventListener('error', bad)
+  })
 
 /**
  * The clip again, smaller, as a File (MP4 or WebM), or null to keep the original. `onProgress`
@@ -123,12 +155,15 @@ export async function shrinkVideo(
       // Some recorders hand over an event without data.
       if ((e.data as Blob | null)?.size) chunks.push(e.data)
     }
-    const stopped = new Promise(resolve => { recorder.onstop = resolve })
+    const stopped = new Promise(resolve => {
+      recorder.onstop = resolve
+    })
     const draw = () => {
       ctx.drawImage(video, 0, 0, size.width, size.height)
       onProgress(Math.min(1, video.currentTime / sec))
       // oxlint-disable-next-line typescript/no-unnecessary-condition -- Firefox before 132 has no requestVideoFrameCallback
-      if (!video.ended) frame = video.requestVideoFrameCallback ? video.requestVideoFrameCallback(draw) : requestAnimationFrame(draw)
+      if (!video.ended)
+        frame = video.requestVideoFrameCallback ? video.requestVideoFrameCallback(draw) : requestAnimationFrame(draw)
     }
     ctx.drawImage(video, 0, 0, size.width, size.height)
     recorder.start(1000)
@@ -145,16 +180,35 @@ export async function shrinkVideo(
     if (!out.size || out.size >= file.size) return null
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- an old WebView may have no File constructor
     const File_ = globalThis.File as typeof File | undefined
-    return typeof File_ === 'function' ? new File_([out], mime === 'video/mp4' ? 'video.mp4' : 'video.webm', { type: mime }) : out
+    return typeof File_ === 'function'
+      ? new File_([out], mime === 'video/mp4' ? 'video.mp4' : 'video.webm', { type: mime })
+      : out
   } catch {
-    try { if (rec && rec.state !== 'inactive') rec.stop() } catch { /* stopped */ }
+    try {
+      if (rec && rec.state !== 'inactive') rec.stop()
+    } catch {
+      /* stopped */
+    }
     return null
   } finally {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- see requestVideoFrameCallback above
-    try { if (video.cancelVideoFrameCallback && frame) video.cancelVideoFrameCallback(frame); else if (frame) cancelAnimationFrame(frame) } catch { /* gone */ }
-    try { video.pause() } catch { /* never played */ }
+    try {
+      if (video.cancelVideoFrameCallback && frame) video.cancelVideoFrameCallback(frame)
+      else if (frame) cancelAnimationFrame(frame)
+    } catch {
+      /* gone */
+    }
+    try {
+      video.pause()
+    } catch {
+      /* never played */
+    }
     video.removeAttribute('src')
-    try { video.load() } catch { /* nothing loaded */ }
+    try {
+      video.load()
+    } catch {
+      /* nothing loaded */
+    }
     URL.revokeObjectURL(url)
   }
 }

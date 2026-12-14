@@ -9,7 +9,8 @@ import { textOf } from './text.ts'
 import { readingAt } from './weigh-ins.ts'
 import type { ExRef } from './exercises.ts'
 
-export const countsBodyweight = (S: { volumeBodyweight?: unknown } | null | undefined): boolean => S?.volumeBodyweight === true
+export const countsBodyweight = (S: { volumeBodyweight?: unknown } | null | undefined): boolean =>
+  S?.volumeBodyweight === true
 
 // How much of your body weight a rep moves, by movement pattern. The catalogue has no field for
 // it, so this is a short table matched on the name, and anything it does not know counts
@@ -22,14 +23,15 @@ export const countsBodyweight = (S: { volumeBodyweight?: unknown } | null | unde
 // Left out on purpose: bench, floor and reverse dips (feet carry an unknown share), wall,
 // handstand and pike push-ups, scapular pulls, stretches, form checks, holds, and every band or partner "assisted" variant,
 // where nobody knows how much the band took.
-const SKIP = /stretch|form check|scapular|\bhold\b|\bassist(ed)?\b|\bbench\b|\bfloor\b|\bwall\b|reverse (push|dip)|handstand|\bpike\b/i
+const SKIP =
+  /stretch|form check|scapular|\bhold\b|\bassist(ed)?\b|\bbench\b|\bfloor\b|\bwall\b|reverse (push|dip)|handstand|\bpike\b/i
 const PATTERNS: [RegExp, number][] = [
   [/\b(pull[- ]?ups?|chin[- ]?ups?|muscle[- ]?ups?)\b/i, 1],
   [/\bdips?\b/i, 1],
   [/push[- ]?ups?.*\bknees?\b|\bknees?\b.*push[- ]?ups?/i, 0.49],
   [/\bincline\b.*push[- ]?ups?/i, 0.41],
   [/\bdecline\b.*push[- ]?ups?/i, 0.74],
-  [/push[- ]?ups?/i, 0.64],
+  [/push[- ]?ups?/i, 0.64]
 ]
 // Equipment where the logged weight is on top of you (a belt, a vest) or there is none: your body
 // is the load. A dumbbell, ball or band variant has a load (or a wobble) of its own.
@@ -64,12 +66,15 @@ export function bodyweightFor(
 ): number {
   const own = Number(w?.bw)
   if (own > 0) return own
-  const log: readonly (BwEntry | null | undefined)[] = Array.isArray(S?.bodyweight) ? (S.bodyweight as (BwEntry | null | undefined)[]) : []
+  const log: readonly (BwEntry | null | undefined)[] = Array.isArray(S?.bodyweight)
+    ? (S.bodyweight as (BwEntry | null | undefined)[])
+    : []
   // When it started; a session with no start time sits at noon of its day, as workoutAt has it
   // (lib/history.js, which imports this file). Between two weigh-ins, the line between them; else
   // the nearest, however far (lib/bodyweight.ts bodyweightAt): a pull-up always moves something.
   const start = w?.start
-  const at = typeof start === 'number' && Number.isFinite(start) ? start : readingAt(typeof w?.d === 'string' ? w.d : '', null)
+  const at =
+    typeof start === 'number' && Number.isFinite(start) ? start : readingAt(typeof w?.d === 'string' ? w.d : '', null)
   if (!Number.isFinite(at)) {
     const pts = log.filter((b): b is BwEntry => !!b?.d && Number(b.w) > 0)
     return pts.length ? Number(pts.reduce((a, b) => (textOf(b.d) >= textOf(a.d) ? b : a)).w) : 0

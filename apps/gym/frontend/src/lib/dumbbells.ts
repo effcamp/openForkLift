@@ -85,8 +85,15 @@ export function dbLoadFor(S: MaybeState, cfgOrId: DbCfg | string | null | undefi
  * S.dbLoad with the exercise's default set to `mode`. Going back to "as entered" is a stamped
  * null rather than a deleted key, so it wins a sync against the other device's older choice.
  */
-export const withDbLoad = (map: unknown, exId: string, mode: unknown, now = Date.now()): NonNullable<State['dbLoad']> =>
-  ({ ...(isMap(map) ? (map as NonNullable<State['dbLoad']>) : {}), [exId]: { mode: mode === 'each' || mode === 'total' ? mode : null, _ts: now } })
+export const withDbLoad = (
+  map: unknown,
+  exId: string,
+  mode: unknown,
+  now = Date.now()
+): NonNullable<State['dbLoad']> => ({
+  ...(isMap(map) ? (map as NonNullable<State['dbLoad']>) : {}),
+  [exId]: { mode: mode === 'each' || mode === 'total' ? mode : null, _ts: now }
+})
 
 // One arm at a time means one bell, whatever the setting says. "Alternating" curls still hold
 // two, so only the words that say a single arm or hand count.
@@ -112,14 +119,18 @@ const cfgOfEntry = (entry: DbEntry | null | undefined): DbCfg => ({ ...entry?.ta
 
 /** What one logged kilo of this entry is worth in volume: 2 for "each" on two bells, else 1. */
 export const volumeFactor = (entry: DbEntry | null | undefined): number =>
-  (entryDbLoad(entry) === 'each' ? bellsIn(cfgOfEntry(entry)) : 1)
+  entryDbLoad(entry) === 'each' ? bellsIn(cfgOfEntry(entry)) : 1
 
 /**
  * The factor that turns a weight meant as `from` into the same load meant as `to`. Only the two
  * explicit meanings convert; "as entered" is taken at face value both ways, and a one-arm
  * exercise has one bell, so each and total are the same number there.
  */
-export function meaningFactor(from: DbLoad | null | undefined, to: DbLoad | null | undefined, cfg: DbCfg | null | undefined): number {
+export function meaningFactor(
+  from: DbLoad | null | undefined,
+  to: DbLoad | null | undefined,
+  cfg: DbCfg | null | undefined
+): number {
   if (from === to || from === 'as' || to === 'as' || !from || !to) return 1
   const n = bellsIn(cfg)
   if (n === 1) return 1
@@ -130,8 +141,10 @@ const scaleRow = (row: SetRow, f: number): SetRow => {
   if (!isMap(row)) return row
   const out: SetRow = { ...row }
   if (Number.isFinite(Number(row.w)) && row.w != null) out.w = tidy(Number(row.w) * f)
-  if (Array.isArray(row.drops)) out.drops = row.drops.map(d => (isMap(d) ? { ...d, w: tidy((Number(d.w) || 0) * f) } : d))
-  if (isMap(row.sides)) out.sides = Object.fromEntries(Object.entries(row.sides).map(([k, s]) => [k, scaleRow(s, f)])) as SetRow['sides']
+  if (Array.isArray(row.drops))
+    out.drops = row.drops.map(d => (isMap(d) ? { ...d, w: tidy((Number(d.w) || 0) * f) } : d))
+  if (isMap(row.sides))
+    out.sides = Object.fromEntries(Object.entries(row.sides).map(([k, s]) => [k, scaleRow(s, f)])) as SetRow['sides']
   return out
 }
 
@@ -143,7 +156,11 @@ export function entryAs<E extends DbEntry>(entry: E, to: DbLoad | null | undefin
   const from = entryDbLoad(entry)
   const f = meaningFactor(from, to, cfgOfEntry(entry))
   if (f === 1) return entry
-  const out: E = { ...entry, target: { ...entry.target, dbLoad: to }, sets: (entry.sets ?? []).map(s => scaleRow(s, f)) }
+  const out: E = {
+    ...entry,
+    target: { ...entry.target, dbLoad: to },
+    sets: (entry.sets ?? []).map(s => scaleRow(s, f))
+  }
   if (Number(entry.topW) > 0) out.topW = tidy(Number(entry.topW) * f)
   return out
 }
@@ -187,7 +204,8 @@ export function currentDbLoad(S: MaybeState, exId: string): DbLoad {
   const ws = Array.isArray(S?.workouts) ? S.workouts : []
   for (let i = ws.length - 1; i >= 0; i--) {
     const list = ws[i]?.entries ?? []
-    for (let j = list.length - 1; j >= 0; j--) if (list[j]?.id === exId && list[j]?.target?.dbLoad) return entryDbLoad(list[j])
+    for (let j = list.length - 1; j >= 0; j--)
+      if (list[j]?.id === exId && list[j]?.target?.dbLoad) return entryDbLoad(list[j])
   }
   return 'as'
 }
@@ -195,7 +213,10 @@ export function currentDbLoad(S: MaybeState, exId: string): DbLoad {
 // ---- dumbbell inventory (issue #376) ---------------------------------------------------------
 
 /** The quick lists the inventory editor offers, per unit: 2–50 kg in 2s, 5–100 lb in 5s. */
-export const DB_PRESETS: Record<WeightUnit, { from: number; to: number; step: number }> = { kg: { from: 2, to: 50, step: 2 }, lb: { from: 5, to: 100, step: 5 } }
+export const DB_PRESETS: Record<WeightUnit, { from: number; to: number; step: number }> = {
+  kg: { from: 2, to: 50, step: 2 },
+  lb: { from: 5, to: 100, step: 5 }
+}
 export const presetWeights = (unit: unknown): number[] => {
   const p = DB_PRESETS[unit === 'lb' ? 'lb' : 'kg']
   const out: number[] = []
@@ -203,8 +224,15 @@ export const presetWeights = (unit: unknown): number[] => {
   return out
 }
 /** Sorted, de-duplicated, positive weights out of anything list-shaped. */
-export const cleanWeights = (list: unknown): number[] => [...new Set((Array.isArray(list) ? list : [])
-  .map(Number).filter(w => Number.isFinite(w) && w > 0 && w < 10000).map(tidy))].sort((a, b) => a - b)
+export const cleanWeights = (list: unknown): number[] =>
+  [
+    ...new Set(
+      (Array.isArray(list) ? list : [])
+        .map(Number)
+        .filter(w => Number.isFinite(w) && w > 0 && w < 10000)
+        .map(tidy)
+    )
+  ].sort((a, b) => a - b)
 
 /** The dumbbells this profile owns for its unit, lightest first; [] when it has not said. */
 export const dumbbellsOf = (S: MaybeState): number[] => cleanWeights(S?.dumbbells?.[unitOf(S)]?.weights)
@@ -216,8 +244,10 @@ export const ownsDumbbells = (S: MaybeState): boolean => dumbbellsOf(S).length >
  * again, kept as a stamped entry (like the standard plate set) so it wins a sync too. Kept per
  * unit and never converted: a 20 lb bell is not a 9.07 kg one.
  */
-export const withDumbbells = (S: MaybeState, weights: unknown, now = Date.now()): NonNullable<State['dumbbells']> =>
-  ({ ...(isMap(S?.dumbbells) ? S.dumbbells : {}), [unitOf(S)]: { weights: cleanWeights(weights), _ts: now } })
+export const withDumbbells = (S: MaybeState, weights: unknown, now = Date.now()): NonNullable<State['dumbbells']> => ({
+  ...(isMap(S?.dumbbells) ? S.dumbbells : {}),
+  [unitOf(S)]: { weights: cleanWeights(weights), _ts: now }
+})
 
 // "I own no dumbbells" (Discord, deamondo): an empty list means any weight, so owning none is a
 // switch of its own. It sits in the same stamped map under `none` ({ on, _ts }), not under a unit,
@@ -226,8 +256,10 @@ export const withDumbbells = (S: MaybeState, weights: unknown, now = Date.now())
 /** Whether this profile said it owns no dumbbells at all. */
 export const ownsNoDumbbells = (S: MaybeState): boolean => S?.dumbbells?.none?.on === true
 /** S.dumbbells with the "none" switch set, stamped. Off is kept as a stamped false, so it wins a sync. */
-export const withNoDumbbells = (S: MaybeState, on: unknown, now = Date.now()): NonNullable<State['dumbbells']> =>
-  ({ ...(isMap(S?.dumbbells) ? S.dumbbells : {}), none: { on: !!on, _ts: now } })
+export const withNoDumbbells = (S: MaybeState, on: unknown, now = Date.now()): NonNullable<State['dumbbells']> => ({
+  ...(isMap(S?.dumbbells) ? S.dumbbells : {}),
+  none: { on: !!on, _ts: now }
+})
 
 /**
  * The loads this exercise can be done at with the bells you own, lightest first, in the unit and
@@ -275,7 +307,8 @@ export function stackOf(S: MaybeState, exId: string | null | undefined): number[
   const e = isMap(S?.stackWeights) ? S.stackWeights[exId ?? ''] : null
   if (!isMap(e)) return []
   const ws = cleanWeights(e.weights)
-  const from = e.unit === 'lb' ? 'lb' : 'kg', to = unitOf(S)
+  const from = e.unit === 'lb' ? 'lb' : 'kg',
+    to = unitOf(S)
   if (from === to) return ws
   return cleanWeights(ws.map(w => Math.round((to === 'lb' ? w / LB_KG : w * LB_KG) * 10) / 10))
 }
@@ -285,14 +318,24 @@ const LB_KG = 0.45359237
  * S.stackWeights with this exercise's list set to `weights` in the profile's unit, stamped. An
  * empty list is "no stack" again, kept as a stamped entry so the clear wins a sync too.
  */
-export function withStack(S: MaybeState, exId: string, weights: unknown, now = Date.now()): NonNullable<State['stackWeights']> {
+export function withStack(
+  S: MaybeState,
+  exId: string,
+  weights: unknown,
+  now = Date.now()
+): NonNullable<State['stackWeights']> {
   const ws = cleanWeights(weights)
-  return { ...(isMap(S?.stackWeights) ? S.stackWeights : {}), [exId]: ws.length ? { unit: unitOf(S), weights: ws, _ts: now } : { _ts: now } }
+  return {
+    ...(isMap(S?.stackWeights) ? S.stackWeights : {}),
+    [exId]: ws.length ? { unit: unitOf(S), weights: ws, _ts: now } : { _ts: now }
+  }
 }
 
 /** An even stack for the quick fill: `count` weights from `first` (or `step` when 0) up by `step`. */
 export function stackFromStep(first: unknown, step: unknown, count: unknown): number[] {
-  const a = Number(first) || 0, d = Number(step) || 0, n = Math.min(100, Math.max(0, Math.floor(Number(count) || 0)))
+  const a = Number(first) || 0,
+    d = Number(step) || 0,
+    n = Math.min(100, Math.max(0, Math.floor(Number(count) || 0)))
   if (!(d > 0)) return []
   const out: number[] = []
   for (let i = 0; i < n; i++) out.push(tidy((a > 0 ? a : d) + d * i))
@@ -305,7 +348,9 @@ export function stackFromStep(first: unknown, step: unknown, count: unknown): nu
  * 0 when the numbers cannot make a run; a top that falls between two plates stops below it.
  */
 export function stackCountTo(first: unknown, step: unknown, top: unknown): number {
-  const a = Number(first) || 0, d = Number(step) || 0, z = Number(top) || 0
+  const a = Number(first) || 0,
+    d = Number(step) || 0,
+    z = Number(top) || 0
   const start = a > 0 ? a : d
   if (!(d > 0) || !(z >= start)) return 0
   return Math.min(100, Math.floor((z - start) / d + 1e-6) + 1)
@@ -321,10 +366,15 @@ export function stackCountTo(first: unknown, step: unknown, top: unknown): numbe
 export function parseWeightList(text: string | null | undefined, decimalComma = false): number[] {
   let s = text || ''.replace(/(kg|lbs?)\b/gi, ' ').replace(/[،，、；]/g, ' ')
   s = decimalComma ? s.replace(/,(?=\s|$)/g, ' ') : s.replace(/,/g, ' ')
-  return cleanWeights(s.split(/[\s;]+/).filter(Boolean).map(tok => {
-    const n = tok.replace(',', '.')
-    return /^\d*\.?\d+$/.test(n) ? Number(n) : NaN
-  }))
+  return cleanWeights(
+    s
+      .split(/[\s;]+/)
+      .filter(Boolean)
+      .map(tok => {
+        const n = tok.replace(',', '.')
+        return /^\d*\.?\d+$/.test(n) ? Number(n) : NaN
+      })
+  )
 }
 
 const EPS = 1e-6
@@ -358,14 +408,26 @@ export function ownedDeload(ws: readonly number[] | null | undefined, w: number,
   const below = (ws ?? []).filter(x => x < w - EPS)
   if (!below.length) return w
   const ideal = w * factor
-  return below.reduce((best, x) => (Math.abs(x - ideal) < Math.abs(best - ideal) - EPS || (Math.abs(x - ideal) <= Math.abs(best - ideal) + EPS && x > best) ? x : best), below[0] ?? w)
+  return below.reduce(
+    (best, x) =>
+      Math.abs(x - ideal) < Math.abs(best - ideal) - EPS ||
+      (Math.abs(x - ideal) <= Math.abs(best - ideal) + EPS && x > best)
+        ? x
+        : best,
+    below[0] ?? w
+  )
 }
 /**
  * The owned weights either side of an ideal load, for the Epley deload (progression.js
  * selectDeloadCandidate): the nearest at or under it and the nearest at or over it, never above
  * `max` (or at it, when `strict`).
  */
-export function ownedAround(ideal: number, ws: readonly number[] | null | undefined, max: number, strict?: boolean): number[] {
+export function ownedAround(
+  ideal: number,
+  ws: readonly number[] | null | undefined,
+  max: number,
+  strict?: boolean
+): number[] {
   if (!(ideal > 0) || !(max > 0)) return []
   const ok = (ws ?? []).filter(x => x > 0 && x <= max + 1e-9 && (!strict || x < max - 1e-9))
   const low = ok.filter(x => x <= ideal + EPS).pop()
@@ -381,15 +443,20 @@ export function ownedAround(ideal: number, ws: readonly number[] | null | undefi
  * `owned` is ownedWeightsFor's list; null leaves the rows as they are. Warm-ups, done rows and
  * rows without a load stay untouched; a per-side row moves both sides.
  */
-export function rowsOnOwned<T extends SetRow | null | undefined>(rows: T[], owned: readonly number[] | null | undefined): T[] {
+export function rowsOnOwned<T extends SetRow | null | undefined>(
+  rows: T[],
+  owned: readonly number[] | null | undefined
+): T[] {
   if (!Array.isArray(owned) || !owned.length || !Array.isArray(rows)) return rows
-  const snap = (w: unknown): number | null | undefined => (Number(w) > 0 ? ownedFloor(owned, Number(w)) : (w as number | null | undefined))
+  const snap = (w: unknown): number | null | undefined =>
+    Number(w) > 0 ? ownedFloor(owned, Number(w)) : (w as number | null | undefined)
   const warm = (s: SetRow): boolean => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
   return rows.map(s => {
     if (!s || typeof s !== 'object' || s.done || warm(s)) return s
-    const sides = s.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R
-      ? { ...s.sides, L: { ...s.sides.L, w: snap(s.sides.L.w) }, R: { ...s.sides.R, w: snap(s.sides.R.w) } }
-      : null
+    const sides =
+      s.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R
+        ? { ...s.sides, L: { ...s.sides.L, w: snap(s.sides.L.w) }, R: { ...s.sides.R, w: snap(s.sides.R.w) } }
+        : null
     return { ...s, w: snap(s.w), ...(sides ? { sides } : {}) }
   })
 }

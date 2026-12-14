@@ -45,11 +45,15 @@ export const LADDERS: Ladder[] = [
   // Plank, hollow hold, hanging knee raise, hanging leg raise, L-sit, dragon flag.
   { id: 'core', steps: ['0463', '1246', '9819', '0472', '3419', '4058'] },
   // Pike push-up, feet up on a bench, wall walks, a handstand, handstand push-up.
-  { id: 'handstand', steps: ['2921', '2831', '5234', '3302', '0471'] },
+  { id: 'handstand', steps: ['2921', '2831', '5234', '3302', '0471'] }
 ].map(l => ({ ...l, steps: l.steps.filter(id => EXIDX[id]) }))
 
 const clean = (v: unknown): string =>
-  textOf(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
+  textOf(v ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, NAME_MAX)
 
 /** Your own chains, cleaned: a name, 2 to STEPS_MAX distinct steps, a usable id. */
 export function ownLadders(S: LadderState | null | undefined): Ladder[] {
@@ -59,7 +63,11 @@ export function ownLadders(S: LadderState | null | undefined): Ladder[] {
     const l = item as { id?: unknown; name?: unknown; steps?: unknown } | null
     if (!l || typeof l !== 'object' || typeof l.id !== 'string' || !/^[a-z0-9_-]{1,40}$/i.test(l.id)) continue
     const id = l.id
-    const steps = [...new Set((Array.isArray(l.steps) ? (l.steps as unknown[]) : []).filter((x): x is string => typeof x === 'string' && !!x))].slice(0, STEPS_MAX)
+    const steps = [
+      ...new Set(
+        (Array.isArray(l.steps) ? (l.steps as unknown[]) : []).filter((x): x is string => typeof x === 'string' && !!x)
+      )
+    ].slice(0, STEPS_MAX)
     if (steps.length < 2 || out.some(o => o.id === id)) continue
     out.push({ id, name: clean(l.name) || 'Ladder', steps, own: true })
     if (out.length >= OWN_MAX) break
@@ -99,7 +107,9 @@ export function reachedRung(S: LadderState | null | undefined, ladder: Ladder): 
     for (const e of w?.entries ?? []) if (e?.id && (e.sets ?? []).some(s => s?.done)) done.add(e.id)
   }
   let top = -1
-  ladder.steps.forEach((id, i) => { if (done.has(id)) top = i })
+  ladder.steps.forEach((id, i) => {
+    if (done.has(id)) top = i
+  })
   return top
 }
 
@@ -108,7 +118,10 @@ export function saveLadder(
   s: { ladders?: unknown },
   { id, name, steps }: { id?: unknown; name?: unknown; steps?: readonly unknown[] | null }
 ): Ladder | null {
-  const lid = typeof id === 'string' && /^[a-z0-9_-]{1,40}$/i.test(id) ? id : 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  const lid =
+    typeof id === 'string' && /^[a-z0-9_-]{1,40}$/i.test(id)
+      ? id
+      : 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
   const list = ownLadders(s)
   const next: Ladder = {
     id: lid,
@@ -126,7 +139,9 @@ export function saveLadder(
 
 /** Remove one of your chains. */
 export function deleteLadder(s: { ladders?: unknown }, id: string): void {
-  const list = ownLadders(s).filter(l => l.id !== id).map(({ own: _own, ...l }) => l)
+  const list = ownLadders(s)
+    .filter(l => l.id !== id)
+    .map(({ own: _own, ...l }) => l)
   if (list.length) s.ladders = list
   else delete s.ladders
 }

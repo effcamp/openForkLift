@@ -41,7 +41,10 @@ const inRange = (id: number, [lo, hi]: readonly [number, number]): boolean => id
  * `{ date, at, reminder: [ids], nudge: [ids] }` per calendar day, `at` the first of them to fire
  * (ms), soonest first. Only what is still ahead of `now`.
  */
-export function nudgeCheckPlan(notifications: readonly (PlannedNotification | null | undefined)[] | null | undefined, now: number = Date.now()): CheckDay[] {
+export function nudgeCheckPlan(
+  notifications: readonly (PlannedNotification | null | undefined)[] | null | undefined,
+  now: number = Date.now()
+): CheckDay[] {
   const byDate = new Map<string, CheckDay>()
   for (const n of notifications ?? []) {
     const when = n?.schedule?.at instanceof Date ? n.schedule.at.getTime() : NaN
@@ -76,11 +79,12 @@ export function idsToCancel(entry: CheckDay | null | undefined, answer: unknown)
 // Registered once, and handed out inside an object: a Capacitor plugin proxy answers `then` with
 // a native call that never settles, so a promise resolved with the bare proxy hangs (#42).
 let pluginP: Promise<{ NudgeCheck: NudgeCheckPlugin } | null> | null = null
-const checkPlugin = (): Promise<{ NudgeCheck: NudgeCheckPlugin } | null> => (pluginP ??= (async () => {
-  if (!MOBILE) return null
-  const { registerPlugin } = await import('@capacitor/core')
-  return { NudgeCheck: registerPlugin<NudgeCheckPlugin>('NudgeCheck') }
-})().catch(() => null))
+const checkPlugin = (): Promise<{ NudgeCheck: NudgeCheckPlugin } | null> =>
+  (pluginP ??= (async () => {
+    if (!MOBILE) return null
+    const { registerPlugin } = await import('@capacitor/core')
+    return { NudgeCheck: registerPlugin<NudgeCheckPlugin>('NudgeCheck') }
+  })().catch(() => null))
 
 /**
  * Hands the plan to the native side, or takes it back: armed only on a paired phone with the
@@ -98,10 +102,17 @@ export async function armNudgeCheck(
   const auth = remoteAuth()
   const entries = r?.on && r.nudge && auth ? nudgeCheckPlan(notifications, now) : []
   try {
-    if (!entries.length || !auth) { await p.NudgeCheck.disarm(); return false }
+    if (!entries.length || !auth) {
+      await p.NudgeCheck.disarm()
+      return false
+    }
     await p.NudgeCheck.arm({ server: auth.base, headers: auth.headers, entries })
     return true
-  } catch { return false }
+  } catch {
+    return false
+  }
 }
 
-export function _resetNudgeCheck(): void { pluginP = null }
+export function _resetNudgeCheck(): void {
+  pluginP = null
+}

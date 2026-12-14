@@ -17,7 +17,8 @@ export const KMH_PER_MPH = 1.609344
  * miles without looking for a setting, and a kg lifter on an mph treadmill can still pick it.
  */
 export type SpeedUnit = 'kmh' | 'mph'
-export const speedUnitOf = (S: { speedUnit?: unknown; unit?: unknown } | null | undefined): SpeedUnit => (S?.speedUnit === 'mph' || S?.speedUnit === 'kmh' ? S.speedUnit : S?.unit === 'lb' ? 'mph' : 'kmh')
+export const speedUnitOf = (S: { speedUnit?: unknown; unit?: unknown } | null | undefined): SpeedUnit =>
+  S?.speedUnit === 'mph' || S?.speedUnit === 'kmh' ? S.speedUnit : S?.unit === 'lb' ? 'mph' : 'kmh'
 
 /** The unit's short label, as the numbers carry it: "km/h" or "mph". */
 export const speedLabel = (unit: string | null | undefined): string => (unit === 'mph' ? 'mph' : 'km/h')
@@ -31,7 +32,7 @@ export const speedLabel = (unit: string | null | undefined): string => (unit ===
  */
 export function toSpeed<V>(kmh: V, unit: string | null | undefined): V | number {
   if (unit !== 'mph' || kmh == null || kmh === '' || !Number.isFinite(Number(kmh))) return kmh
-  return Math.round(Number(kmh) / KMH_PER_MPH * 100) / 100
+  return Math.round((Number(kmh) / KMH_PER_MPH) * 100) / 100
 }
 export function fromSpeed<V>(value: V, unit: string | null | undefined): V | number {
   if (unit !== 'mph' || value == null || value === '' || !Number.isFinite(Number(value))) return value
@@ -39,4 +40,5 @@ export function fromSpeed<V>(value: V, unit: string | null | undefined): V | num
 }
 
 /** "8 km/h" or "5 mph" — a stored km/h speed, shown in `unit`. */
-export const fmtSpeed = (kmh: unknown, unit: string | null | undefined): string => `${fmtNum(toSpeed(Number(kmh) || 0, unit))} ${speedLabel(unit)}`
+export const fmtSpeed = (kmh: unknown, unit: string | null | undefined): string =>
+  `${fmtNum(toSpeed(Number(kmh) || 0, unit))} ${speedLabel(unit)}`

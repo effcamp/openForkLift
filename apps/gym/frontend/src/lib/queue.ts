@@ -91,7 +91,8 @@ export interface QueueRow {
 }
 type QueueWorkout = Pick<Workout, 'd' | 'start' | 'name' | 'routineIds' | 'routineId'>
 
-const routineIdsOf = (w: QueueWorkout): string[] => (Array.isArray(w.routineIds) ? w.routineIds : (w.routineId ? [w.routineId] : []))
+const routineIdsOf = (w: QueueWorkout): string[] =>
+  Array.isArray(w.routineIds) ? w.routineIds : w.routineId ? [w.routineId] : []
 // Does this workout's name name this routine? A combined session joins its routines' names with
 // ' + ' (session-merge.js), but a routine can itself be NAMED 'Push + Pull', and then splitting
 // the name cannot tell 'Push + Pull + Core' from 'Push', 'Pull', 'Core'. So the name is looked
@@ -138,7 +139,8 @@ const countsFor = (S: QueueState, q: LiveQueue, w: QueueWorkout, id: string, tod
       textOf(w.d || '') >= q.startsOn &&
       textOf(w.d || '') <= today &&
       namesRoutine(w, S.routines.find(r => r.id === id)?.name)))
-const isDone = (S: QueueState, q: LiveQueue, id: string, today: string): boolean => S.workouts.some(w => countsFor(S, q, w, id, today))
+const isDone = (S: QueueState, q: LiveQueue, id: string, today: string): boolean =>
+  S.workouts.some(w => countsFor(S, q, w, id, today))
 
 /** The week's sessions already done as of `today`, in slot order. `[]` without a queue. */
 export function queueDone(S: QueueState, today: string = todayISO()): string[] {
@@ -171,8 +173,8 @@ export function queueNext(S: QueueState, iso: string, today: string): string | n
 /** Active pins, `[{ iso, id }]`: dayPlan entries naming a session still to do, dated today or later. */
 const activePins = (S: QueueState, remaining: readonly string[], today: string): { iso: string; id: string }[] =>
   Object.entries(S.dayPlan ?? {})
-  .filter(([iso, id]) => iso >= today && remaining.includes(id))
-  .map(([iso, id]) => ({ iso, id }))
+    .filter(([iso, id]) => iso >= today && remaining.includes(id))
+    .map(([iso, id]) => ({ iso, id }))
 
 /** The queue's session for the date `on`: the one pinned there, else the first undone one not pinned to another day. */
 const nextOn = (S: QueueState, remaining: readonly string[], on: string, today: string): string | null => {
@@ -199,14 +201,21 @@ export function queueLiveOn(S: QueueState, iso: string, today: string): boolean 
  * override. null: not a queue session (or no queue), the plain override rules apply. Without
  * `iso` a done session's pin is fulfilled, the rule for a pin before today.
  */
-export function pinState(S: QueueState, id: string | null | undefined, today: string = todayISO(), iso?: string | null): 'open' | 'done' | null {
+export function pinState(
+  S: QueueState,
+  id: string | null | undefined,
+  today: string = todayISO(),
+  iso?: string | null
+): 'open' | 'done' | null {
   const q = queueOf(S)
   if (!q || !id || !q.ids.includes(id)) return null
   if (!isDone(S, q, id, today)) return 'open'
   if (!iso || iso < today) return 'done'
   // Planned for today or later: fulfilled only by training it in that day's own week, up to the day.
   const from = weekKey(iso, weekStartOf(S))
-  return S.workouts.some(w => textOf(w.d || '') >= from && textOf(w.d || '') <= iso && routineIdsOf(w).includes(id)) ? 'done' : 'open'
+  return S.workouts.some(w => textOf(w.d || '') >= from && textOf(w.d || '') <= iso && routineIdsOf(w).includes(id))
+    ? 'done'
+    : 'open'
 }
 
 /**
@@ -230,15 +239,16 @@ export function queueView(S: QueueState, today: string): QueueRow | null {
     items: q.ids.map((id): QueueItem => {
       const pin = id !== next && pins.find(p => p.id === id && p.iso !== on)
       return {
-        id, name: nameOf(id),
+        id,
+        name: nameOf(id),
         state: !remaining.includes(id) ? 'done' : id === next ? 'next' : pin ? 'pinned' : 'later',
-        ...(pin ? { on: pin.iso } : {}),
+        ...(pin ? { on: pin.iso } : {})
       }
     }),
     remaining,
     complete: remaining.length === 0,
     startsOn: q.startsOn,
-    waiting: today < q.startsOn,
+    waiting: today < q.startsOn
   }
 }
 
@@ -267,18 +277,26 @@ export function weekTally(S: QueueState, today: string): { done: number; planned
   // `q.ids`, but a weekday pointer to it is still not a day you planned yourself.
   const rawIds = (S.queue as Queue | null | undefined)?.ids ?? []
   const unqueued = (id: string): boolean => !(q && rawIds.includes(id))
-  const ownIds = (ids: string[] | string | null | undefined): string[] => ([] as string[]).concat(ids ?? []).filter(id => S.routines.some(r => r.id === id) && unqueued(id))
-  const ownDays = (Object.values(S.week ?? {}) as (string[] | string | undefined)[]).filter(ids => ownIds(ids).length).length
+  const ownIds = (ids: string[] | string | null | undefined): string[] =>
+    ([] as string[]).concat(ids ?? []).filter(id => S.routines.some(r => r.id === id) && unqueued(id))
+  const ownDays = (Object.values(S.week ?? {}) as (string[] | string | undefined)[]).filter(
+    ids => ownIds(ids).length
+  ).length
   if (!q) return { done: thisWeek.length, planned: ownDays }
   // The workout that earns each session its credit is the earliest one the DONE RULE accepts
   // (by date, not array position — a backfilled log is not always in order); every other
   // workout this week is training on top, and so is a crediting workout's own half.
-  const chrono = (a: QueueWorkout, b: QueueWorkout): number => ((a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : (a.start || 0) - (b.start || 0))
-  const credited = new Set(q.ids.map(id => S.workouts.filter(w => countsFor(S, q, w, id, today)).sort(chrono)[0]).filter(Boolean))
+  const chrono = (a: QueueWorkout, b: QueueWorkout): number =>
+    (a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : (a.start || 0) - (b.start || 0)
+  const credited = new Set(
+    q.ids.map(id => S.workouts.filter(w => countsFor(S, q, w, id, today)).sort(chrono)[0]).filter(Boolean)
+  )
   // (a logged workout keeps its credit even if its routine was deleted since — existence only
   // decides what is PLANNED). Training on top stops at `today`, as the DONE RULE's name clause
   // does: a workout dated later this week counts from its own day on, so the card cannot count
   // one the progress row still shows as to do.
-  const other = thisWeek.filter(w => textOf(w.d || '') <= today && (!credited.has(w) || routineIdsOf(w).some(unqueued))).length
+  const other = thisWeek.filter(
+    w => textOf(w.d || '') <= today && (!credited.has(w) || routineIdsOf(w).some(unqueued))
+  ).length
   return { done: queueDone(S, today).length + other, planned: q.ids.length + ownDays }
 }

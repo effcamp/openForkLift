@@ -31,7 +31,13 @@ const mark = (): { kc?: number } | null => {
     return null
   }
 }
-const setMark = (v: { kc: number } | null): void => { try { v ? localStorage.setItem(MARK, JSON.stringify(v)) : localStorage.removeItem(MARK) } catch { /* only the hint is lost */ } }
+const setMark = (v: { kc: number } | null): void => {
+  try {
+    v ? localStorage.setItem(MARK, JSON.stringify(v)) : localStorage.removeItem(MARK)
+  } catch {
+    /* only the hint is lost */
+  }
+}
 const store = (creds: CfCreds): Promise<void> => secureSet(KEY, JSON.stringify(creds), { access: AFTER_FIRST_UNLOCK })
 
 const clean = (v: unknown): string => textOf(v || '').trim()
@@ -40,12 +46,16 @@ export function originOf(base: unknown): string {
   try {
     const u = new URL(clean(base))
     return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin : ''
-  } catch { return '' }
+  } catch {
+    return ''
+  }
 }
 
 // The headers for a pair of values, or {} when either is missing: Access refuses a token with
 // only half of it, and an empty header would be sent as one.
-export function accessHeaders(creds: { clientId?: unknown; clientSecret?: unknown } | null | undefined): Record<string, string> {
+export function accessHeaders(
+  creds: { clientId?: unknown; clientSecret?: unknown } | null | undefined
+): Record<string, string> {
   const id = clean(creds?.clientId)
   const secret = clean(creds?.clientSecret)
   if (!id || !secret) return {}
@@ -65,38 +75,64 @@ let lastPaired = ''
 let unreadable = false
 let retryTimer: ReturnType<typeof setTimeout> | undefined
 const RETRY_MS = [3000, 10000, 30000]
-export async function loadCfAccess(
-  { pairedBase = '', attempt = 0 }: { pairedBase?: string; attempt?: number } = {}
-): Promise<CfCreds | { unreadable: true } | null> {
+export async function loadCfAccess({
+  pairedBase = '',
+  attempt = 0
+}: {
+  pairedBase?: string
+  attempt?: number
+} = {}): Promise<CfCreds | { unreadable: true } | null> {
   if (pairedBase) lastPaired = pairedBase
   let creds: CfCreds | null = null
   try {
     const raw = await secureRead(KEY)
     type Stored = { clientId?: unknown; clientSecret?: unknown; origin?: unknown } | null
     let v: Stored = null
-    try { v = raw ? (JSON.parse(raw) as Stored) : null } catch { /* garbled: as if never set */ }
-    if (v && typeof v === 'object') creds = { clientId: clean(v.clientId), clientSecret: clean(v.clientSecret), origin: originOf(v.origin) }
+    try {
+      v = raw ? (JSON.parse(raw) as Stored) : null
+    } catch {
+      /* garbled: as if never set */
+    }
+    if (v && typeof v === 'object')
+      creds = { clientId: clean(v.clientId), clientSecret: clean(v.clientSecret), origin: originOf(v.origin) }
   } catch {
     unreadable = true
     clearTimeout(retryTimer)
-    if (attempt < RETRY_MS.length) retryTimer = setTimeout(() => { loadCfAccess({ pairedBase: lastPaired, attempt: attempt + 1 }).catch(() => {}) }, RETRY_MS[attempt])
+    if (attempt < RETRY_MS.length)
+      retryTimer = setTimeout(() => {
+        loadCfAccess({ pairedBase: lastPaired, attempt: attempt + 1 }).catch(() => {})
+      }, RETRY_MS[attempt])
     return { unreadable: true }
   }
   unreadable = false
   clearTimeout(retryTimer)
-  if (!creds || !creds.clientId || !creds.clientSecret) { setAccessHeaders({}, ''); setMark(null); return null }
+  if (!creds || !creds.clientId || !creds.clientSecret) {
+    setAccessHeaders({}, '')
+    setMark(null)
+    return null
+  }
   let rewrite = (mark() || {}).kc !== KEYCHAIN_V
-  if (!creds.origin && originOf(pairedBase)) { creds.origin = originOf(pairedBase); rewrite = true }
+  if (!creds.origin && originOf(pairedBase)) {
+    creds.origin = originOf(pairedBase)
+    rewrite = true
+  }
   setAccessHeaders(accessHeaders(creds), creds.origin)
   if (rewrite) {
-    try { await store(creds); setMark({ kc: KEYCHAIN_V }) } catch { /* bound again on the next start */ }
+    try {
+      await store(creds)
+      setMark({ kc: KEYCHAIN_V })
+    } catch {
+      /* bound again on the next start */
+    }
   }
   return creds
 }
 
 // Read the token again when the last read failed, or when none is in use though one was saved on
 // this phone: on a return to the app and before "Try again" (store/useStore.js). Cheap otherwise.
-export function needsCfAccessReload(): boolean { return unreadable || (!accessHeadersActive() && !!mark()) }
+export function needsCfAccessReload(): boolean {
+  return unreadable || (!accessHeadersActive() && !!mark())
+}
 export async function reloadCfAccess(): Promise<boolean> {
   if (!needsCfAccessReload()) return false
   const c = await loadCfAccess({ pairedBase: lastPaired })
@@ -105,9 +141,15 @@ export async function reloadCfAccess(): Promise<boolean> {
 
 // Empty values clear the token; anything half-filled, or without the server it is for, is
 // refused by the caller (CfAccessSheet), and here as well.
-export async function saveCfAccess(
-  { clientId, clientSecret, server }: { clientId?: unknown; clientSecret?: unknown; server?: unknown } = {}
-): Promise<CfCreds | null> {
+export async function saveCfAccess({
+  clientId,
+  clientSecret,
+  server
+}: {
+  clientId?: unknown
+  clientSecret?: unknown
+  server?: unknown
+} = {}): Promise<CfCreds | null> {
   const creds: CfCreds = { clientId: clean(clientId), clientSecret: clean(clientSecret), origin: originOf(server) }
   if (!creds.clientId || !creds.clientSecret) {
     await secureRemove(KEY)

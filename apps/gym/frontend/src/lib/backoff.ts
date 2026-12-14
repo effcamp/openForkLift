@@ -30,9 +30,13 @@ const round1 = (v: number): number => Math.round(v * 10) / 10
  *  this field existed builds exactly as it did. A pyramid owns each set already, and a
  *  rest-pause trains one work set, so neither has anything to step down. */
 export function isBackoff(cfg: Partial<BackoffCfg> | null | undefined): boolean {
-  return !!cfg && cfg.backoff === true && (cfg.mode || 'reps') === 'reps'
-    && !(Array.isArray(cfg.pyramid) && cfg.pyramid.length)
-    && cfg.intensifier?.type !== 'restpause'
+  return (
+    !!cfg &&
+    cfg.backoff === true &&
+    (cfg.mode || 'reps') === 'reps' &&
+    !(Array.isArray(cfg.pyramid) && cfg.pyramid.length) &&
+    cfg.intensifier?.type !== 'restpause'
+  )
 }
 
 /**

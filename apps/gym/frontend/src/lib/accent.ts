@@ -62,7 +62,8 @@ export function sanitizeAccent<S>(s: S): S {
   const o = s as AccentState
   if ('accentCustom' in o) {
     const hex = cleanHex(o.accentCustom)
-    if (hex) o.accentCustom = hex; else delete o.accentCustom
+    if (hex) o.accentCustom = hex
+    else delete o.accentCustom
   }
   if ('accent' in o && !(typeof o.accent === 'string' && KEY.test(o.accent))) o.accent = DEFAULT_ACCENT
   return s
@@ -86,9 +87,23 @@ export function accentValue(S: AccentState | null | undefined): string | null {
 }
 
 // --- colour maths (sRGB, WCAG 2 relative luminance) ---
-const rgb = (hex: string): RGB => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] }
-const toHex = (c: readonly number[]): string => '#' + c.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')
-const lin = (v: number): number => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+const rgb = (hex: string): RGB => {
+  const n = parseInt(hex.slice(1), 16)
+  return [n >> 16, (n >> 8) & 255, n & 255]
+}
+const toHex = (c: readonly number[]): string =>
+  '#' +
+  c
+    .map(v =>
+      Math.round(Math.min(255, Math.max(0, v)))
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')
+const lin = (v: number): number => {
+  v /= 255
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+}
 
 export function luminance(hex: string): number {
   const [r, g, b] = rgb(hex)
@@ -97,13 +112,15 @@ export function luminance(hex: string): number {
 
 /** WCAG contrast ratio of two '#rrggbb' colours, 1 to 21. */
 export function contrast(a: string, b: string): number {
-  const x = luminance(a), y = luminance(b)
+  const x = luminance(a),
+    y = luminance(b)
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
 
 /** `hex` moved `t` (0–1) of the way to `to`. */
 export function mix(hex: string, to: string, t: number): string {
-  const a = rgb(hex), b = rgb(to)
+  const a = rgb(hex),
+    b = rgb(to)
   return toHex(a.map((v, i) => v + ((b[i] ?? 0) - v) * t))
 }
 
@@ -124,7 +141,7 @@ export function inkOn(hex: string): string {
 // on the theme, and at least 2:1 away from --label-2.
 export const THEMES: Record<'dark' | 'light', AccentTheme> = {
   dark: { bgs: ['#000000', '#1c1c1e'], min: 3, toward: '#ffffff', label2: ['#8d8d93', '#98989f'] },
-  light: { bgs: ['#f2f2f7', '#ffffff'], min: 3, toward: '#000000', label2: ['#85858b', '#8a8a8e'] },
+  light: { bgs: ['#f2f2f7', '#ffffff'], min: 3, toward: '#000000', label2: ['#85858b', '#8a8a8e'] }
 }
 // Below this HSL saturation a colour counts as a grey (white, black, #808080, near-whites).
 export const GREY_SAT = 0.25
@@ -137,15 +154,31 @@ const worst = (hex: string, bgs: readonly string[]): number => Math.min(...bgs.m
 // greyish lilac, raising its lightness gives a clear blue (and a pale yellow turns gold, not khaki).
 function toHsl(hex: string): RGB {
   const [r, g, b] = rgb(hex).map(v => v / 255) as RGB
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    l = (max + min) / 2,
+    d = max - min
   if (!d) return [0, 0, l]
   const s = d / (1 - Math.abs(2 * l - 1))
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   return [h * 60, s, l]
 }
 function fromHsl([h, s, l]: RGB): string {
-  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
+  const c = (1 - Math.abs(2 * l - 1)) * s,
+    x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+    m = l - c / 2
+  const [r, g, b] =
+    h < 60
+      ? [c, x, 0]
+      : h < 120
+        ? [x, c, 0]
+        : h < 180
+          ? [0, c, x]
+          : h < 240
+            ? [0, x, c]
+            : h < 300
+              ? [x, 0, c]
+              : [c, 0, x]
   return toHex([r, g, b].map(v => (v + m) * 255))
 }
 
@@ -161,9 +194,8 @@ export function readableIn(hex: string, theme: string, min?: number): string {
   const th = theme === 'light' || theme === 'dark' ? THEMES[theme] : THEMES.dark
   const grey = isGrey(hex)
   const bar = min || th.min
-  const ok = (c: string): boolean => grey
-    ? worst(c, th.bgs) >= Math.max(GREY_TEXT, bar) && worst(c, th.label2) >= GREY_GAP
-    : worst(c, th.bgs) >= bar
+  const ok = (c: string): boolean =>
+    grey ? worst(c, th.bgs) >= Math.max(GREY_TEXT, bar) && worst(c, th.label2) >= GREY_GAP : worst(c, th.bgs) >= bar
   if (ok(hex)) return hex
   const [h, s, l] = toHsl(hex)
   const up = th.toward === '#ffffff'
@@ -172,7 +204,11 @@ export function readableIn(hex: string, theme: string, min?: number): string {
   // down gives the gold a light theme uses for yellow (#ffff00 ends as a dark gold, not khaki).
   const yellow = !up && hue >= 48 && hue <= 72
   for (let i = 1; i <= 50; i++) {
-    const c = fromHsl([yellow ? Math.max(42, hue - i * 1.5) : hue, s, up ? Math.min(1, l + i * 0.02) : Math.max(0, l - i * 0.02)])
+    const c = fromHsl([
+      yellow ? Math.max(42, hue - i * 1.5) : hue,
+      s,
+      up ? Math.min(1, l + i * 0.02) : Math.max(0, l - i * 0.02)
+    ])
     if (ok(c)) return c
   }
   return th.toward
@@ -220,8 +256,11 @@ export function customAccentVars(hex: unknown, theme: string): Record<string, st
   const acc = readableIn(c, theme)
   const acc2 = mix(acc, '#000000', 0.25)
   return {
-    '--acc': acc, '--acc-2': acc2, '--on-acc': inkOnBoth(acc, acc2), '--acc-ink': inkIn(acc, theme),
-    '--knob-ring': contrast('#ffffff', acc) < 1.5 ? KNOB_RING : 'transparent',
+    '--acc': acc,
+    '--acc-2': acc2,
+    '--on-acc': inkOnBoth(acc, acc2),
+    '--acc-ink': inkIn(acc, theme),
+    '--knob-ring': contrast('#ffffff', acc) < 1.5 ? KNOB_RING : 'transparent'
   }
 }
 
@@ -254,18 +293,25 @@ export function applyAccent(el: Root, value: unknown, theme: string): void {
 // Safari before 16.2 (the iOS app goes back to 15.5) has no color-mix(), so index.css's two accent
 // tints, --acc-soft and --acc-line, fall back to grey there (its @supports block). Here they get
 // the accent itself at the same strengths, as plain rgba. Everywhere else nothing is set.
-const TINTS: [string, number][] = [['--acc-soft', 0.16], ['--acc-line', 0.38]]
+const TINTS: [string, number][] = [
+  ['--acc-soft', 0.16],
+  ['--acc-line', 0.38]
+]
 export function lacksColorMix(): boolean {
   try {
     const css = g.CSS
     return !!css && typeof css.supports === 'function' && !css.supports('color', 'color-mix(in srgb, red 50%, blue)')
-  } catch { return false }
+  } catch {
+    return false
+  }
 }
 export function applyTintFallback(el: Root, acc: string | null | undefined, lacks: boolean = lacksColorMix()): void {
   for (const [k] of TINTS) el.style.removeProperty(k)
   if (!lacks) return
   // A preset's accent is a token that depends on the theme: read what it came to.
-  const hex = cleanHex(acc ?? (typeof g.getComputedStyle === 'function' ? g.getComputedStyle(el).getPropertyValue('--acc') : ''))
+  const hex = cleanHex(
+    acc ?? (typeof g.getComputedStyle === 'function' ? g.getComputedStyle(el).getPropertyValue('--acc') : '')
+  )
   if (!hex) return
   const n = parseInt(hex.slice(1), 16)
   for (const [k, a] of TINTS) el.style.setProperty(k, `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`)

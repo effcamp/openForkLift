@@ -40,7 +40,7 @@ export function starterBands(): Band[] {
     { id: 'b-red', name: t('Red'), color: '#eb5757', kg: 10 },
     { id: 'b-green', name: t('Green'), color: '#27ae60', kg: 15 },
     { id: 'b-blue', name: t('Blue'), color: '#2f80ed', kg: 20 },
-    { id: 'b-black', name: t('Black'), color: '#333333', kg: 30 },
+    { id: 'b-black', name: t('Black'), color: '#333333', kg: 30 }
   ]
 }
 
@@ -62,7 +62,8 @@ export function cleanBand(b: unknown): Band | null {
 }
 
 /** What a chip says for a band: "Red · Heavy", or just the name. */
-export const bandLabel = (b: Pick<Band, 'name' | 'level'> | null | undefined): string => (b?.level ? `${b.name} · ${b.level}` : b?.name || '')
+export const bandLabel = (b: Pick<Band, 'name' | 'level'> | null | undefined): string =>
+  b?.level ? `${b.name} · ${b.level}` : b?.name || ''
 
 /** A list of bands, each id once, at most MAX_BANDS. */
 export function cleanBands(list: unknown): Band[] {
@@ -136,7 +137,10 @@ export function bandText(ids: readonly string[] | null | undefined, list: readon
 }
 
 /** The bands' resistance together, in kg, or null when any of them has none set. */
-export function bandResistanceKg(ids: readonly string[] | null | undefined, list: readonly Band[] | null = known): number | null {
+export function bandResistanceKg(
+  ids: readonly string[] | null | undefined,
+  list: readonly Band[] | null = known
+): number | null {
   if (!ids || !ids.length) return null
   const m = byId(list)
   let sum = 0
@@ -174,17 +178,25 @@ export function nextBandsUp(ids: readonly string[] | null | undefined, list: unk
     combos.push([a.id])
     for (const b of bands.slice(i + 1)) combos.push([b.id, a.id])
   })
-  let best: string[] | null = null, bestRank = Infinity
+  let best: string[] | null = null,
+    bestRank = Infinity
   for (const c of combos) {
     const r = bandRank(c, bands)
     // A single band beats a pair of the same rank: fewer bands to clip on.
-    if (r > cur && (r < bestRank || (r === bestRank && c.length < (best?.length ?? Infinity)))) { best = c; bestRank = r }
+    if (r > cur && (r < bestRank || (r === bestRank && c.length < (best?.length ?? Infinity)))) {
+      best = c
+      bestRank = r
+    }
   }
   return best
 }
 
 /** Whether an exercise is logged with bands: the lifter's own say first, else its equipment. */
-export function usesBands(S: { bandEx?: unknown } | null | undefined, exId: string, cfg: { bands?: unknown } | null = null): boolean {
+export function usesBands(
+  S: { bandEx?: unknown } | null | undefined,
+  exId: string,
+  cfg: { bands?: unknown } | null = null
+): boolean {
   const own = isMap(S?.bandEx) ? S.bandEx[exId] : undefined
   if (typeof own === 'boolean') return own
   if (cfg && Array.isArray(cfg.bands) && cfg.bands.length) return true
@@ -210,15 +222,28 @@ export function bandsCell(set: unknown, list: readonly Band[] | null = known): s
  * A CSV cell back into band ids, matching names to `list` (case and spaces aside). A name that is
  * not there yet becomes a new band, returned in `added` for the importer to keep.
  */
-export function bandsFromCell(text: unknown, list: unknown, now: number = Date.now()): { ids: string[]; added: Band[] } {
+export function bandsFromCell(
+  text: unknown,
+  list: unknown,
+  now: number = Date.now()
+): { ids: string[]; added: Band[] } {
   const bands = cleanBands(list)
-  const names = textOf(text || '').split('+').map(s => s.trim()).filter(Boolean).slice(0, MAX_SET_BANDS)
-  const ids: string[] = [], added: Band[] = []
+  const names = textOf(text || '')
+    .split('+')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .slice(0, MAX_SET_BANDS)
+  const ids: string[] = [],
+    added: Band[] = []
   const key = (s: string): string => s.toLocaleLowerCase().replace(/\s+/g, ' ')
   for (const name of names) {
     let b: Band | null | undefined = [...bands, ...added].find(x => key(x.name) === key(name))
     if (!b && bands.length + added.length < MAX_BANDS) {
-      b = cleanBand({ id: newBandId([...bands, ...added], now + added.length), name, color: BAND_COLORS[(bands.length + added.length) % BAND_COLORS.length] })
+      b = cleanBand({
+        id: newBandId([...bands, ...added], now + added.length),
+        name,
+        color: BAND_COLORS[(bands.length + added.length) % BAND_COLORS.length]
+      })
       if (b) added.push(b)
     }
     if (b && !ids.includes(b.id)) ids.push(b.id)

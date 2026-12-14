@@ -49,11 +49,12 @@ export interface Segment {
 }
 
 const routineIdsOf = (w: RotWorkout | null | undefined): string[] =>
-  (Array.isArray(w?.routineIds) ? w.routineIds : (w?.routineId ? [w.routineId] : []))
+  Array.isArray(w?.routineIds) ? w.routineIds : w?.routineId ? [w.routineId] : []
 const dayAfter = (day: string): string => addDays(day, 1)
 
 /** 'rotation' while a usable live queue exists, or once chosen with nothing built yet (S.scheduleMode). */
-export const scheduleModeOf = (S: RotationState | null | undefined): 'rotation' | 'week' => (queueOf(S) || S?.scheduleMode === 'rotation') ? 'rotation' : 'week'
+export const scheduleModeOf = (S: RotationState | null | undefined): 'rotation' | 'week' =>
+  queueOf(S) || S?.scheduleMode === 'rotation' ? 'rotation' : 'week'
 
 /** A queue payload arrived but is unusable (malformed, duplicate-only, all-deleted): Week + a fix-up in Plan. */
 export const queueRecovery = (S: RotationState | null | undefined): boolean => S?.queue != null && !queueOf(S)
@@ -65,7 +66,13 @@ export const rotationIds = (S: RotationState | null | undefined): string[] => {
   return seq.filter((id, i) => seq.indexOf(id) === i && routines.some(r => r.id === id))
 }
 
-const newPass = (ids: string[], label: string, rotationId: string, startsOn: string, since: number): LiveQueue => ({ ids, since, startsOn, label, rotationId })
+const newPass = (ids: string[], label: string, rotationId: string, startsOn: string, since: number): LiveQueue => ({
+  ids,
+  since,
+  startsOn,
+  label,
+  rotationId
+})
 
 export const REST = 'rest'
 
@@ -81,7 +88,8 @@ export const sequenceOf = (S: RotationState | null | undefined): string[] => {
 }
 
 /** A loop with no rest day and no routine twice: one pass of all of it, as before #536. */
-export const isSimpleSequence = (seq: readonly string[]): boolean => !seq.includes(REST) && seq.every((id, i) => seq.indexOf(id) === i)
+export const isSimpleSequence = (seq: readonly string[]): boolean =>
+  !seq.includes(REST) && seq.every((id, i) => seq.indexOf(id) === i)
 
 /**
  * The segment of `seq` that starts at `at` (skipping rests there): `{ start, ids, rest, next }`.
@@ -97,14 +105,18 @@ export function segmentAt(seq: readonly string[], at: number | undefined = 0): S
   const ids: string[] = []
   let i = start
   for (let id = seq[i]; i < n && id != null && id !== REST && !ids.includes(id); id = seq[++i]) ids.push(id)
-  let rest = 0, k = i % n
-  for (let c = 0; c < n && seq[k] === REST; c++) { rest++; k = (k + 1) % n }
+  let rest = 0,
+    k = i % n
+  for (let c = 0; c < n && seq[k] === REST; c++) {
+    rest++
+    k = (k + 1) % n
+  }
   return { start, ids, rest, next: k }
 }
 
 /** Workouts that could have credited `q`'s pass: dated on/after its startsOn, matching one of its ids. */
-const creditWindow = (s: RotationState, q: Queue): Workout[] => (s.workouts ?? [])
-  .filter(w => (w.d || '') >= (q.startsOn ?? '') && routineIdsOf(w).some(id => q.ids.includes(id)))
+const creditWindow = (s: RotationState, q: Queue): Workout[] =>
+  (s.workouts ?? []).filter(w => (w.d || '') >= (q.startsOn ?? '') && routineIdsOf(w).some(id => q.ids.includes(id)))
 
 /**
  * `now`, or later still when a workout already in the credit window would otherwise re-credit
@@ -112,7 +124,8 @@ const creditWindow = (s: RotationState, q: Queue): Workout[] => (s.workouts ?? [
  * rule's first clause is `w.start >= since` with no date bound of its own, so `since` is the only
  * thing keeping an old pass's own workouts from also ticking the new one.
  */
-const sinceAfter = (s: RotationState, q: Queue, now: number): number => Math.max(now, ...creditWindow(s, q).map(w => (w.start ?? 0) + 1))
+const sinceAfter = (s: RotationState, q: Queue, now: number): number =>
+  Math.max(now, ...creditWindow(s, q).map(w => (w.start ?? 0) + 1))
 
 /**
  * Clears dayPlan pins dated `today` or later that name one of `ids` — a pass no longer owns
@@ -135,7 +148,8 @@ const sweepPins = (s: RotationState, ids: readonly string[], today: string): voi
  * every routine of its loop. A loop with rest days or repeats runs one segment at a time and a
  * refill keeps plans, so a pin on another segment's routine can still be waiting.
  */
-const ownedIds = (s: RotationState, q: Queue): string[] => (q.rotationId && q.rotationId === s.rotation?.id ? [...new Set([...q.ids, ...rotationIds(s)])] : q.ids)
+const ownedIds = (s: RotationState, q: Queue): string[] =>
+  q.rotationId && q.rotationId === s.rotation?.id ? [...new Set([...q.ids, ...rotationIds(s)])] : q.ids
 
 /** Settings → Rotation with a saved rotation and no queue. False when nothing valid is left to start. */
 export function startPass(s: RotationState, today = todayISO(), now = Date.now()): boolean {
@@ -159,9 +173,18 @@ export function startPass(s: RotationState, today = todayISO(), now = Date.now()
  * rule is by routine id since `since`, so progress already logged survives a reorder — and an id
  * added back after it was already trained today reads as done straight away.
  */
-export function saveRotation(s: RotationState, ids: string[], label: string, today = todayISO(), now = Date.now()): void {
+export function saveRotation(
+  s: RotationState,
+  ids: string[],
+  label: string,
+  today = todayISO(),
+  now = Date.now()
+): void {
   if (!ids.length) return
-  if (!isSimpleSequence(ids)) { saveLoop(s, ids, label, today, now); return }
+  if (!isSimpleSequence(ids)) {
+    saveLoop(s, ids, label, today, now)
+    return
+  }
   const prev = queueOf(s)
   const owned = prev ? ownedIds(s, prev) : []
   const rot: Rotation = { id: s.rotation?.id ?? uid(), sequence: ids, label }
@@ -172,13 +195,21 @@ export function saveRotation(s: RotationState, ids: string[], label: string, tod
     startsOn: prev?.startsOn ?? today,
     label,
     rotationId: rot.id,
-    ...(prev?.strict === true ? { strict: true } : {}),
+    ...(prev?.strict === true ? { strict: true } : {})
   }
   // A session dropped from the rotation leaves its future pin behind otherwise — dayPlan then
   // still resolves that date to a session the queue no longer has (pinState/queue.js).
-  sweepPins(s, (prev?.ids ?? []).filter(id => !ids.includes(id)), today)
+  sweepPins(
+    s,
+    (prev?.ids ?? []).filter(id => !ids.includes(id)),
+    today
+  )
   // Refills keep plans, so a routine of another segment of the old loop can still have one.
-  sweepPins(s, owned.filter(id => !ids.includes(id)), today)
+  sweepPins(
+    s,
+    owned.filter(id => !ids.includes(id)),
+    today
+  )
   // An edit (e.g. removing the last session still to do) can leave the pass complete on the
   // spot — without this it would sit idle until a workout happened to reach refillAfter. Only an
   // edit that removed or reordered sessions of a pass that already existed: a pass this save just
@@ -217,11 +248,19 @@ function saveLoop(s: RotationState, seq: string[], label: string, today: string,
     startsOn: prev?.startsOn ?? today,
     label,
     rotationId: rot.id,
-    ...(prev?.strict === true ? { strict: true } : {}),
+    ...(prev?.strict === true ? { strict: true } : {})
   }
-  sweepPins(s, (prev?.ids ?? []).filter(id => !seg.ids.includes(id)), today)
+  sweepPins(
+    s,
+    (prev?.ids ?? []).filter(id => !seg.ids.includes(id)),
+    today
+  )
   // Refills keep plans, so a routine of another segment of the old loop can still have one.
-  sweepPins(s, owned.filter(id => !seq.includes(id)), today)
+  sweepPins(
+    s,
+    owned.filter(id => !seq.includes(id)),
+    today
+  )
   if (prev && ownPrev && queueView(s, today)?.complete) {
     const q = queueOf(s) ?? prev
     const last = lastCreditDay(s)
@@ -295,7 +334,9 @@ const lastCreditDay = (s: RotationState, today?: string): string | null => {
   const q = queueOf(s)
   if (!q) return null
   // Without `today` there is no upper bound (the loop's own callers), as before.
-  const days = creditWindow(s, q).map(w => w.d).filter(d => !today || d <= latestDay(today))
+  const days = creditWindow(s, q)
+    .map(w => w.d)
+    .filter(d => !today || d <= latestDay(today))
   return days.sort().at(-1) ?? null
 }
 
@@ -320,8 +361,16 @@ export function startNewPass(s: RotationState, today = todayISO(), now = Date.no
   // belongs to the new pass: otherwise `strict` + since=now means it never counts once finished.
   // Still never earlier than the old pass's own workouts (sinceAfter's floor).
   const a = s.active
-  const start = a && !a.backfill && a.start != null && Number.isFinite(a.start) && a.start <= now && routineIdsOf(a).some(id => ids.includes(id)) ? a.start : null
-  const since = start != null ? (q ? sinceAfter(s, q, start) : start) : (q ? sinceAfter(s, q, now) : now)
+  const start =
+    a &&
+    !a.backfill &&
+    a.start != null &&
+    Number.isFinite(a.start) &&
+    a.start <= now &&
+    routineIdsOf(a).some(id => ids.includes(id))
+      ? a.start
+      : null
+  const since = start != null ? (q ? sinceAfter(s, q, start) : start) : q ? sinceAfter(s, q, now) : now
   s.queue = { ...newPass(ids, rot.label || '', rot.id, today, since), strict: true }
 }
 
@@ -353,7 +402,8 @@ export function restartOnRedo(s: RotationState, w: RotWorkout | null | undefined
   if (!q?.rotationId || !rot?.id || q.rotationId !== rot.id) return false
   if (!isSimpleSequence(sequenceOf(s))) return false
   const seq = rotationIds(s)
-  const wStart = w?.start, wDay = w?.d
+  const wStart = w?.start,
+    wDay = w?.d
   if (!w || !isCircular(q.ids, seq) || wStart == null || !Number.isFinite(wStart) || !wDay) return false
   const others = (s.workouts ?? []).filter(x => x !== w && (w.id == null || x.id !== w.id))
   // The new pass counts by clock from this start, so a workout of the pass started after it would
@@ -388,7 +438,16 @@ export function refillAfter(s: RotationState, w: RotWorkout, today = todayISO(),
     // editor resyncs it on its next save, as for a simple loop that no longer matches.
     const seg = segmentAt(full, rot.at)
     if (!seg || seg.ids.length !== q.ids.length || seg.ids.some((id, i) => id !== q.ids[i])) return false
-    advanceLoop(s, q, [w.d, lastCreditDay(s)].filter((d): d is string => !!d).sort().at(-1), today, now)
+    advanceLoop(
+      s,
+      q,
+      [w.d, lastCreditDay(s)]
+        .filter((d): d is string => !!d)
+        .sort()
+        .at(-1),
+      today,
+      now
+    )
     return true
   }
   const seq = rotationIds(s)
@@ -397,7 +456,10 @@ export function refillAfter(s: RotationState, w: RotWorkout, today = todayISO(),
   const last = q.ids.filter(id => credited.includes(id)).at(-1) ?? null
   // The same dates as lastCreditDay; with none of them left, the next pass starts today, as an
   // edit's does (saveRotation).
-  const bound = [w.d, lastCreditDay(s, today)].filter((d): d is string => !!d && d <= latestDay(today)).sort().at(-1)
+  const bound = [w.d, lastCreditDay(s, today)]
+    .filter((d): d is string => !!d && d <= latestDay(today))
+    .sort()
+    .at(-1)
   // The rotation's own label only — never the closing pass's (q.label): once adopted from a
   // planner, that would otherwise repeat its original week name ("US W1") on every pass this app
   // generates on its own from then on.
@@ -416,7 +478,9 @@ export function refillIfComplete(s: RotationState, today = todayISO(), now = Dat
   const q = queueOf(s)
   if (!q?.rotationId || !s.rotation?.id || q.rotationId !== s.rotation.id) return false
   if (!queueView(s, today)?.complete) return false
-  const last = creditWindow(s, q).filter(w => w.d <= latestDay(today))
-    .sort((x, y) => (x.d === y.d ? (x.start || 0) - (y.start || 0) : x.d < y.d ? -1 : 1)).at(-1)
+  const last = creditWindow(s, q)
+    .filter(w => w.d <= latestDay(today))
+    .sort((x, y) => (x.d === y.d ? (x.start || 0) - (y.start || 0) : x.d < y.d ? -1 : 1))
+    .at(-1)
   return last ? refillAfter(s, last, today, now) : false
 }

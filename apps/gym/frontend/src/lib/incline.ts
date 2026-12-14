@@ -37,8 +37,10 @@ export function clampIncline(v: unknown): number | null {
 // Where a grade means something: on the machines that have one, and on foot, where a hill is the
 // same thing outdoors. Read off the catalogue's English name and equipment. A bike, a rower, a
 // rope or a jumping jack has no incline to set, whatever else its name says.
-const HILLY = /treadmill|\bwalk|\brun\b|running|\bjog|sprint|stepmill|stair|stepper|elliptical|cross ?trainer|\bhik(e|ing)|incline|trot|march/i
-const FLAT = /bike|bicycl|cycl|row(ing|er)?\b|rope|skat|swim|\bski\b|erg\b|jack|burpee|punch|shuffle|hop|jump|climber|crawl/i
+const HILLY =
+  /treadmill|\bwalk|\brun\b|running|\bjog|sprint|stepmill|stair|stepper|elliptical|cross ?trainer|\bhik(e|ing)|incline|trot|march/i
+const FLAT =
+  /bike|bicycl|cycl|row(ing|er)?\b|rope|skat|swim|\bski\b|erg\b|jack|burpee|punch|shuffle|hop|jump|climber|crawl/i
 const HILLY_EQ = new Set(['elliptical machine', 'stepmill machine'])
 
 /**
@@ -59,7 +61,8 @@ export function inclineFits(ex: CardioEx | null | undefined): boolean {
 export const hasIncline = (s: Graded | null | undefined): boolean => Number(s?.incline) > 0
 
 /** What a new row takes over from the set it follows: its incline, when it had one. */
-export const inclineFrom = (s: Graded | null | undefined): { incline?: number } => (hasIncline(s) ? { incline: Number(s?.incline) } : {})
+export const inclineFrom = (s: Graded | null | undefined): { incline?: number } =>
+  hasIncline(s) ? { incline: Number(s?.incline) } : {}
 
 /* ---------------------------------------------------------------- resistance level -- */
 //
@@ -77,8 +80,15 @@ export function clampLevel(v: unknown): number | null {
   return Math.min(LEVEL_MAX, n)
 }
 
-const LEVELED = /bike|bicycl|cycl|spin|row(ing|er)?\b|\berg\b|elliptical|cross ?trainer|stepper|stepmill|stair ?master|stair climber machine|arc trainer|ski ?erg/i
-const LEVELED_EQ = new Set(['stationary bike', 'elliptical machine', 'stepmill machine', 'skierg machine', 'upper body ergometer'])
+const LEVELED =
+  /bike|bicycl|cycl|spin|row(ing|er)?\b|\berg\b|elliptical|cross ?trainer|stepper|stepmill|stair ?master|stair climber machine|arc trainer|ski ?erg/i
+const LEVELED_EQ = new Set([
+  'stationary bike',
+  'elliptical machine',
+  'stepmill machine',
+  'skierg machine',
+  'upper body ergometer'
+])
 const NO_KNOB = /\brope\b|jump|jack|burpee|run|walk|swim|skat/i
 
 /**
@@ -100,14 +110,18 @@ export function levelFits(ex: CardioEx | null | undefined): boolean {
 export const hasLevel = (s: Graded | null | undefined): boolean => Number(s?.level) > 0
 
 /** What a new row takes over from the set it follows: its level, when it had one. */
-export const levelFrom = (s: Graded | null | undefined): { level?: number } => (hasLevel(s) ? { level: Number(s?.level) } : {})
+export const levelFrom = (s: Graded | null | undefined): { level?: number } =>
+  hasLevel(s) ? { level: Number(s?.level) } : {}
 
 /**
  * The cardio row's third column: 'level' or 'incline' or null. What the rows already carry wins,
  * so a log never changes column under you; a machine with both (an elliptical) opens on its
  * level, the one most people turn.
  */
-export function cardioCol(ex: CardioEx | null | undefined, sets: readonly (Graded | null | undefined)[] = []): 'level' | 'incline' | null {
+export function cardioCol(
+  ex: CardioEx | null | undefined,
+  sets: readonly (Graded | null | undefined)[] = []
+): 'level' | 'incline' | null {
   if (sets.some(hasLevel)) return 'level'
   if (sets.some(hasIncline)) return 'incline'
   if (levelFits(ex)) return 'level'

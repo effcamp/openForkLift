@@ -47,7 +47,10 @@ export interface RateCorridor {
  * and an entry with no day or no weight is skipped rather than averaged in as 0.
  * Returns [{ key, avg, n, delta, entries }], `key` being the iso date the week starts on.
  */
-export function weeklyWeights<E extends BwEntry>(bodyweight: readonly (E | null | undefined)[] | null | undefined, ws?: number): WeightWeek<E>[] {
+export function weeklyWeights<E extends BwEntry>(
+  bodyweight: readonly (E | null | undefined)[] | null | undefined,
+  ws?: number
+): WeightWeek<E>[] {
   const byWeek = new Map<string, E[]>()
   for (const b of Array.isArray(bodyweight) ? bodyweight : []) {
     if (!b?.d || !(Number(b.w) > 0)) continue
@@ -57,7 +60,9 @@ export function weeklyWeights<E extends BwEntry>(bodyweight: readonly (E | null 
     week.push(b)
   }
   const weeks: WeightWeek<E>[] = [...byWeek.keys()].sort().map(key => {
-    const entries = (byWeek.get(key) ?? []).slice().sort((a, b) => ((a.d ?? '') < (b.d ?? '') ? 1 : (a.d ?? '') > (b.d ?? '') ? -1 : 0))
+    const entries = (byWeek.get(key) ?? [])
+      .slice()
+      .sort((a, b) => ((a.d ?? '') < (b.d ?? '') ? 1 : (a.d ?? '') > (b.d ?? '') ? -1 : 0))
     return { key, n: entries.length, avg: entries.reduce((sum, b) => sum + Number(b.w), 0) / entries.length, entries }
   })
   weeks.forEach((week, i) => {
@@ -109,18 +114,24 @@ function weighInPoints(log: readonly (BwEntry | null | undefined)[]): Point[] {
   sortedLog.set(log, { n: log.length, pts })
   return pts
 }
-export function bodyweightAt(log: readonly (BwEntry | null | undefined)[] | null | undefined, t: number, maxGapDays: number = 30): number | null {
+export function bodyweightAt(
+  log: readonly (BwEntry | null | undefined)[] | null | undefined,
+  t: number,
+  maxGapDays: number = 30
+): number | null {
   if (!Array.isArray(log) || !Number.isFinite(t)) return null
   const pts = weighInPoints(log)
   if (!pts.length) return null
   // the first reading after t, by halving
-  let lo = 0, hi = pts.length
+  let lo = 0,
+    hi = pts.length
   while (lo < hi) {
     const mid = (lo + hi) >> 1
     if ((pts[mid]?.t ?? NaN) <= t) lo = mid + 1
     else hi = mid
   }
-  const before = pts[lo - 1] ?? null, after = pts[lo] ?? null
+  const before = pts[lo - 1] ?? null,
+    after = pts[lo] ?? null
   const limit = maxGapDays * 86400000
   const nearB = before && t - before.t <= limit ? before : null
   const nearA = after && after.t - t <= limit ? after : null
@@ -164,17 +175,19 @@ export function weightRate(
 ): WeightRate {
   // Calendar days (lib/time.ts): the window is the last `days` days on this device, and each
   // weigh-in sits on its day's number, so a DST change inside the window bends nothing.
-  const to = dayOf(now), from = addDays(to, -(days - 1))
+  const to = dayOf(now),
+    from = addDays(to, -(days - 1))
   const pts = (Array.isArray(bodyweight) ? bodyweight : [])
     .filter((b): b is BwEntry & { d: string } => !!b?.d && b.d >= from && b.d <= to && Number(b.w) > 0)
     .map(b => ({ x: dayNumber(b.d), y: Number(b.w) }))
   const n = pts.length
   const span = n ? Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) : 0
   if (n < RATE_MIN_WEIGHINS || span < RATE_MIN_SPAN_DAYS - 0.5) return { enough: false, n }
-  const mx = pts.reduce((s, p) => s + p.x, 0) / n, my = pts.reduce((s, p) => s + p.y, 0) / n
+  const mx = pts.reduce((s, p) => s + p.x, 0) / n,
+    my = pts.reduce((s, p) => s + p.y, 0) / n
   const slope = pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / pts.reduce((s, p) => s + (p.x - mx) ** 2, 0)
   const perWeek = slope * 7
-  return { enough: true, n, perWeek, pct: perWeek / my * 100, mean: my }
+  return { enough: true, n, perWeek, pct: (perWeek / my) * 100, mean: my }
 }
 
 /**
@@ -184,7 +197,8 @@ export function weightRate(
  */
 export function rateCorridor(goal: RateGoal | null | undefined): RateCorridor | null {
   if (!goal || (goal.dir !== 'lose' && goal.dir !== 'gain' && goal.dir !== 'hold')) return null
-  const lo = Math.abs(Number(goal.lo) || 0), hi = Math.abs(Number(goal.hi) || 0)
+  const lo = Math.abs(Number(goal.lo) || 0),
+    hi = Math.abs(Number(goal.hi) || 0)
   const [a, b] = lo <= hi ? [lo, hi] : [hi, lo]
   if (!(b > 0)) return null
   const by = goal.by === 'w' ? 'w' : '%'
@@ -196,7 +210,10 @@ export function rateCorridor(goal: RateGoal | null | undefined): RateCorridor | 
  * Where a rate sits against the corridor: 'in', 'fast' (losing or gaining harder than planned),
  * 'slow', or for hold 'off' (drifting out either way). Null without a rate or a corridor.
  */
-export function rateStatus(rate: WeightRate | null | undefined, goal: RateGoal | null | undefined): 'in' | 'fast' | 'slow' | 'off' | null {
+export function rateStatus(
+  rate: WeightRate | null | undefined,
+  goal: RateGoal | null | undefined
+): 'in' | 'fast' | 'slow' | 'off' | null {
   const c = rateCorridor(goal)
   if (!c || !rate?.enough) return null
   const v = c.by === 'w' ? rate.perWeek : rate.pct

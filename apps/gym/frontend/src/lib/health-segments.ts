@@ -60,7 +60,7 @@ const BY_NAME: [RegExp, RegExp | null, string][] = [
   [/sit-?up/, null, 'sit_up'],
   [/burpee/, null, 'burpee'],
   [/jumping jack/, null, 'jumping_jack'],
-  [/mountain climber/, null, 'mountain_climber'],
+  [/mountain climber/, null, 'mountain_climber']
 ]
 export const SEGMENT_TYPES = [...new Set([...BY_NAME.map(r => r[2]), 'weightlifting'])]
 
@@ -78,7 +78,8 @@ const pos = (v: unknown): number => (Number(v) > 0 ? Number(v) : 0)
 // Reps and seconds of one ticked row, both sides of a per-side set and its drops included.
 function work(s: SetRow): { reps: number; sec: number } {
   const parts = isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x?.done !== false) : [s]
-  let reps = 0, sec = 0
+  let reps = 0,
+    sec = 0
   for (const p of parts) {
     reps += pos(p.r)
     sec += pos(p.sec)
@@ -96,7 +97,8 @@ export function workoutSegments(
   w: Pick<Workout, 'start' | 'end' | 'entries'> | null | undefined,
   customEx: readonly (Exercise | null | undefined)[] | null = []
 ): Segment[] {
-  const start = Number(w?.start), end = Number(w?.end)
+  const start = Number(w?.start),
+    end = Number(w?.end)
   if (!Number.isFinite(start) || !Number.isFinite(end) || !(start > 0) || !(end > start)) return []
   const rows: { at: number; len: number; type: string; reps: number }[] = []
   for (const e of w?.entries ?? []) {

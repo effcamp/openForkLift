@@ -18,7 +18,10 @@ export interface BrandState {
 const isMap = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
 /** A brand or a search word as compared: lower case, no accents, no spaces or punctuation. */
 export const brandKey = (s: unknown): string =>
-  textOf(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '')
+  textOf(s || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
 
 // Built once per S.exGym and workouts list: the search asks on every keystroke.
 let memo: { exGym: Obj | null; workouts: unknown[] | null; index: Map<string, string[]> } | null = null
@@ -54,7 +57,11 @@ export function brandIndex(S: BrandState | null | undefined): Map<string, string
 }
 
 /** The exercises of `list` that `q` reaches through a brand: Set of ids. */
-export function brandHits(list: readonly (Exercise | null | undefined)[] | null | undefined, S: BrandState | null | undefined, q: string): Set<string> {
+export function brandHits(
+  list: readonly (Exercise | null | undefined)[] | null | undefined,
+  S: BrandState | null | undefined,
+  q: string
+): Set<string> {
   const out = new Set<string>()
   const whole = brandKey(q)
   if (whole.length < 2) return out
@@ -66,11 +73,17 @@ export function brandHits(list: readonly (Exercise | null | undefined)[] | null 
     if (!ex || !brands) continue
     for (const brand of brands) {
       const b = brandKey(brand)
-      if (b.includes(whole)) { out.add(ex.id); break }
+      if (b.includes(whole)) {
+        out.add(ex.id)
+        break
+      }
       // Some words name the brand, the others the exercise.
       const rest = words.filter(w => brandKey(w).length < 2 || !b.includes(brandKey(w)))
       if (rest.length === words.length) continue
-      if (!rest.length || searchExercises([ex], rest.join(' ')).length) { out.add(ex.id); break }
+      if (!rest.length || searchExercises([ex], rest.join(' ')).length) {
+        out.add(ex.id)
+        break
+      }
     }
   }
   return out
