@@ -4,6 +4,10 @@ _Written 2026-12-13 from upstream openGym `97f0c91` and openNutrition `d49f618`.
 **Call** here is a suggestion, and the owner makes the final call. Once decided, edit the row and drop
 the "ask"._
 
+**Progress: [#57](https://github.com/effcamp/openForkLift/issues/57)** tracks every row below through
+Waves 1–3: done (with its PR), in progress, planned, or deferred. The **Call** column here records the
+decision; #57 records whether it has landed.
+
 Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHANGELOGs, openGym's
 `frontend/src/views`, `frontend/src/lib`, `api/openapi.yaml`, `mcp/src`, openNutrition's
 `src/app` pages and `/api/v1` routes, and both apps' Android native code.
@@ -103,7 +107,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `gym/catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.js` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
-| Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut (done, chore/remove-exercise-media) | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence |
+| Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut (done, #40) | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence |
 | Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.jsx`, `views/Muscles.jsx`, `components/BodyMap.jsx`, `lib/typo-check.js` | keep | Core |
 | Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.jsx`, `lib/media-ingest.js`, `gym/api/media.js` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.js`, `lib/exercise-merge.js`, `lib/similar-exercises.js` | keep | Small, useful after imports |
@@ -120,7 +124,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Automatic warm-ups | Warm-up ramp by load, rounded to the gym's plates | `lib/warmup-ramp.js`, `lib/warmup-snap.js` | keep | Saves thinking |
 | Plate math | Plates per side for barbell, EZ, trap bar, Smith | `lib/plates.js`, `lib/plate-text.js` | keep | Used every session |
 | Equipment per gym | Each gym has its own plates, dumbbells, bars, machine stacks | `lib/equipment.js`, `lib/gym-inventory.js`, `lib/dumbbells.js`, `components/MachinePicker.jsx` | keep | Weights you can actually load |
-| Auto-switch gym on arrival | Location makes a gym's equipment active | `lib/gym-auto.js` | cut (done, chore/cut-location-nfc-mic) | Decided 2026-12-13: cut (no background location, security decision) |
+| Auto-switch gym on arrival | Location makes a gym's equipment active | `lib/gym-auto.js` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
 | Weight step | Rounding step per profile/exercise | `lib/weight-step.js` | keep | Small |
 
 ## 6. Stats and progress
@@ -321,9 +325,9 @@ one app and one database, so the link itself goes; the features built on it stay
 |---|---|---|---|---|
 | Notifications: reminders | Rest timer, workout reminder, nutrition reminders (evening log, weigh-in, protein check, weekly summary), quiet hours | `gym/api/push-messages.js`, `nut/api/v1/push`, settings | rewrite | Local Android notifications instead of Web Push from the server |
 | Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.js` | keep | Decided 2026-12-13: keep for now; revisit |
-| Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut (done, chore/cut-location-nfc-mic) | Decided 2026-12-13: cut (no background location, security decision) |
+| Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
 | Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.jsx`, `lib/barcode.js`, `lib/qr.js` | keep | Decided 2026-12-13: keep for now; revisit |
-| NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, chore/cut-location-nfc-mic) | Gimmick for one user |
+| NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, #45) | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.js`, `components/VoiceShortcuts.jsx` | cut | Low value |
 | Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
 | App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.js`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look |

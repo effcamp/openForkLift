@@ -298,7 +298,7 @@ Each phase ends with something working. Tick items off here as they're done.
 ### Phase 1: run upstream as-is on the home server, learn what to keep
 - [ ] Run openGym (api + web) and openNutrition (+ Postgres) with docker compose on the home server
 - [ ] Proxy hosts `gym.example.com` and `food.example.com` (temporary) through the reverse proxy
-- [ ] `FEATURES.md`: inventory of every upstream feature (from the code and docs), each marked
+- [x] `FEATURES.md`: inventory of every upstream feature (from the code and docs), each marked
       keep / rewrite / cut, so the rewrite has a clear scope
 - [ ] Use both for a week (browser + upstream APKs pointed at the server) and settle the inventory
 - [ ] Write `upstream/UPSTREAM.md`
