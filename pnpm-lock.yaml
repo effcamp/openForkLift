@@ -209,22 +209,22 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@capacitor-mlkit/barcode-scanning':
-        specifier: ^8.2.1
+        specifier: ^8.2.2
         version: 8.2.2(@capacitor/core@8.7.1)
       '@capacitor/app':
-        specifier: ^8.0.0
+        specifier: ^8.1.2
         version: 8.1.2(@capacitor/core@8.7.1)
       '@capacitor/core':
-        specifier: ^8.5.3
+        specifier: ^8.7.1
         version: 8.7.1
       '@capacitor/filesystem':
-        specifier: ^8.1.5
+        specifier: ^8.1.6
         version: 8.1.6(@capacitor/core@8.7.1)
       '@capacitor/local-notifications':
-        specifier: ^8.0.0
+        specifier: ^8.3.1
         version: 8.3.1(@capacitor/core@8.7.1)
       '@capacitor/share':
-        specifier: ^8.0.0
+        specifier: ^8.0.3
         version: 8.0.3(@capacitor/core@8.7.1)
       '@capacitor/splash-screen':
         specifier: ^8.0.2
@@ -252,10 +252,10 @@ importers:
         specifier: ^7.29.19
         version: 7.29.19
       '@capacitor/android':
-        specifier: ^8.5.3
+        specifier: ^8.7.1
         version: 8.7.1(@capacitor/core@8.7.1)
       '@capacitor/cli':
-        specifier: ^8.5.3
+        specifier: ^8.7.1
         version: 8.7.1(supports-color@7.2.0)
       '@vitejs/plugin-react':
         specifier: ^6.1.2
