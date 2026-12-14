@@ -16,7 +16,9 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    API.
 3. **The gym app as the shell.** The food screens are ported area by area; Next.js and
    nutrition's WebView shell are retired.
-4. **Two or three images**, with the nginx web image as the gateway.
+4. **Two or three images**, with the nginx web image as the gateway. _Three since the images PR:
+   `gym-api` (with nutrition's handlers, catalogue seed and import jobs), `gym-web` (the gateway)
+   and the optional `gym-mcp`; the `nutrition-tools` image went._
 
 ## Step 2, in order
 
@@ -181,8 +183,7 @@ numbers are FEATURES.md's.
    shell (`mobile/`, `local/`), sign-in, register, passkeys, invites, tokens, admin, push, the openGym
    pairing and integration routes, and the body routes all went. `apps/nutrition` keeps
    `src/app/api/v1` (48 handlers, all served now), `src/modules`, `src/db`, the seed and import
-   scripts and the `nutrition-tools` image; the `nutrition` image, `dev:nutrition` and
-   `compose:nutrition` went._
+   scripts; the `nutrition` image, `dev:nutrition` and `compose:nutrition` went._
 
 **Cut on the way** (FEATURES.md): nutrition's welcome survey, What's new, the getting-started card
 and update card, its admin, about, privacy and offline pages, sign-in and register, its service

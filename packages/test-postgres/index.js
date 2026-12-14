@@ -8,7 +8,7 @@
 //   await pg.stop()                             // after all (optional: Ryuk cleans up anyway)
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
 
-// Match the version the stacks run (apps/nutrition/docker-compose.yml).
+// Match the version the stacks run (apps/gym/docker-compose.yml).
 export const POSTGRES_IMAGE = process.env.TEST_POSTGRES_IMAGE ?? 'postgres:19-alpine'
 
 export async function startPostgres({ image = POSTGRES_IMAGE, database = 'test', username = 'test', password = 'test' } = {}) {

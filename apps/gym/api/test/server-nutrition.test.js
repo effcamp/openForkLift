@@ -16,14 +16,14 @@ const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
 const GOOD = 'correct horse battery 1';
 
-async function startServer(t) {
+async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-nutrition-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
   const owner = { id: 'o1', name: 'Olga', created: new Date().toISOString(), admin: true, owner: true, pw: { h: await hashPassword(GOOD), set: new Date().toISOString() } };
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [owner], subs: [] }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, ADMIN_SOCKET_DIR: path.join(dataDir, 'sock') },
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env },
   });
   const h = { log: '' };
   child.stdout.on('data', d => h.log += d);
@@ -162,4 +162,18 @@ test('training-day targets, the check-in\'s lifts and the goal weight read the g
   assert.equal(ci.body.goalKg, 75);
   assert.equal(ci.body.training.verdict, 'slipping');
   assert.equal(ci.body.training.trends[0].key, 'bench');
+});
+
+test('a new server seeds the bundled food catalogue once, in the background', async t => {
+  const h = await startServer(t, { NUTRITION_SEED_ON_START: '1' });
+  await h.ready();
+  let found = null;
+  for (let i = 0; i < 300 && !found?.length; i++) {
+    const r = await h.req('GET', '/api/nutrition/v1/foods?q=egg', { cookie: h.cookie });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    found = r.body.items ?? r.body.foods ?? r.body;
+    if (!found?.length) await new Promise(res => setTimeout(res, 100));
+  }
+  assert.ok(found?.length, 'USDA foods are searchable:\n' + h.log);
+  assert.match(h.log, /seeded USDA Foundation Foods: \d+ records/);
 });

@@ -19,8 +19,9 @@ From the repo root (pnpm only, one workspace):
 | `pnpm with-env nutrition -- pnpm import:dsld --query="creatine"` | NIH supplement labels |
 
 All importers upsert by `(source, source_id)` and record a row in `import_runs`; rerunning updates
-records instead of duplicating them. In a deployment the same jobs run from the tools image
-(`docker-compose.yml` here) against the gym stack's Postgres.
+records instead of duplicating them. In a deployment the same jobs are bundled into the gym API image
+(`/opt/forklift-nutrition/tools/*.mjs`): `docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`.
+The API seeds the bundled catalogue (`seed/`) by itself on its first start in the image.
 
 Route handlers stay thin: they parse with Zod and call `src/modules/*` services that take
 `(db, user, input)`. In the one API the caller is the owner the gym API signed in

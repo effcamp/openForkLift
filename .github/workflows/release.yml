@@ -185,7 +185,6 @@ jobs:
           - { image: gym-api, context: apps/gym/api, file: apps/gym/api/Dockerfile, target: default, description: "ForkLift gym API" }
           - { image: gym-web, context: apps/gym, file: apps/gym/web/Dockerfile, target: "", description: "ForkLift gym web app (nginx)" }
           - { image: gym-mcp, context: apps/gym, file: apps/gym/mcp/Dockerfile, target: "", description: "ForkLift MCP server" }
-          - { image: nutrition-tools, context: apps/nutrition, file: apps/nutrition/Dockerfile, target: tools, description: "ForkLift nutrition migrations, seed and imports (one-off jobs)" }
     name: image (${{ matrix.image }})
     steps:
       - uses: actions/checkout@v7
@@ -366,7 +365,7 @@ jobs:
       - name: Move :stable to ${{ needs.plan.outputs.version }}
         if: needs.plan.outputs.test == 'false'
         run: |
-          for image in gym-api gym-web gym-mcp nutrition-tools; do
+          for image in gym-api gym-web gym-mcp; do
             docker buildx imagetools create --tag "${IMAGE_PREFIX}${image}:stable" "${IMAGE_PREFIX}${image}:${VERSION}"
           done
 
@@ -374,7 +373,7 @@ jobs:
         run: |
           {
             echo "Published [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG), with $(cd apk && ls ./*.apk | sed 's|^\./||')."
-            for image in gym-api gym-web gym-mcp nutrition-tools; do
+            for image in gym-api gym-web gym-mcp; do
               echo "- \`${IMAGE_PREFIX}${image}:${VERSION}\`"
             done
             if [ "${{ needs.plan.outputs.test }}" = false ]; then echo; echo ":stable now points at $VERSION."; fi

@@ -37,6 +37,14 @@ export async function openNutrition({ url, origin, body, training, log = console
   api = mod;
   failed = null;
   log.log(`gym-api: nutrition API on ${PREFIX} (${mod.routes.length} routes)`);
+  // A new server gets the bundled catalogue (USDA Foundation Foods, a few NIH supplement labels)
+  // the first time it starts, in the background, so food search works without a one-off job. On
+  // in the image (NODE_ENV=production); NUTRITION_SEED_ON_START=1 or 0 says so elsewhere.
+  const seed = process.env.NUTRITION_SEED_ON_START ?? (process.env.NODE_ENV === 'production' ? '1' : '0');
+  if (seed === '1' && mod.seedIfEmpty) {
+    mod.seedIfEmpty(line => log.log(`gym-api: seeded ${line}`))
+      .catch(e => log.error(`gym-api: the food catalogue was not seeded (next start tries again): ${e.message}`));
+  }
   return true;
 }
 
