@@ -10,6 +10,16 @@ export interface BodySource {
   weights(db: Db, userId: string, from: string, to: string): Promise<{ date: string; weightKg: number }[]>
   /** The day's note, or null. */
   note(db: Db, userId: string, date: string): Promise<string | null>
+  /** What the gym's profile says about the body (each null when unset). With it, these are the
+   *  ones that count: the goal weight is the gym's, and so are sex, birth year and height. */
+  profile?(db: Db, userId: string): Promise<BodyProfile>
+}
+
+export interface BodyProfile {
+  sex: 'male' | 'female' | null
+  birthYear: number | null
+  heightCm: number | null
+  goalKg: number | null
 }
 
 const own: BodySource = {

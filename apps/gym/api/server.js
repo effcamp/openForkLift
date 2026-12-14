@@ -2245,7 +2245,12 @@ const recordsStarted = startRecords({
       const r = recordStore();
       await openNutrition({
         url: databaseUrl(), origin: ORIGIN,
-        body: { weights: (_db, _uid, from, to) => r.mod.weightsKg(r.db, from, to), note: (_db, _uid, date) => r.mod.dayNoteText(r.db, date) },
+        body: {
+          weights: (_db, _uid, from, to) => r.mod.weightsKg(r.db, from, to),
+          note: (_db, _uid, date) => r.mod.dayNoteText(r.db, date),
+          profile: () => r.mod.gymBody(r.db),
+        },
+        training: { state: (_db, _uid, from, to, opts) => r.mod.gymTraining(r.db, from, to, opts) },
       });
       // What nutrition kept of its own weigh-ins, measurements and day notes moves into the records
       // once (packages/db body.ts); an app that still syncs the document hears of it too.

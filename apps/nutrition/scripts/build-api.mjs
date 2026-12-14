@@ -54,6 +54,7 @@ import { fileURLToPath } from 'node:url'
 import { createDb, setDbForTests } from '@/db'
 import { hostAuth } from '@/server/host'
 export { useBodySource } from '@/modules/body/source'
+export { useTrainingSource } from '@/modules/training/source'
 ${served.map((r, i) => `import * as r${i} from '@/app/api/v1/${r}/route'`).join('\n')}
 
 const table = [
