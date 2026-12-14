@@ -135,6 +135,9 @@ function zombiePhone(local) {
 // debounced mirror write and push are flushed the way a page being hidden flushes them, then
 // they are signed out so no poll of theirs runs later.
 let stores = []
+// The pairing's token, from secure storage (lib/remote.js keeps it out of the file).
+const deviceToken = async () => (await import('../lib/secure-store.js')).secureGet('forklift.deviceToken')
+
 async function freshStore() {
   vi.resetModules()
   const { useStore } = await import('./useStore.js')
@@ -160,7 +163,9 @@ describe('boot when the server refuses the pairing token', () => {
     await useStore.getState().boot()
     const st = useStore.getState()
 
-    expect(readFile('opengym-remote.json')).toEqual({ mode: 'remote', base: BASE, token: 'TOKEN-OLD', user: USER })
+    // The token moved out of the pairing file into secure storage (lib/remote.js).
+    expect(readFile('opengym-remote.json')).toEqual({ mode: 'remote', base: BASE, user: USER })
+    expect(await deviceToken()).toBe('TOKEN-OLD')
     expect(st.user).toEqual(USER)
     expect(st.isGuest()).toBe(false)
     expect(st.sync).toMatchObject({ status: 'auth', auth: true, lastError: { status: 401, code: 'auth' }, server: BASE })
@@ -274,7 +279,8 @@ describe('a phone an earlier version already unpaired', () => {
     expect(S.restSec).toBe(60)
     expect(ids(srv.doc().workouts)).toEqual(['w1', 'w-week'])
     expect(useStore.getState().sync).toMatchObject({ status: 'ok', server: BASE, auth: false })
-    expect(readFile('opengym-remote.json')).toMatchObject({ mode: 'remote', base: BASE, token: 'TOKEN-NEW' })
+    expect(readFile('opengym-remote.json')).toMatchObject({ mode: 'remote', base: BASE })
+    expect(await deviceToken()).toBe('TOKEN-NEW')
   })
 
   it('Disconnect does not wipe the week the server never saw', async () => {
@@ -560,7 +566,7 @@ describe('the device token', () => {
     serverWith(SERVER_STATE)
     const useStore = await freshStore()
     await useStore.getState().boot()
-    expect(readFile('opengym-remote.json')).toMatchObject({ token: 'TOKEN-OLD' })
+    expect(await deviceToken()).toBe('TOKEN-OLD')
     expect(serverCalls().every(c => c.auth === 'Bearer TOKEN-OLD')).toBe(true)
   })
 })

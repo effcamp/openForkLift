@@ -1,8 +1,9 @@
 // Small secrets on the phone: the platform's secure storage (the Keychain on iOS, the
 // Keystore-backed EncryptedSharedPreferences on Android) and nowhere else. Never in S (which syncs
 // and exports), never in localStorage (which the WebView evicts and any page on the same origin can
-// read). User: lib/cf-access.js (the Cloudflare Access service token). Upstream kept the AI Coach's
-// API key and the sister-app link's token here too; both are cut.
+// read). Users: lib/cf-access.js (the Cloudflare Access service token) and lib/remote.js (the
+// device token). Upstream kept the AI Coach's API key and the sister-app link's token here too;
+// both are cut.
 //
 // The plugin is imported lazily and every call is wrapped: on a plain web dev run it stores
 // to localStorage by its own admission, and in a test there is no platform at all. In both
@@ -67,6 +68,13 @@ export async function secureSet(key, value, { access } = {}) {
     try { await withTimeout(access != null ? p.set(key, v, false, undefined, access) : p.set(key, v)); memory.delete(key); return } catch { /* fall through */ }
   }
   memory.set(key, v)
+}
+// Whether `key` is held by the platform store itself, not only by the process-local map that
+// forgets on restart. A caller that wants to drop its own copy of a secret asks this first.
+export async function securePersisted(key) {
+  const { store: p } = await plugin()
+  if (!p) return false
+  try { const v = await withTimeout(p.get(key)); return typeof v === 'string' && !!v } catch { return false }
 }
 export async function secureRemove(key) {
   const { store: p } = await plugin()

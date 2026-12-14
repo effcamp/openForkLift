@@ -5,7 +5,14 @@
 // The app signs in with the owner's password and gets a device token, which it sends as a
 // Bearer from then on (api/server.js POST /api/login/device, docs/WAVE2_DESIGN.md). The token
 // does not expire while it is used; Settings in a browser lists it and can sign it out.
+//
+// The token lives in the platform's secure storage (lib/secure-store.js: the Keystore on Android),
+// not in the pairing file, which keeps only the server and the account. Only when the secure store
+// will not hold it (a plain web run, or a phone whose Keystore refuses) does the file keep it, so a
+// paired phone is never unpaired by a failed write. A pairing made before this moves on the next
+// start (loadRemote).
 import { deviceSignIn, setRemoteAuth } from './api.js'
+import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.js'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
 import { clearCfAccess } from './cf-access.js'
 import { httpsOnlyBuild } from './channel.js'
@@ -34,16 +41,48 @@ export function normalizeServerUrl(raw) {
   } catch (e) { return null }
 }
 
+const TOKEN_KEY = 'forklift.deviceToken'
+const READ_RETRY_MS = 1000
+
+// The token goes into the secure store; the file keeps it only when that store did not take it.
+async function savePairing({ token, ...rest }) {
+  await secureSet(TOKEN_KEY, token, { access: AFTER_FIRST_UNLOCK })
+  const held = !!token && await securePersisted(TOKEN_KEY)
+  await saveRemoteFile(held ? rest : { ...rest, token })
+}
+
+// A read that fails once is tried again after a moment. If it still fails the pairing comes back
+// without a token: the server then refuses this phone and the app says so, with the pairing and
+// everything owed kept, so signing in again picks up from there.
+async function readToken() {
+  for (let i = 0; i < 2; i++) {
+    try { return (await secureRead(TOKEN_KEY)) || '' } catch {
+      if (i === 0) await new Promise(r => setTimeout(r, READ_RETRY_MS))
+    }
+  }
+  return ''
+}
+
 export async function loadRemote() {
-  return loadRemoteFile()
+  const data = await loadRemoteFile()
+  if (!data || data.mode !== 'remote') return data
+  // Still in the file: paired before the token moved, or the secure store would not take it
+  // last time. Tried again now; the file lets go of it only once the store holds it.
+  if (data.token) {
+    await savePairing(data)
+    return data
+  }
+  return { ...data, token: await readToken() }
 }
 
 export async function chooseLocal() {
+  await secureRemove(TOKEN_KEY)
   await saveRemoteFile({ mode: 'local' })
 }
 
 // The server's Cloudflare Access token goes with it (lib/cf-access.js).
 export async function forgetRemote() {
+  await secureRemove(TOKEN_KEY)
   await saveRemoteFile({ mode: 'local' })
   setRemoteAuth('', null)
   await clearCfAccess()
@@ -64,6 +103,6 @@ export async function connect(rawUrl, password, { name = '' } = {}) {
   if (httpsRequired(base, await httpsOnlyBuild())) throw new Error(t('This app only connects to servers over https://.'))
   const { token, user } = await deviceSignIn(base, String(password || ''), { name: String(name || '').trim(), label: deviceLabel() })
   setRemoteAuth(base, token)
-  await saveRemoteFile({ mode: 'remote', base, token, user })
+  await savePairing({ mode: 'remote', base, token, user })
   return user
 }

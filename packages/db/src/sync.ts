@@ -5,7 +5,9 @@
      (`baseVersion`, 0 for a new record). On that version it is written and the record's version
      goes up by one. On another version it is a conflict, and the later edit (`at`, the device's
      time of the edit) wins: a deletion included, so a deletion beats an older edit and loses to a
-     newer one. The loser hears what the record is now. `opId` makes a retry harmless: a change
+     newer one. A device stamps `at` on the server's clock (it corrects its own by the `now` of
+     every sync answer), and an `at` in the server's future is taken as now, so a phone whose
+     clock runs ahead cannot win every conflict (#92). The loser hears what the record is now. `opId` makes a retry harmless: a change
      already applied gets its first answer again and changes nothing.
    - `changesSince` returns every record written after a cursor (its `seq`), tombstones included,
      oldest first, and the cursor to ask from next time.
@@ -116,7 +118,8 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
   for (const raw of changes) {
     const error = invalidChange(raw)
     if (error) { out.push({ opId: String(raw?.opId ?? ''), status: 'invalid', error }); continue }
-    const c = raw as Change
+    // An edit cannot have been made after it arrived: a clock running ahead is taken as now.
+    const c = { ...(raw as Change), at: Math.min((raw as Change).at, Date.now()) }
     const result = await db.$client.begin(async sql => {
       const seen = await sql<{ result: ChangeResult }[]>`select result from core.sync_ops where op_id = ${c.opId}`
       if (seen.length) return seen[0]!.result

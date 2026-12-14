@@ -146,6 +146,11 @@ numbers are FEATURES.md's.
 7. **What the numbers say.** What fits now, vitamins and minerals, good sources, own references,
    how your numbers are calculated, this week so far, plan ahead and the shopping list. §8, §10.
    History charts wait for in-app charts (Phase 7).
+   _Ported in #98: vitamins and minerals (`views/FoodNutrients.tsx`, from a row under the day),
+   your own references in it, good sources (`views/FoodSources.tsx`, tap logs today), and how your
+   numbers are calculated (`views/FoodHow.tsx`, from Targets, the check-in and the report);
+   `lib/food-numbers.ts`, `lib/food-how.ts`, `lib/food-numbers-api.ts`. Nutrition's report and
+   sources now take sex and birth year from the gym's profile (`referenceBody`)._
 8. **Food on Home.** Today's food on the gym's Home from the diary, protein meals per day and
    training times; the sister-app link (`lib/sister-nutrition.js`, `SisterApps.jsx`, the gym
    API's nutrition source) goes. §11.
@@ -226,6 +231,11 @@ transaction:
   record as the server has it, and the device takes that. A record from the import has no edit
   time and loses to any edit. This is whole-record last-writer-wins; merging field by field, as
   document sync does with `_f`, can come later if it is missed.
+- **Whose clock**: `at` is on the server's clock. Every sync answer carries the server's `now`; the
+  device keeps the offset to its own clock (`lib/record-sync.ts` `clockOffset`, kept across restarts)
+  and stamps its edits with the corrected time, and the server takes an `at` in its future as its
+  own now. A phone whose clock is wrong cannot win or lose a conflict by it, and edits made offline
+  keep the order they were made in (#92).
 - **A deletion** leaves a tombstone. Deleting what is already deleted, or was never there, is a
   no-op.
 - **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,

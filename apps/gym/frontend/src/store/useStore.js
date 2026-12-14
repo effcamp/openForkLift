@@ -17,7 +17,7 @@ import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
-import { applyPulled, applyResults, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
+import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
 import { loadRemote, chooseLocal, forgetRemote, connect, normalizeServerUrl } from '../lib/remote.js'
@@ -39,6 +39,8 @@ const KEY = 'gym_state_v1'
 // See pushState/pullState.
 const SYNC_KEY = 'gym_sync'
 const RECORDS_KEY = 'gym_records'   // per-record sync: { owner, server, cursor, known, inflight } (lib/record-sync.ts)
+// The server's clock minus this device's, as the last sync measured it (lib/record-sync.ts clockOffset).
+const CLOCK_KEY = 'gym_clock_offset'
 // Which write of the saved copy this is: a tab finds another tab's write by it (persist, joinSaved).
 const WID_KEY = 'gym_state_wid'
 // Whose copy that write was: the owner (gym_owner) the writing tab held, '' for a guest's. A tab
@@ -737,7 +739,7 @@ export const useStore = create((set, get) => {
     // server — goes to the file at once. Until it does, the file holds the copy it replaced,
     // which looks newer, and a start in between would take that one back (restoreFromMirror).
     if (MOBILE) nativePersist(!stamp || workoutMoved)
-    if (push) lastEditAt = Date.now()
+    if (push) lastEditAt = serverNow()
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
@@ -851,6 +853,20 @@ export const useStore = create((set, get) => {
      are kept in localStorage, for this account on this server. */
   let recs = null
   let lastEditAt = 0
+  // An edit's time on the server's clock: this device's, corrected by the offset the last sync
+  // answer measured, and kept so an edit made offline after a restart is corrected too (#92).
+  let clockSkew = (() => { try { return Number(localStorage.getItem(CLOCK_KEY)) || 0 } catch { return 0 } })()
+  const serverNow = () => Date.now() + clockSkew
+  const syncApi = async (path, opts) => {
+    const sent = Date.now()
+    const res = await api(path, opts)
+    const off = clockOffset(res?.now, sent, Date.now())
+    if (off !== null) {
+      clockSkew = off
+      try { localStorage.setItem(CLOCK_KEY, String(off)) } catch { /* kept for this run only */ }
+    }
+    return res
+  }
   // Read from storage every time: another tab of this browser syncs the same copy and moves it on.
   // Only while storage refuses the last save is the copy in memory the one that counts.
   let recsUnsaved = false
@@ -909,7 +925,7 @@ export const useStore = create((set, get) => {
     const got = []
     let since = r.cursor, res
     do {
-      res = await api(`/api/gym/sync?since=${since}`)
+      res = await syncApi(`/api/gym/sync?since=${since}`)
       if (!isCurrent(tok)) return false
       got.push(...(res.records || []))
       since = res.cursor
@@ -933,7 +949,7 @@ export const useStore = create((set, get) => {
     const got = []
     let since = 0, res
     do {
-      res = await api(`/api/gym/sync?since=${since}`)
+      res = await syncApi(`/api/gym/sync?since=${since}`)
       if (!isCurrent(tok)) return null
       got.push(...(res.records || []))
       since = res.cursor
@@ -957,11 +973,11 @@ export const useStore = create((set, get) => {
       if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(tok))) return
       // Each pass settles what it sent, so this ends; the cap only stops a bug from looping.
       for (let pass = 0; pass < 200; pass++) {
-        const batch = r.inflight || pendingChanges(get().S, r.known, lastEditAt || Date.now(), newOpId).slice(0, 500)
+        const batch = r.inflight || pendingChanges(get().S, r.known, lastEditAt || serverNow(), newOpId).slice(0, 500)
         if (!batch.length) break
         r.inflight = batch
         saveRecs()
-        const res = await api('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: batch }) })
+        const res = await syncApi('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: batch }) })
         if (!isCurrent(tok)) return
         if (!Array.isArray(res?.results) || res.results.length !== batch.length) throw new Error('The server did not answer every change.')
         takeRecords(applyResults(get().S, r.known, batch, res.results))

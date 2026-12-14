@@ -46,3 +46,14 @@ describe('secure-store against a Capacitor-style plugin proxy', () => {
     expect(calls).toEqual(['set'])
   })
 })
+
+describe('securePersisted', () => {
+  beforeEach(() => { calls.length = 0; backing.clear() })
+  it('is true only when the platform store holds the key', async () => {
+    expect(await secrets.securePersisted('p.key')).toBe(false)
+    await secrets.secureSet('p.key', 'v')
+    expect(await secrets.securePersisted('p.key')).toBe(true)
+    await secrets.secureRemove('p.key')
+    expect(await secrets.securePersisted('p.key')).toBe(false)
+  })
+})

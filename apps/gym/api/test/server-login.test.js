@@ -208,3 +208,27 @@ test('recover.js sets a new password from the server itself and signs everything
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: NEXT } })).status, 200);
   assert.ok(h.audit().some(x => x.ev === 'server.password.reset'));
 });
+
+test('signing in again in a browser ends the session it already had', async t => {
+  const h = await startServer(t, { users: [owner()] });
+  const first = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.ok(first.cookie);
+  const second = await h.req('POST', '/api/login/password', { cookie: first.cookie, body: { password: GOOD } });
+  assert.equal(second.status, 200);
+  assert.ok(second.cookie && second.cookie !== first.cookie, 'a fresh token');
+  assert.equal((await h.req('GET', '/api/me', { cookie: first.cookie })).status, 401, 'the old one is gone');
+  assert.equal((await h.req('GET', '/api/me', { cookie: second.cookie })).body.user.name, 'Olga');
+  const list = (await h.req('GET', '/api/sessions', { cookie: second.cookie })).body.sessions;
+  assert.equal(list.length, 1);
+  // A phone signing in from the same browser profile is a new device, not a replacement.
+  const dev = await h.req('POST', '/api/login/device', { cookie: second.cookie, body: { password: GOOD, label: 'Pixel' }, headers: { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://localhost' } });
+  assert.equal(dev.status, 200);
+  assert.equal((await h.req('GET', '/api/me', { cookie: second.cookie })).status, 200);
+});
+
+test('JSON answers are never cached and never content-sniffed', async t => {
+  const h = await startServer(t);
+  const r = await fetch(`${h.api}/api/config`);
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+});

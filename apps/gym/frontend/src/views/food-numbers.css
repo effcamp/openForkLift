@@ -1,0 +1,23 @@
+/* What the numbers say (views/FoodNutrients.tsx, FoodSources.tsx, FoodHow.tsx; area 7). */
+.fnum-seg{margin:0 0 12px}
+.fnum-intro{margin:0 2px 12px;line-height:1.45}
+.fnum-intro .icn{display:inline-block;vertical-align:-2px;margin-inline-end:4px}
+.fnum-row{width:100%;text-align:start;align-items:center}
+.fnum-row .lrow-m{min-width:0}
+.fnum-bar{margin-top:6px}
+.fnum-low .pbar i{background:var(--orange)}
+.fnum-close .pbar i{background:var(--yellow)}
+.fnum-good .pbar i{background:var(--green)}
+.fnum-high .pbar i{background:var(--red)}
+.fnum-v{display:flex;flex-direction:column;align-items:flex-end;flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fnum-more{margin-top:6px;line-height:1.45}
+.fnum-own{gap:10px;flex-wrap:wrap}
+.fnum-own .lrow-m{flex:1 1 180px;min-width:0}
+.fnum-own-f{display:flex;align-items:center;gap:8px;flex:none}
+.fnum-own-in{max-width:9ch;text-align:end}
+.fnum-find .lrow-t{color:var(--acc-ink, var(--acc))}
+.fnum-how{display:block;font-size:var(--fs-subhead)}
+.fnum-how-f{margin:0;line-height:1.45}
+.fnum-how-v{margin:6px 0 0;font-variant-numeric:tabular-nums;line-height:1.45}
+.fnum-how p.small{margin:0}
+.fnum-how a{color:var(--acc-ink, var(--acc))}

@@ -601,7 +601,7 @@ function csrfOk(req, key) {
 function json(res, code, obj, extraHeaders) {
   const body = JSON.stringify(obj);
   const send = () => {
-    res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
+    res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...(extraHeaders || {}) });
     res.end(body);
   };
   // A change this request made is in the database before the client hears of it (saveDb).
@@ -1051,6 +1051,13 @@ function passwordAttempt(req, res, k) {
 // What a sign-in or sign-up hands back: a cookie for a browser, or for the phone app (the
 // /device routes) a device token in the body, named by the `label` it sends, and no cookie.
 function signedIn(req, res, user, body, ev, wantsDevice) {
+  // A browser that signs in over a session it already holds gets a fresh token, and the old one
+  // ends here rather than lingering as a second valid session nobody sees in use.
+  if (!wantsDevice) {
+    const prev = cookieToken(req);
+    const old = prev && findSession(db, prev);
+    if (old) revokeSession(db, old.userId, old.id);
+  }
   const { token, row } = createSession(db, user, wantsDevice
     ? { kind: 'device', label: text(body.label) || 'Phone' }
     : { kind: 'browser', label: browserLabel(req), days: SESSION_DAYS });
@@ -1384,7 +1391,7 @@ function readForm(req) {
   });
 }
 const redirectTo = (res, location) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
-const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
+const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
 const userById = uid => db.users.find(u => u.id === uid) || null;
 // A client metadata document (CIMD) comes from the public internet only (net-guard.js outboundLookup),
 // so a client_id pointing into the server's own network is never fetched.
@@ -1718,7 +1725,9 @@ const routes = {
     const limit = Number(q.get('limit') || 1000);
     if (!Number.isSafeInteger(since) || since < 0) return json(res, 400, { error: 'since must be a whole number', code: 'since-invalid' });
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000) return json(res, 400, { error: 'limit must be 1 to 5000', code: 'limit-invalid' });
-    json(res, 200, await r.mod.changesSince(r.db, since, limit));
+    // `now`: the server's clock, which each device corrects its own by (lib/record-sync.ts
+    // clockOffset), so a phone whose clock is off does not decide a conflict (#92).
+    json(res, 200, { ...(await r.mod.changesSince(r.db, since, limit)), now: Date.now() });
   },
   'POST /api/gym/sync': async (req, res) => {
     const r = await syncGate(req, res);
@@ -1730,7 +1739,7 @@ const routes = {
     // The server's own readers (reminders, the nudge check) see the change before the device
     // hears it landed.
     if (results.some(x => x.status === 'ok')) await refreshProfile();
-    json(res, 200, { results, cursor: await r.mod.currentCursor(r.db) });
+    json(res, 200, { results, cursor: await r.mod.currentCursor(r.db), now: Date.now() });
   },
 
   // Nutrition's route handlers, for the owner (nutrition.js): one key per method, so the origin

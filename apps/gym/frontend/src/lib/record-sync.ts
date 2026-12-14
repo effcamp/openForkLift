@@ -27,6 +27,16 @@ type Doc = Record<string, unknown>
 interface Local { kind: Kind, id: string, data: unknown, ord: number | null, h: string }
 
 export const keyOf = (kind: string, id: string) => kind + ':' + id
+
+/** The server's clock minus this device's, from one sync answer (#92): `now` is the server's clock
+    as it answered, `sent` and `got` this device's around the request, so the guess is off by at
+    most half the round trip. A conflict goes to the later edit (packages/db sync.ts), so a phone
+    whose clock is wrong would win or lose it for no reason; its edits are stamped on the server's
+    clock instead. Null when the answer has no clock or was too slow to tell much. */
+export function clockOffset(now: unknown, sent: number, got: number): number | null {
+  if (typeof now !== 'number' || !Number.isFinite(now) || !(got >= sent) || got - sent > 10_000) return null
+  return Math.round(now - (sent + got) / 2)
+}
 const listKinds = new Set<string>(Object.keys(LIST_KINDS))
 
 // Keys sorted, so the hash does not depend on the order the server's JSON comes back in.
