@@ -12,9 +12,9 @@ Local development reads its settings from two files at the repo root:
 
 ```sh
 pnpm install             # every service's dependencies (once per checkout, from the repo root)
-pnpm dev                 # gym-api, gym-web and nutrition together, output prefixed
-pnpm dev:gym             # gym-api + gym-web
-pnpm dev:gym-api         # one service; also dev:gym-web, dev:nutrition
+pnpm dev                 # db, gym-api, gym-web and nutrition together, output prefixed
+pnpm dev:gym             # db + gym-api + gym-web
+pnpm dev:gym-api         # one service; also dev:db, dev:gym-web, dev:nutrition
 pnpm run env gym-api     # print what a service gets, secrets shown as <set>
 pnpm with-env nutrition -- pnpm db:migrate        # any command, with a service's env, in its folder
 pnpm with-env - -- node some-script.mjs           # `-`: repo root, no service scope
@@ -24,6 +24,12 @@ pnpm compose:nutrition down -v
 
 With the defaults: the gym app is on <http://localhost:8080> (Vite, proxying `/api` to gym-api on
 3000) and nutrition on <http://localhost:3001>. Local data goes to `.data/` (gitignored).
+
+`db` is the one Postgres (docs/WAVE3.md) as a Docker container on `POSTGRES_PORT` (5433, or your
+worktree's), bound to 127.0.0.1 and trusting local connections, so `GYM_API__DATABASE_URL` carries
+no password. Its data stays in a volume (`<COMPOSE_PROJECT_NAME>-dev-db`) between starts and goes
+with `node scripts/worktree.mjs rm`. gym-api started without it waits for it, and keeps its JSON
+files meanwhile.
 
 ## Precedence
 

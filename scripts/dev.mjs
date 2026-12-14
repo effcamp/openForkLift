@@ -9,7 +9,7 @@
 //                                    any command, with that service's environment, in its folder
 //                                    (use `-` instead of a service for the repo root, unscoped)
 
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -19,6 +19,22 @@ const bin = (dir, name) => join(repoRoot, dir, 'node_modules', '.bin', name)
 
 /** What each service runs, from which folder, and which of its variables are paths. */
 export const services = {
+  // The one Postgres for development (root docs/WAVE3.md): a container on POSTGRES_PORT, bound to
+  // 127.0.0.1, trusting local connections, its data in a volume of this checkout's own. Stopping
+  // `pnpm dev` stops it; the data stays for the next start.
+  db: {
+    dir: '.',
+    paths: [],
+    command: (env) => {
+      const project = env.COMPOSE_PROJECT_NAME || 'forklift'
+      const name = `${project}-dev-db`
+      // Labelled as the checkout's compose project, so `worktree.mjs rm` removes the data with it.
+      spawnSync('docker', ['volume', 'create', '--label', `com.docker.compose.project=${project}`, name], { stdio: 'ignore' })
+      return ['docker', ['run', '--rm', '--name', name, '--label', `com.docker.compose.project=${project}`, '-p', `127.0.0.1:${env.POSTGRES_PORT}:5432`,
+        '-e', 'POSTGRES_USER=forklift', '-e', 'POSTGRES_DB=forklift', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust',
+        '-v', `${name}:/var/lib/postgresql/data`, 'postgres:17-alpine']]
+    }
+  },
   'gym-api': {
     dir: 'apps/gym/api',
     paths: ['DATA_DIR'],
