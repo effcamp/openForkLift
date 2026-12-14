@@ -39,6 +39,13 @@ reopening one) and keep it updated as work lands.
   migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. CI
   runs in the Release workflow, not on every PR, so run what your change touches before you push.
   Don't rewrite or force-push `main`.
+- **Merging.** Agents may squash-merge their own PRs once the change is checked. The maintainer says per
+  chunk of work whether to merge, and names what they want to review themselves (usually features and
+  functionality); leave those open. GitHub rulesets protect `main`, `release` and the release tags, so
+  there are no local deny rules or hooks.
+- **Secrets.** Agents own `.env.local` (dev-only secrets): read and edit it as needed, but never copy
+  its values into commits, PRs, issues or logs. `.env.runner` holds only non-secret CI overrides of
+  `.env`. Real secrets live in GitHub repository variables and secrets.
 
 ## Worktrees: every task gets its own
 
