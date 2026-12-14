@@ -11,7 +11,6 @@ import { OFFLINE_OFF_CARDS } from './build-caps.js'
 export const CATEGORIES = [
   { id: 'health', title: 'Health & devices' },
   { id: 'training', title: 'Training apps' },
-  { id: 'backup', title: 'Your backups' },
   { id: 'ai', title: 'AI & API' },
   // openGym's own family (gm-hooks, docs/dev/SISTER_APPS.md): read-only links, off until linked.
   { id: 'sister', title: 'Sister apps' },
@@ -38,11 +37,6 @@ export const CARDS = [
     id: 'csv', cat: 'training', name: 'Spreadsheet (CSV)', translate: true, icon: 'share', tint: 'var(--green)',
     desc: 'Every set, weigh-in and measurement, for Excel and friends.',
     syncs: ['One row per set, plus body weight and measurements.', 'ForkLift can read it back in later.'],
-  },
-  {
-    id: 'webdav', cat: 'backup', name: 'WebDAV backup', translate: true, icon: 'cloud', tint: 'var(--blue)',
-    desc: 'A copy every day in your own Nextcloud or any WebDAV folder.',
-    syncs: ['The full backup, once a day while the app is open, and whenever you tap Back up now.', 'Restore it on a new phone in two taps.'],
   },
   {
     id: 'mcp', cat: 'ai', name: 'MCP server', translate: true, icon: 'plug', tint: 'var(--purple)',
@@ -87,7 +81,6 @@ const healthTrouble = h => !!(h && ((h.on && h.error === 'permission') || (healt
  * What a card shows here, or null when it does not show at all.
  * ctx: { mobile, platform ('ios' | 'android' | null), user, demo, admin,
  *        health: { status, on, readHr, readWeight, error, readError } | null  (this phone's store)
- *        webdav: this device's WebDAV backup settings (lib/webdav.js loadConfig) | null,
  *        tokens: whether the server has scoped tokens,
  *        nutrition: this device's openNutrition link (lib/sister-nutrition.js loadLink) | null }
  * Answers { status: key of PILL | null, action: 'connect' | 'manage' | 'import' | 'export' | 'open' | null }.
@@ -111,16 +104,6 @@ export function cardState(id, ctx) {
       return { status: null, action: 'import' }
     case 'csv':
       return { status: null, action: 'export' }
-    case 'webdav': {
-      // This device talks to your WebDAV server itself: no openGym server needed (#582).
-      if (ctx.demo) return null
-      const w = ctx.webdav
-      if (!w) return { status: 'off', action: 'connect' }
-      // Set up by another account on this device: paused, the sheet only offers Disconnect.
-      if (w.foreign) return { status: 'attention', action: 'manage' }
-      if (w.last && w.last.ok === false) return { status: 'attention', action: 'manage' }
-      return { status: 'connected', action: 'manage' }
-    }
     case 'mcp':
       if (ctx.demo || !ctx.user) return { status: 'server', action: null }
       return { status: null, action: 'open' }

@@ -169,37 +169,6 @@ describe('workout detail', () => {
   })
 })
 
-// #447: the workout as a Garmin .fit activity, saved as a download in the browser.
-describe('export as .fit', () => {
-  it('saves the saved record as a .fit file named after its day and time', async () => {
-    const blobs = []
-    const createObjectURL = vi.fn(blob => { blobs.push(blob); return 'blob:fit' })
-    vi.stubGlobal('URL', Object.assign(Object.create(URL), { createObjectURL, revokeObjectURL: vi.fn() }))
-    const clicked = []
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { clicked.push(this.download) })
-    const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5), done(60, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
-    workoutDetailSheet(w)
-    const host = mountTopSheet()
-    const option = workoutOption(host, 'Export as .fit file')
-    await act(async () => { option.click() })
-    expect(clicked).toHaveLength(1)
-    expect(clicked[0]).toMatch(/^opengym-2026-09-15-\d{4}\.fit$/)
-    const bytes = new Uint8Array(await blobs[0].arrayBuffer())
-    expect(String.fromCharCode(...bytes.slice(8, 12))).toBe('.FIT')
-    expect(toast).toHaveBeenCalledWith('Saved. Garmin Connect can take it from here.')
-    click.mockRestore()
-  })
-
-  it('says so when the workout cannot be written', async () => {
-    workoutDetailSheet({ id: 'x', name: 'Nowhen', entries: [], prs: [] })
-    const host = mountTopSheet()
-    const option = workoutOption(host, 'Export as .fit file')
-    await act(async () => { option.click() })
-    expect(toast).toHaveBeenCalledWith('Could not create the file')
-  })
-})
-
 describe('workout detail: time per exercise', () => {
   const T0 = workout([]).start   // the fixture's own clock, so the ticks fall inside it in any time zone
   const at = min => T0 + min * 60000
@@ -230,7 +199,7 @@ describe('workout detail: one options row instead of a column of buttons', () =>
     const buttons = [...host.querySelectorAll('button')].map(b => b.textContent.trim())
     expect(buttons).toContain('Edit workout')
     expect(buttons).toContain('Repeat today')
-    for (const label of ['Change date & time', 'Change duration', 'Save as routine', 'Copy as text', 'Share with a friend', 'Share as image', 'Save as PDF', 'Export as .fit file', 'Delete workout'])
+    for (const label of ['Change date & time', 'Change duration', 'Save as routine', 'Copy as text', 'Share with a friend', 'Save as PDF', 'Delete workout'])
       expect(host.textContent, label).not.toContain(label)
     for (const anchor of ['wd-edit', 'wd-note', 'wd-options']) expect(host.querySelector(`[data-tour="${anchor}"]`), anchor).toBeTruthy()
     const row = host.querySelector('[data-tour="wd-options"]')
@@ -250,7 +219,7 @@ describe('workout detail: one options row instead of a column of buttons', () =>
     const groups = [...menu.querySelectorAll('.menu-group')].map(g => [...g.querySelectorAll('.menu-item .tt')].map(e => e.textContent))
     expect(groups).toEqual([
       ['Change date & time', 'Change duration', 'Save as routine'],
-      ['Share with a friend', 'Share as image', 'Copy as text', 'Save as PDF', 'Export as .fit file'],
+      ['Share with a friend', 'Copy as text', 'Save as PDF'],
       ['Delete workout'],
     ])
     expect(menu.querySelector('.menu-item.danger .tt').textContent).toBe('Delete workout')

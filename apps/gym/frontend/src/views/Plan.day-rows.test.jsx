@@ -33,7 +33,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({
   dayAssignSheet: vi.fn(), menuSheet: vi.fn(), confirmSheet: vi.fn(),
-  planHasRoutines: s => (s.routines || []).some(r => r.ex.length), exportPlanFile: vi.fn(), printWholePlan: vi.fn(), importPlanFile: vi.fn(),
+  planHasRoutines: s => (s.routines || []).some(r => r.ex.length), exportPlanFile: vi.fn(), importPlanFile: vi.fn(),
 }))
 
 let host, root
@@ -89,12 +89,11 @@ describe('Plan — the menu', () => {
     return menuSheet.mock.calls.at(-1)[0]
   }
 
-  it('greys out share and print while there is nothing to share, and says why', () => {
+  it('greys out share while there is nothing to share, and says why', () => {
     mount()
     const menu = openMenu()
     const item = label => menu.items.find(i => i && i.label === label)
     expect(item('Export plan file').disabled).toBe(true)
-    expect(item('Print / Save as PDF').disabled).toBe(true)
     expect(item('Import a plan file').disabled).toBeFalsy()
     expect(menu.subtitle).toContain('Add an exercise to a routine first')
   })

@@ -64,7 +64,6 @@ import { parseImportFile, mergeImportedRoutines, freshRoutines } from './lib/imp
 import { aliasMatches, choiceOpts, combineNames, rememberPicks } from './lib/import-choices.js'
 import ImportChoices, { freshChoices, choicesChanged } from './components/ImportChoices.jsx'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './lib/plan-share.js'
-import PrintPlanSheet from './components/PrintPlanSheet.jsx'
 import { printWorkout } from './lib/report-print.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.js'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
@@ -104,7 +103,6 @@ import { useAutoMore } from './lib/use-auto-more.js'
 import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.js'
 import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfigOf } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
-import { workoutFit, fitFileName } from './lib/fit-export.js'
 import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { leadEntries } from './lib/leftovers.js'
@@ -115,7 +113,6 @@ import { stampWorkout } from './lib/sync-merge.js'
 import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
-import ShareWorkout from './components/ShareWorkout.jsx'
 import { gymNoteText, withGymNote } from './lib/journal.js'
 import { activityDays, activitiesOn, mergeImportedActivities } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
@@ -3024,13 +3021,6 @@ export async function exportProgrammeFile(id) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
   toast(t('Programme file saved. Send it to a friend!'))
 }
-// The print step (components/PrintPlanSheet.jsx): "With pictures", then the browser's print
-// dialog (→ Save as PDF) on the web or the OS print flow via the native Print plugin in the app
-// (Android's WebView has no window.print()). Same printable HTML both ways. Without `routineId`
-// it is the whole week; with it, that one routine (#282), and `name` names its print job.
-export const printPlanSheet = ({ routineId, name } = {}) =>
-  ui().openSheet(close => <PrintPlanSheet routineId={routineId} name={name} close={close} />)
-export const printWholePlan = () => printPlanSheet()
 // A picked plan file → the import sheet, or a toast saying why not.
 export function importPlanFile(f, onRead) {
   if (!f) return
@@ -3417,20 +3407,11 @@ function WorkoutDetail({ w, close, again }) {
     const rec = { ...(st.workouts.find(x => sameWorkout(x, w)) || w), note: note.trim() }
     toast(await copyText(workoutText(rec, { unit: st.unit, nameOf, speedUnit: speedUnitOf(st), warmups: countsWarmups(st), state: st })) ? t('Copied') : t('Could not copy'))
   }
-  // A Garmin .fit activity (#447) of the saved record, for Garmin Connect's Import Data.
-  const exportFit = () => {
-    const rec = st.workouts.find(x => sameWorkout(x, w)) || w
-    let bytes
-    try { bytes = workoutFit(rec, { unit: st.unit, version: __APP_VERSION__ }) }
-    catch (e) { toast(t('Could not create the file')); return }
-    saveFitFile(new Blob([bytes], { type: 'application/vnd.ant.fit' }), fitFileName(rec))
-  }
   const saveAsPdf = () => {
     saveNote()
     const rec = { ...(st.workouts.find(x => sameWorkout(x, w)) || w), note: note.trim() }
     printWorkout(st, rec, { owner: useStore.getState().user?.name || '' })
   }
-  const shareAsImage = () => shareWorkoutSheet(st.workouts.find(x => sameWorkout(x, w)) || w)
   // A combined session's entries carry a `rid`; group them into per-routine sections in merge
   // order, with each section's supersets paired inside it (sessionSections, which "Copy as text"
   // reads the workout through too). A legacy single-routine workout (one routineIds, or no rid
@@ -3466,7 +3447,7 @@ function WorkoutDetail({ w, close, again }) {
   const deleteWorkout = () => confirmSheet({ title: t('Delete workout?'), message: t('This removes it from your history for good.') + mediaGoesToo(S().workouts.find(x => sameWorkout(x, w))), confirmText: t('Delete'), danger: true, onConfirm: () => { update(s => { s.workouts = s.workouts.filter(x => !sameWorkout(x, w)) }); close(); toast(t('Workout deleted')) } })
   // The once-in-a-while things, in one menu over this sheet: when it happened, keeping it as a
   // routine, getting it out of the app (on paper: the browser's print dialog or the phone's
-  // print sheet; .fit for Garmin Connect), and Delete on its own at the end.
+  // print sheet), and Delete on its own at the end.
   const openOptions = () => {
     flushNote()
     menuSheet({
@@ -3479,11 +3460,8 @@ function WorkoutDetail({ w, close, again }) {
         ] },
         { title: t('Share'), items: [
           { icon: 'person', label: t('Share with a friend'), sub: t('As a routine they can do too'), onClick: shareWithFriend },
-          // The share card is part of Motivation (Settings → Modules).
-          { icon: 'share', label: t('Share as image'), onClick: shareAsImage },
           { icon: 'copy', label: t('Copy as text'), onClick: copyAsText },
           { icon: 'note', label: t('Save as PDF'), onClick: saveAsPdf },
-          { icon: 'download', label: t('Export as .fit file'), onClick: exportFit },
         ] },
         { items: [
           { icon: 'trash', label: t('Delete workout'), danger: true, onClick: deleteWorkout },
@@ -3557,17 +3535,6 @@ function WorkoutDetail({ w, close, again }) {
       </div>
     </div>
   </>
-}
-// The workout as a picture (#453, redone in 1.4.5): "Share" on the finish summary and "Share as
-// image" in a past workout's options open components/ShareWorkout.jsx: four templates, your own
-// photo, a switch per element, story, 4:5 or square.
-export const shareWorkoutSheet = w => ui().openSheet(close => <ShareWorkout w={w} close={close} />)
-// The .fit file goes out the way a backup does: the share sheet in the phone app (Files, Drive,
-// Garmin Connect itself), a download in the browser.
-async function saveFitFile(blob, name) {
-  if (MOBILE) { try { await shareExportBlob(blob, name) } catch (e) { /* share sheet dismissed */ } return }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
-  toast(t('Saved. Garmin Connect can take it from here.'))
 }
 // The sentence a workout's Delete adds when its photos and videos go with it — every file the
 // record lists, shown or not. Empty when it has none.
@@ -4384,9 +4351,6 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
         corner sit below it for whoever wants them, nobody has to scroll to leave (Discord). */}
     <div className="fin-actions">
       <Button variant="primary" onClick={() => closeThenNav(close, '/home')}>{t('Nice!')}</Button>
-      {/* The workout as a picture for a Story or a chat (components/ShareCard.jsx), the same
-          card History's Share as image makes. */}
-      <Button variant="tinted" icon="share" data-fin-share onClick={() => shareWorkoutSheet(S().workouts.find(x => x.id === w.id) || w)}>{t('Share')}</Button>
     </div>
     <div style={{ height: 14 }} />
     <h4 className="sec" style={{ textAlign: 'start' }}>{t('What you just trained')}</h4>

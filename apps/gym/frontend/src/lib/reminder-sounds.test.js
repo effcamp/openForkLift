@@ -41,9 +41,9 @@ describe('reminder sounds', () => {
     expect(s.reminderSounds).toBeUndefined()
   })
 
-  it('names the native side the file hash of one\'s own sound', () => {
+  it('a sound of one\'s own (cut) rings with the phone\'s default', () => {
     const s = { ...structuredClone(S0), reminderSounds: { checkin: { tone: 'u:s1' }, workout: { tone: 'none' } } }
-    expect(m.channelSpec(s, 'checkin')).toMatchObject({ kind: 'checkin', tone: 'u:' + HASH })
+    expect(m.channelSpec(s, 'checkin')).toBe(null)
     expect(m.channelSpec(s, 'workout')).toMatchObject({ kind: 'workout', tone: 'none', name: 'Workout reminders' })
     expect(m.channelSpec(s, 'gym')).toBe(null)
   })
@@ -66,12 +66,5 @@ describe('reminder sounds', () => {
     expect(await m.reminderSoundsBuilt()).toBe(false)
     expect(await m.reminderChannel({ reminderSounds: { workout: { tone: 'bell' } } }, 'workout')).toBe(null)
     expect(h.calls).toEqual([])
-  })
-
-  it('a deleted sound of one\'s own takes its reminders back to default', async () => {
-    const { removeSound } = await import('./user-sounds.js')
-    const s = { ...structuredClone(S0), reminderSounds: { checkin: { tone: 'u:s1' }, workout: { tone: 'bell' } } }
-    removeSound(s, 's1')
-    expect(s.reminderSounds).toEqual({ workout: { tone: 'bell' } })
   })
 })

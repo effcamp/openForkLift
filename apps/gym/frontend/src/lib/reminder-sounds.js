@@ -1,12 +1,11 @@
 // A sound for each kind of reminder (v1.4.5, Settings → Reminders → Sounds): the workout day and
 // its missed-day nudge, the check-in (weigh-in, measurements, progress photo) and the gym
 // reminder, each with the phone's default, one of the phone's own sounds, one of the timer's
-// built-in tones, a sound of one's own (lib/user-sounds.js) or none at all.
+// built-in tones or none at all.
 //
 //   S.reminderSounds = { workout?, checkin?, gym? }, each one of
 //     { tone: 'none' }                    silent (the notification still shows)
 //     { tone: 'chime' | 'bell' | ... }    a built-in tone (lib/rest-sounds.js REST_SOUNDS)
-//     { tone: 'u:<id>' }                  a sound of one's own, by its id in S.sounds
 //     { tone: 'sys', uri, name }          one of the phone's sounds (Android's sound picker)
 //   A kind not in the map rings with the phone's default notification sound, as before 1.4.5.
 //
@@ -17,7 +16,6 @@
 // It syncs as one settings field; a phone sound picked on one phone means nothing on another, so
 // the other phone falls back to its default (the address does not resolve there).
 // The iPhone keeps its default sound for now: iOS only plays sounds shipped inside the app.
-import { soundsOf } from './user-sounds.js'
 import { REST_SOUNDS } from './rest-sounds.js'
 import { t } from './i18n-core.js'
 
@@ -31,7 +29,6 @@ export function reminderSoundOf(S, kind) {
   if (!isMap(v) || typeof v.tone !== 'string') return null
   if (v.tone === 'none') return { tone: 'none' }
   if (v.tone === 'sys') return typeof v.uri === 'string' && /^(content|android\.resource|file):\/\//.test(v.uri) ? { tone: 'sys', uri: v.uri, name: String(v.name || '').slice(0, 80) } : null
-  if (v.tone.startsWith('u:')) return soundsOf(S).some(e => 'u:' + e.id === v.tone) ? { tone: v.tone } : null
   return Object.hasOwn(REST_SOUNDS, v.tone) ? { tone: v.tone } : null
 }
 
@@ -53,17 +50,12 @@ const CHANNEL_COPY = {
 
 /**
  * What the native side needs for `kind`'s channel, or null for the phone's default (no channel of
- * our own). A sound of one's own goes by its file's hash, which is how the phone finds the file.
+ * our own).
  */
 export function channelSpec(S, kind) {
   const c = reminderSoundOf(S, kind)
   if (!c) return null
   const [name, description] = CHANNEL_COPY[kind]()
-  if (c.tone.startsWith('u:')) {
-    const own = soundsOf(S).find(e => 'u:' + e.id === c.tone)
-    if (!own?.m?.hash) return null
-    return { kind, tone: 'u:' + own.m.hash, name, description }
-  }
   return { kind, tone: c.tone, ...(c.tone === 'sys' ? { uri: c.uri } : {}), name, description }
 }
 

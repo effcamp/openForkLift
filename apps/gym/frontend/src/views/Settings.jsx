@@ -23,10 +23,8 @@ import { languageOptions } from '../components/LanguageChip.jsx'
 import { figureOf } from '../lib/exercises.js'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.js'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.js'
-import { setSlot, slotChoice, slotSound, toneFor, kindChoice, setKindSound, soundsOf, REST_KINDS } from '../lib/user-sounds.js'
-import OwnSounds from '../components/OwnSounds.jsx'
+import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.js'
 import { confirmBackupImport } from '../components/backup-restore.js'
-import { WebDavRow } from '../components/WebDavBackup.jsx'
 import { DeloadRows } from '../components/DeloadCard.jsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.jsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
@@ -87,10 +85,8 @@ import ApiTokensPage from './ApiTokens.jsx'
 import ModulesPage from './Modules.jsx'
 import { isOn, presetOf } from '../lib/modules.js'
 import { presetCopy } from '../lib/modules-copy.js'
-import { reportSheet } from '../components/ReportSheet.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.js'
-import { voiceShortcutsSheet, voiceRowTitle } from '../components/VoiceShortcuts.jsx'
 import { readOrientation, setOrientation } from '../lib/orientation.js'
 import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
@@ -719,7 +715,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
               is not an improvement for everyone: louder is a cost with headphones or in a quiet
               room, and some want a sound that feels like theirs (#306). The chime by default; the
               sheet plays each one as you tap it (restSoundSheet). */}
-          {S.sound && <Row icon="speaker" iconTint="var(--pink)" title={t('Sound')} value={slotSound(S, 'rest')?.name || t(REST_SOUND_LABEL[restSoundOf(S)])}
+          {S.sound && <Row icon="speaker" iconTint="var(--pink)" title={t('Sound')} value={t(REST_SOUND_LABEL[restSoundOf(S)])}
             accessory="chevron" onClick={restSoundSheet} />}
           {/* iOS only (WebKit's audio-session API, iOS 17+): with it off the ring/silent switch
               mutes the timer. On, in Safari the phone treats the timer like a music player
@@ -974,9 +970,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       </Section>
       <Section title={t('On Home')}>
         {/* The gym check-in's own switch moved to Settings → Modules (1.4.4, lib/modules.js). */}
-        {/* Siri & Shortcuts / Assistant (components/VoiceShortcuts.jsx): the phone app only. */}
-        {MOBILE && platformNow() && <Row icon="chat" iconTint="var(--purple)" title={voiceRowTitle()}
-          subtitle={platformNow() === 'android' ? t('Start a workout or log your weight from the app icon.') : t('Start a workout or log your weight by voice.')} accessory="chevron" onClick={voiceShortcutsSheet} />}
         {/* Which cards Home and Stats show, folded or in which order (components/PageLayout.jsx, #1119). */}
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Home')} accessory="chevron" onClick={() => layoutSheet('home')} />
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Stats')} accessory="chevron" onClick={() => layoutSheet('stats')} />
@@ -1010,11 +1003,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       <Section title={t('Back up')}>
         <Row icon="share" iconTint="var(--blue)" title={t('Export backup (JSON)')} subtitle={hasMedia ? t('Without photos and videos') : undefined} accessory="chevron" onClick={doExport} tour="data-export" />
         {hasMedia && <Row icon="share" iconTint="var(--blue)" title={t('Export with photos & videos (.zip)')} accessory="chevron" onClick={doExportZip} />}
-        <Row icon="note" iconTint="var(--green)" title={t('Performance report (PDF)')} subtitle={t('Charts, totals and every workout of the last days or weeks.')} accessory="chevron" onClick={reportSheet} />
         {/* One row per set for spreadsheets and other apps (#647); our own importer reads it back. */}
         <Row icon="share" iconTint="var(--green)" title={t('Export as spreadsheet (CSV)')} subtitle={t('Workouts, body weight and measurements')} accessory="chevron" onClick={csvExportSheet} tour="data-csv" />
-        {/* A daily copy in a WebDAV folder of your own (#582), the same sheet as Integrations'. */}
-        {!DEMO && !offline && <WebDavRow />}
         {/* 14 is AUTO_BACKUP_KEEP in lib/mobile.js, written out because the Settings tests mock
             that module wholesale; mobile.autobackup.test.js pins the two together. */}
         {MOBILE && <Row icon="folder" iconTint="var(--blue)" title={t('Auto-backup on changes')} tour="data-auto"
@@ -1286,8 +1276,7 @@ export function pickRestSound(id, slot = 'rest') {
   chime(true, id)
 }
 // Two slots (v1.4.5): the end of a rest, and the end of a timed hold, which follows the rest until
-// it is given a sound of its own. Each can be a built-in sound or one of your own (components/
-// OwnSounds.jsx, lib/user-sounds.js).
+// it is given a sound of its own (lib/user-sounds.js).
 export function RestSoundSheet({ close }) {
   const S = useStore(s => s.S)
   const [slot, setSlotShown] = useState('rest')
@@ -1307,7 +1296,6 @@ export function RestSoundSheet({ close }) {
         subtitle={REST_SOUND_HINT[id] ? t(REST_SOUND_HINT[id]) : null} accessory={on ? 'check' : 'none'}
         onClick={() => pickRestSound(id, slot)} /> })}
     </Section>
-    <OwnSounds slot={slot} />
     {slot === 'rest' && <RestKindSounds S={S} />}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
@@ -1324,15 +1312,8 @@ const REST_KIND_COPY = {
   superset: ['Between superset rounds', 'Back to the top of the superset.'],
   exercise: ['Before the next exercise', 'Time to move on.'],
 }
-const soundName = (S, id) => {
-  if (typeof id === 'string' && id.startsWith('u:')) return soundsOf(S).find(e => 'u:' + e.id === id)?.name || t('Sound')
-  return t(REST_SOUND_LABEL[id] || 'Chime (louder)')
-}
-const playChoice = (S, id) => {
-  unlock(true)
-  const own = typeof id === 'string' && id.startsWith('u:') ? soundsOf(S).find(e => 'u:' + e.id === id) : null
-  chime(true, own ? 'u:' + own.m.hash : id)
-}
+const soundName = (S, id) => t(REST_SOUND_LABEL[id] || 'Chime (louder)')
+const playChoice = (S, id) => { unlock(true); chime(true, id) }
 function RestKindSounds({ S }) {
   return <Section title={t('A sound for each kind of rest')}
     footer={t('Know from your pocket whether to stay put, go back to the top of the superset or move on.')}>
@@ -1358,10 +1339,6 @@ export function RestKindSheet({ kind, close }) {
       {REST_SOUND_IDS.map(id => <Row key={id} icon={own === id ? 'speaker' : 'play'} iconTint="var(--pink)" title={t(REST_SOUND_LABEL[id])}
         accessory={own === id ? 'check' : 'none'} onClick={() => set(id)} />)}
     </Section>
-    {soundsOf(S).length > 0 && <Section title={t('Your own sounds')}>
-      {soundsOf(S).map(e => <Row key={e.id} icon={own === 'u:' + e.id ? 'speaker' : 'play'} iconTint="var(--pink)" title={e.name}
-        accessory={own === 'u:' + e.id ? 'check' : 'none'} onClick={() => set('u:' + e.id)} />)}
-    </Section>}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>

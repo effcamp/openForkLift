@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher shortcuts' labels (res/xml/shortcuts.xml). -->
-<resources>
-    <string name="shortcut_start">Iniciar treino</string>
-    <string name="shortcut_weigh">Registrar peso</string>
-    <string name="shortcut_stats">Estatísticas</string>
-</resources>
