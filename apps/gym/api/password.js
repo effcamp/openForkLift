@@ -22,6 +22,12 @@
  * less than one scrypt slot used to. */
 import crypto from 'node:crypto';
 
+// Node has argon2 only when built against OpenSSL 3.2 or later. The official binaries and the
+// image are; a distro build linked to an older OpenSSL is not, and would fail every sign-in.
+if (typeof crypto.argon2 !== 'function') {
+  throw new Error(`This Node (${process.version}, OpenSSL ${process.versions.openssl}) has no crypto.argon2: run the API on an official Node 26 build.`);
+}
+
 export const MIN_LENGTH = 10;
 // Long passphrases are the point, so the cap is only there to bound the work: a 5 MiB
 // "password" would be hashed in full.
@@ -120,7 +126,9 @@ function dummyHash() {
 }
 
 /** true only when `pw` matches `stored`. A missing or malformed `stored` does the same work
- *  against the dummy hash and answers false. */
+ *  against the dummy hash and answers false. Until an old scrypt hash is replaced by the owner's
+ *  next sign-in it takes longer to check than the argon2id dummy, so for that window the timing
+ *  says that a password is set. With one owner per server that is no secret worth a second dummy. */
 export async function verifyPassword(pw, stored) {
   const real = parse(stored);
   const h = real || parse(await dummyHash());

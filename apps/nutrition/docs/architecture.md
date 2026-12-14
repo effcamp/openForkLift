@@ -95,7 +95,7 @@ published limits; results are stored so they get stable ids.
 
 ## Security
 
-- Passwords: scrypt (N=2^15). Sessions: 256-bit random token in an HttpOnly, SameSite=Lax cookie; only its
+- Passwords: argon2id (m=19 MiB, t=2, p=1), in the gym API's `password.js`. Sessions: 256-bit random token in an HttpOnly, SameSite=Lax cookie; only its
   SHA-256 is stored; sliding expiry; password change signs out other devices.
 - Every query on user data filters by `user_id`; other users' ids answer 404. Tests cover isolation.
 - Writes from browsers must come from the app's origin. Inputs are validated with Zod; SQL is parameterised.

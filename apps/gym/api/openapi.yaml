@@ -12,7 +12,7 @@ info:
     gym & body-weight tracker. A plain Node server, no framework, JSON-file storage.
 
     ### Authentication
-    One profile per server, the owner, and one way in: its **password** (scrypt-hashed,
+    One profile per server, the owner, and one way in: its **password** (argon2id-hashed,
     throttled, no reset by e-mail; `recover.js` sets a new one on the server). A browser
     signs in with `POST /api/login/password` and gets a session cookie. The phone app signs
     in with `POST /api/login/device` and gets a **device token**, which it sends as
@@ -546,7 +546,7 @@ paths:
       description: |
         The server has one profile, so only the password is asked; a `name` or `identifier`
         an older app sends is ignored. A wrong password, and any password before the owner
-        exists, get the same `401` after the same scrypt work. Five wrong passwords are free
+        exists, get the same `401` after the same hashing work. Five wrong passwords are free
         and the sixth pauses sign-in (see *Throttling*). Sets the session cookie. **Not**
         CSRF-exempt.
       requestBody:
