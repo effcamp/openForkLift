@@ -31,6 +31,7 @@ import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.js'
 import { vibrate } from '../lib/sound.js'
 import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.ts'
+import type { State } from '../types/model.ts'
 
 // The same hold and slop as every other list (lib/use-list-reorder.js): one feel app-wide.
 export const ROUTINE_LONG_PRESS_MS = HOLD_MS
@@ -351,7 +352,7 @@ export function removeRoutineExercise(routineId, i) {
   if (!slot) return false
   const before = structuredClone(routine.ex)
   const base = Number(routine._f?.ex) || 0
-  st.update(s => {
+  st.update((s: State) => {
     const ex = s.routines.find(x => x.id === routineId)?.ex
     if (!ex) return
     ex.splice(i, 1); cleanupSg(ex)
@@ -368,7 +369,7 @@ export function undoRemoveRoutineExercise({ routineId, i, before, after, base, d
     useUI.getState().toast(t('Too late, that one’s gone'))
     return false
   }
-  useStore.getState().update(s => {
+  useStore.getState().update((s: State) => {
     const routine = s.routines.find(x => x.id === routineId)
     // Put back exactly, so a change another device made to these exercises before it saw the
     // removal still wins (lib/sync-merge.js, "Undo").
@@ -391,7 +392,7 @@ export default function RoutineEdit() {
   // auto-backup on the way out (not per keystroke) covers the whole editing session, deletion
   // included: this still unmounts after the delete button navigates away.
   useEffect(() => () => useStore.getState().autoBackupNow(), [])
-  const edit = fn => update(s => { fn(s.routines.find(x => x.id === id).ex) })
+  const edit = fn => update((s: State) => { fn(s.routines.find(x => x.id === id).ex) })
   const reorder = useRoutineReorder(r, r?.ex || [], (sourceIndex, targetSlot) => {
     edit(exercises => { reorderRoutineUnit(exercises, sourceIndex, targetSlot) })
   })
@@ -511,19 +512,19 @@ export default function RoutineEdit() {
       <button className="iconbtn" data-back="/plan" data-tour="routine-back" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, margin: '0 12px' }}>
         <input className="input" data-tour="routine-name" aria-label={t('Routine name')} defaultValue={r.name} style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em' }}
-          onChange={e => update(s => { s.routines.find(x => x.id === id).name = e.target.value.trim() || t('Routine') })} />
+          onChange={e => update((s: State) => { s.routines.find(x => x.id === id).name = e.target.value.trim() || t('Routine') })} />
       </div>
       {/* The star (#327, lib/routine-favs.ts): a favourite leads Plan's list and the Start sheet. */}
       <button className={'iconbtn fav-btn' + (isFavRoutine(r) ? ' on' : '')} aria-pressed={isFavRoutine(r)} data-routine-fav
         aria-label={isFavRoutine(r) ? t('Remove from favourites') : t('Add to favourites')}
-        onClick={() => { let on = false; update(s => { on = toggleFavRoutine(s, id) }); toast(on ? t('Starred. It leads your routines now.') : t('No longer a favourite.')) }}>
+        onClick={() => { let on = false; update((s: State) => { on = toggleFavRoutine(s, id) }); toast(on ? t('Starred. It leads your routines now.') : t('No longer a favourite.')) }}>
         <Icon name={isFavRoutine(r) ? 'starFill' : 'star'} /></button>
-      <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update(s => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
+      <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update((s: State) => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
     </div>
 
     <div className="sect-b" style={{ marginBottom: 16 }}>
       <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
-        value={r.prog || profileRule(S)} onChange={v => update(s => { s.routines.find(x => x.id === id).prog = v })}
+        value={r.prog || profileRule(S)} onChange={v => update((s: State) => { s.routines.find(x => x.id === id).prog = v })}
         options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
       {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
       <RoutineFolderRow r={r} />
@@ -537,7 +538,7 @@ export default function RoutineEdit() {
           progresses from (session-start.js, history.js entryExcluded). */}
       <Row icon="chartLineSlash" iconTint="var(--orange)" title={t('Deload routine')}
         subtitle={t('Its workouts do not count toward progression. They still show in history and statistics.')}>
-        <Switch checked={r.excludeFromProgression === true} onChange={v => update(s => {
+        <Switch checked={r.excludeFromProgression === true} onChange={v => update((s: State) => {
           const routine = s.routines.find(x => x.id === id)
           if (v) routine.excludeFromProgression = true
           else delete routine.excludeFromProgression
@@ -656,7 +657,7 @@ export default function RoutineEdit() {
     <div className="sect-b re-acts">
       <button type="button" className="lrow tap" onClick={() => {
         const copy = copyRoutine(r, t('Copy'))
-        update(s => { s.routines.push(copy) })
+        update((s: State) => { s.routines.push(copy) })
         nav('/plan/r/' + copy.id)
       }}><Icon name="copy" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Copy routine')}</span></span></button>
     </div>
@@ -664,7 +665,7 @@ export default function RoutineEdit() {
       <button type="button" className="lrow tap danger" onClick={() => confirmSheet({
         title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
         onConfirm: () => {
-          update(s => { deleteRoutine(s, id) })
+          update((s: State) => { deleteRoutine(s, id) })
           nav('/plan')
         }
       })}><Icon name="trash" className="re-act-i" /><span className="lrow-m"><span className="lrow-t">{t('Delete routine')}</span>

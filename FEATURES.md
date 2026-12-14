@@ -87,7 +87,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.jsx`, `lib/routines.js`, `lib/routine-write.js` | keep | Core |
+| Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.tsx`, `lib/routines.js`, `lib/routine-write.js` | keep | Core |
 | Weekly plan | A routine per weekday, week starts Mon or Sun | `views/Plan.tsx` | keep | Core |
 | Rotation | A, B, C, A… regardless of weekday | `lib/rotation.js` | keep | Common way to run a split |
 | Move a session to another day | Without changing the plan | `views/Plan.tsx` | keep | Small |

@@ -237,7 +237,7 @@ counts); `views/Home.tsx` Today card (`:22`), week-strip dot (`:43`), `next` (`:
 `wThisWeek` (which counts `w` records — a combined session saves one `w`). `streakWeeks` is
 `S.workouts`-derived and unaffected.
 
-**`RoutineEdit` delete-cleanup** (`views/RoutineEdit.jsx:449-450`): pull the deleted id out
+**`RoutineEdit` delete-cleanup** (`views/RoutineEdit.tsx:449-450`): pull the deleted id out
 of each `S.week` array, `delete` the key when it empties. `S.dayPlan` line is unchanged
 (scalar — `=== id` still valid).
 

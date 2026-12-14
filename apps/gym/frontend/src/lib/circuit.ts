@@ -219,7 +219,7 @@ export function setCircuit<T extends readonly (CircuitMember | null | undefined)
 }
 
 /**
- * Plan → routine → Routine type (views/RoutineEdit.jsx) puts every exercise into one group and gives
+ * Plan → routine → Routine type (views/RoutineEdit.tsx) puts every exercise into one group and gives
  * each as many sets as the clock has rounds. Before that, each exercise keeps what it was as a
  * regular routine (`preType`: its sets and its own superset), so picking Regular again gives the
  * routine back the way it was instead of eight sets of everything in one giant superset. Switching
