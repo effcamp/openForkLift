@@ -2,7 +2,7 @@
 // that needs a network, and the modules that are nothing but network are off whatever S says.
 import { afterEach, describe, expect, it } from 'vitest'
 import { setOfflineBuild, offlineBuild, networkBuilt, subscribeBuildCaps, OFFLINE_OFF_CARDS } from './build-caps.js'
-import { isOn, moduleBuilt, presetOf, applyPreset } from './modules.js'
+import { isOn, moduleBuilt } from './modules.js'
 import { directory } from './integrations.js'
 
 afterEach(() => setOfflineBuild(false))
@@ -19,16 +19,12 @@ describe('ForkLift Offline', () => {
     off()
   })
 
-  it('switches the network modules off without touching the saved choice', () => {
-    const S = { modules: { integrations: true } }
+  it('switches the network areas off, and only those', () => {
+    const S = {}
     expect(isOn(S, 'integrations')).toBe(true)
     setOfflineBuild(true)
     for (const id of ['integrations']) { expect(isOn(S, id)).toBe(false); expect(moduleBuilt(id)).toBe(false) }
     expect(isOn(S, 'body')).toBe(true)
-    expect(S.modules.integrations).toBe(true)
-    // "Everything" still reads as everything here
-    const all = {}; applyPreset(all, 'all')
-    expect(presetOf(all)).toBe('all')
     setOfflineBuild(false)
     expect(isOn(S, 'integrations')).toBe(true)
   })

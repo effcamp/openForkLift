@@ -195,7 +195,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     // Null with no workout running; a widget from before ignores it.
     logger: (() => { try { return buildLogger(st) } catch { return null } })(),
     // v 2: the configurable widget's blocks.
-    // Settings → Modules: Body off leaves the weight block empty (the widget skips a null).
+    // A build without the Body area (lib/modules.js) leaves the weight block empty (the widget skips a null).
     weight: isOn(st, 'body') ? weightOf(st) : null,
     next: nextOf(days, today),
     records: recordsOf(st, today),

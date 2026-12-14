@@ -556,7 +556,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   // stack changes from the loaded row before it, so a run of equal weights shows its plates once.
   // What to strip and what to add rides along, except in the compact view.
   const loadLine = key => {
-    if (!isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
+    if (!isOn(S, 'plates')) return null
     const at = loadSeq.findIndex(x => x.key === key)
     const L = at >= 0 ? loadSeq[at].load : null
     if (!L) return null
@@ -586,7 +586,7 @@ function ExerciseBlock({ entryIdx, compact, listed, editing, onToggle, onToggleS
   const ownRest = ownExerciseRest(entry.target)
   const restSub = ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(S.restSec))
   const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
-  // Settings → Modules → Effort off: no cardio chip either (the set menu keeps its row).
+  // Without the Effort area (lib/modules.js): no cardio chip either (the set menu keeps its row).
   const effortOn = isOn(S, 'effort')
   const openMore = () => menuSheet({
     title: exerciseNameFor(ex),

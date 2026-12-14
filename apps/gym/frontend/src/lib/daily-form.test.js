@@ -75,10 +75,8 @@ describe('when the check-in shows', () => {
     expect(offerCheckin({ workouts: three, dailyForm: false })).toBe(false)
     expect(offerCheckin({ workouts: three, dailyForm: true })).toBe(false)
     expect(offerCheckin({ workouts: [{}] })).toBe(false)
-    expect(offerCheckin({ workouts: three, modules: { health: false } })).toBe(false)
   })
-  it('never with the Health module off, and not twice a day', () => {
-    expect(checkinMode({ dailyForm: true, modules: { health: false } }, today)).toBeNull()
+  it('not twice a day', () => {
     expect(checkinMode({ dailyForm: true, dayForm: { [today]: { energy: 3, _ts: 1 } } }, today)).toBeNull()
   })
 })
@@ -123,7 +121,6 @@ describe('the deload suggestion reads the check-ins', () => {
     const S = { dayForm: { '2026-10-20': { sleep: 5, energy: 5, _ts: 1 }, '2026-10-28': { sleep: 1, energy: 2, sore: 5, _ts: 1 }, '2026-11-05': { _ts: 1 } } }
     expect(dailyFormSource(S, '2026-10-22', '2026-11-04')).toEqual([{ d: '2026-10-28', score: 0.08 }])
     expect(dailyFormSource(S, '2026-10-01', '2026-11-04')[0]).toEqual({ d: '2026-10-20', score: 1 })
-    expect(dailyFormSource({ ...S, modules: { health: false } }, '2026-10-01', '2026-11-04')).toEqual([])
   })
   it('once registered, a run of rough check-ins and falling numbers suggest a deload for both reasons', async () => {
     const { registerDailyFormSource } = await import('./daily-form.js')

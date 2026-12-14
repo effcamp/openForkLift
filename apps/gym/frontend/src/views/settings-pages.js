@@ -6,8 +6,6 @@
 
 // `mod`: the module (lib/modules.js) a page belongs to; with it off the page is gone (pageVisible).
 export const PAGES = {
-  // Settings → Modules (v1.4.4): whole feature areas on and off (views/Modules.jsx).
-  modules: { title: 'Modules', icon: 'grid', tint: 'var(--blue)' },
   workout: { title: 'Workout', icon: 'play', tint: 'var(--green)' },
   alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },
   reminders: { title: 'Reminders', icon: 'bell', tint: 'var(--red)' },
@@ -38,7 +36,7 @@ export const PAGE_IDS = Object.keys(PAGES)
 // what openGym talks to, then housekeeping. Whether a row shows is onRoot's call.
 export const ROOT_GROUPS = [
   { title: 'Training', ids: ['workout', 'alerts', 'plan', 'reminders'] },
-  { title: 'Set once', ids: ['units', 'equipment', 'look', 'modules'] },
+  { title: 'Set once', ids: ['units', 'equipment', 'look'] },
   { title: 'Connections', ids: ['integrations'] },
   { ids: ['data', 'about'] },
 ]

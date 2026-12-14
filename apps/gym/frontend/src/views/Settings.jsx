@@ -73,9 +73,7 @@ import { platformNow } from '../lib/platform-now.js'
 import { pathBefore } from '../lib/nav.js'
 import IntegrationsPage from './Integrations.jsx'
 import ApiTokensPage from './ApiTokens.jsx'
-import ModulesPage from './Modules.jsx'
-import { isOn, presetOf } from '../lib/modules.js'
-import { presetCopy } from '../lib/modules-copy.js'
+import { isOn } from '../lib/modules.js'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.js'
 import { readOrientation, setOrientation } from '../lib/orientation.js'
@@ -97,10 +95,9 @@ export function SettingsRoute() {
   // `ios` now, not after an async platform check: the Apple Watch page is iPhone only, and a route
   // that did not know yet sent every visit to it straight back to the root.
   // (Unknown counts as yes inside the phone app: the page itself then says there is no watch.)
-  // The modules (lib/modules.js): a page of a module that is off goes back to the root too.
-  const modules = useStore(s => s.S.modules), checkIn = useStore(s => s.S.checkIn)
+  // A page of an area this build lacks (lib/modules.js) goes back to the root too.
   const apiTokens = useStore(s => !!s.config?.api_tokens)
-  const ctx = { user: useStore(s => s.user), mobile: MOBILE, offline: offlineBuild(), demo: DEMO, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod: id => isOn({ modules, checkIn }, id) }
+  const ctx = { user: useStore(s => s.user), mobile: MOBILE, offline: offlineBuild(), demo: DEMO, apiTokens, ios: MOBILE && platformNow() !== 'android', android: MOBILE && platformNow() !== 'ios', mod: id => isOn(null, id) }
   if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx))) return <Navigate to="/settings" replace />
   return <Settings key={page || 'root'} page={page || null} />
 }
@@ -319,7 +316,7 @@ export default function Settings({ page = null }) {
     autoBackup: !!S.autoBackup, synced: !!sync, installTip: !MOBILE && !standalone(), androidWeb: IS_ANDROID, desktopWeb: !IS_ANDROID && !APPLE_UA,
     apiTokens: !!config?.api_tokens,
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
-    // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
+    // Which feature areas this build has (pageVisible asks it, lib/modules.js).
     mod: id => isOn(S, id),
   }
   const on = id => isOn(S, id)
@@ -335,7 +332,6 @@ export default function Settings({ page = null }) {
     units: () => (S.unit || 'kg') + ' · ' + (LANGS[lang] || lang),
     equipment: () => (S.equipFilterOn && activeProfile ? activeProfile.name : activeEquipment(S)?.name || t('Everything')),
     look: () => themeLabel,
-    modules: () => { const p = presetOf(S); return p === 'custom' ? t('Custom') : presetCopy()[p][0] },
     data: () => '',
     integrations: () => '',
     about: () => 'v' + __APP_VERSION__,
@@ -413,7 +409,6 @@ export default function Settings({ page = null }) {
     })} />
 
   const pages = {
-    modules: () => <ModulesPage />,
     integrations: () => <IntegrationsPage android={android} ios={ios} />,
     'api-tokens': () => <ApiTokensPage />,
     // The phone's health store (#200, #544): its switches, moved here from Data & backup in 1.4.4.
@@ -901,7 +896,6 @@ export default function Settings({ page = null }) {
         </Row>
       </Section>
       <Section title={t('On Home')}>
-        {/* The gym check-in's own switch moved to Settings → Modules (1.4.4, lib/modules.js). */}
         {/* Which cards Home and Stats show, folded or in which order (components/PageLayout.jsx, #1119). */}
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Home')} accessory="chevron" onClick={() => layoutSheet('home')} />
         <Row icon="layout" iconTint="var(--blue)" title={t('Customize')} value={t('Stats')} accessory="chevron" onClick={() => layoutSheet('stats')} />

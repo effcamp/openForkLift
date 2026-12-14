@@ -103,10 +103,4 @@ describe('the daily check-in on Start', () => {
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(S().active).not.toBeNull()
   })
-
-  it('never with the Health module off', () => {
-    install({ dailyForm: true, modules: { health: false } })
-    act(() => startFlow(['A']))
-    expect(useUI.getState().sheets).toHaveLength(0)
-  })
 })

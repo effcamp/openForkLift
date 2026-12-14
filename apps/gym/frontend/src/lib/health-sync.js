@@ -105,8 +105,8 @@ export function syncHealth(S) {
   // Not read yet: initHealthSync reads it at launch and syncs then, which covers a save made
   // before that; the save path itself never waits on the file.
   if (!cached || !cached.on) return Promise.resolve(cached)
-  // Settings → Modules: Health off pauses the sync. Nothing is disconnected; switched back on, the
-  // next save writes everything that changed meanwhile (planSync compares with what was written).
+  // The Health area, where a build lacks it (lib/modules.js): the sync pauses. Nothing is
+  // disconnected; the next save writes everything that changed meanwhile (planSync compares).
   if (S && !isOn(S, 'health')) return Promise.resolve(cached)
   if (running) { again = S; return running }
   again = null

@@ -1,4 +1,4 @@
-// What this build of the app can do at all, as opposed to what a person switched on (Modules).
+// What this build of the app can do at all.
 //
 // openGym Offline (the Android flavour "offline", app/build.gradle) has no INTERNET permission:
 // Android refuses every connection it would try. So the page does not offer what would need one:
@@ -13,7 +13,7 @@
 // any helper can ask without a cycle.
 import { setUnavailableModules } from './modules.js'
 
-// The modules that are nothing but network: off and out of Settings → Modules in this build.
+// The areas that are nothing but network: off in this build (lib/modules.js).
 export const OFFLINE_OFF_MODULES = ['integrations']
 // The Integrations cards (lib/integrations.js) that would need the network.
 // opennutrition: the sister-app link (lib/sister-nutrition.js, gm-hooks) talks to another server.
