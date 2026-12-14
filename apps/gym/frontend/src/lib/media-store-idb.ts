@@ -9,30 +9,60 @@
  * refuses Blobs in it — and then open() answers false and the store falls back to memory.
  */
 
+/** A file's record without its bytes, as listed. */
+export interface MediaMeta {
+  hash: string
+  mime?: string
+  size?: number
+  putAt?: number
+  shownAt?: number
+  pending?: boolean
+  rejected?: boolean
+  [key: string]: unknown
+}
+// As stored: the bytes as an ArrayBuffer (`data`), or a Blob from an older version (`blob`).
+type MediaRecord = MediaMeta & { data?: ArrayBuffer; blob?: Blob }
+
+/** What lib/media-store.js asks of a backend. */
+export interface MediaBackend {
+  name: string
+  persistent: boolean
+  open(): Promise<boolean>
+  all(): Promise<MediaMeta[]>
+  getBlob(hash: string): Promise<Blob | null>
+  put(rec: MediaMeta, blob?: Blob | null): Promise<void>
+  patch(hash: string, fields: Partial<MediaMeta>): Promise<void>
+  remove(hash: string): Promise<void>
+  clear(): Promise<void>
+}
+
 const DB = 'opengym-media'
 const STORE = 'blobs'
 
-const req = r => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
-const done = tx => new Promise((resolve, reject) => {
+const req = <T>(r: IDBRequest<T>): Promise<T> => new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
+const done = (tx: IDBTransaction): Promise<void> => new Promise<void>((resolve, reject) => {
   tx.oncomplete = () => resolve()
   tx.onerror = () => reject(tx.error)
   tx.onabort = () => reject(tx.error || new Error('aborted'))
 })
-const meta = r => {
-  const { blob, data, ...rest } = r
+const meta = (r: MediaRecord): MediaMeta => {
+  const { blob: _blob, data: _data, ...rest } = r
   return rest
 }
 
-export function idbBackend({ idb = globalThis.indexedDB } = {}) {
-  let db = null
-  const tx = mode => db.transaction(STORE, mode)
+export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | undefined } = {}): MediaBackend {
+  let db: IDBDatabase | null = null
+  const tx = (mode: IDBTransactionMode): IDBTransaction => {
+    if (!db) throw new Error('not open')
+    return db.transaction(STORE, mode)
+  }
   return {
     name: 'idb',
     persistent: true,
     async open() {
       if (!idb) return false
       try {
-        db = await new Promise((resolve, reject) => {
+        const opened = await new Promise<IDBDatabase>((resolve, reject) => {
           const r = idb.open(DB, 1)
           r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'hash' }) }
           r.onsuccess = () => resolve(r.result)
@@ -40,7 +70,8 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
           r.onblocked = () => reject(new Error('blocked'))
         })
         // Another tab upgrading a later version asks this one to let go.
-        db.onversionchange = () => { try { db.close() } catch { /* already closed */ } }
+        db = opened
+        opened.onversionchange = () => { try { opened.close() } catch { /* already closed */ } }
         // A write test: some browsers open the database and then refuse every Blob put into it.
         const t = tx('readwrite')
         t.objectStore(STORE).put({ hash: '.probe', data: new Uint8Array([120]).buffer, mime: '', size: 1 })
@@ -54,13 +85,14 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       }
     },
     async all() {
-      const out = []
-      await new Promise((resolve, reject) => {
+      const out: MediaMeta[] = []
+      await new Promise<void>((resolve, reject) => {
         const r = tx('readonly').objectStore(STORE).openCursor()
         r.onsuccess = () => {
           const c = r.result
           if (!c) return resolve()
-          if (typeof c.value?.hash === 'string' && !c.value.hash.startsWith('.')) out.push(meta(c.value))
+          const v = c.value as MediaRecord | null
+          if (typeof v?.hash === 'string' && !v.hash.startsWith('.')) out.push(meta(v))
           c.continue()
         }
         r.onerror = () => reject(r.error)
@@ -68,7 +100,7 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       return out
     },
     async getBlob(hash) {
-      const r = await req(tx('readonly').objectStore(STORE).get(hash))
+      const r = (await req(tx('readonly').objectStore(STORE).get(hash))) as MediaRecord | undefined
       if (!r) return null
       if (r.data) return new Blob([r.data], { type: r.mime || '' })
       if (!r.blob) return null
@@ -97,7 +129,7 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       const t = tx('readwrite')
       const s = t.objectStore(STORE)
       const r = s.get(hash)
-      r.onsuccess = () => { if (r.result) s.put({ ...r.result, ...fields }) }
+      r.onsuccess = () => { if (r.result) s.put({ ...(r.result as MediaRecord), ...fields }) }
       await done(t)
     },
     async remove(hash) {

@@ -14,11 +14,15 @@
  */
 
 export class ZipError extends Error {
-  constructor(code, message) { super(message || code); this.code = code }
+  code: string
+  constructor(code: string, message?: string) {
+    super(message || code)
+    this.code = code
+  }
 }
 
-let TABLE = null
-const table = () => {
+let TABLE: Uint32Array | null = null
+const table = (): Uint32Array => {
   if (TABLE) return TABLE
   TABLE = new Uint32Array(256)
   for (let n = 0; n < 256; n++) {
@@ -30,15 +34,15 @@ const table = () => {
 }
 
 /** CRC-32 (the zip one) of a Uint8Array, continuing from `crc` for data read in pieces. */
-export function crc32(bytes, crc = 0) {
+export function crc32(bytes: Uint8Array, crc: number = 0): number {
   const t = table()
   let c = (crc ^ 0xffffffff) >>> 0
-  for (let i = 0; i < bytes.length; i++) c = t[(c ^ bytes[i]) & 0xff] ^ (c >>> 8)
+  for (let i = 0; i < bytes.length; i++) c = (t[(c ^ (bytes[i] ?? 0)) & 0xff] ?? 0) ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
 }
 
 const SLICE = 4 * 1024 * 1024
-async function crcOfBlob(blob) {
+async function crcOfBlob(blob: Blob): Promise<number> {
   let crc = 0
   for (let o = 0; o < blob.size; o += SLICE) crc = crc32(new Uint8Array(await blob.slice(o, o + SLICE).arrayBuffer()), crc)
   return crc
@@ -48,7 +52,7 @@ const LIMIT_32 = 0xffffffff
 export const MAX_ENTRIES = 2000
 export const MAX_TOTAL = 1024 * 1024 * 1024
 
-function dosTime(d) {
+function dosTime(d: Date): { time: number; date: number } {
   return {
     time: (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2),
     date: (Math.max(0, d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
@@ -60,12 +64,15 @@ function dosTime(d) {
  * bit 11), so a name any archiver shows as written. Refuses more entries or data than readZip
  * accepts, and anything needing ZIP64.
  */
-export async function zipStore(entries, { now = new Date() } = {}) {
+export async function zipStore(
+  entries: readonly { name: string; blob: Blob }[],
+  { now = new Date() }: { now?: Date } = {}
+): Promise<Blob> {
   if (entries.length > MAX_ENTRIES) throw new ZipError('too-many')
   const enc = new TextEncoder()
   const { time, date } = dosTime(now)
-  const parts = []
-  const central = []
+  const parts: BlobPart[] = []
+  const central: (ArrayBuffer | Uint8Array<ArrayBuffer>)[] = []
   let offset = 0
   let total = 0
   for (const { name, blob } of entries) {
@@ -117,10 +124,10 @@ export async function zipStore(entries, { now = new Date() } = {}) {
 
 const EOCD_SEARCH = 65557   // 22-byte record + the largest possible comment
 
-const readBytes = async (file, start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer())
+const readBytes = async (file: Blob, start: number, end: number): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await file.slice(start, end).arrayBuffer())
 
 /** Whether a file starts like a zip (PK\x03\x04). */
-export async function looksLikeZip(file) {
+export async function looksLikeZip(file: Blob): Promise<boolean> {
   const b = await readBytes(file, 0, 4)
   return b.length === 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04
 }
@@ -130,7 +137,12 @@ export async function looksLikeZip(file) {
  * or Blob) — nothing is read beyond the headers. Throws ZipError with code 'not-zip',
  * 'compressed' (repacked by an archiver), 'encrypted', 'too-many', 'bad-name' or 'too-large'.
  */
-export async function readZip(file) {
+export interface ZipEntry {
+  name: string
+  size: number
+  blob: Blob
+}
+export async function readZip(file: Blob): Promise<ZipEntry[]> {
   const size = file.size
   const tailStart = Math.max(0, size - EOCD_SEARCH)
   const tail = await readBytes(file, tailStart, size)
@@ -149,7 +161,7 @@ export async function readZip(file) {
   const cd = await readBytes(file, cdOffset, cdOffset + cdSize)
   const dv = new DataView(cd.buffer, cd.byteOffset, cd.byteLength)
   const dec = new TextDecoder()
-  const out = []
+  const out: ZipEntry[] = []
   let total = 0
   let p = 0
   for (let n = 0; n < count; n++) {
