@@ -1,0 +1,75 @@
+// Food Logging Speed Index, ported from nutrition's e2e (FEATURES.md §22, decided 2026-12-13): how
+// many taps the everyday logs take, starting from the Food tab. Typing a food's name or a number
+// is free (you have to give it anyway); every tap counts, focusing a field included.
+// Budgets: search and log one food ≤ 6, a quick entry ≤ 4, repeat yesterday ≤ 2. Scanning is
+// left out here: in a browser there is no camera, so the code is typed (views/FoodBarcode.tsx).
+//
+// Runs against the whole stack (the `food` project in playwright.config.ts starts `pnpm dev:gym`
+// with the catalogue seeded on start), as the one owner of a fresh or reused dev database.
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+test.describe.configure({ mode: 'serial' })
+
+const PASSWORD = 'correct horse battery staple'
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+let page: Page
+let taps = 0
+const tap = async (l: Locator) => { taps++; await l.click() }
+const start = async () => {
+  await page.goto('/#/food')
+  await expect(page.getByRole('heading', { name: 'Food', level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Track', exact: true })).toBeEnabled()
+  taps = 0
+}
+const sheet = () => page.getByRole('dialog').last()
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  page = await browser.newPage()
+  const headers = { Origin: baseURL!, 'Sec-Fetch-Site': 'same-origin' }
+  // the first run makes the owner; a reused database already has one
+  const made = await page.request.post('/api/register/password', { data: { name: 'Speedy', password: PASSWORD }, headers })
+  if (!made.ok()) expect((await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()).toBe(true)
+  // the API seeds the catalogue in the background on its first start
+  await expect.poll(async () => {
+    const r = await page.request.get('/api/nutrition/v1/foods?q=banana')
+    return r.ok() ? ((await r.json()).items ?? []).length : 0
+  }, { timeout: 90_000 }).toBeGreaterThan(0)
+  // yesterday had a porridge, and today starts empty, for "Repeat yesterday"
+  const today = iso(new Date())
+  const day = await (await page.request.get(`/api/nutrition/v1/diary/${today}`)).json()
+  for (const m of day.meals ?? []) for (const e of m.entries ?? []) await page.request.delete(`/api/nutrition/v1/diary/entries/${e.id}`, { headers })
+  const yesterday = iso(new Date(Date.now() - 86_400_000))
+  await page.request.post('/api/nutrition/v1/diary/entries', {
+    headers, data: { date: yesterday, mealSlot: 'breakfast', custom: { name: 'Porridge', nutrients: { energy: 420 } }, amount: 1, unit: 'serving', sourceKind: 'custom' },
+  })
+})
+test.afterAll(async () => page.close())
+
+test('repeat yesterday: ≤ 2 taps', async () => {
+  await start()
+  await tap(page.getByRole('button', { name: /^Repeat yesterday/ }))
+  await expect(page.getByRole('region', { name: 'Breakfast' }).getByText('Porridge')).toBeVisible()
+  expect(taps).toBeLessThanOrEqual(2)
+})
+
+test('search and log one food: ≤ 6 taps', async () => {
+  await start()
+  await tap(page.getByRole('button', { name: 'Track', exact: true }))
+  await tap(sheet().getByText('Food', { exact: true }))
+  await page.getByRole('textbox', { name: 'Search foods' }).fill('banana') // focused already
+  await tap(page.getByRole('button', { name: /^Bananas?,/ }).first())
+  await tap(sheet().getByRole('button', { name: 'Log', exact: true }))
+  await expect(page.getByRole('status').filter({ hasText: /Added/ }).first()).toBeVisible()
+  expect(taps).toBeLessThanOrEqual(6)
+})
+
+test('a quick entry of a number off a menu: ≤ 4 taps', async () => {
+  await start()
+  await tap(page.getByRole('button', { name: 'Track', exact: true }))
+  await tap(sheet().getByText('Quick entry', { exact: true }))
+  await tap(sheet().getByRole('spinbutton', { name: 'kcal' }).or(sheet().getByRole('textbox', { name: 'kcal' })).first())
+  await page.keyboard.type('650')
+  await tap(sheet().getByRole('button', { name: 'Log', exact: true }))
+  await expect(page.getByRole('status').filter({ hasText: /Logged/ }).first()).toBeVisible()
+  expect(taps).toBeLessThanOrEqual(4)
+})
