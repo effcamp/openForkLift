@@ -8,7 +8,7 @@
 // starts the set the workout screen would lead to next (lib/workout-keys.js nextOpenSet).
 //
 // Only the decisions live here; the timers are store/useUI.js's (rest, count-in, hold) and the
-// ticking is views/Workout.jsx's own tick. Every phase is a start and an end in wall-clock time,
+// ticking is views/Workout.tsx's own tick. Every phase is a start and an end in wall-clock time,
 // never a count of intervals, so a phone that was locked or asleep catches up from the clock: a
 // hold that ran out meanwhile is logged with its planned seconds, at the time it ended, and its
 // rest is as far along as it would have been.

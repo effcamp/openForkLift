@@ -55,7 +55,7 @@ export function afterScrollRestore(fn: () => void) {
   }
 }
 // Whether that sequence is still running, for a scroll that would rather not happen at all than
-// come after it: the superset card's scroll when the marker did not move (views/Workout.jsx) used
+// come after it: the superset card's scroll when the marker did not move (views/Workout.tsx) used
 // to be undone by the restore on the spot, and skipping it keeps that exactly.
 export const scrollRestorePending = () => restoreUntil - Date.now() > 0
 // Called by the last re-assert of close number `close`, once it has had its say. Two reasons to

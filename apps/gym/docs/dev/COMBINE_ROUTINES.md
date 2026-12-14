@@ -51,7 +51,7 @@ ticket's resolution comment are the migration checklist; the load-bearing groups
 
 **Gotchas the implementation must not trip on** (full list in ENG-10): empty-array
 truthiness (`[]` is truthy — writers must `delete` the key, never store `[]`); `=== id`
-comparisons that silently stop matching against an array; `views/Workout.jsx:35`
+comparisons that silently stop matching against an array; `views/Workout.tsx:35`
 `r !== todayR` identity filter; `hashPlan` string coercion of an array (§7).
 
 ---
@@ -60,7 +60,7 @@ comparisons that silently stop matching against an array; `views/Workout.jsx:35`
 
 **New module `frontend/src/lib/session-merge.js`**, paired with `session-merge.test.js`.
 Imports `buildSessionEntries` from `lib/session-start.js`; nothing imports it but `sheets.jsx`
-and `views/Workout.jsx`, so there is no cycle.
+and `views/Workout.tsx`, so there is no cycle.
 
 ```js
 import { buildSessionEntries } from './session-start.js'
@@ -114,7 +114,7 @@ Exactly two ways to build a combined session.
 
 ### 3.1 In-session — workout header ⋮ → Add routine
 
-`views/Workout.jsx` `openViewMenu` is restructured (ENG-12 §3):
+`views/Workout.tsx` `openViewMenu` is restructured (ENG-12 §3):
 
 - First menu item: **Add routine** (icon `plus`, sub "Bring another routine into this
   session").
@@ -189,7 +189,7 @@ export function beginWorkout(routineIds, bw) {
   `plan.kind === 'off'` carry it.
 - `routineIds` accepts `string | string[] | null`; `buildCombinedEntries` normalises with
   `[].concat(x ?? [])`. The ~6 `startFlow` / `onStart` call sites
-  (`components/TabBar.jsx:21`, `views/Home.tsx:56`, `views/Workout.jsx:44,47,52`,
+  (`components/TabBar.jsx:21`, `views/Home.tsx:56`, `views/Workout.tsx:44,47,52`,
   `App.jsx:143`) pass `[r.id]` for a specific routine, `effectiveRoutineIds(...)` for
   "today's planned session", `[]` for explicit freestyle.
 - **`beginBackfill` stays single-routine** — `LogPastWorkout` UI is unchanged (one
@@ -229,7 +229,7 @@ export const effectiveRoutine   = (S, iso) => effectiveRoutines(S, iso)[0] ?? nu
 one): `sheets.jsx` `DayOverride` (`:1508-1524`) and `Calendar` (`:1620-1621`);
 `lib/mobile.js` `buildReminderNotifications` (`:111` — notification body joins names or
 counts); `views/Home.tsx` Today card (`:22`), week-strip dot (`:43`), `next` (`:25`);
-`components/TabBar.jsx:20`; `views/Workout.jsx` `StartChooser` (`:33-35` — replace the
+`components/TabBar.jsx:20`; `views/Workout.tsx` `StartChooser` (`:33-35` — replace the
 `r !== todayR` identity filter with an id-set exclusion); `views/Plan.tsx:52`.
 
 **`plannedPerWeek`** (`views/Home.tsx:52`) counts **days, not routines**:
@@ -414,7 +414,7 @@ scalar**.
   - **Add exercise → inherit the current unit's `rid`.** The new entry is inserted adjacent
     to that unit, so inheriting its `rid` keeps each routine's block contiguous in the
     grouped `WorkoutDetail`, matches intent, and gives `nextPrescription` a real routine.
-    Sites: `views/Workout.jsx:862` (picker), `:870` (`nextPrescription` routine lookup),
+    Sites: `views/Workout.tsx:862` (picker), `:870` (`nextPrescription` routine lookup),
     `:878` (splice — stamp `rid`).
   - **Swap → keep the replaced slot's `rid`.** In-place substitution; routine identity
     unchanged. Sites: `sheets.jsx:955-973` (`swapTo` — resolve routine from

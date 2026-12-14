@@ -2,7 +2,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Workout from './Workout.jsx'
+import Workout from './Workout.tsx'
 import { effortPickerSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.ts'
 

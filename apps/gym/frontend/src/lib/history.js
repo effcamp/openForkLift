@@ -1297,6 +1297,7 @@ export function rerampWarmups(rows, step = 2.5, floor = 0, assisted = false, kee
 export const liveReramp = (rows, step, floor = 0, assisted = false) =>
   rerampWarmups(rows, step, floor, assisted, row => row.done || hasCompletedWork(row) || row.edited === true)
 
+/** @param {number | readonly number[]} [step] The load step, or the weights the profile owns (#376). */
 export function insertWarmupRow(rows, mode, target, step = 2.5, floor = 0) {
   const firstWork = rows.findIndex(x => !isWarmupRow(x))
   const at = firstWork === -1 ? rows.length : firstWork

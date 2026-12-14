@@ -2,7 +2,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Workout from './Workout.jsx'
+import Workout from './Workout.tsx'
 import { api, beacon } from '../lib/api.ts'
 import { nextPrescription } from '../lib/progression.js'
 import { buildCombinedEntries } from '../lib/session-merge.js'
@@ -906,7 +906,7 @@ describe('Workout discard timer lifecycle', () => {
 
 })
 
-// The live-presence "left" signal goes through lib/api.ts beacon() (upstream's: the web app's
+// The live-presence "left" signal goes through lib/api.js beacon() (upstream's: the web app's
 // own origin, nothing on a phone, where the api() call beside it reaches the server).
 describe('Workout live-presence heartbeat', () => {
   it('leaving the screen signed in sends the "left" signal through beacon() and the API, as navigated', async () => {
@@ -2883,7 +2883,7 @@ describe('the reference line: last time or best set', () => {
     try {
       await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: sided })
       const sets = [...line().querySelectorAll('bdi')]
-      // the label carries its own isolates now (lib/bidi.ts): first-strong around it, each
+      // the label carries its own isolates now (lib/bidi.js): first-strong around it, each
       // weight×reps a left-to-right run inside it
       expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['auto', `\u2068${ar.L} \u206615×8\u2069 · ${ar.R} \u206615×7\u2069\u2069`]])
     } finally { _setLangState('en', null, null, null) }

@@ -46,9 +46,9 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.jsx`, `lib/session-start.js`, `lib/workout-model.ts` | keep | The heart of the app |
+| Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.tsx`, `lib/session-start.js`, `lib/workout-model.ts` | keep | The heart of the app |
 | Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.js` | keep | Core training logic, well tested |
-| Card / list / focus views | Three layouts of the workout screen | `views/Workout.jsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
+| Card / list / focus views | Three layouts of the workout screen | `views/Workout.tsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
 | Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.js`, `lib/rest-next.js` | keep | Used every set |
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
 | Supersets, drop sets, rest-pause, pyramids | Grouped exercises and set intensifiers | `lib/supersetFlow.ts`, `lib/superset-meta.ts`, `lib/pyramid.ts` | keep | Common training structures |
@@ -62,7 +62,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Swipe to delete / copy a set, undo | Gestures on set rows | `components/SwipeRow.tsx`, `lib/use-swipe-row.ts` | keep | Fast logging |
 | Backup exercise ("machine taken") | Planned substitute swaps in, keeps sets/reps | `lib/active-exercise-swap.js`, `lib/exercise-substitutes.ts` | keep | Decided 2026-12-13: keep. Also covers an ad-hoc swap mid-workout to a suggested variation from the same movement family (e.g. another curl) when a machine is taken or time is short |
 | Pause a workout, forgotten-workout detection | Pause the clock; notice a session left running | `lib/workout-pause.ts`, `lib/forgotten-workout.js` | keep | Keeps durations honest |
-| Live session volume | Volume shown at the end of the progress bar | `views/Workout.jsx` | keep | Trivial |
+| Live session volume | Volume shown at the end of the progress bar | `views/Workout.tsx` | keep | Trivial |
 | Keep screen awake | Wake lock while training | `lib/wakelock.ts` | keep | Trivial |
 | Spoken cues / voice | Text-to-speech for next set, rest over | `lib/spoken-cues.js`, `lib/voice-clips.js`, `SpeechCue.java` | cut | Decided 2026-12-13: cut |
 | Own reminder sounds | Pick or upload rest-alert sounds | `lib/user-sounds.ts`, `components/OwnSounds.jsx` | cut | Polish; one good default sound is enough |

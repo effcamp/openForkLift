@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-const jsx = readFileSync(resolve(process.cwd(), 'src/views/Workout.jsx'), 'utf8')
+const jsx = readFileSync(resolve(process.cwd(), 'src/views/Workout.tsx'), 'utf8')
 
 describe('the incline column on a narrow phone', () => {
   it('loses its buttons below 360px only, and its header narrows with it', () => {

@@ -261,10 +261,10 @@ export function sideRestFor(
   target: FlowTarget | null | undefined,
   {
     timed,
-    restAfter,
-    switchSec,
+    restAfter = 0,
+    switchSec = 0,
     ownSec = null
-  }: { timed: boolean; restAfter: number; switchSec: number; ownSec?: number | null }
+  }: { timed: boolean; restAfter?: number; switchSec?: number; ownSec?: number | null }
 ): number | null {
   if (typeof ownSec === 'number' && Number.isFinite(ownSec) && ownSec >= 0)
     return ownSec > 0 ? Math.round(ownSec) : null
