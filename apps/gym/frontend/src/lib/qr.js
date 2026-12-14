@@ -8,10 +8,10 @@
 // card is actually shown, on every platform — the PWA renders the same code as the app.
 //
 // Scope: lean-qr generates QR codes only; the common 1D barcodes (Code 128, Code 39, EAN, UPC-A)
-// are drawn by lib/barcode.js. The capture flow (views/CheckIn.jsx) refuses any symbology we
+// are drawn by lib/barcode.ts. The capture flow (views/CheckIn.jsx) refuses any symbology we
 // cannot faithfully reproduce, so a stored card is guaranteed renderable — canRenderFmt() is the
 // single source of that truth, shared by both sides.
-import { BAR_FMTS } from './barcode.js'
+import { BAR_FMTS } from './barcode.ts'
 
 let _leanqr = null
 

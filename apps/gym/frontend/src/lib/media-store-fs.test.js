@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { fsBackend, toBase64 } from './media-store-fs.js'
-import { sha256Hex } from './sha256.js'
+import { sha256Hex } from './sha256.ts'
 import { jpeg, mp4 } from './media-samples.test-util.js'
 
 // Capacitor's Filesystem, in memory: files as base64 (or UTF-8 text for index.json), keyed by

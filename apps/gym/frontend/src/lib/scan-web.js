@@ -9,12 +9,12 @@
 //   2. jsQR (Apache-2.0, see NOTICE.md) — pure JS QR, works everywhere including iOS Safari,
 //      which has no BarcodeDetector. Loaded with a dynamic import so it only ships when someone
 //      scans.
-//   3. lib/barcode.js — our own 1D reader, for the same browsers jsQR covers.
+//   3. lib/barcode.ts — our own 1D reader, for the same browsers jsQR covers.
 //
 // decodeImageData is the pure core (pixels in, string out) and is what the unit test exercises;
 // decodeSource wraps it with the canvas plumbing the browser paths need.
 import { normalizeFmt } from './qr.js'
-import { decodeBarcodeImage } from './barcode.js'
+import { decodeBarcodeImage } from './barcode.ts'
 
 let _jsqr = null
 async function loadJsQr() {

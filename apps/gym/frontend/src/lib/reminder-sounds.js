@@ -5,7 +5,7 @@
 //
 //   S.reminderSounds = { workout?, checkin?, gym? }, each one of
 //     { tone: 'none' }                    silent (the notification still shows)
-//     { tone: 'chime' | 'bell' | ... }    a built-in tone (lib/rest-sounds.js REST_SOUNDS)
+//     { tone: 'chime' | 'bell' | ... }    a built-in tone (lib/rest-sounds.ts REST_SOUNDS)
 //     { tone: 'sys', uri, name }          one of the phone's sounds (Android's sound picker)
 //   A kind not in the map rings with the phone's default notification sound, as before 1.4.5.
 //
@@ -16,7 +16,7 @@
 // It syncs as one settings field; a phone sound picked on one phone means nothing on another, so
 // the other phone falls back to its default (the address does not resolve there).
 // The iPhone keeps its default sound for now: iOS only plays sounds shipped inside the app.
-import { REST_SOUNDS } from './rest-sounds.js'
+import { REST_SOUNDS } from './rest-sounds.ts'
 import { t } from './i18n-core.js'
 
 export const REMINDER_KINDS = ['workout', 'checkin', 'gym']

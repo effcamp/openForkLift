@@ -58,7 +58,7 @@ const copyFor = (lang: unknown): Copy => (typeof lang === 'string' ? COPY[lang] 
 // no SVG to render, so an unmapped key reaches the phone as its own name — "dumbbell Push
 // today". Keys are ASCII and emoji are not, so anything ASCII is looked up here (falling back
 // rather than printing a word), and anything else is already an emoji and passes through.
-// Mirrors frontend/src/lib/glyphs.js: GLYPHS is the full set the picker offers.
+// Mirrors frontend/src/lib/glyphs.ts: GLYPHS is the full set the picker offers.
 const DEFAULT_EMOJI = '🏋️'
 const GLYPH_EMOJI: Record<string, string> = {
   figureStrength: '🏋️',

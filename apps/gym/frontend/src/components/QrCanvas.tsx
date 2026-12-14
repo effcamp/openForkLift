@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderQrToCanvas, normalizeFmt } from '../lib/qr.js'
-import { drawBarsToCanvas } from '../lib/barcode.js'
+import { drawBarsToCanvas } from '../lib/barcode.ts'
 import { t } from '../lib/i18n.js'
 
 // Renders a gym check-in code on a <canvas>: a QR by default, or a 1D barcode when `fmt` names
-// one (lib/barcode.js). Both draw one module per pixel; CSS (.qr-canvas) scales it up with
+// one (lib/barcode.ts). Both draw one module per pixel; CSS (.qr-canvas) scales it up with
 // image-rendering: pixelated so it stays razor-sharp at any display size without re-generating.
 // Regenerated from `value` on every change — we never store the picture (see lib/qr.js).
 //

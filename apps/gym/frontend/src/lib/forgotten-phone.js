@@ -10,7 +10,7 @@
 import { MOBILE } from './mobile.js'
 import { t } from './i18n-core.js'
 import { fmtClock } from './format.js'
-import { withoutAlarmPrompt } from './exact-alarm.js'
+import { withoutAlarmPrompt } from './exact-alarm.ts'
 import {
   decideForgotten, honestEnd, readForgottenPrefs, readForgottenState, writeForgottenState, keepGoingPatch, leaveGymOn,
 } from './forgotten-workout.js'

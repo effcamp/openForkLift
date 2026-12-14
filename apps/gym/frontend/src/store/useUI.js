@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { uid } from '../lib/format.js'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
-import { restSoundOf } from '../lib/rest-sounds.js'
+import { restSoundOf } from '../lib/rest-sounds.ts'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
@@ -367,7 +367,7 @@ export const useUI = create((set, get) => ({
   },
 
   // `rest`: what kind of rest this is (#165: 'warmup' | 'work' | 'superset' | 'exercise', from
-  // lib/supersetFlow.js restKindAfter), kept on the timer as `rk` for the sound at its end.
+  // lib/supersetFlow.ts restKindAfter), kept on the timer as `rk` for the sound at its end.
   startRest(sec, forIdx, { kind, forSet, rest } = {}) {
     get().stopRest()
     // Rest timer set to Off. Stopping and returning rather than starting a zero-length timer

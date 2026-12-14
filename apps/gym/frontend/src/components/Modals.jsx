@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useUI } from '../store/useUI.js'
-import { keyboardOpen } from '../lib/viewport-guard.js'
-import { dismissesOnRelease, scrolledAboveTop } from '../lib/sheet-dismiss.js'
-import { trapTab, canTakeFocusBack } from '../lib/focus-trap.js'
+import { keyboardOpen } from '../lib/viewport-guard.ts'
+import { dismissesOnRelease, scrolledAboveTop } from '../lib/sheet-dismiss.ts'
+import { trapTab, canTakeFocusBack } from '../lib/focus-trap.ts'
 
 // Putting the page back after a sheet closes takes up to three goes (see the un-pin below): now,
 // next frame, and once the keyboard's dismiss animation is over. Anything else that wants to
@@ -108,7 +108,7 @@ function Sheet({ sheet }) {
     const el = ref.current, d = drag.current
     if (d.startY === null) return
     el.style.transition = 'transform .2s'
-    // Where the pull was going decides, not where it was let go (lib/sheet-dismiss.js, #897).
+    // Where the pull was going decides, not where it was let go (lib/sheet-dismiss.ts, #897).
     // A release that has not moved for a moment carries no speed.
     const vy = performance.now() - d.lastT > 80 ? 0 : d.vy
     if (dismissesOnRelease({ delta: d.delta, vy, height: el.offsetHeight }) && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
@@ -244,7 +244,7 @@ export default function Modals() {
     if (!sheets.length) return
     const onKey = e => {
       if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) }
-      // Tab stays inside the sheet on top (lib/focus-trap.js).
+      // Tab stays inside the sheet on top (lib/focus-trap.ts).
       if (e.key === 'Tab') {
         const boxes = document.querySelectorAll('#modal-root [role="dialog"]')
         const to = trapTab(boxes[boxes.length - 1], document.activeElement, e.shiftKey)
@@ -287,7 +287,7 @@ export default function Modals() {
       // If the sheet closed with the keyboard still up (tap "+" in the picker, then finish),
       // iOS scrolls the page again while the keyboard dismisses — after the line above ran.
       // Ask once more when that animation is over. The window-level guard in
-      // lib/viewport-guard.js covers the keyboard closing while a sheet stays open.
+      // lib/viewport-guard.ts covers the keyboard closing while a sheet stays open.
       // This last one also hands the page over to anything that has been waiting for the sequence
       // to finish (afterScrollRestore), in this same callback, right after its own scrollTo, so a
       // scroll of someone else's cannot be undone by a re-assert still to come.

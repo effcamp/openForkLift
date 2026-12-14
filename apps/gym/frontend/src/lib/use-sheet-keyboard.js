@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react'
-import { nativeKeyboardHeight, NATIVE_KEYBOARD_EVENT, revealAboveKeyboard } from './native-keyboard.js'
+import { nativeKeyboardHeight, NATIVE_KEYBOARD_EVENT, revealAboveKeyboard } from './native-keyboard.ts'
 
 /* How far the keyboard reaches up the layout viewport, and the height left above it. */
 export function sheetKeyboardInsets(win) {
@@ -22,7 +22,7 @@ export function sheetKeyboardInsets(win) {
 
    On Android 15 the visual viewport does not shrink either (the app is edge to edge, so
    adjustResize has no effect); there the app passes the keyboard as --native-kb
-   (lib/native-keyboard.js) and the larger of the two wins.
+   (lib/native-keyboard.ts) and the larger of the two wins.
 
    `inputRef` points at the text input (or textarea) whose closest `.sheet` gets the vars.
    `enabled` lets a caller switch the sync off (e.g. a picker without a search box).

@@ -1,7 +1,7 @@
 // Backend helpers: requests to the server, and the owner's sign-in (docs/WAVE2_DESIGN.md).
 import { t } from './i18n-core.js'
 import { MOBILE } from './mobile.js'
-import { appBase } from './app-base.js'
+import { appBase } from './app-base.ts'
 import { nativeFetch, inAndroidApp } from './capacitor-fetch.js'
 
 export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)

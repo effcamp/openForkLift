@@ -42,7 +42,7 @@ vi.mock('../lib/health-sync.js', () => ({
   disableHealth: vi.fn(async () => ({})),
   disableRead: vi.fn(async () => ({})),
 }))
-vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
+vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.jsx', () => ({
  
   confirmSheet: o => { mocks.confirm = o },

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// Settings → Look & Home → Motion, and the text size that follows the phone (lib/display-prefs.js).
+// Settings → Look & Home → Motion, and the text size that follows the phone (lib/display-prefs.ts).
 import { afterEach, describe, expect, it } from 'vitest'
-import { readDisplay, applyDisplay, _resetDisplay, systemTextScale, followsSystemText, TEXT_SIZES } from './display-prefs.js'
+import { readDisplay, applyDisplay, _resetDisplay, systemTextScale, followsSystemText, TEXT_SIZES } from './display-prefs.ts'
 
 afterEach(() => { applyDisplay({ motion: 'system', text: 'default' }, { save: true }); localStorage.clear() })
 

@@ -10,7 +10,7 @@
 // Left on the device on purpose: the Live Activity master switch ("Off on this phone", one
 // phone can have it off while the others keep it), what was read from Health Connect or Apple Health (it never
 // leaves the phone, privacy page), the server pairing, the animation packs downloaded here.
-import { readDisplay, applyDisplay } from './display-prefs.js'
+import { readDisplay, applyDisplay } from './display-prefs.ts'
 
 const DEFAULT_DISPLAY = { motion: 'system', text: 'default' }
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)

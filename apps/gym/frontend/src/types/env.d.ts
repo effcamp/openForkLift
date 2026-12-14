@@ -7,3 +7,11 @@ interface ImportMetaEnv {
   /** '1' in the phone build (pnpm build:mobile). */
   readonly VITE_MOBILE?: string
 }
+
+// The native bridge Capacitor puts on window before the app's script runs (absent in a browser).
+interface Window {
+  Capacitor?: {
+    isNativePlatform?: () => boolean
+    getPlatform?: () => string
+  }
+}

@@ -38,7 +38,7 @@ import type {
 } from 'react'
 import Icon from './Icon.tsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.js'
-import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
+import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
 import { t, useLang } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { cleanNum } from '../lib/format.js'
@@ -905,7 +905,7 @@ function SelectSheet<V extends OptionValue>({
     const sheet = input?.closest<HTMLElement>('.sheet')
     const viewport = window.visualViewport
     if (!sheet || !viewport) return
-    // the visual viewport, or on Android 15 the keyboard the app passes (lib/native-keyboard.js)
+    // the visual viewport, or on Android 15 the keyboard the app passes (lib/native-keyboard.ts)
     const { bottomInset, visualHeight } = sheetKeyboardInsets(window)
     sheet.style.setProperty('--picker-keyboard-bottom', `${bottomInset}px`)
     sheet.style.setProperty('--picker-visual-height', `${visualHeight}px`)

@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
-import { logRequest, _resetNetLog } from '../lib/net-log.js'
+import { logRequest, _resetNetLog } from '../lib/net-log.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

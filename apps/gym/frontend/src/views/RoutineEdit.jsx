@@ -12,11 +12,11 @@ import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfi
 import { Thumb } from '../components/Media.tsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet } from '../sheets.jsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.ts'
-import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
+import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.ts'
 import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.js'
 import { fmtRest } from '../lib/duration.js'
 import Icon from '../components/Icon.tsx'
-import { glyphOf } from '../lib/glyphs.js'
+import { glyphOf } from '../lib/glyphs.ts'
 import { Button, Row, SelectRow, Switch } from '../components/ui.tsx'
 import SwipeRow from '../components/SwipeRow.tsx'
 import { RoutineFolderRow } from '../components/RoutineFolder.tsx'
@@ -30,7 +30,7 @@ import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.js'
 import { vibrate } from '../lib/sound.js'
-import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.js'
+import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.ts'
 
 // The same hold and slop as every other list (lib/use-list-reorder.js): one feel app-wide.
 export const ROUTINE_LONG_PRESS_MS = HOLD_MS
@@ -464,7 +464,7 @@ export default function RoutineEdit() {
   // Each exercise's unit, by the unit's place in the list (a superset is one unit): what slides
   // out of the way while one is held.
   const unitPos = new Map(units.flatMap((u, k) => u.map(idx => [idx, k])))
-  // Name, rest and how the group runs (lib/circuit.js). A circuit's stations get one row per round,
+  // Name, rest and how the group runs (lib/circuit.ts). A circuit's stations get one row per round,
   // so the session opens with the right number of sets to fill in.
   const saveGroup = (sg, meta) => edit(ex => {
     setSupersetMeta(ex, sg, meta)
@@ -527,7 +527,7 @@ export default function RoutineEdit() {
         options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
       {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
       <RoutineFolderRow r={r} />
-      {/* How the routine runs (lib/circuit.js): set by set, or on the clock as one circuit. */}
+      {/* How the routine runs (lib/circuit.ts): set by set, or on the clock as one circuit. */}
       <SelectRow icon="stopwatch" title={t('Routine type')} sheetTitle={t('Routine type')} value={routineType} onChange={pickRoutineType}
         options={['regular', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map(v => ({ value: v, label: typeName(v), subtitle: t(v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT[v]) }))} />
       {/* Two controls that read alike and are not (issue #294). Progression picks how this

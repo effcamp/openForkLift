@@ -156,6 +156,10 @@ export interface State {
   exAliases?: Record<string, string[]>
   /** Which of its names an exercise is shown by (null: its own), by exercise id. */
   exShownName?: Record<string, string | null>
+  /** Home and Stats card order and visibility, by page (lib/page-layout.ts). */
+  layout?: unknown
+  /** The Stats links switched off, by id (lib/page-layout.ts). */
+  statsLinksOff?: unknown
   [key: string]: unknown
 }
 

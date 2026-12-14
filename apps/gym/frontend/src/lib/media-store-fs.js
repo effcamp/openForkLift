@@ -22,8 +22,8 @@
  * as one 50 MB string.
  */
 import { MEDIA_MIMES } from './media-refs.ts'
-import { sniffKind } from './media-sniff.js'
-import { sha256Hex } from './sha256.js'
+import { sniffKind } from './media-sniff.ts'
+import { sha256Hex } from './sha256.ts'
 
 const DIR = 'opengym-media'
 const INDEX = DIR + '/index.json'

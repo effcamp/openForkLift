@@ -4,7 +4,7 @@
 // Opens the Devices sheet.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { signFace } from '../lib/device-link-status.js'
+import { signFace } from '../lib/device-link-status.ts'
 import { useDeviceLink } from './useDeviceLink.js'
 
 // Nothing live to sync in the editor of a saved workout or a backfill, or in the tour's sandbox.
@@ -14,7 +14,7 @@ export const showLinkSign = (A: { backfill?: unknown }, editing: unknown, tour: 
 const NAME = { server: () => t('Sync server') }
 const WORD = { ok: () => t('All synced'), wait: () => t('Waiting to sync'), offline: () => t('Offline') }
 
-/** What the top bar's sign shows (lib/device-link-status.js signFace). */
+/** What the top bar's sign shows (lib/device-link-status.ts signFace). */
 export interface SignFace {
   device: 'cloud' | 'phone'
   state: string

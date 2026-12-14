@@ -1,7 +1,7 @@
 // The app's copy of the check-in reminder rule. api/test/checkin-reminder.test.js runs the same
 // cases on the server's copy (api/checkin-reminder.js): the two must agree.
 import { describe, it, expect } from 'vitest'
-import { dueKeys, dueKind, itemDue, reminderOf, lastLogged, buildCheckinNotifications, checkinNames, CHECKIN_ID_BASE } from './checkin-reminder.js'
+import { dueKeys, dueKind, itemDue, reminderOf, lastLogged, buildCheckinNotifications, checkinNames, CHECKIN_ID_BASE } from './checkin-reminder.ts'
 
 const photo = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/jpeg', size: 10, width: 10, height: 10 }
 
@@ -16,6 +16,12 @@ describe('check-in reminder', () => {
     expect(itemDue({ every: 14, since: '2026-11-10' }, null, '2026-11-24')).toBe(true)
     expect(itemDue({ every: 14, since: '2026-11-10' }, null, '2026-11-20')).toBe(false)
     expect(itemDue({ every: 7 }, null, '2026-11-20')).toBe(true)
+  })
+  it('a day that cannot exist is never due, and does not throw', () => {
+    expect(itemDue({ every: 14 }, '2026-02-30', '2026-11-24')).toBe(false)
+    expect(itemDue({ every: 14, since: '2026-13-01' }, null, '2026-11-24')).toBe(false)
+    const bad = { checkinReminder: { on: true, items: { weight: { every: 7 } } }, bodyweight: [{ d: '2026-02-30', w: 80 }] }
+    expect(() => dueKeys(bad, '2026-11-24')).not.toThrow()
   })
   const S = {
     checkinReminder: { on: true, time: '07:30', items: { weight: { every: 7 }, waist: { every: 14 }, 'pair:bp': { every: 7 }, photos: { every: 28 }, 'other:x': { every: 7 } } },
