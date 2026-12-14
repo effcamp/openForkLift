@@ -77,7 +77,7 @@ own password sign-in for development.
 
 **Now.** The gym keeps `S.dayNotes[iso] = { tag, text, _ts }` in the profile document. A tag
 (sick, travelling, rest day, injured) or a line of text, on today or an earlier day, mostly on
-days off. Any note excuses the day from the missed-day nudge (`lib/nudge.js`, `api/nudge.js`).
+days off. Any note excuses the day from the missed-day nudge (`lib/nudge.ts`, `api/nudge.js`).
 Nutrition keeps `day_notes (user_id, date, text)` for "dinner out" and shows it in the weekly
 check-in.
 
@@ -91,7 +91,7 @@ field. Notes already stored keep their text; a text-only note on a day off will 
 as a missed day again. This is the one behaviour change in Wave 2, and it is easy to undo.
 
 **Now, in code:** the gym app's note sheet opens from any day, the nudge rule changes on both
-copies (`lib/nudge.js` and `api/nudge.js`, with their mirrored tests), and the Journal keeps
+copies (`lib/nudge.ts` and `api/nudge.js`, with their mirrored tests), and the Journal keeps
 reading the notes. Nutrition's Next.js note screen is left alone: it is retired in Wave 3.
 
 **Wave 3 keeps** the model as `core.day_notes (date primary key, tag, text, updated_at)`.

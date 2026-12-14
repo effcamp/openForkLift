@@ -6,7 +6,7 @@
 // Pure, from the profile; nothing is stored.
 import { doneUnits, workoutDuration } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { cardioWeekTotals } from './cardio-goals.js'
+import { cardioWeekTotals } from './cardio-goals.ts'
 import { todayISO, fmtNum } from './format.ts'
 import { t } from './i18n-core.ts'
 
@@ -45,13 +45,13 @@ export function likenessOf(kg) {
 /**
  * Cardio minutes per week, oldest first, `weeks` of them ending with the current one:
  * [{ week, min }]. The weeks are the profile's (its first day of the week). Sport logged as an
- * activity counts too since 1.4.5 (lib/cardio-goals.js cardioWeekTotals, which this reads).
+ * activity counts too since 1.4.5 (lib/cardio-goals.ts cardioWeekTotals, which this reads).
  */
 export function cardioWeeks(S, { weeks = 8, today = todayISO() } = {}) {
   return cardioWeekTotals(S, { weeks, today }).map(w => ({ week: w.week, min: Math.round(w.by.any?.min || 0) }))
 }
 
-/** The any-cardio goal in minutes, or 0 for none (all the goals: lib/cardio-goals.js cardioGoalsOf). */
+/** The any-cardio goal in minutes, or 0 for none (all the goals: lib/cardio-goals.ts cardioGoalsOf). */
 export const cardioGoalOf = S => {
   const n = Math.round(Number(S?.cardioGoal))
   return Number.isFinite(n) && n > 0 && n <= 3000 ? n : 0

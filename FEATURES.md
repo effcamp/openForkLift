@@ -47,7 +47,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.tsx`, `lib/session-start.js`, `lib/workout-model.ts` | keep | The heart of the app |
-| Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.js` | keep | Core training logic, well tested |
+| Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.ts` | keep | Core training logic, well tested |
 | Card / list / focus views | Three layouts of the workout screen | `views/Workout.tsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
 | Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.js`, `lib/rest-next.js` | keep | Used every set |
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
@@ -55,10 +55,10 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Circuits, AMRAP, EMOM, intervals | A group that runs on the clock | `lib/circuit.ts`, `components/CircuitPlayer.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
 | Timed, cardio, distance, incline | Planks and hangs by time, cardio by time/speed/distance/incline | `lib/duration.ts`, `lib/distance.ts`, `lib/speed.ts`, `lib/incline.ts`, `lib/cardio-kind.ts` | keep | Needed for a full log |
 | Effort (RIR/RPE) | Optional effort column, colour-coded | `lib/effort.ts` | keep | Feeds progression and Claude's analysis |
-| Per-side reps, bodyweight load, assisted, dip belt | Unilateral work, bodyweight exercises that carry body weight | `lib/bw-load.ts`, `lib/per-set.js` | keep | Correct volume numbers need it |
+| Per-side reps, bodyweight load, assisted, dip belt | Unilateral work, bodyweight exercises that carry body weight | `lib/bw-load.ts`, `lib/per-set.ts` | keep | Correct volume numbers need it |
 | Resistance bands | Name which bands a set used | `lib/bands.ts`, `components/Bands.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
 | Tempo | Tempo prescription per exercise | `lib/tempo.ts`, `components/Tempo.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |
-| Set notes, set tags, set records, set trend | Notes per set, tags (failure etc.), per-set PRs, "up from last time" | `lib/set-notes.ts`, `lib/set-tags.ts`, `lib/set-records.js`, `lib/set-trend.js` | keep | Small, useful, good input for MCP |
+| Set notes, set tags, set records, set trend | Notes per set, tags (failure etc.), per-set PRs, "up from last time" | `lib/set-notes.ts`, `lib/set-tags.ts`, `lib/set-records.ts`, `lib/set-trend.ts` | keep | Small, useful, good input for MCP |
 | Swipe to delete / copy a set, undo | Gestures on set rows | `components/SwipeRow.tsx`, `lib/use-swipe-row.ts` | keep | Fast logging |
 | Backup exercise ("machine taken") | Planned substitute swaps in, keeps sets/reps | `lib/active-exercise-swap.ts`, `lib/exercise-substitutes.ts` | keep | Decided 2026-12-13: keep. Also covers an ad-hoc swap mid-workout to a suggested variation from the same movement family (e.g. another curl) when a machine is taken or time is short |
 | Pause a workout, forgotten-workout detection | Pause the clock; notice a session left running | `lib/workout-pause.ts`, `lib/forgotten-workout.js` | keep | Keeps durations honest |
@@ -87,16 +87,16 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.tsx`, `lib/routines.js`, `lib/routine-write.js` | keep | Core |
+| Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.tsx`, `lib/routines.ts`, `lib/routine-write.js` | keep | Core |
 | Weekly plan | A routine per weekday, week starts Mon or Sun | `views/Plan.tsx` | keep | Core |
 | Rotation | A, B, C, A… regardless of weekday | `lib/rotation.ts` | keep | Common way to run a split |
 | Move a session to another day | Without changing the plan | `views/Plan.tsx` | keep | Small |
-| Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.tsx`, `lib/programmes.js` | keep | Real periodisation |
-| Planned deloads | Deload cycle | `lib/deload-cycle.js`, `components/DeloadCard.tsx` | keep | Part of progression |
+| Programmes | Blocks of 1–16 weeks with per-week %1RM/RPE and deload weeks | `views/Programmes.tsx`, `lib/programmes.ts` | keep | Real periodisation |
+| Planned deloads | Deload cycle | `lib/deload-cycle.ts`, `components/DeloadCard.tsx` | keep | Part of progression |
 | Starter plans | PPL, Upper/Lower, Full Body, 5×5 | `lib/starter.js`, `gym/routines/` | cut | Decided 2026-12-13: cut; owner writes their own routines and splits |
 | Routine folders, favourites, backups | Organise routines, keep copies before edits | `lib/routine-folders.ts`, `lib/routine-favs.ts`, `lib/routine-backups.js` | keep | Decided 2026-12-13: keep, for organising own routines |
 | Routine from a workout | Save a logged session as a routine | `components/RoutineFromWorkout.tsx` | keep | Small |
-| Muscle map per session | Tiny body map of what a routine works | `components/MiniBodyMap.tsx`, `lib/muscles.js` | keep | Cheap with the body map (§4) |
+| Muscle map per session | Tiny body map of what a routine works | `components/MiniBodyMap.tsx`, `lib/muscles.ts` | keep | Cheap with the body map (§4) |
 | Session builder | Build an ad-hoc session | `components/SessionBuilder.tsx`, `lib/session-builder.js` | keep | Unplanned days |
 | Share a plan (file, link, QR) | Export/import a routine for someone else | `lib/plan-share.js`, `lib/routine-link.js`, `components/RoutineShare.jsx` | cut | Single user. JSON export covers backup. Removed in #62 |
 | Print a plan as PDF | Printable plan | `components/PrintPlanSheet.jsx`, `PrintPlugin.java` | cut | Rarely needed |
@@ -111,7 +111,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.tsx`, `views/Muscles.tsx`, `components/BodyMap.tsx`, `lib/typo-check.ts` | keep | Core |
 | Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.tsx`, `lib/media-ingest.js`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
 | Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.ts`, `lib/exercise-merge.js`, `lib/similar-exercises.ts` | keep | Small, useful after imports |
-| kg or lb per exercise | Unit per exercise | `lib/ex-unit.js` | keep | Some machines are in lb |
+| kg or lb per exercise | Unit per exercise | `lib/ex-unit.ts` | keep | Some machines are in lb |
 | Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.ts` | keep | Decided 2026-12-13: keep; revisit after real use |
 | YouTube links | Link a video to an exercise | `lib/youtube.js` | cut | Security cleanup (item 8): the embedded player and "Watch on YouTube" search are removed; a video link of an exercise still opens outside the app |
 
@@ -119,10 +119,10 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Progression engine | Linear, Greyskull LP, double, triple, time-based; explains each target; stalls → deload | `lib/progression.ts`, `lib/progression-copy.js`, `lib/rep-range.ts` | keep | Best part of openGym; pure and tested |
+| Progression engine | Linear, Greyskull LP, double, triple, time-based; explains each target; stalls → deload | `lib/progression.ts`, `lib/progression-copy.ts`, `lib/rep-range.ts` | keep | Best part of openGym; pure and tested |
 | Estimated 1RM | Several formulas, per-exercise curve | `lib/onerm.ts` | keep | Feeds stats, nutrition check-in, MCP |
 | Automatic warm-ups | Warm-up ramp by load, rounded to the gym's plates | `lib/warmup-ramp.ts`, `lib/warmup-snap.ts` | keep | Saves thinking |
-| Plate math | Plates per side for barbell, EZ, trap bar, Smith | `lib/plates.js`, `lib/plate-text.ts` | keep | Used every session |
+| Plate math | Plates per side for barbell, EZ, trap bar, Smith | `lib/plates.ts`, `lib/plate-text.ts` | keep | Used every session |
 | Equipment per gym | Each gym has its own plates, dumbbells, bars, machine stacks | `lib/equipment.ts`, `lib/gym-inventory.js`, `lib/dumbbells.ts`, `components/MachinePicker.tsx` | keep | Weights you can actually load |
 | Auto-switch gym on arrival | Location makes a gym's equipment active | `lib/gym-auto.js` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
 | Weight step | Rounding step per profile/exercise | `lib/weight-step.ts` | keep | Small |
@@ -136,7 +136,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Muscle map: volume, recovery, untrained | Three-mode body map | `lib/recovery.js`, `lib/recovery-view.js`, `lib/muscle-targets.js` | keep | Good model, pure |
 | Weekly sets per muscle | Sets per muscle this week vs target | `components/WeeklySets.tsx` | keep | Also an MCP summary |
 | Structural balance | Poliquin / Thibaudeau / ATG ratios | `views/StructuralBalance.tsx`, `lib/structuralBalance.js` | keep | Pure, cheap |
-| Strength levels | Level per lift vs body weight | `lib/strength-level.js`, `lib/levels.js` | keep | Pure, cheap |
+| Strength levels | Level per lift vs body weight | `lib/strength-level.ts`, `lib/levels.js` | keep | Pure, cheap |
 | Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.js`, `lib/lifetime.js` | keep | Cheap |
 | Tools: calculators | %1RM, plate, body calculators | `views/Tools.tsx`, `lib/calculators.js` | keep | Pure, tested |
 | Daily form insights | Compare sleep/energy days with how workouts went | `lib/form-insights.js` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |

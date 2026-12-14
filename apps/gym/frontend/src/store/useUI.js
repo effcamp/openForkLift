@@ -11,10 +11,10 @@ import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNativ
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.ts'
 import { accentValue } from '../lib/accent.ts'
-import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
+import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.ts'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
-// Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
+// Timed holds that run themselves (lib/auto-holds.ts): the workout screen hands in what comes
 // next and how to start it (bindAuto, views/Workout.tsx), this store runs the clocks. Without the
 // workout screen nothing starts by itself: a rest ends the way it always did.
 //   peek()                   the next hold that starts by itself, { idx, i, id, plan, label }, or null
@@ -33,7 +33,7 @@ const autoWords = {
   go: n => t('Go! {0}', n),
   done: n => t('Hold done: {0}', n),
 }
-// A hold never starts under a sheet, or while a field has the keyboard (lib/auto-holds.js shouldWait).
+// A hold never starts under a sheet, or while a field has the keyboard (lib/auto-holds.ts shouldWait).
 const autoMustWait = () => {
   const a = typeof document !== 'undefined' ? document.activeElement : null
   return shouldWait({ sheets: useUI.getState().sheets.length, activeTag: a?.tagName || '', editable: !!a?.isContentEditable })
@@ -388,7 +388,7 @@ export const useUI = create((set, get) => ({
     // with no beep, no vibration and no flash. Each timer starts from where the page is now.
     pageHiddenAt = document.hidden ? Date.now() : null
     const endsAt = Date.now() + sec * 1000
-    // `autoNext`: the hold that counts in once this rest is over (lib/auto-holds.js), for the bar.
+    // `autoNext`: the hold that counts in once this rest is over (lib/auto-holds.ts), for the bar.
     const next = get().countIn ? null : autoPeek()
     get().stopCountIn()
     set({ timer: { left: sec, total: sec, endsAt, forIdx, ...(forSet != null ? { forSet } : {}), ...(kind === 'switch' ? { kind } : {}), ...(kind !== 'switch' && REST_KINDS.includes(rest) ? { rk: rest } : {}), ...(next ? { autoNext: next.label } : {}) } })
@@ -538,7 +538,7 @@ export const useUI = create((set, get) => ({
      `owner` ({ idx, i, id }: the active entry and set being held) lets a hold outlive a reload or
      the app being killed (restoreWork below). onDone is a closure and cannot be kept, so the owner
      says where the time goes, and the workout screen binds its handler again (bindWork). */
-  // `startedAt`: a hold the chain starts (lib/auto-holds.js) begins when its count-in ended, which
+  // `startedAt`: a hold the chain starts (lib/auto-holds.ts) begins when its count-in ended, which
   // a phone that was locked hears of late; its first tick then catches up from there. `auto`: the
   // hold is one that runs itself, so its bar offers the chain's controls.
   startWork(sec, label, onDone, owner = null, { startedAt = null, auto = false } = {}) {
@@ -623,7 +623,7 @@ export const useUI = create((set, get) => ({
     runWork(set, get)
   },
 
-  /* ---- holds that start by themselves (lib/auto-holds.js) ----
+  /* ---- holds that start by themselves (lib/auto-holds.ts) ----
      The count-in is a third clock beside the rest and the hold, never running with either: the
      rest ended to start it, and it ends by starting the hold. Like them it runs from its end time,
      so a phone that was locked through it starts the hold from when it ended. */

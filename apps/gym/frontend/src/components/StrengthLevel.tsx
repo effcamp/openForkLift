@@ -1,4 +1,4 @@
-// Strength level per lift (lib/strength-level.js): the block in an exercise's details, the Stats
+// Strength level per lift (lib/strength-level.ts): the block in an exercise's details, the Stats
 // card, and the small "About you" sheet (sex and year of birth) the levels read.
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -12,37 +12,20 @@ import { dateLocale } from '../lib/i18n-core.ts'
 const fmtRatio = (r: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
 import { EXIDX as EXIDX_JS } from '../lib/exercises.ts'
 import {
-  strengthLevel as strengthLevelJs,
-  strengthLevels as strengthLevelsJs,
+  strengthLevel,
+  strengthLevels,
   liftOf,
   LEVELS,
   LEVEL_NAME as LEVEL_NAME_JS,
   sexOf
-} from '../lib/strength-level.js'
+} from '../lib/strength-level.ts'
+import type { StrengthLevel } from '../lib/strength-level.ts'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
 import { isOn } from '../lib/modules.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import type { Exercise, State } from '../types/model.ts'
 
-/** One lift's level (lib/strength-level.js strengthLevel). */
-interface StrengthLevel {
-  lift: string
-  level: number
-  name: string
-  ratio: number
-  w?: number
-  r?: number
-  d?: string
-  bw: number
-  approx: boolean
-  next: { level: number; name: string; ratio: number; weight: number } | null
-  perBell: boolean
-}
-
-// Typed views of the readers, until lib/strength-level.js is TypeScript.
-const strengthLevel = strengthLevelJs as (S: State, exId: string) => StrengthLevel | null
-const strengthLevels = strengthLevelsJs as (S: State) => (StrengthLevel & { id: string })[]
 const LEVEL_NAME: Record<string, string | undefined> = LEVEL_NAME_JS
 const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
 const levelName = (name: string) => t(LEVEL_NAME[name] ?? name)

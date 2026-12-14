@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The plate-loading editor (barWeightSheet) and the plate inventory sheet write S.loadKind,
-// S.barWeights and S.plates the way lib/plates.js reads them: a load kind and a unit's plate list
+// S.barWeights and S.plates the way lib/plates.ts reads them: a load kind and a unit's plate list
 // are stamped with the time they were set, the way back to the default included, so the last
 // change wins a sync (lib/sync-merge.js).
 import React, { act } from 'react'
@@ -10,7 +10,7 @@ import { useStore, DEF } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from './sheets.jsx'
 import { EXIDX } from './lib/exercises.ts'
-import { loadKindFor, baseWeightFor } from './lib/plates.js'
+import { loadKindFor, baseWeightFor } from './lib/plates.ts'
 import { barWeightFor } from './lib/bar.ts'
 
 const SQUAT = '0043'      // barbell

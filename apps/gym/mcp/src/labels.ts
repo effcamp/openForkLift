@@ -1,6 +1,6 @@
 // Formatting glue between lib helpers (which speak {0}/{1} templates) and the JSON returned
 // to the LLM.
-import { MUSCLE_NAME, MUSCLES } from '../../frontend/src/lib/muscles.js'
+import { MUSCLE_NAME, MUSCLES } from '../../frontend/src/lib/muscles.ts'
 import { modeOf, fmtSec, setLabel } from '../../frontend/src/lib/history.ts'
 import { POLICY_NAME } from '../../frontend/src/lib/progression.ts'
 import { isPyramid, pyramidLabel } from '../../frontend/src/lib/pyramid.ts'

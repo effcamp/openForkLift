@@ -26,7 +26,7 @@ import {
   strengthOf,
 } from './recovery.js'
 import { EXDB, registerCustom } from './exercises.ts'
-import { MUSCLES, exerciseMuscleSnapshot, musclesOf } from './muscles.js'
+import { MUSCLES, exerciseMuscleSnapshot, musclesOf } from './muscles.ts'
 import { fatigueStateOf } from './recovery-view.js'
 import { estimate1RM } from './onerm.ts'
 

@@ -11,7 +11,7 @@
 import { t, tn } from './i18n-core.ts'
 import { isoOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
-import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
+import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.ts'
 import { excusedOn } from './day-notes.ts'
 import { stateJson } from './state-json.ts'
 import { buildCheckinNotifications, checkinNames, reminderOf, CHECKIN_WINDOW_DAYS, CHECKIN_ID_BASE } from './checkin-reminder.ts'
@@ -191,7 +191,7 @@ export function buildReminderNotifications(S, now = new Date()) {
   return notifications
 }
 
-// The missed-workout nudge (lib/nudge.js) as native notifications: one per future date that would
+// The missed-workout nudge (lib/nudge.ts) as native notifications: one per future date that would
 // be a missed day if nothing gets logged before its evening. nudgeFor() reads only workouts up to
 // that date, so asking about tomorrow and the day after already applies the back-off of a break
 // that goes on — at most 3 of these are ever queued past the last workout. Logging a workout

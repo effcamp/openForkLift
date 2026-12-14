@@ -23,10 +23,10 @@ import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../frontend/src/lib/onerm.ts'
-import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
+import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
-import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
+import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.ts'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.ts'
 import {
   MEASUREMENT_FIELDS,
@@ -97,14 +97,14 @@ interface BuiltEntry {
   sets: SetRow[]
 }
 
-/** One week of a programme (lib/programmes.js). */
+/** One week of a programme (lib/programmes.ts). */
 interface ProgrammeWeek {
   deload?: boolean
   rpe?: number | null
   /** Targets by exercise id, or by "routineId:exerciseId". */
   t?: Record<string, { pct?: number | null; rpe?: number | null }>
 }
-/** A saved programme (lib/programmes.js): a rotation (`sequence`) or a weekday schedule (`days`). */
+/** A saved programme (lib/programmes.ts): a rotation (`sequence`) or a weekday schedule (`days`). */
 interface Programme {
   id: string
   name: string
@@ -844,7 +844,7 @@ function sourceOf(
   // Except progression off under "start from your last session" (#217): there both the weight and
   // the reps are last time's, when there is a last time. A deload routine keeps its own numbers.
   if (!plan) return 'routine_plan'
-  // A running programme's %1RM set the weight (lib/programmes.js); its reps are the routine's.
+  // A running programme's %1RM set the weight (lib/programmes.ts); its reps are the routine's.
   if (plan.kind === 'programme') {
     if (field === 'weight' && plan.prog?.pct != null && plan.weight != null) return 'programme'
     if (field === 'reps') return 'routine_plan'
@@ -912,7 +912,8 @@ export const previewSession = defineTool({
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const routine = r
-    const built: BuiltEntry[] = withCustomsIndexed(S, () => buildSessionEntries(S, routine))
+    // session-start.js is still JavaScript: its entries carry `plan`, which its inferred type misses.
+    const built = withCustomsIndexed(S, () => buildSessionEntries(S, routine)) as unknown as BuiltEntry[]
     const exercises = (r.ex || []).map((cfg, i) => {
       const ex = exerciseOf(cfg.id, S)
       const mode = modeOf({ ...cfg, id: cfg.id })

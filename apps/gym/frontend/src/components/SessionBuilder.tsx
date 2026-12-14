@@ -4,7 +4,7 @@ import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.ts'
 import { uid } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { groupOfTerm } from '../lib/muscle-filter.js'
 import {
   buildSession as buildSessionJs,

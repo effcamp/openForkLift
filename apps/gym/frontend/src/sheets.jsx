@@ -4,7 +4,7 @@ import { CircuitResults } from './components/CircuitCard.tsx'
 import { normalizeTempo, repSec } from './lib/tempo.ts'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
-import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight } from './lib/ex-unit.js'
+import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight } from './lib/ex-unit.ts'
 import { useUI } from './store/useUI.js'
 import { weighInOff } from './lib/weigh-in-check.ts'
 import { searchWithBrands } from './lib/brand-search.ts'
@@ -19,7 +19,7 @@ import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine } from './lib/history.ts'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
-import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.js'
+import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.ts'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep, vibrate } from './lib/sound.ts'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.ts'
@@ -35,7 +35,7 @@ import DateField from './components/DateField.tsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.tsx'
 import { durationSheet } from './components/DurationWheel.tsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.js'
-import { replaceSlotExercise } from './lib/routines.js'
+import { replaceSlotExercise } from './lib/routines.ts'
 import KitChips from './components/KitChips.tsx'
 import { normalizeAliases } from './lib/exercise-aliases.ts'
 import ExerciseAliasesEditor, { ExerciseAliasesField, ExerciseAliasesLink } from './components/ExerciseAliases.tsx'
@@ -55,18 +55,18 @@ import ExerciseViewToggle from './components/ExerciseViewToggle.tsx'
 import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.ts'
 import { suggestedSubstitutes, relatedSubstitutes } from './lib/exercise-substitutes.ts'
 import { backupSuggestions } from './lib/backup-suggestions.ts'
-import { refusalsFor, markUsed } from './lib/session-targets.js'
+import { refusalsFor, markUsed } from './lib/session-targets.ts'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.ts'
-import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.js'
+import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.ts'
 import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, DEFAULT_TIME } from './lib/weigh-ins.ts'
 import { printWorkout } from './lib/report-print.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.ts'
-import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
+import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.ts'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.js'
 import { setNoteOf, withSetNote, SET_NOTE_MAX } from './lib/set-notes.ts'
 import { setTagOf, setTagName } from './lib/set-tags.ts'
 import { StrengthLevelBlock } from './components/StrengthLevel.tsx'
-import { exerciseHistory } from './lib/exercise-history.js'
+import { exerciseHistory } from './lib/exercise-history.ts'
 import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.ts'
@@ -78,9 +78,9 @@ import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobi
 import { loadHealth } from './lib/health-sync.js'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.ts'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.ts'
-import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
+import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.ts'
 import { RecordBadge } from './components/SetRecord.tsx'
-import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
+import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.ts'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter, restartOnRedo } from './lib/rotation.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
@@ -522,7 +522,7 @@ function GymSplitRow({ ex }) {
 }
 
 /* ============================ weight unit ============================ */
-// An exercise's own weight unit (#657, lib/ex-unit.js): lb dumbbells next to kg plates. Per
+// An exercise's own weight unit (#657, lib/ex-unit.ts): lb dumbbells next to kg plates. Per
 // exercise, not per plan, so it writes straight to S.exUnit like the plate loading below it.
 // `onChange` hears the old and the new state's unit, for a sheet that holds numbers in it.
 function ExUnitRow({ ex, onChange }) {
@@ -550,7 +550,7 @@ function ExUnitRow({ ex, onChange }) {
 
 /* ============================ plate loading ============================ */
 // One editor for every place an exercise's loading shows up (exercise detail, exercise config,
-// mid-workout sheet). Three things, all per exercise and display-only (lib/plates.js):
+// mid-workout sheet). Three things, all per exercise and display-only (lib/plates.ts):
 //   • how the weight is loaded — per side of a bar, one stack, or not plate-loaded at all
 //     (S.loadKind; absent = derived from the equipment, so most exercises never store it);
 //   • the base weight before any plate goes on — the bar (S.barWeights, profile unit, lib/bar.ts;
@@ -588,7 +588,7 @@ function BarWeightEditor({ ex, cfg, extra }) {
     : isBodyweightEq(ex.id) ? [true, false].map(b => loadKindFor(null, { id: ex.id, bodyweight: b }))
     : [loadKindFor(null, ctx)]
   // Picking what the equipment already implies puts the exercise back on it (a stamped null,
-  // lib/plates.js), so a later change of the equipment's own default still reaches it.
+  // lib/plates.ts), so a later change of the equipment's own default still reaches it.
   const setKind = k => update(s => {
     s.loadKind = withLoadKind(s.loadKind, ex.id, defaults.every(d => d === k) ? null : k)
   })
@@ -768,7 +768,7 @@ function BarWeightSheet({ exId, cfg, close }) {
 }
 export const barWeightSheet = (exId, cfg) => ui().openSheet(close => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)
 
-// Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.js)
+// Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.ts)
 // that unit's list is the one its rows load from, so the editor offers both: `[st, unit, switcher]`,
 // `st` read as that unit, and the switch only while some exercise uses the other one.
 function useListUnit() {
@@ -807,7 +807,7 @@ function GymOfList({ kind, exId = null }) {
 // The plates you own, as pairs per size, for the profile's unit (Settings → Equipment → Plates).
 // The first edit copies the standard set into S.plates[unit] and changes one count in it, so the
 // list you see is always the list the set rows load from. "Back to the standard set" empties the
-// unit's list again. Both are stamped (lib/plates.js), so the last change wins a sync.
+// unit's list again. Both are stamped (lib/plates.ts), so the last change wins a sync.
 function PlateInventorySheet({ close }) {
   const [st, unit, switcher] = useListUnit()
   const own = ownsPlates(st)
@@ -1119,7 +1119,7 @@ function ExerciseDetail({ ex, close }) {
         onChange={v => update(s => { s.dbLoad = withDbLoad(s.dbLoad, ex.id, v) })} />
     </>}
     {/* Beginner to Elite for the main lifts, from the best estimated 1RM against body weight
-        (lib/strength-level.js). Hidden without a weigh-in. */}
+        (lib/strength-level.ts). Hidden without a weigh-in. */}
     <StrengthLevelBlock exId={ex.id} />
     {/* No one-rep max on an assistance machine: the load is the help you were given, so the
         calculator would answer "your 1RM is 23 kg" about a number that gets smaller as you get
@@ -1199,7 +1199,7 @@ function ExerciseHistory({ exId }) {
     <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
     <div className="empty"><div className="ico"><Icon name="history" /></div>{t('No sessions logged yet')}</div>
   </>
-  // Records per rep count (gm-live 1.4.5, lib/set-records.js): the heaviest for 1 to 12 reps with
+  // Records per rep count (gm-live 1.4.5, lib/set-records.ts): the heaviest for 1 to 12 reps with
   // its date, and greyed beside it what the best estimated 1RM says is possible for that many.
   const repTable = h.metric === 'weight' ? repRecordTable(st, exId, { as: currentDbLoad(st, exId), formula }) : []
   // The trophies each set of a session earned, against the sessions before it.
@@ -2103,7 +2103,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
 function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose }) {
-  // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.js); the
+  // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.ts); the
   // config it opened with and the one it saves are in the profile's.
   const live = useStore(s => s.S)
   const st = exView(live, ex.id)
@@ -2255,7 +2255,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       ...withNext,
       ...(perSide && mode === 'time' && c.sideRestOff === true ? { sideRestOff: true }
         : perSide && c.sideRestSec > 0 ? { sideRestSec: Math.round(c.sideRestSec) } : {}),
-      // Holds that start by themselves, this exercise's own say (lib/auto-holds.js autoHoldsFor):
+      // Holds that start by themselves, this exercise's own say (lib/auto-holds.ts autoHoldsFor):
       // written only when picked, so every other hold follows Settings.
       ...(mode === 'time' && typeof c.autoHold === 'boolean' ? { autoHold: c.autoHold } : {}),
     }
@@ -2717,7 +2717,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     <Button variant="primary" disabled={progressionStepInvalid} onClick={save}>{saveLabel || (keepOnClose ? t('Done') : existing ? t('Save') : t('Add to routine'))}</Button>
     {isCustomEx(ex) && <><div style={{ height: 8 }} /><Button icon="pencil" onClick={() => { done.current = true; close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {/* The routine editor's counterpart to a workout's Swap (#110): another exercise in this
-        slot, with the slot's sets, reps, weight, rule and note kept (lib/routines.js). What was
+        slot, with the slot's sets, reps, weight, rule and note kept (lib/routines.ts). What was
         changed on this sheet and not saved is left behind, as closing it would. */}
     {onReplace && <><div style={{ height: 8 }} /><Button icon="swap" onClick={() => { done.current = true; close(); onReplace() }}>{t('Replace exercise')}</Button></>}
     {onDelete && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { done.current = true; close(); onDelete() }}>{t('Remove from routine')}</Button></>}
@@ -3106,7 +3106,7 @@ function WorkoutDetail({ w, close, again }) {
   const times = entryTimes(w)
   // Tapping an exercise opens its history (Discord 'Improvement ideas'): from one session to the
   // curve it sits on, which is the question a past workout raises most often.
-  // Each set as logged, with its arrow against the same set last time (#907, lib/set-trend.js):
+  // Each set as logged, with its arrow against the same set last time (#907, lib/set-trend.ts):
   // last time as the log stood before this workout, so an old one is never held against a later.
   const trendsOn = setTrendOn(st)
   // A per-side hold is one row per side: it says which, as a per-side lift does ("L 15×8 · R 15×7").
@@ -3115,7 +3115,7 @@ function WorkoutDetail({ w, close, again }) {
     const ve = viewEntry(st, e)
     const last = trendsOn ? lastTimeBefore(st, w, e) : null
     const trends = last ? setTrendsFor(ve, viewEntry(st, { ...last, id: e.id }), { formula: formulaOf(st) }) : []
-    // The same trophies the sets earned live (lib/set-records.js), against the workouts before this one.
+    // The same trophies the sets earned live (lib/set-records.ts), against the workouts before this one.
     const recs = liveRecordsOn(st) ? savedEntryRecords(st, w, e, { as: entryDbLoad(e), formula: formulaOf(st) }) : []
     const unit = exUnitOf(st, e.id)
     const shown = ve.sets.map((s, j) => [s, j]).filter(([s]) => hasCompletedWork(s))
@@ -4161,7 +4161,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // saved one is (rebuildPrHistory, below): it gains a badge it leads with, and a later session
   // it outdoes loses its own. It used to report none at all while the editor's Save awarded them
   // (QA 1.3.9). The confirmed weights are left alone either way.
-  // The decision itself is lib/finish-workout.js sessionPrs, shared with the live trophy.
+  // The decision itself is lib/finish-workout.ts sessionPrs, shared with the live trophy.
   const { prs, e1prs } = past ? { prs: [], e1prs: [] } : sessionPrs(st, A.entries)
   const autoEnd = !past && auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, Math.min(Date.now(), Number(endAt))) : null
   // Finish tapped on a watch at `endAt` and heard of later (no `auto`): the workout ended as if

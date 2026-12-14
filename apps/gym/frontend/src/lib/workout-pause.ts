@@ -8,7 +8,7 @@
 // time trained, not time on the clock; `pausedMs` adds up the pauses, for the record. Finishing
 // while paused ends the workout at the pause. `pauses` keeps each pause's span ({ from, to }) for
 // the live session only: the sets keep their real tick times, so the session's end
-// (lib/finish-workout.js sessionEnd) must not read a 30-minute pause between two sets as the
+// (lib/finish-workout.ts sessionEnd) must not read a 30-minute pause between two sets as the
 // workout being over (#1021).
 
 /** The running session, as far as pausing reads and writes it. */

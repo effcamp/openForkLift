@@ -1,4 +1,4 @@
-import { recordHintsOn } from '../lib/set-records.js'
+import { recordHintsOn } from '../lib/set-records.ts'
 import { setRecoveryHint } from '../lib/recovery-hint.js'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
@@ -20,7 +20,7 @@ import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.js'
 import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
-import { inventoryFor, ownsPlates } from '../lib/plates.js'
+import { inventoryFor, ownsPlates } from '../lib/plates.ts'
 import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
 import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.ts'
 import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.ts'
@@ -51,7 +51,7 @@ import { nameIn, said } from '../lib/a11y-name.ts'
 import { effectiveLang } from '../lib/default-lang.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
-import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
+import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
 import { referencedFiles } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.js'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
@@ -806,7 +806,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             ]}
           />
-          {/* Each finished set against the same set last time (#907, lib/set-trend.js), in the
+          {/* Each finished set against the same set last time (#907, lib/set-trend.ts), in the
             workout and in History. On unless switched off. */}
           <Row
             icon="arrowUp"
@@ -824,7 +824,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             />
           </Row>
-          {/* Records on the set (lib/set-records.js): the trophy the moment a set beats a record, the
+          {/* Records on the set (lib/set-records.ts): the trophy the moment a set beats a record, the
             same mark in History, and the quiet line before a set. All on unless switched off. */}
           <Row
             icon="trophy"
@@ -1125,7 +1125,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 subtitle: t(POLICY_DESC[p] ?? '')
               }))}
             />
-            {/* A deload week every N weeks without a programme, and the suggestion (lib/deload-cycle.js). */}
+            {/* A deload week every N weeks without a programme, and the suggestion (lib/deload-cycle.ts). */}
             <DeloadRows />
             {/* Whose reps a planned session opens with (lib/session-start.js). The plan's by default:
               the routine is what you said you would do, and history and progression decide the
@@ -1201,7 +1201,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 }
               />
             </Row>
-            {/* Timed holds that run themselves (lib/auto-holds.js): rest over, 3-2-1, the hold, its
+            {/* Timed holds that run themselves (lib/auto-holds.ts): rest over, 3-2-1, the hold, its
               rest, and round again. Off by default; an exercise can say otherwise in its settings. */}
             <Row
               icon="timer"
@@ -1754,7 +1754,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             />
           </Row>
-          {/* Sex and year of birth, read only by the strength levels (lib/strength-level.js). */}
+          {/* Sex and year of birth, read only by the strength levels (lib/strength-level.ts). */}
           {on('strength') && (
             <Row
               icon="person"
@@ -2665,7 +2665,7 @@ function MobileReminderCard({ S, update, toast }: { S: State; update: Update; to
   )
 }
 
-// The missed-workout nudge (lib/nudge.js): a switch and its tone, under the reminder they ride
+// The missed-workout nudge (lib/nudge.ts): a switch and its tone, under the reminder they ride
 // on — the server sends it with the same push (or the phone schedules it beside the reminder).
 function NudgeRows({ S, setReminder }: { S: State; setReminder: (patch: Record<string, unknown>) => void }) {
   const r: Reminder = reminderOf(S) || {}
@@ -2894,7 +2894,7 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
           if (s.invGym === p.id) delete s.invGym
         })
     })
-  // The plates you own, per unit (lib/plates.js) — what the set rows' plate lines load from.
+  // The plates you own, per unit (lib/plates.ts) — what the set rows' plate lines load from.
   const plateSummary = ownsPlates(S)
     ? inventoryFor(S)
         .map(p => fmtPlate(p.w) + '×' + p.n)

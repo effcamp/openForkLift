@@ -29,7 +29,7 @@ import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNam
 import { accentPair, accentValue } from './accent.ts'
 import { speedUnitOf } from './speed.ts'
 import { isOn } from './modules.ts'
-import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
+import { viewTarget, exUnitOf, shownWeight } from './ex-unit.ts'
 import { buildLogger } from './widget-logger.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2

@@ -6,11 +6,12 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.js'
-import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
+import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.ts'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
 import { usesBar } from '../lib/bar.ts'
-import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
+import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
+import type { RowLoad } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.ts'
 import {
   effectiveRoutines,
@@ -147,8 +148,8 @@ import LiveCard from '../components/LiveCard.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Check, NumberField } from '../components/ui.tsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
-import { progressionGuidance } from '../lib/progression-copy.js'
-import { rpeAs } from '../lib/programmes.js'
+import { progressionGuidance } from '../lib/progression-copy.ts'
+import { rpeAs } from '../lib/programmes.ts'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
 import {
   routineChangesFromEntry,
@@ -157,7 +158,7 @@ import {
   ownWarmupsChange,
   keepOwnWarmups,
   replaceSlotExercise
-} from '../lib/routines.js'
+} from '../lib/routines.ts'
 import { ownRowsLine } from '../lib/warmup-ramp.ts'
 // Opened in the same tick as the menu closes, like every other sheet from that menu: a sheet that
 // opened a moment later (after a dynamic import) took the menu's history entry with it on close.
@@ -165,7 +166,7 @@ import { splitLabel } from '../lib/gym-split.ts'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
-import { bestSetFor } from '../lib/exercise-history.js'
+import { bestSetFor } from '../lib/exercise-history.ts'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
 import {
@@ -207,14 +208,14 @@ import {
 } from '../lib/active-workout-order.ts'
 import { useListReorder as useListReorderJs } from '../lib/use-list-reorder.ts'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.ts'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { startOrPreview } from '../components/StartSheets.tsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.ts'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.js'
 import { gymNoteFor } from '../lib/journal.js'
-import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
-import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
+import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.ts'
+import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.ts'
 import { formulaOf } from '../lib/onerm.ts'
 import {
   recordBaseline,
@@ -223,7 +224,7 @@ import {
   liveRecordsOn,
   recordHintsOn,
   recordSoundOn
-} from '../lib/set-records.js'
+} from '../lib/set-records.ts'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.tsx'
 import { setNoteOf } from '../lib/set-notes.ts'
 import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.ts'
@@ -464,7 +465,7 @@ function StartChooser() {
 // The open warm-ups follow the first work set when its weight changes mid-workout (#156,
 // lib/history.ts liveReramp): 100 → 110 and the rungs not done yet move with it, on this gym's
 // plates. A rung you typed yourself or already did stays. `e` is the entry in its own unit.
-function rerampOpen(s: SetRow, e: Entry, i: number) {
+function rerampOpen(s: State, e: Entry, i: number) {
   if (!e?.sets || isWarmupRow(e.sets[i]) || e.sets.findIndex(x => !isWarmupRow(x)) !== i) return
   const cfg = { ...(e.target || {}), id: e.id }
   if (modeOf(cfg) !== 'reps') return
@@ -554,7 +555,7 @@ function ExerciseBlock({
   onRemoveExercise,
   busy
 }: BlockProps) {
-  // The block reads the state as its exercise sees it (lib/ex-unit.js): in the exercise's own
+  // The block reads the state as its exercise sees it (lib/ex-unit.ts): in the exercise's own
   // weight unit when it has one (#657), so its rows, steppers, plates, owned weights, "last time"
   // and records all speak that unit. Every change goes through inEntryUnit or the parent's
   // onField (mutEntry), which store it back in the profile's unit.
@@ -638,7 +639,7 @@ function ExerciseBlock({
       const drops = dropsOf(row)
       const base = drops.length ? drops[drops.length - 1]!.w : row.w || 0
       const pct = entry.target?.intensifier?.type === 'dropset' ? entry.target.intensifier.pct : undefined
-      // On a weight you can load: the plates you own, else the exercise's step (lib/plates.js).
+      // On a weight you can load: the plates you own, else the exercise's step (lib/plates.ts).
       return addDrop(row, { w: nextDropWeight(base, pct, dropGrid(S, { ...entry.target, id: entry.id })), r: row.r })
     })
   // A rest-pause row's own reps are always the total across every burst (see
@@ -706,7 +707,7 @@ function ExerciseBlock({
   // The routine's own last session of this exercise (or any, for a routine that has none), the
   // same one the rows and the progression line were built from (#216).
   const last = lastEntryFor(H, entry.id, entry.rid)
-  // Each finished set against the same set last time (#907, lib/set-trend.js): a small arrow on
+  // Each finished set against the same set last time (#907, lib/set-trend.ts): a small arrow on
   // the set's number, said in words to a screen reader. Settings → Workout can switch it off.
   const trends = setTrendOn(S) ? setTrendsFor(entry, last, { formula: formulaOf(S) }) : null
   const trendMark = (i: number) => {
@@ -733,7 +734,7 @@ function ExerciseBlock({
   // "40 total" is not a record a "22 each" set has to beat.
   const meaning = entryDbLoad(entry)
   const bestHist = bestWeightFor(H, entry.id, meaning)
-  // Records on the set (lib/set-records.js): the trophy on a set the moment it is ticked, and the
+  // Records on the set (lib/set-records.ts): the trophy on a set the moment it is ticked, and the
   // quiet line before the next one saying how close it is. Rep work only, and not while a saved
   // workout is being corrected: its records are History's to show.
   const recBase =
@@ -753,7 +754,7 @@ function ExerciseBlock({
       : null
   const recordLine = (i: number) => (
     <>
-      {recs?.[i]?.length > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
+      {recs && recBase && (recs[i]?.length ?? 0) > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
       {hint && hintAt === i && <RecordHintLine hint={hint} />}
     </>
   )
@@ -1030,7 +1031,7 @@ function ExerciseBlock({
       )}
     </div>
   )
-  // Plate loading, per set row (lib/plates.js): which plates make THIS row's weight, from the
+  // Plate loading, per set row (lib/plates.ts): which plates make THIS row's weight, from the
   // plates you own. 'pairs' splits what is beyond the bar per side, 'single' is one stack (a
   // belt, a sled), 'none' shows nothing. A unilateral row logs each side's own weight; a bar is
   // the same bar for both legs, so the line uses the sides' weight while they agree (or only one
@@ -1047,7 +1048,7 @@ function ExerciseBlock({
       ? []
       : (() => {
           const inv = inventoryFor(S)
-          const out: { key: string; load: { plates: unknown; missing: number } | null }[] = []
+          const out: { key: string; load: RowLoad | null }[] = []
           entry.sets.forEach((s: SetRow, i: number) => {
             let w = s.w
             if (perSide && isSideSet(s)) {
@@ -2005,7 +2006,7 @@ function ExerciseBlock({
         </div>
       )}
       {entry.note && <div className="exnote">{entry.note}</div>}
-      {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
+      {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.ts). */}
       {entry.sessionTarget && (
         <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
           <Icon
@@ -2194,7 +2195,7 @@ function ExerciseBlock({
                   onToggle={id => mutSet(i, (row: SetRow) => toggleSetBand(row, id))}
                 />
               )}
-              {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}
+              {/* The trophy a set earned, and how close the next one is (lib/set-records.ts), under its plates. */}
               {!pairTail && recordLine(i)}
               {/* The set's own note (lib/set-notes.ts): a quiet line under the row, a tap edits it. */}
               {!pairTail && setNoteOf(s) && (
@@ -3564,7 +3565,7 @@ function ActiveWorkout() {
   // finish logs 0:38 of a 0:45 target rather than crediting the full prescription — and then
   // checks the set off through the normal path, so rest, supersets and the finish prompt all
   // behave exactly as they do for a reps set.
-  // `startedAt`/`auto`: a hold the chain started by itself when its count-in ended (lib/auto-holds.js).
+  // `startedAt`/`auto`: a hold the chain started by itself when its count-in ended (lib/auto-holds.ts).
   const startTimed = (
     idx: number,
     i: number,
@@ -3581,7 +3582,7 @@ function ActiveWorkout() {
     // what a part-held set managed would otherwise become the next hold's target — 3 seconds of a
     // 30 second plank, and every hold after it is 3 seconds. planSec keeps the plan aside until
     // the row is held to the end, ticked, or given a duration you typed yourself, and it never
-    // reaches S.workouts (lib/finish-workout.js).
+    // reaches S.workouts (lib/finish-workout.ts).
     const plan = (!e.sets[i].done && e.sets[i].planSec) || e.sets[i].sec || 45
     const owner = { idx, i }
     // A hold of an exercise whose holds run themselves gets the chain's controls on its bar, also
@@ -3641,7 +3642,7 @@ function ActiveWorkout() {
       const restBefore = useUI.getState().timer
       if (!useStore.getState().S.active.entries[idx].sets[i].done)
         toggle(idx, i, undefined, { quiet: chimed, onFocusProgress })
-      // Holds that run themselves (lib/auto-holds.js). A hold that ran out while the phone was locked
+      // Holds that run themselves (lib/auto-holds.ts). A hold that ran out while the phone was locked
       // is heard of late: its set is logged at the time it ended and its rest started then, so the
       // rest is as far along as it would have been. With no rest after it, the next hold counts in.
       const late = endedAt && Date.now() - endedAt > 1000 ? endedAt : null
@@ -3715,7 +3716,7 @@ function ActiveWorkout() {
   // `quiet`: the hold that ticks this set has just ended with the chime and its buzz pattern
   // (store/useUI.js). The tick's own beep would sound over the chime's first note and clip it,
   // and its short buzz would cut the pattern off: a new vibrate call replaces the running one.
-  // A set that just set a record (lib/set-records.js) gets its own buzz and, with sounds on, two
+  // A set that just set a record (lib/set-records.ts) gets its own buzz and, with sounds on, two
   // bright notes after the tick's beep: the trophy on the row says which record it was.
   const cheerRecord = (idx: number, i: number) => {
     const st = useStore.getState().S
@@ -3757,7 +3758,7 @@ function ActiveWorkout() {
       if (side) e.sets[i] = toggleSide(e.sets[i]!, side)
       else e.sets[i]!.done = !e.sets[i]!.done
       checked = !!e.sets[i]!.done
-      // When the work happened, for the session's end (lib/finish-workout.js sessionEnd).
+      // When the work happened, for the session's end (lib/finish-workout.ts sessionEnd).
       if (!editing && (side ? e.sets[i]!.sides![side].done : checked)) e.sets[i]!.at = Date.now()
       // A finished row has no use for a plan set aside by a hold that did not finish.
       if (checked && e.sets[i]!.planSec != null) delete e.sets[i]!.planSec
@@ -3965,7 +3966,7 @@ function ActiveWorkout() {
   }
   // The Lock Screen's Done (lib/live-activity.js) ticks its set through this same toggle, as if
   // tapped here (rest timer, high-water mark, the end-of-workout sheet). The time is the tap's: the
-  // page may hear of it much later (lib/finish-workout.js sessionEnd reads the sets' times), and so
+  // page may hear of it much later (lib/finish-workout.ts sessionEnd reads the sets' times), and so
   // is the rest's start.
   const liveToggleRef = useRef(toggle)
   liveToggleRef.current = toggle

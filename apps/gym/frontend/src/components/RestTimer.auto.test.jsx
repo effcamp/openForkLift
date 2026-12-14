@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The bar's controls for timed holds that run themselves (lib/auto-holds.js): the count-in with
+// The bar's controls for timed holds that run themselves (lib/auto-holds.ts): the count-in with
 // Go now, Pause, Restart and Stop auto; a hold that runs itself trades Cancel for that row; the
 // rest before one names it and offers Stop auto; the polite announcement of 3, 2, 1, go.
 import React, { act } from 'react'

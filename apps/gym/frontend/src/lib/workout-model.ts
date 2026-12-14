@@ -168,7 +168,7 @@ export function setClusterAt<T>(set: T, i: number, patch: Cluster): T | SetRow {
 /**
  * Suggested weight for the next drop: pct% lighter than the previous weight, on a weight you can
  * actually load. `grid` is the exercise's weight step (5 → 80 kg, not 80.5) or a function that
- * snaps a weight onto the plates you own (lib/plates.js dropGrid); without one it rounds to .5,
+ * snaps a weight onto the plates you own (lib/plates.ts dropGrid); without one it rounds to .5,
  * the way it always did. A drop never comes out at or above the weight it drops from.
  */
 /** The exercise's weight step, or a function that snaps a weight onto the plates you own. */

@@ -219,7 +219,7 @@ export function e1rmSeries(
   const pts: E1rmPoint[] = []
   ;(S.workouts || []).forEach(w => {
     const best = bestSetOfEntries(entriesForExercise(workoutAs(w, exId, as), exId), formula)
-    // `bw`: the body weight checked in for that session, when there is one (lib/strength-level.js).
+    // `bw`: the body weight checked in for that session, when there is one (lib/strength-level.ts).
     if (best)
       pts.push({
         t: workoutAt(w),

@@ -10,9 +10,9 @@ import { Segmented, Stepper, TextField } from '../components/ui.tsx'
 import { exercisePicker } from '../sheets.jsx'
 import { best1RM as best1RMJs, formulaOf } from '../lib/onerm.ts'
 import { lastBW, modeOf } from '../lib/history.ts'
-import { dropGrid } from '../lib/plates.js'
+import { dropGrid } from '../lib/plates.ts'
 import { currentDbLoad } from '../lib/dumbbells.ts'
-import { sexOf } from '../lib/strength-level.js'
+import { sexOf } from '../lib/strength-level.ts'
 import { lengthUnitOf } from '../lib/measurements.ts'
 import { distUnitOf, distLabel } from '../lib/distance.ts'
 import { isoRun } from '../lib/bidi.ts'
@@ -57,7 +57,7 @@ type Sex = 'male' | 'female'
 // saved except your height, which nothing else in the app knows and every body formula needs.
 // Stats → More → Tools.
 
-// The big three for a powerlifting total, by catalogue id (as lib/strength-level.js grades them).
+// The big three for a powerlifting total, by catalogue id (as lib/strength-level.ts grades them).
 const TOTAL_LIFTS: Record<string, string[]> = { squat: ['0043', '3593'], bench: ['0025'], deadlift: ['0032', '0117'] }
 const MI_KM = 1.609344
 
@@ -315,7 +315,7 @@ function ScoresCard({
   }, [S.workouts, formula]) // eslint-disable-line react-hooks/exhaustive-deps
   const [total, setTotal] = useState<number | null>(null)
   const [bw, setBw] = useState<number | null>(null)
-  const [sex, setSex] = useState<Sex>((sexOf(S) as Sex | null) || 'male')
+  const [sex, setSex] = useState<Sex>(sexOf(S) || 'male')
   const tot = total ?? fromLog ?? 0
   const body = bw ?? bwNow ?? 0
   const kgT = toKg(tot),
@@ -381,7 +381,7 @@ function BodyCard({
   bodyFat: number | null
 }) {
   const [bw, setBw] = useState<number | null>(null)
-  const [sex, setSex] = useState<Sex>((sexOf(S) as Sex | null) || 'male')
+  const [sex, setSex] = useState<Sex>(sexOf(S) || 'male')
   const heightCm = Number(S.heightCm) > 0 ? Number(S.heightCm) : null
   const [tape, setTape] = useState<{ neck?: number; waist?: number; hips?: number }>({})
   const [bf, setBf] = useState<number | null>(null)

@@ -719,7 +719,7 @@ const OWN_MERGE = new Set([
   'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'bodyComp',
 ])
 // Stamped per key instead of whole: one day of the plan, one exercise's note or bar, one programme
-// (lib/programmes.js; the running one, `programme`, is a plain setting).
+// (lib/programmes.ts; the running one, `programme`, is a plain setting).
 // `modules` (lib/modules.ts): one switch per feature area, so Body off on the phone and Seasonal off
 // on the laptop both hold.
 // bandEx (lib/bands.ts): which exercises use bands, per exercise like exNotes.
@@ -954,7 +954,7 @@ export function mergeStates(a0, b0, { prefer } = {}) {
   for (const f of ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules']) {
     if (n[f] || o[f]) out[f] = clone({ ...(o[f] || {}), ...(n[f] || {}) })
   }
-  // The plate-loading choices (lib/plates.js) are stamped the same way: an exercise's loading and
+  // The plate-loading choices (lib/plates.ts) are stamped the same way: an exercise's loading and
   // a unit's plate inventory are each one choice, made on one device, that a later set logged on
   // the other must not undo.
   for (const f of STAMPED_MAPS) {

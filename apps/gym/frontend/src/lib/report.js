@@ -12,7 +12,7 @@
 // Nothing here writes to the state.
 import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.js'
+import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.ts'
 import { e1rmSeries, bestSetOf, formulaOf } from './onerm.ts'
 import { isAssisted } from './exercises.ts'
 import { weighInAt } from './bodyweight.ts'

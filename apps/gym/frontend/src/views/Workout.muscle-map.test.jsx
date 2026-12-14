@@ -8,7 +8,7 @@ import { SessionMuscles } from '../components/SessionMuscles.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { EXIDX } from '../lib/exercises.ts'
-import { musclesOf } from '../lib/muscles.js'
+import { musclesOf } from '../lib/muscles.ts'
 
 // #670: the workout header carries a tiny body of what the session hits, brighter where sets are
 // already ticked, in every layout, behind a switch that is on by default.

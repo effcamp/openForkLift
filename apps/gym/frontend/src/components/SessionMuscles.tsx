@@ -4,12 +4,12 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
+import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.ts'
 import BodyMap from './BodyMap.tsx'
 import { Button } from './ui.tsx'
 import type { Entry } from '../types/model.ts'
 
-/** Effective sets per muscle: ticked so far, and in the whole plan (lib/muscles.js sessionLoad). */
+/** Effective sets per muscle: ticked so far, and in the whole plan (lib/muscles.ts sessionLoad). */
 interface SessionLoad {
   done: Record<string, number | undefined>
   planned: Record<string, number | undefined>

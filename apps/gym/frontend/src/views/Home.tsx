@@ -32,7 +32,7 @@ import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '../lib/day-notes.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
 import WeightRate from '../components/WeightRate.tsx'
-import { programmeChip } from '../lib/programmes.js'
+import { programmeChip } from '../lib/programmes.ts'
 import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
 import { isOn } from '../lib/modules.ts'
@@ -194,7 +194,7 @@ export default function Home() {
       </div>
 
       <div className="card">
-        {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
+        {/* A running programme (lib/programmes.ts) wrote this week's plan: where it stands, one tap from its screen. */}
         {progChip && (
           <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}>
             <Icon name="calendar" />
@@ -434,7 +434,7 @@ export default function Home() {
         items={[
           // What has rested and what is still recovering, kindly (lib/recovery-hint.js).
           { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
-          // A deload week now or next, or a lighter week suggested (lib/deload-cycle.js).
+          // A deload week now or next, or a lighter week suggested (lib/deload-cycle.ts).
           { id: 'deload', node: <DeloadCard S={S} /> },
           // Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
           // arrival at the gym; folds away per user via the "Gym check-in" switch in Settings.

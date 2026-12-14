@@ -8,7 +8,7 @@ import {
 } from './dumbbells.ts'
 import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.ts'
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
-import { exerciseHistory, bestSetFor } from './exercise-history.js'
+import { exerciseHistory, bestSetFor } from './exercise-history.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { mergeStates, stampChange } from './sync-merge.js'
 import { EXIDX } from './exercises.ts'

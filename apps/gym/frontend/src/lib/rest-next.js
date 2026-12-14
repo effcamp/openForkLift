@@ -5,7 +5,7 @@ import { modeOf, supersetUnits } from './history.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
 import { t, tn } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
-import { viewEntry, exUnitOf } from './ex-unit.js'
+import { viewEntry, exUnitOf } from './ex-unit.ts'
 
 const notDone = s => !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
 

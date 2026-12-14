@@ -98,7 +98,7 @@ imported. When you change one side, change the other in the same pull request:
 
 | Frontend | Server | Held together by |
 |---|---|---|
-| `lib/nudge.js` | `api/nudge.ts` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
+| `lib/nudge.ts` | `api/nudge.ts` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
 | `lib/queue.ts` | `api/queue.ts` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
 
 Neither has a test that compares the code itself, so a change on one side only is not

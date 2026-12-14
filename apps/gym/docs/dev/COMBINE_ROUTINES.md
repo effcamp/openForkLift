@@ -310,7 +310,7 @@ record. (Pin this in a test so a future reader doesn't "fix" it.)
 []` → `nextPrescription` hits `{ kind: 'first' }`, rows seed from the routine's own `target`.
 The sessions stay visible in History and charts.
 
-**`buildCompletedWorkout`** (`lib/finish-workout.js`): the per-entry field whitelist (`:6-26`)
+**`buildCompletedWorkout`** (`lib/finish-workout.ts`): the per-entry field whitelist (`:6-26`)
 must also copy `entry.noProg` (when truthy) and `entry.rid` onto each saved entry, or they
 are dropped at finish. It writes the legacy **`w.excludeFromProgression: true` mirror iff
 every completed entry is `noProg`** — derived from the entries, **not** read from `active`

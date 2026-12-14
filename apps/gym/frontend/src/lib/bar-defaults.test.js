@@ -3,7 +3,7 @@
    barWeights entry (0 = no bar), then your bar for the type, then the built-in default. */
 import { describe, expect, it } from 'vitest'
 import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandardBars, plateSplit } from './bar.ts'
-import { baseWeightFor, rowLoad, dropGrid } from './plates.js'
+import { baseWeightFor, rowLoad, dropGrid } from './plates.ts'
 import { barFloor } from './history.ts'
 import { convertStateUnit } from './units.ts'
 import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.js'

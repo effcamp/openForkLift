@@ -5,7 +5,7 @@ import { t } from '../lib/i18n.ts'
 import { SelectRow, Stepper, Button } from './ui.tsx'
 import { fmtNum } from '../lib/format.ts'
 import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.ts'
-import { dropGrid } from '../lib/plates.js'
+import { dropGrid } from '../lib/plates.ts'
 import {
   warmupAutoOf,
   warmupModeOf,

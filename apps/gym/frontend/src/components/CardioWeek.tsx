@@ -2,7 +2,7 @@
 // set itself (1.4.5): any cardio or one activity (a run, a swim, the rower), in minutes, distance or
 // sessions. The first goal is the big number and the bars; the others sit under it as small rows.
 // 150 minutes is what the health advice usually names, and what a first goal starts at.
-// The sums and the goals are lib/cardio-goals.js.
+// The sums and the goals are lib/cardio-goals.ts.
 import { useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -10,31 +10,25 @@ import { t } from '../lib/i18n.ts'
 import { fmtNum, fmtDate } from '../lib/format.ts'
 import {
   CARDIO_KINDS,
-  KIND_LABEL as KIND_LABEL_JS,
-  KIND_ICON as KIND_ICON_JS,
+  KIND_LABEL,
+  KIND_ICON,
   GOALS_MAX,
-  GOAL_MAX as GOAL_MAX_JS,
-  STEP as STEP_JS,
-  unitsOf as unitsOfJs,
-  cardioGoalsOf as cardioGoalsOfJs,
+  GOAL_MAX,
+  STEP,
+  unitsOf,
+  cardioGoalsOf,
   withCardioGoals,
-  cardioWeekTotals as cardioWeekTotalsJs,
-  goalValue as goalValueJs,
-  shownUnit as shownUnitJs,
-  toShown as toShownJs,
-  fromShown as fromShownJs,
-  suggestedShown as suggestedShownJs
-} from '../lib/cardio-goals.js'
+  cardioWeekTotals,
+  goalValue,
+  shownUnit,
+  toShown,
+  fromShown,
+  suggestedShown
+} from '../lib/cardio-goals.ts'
+import type { CardioGoal } from '../lib/cardio-goals.ts'
 import Icon from './Icon.tsx'
 import { Button, Row, Section, Segmented, Stepper } from './ui.tsx'
 import type { State } from '../types/model.ts'
-
-/** A weekly goal (lib/cardio-goals.js): an activity, a unit (min, km, n) and the stored amount. */
-interface CardioGoal {
-  kind: string
-  unit: string
-  v: number
-}
 
 /** The goal being edited: its place in the list (-1 for a new one) and the shown number. */
 interface GoalEdit {
@@ -44,25 +38,6 @@ interface GoalEdit {
   val: number
 }
 
-/** One week's cardio sums, by activity and unit. */
-interface CardioWeek {
-  week: string
-  by: Record<string, Record<string, number | undefined> | undefined>
-}
-
-// Typed views, until lib/cardio-goals.js is TypeScript.
-const KIND_LABEL: Record<string, string | undefined> = KIND_LABEL_JS
-const KIND_ICON: Record<string, string | undefined> = KIND_ICON_JS
-const GOAL_MAX: Record<string, number | undefined> = GOAL_MAX_JS
-const STEP: Record<string, number | undefined> = STEP_JS
-const unitsOf = unitsOfJs as (kind: string) => string[]
-const cardioGoalsOf = cardioGoalsOfJs as (S: State) => CardioGoal[]
-const cardioWeekTotals = cardioWeekTotalsJs as unknown as (S: State) => CardioWeek[]
-const goalValue = goalValueJs as (wk: CardioWeek | undefined, goal: CardioGoal) => number
-const shownUnit = shownUnitJs as (goal: { kind: string; unit: string }, S: State) => string
-const toShown = toShownJs as (v: number, unit: string) => number
-const fromShown = fromShownJs as (v: number, unit: string) => number
-const suggestedShown = suggestedShownJs as (kind: string, unit: string) => number
 const kindName = (kind: string) => t(KIND_LABEL[kind] ?? kind)
 const kindIcon = (kind: string) => KIND_ICON[kind] ?? ''
 const cssVar = (name: string, v: number) => ({ [name]: v }) as CSSProperties

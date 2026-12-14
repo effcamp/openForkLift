@@ -101,7 +101,7 @@ function useSkipFits(actsRef: RefObject<HTMLElement | null>, deps: DependencyLis
   return fits
 }
 
-// Timed holds that run themselves (lib/auto-holds.js): the chain's own controls, a second row under
+// Timed holds that run themselves (lib/auto-holds.ts): the chain's own controls, a second row under
 // the clock of the count-in and of the hold. Pause holds whichever clock runs, Restart takes the
 // hold back to its count-in (nothing logged for the try it drops), Stop auto ends the chain and
 // leaves the rest of the workout as it always was. Big enough for a thumb mid-plank.

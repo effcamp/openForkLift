@@ -1,5 +1,5 @@
 // What kind of cardio an exercise is, read off its name and equipment: a run, a ride, a walk...
-// A leaf module (only lib/text.ts): the weekly cardio goals (lib/cardio-goals.js) sort sessions by it,
+// A leaf module (only lib/text.ts): the weekly cardio goals (lib/cardio-goals.ts) sort sessions by it,
 // and a new cardio exercise starts at a pace that fits its kind (cardioStartSpeed below).
 import { textOf } from './text.ts'
 

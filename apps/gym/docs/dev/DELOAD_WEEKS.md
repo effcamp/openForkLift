@@ -1,6 +1,6 @@
 # Deload weeks without a programme (1.4.5)
 
-`frontend/src/lib/deload-cycle.js`. A programme has deload weeks of its own; this is for everyone
+`frontend/src/lib/deload-cycle.ts`. A programme has deload weeks of its own; this is for everyone
 training plain routines.
 
 - **On a rhythm**: Settings → Advanced → Deload weeks, every 4, 5, 6 or 8 weeks, counted from the
@@ -26,7 +26,7 @@ The automatic trigger reads two signals over the last 14 days:
 2. **Daily form**, through a hook this file defines and does not fill itself:
 
 ```js
-import { setDailyFormSource } from './lib/deload-cycle.js'
+import { setDailyFormSource } from './lib/deload-cycle.ts'
 
 // source(S, fromIso, toIso) -> [{ d: 'YYYY-MM-DD', score: 0..1 }], 1 = feeling great.
 // Days without a check-in are left out. Register once at start-up.

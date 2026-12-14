@@ -63,7 +63,7 @@ import {
 import { BarRow, StackBar, ChartLegend, type LegendItem, type StackPart } from '../components/StatBars.tsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.tsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.tsx'
-import * as musclesJs from '../lib/muscles.js'
+import * as musclesJs from '../lib/muscles.ts'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.js'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import {
@@ -78,7 +78,7 @@ import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.ts'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
-import { perSetSessions as perSetSessionsJs, perSetLines, dropOffSet } from '../lib/per-set.js'
+import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.ts'
 import { relativeSeries } from '../lib/relative-strength.js'
 import {
   hasEffort,
@@ -99,7 +99,7 @@ import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
 import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
+import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.ts'
 import { isOn } from '../lib/modules.ts'
 import { activityStimuli } from '../lib/activities.ts'
 import { isoRun } from '../lib/bidi.ts'
@@ -166,27 +166,8 @@ const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
 const TARGET_MUSCLES = TARGET_MUSCLES_JS
 const targetOf = targetOfJs as (S: State, m: string) => [number, number] | null
 const statusOf = statusOfJs as (v: number, range: [number, number]) => 'below' | 'in' | 'above'
-const { rankOf } = musclesJs
-const MUSCLES = musclesJs.MUSCLES
+const { rankOf, MUSCLES, musclesOf, loadOfWorkouts, loadOfWeeklyPlan, muscleBalanceWindow } = musclesJs
 const MUSCLE_NAME: Record<string, string | undefined> = musclesJs.MUSCLE_NAME
-const musclesOf = musclesJs.musclesOf as (ex: unknown) => PerMuscle
-const loadOfWorkouts = musclesJs.loadOfWorkouts as (
-  workouts: Workout[],
-  pred: ((s: SetRow) => boolean) | null
-) => PerMuscle
-const loadOfWeeklyPlan = musclesJs.loadOfWeeklyPlan as (S: State) => PerMuscle
-const muscleBalanceWindow = musclesJs.muscleBalanceWindow as (
-  workouts: Workout[],
-  win: number,
-  now: number,
-  today: string,
-  ws: number
-) => Workout[]
-const perSetSessions = perSetSessionsJs as (
-  workouts: Workout[],
-  exId: string,
-  opts: { metric?: string; formula?: unknown }
-) => ReturnType<typeof perSetSessionsJs>
 const bodyweightOf = (S: State) => (S.bodyweight || []) as WeighIn[]
 
 // Set 1 to 5 on the per-set chart — system colours, so each line keeps its hue in dark mode.
@@ -207,7 +188,7 @@ const rangeStart = (days: number) => (days ? Date.now() - days * 86400000 : 0)
 const RECENT_ROWS = 3
 
 // Which muscles the training in a window actually hit — and, the point of the card,
-// which ones it keeps missing. Shading is relative within the window (lib/muscles.js).
+// which ones it keeps missing. Shading is relative within the window (lib/muscles.ts).
 function latestMuscleTraining(workouts: Workout[]) {
   const latest: PerMuscle = {}
   for (const workout of workouts || []) {
@@ -1297,7 +1278,7 @@ export default function Stats() {
   const curEx = exId && exHist.includes(exId) ? exId : exHist[0] || null
   // A completed reps work row is authoritative for strength metrics, even when the parent
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
-  // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.js):
+  // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.ts):
   // its history read as it sees it. The tiles and totals above stay in the profile's unit.
   const XS = exView(S, curEx)
   const xw = XS.workouts
@@ -2072,7 +2053,7 @@ export default function Stats() {
                 <MusclesCard S={S} planFocus={planFocus} />
               )
             },
-            // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
+            // Beginner to Elite for the main lifts (lib/strength-level.ts); hidden without a weigh-in.
             { id: 'strength', node: workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} /> },
             { id: 'time', node: !effortOn && timeCard && <ExerciseTimeCard S={S} /> },
             { id: 'links', node: !bodyOn && statsLinks }

@@ -34,6 +34,52 @@ import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.ts'
 import { best1RM } from './onerm.ts'
 import { t } from './i18n-core.ts'
+import type { Best1RM } from './onerm.ts'
+import type { ProgrammeRun, State } from '../types/model.ts'
+
+/** A target for one exercise in one week: a %1RM, an RPE, or both. */
+export interface ProgTarget {
+  pct?: number
+  rpe?: number
+}
+/** One week of a programme: a deload, a week-wide RPE, and per-exercise targets keyed `rid:exId` or `exId`. */
+export interface ProgWeek {
+  deload?: boolean
+  rpe?: number
+  t?: Record<string, ProgTarget>
+}
+/** A programme as normalizeProgramme keeps it: a schedule of weekdays (`days`) or a loop (`sequence`). */
+export interface Programme {
+  id: string
+  name: string
+  at?: number
+  weeks: ProgWeek[]
+  sequence?: string[]
+  days?: Record<string, string[]>
+  [key: string]: unknown
+}
+/** Where the running programme stands (programmeStatus). */
+export interface ProgrammeStatus {
+  programme: Programme
+  run: ProgrammeRun
+  week: number
+  weeks: number
+  done: boolean
+  paused: boolean
+  cycle: number
+  current: ProgWeek | null
+}
+/** The programme's word on one exercise (programmeSlot). */
+export interface ProgrammeSlot {
+  pct?: number
+  rpe?: number
+  deload: boolean
+  week: number
+  weeks: number
+  name: string
+  bump: number
+}
+type Profile = Partial<State> | null | undefined
 
 export const MAX_WEEKS = 16
 export const PCT_MIN = 30
@@ -42,38 +88,39 @@ export const RPE_MIN = 6
 export const RPE_MAX = 10
 export const REPEAT_BUMP = 2.5
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)))
-const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : Number.NaN)
-const half = v => Math.round(v * 2) / 2
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const clone = <T>(v: T): T => (v == null ? v : (JSON.parse(JSON.stringify(v)) as T))
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number.NaN)
+const half = (v: number): number => Math.round(v * 2) / 2
 
 /** A %1RM kept to the half percent and inside 30 to 110, else null. */
-export const cleanPct = v => {
+export const cleanPct = (v: unknown): number | null => {
   const n = num(v)
   return n >= PCT_MIN && n <= PCT_MAX ? half(n) : null
 }
 /** An RPE kept to the half point and inside 6 to 10, else null. */
-export const cleanRpe = v => {
+export const cleanRpe = (v: unknown): number | null => {
   const n = num(v)
   return n >= RPE_MIN && n <= RPE_MAX ? half(n) : null
 }
 
-function cleanTarget(x) {
+function cleanTarget(x: unknown): ProgTarget | null {
   if (!isMap(x)) return null
-  const pct = cleanPct(x.pct), rpe = cleanRpe(x.rpe)
+  const pct = cleanPct(x.pct),
+    rpe = cleanRpe(x.rpe)
   if (pct == null && rpe == null) return null
   return { ...(pct != null ? { pct } : {}), ...(rpe != null ? { rpe } : {}) }
 }
 
 /** One week as stored: only what it says, so an empty week is `{}`. */
-export function cleanWeek(w) {
-  const out = {}
+export function cleanWeek(w: unknown): ProgWeek {
+  const out: ProgWeek = {}
   if (!isMap(w)) return out
   if (w.deload === true) out.deload = true
   const rpe = cleanRpe(w.rpe)
   if (rpe != null) out.rpe = rpe
   if (isMap(w.t)) {
-    const t = {}
+    const t: Record<string, ProgTarget> = {}
     for (const [k, v] of Object.entries(w.t)) {
       const c = cleanTarget(v)
       // "__proto__" from a parsed file is an own key there, but here it would set t's prototype.
@@ -84,11 +131,11 @@ export function cleanWeek(w) {
   return out
 }
 
-const cleanDays = days => {
-  const out = {}
+const cleanDays = (days: unknown): Record<string, string[]> => {
+  const out: Record<string, string[]> = {}
   if (!isMap(days)) return out
   for (const d of [0, 1, 2, 3, 4, 5, 6]) {
-    const ids = [].concat(days[d] ?? []).filter(x => typeof x === 'string' && x)
+    const ids = ([] as unknown[]).concat(days[d] ?? []).filter((x): x is string => typeof x === 'string' && !!x)
     if (ids.length) out[d] = ids
   }
   return out
@@ -99,47 +146,76 @@ const cleanDays = days => {
  * Null for something that is not one. Fields a newer app adds are kept as they are, so a phone a
  * version behind never strips them on its next edit.
  */
-export function normalizeProgramme(p) {
+export function normalizeProgramme(p: unknown): Programme | null {
   if (!isMap(p) || typeof p.id !== 'string' || !p.id) return null
   const weeks = (Array.isArray(p.weeks) ? p.weeks : []).slice(0, MAX_WEEKS).map(cleanWeek)
   if (!weeks.length) weeks.push({})
-  const seq = Array.isArray(p.sequence) ? p.sequence.filter(x => typeof x === 'string' && x) : []
-  const out = { ...p, name: String(p.name ?? '').trim().slice(0, 80), weeks }
-  if (seq.some(x => x !== REST)) { out.sequence = seq; delete out.days }
-  else { delete out.sequence; out.days = cleanDays(p.days) }
+  const seq = Array.isArray(p.sequence) ? p.sequence.filter((x): x is string => typeof x === 'string' && !!x) : []
+  const out: Programme = {
+    ...p,
+    id: p.id,
+    name: String(p.name ?? '')
+      .trim()
+      .slice(0, 80),
+    weeks
+  }
+  if (seq.some(x => x !== REST)) {
+    out.sequence = seq
+    delete out.days
+  } else {
+    delete out.sequence
+    out.days = cleanDays(p.days)
+  }
   return out
 }
 
 /** Every programme, newest first; the malformed ones are left out. */
-export const programmesOf = S => Object.values(isMap(S?.programmes) ? S.programmes : {})
-  .map(normalizeProgramme).filter(Boolean)
-  .sort((a, b) => (b.at || 0) - (a.at || 0))
+export const programmesOf = (S: Profile): Programme[] =>
+  Object.values(isMap(S?.programmes) ? S.programmes : {})
+    .map(normalizeProgramme)
+    .filter((p): p is Programme => !!p)
+    .sort((a, b) => (b.at || 0) - (a.at || 0))
 
-export const programmeById = (S, id) => normalizeProgramme(isMap(S?.programmes) ? S.programmes[id] : null)
+export const programmeById = (S: Profile, id: unknown): Programme | null =>
+  normalizeProgramme(isMap(S?.programmes) && typeof id === 'string' ? S.programmes[id] : null)
 
 /** The routine ids a programme schedules that still exist, each once, in schedule order. */
-export function programmeRoutineIds(S, p) {
+export function programmeRoutineIds(
+  S: Profile,
+  p: { sequence?: readonly string[] | null; days?: Record<string, string[]> | null } | null | undefined
+): string[] {
   const have = new Set((S?.routines || []).map(r => r.id))
-  const ids = p?.sequence ? p.sequence : Object.keys(p?.days || {}).sort().flatMap(d => p.days[d])
+  const ids = p?.sequence
+    ? p.sequence
+    : Object.keys(p?.days || {})
+        .sort()
+        .flatMap(d => p?.days?.[d] ?? [])
   return [...new Set(ids)].filter(id => id !== REST && have.has(id))
 }
 
 /** The schedule you train by right now, the way a programme stores it. */
-export function currentSchedule(S) {
-  const q = queueOf(S)
+export function currentSchedule(S: Profile): { sequence: string[] } | { days: Record<string, string[]> } {
+  const q = S ? queueOf(S as State) : null
   const seq = Array.isArray(S?.rotation?.sequence) ? S.rotation.sequence : []
   if ((q || S?.scheduleMode === 'rotation') && seq.some(x => x !== REST)) return { sequence: seq.slice() }
   return { days: cleanDays(S?.week) }
 }
 
 /** A new programme over the schedule you train by now; not saved yet. */
-export function newProgramme(S, name, weeks = 4, now = Date.now()) {
+export function newProgramme(S: Profile, name: string, weeks: number = 4, now: number = Date.now()): Programme {
   const n = Math.max(1, Math.min(MAX_WEEKS, Math.round(weeks) || 1))
-  return normalizeProgramme({ id: uid(), name, at: now, weeks: Array.from({ length: n }, () => ({})), ...currentSchedule(S) })
+  // An id and weeks are given, so normalizeProgramme always returns a programme here.
+  return normalizeProgramme({
+    id: uid(),
+    name,
+    at: now,
+    weeks: Array.from({ length: n }, () => ({})),
+    ...currentSchedule(S)
+  }) as Programme
 }
 
 /** Writes `p` into the draft state (store.update), cleaned. */
-export function saveProgramme(s, p) {
+export function saveProgramme(s: State, p: unknown): Programme | null {
   const clean = normalizeProgramme(p)
   if (!clean) return null
   s.programmes = { ...(isMap(s.programmes) ? s.programmes : {}), [clean.id]: clean }
@@ -147,7 +223,7 @@ export function saveProgramme(s, p) {
 }
 
 /** Removes a programme, ending it first when it is the one running. */
-export function deleteProgramme(s, id, today = todayISO()) {
+export function deleteProgramme(s: State, id: string, today: string = todayISO()): void {
   if (s.programme?.id === id) endProgramme(s, today)
   if (!isMap(s.programmes) || !(id in s.programmes)) return
   const next = { ...s.programmes }
@@ -156,7 +232,7 @@ export function deleteProgramme(s, id, today = todayISO()) {
 }
 
 /** A week list of `n` weeks: the ones kept as they were, new ones copied from the last. */
-export function resizeWeeks(weeks, n) {
+export function resizeWeeks(weeks: readonly unknown[] | null | undefined, n: number): ProgWeek[] {
   const k = Math.max(1, Math.min(MAX_WEEKS, Math.round(n) || 1))
   const out = (weeks || []).slice(0, k).map(cleanWeek)
   while (out.length < k) out.push(out.length ? { ...clone(out[out.length - 1]), deload: undefined } : {})
@@ -164,13 +240,19 @@ export function resizeWeeks(weeks, n) {
 }
 
 /** Week `from`'s targets, every %1RM raised by `step` points (the RPEs as they are), for "same as last week, a bit heavier". */
-export function stepWeek(week, step = REPEAT_BUMP) {
+export function stepWeek(week: unknown, step: number = REPEAT_BUMP): ProgWeek {
   const w = cleanWeek(week)
-  const out = { ...(w.rpe != null ? { rpe: w.rpe } : {}) }
+  const out: ProgWeek = { ...(w.rpe != null ? { rpe: w.rpe } : {}) }
   if (w.t) {
-    out.t = Object.fromEntries(Object.entries(w.t).map(([k, v]) => [k, {
-      ...v, ...(v.pct != null ? { pct: cleanPct(Math.min(PCT_MAX, v.pct + step)) ?? v.pct } : {}),
-    }]))
+    out.t = Object.fromEntries(
+      Object.entries(w.t).map(([k, v]) => [
+        k,
+        {
+          ...v,
+          ...(v.pct != null ? { pct: cleanPct(Math.min(PCT_MAX, v.pct + step)) ?? v.pct } : {})
+        }
+      ])
+    )
   }
   return cleanWeek(out)
 }
@@ -178,17 +260,23 @@ export function stepWeek(week, step = REPEAT_BUMP) {
 /* ------------------------------- the running programme ------------------------------- */
 
 const wsOf = weekStartOf
-const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000)
-const weeksBetween = (a, b, ws) => Math.round(daysBetween(weekKey(a, ws), weekKey(b, ws)) / 7)
-const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
-const isISO = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+const daysBetween = (a: string, b: string): number =>
+  Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 86400000)
+const weeksBetween = (a: string, b: string, ws: number): number =>
+  Math.round(daysBetween(weekKey(a, ws), weekKey(b, ws)) / 7)
+const addDays = (iso: string, n: number): string => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
+const isISO = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 
 /**
  * Where the running programme stands on `today`: `{ programme, run, week (1-based), weeks, paused,
  * done, current (the Week, or null once done) }`. Null with no programme running, or one whose
  * definition is gone (removed on another device: the schedule it wrote just stays).
  */
-export function programmeStatus(S, today = todayISO()) {
+export function programmeStatus(S: Profile, today: string = todayISO()): ProgrammeStatus | null {
   const run = S?.programme
   if (!isMap(run) || !isISO(run.startedOn)) return null
   const p = programmeById(S, run.id)
@@ -199,22 +287,33 @@ export function programmeStatus(S, today = todayISO()) {
   const weeks = p.weeks.length
   const done = week > weeks
   return {
-    programme: p, run, week: Math.min(week, weeks), weeks, done,
-    paused: isISO(run.pausedOn), cycle: Math.max(1, Math.round(Number(run.cycle) || 1)),
-    current: done || isISO(run.pausedOn) ? null : p.weeks[week - 1],
+    programme: p,
+    run,
+    week: Math.min(week, weeks),
+    weeks,
+    done,
+    paused: isISO(run.pausedOn),
+    cycle: Math.max(1, Math.round(Number(run.cycle) || 1)),
+    current: done || isISO(run.pausedOn) ? null : (p.weeks[week - 1] ?? null)
   }
 }
 
+/** Whether a pass of this app's own loop is running. */
+const hasOwnPass = (s: State): boolean => {
+  const q = queueOf(s)
+  return !!q && !!s.rotation && q.rotationId === s.rotation.id
+}
+
 /** What applying a schedule must keep of the plan it replaces, to put back at the end. */
-const snapshot = s => ({
+const snapshot = (s: State): NonNullable<ProgrammeRun['saved']> => ({
   week: clone(s.week || {}),
   scheduleMode: s.scheduleMode ?? null,
   rotation: clone(s.rotation ?? null),
   // A pass of this app's own loop was running: ending puts a fresh one back.
-  pass: !!queueOf(s) && !!s.rotation && queueOf(s).rotationId === s.rotation.id,
+  pass: hasOwnPass(s)
 })
 
-function applySchedule(s, p, today, now) {
+function applySchedule(s: State, p: Programme, today: string, now: number): void {
   const have = new Set((s.routines || []).map(r => r.id))
   if (p.sequence) {
     const seq = p.sequence.filter(id => id === REST || have.has(id))
@@ -228,7 +327,7 @@ function applySchedule(s, p, today, now) {
     }
   }
   chooseFixedWeek(s, today)
-  const days = {}
+  const days: Record<string, string[]> = {}
   for (const [d, ids] of Object.entries(p.days || {})) {
     const kept = ids.filter(id => have.has(id))
     if (kept.length) days[d] = kept
@@ -241,7 +340,13 @@ function applySchedule(s, p, today, now) {
  * its plan put back, so `saved` always holds the plan you had before any programme. Returns false
  * when there is no such programme.
  */
-export function startProgramme(s, id, today = todayISO(), now = Date.now(), { cycle = 1, bump = 0 } = {}) {
+export function startProgramme(
+  s: State,
+  id: string,
+  today: string = todayISO(),
+  now: number = Date.now(),
+  { cycle = 1, bump = 0 }: { cycle?: number; bump?: number } = {}
+): boolean {
   const p = programmeById(s, id)
   if (!p) return false
   if (s.programme) endProgramme(s, today)
@@ -251,32 +356,35 @@ export function startProgramme(s, id, today = todayISO(), now = Date.now(), { cy
   return true
 }
 
-export function pauseProgramme(s, today = todayISO()) {
+export function pauseProgramme(s: State, today: string = todayISO()): void {
   if (!isMap(s.programme) || isISO(s.programme.pausedOn)) return
   s.programme = { ...s.programme, pausedOn: today }
 }
 
 /** Resumes where it was paused: the start moves on by the whole weeks the pause lasted. */
-export function resumeProgramme(s, today = todayISO()) {
+export function resumeProgramme(s: State, today: string = todayISO()): void {
   const run = s.programme
   if (!isMap(run) || !isISO(run.pausedOn)) return
   const gap = Math.max(0, weeksBetween(run.pausedOn, today, wsOf(s)))
-  const { pausedOn, ...rest } = run
-  s.programme = { ...rest, startedOn: addDays(run.startedOn, gap * 7) }
+  const { pausedOn: _pausedOn, ...rest } = run
+  s.programme = { ...rest, startedOn: addDays(String(run.startedOn), gap * 7) }
 }
 
 /** Ends the programme and puts back the plan you had before it (weekdays, loop, mode). */
-export function endProgramme(s, today = todayISO(), now = Date.now()) {
+export function endProgramme(s: State, today: string = todayISO(), now: number = Date.now()): void {
   const run = s.programme
-  if (!isMap(run)) { s.programme = null; return }
+  if (!isMap(run)) {
+    s.programme = null
+    return
+  }
   const saved = isMap(run.saved) ? run.saved : null
   s.programme = null
   if (!saved) return
   const ownQ = queueOf(s)
   if (ownQ && (!s.rotation || ownQ.rotationId === s.rotation.id)) stopPass(s, today)
   s.week = isMap(saved.week) ? clone(saved.week) : {}
-  s.rotation = clone(saved.rotation ?? null)
-  s.scheduleMode = saved.scheduleMode ?? null
+  s.rotation = clone((saved.rotation ?? null) as State['rotation'])
+  s.scheduleMode = (saved.scheduleMode ?? null) as State['scheduleMode']
   if (saved.pass && s.rotation) startPass(s, today, now)
 }
 
@@ -285,18 +393,24 @@ export function endProgramme(s, today = todayISO(), now = Date.now()) {
  * many points on top of the last round's: the estimate already grew with the work, this is for
  * anyone who wants the next block heavier still.
  */
-export function repeatProgramme(s, today = todayISO(), bump = 0, now = Date.now()) {
+export function repeatProgramme(
+  s: State,
+  today: string = todayISO(),
+  bump: number = 0,
+  _now: number = Date.now()
+): boolean {
   const run = s.programme
   if (!isMap(run)) return false
   const next = { cycle: Math.max(1, Number(run.cycle) || 1) + 1, bump: (Number(run.bump) || 0) + (Number(bump) || 0) }
   // Its schedule is already in place: keep the plan from before the first round in `saved`.
-  s.programme = { ...run, startedOn: today, ...next }
-  delete s.programme.pausedOn
+  const again: ProgrammeRun = { ...run, startedOn: today, ...next }
+  delete again.pausedOn
+  s.programme = again
   return true
 }
 
 /** "Week 2 of 6", "Push block, paused", "Programme done": the running programme in a few words, or null. */
-export function programmeChip(S, today = todayISO()) {
+export function programmeChip(S: Profile, today: string = todayISO()): string | null {
   const st = programmeStatus(S, today)
   if (!st) return null
   if (st.done) return t('Programme done')
@@ -311,38 +425,57 @@ export function programmeChip(S, today = todayISO()) {
  * weeks, name, bump }`, or null when no running programme speaks to it (paused, done, a routine it
  * does not schedule, a week with nothing for it).
  */
-export function programmeSlot(S, rid, exId, iso = todayISO()) {
+export function programmeSlot(
+  S: Profile,
+  rid: string | null | undefined,
+  exId: string,
+  iso: string = todayISO()
+): ProgrammeSlot | null {
   const st = programmeStatus(S, iso)
   if (!st || !st.current || !rid) return null
   if (!programmeRoutineIds(S, st.programme).includes(rid)) return null
   const w = st.current
-  const own = w.t?.[`${rid}:${exId}`] || w.t?.[exId] || {}
+  const own: ProgTarget = w.t?.[`${rid}:${exId}`] || w.t?.[exId] || {}
   const pct = own.pct != null ? own.pct : null
   const rpe = own.rpe != null ? own.rpe : w.rpe != null ? w.rpe : null
   const deload = w.deload === true
   if (pct == null && rpe == null && !deload) return null
-  const bump = Number(S.programme?.bump) || 0
+  const bump = Number(S?.programme?.bump) || 0
   return {
     ...(pct != null ? { pct: Math.min(PCT_MAX, pct + bump) } : {}),
     ...(rpe != null ? { rpe } : {}),
-    deload, week: st.week, weeks: st.weeks, name: st.programme.name, bump,
+    deload,
+    week: st.week,
+    weeks: st.weeks,
+    name: st.programme.name,
+    bump
   }
 }
 
-const round1 = v => Math.round(v * 10) / 10
+const round1 = (v: number): number => Math.round(v * 10) / 10
 
 /**
  * The weight `pct` percent of the exercise's best estimated 1RM comes to, on something you can
  * load: the nearest owned weight when the profile lists them (`owned`), else the nearest multiple
  * of `step`, never under the bar (`floor`). Null without an estimate to take it from.
  */
-export function pctWeight(S, exId, pct, { step = 2.5, owned = null, floor = 0 } = {}) {
-  const best = best1RM(S, exId)
-  if (!(best?.est > 0) || !(pct > 0)) return null
-  const ideal = best.est * pct / 100
-  let w
-  if (Array.isArray(owned) && owned.length) {
-    w = owned.reduce((b, x) => (Math.abs(x - ideal) < Math.abs(b - ideal) ? x : b), owned[0])
+export function pctWeight(
+  S: State,
+  exId: string,
+  pct: number,
+  {
+    step = 2.5,
+    owned = null,
+    floor = 0
+  }: { step?: number; owned?: readonly number[] | null; floor?: number | null } = {}
+): number | null {
+  const best: Best1RM | null = best1RM(S, exId)
+  if (!best || !(best.est > 0) || !(pct > 0)) return null
+  const ideal = (best.est * pct) / 100
+  let w: number
+  const first = owned?.[0]
+  if (owned && first != null) {
+    w = owned.reduce((b, x) => (Math.abs(x - ideal) < Math.abs(b - ideal) ? x : b), first)
   } else {
     w = step > 0 ? round1(Math.round(ideal / step) * step) : round1(ideal)
   }
@@ -350,4 +483,5 @@ export function pctWeight(S, exId, pct, { step = 2.5, owned = null, floor = 0 } 
 }
 
 /** The RPE as the profile logs effort: "RPE 8", or "RIR 2" for a profile that logs reps in reserve. */
-export const rpeAs = (rpe, effort) => (effort === 'rir' ? { k: 'RIR', v: Math.max(0, 10 - rpe) } : { k: 'RPE', v: rpe })
+export const rpeAs = (rpe: number, effort: unknown): { k: 'RIR' | 'RPE'; v: number } =>
+  effort === 'rir' ? { k: 'RIR', v: Math.max(0, 10 - rpe) } : { k: 'RPE', v: rpe }

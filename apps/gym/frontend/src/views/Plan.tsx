@@ -15,7 +15,8 @@ import {
   deleteRoutine,
   restoreRoutine,
   routineSnapshot as routineSnapshotJs
-} from '../lib/routines.js'
+} from '../lib/routines.ts'
+import type { RoutineSnapshot } from '../lib/routines.ts'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
@@ -23,7 +24,7 @@ import { useListReorder as useListReorderJs, moved as movedJs } from '../lib/use
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
 import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.ts'
 import { deriveSessionName } from '../lib/session-merge.js'
-import { programmeChip } from '../lib/programmes.js'
+import { programmeChip } from '../lib/programmes.ts'
 import { markUndone, undoMarks } from '../lib/sync-merge.js'
 import {
   scheduleModeOf,
@@ -68,12 +69,8 @@ type PlanState = State & {
 type Update = (fn: (s: PlanState) => void) => void
 // A weekday's routines; an older profile may hold one id as a string.
 const weekDay = (S: PlanState, d: number) => (S.week as Record<number, string | string[] | undefined> | undefined)?.[d]
-/** What deleting a routine took with it, for its Undo (lib/routines.js routineSnapshot). */
-interface RoutineSnap {
-  routine: Routine
-  marks?: unknown
-  [key: string]: unknown
-}
+/** What deleting a routine took with it, for its Undo (lib/routines.ts routineSnapshot). */
+type RoutineSnap = RoutineSnapshot & { marks?: unknown }
 /** What taking a routine out of the loop changed, for its Undo. */
 interface TakeOut {
   id: string
@@ -109,8 +106,8 @@ const queueView = queueViewJs as (
   S: PlanState,
   today: string
 ) => { items: QueueItem[]; waiting?: boolean; startsOn?: string } | null
-const routineSnapshot = routineSnapshotJs as (S: PlanState, id: string) => RoutineSnap | null
-const copyRoutine = copyRoutineJs as (r: Routine, label: string) => Routine
+const routineSnapshot: (S: PlanState, id: string) => RoutineSnap | null = routineSnapshotJs
+const copyRoutine = copyRoutineJs
 const groupRoutines = groupRoutinesJs as (routines: Routine[]) => RoutineGroup[]
 const rotationIds = rotationIdsJs as (S: PlanState) => string[]
 const sequenceOf = sequenceOfJs as (S: PlanState) => string[]
@@ -132,7 +129,7 @@ const readView = () => {
    sees an ordinary edit (a routine put back clears its own removal stamp, lib/sync-merge.js). */
 
 /** Deletes a routine with an Undo toast in place of a confirm: the toast puts it back exactly,
- *  list place, weekdays, reschedules and loop included (lib/routines.js routineSnapshot). */
+ *  list place, weekdays, reschedules and loop included (lib/routines.ts routineSnapshot). */
 export function deleteRoutineWithUndo(id: string) {
   const st = useStore.getState()
   const snap = routineSnapshot(st.S, id)
@@ -266,7 +263,7 @@ export default function Plan() {
   }
 
   const mode = scheduleModeOf(S)
-  // A running programme wrote the schedule below (lib/programmes.js); the strip says whose it is.
+  // A running programme wrote the schedule below (lib/programmes.ts); the strip says whose it is.
   const progChip = programmeChip(S)
 
   return (
@@ -901,7 +898,7 @@ function Routines({ S, update, nav }: { S: PlanState; update: Update; nav: Navig
   // it everywhere (#142). A hold moves one, in Edit too (EditRoutines, HeldRoutines).
 
   const addRoutine = () => newRoutine(update, nav)
-  // The same delete as RoutineEdit's "Delete routine" button (lib/routines.js), with an Undo in
+  // The same delete as RoutineEdit's "Delete routine" button (lib/routines.ts), with an Undo in
   // place of its confirm (v1.3.11): the swipe and the edit-mode minus both land here.
   const remove = (r: Routine) => deleteRoutineWithUndo(r.id)
   // The swipe's other side: a copy right below the original, named the way "Copy routine" names

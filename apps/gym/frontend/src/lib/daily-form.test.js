@@ -124,7 +124,7 @@ describe('the deload suggestion reads the check-ins', () => {
   })
   it('once registered, a run of rough check-ins and falling numbers suggest a deload for both reasons', async () => {
     const { registerDailyFormSource } = await import('./daily-form.js')
-    const { deloadSuggestion, formTrend, setDailyFormSource } = await import('./deload-cycle.js')
+    const { deloadSuggestion, formTrend, setDailyFormSource } = await import('./deload-cycle.ts')
     const sess = (d, id, w) => ({ id: d + id, d, entries: [{ id, sets: [{ w, r: 5, done: true }, { w, r: 5, done: true }] }] })
     const rough = { sleep: 1, energy: 2, sore: 4, stress: 4, _ts: 1 }
     const S = {

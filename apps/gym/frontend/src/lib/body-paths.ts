@@ -4,7 +4,7 @@
 // source rather than .svg files; see NOTICE.md. Four views (male/female ×
 // front/back), each a viewBox plus one path list per body part. Parts that are
 // not muscles — head, hair, neck, hands, feet, knees, ankles — are drawn as the
-// silhouette and never take a heat colour; see INERT in lib/muscles.js.
+// silhouette and never take a heat colour; see INERT in lib/muscles.ts.
 //
 // MuscleMap's sub-groups (upper-abs, lower-chest, outer-quad, front-deltoid …)
 // are dropped: the exercise dataset resolves to whole muscles, so shading a
