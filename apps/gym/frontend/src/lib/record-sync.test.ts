@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { applyPulled, applyResults, countPending, hashOf, keyOf, pendingChanges } from './record-sync.ts'
+import type { Change, ChangeResult, Known, SyncedRecord } from './record-sync.ts'
+
+let n = 0
+const id = () => 'op' + ++n
+const doc = () => ({
+  unit: 'kg',
+  workouts: [{ id: 'w1', d: '2026-12-01', entries: [] }, { id: 'w2', d: '2026-12-02', entries: [] }],
+  routines: [{ id: 'r1', name: 'Push' }],
+  exWeights: { squat: { w: 100 } },
+  active: { id: 'running' },
+  _ts: 5,
+})
+// What the server answers when it writes every change it is sent.
+const okAll = (sent: Change[]): ChangeResult[] => sent.map((c, i) => ({ opId: c.opId, status: 'ok', version: c.baseVersion + 1, seq: 100 + i }))
+const synced = (S: ReturnType<typeof doc>) => {
+  const sent = pendingChanges(S, {}, 1, id)
+  return applyResults(S, {}, sent, okAll(sent)).known
+}
+const rec = (over: Partial<SyncedRecord> & Pick<SyncedRecord, 'kind' | 'id'>): SyncedRecord => ({ version: 2, seq: 200, ord: null, deleted: false, data: null, ...over })
+
+describe('record sync, the app side', () => {
+  it('sends every record of a copy the server has never seen, and nothing once it confirmed them', () => {
+    const S = doc()
+    const sent = pendingChanges(S, {}, 1000, id)
+    expect(sent.map(c => keyOf(c.kind, c.id)).sort()).toEqual(['map_entry:exWeights:squat', 'routine:r1', 'setting:unit', 'workout:w1', 'workout:w2'])
+    expect(sent.every(c => c.baseVersion === 0 && c.at === 1000)).toBe(true)
+    expect(sent.filter(c => c.kind === 'workout').map(c => c.ord)).toEqual([0, 1])
+    const { known, changed } = applyResults(S, {}, sent, okAll(sent))
+    expect(changed).toBe(false)
+    expect(known['workout:w1']).toEqual({ v: 1, h: hashOf(S.workouts[0]), o: 0 })
+    expect(countPending(S, known)).toBe(0)
+  })
+
+  it('an edit, a new item at the top and a deletion are three changes, made on the versions last seen', () => {
+    const S = doc()
+    const known = synced(S)
+    const next = { ...S, workouts: [{ id: 'w0', d: '2026-11-30', entries: [] }, { ...S.workouts[0]!, note: 'x' }, S.workouts[1]!], routines: [] }
+    const sent = pendingChanges(next, known, 2000, id)
+    expect(sent.map(c => [c.kind, c.id, c.baseVersion, c.ord ?? null, !!c.deleted])).toEqual([
+      ['workout', 'w0', 0, -1, false],
+      ['workout', 'w1', 1, 0, false],
+      ['routine', 'r1', 1, null, true],
+    ])
+  })
+
+  it('a change that lost to a later edit takes the server\'s record into the copy', () => {
+    const S = doc()
+    const known = synced(S)
+    const next = { ...S, unit: 'lb' }
+    const sent = pendingChanges(next, known, 3000, id)
+    const out = applyResults(next, known, sent, [{ opId: sent[0]!.opId, status: 'kept', record: rec({ kind: 'setting', id: 'unit', version: 3, data: 'st' }) }])
+    expect(out.changed).toBe(true)
+    expect(out.S.unit).toBe('st')
+    expect(out.known['setting:unit']!.v).toBe(3)
+    expect(countPending(out.S, out.known)).toBe(0)
+  })
+
+  it('a pull takes what changed on the server, but not over a change still waiting here', () => {
+    const S = doc()
+    const known = synced(S)
+    const mine = { ...S, routines: [{ id: 'r1', name: 'Push (mine)' }] }
+    const out = applyPulled(mine, known, [
+      rec({ kind: 'routine', id: 'r1', data: { id: 'r1', name: 'Push (theirs)' } }),
+      rec({ kind: 'workout', id: 'w2', deleted: true }),
+      rec({ kind: 'workout', id: 'w3', ord: 0.5, data: { id: 'w3', d: '2026-12-01', entries: [] } }),
+      rec({ kind: 'map_entry', id: 'exWeights:bench', data: { w: 80 } }),
+    ])
+    expect(out.S.routines).toEqual([{ id: 'r1', name: 'Push (mine)' }])
+    expect((out.S.workouts as { id: string }[]).map(w => w.id)).toEqual(['w1', 'w3'])
+    expect(out.S.exWeights).toEqual({ squat: { w: 100 }, bench: { w: 80 } })
+    expect(out.S.active).toEqual({ id: 'running' })
+    expect(out.known['routine:r1']!.v).toBe(1)
+    expect(out.known['workout:w2']).toBeUndefined()
+    // what is left to send: the routine, on the version it was made on
+    expect(pendingChanges(out.S, out.known, 1, id).map(c => [c.id, c.baseVersion])).toEqual([['r1', 1]])
+  })
+
+  it('the first pull takes the server\'s records over this copy\'s, and what only this copy has goes up after', () => {
+    const S = { ...doc(), unit: 'lb', routines: [{ id: 'r9', name: 'Mine' }] }
+    const out = applyPulled(S, {}, [
+      rec({ kind: 'setting', id: 'unit', data: 'kg' }),
+      rec({ kind: 'routine', id: 'r1', ord: 0, data: { id: 'r1', name: 'Push' } }),
+    ], { adopt: true })
+    expect(out.S.unit).toBe('kg')
+    const left = pendingChanges(out.S, out.known, 1, id).map(c => keyOf(c.kind, c.id)).sort()
+    expect(left).toEqual(['map_entry:exWeights:squat', 'routine:r9', 'workout:w1', 'workout:w2'])
+  })
+
+  it('a record whose keys come back in another order is the same record', () => {
+    expect(hashOf({ a: 1, b: [{ c: 2, d: 3 }] })).toBe(hashOf({ b: [{ d: 3, c: 2 }], a: 1 }))
+    expect(hashOf({ a: 1 })).not.toBe(hashOf({ a: 2 }))
+    const S = doc()
+    const known: Known = synced(S)
+    const out = applyPulled(S, known, [rec({ kind: 'workout', id: 'w1', version: 1, ord: 0, data: { entries: [], d: '2026-12-01', id: 'w1' } })])
+    expect(out.changed).toBe(false)
+  })
+})

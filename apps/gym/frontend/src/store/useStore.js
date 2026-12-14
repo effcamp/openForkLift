@@ -18,6 +18,7 @@ import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
+import { applyPulled, applyResults, countPending, pendingChanges } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
 import { loadRemote, chooseLocal, forgetRemote, connect, normalizeServerUrl } from '../lib/remote.js'
@@ -38,6 +39,7 @@ const KEY = 'gym_state_v1'
 // in the store); this marker is written beside the saved copy for whichever tab loads it next.
 // See pushState/pullState.
 const SYNC_KEY = 'gym_sync'
+const RECORDS_KEY = 'gym_records'   // per-record sync: { owner, server, cursor, known, inflight } (lib/record-sync.ts)
 // Which write of the saved copy this is: a tab finds another tab's write by it (persist, joinSaved).
 const WID_KEY = 'gym_state_wid'
 // Whose copy that write was: the owner (gym_owner) the writing tab held, '' for a guest's. A tab
@@ -740,6 +742,7 @@ export const useStore = create((set, get) => {
     // server — goes to the file at once. Until it does, the file holds the copy it replaced,
     // which looks newer, and a start in between would take that one back (restoreFromMirror).
     if (MOBILE) nativePersist(!stamp || workoutMoved)
+    if (push) lastEditAt = Date.now()
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
@@ -773,6 +776,7 @@ export const useStore = create((set, get) => {
     // here, question and all; one already running is left to answer.
     if (adoptHold) { if (!adopting && adoptOwed()) get().resumeAdoption(); return }
     if (pulling) return pulling
+    if (recordMode()) return get().pullState()   // records: the pull itself is the small check
     const { base } = metaOf()
     if (!base || owes()) return get().pullState()
     const tok = currentSession()
@@ -839,8 +843,100 @@ export const useStore = create((set, get) => {
   // Take the server's copy as this device's own, timestamp and all (see persist).
   const adopt = (next, rev) => { persist(next, false, false); writeSync(rev, next._ts, next._wid); markOwed(false) }
 
+  /* Per-record sync (root docs/WAVE3.md), on when the server says `records` in /api/config: the
+     copy goes to the server as the records that changed (lib/record-sync.ts), and the server's
+     changes come back as records, instead of the whole document both ways. What this device last
+     agreed with the server about each record (`known`), the cursor of the last pull and a batch
+     sent without an answer yet (`inflight`, sent again as it is, so the server answers it once)
+     are kept in localStorage, for this account on this server. */
+  const recordMode = () => !!get().config?.records
+  let recs = null
+  let lastEditAt = 0
+  const loadRecs = () => {
+    const owner = get().user?.id || null, server = serverBase() || ''
+    if (recs && recs.owner === owner && recs.server === server) return recs
+    let saved = null
+    try { saved = JSON.parse(localStorage.getItem(RECORDS_KEY)) } catch { /* none */ }
+    recs = saved && saved.owner === owner && saved.server === server && saved.known
+      ? saved
+      : { owner, server, cursor: 0, known: {}, inflight: null }
+    return recs
+  }
+  const saveRecs = () => { try { localStorage.setItem(RECORDS_KEY, JSON.stringify(recs)) } catch { /* kept in memory; the next save tries again */ } }
+  const newOpId = () => (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10))
+  const takeRecords = out => {
+    recs.known = out.known
+    if (!out.changed) return
+    const next = Object.assign(clone(DEF), out.S)
+    next.active = carryActive(get().S, next)
+    persist(next, false, false)
+  }
+  // A device that still owes the document sync a change (made before this server had records)
+  // pushes it the old way first, so the first pull of records does not take it back.
+  const settleDocument = async tok => {
+    if (metaOf().base && (metaOf().owed || localChanged())) await docPush(tok)
+  }
+  // Records written on the server since the last pull, taken into this copy. False when the answer
+  // came for an account or a server this device has left.
+  const pullRecords = async tok => {
+    const r = loadRecs()
+    // The first pull on this device for this account: the server's records win, and what only
+    // this copy has goes up after.
+    const adopt = !r.cursor && !Object.keys(r.known).length
+    if (adopt) { await settleDocument(tok); if (!isCurrent(tok)) return false }
+    const got = []
+    let since = r.cursor, res
+    do {
+      res = await api(`/api/gym/sync?since=${since}`)
+      if (!isCurrent(tok)) return false
+      got.push(...(res.records || []))
+      since = res.cursor
+    } while (res.more)
+    lastCheck = Date.now()
+    reached()
+    if (got.length) takeRecords(applyPulled(get().S, r.known, got, { adopt }))
+    r.cursor = since
+    saveRecs()
+    return true
+  }
+  const recordPush = async tok => {
+    const r = loadRecs()
+    try {
+      if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(tok))) return
+      for (;;) {
+        const batch = r.inflight || pendingChanges(get().S, r.known, lastEditAt || Date.now(), newOpId).slice(0, 500)
+        if (!batch.length) break
+        r.inflight = batch
+        saveRecs()
+        const res = await api('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: batch }) })
+        if (!isCurrent(tok)) return
+        takeRecords(applyResults(get().S, r.known, batch, res.results || []))
+        r.inflight = null
+        saveRecs()
+      }
+      markOwed(false)
+      toldTooLarge = false
+      confirmed(get().S)
+      if (offlineChanges) {
+        offlineChanges = false
+        import('./useUI.js').then(({ useUI }) => useUI.getState().toast(t('Back online and synced with the server.'))).catch(() => {})
+      }
+    } catch (e) {
+      if (!isCurrent(tok)) return
+      markOwed(true)
+      if (isNetworkError(e)) offlineChanges = true
+      failed(e, { pending: true })
+    }
+  }
+  const recordPull = async tok => {
+    if (!(await pullRecords(tok))) return
+    if (countPending(get().S, loadRecs().known)) await get().pushState()
+    else { markOwed(false); confirmed(get().S) }
+  }
+
   let noGzip = false   // a gzipped push was refused this run: send plain from now on
-  const doPush = async (tok, attempt = 0) => {
+  const doPush = tok => (recordMode() ? recordPush(tok) : docPush(tok))
+  const docPush = async (tok, attempt = 0) => {
     const S = get().S
     const { base } = metaOf()
     // A forced push is one attempt. One that fails is retried as an ordinary push against the
@@ -903,7 +999,7 @@ export const useStore = create((set, get) => {
             .catch(() => {})
         }
         mergeInto(get().S, e.data.state, e.data.rev || 0)
-        return doPush(tok, attempt + 1)
+        return docPush(tok, attempt + 1)
       }
       // Whatever went wrong — no network, a refused token, a phone without a pairing, a server
       // error — the copy stays owed to the server and the next check retries it.
@@ -1089,8 +1185,9 @@ export const useStore = create((set, get) => {
   const forgetSync = () => {
     meta.set(get().S, { base: null, owed: false })
     offlineChanges = false   // a push the previous account owed is not this one's to announce
-    try { for (const k of [SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, SYNCED_FP_KEY]) localStorage.removeItem(k) } catch { /* nothing to keep */ }
+    try { for (const k of [SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, SYNCED_FP_KEY, RECORDS_KEY]) localStorage.removeItem(k) } catch { /* nothing to keep */ }
     fpOf = null
+    recs = null
   }
 
   // Everything a sign-out leaves behind on this device, whichever way it was triggered. The owner
@@ -1874,6 +1971,7 @@ export const useStore = create((set, get) => {
           if (pushTm) { clearTimeout(pushTm); pushTm = null; await get().pushState() }
           else if (pushing) await pushing
           if (!isCurrent(tok)) return
+          if (recordMode()) { await recordPull(tok); return }
           const res = await api('/api/data')
           // Read for an account or a server this device has left: dropped, whatever it holds.
           if (!isCurrent(tok)) return
@@ -1950,6 +2048,10 @@ export const useStore = create((set, get) => {
       if (!get().user) return { owed: false, count: 0 }
       const media = pendingRefCount(get().S)
       const withMedia = media ? { media } : {}
+      if (recordMode()) {
+        const count = countPending(get().S, loadRecs().known)
+        return { owed: count > 0 || media > 0, count, ...withMedia }
+      }
       if (!owes()) return { owed: media > 0, count: 0, ...withMedia }
       const count = countChanges(get().S, readFingerprint())
       return { owed: count !== 0 || media > 0, count, ...withMedia }

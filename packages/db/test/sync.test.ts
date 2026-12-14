@@ -3,7 +3,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
-import { openDb, migrate, importProfile, loadProfile, applyChanges, changesSince, currentCursor, writeProfile } from '../src/index.ts'
+import { openDb, migrate, importProfile, loadProfile, applyChanges, changesSince, currentCursor, writeProfile, writeDiff } from '../src/index.ts'
 import type { Db } from '../src/index.ts'
 import { SAMPLE } from './sample.ts'
 
@@ -103,4 +103,24 @@ test('writeProfile changes only what differs, and deletes what the document no l
   const changed = await changesSince(db, cursor)
   assert.deepEqual(changed.records.map(r => [r.kind, r.id, r.deleted]).sort(), [['routine', 'r1', true], ['setting', 'unit', false]])
   assert.equal((await loadProfile(db)).unit, 'lb')
+})
+
+test('writeDiff writes only what the writer changed, and places a new item between its neighbours', async () => {
+  const before = await loadProfile(db)
+  // A device writes a record the document writer never saw.
+  const [dev] = await applyChanges(db, [{ opId: 'dev-x', kind: 'weigh_in', id: '2026-12-09', baseVersion: 0, at: 8000, ord: 10, data: { d: '2026-12-09', w: 80 } }])
+  assert.equal(dev!.status, 'ok')
+  const cursor = await currentCursor(db)
+  const routines = before.routines as { id: string }[]
+  const after = { ...before, theme: 'light', routines: [{ id: 'r9', name: 'Legs' }, ...routines] }
+  assert.equal(await writeDiff(db, before, after, 9000), 2)
+  const changed = (await changesSince(db, cursor)).records
+  assert.deepEqual(changed.map(r => [r.kind, r.id]).sort(), [['routine', 'r9'], ['setting', 'theme']])
+  const S = await loadProfile(db)
+  assert.deepEqual((S.routines as { id: string }[]).map(r => r.id), ['r9', ...routines.map(r => r.id)])
+  assert.ok((S.bodyweight as { d: string }[]).some(w => w.d === '2026-12-09'), 'the device\'s record stays')
+  assert.equal(await writeDiff(db, S, S), 0)
+  // A deletion by the writer
+  assert.equal(await writeDiff(db, S, { ...S, routines: (S.routines as unknown[]).slice(1) }), 1)
+  assert.ok(!(await loadProfile(db) as { routines: { id: string }[] }).routines.some(r => r.id === 'r9'))
 })

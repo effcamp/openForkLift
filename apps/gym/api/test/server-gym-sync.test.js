@@ -115,6 +115,38 @@ test('a save of the document is written through as records', async t => {
     [['routine', 'r1', true, { id: 'r1', name: 'Push' }], ['setting', 'unit', false, 'lb']]);
 });
 
+test('a device\'s records reach the document, one revision further; config says records are on', async t => {
+  const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
+  await h.ready();
+  assert.equal((await h.req('GET', '/api/config', { cookie: h.cookie })).body.records, true);
+  assert.equal((await h.req('GET', '/api/config')).body.records, undefined);
+  const changes = [
+    { opId: 'm1', kind: 'workout', id: 'w0', baseVersion: 0, at: Date.now(), ord: -1, data: { id: 'w0', d: '2026-11-30', entries: [] } },
+    { opId: 'm2', kind: 'setting', id: 'unit', baseVersion: 1, at: Date.now(), data: 'lb' },
+  ];
+  assert.deepEqual((await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes } })).body.results.map(r => r.status), ['ok', 'ok']);
+  let doc;
+  for (let i = 0; i < 50; i++) {
+    doc = (await h.req('GET', '/api/data', { cookie: h.cookie })).body;
+    if (doc.rev > 4) break;
+    await new Promise(res => setTimeout(res, 100));
+  }
+  assert.equal(doc.rev, 5);
+  assert.equal(doc.state.unit, 'lb');
+  assert.deepEqual(doc.state.workouts.map(w => w.id), ['w0', 'w1']);
+  assert.deepEqual(doc.state.exWeights, { squat: 100 });
+  // A save of that document by an app that still syncs it writes only what it changed.
+  const { body: { cursor } } = await h.req('GET', '/api/gym/sync?since=0&limit=5000', { cookie: h.cookie });
+  const next = { ...doc.state, routines: [...doc.state.routines, { id: 'r2', name: 'Pull' }] };
+  assert.equal((await h.req('PUT', '/api/data', { cookie: h.cookie, body: { state: next, baseRev: 5 } })).status, 200);
+  let changed = [];
+  for (let i = 0; i < 50 && !changed.length; i++) {
+    changed = (await h.req('GET', `/api/gym/sync?since=${cursor}`, { cookie: h.cookie })).body.records;
+    if (!changed.length) await new Promise(res => setTimeout(res, 100));
+  }
+  assert.deepEqual(changed.map(x => `${x.kind}:${x.id}`), ['routine:r2']);
+});
+
 test('a device writes records one change at a time; a retry is answered the same', async t => {
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
   await h.ready();

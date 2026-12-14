@@ -47,14 +47,23 @@ export const ENTRY_MAPS = [
   'journalFolders', 'activities',
 ] as const
 
-/** Never leaves the device: the running workout, and the revision of the old document sync. */
-export const LOCAL_ONLY = ['active', '_rev'] as const
+/** Never leaves the device: the running workout. */
+export const LOCAL_ONLY = ['active'] as const
+const localOnly = new Set<string>(LOCAL_ONLY)
+
+/** What the old document sync keeps beside the profile (apps/gym/api/sync-stamps.js): its log of
+    deletions and edits and the reset stamp. Records keep their own deletions, so none of it is a
+    record. Nor is a top-level key starting with `_` (`_rev`, `_ts`, `_wid`, ...): bookkeeping. */
+export const DOC_SYNC = ['deleted', 'edited', 'undone', 'resetAt', 'resetIds'] as const
+
+const docSync = new Set<string>(DOC_SYNC)
+/** Whether a top-level key of the document is kept as records. */
+export const isRecordField = (field: string) => !localOnly.has(field) && !docSync.has(field) && !field.startsWith('_')
 
 const isMap = (v: unknown): v is Doc => !!v && typeof v === 'object' && !Array.isArray(v)
 const listKindOf = Object.fromEntries(Object.entries(LIST_KINDS).map(([k, f]) => [f, k])) as Record<string, Kind>
 const mapKindOf = Object.fromEntries(Object.entries(MAP_KINDS).map(([k, f]) => [f, k])) as Record<string, Kind>
 const entryMaps = new Set<string>(ENTRY_MAPS)
-const localOnly = new Set<string>(LOCAL_ONLY)
 
 // A list item's id: its own `id`, else (weigh-ins, measurements) its day and the time it was
 // written. A second item with the same id (an old duplicate) gets `#2`, `#3`, … so none is lost.
@@ -66,21 +75,27 @@ function itemId(item: unknown, i: number): string {
   return '#' + i
 }
 
-/** The document as records. The running workout and the old revision are left out. */
+/** The record id of every item of a list: its `id`, or its date (and time), or its place; a
+    repeated one gets `#2`, `#3`, ... */
+export function listIds(list: unknown[]): string[] {
+  const seen = new Map<string, number>()
+  return list.map((item, i) => {
+    const id = itemId(item, i)
+    const n = (seen.get(id) || 0) + 1
+    seen.set(id, n)
+    return n > 1 ? id + '#' + n : id
+  })
+}
+
+/** The document as records. The running workout and the bookkeeping are left out (isRecordField). */
 export function splitProfile(S: Doc): ProfileRecord[] {
   const out: ProfileRecord[] = []
   for (const [field, value] of Object.entries(S)) {
-    if (localOnly.has(field)) continue
+    if (!isRecordField(field)) continue
     const lk = listKindOf[field]
     if (lk && Array.isArray(value)) {
-      const seen = new Map<string, number>()
-      value.forEach((item, i) => {
-        let id = itemId(item, i)
-        const n = (seen.get(id) || 0) + 1
-        seen.set(id, n)
-        if (n > 1) id += '#' + n
-        out.push({ kind: lk, id, ord: i, data: item })
-      })
+      const ids = listIds(value)
+      value.forEach((item, i) => out.push({ kind: lk, id: ids[i]!, ord: i, data: item }))
       continue
     }
     const mk = mapKindOf[field]
@@ -143,4 +158,85 @@ export function liftColumns(kind: Kind, id: string, data: unknown): Record<strin
     case 'map_entry': { const at = id.indexOf(':'); return { map: id.slice(0, at), key: id.slice(at + 1) } }
     default: return {}
   }
+}
+
+/** A record as it changes: written (`data`, and `ord` when it moved) or deleted. */
+export interface RecordPatch {
+  kind: Kind
+  id: string
+  ord?: number | null
+  data?: unknown
+  deleted?: boolean
+}
+
+/** The document with some records written or deleted, in place: what is not a record (the
+    running workout, the bookkeeping) stays as it was, and so does every list's order but for the
+    items written with a new `ord`, which go before the first item placed after them. `ordOf`
+    gives an item's place as the server has it (default: its index in the list). */
+export function patchProfile(S: Doc, patches: Iterable<RecordPatch>, ordOf?: (kind: Kind, id: string) => number | null | undefined): Doc {
+  const out: Doc = { ...S }
+  const lists = new Map<Kind, RecordPatch[]>()
+  const copied = new Set<string>()
+  const mapOf = (field: string): Doc => {
+    if (!copied.has(field)) { out[field] = isMap(out[field]) ? { ...(out[field] as Doc) } : {}; copied.add(field) }
+    return out[field] as Doc
+  }
+  for (const p of patches) {
+    if (p.kind === 'setting') { if (p.deleted) delete out[p.id]; else out[p.id] = p.data ?? null; continue }
+    if (p.kind === 'map_entry') {
+      const at = p.id.indexOf(':')
+      if (at < 0) continue
+      const m = mapOf(p.id.slice(0, at)), key = p.id.slice(at + 1)
+      if (p.deleted) delete m[key]; else m[key] = p.data ?? null
+      continue
+    }
+    if (p.kind in MAP_KINDS) {
+      const m = mapOf(MAP_KINDS[p.kind as keyof typeof MAP_KINDS])
+      if (p.deleted) delete m[p.id]; else m[p.id] = p.data ?? null
+      continue
+    }
+    if (p.kind in LIST_KINDS) { const l = lists.get(p.kind) || []; l.push(p); lists.set(p.kind, l) }
+  }
+  for (const [kind, ps] of lists) {
+    const field = LIST_KINDS[kind as keyof typeof LIST_KINDS]
+    const list = Array.isArray(S[field]) ? (S[field] as unknown[]) : []
+    const ids = listIds(list)
+    const items = list.map((data, i) => ({ id: ids[i]!, data }))
+    const ord = new Map<string, number | null>()
+    items.forEach((x, i) => { const o = ordOf ? ordOf(kind, x.id) : i; ord.set(x.id, o ?? null) })
+    for (const p of ps) {
+      const at = items.findIndex(x => x.id === p.id)
+      if (p.deleted) { if (at >= 0) items.splice(at, 1); ord.delete(p.id); continue }
+      const want = p.ord ?? null
+      if (at >= 0 && (p.ord === undefined || want === ord.get(p.id))) { items[at] = { id: p.id, data: p.data ?? null }; continue }
+      if (at >= 0) items.splice(at, 1)
+      ord.set(p.id, want)
+      const before = want == null ? -1 : items.findIndex(x => { const o = ord.get(x.id); return o != null && o > want })
+      items.splice(before < 0 ? items.length : before, 0, { id: p.id, data: p.data ?? null })
+    }
+    out[field] = items.map(x => x.data)
+  }
+  return out
+}
+
+/** New places for a list's items, so that the places run in the list's order: an item keeps the
+    place it has (`known`) while that is after the one before it, and every other item gets one
+    between its neighbours. Returns only the items whose place changes. Places are numbers, so an
+    item can always go between two others without moving them. */
+export function placeList(ids: string[], known: (id: string) => number | null | undefined): Map<string, number> {
+  const out = new Map<string, number>()
+  let last = -Infinity
+  for (let i = 0; i < ids.length; i++) {
+    const k = known(ids[i]!)
+    if (k != null && k > last) { last = k; continue }
+    let next: number | undefined
+    for (let j = i + 1; j < ids.length; j++) {
+      const kj = known(ids[j]!)
+      if (kj != null && kj > last) { next = kj; break }
+    }
+    const o = last === -Infinity ? (next === undefined ? i : next - 1) : next === undefined ? last + 1 : (last + next) / 2
+    out.set(ids[i]!, o)
+    last = o
+  }
+  return out
 }

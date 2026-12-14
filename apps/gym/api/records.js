@@ -53,14 +53,37 @@ export function startRecords({ readOwnerState, log = console }) {
 /** The database and the sync functions, or null while it is off or not ready. */
 export const records = () => state.db ? state : null;
 
-/* Writes a saved document through as records. Never fails the save: the document is already on
- * disk, and the next save writes through whatever this one missed. */
-export function writeThrough(S) {
+/* Writes a save of the document through as records: what changed between `before` and `after`,
+ * and only that, so a record a device wrote meanwhile stays. Never fails the save: the document
+ * is already on disk. */
+export function writeThrough(before, after) {
   const r = records();
   if (!r) return chain;
-  chain = chain.then(() => r.mod.writeProfile(r.db, S)).catch(e => console.error('records: write-through', e.message));
+  const at = Date.now();
+  chain = chain.then(() => r.mod.writeDiff(r.db, profileOf(before), profileOf(after), at)).catch(e => console.error('records: write-through', e.message));
   return chain;
 }
+
+/* After a device wrote records: the document gets them too, for everything that still reads it
+ * (reminders, the nudge check, API tokens, an app that still syncs the document). In line behind
+ * the write-throughs. `rev()` reads the document's revision and `write(S)` stores the profile
+ * `S` in it; a save that lands while the records are read has its write-through in line, so the
+ * records are read again after it. */
+export function mirror({ rev, write }) {
+  const r = records();
+  if (!r) return chain;
+  const job = async () => {
+    const at = rev();
+    const S = await r.mod.loadProfile(r.db);
+    if (rev() !== at) { chain = chain.then(job).catch(e => console.error('records: mirror', e.message)); return; }
+    write(S);
+  };
+  chain = chain.then(job).catch(e => console.error('records: mirror', e.message));
+  return chain;
+}
+
+/** Waits for the write-throughs and mirrors in line (tests). */
+export const settled = async () => { let c; do { c = chain; await c; } while (c !== chain); };
 
 /** For tests and shutdown. */
 export async function stopRecords() {
@@ -75,7 +98,7 @@ export async function stopRecords() {
 const DOC_SYNC = new Set(['deleted', 'edited', 'undone', 'resetAt', 'resetIds']);
 
 /** The profile in a stored document: without the server's own bookkeeping (`_rev`, `_wid`,
-    `_unstamped`, ...) and document sync's. */
+    `_unstamped`, ...) and document sync's (packages/db's splitProfile leaves them out too). */
 export function profileOf(S) {
   return Object.fromEntries(Object.entries(S || {}).filter(([k]) => !k.startsWith('_') && !DOC_SYNC.has(k)));
 }
