@@ -111,7 +111,7 @@ function readRaw(req: IncomingMessage): Promise<Buffer> {
 }
 
 // Headers a handler may see: not the caller's credentials (this server already checked them) nor
-// its Origin (checked here too, see csrfOk in server.js).
+// its Origin (checked here too, see csrfOk in server.ts).
 const DROP = new Set(['cookie', 'authorization', 'origin', 'host', 'connection', 'content-length', 'transfer-encoding'])
 
 /* Answers a request under PREFIX. `signedIn` is whether the caller is the owner. Returns false when

@@ -14,6 +14,12 @@ export interface ServerDb {
   [collection: string]: unknown
 }
 
+/** What a save takes: the API's own state, whatever the types of its rows. */
+export interface ServerDbInput {
+  users: readonly object[]
+  sessions: readonly object[]
+}
+
 /** What was last written, to compare the next save with: each row as JSON with its place. */
 export interface Saved {
   users: Map<string, string>
@@ -34,7 +40,7 @@ const keyed = (list: unknown, key: (r: Row) => unknown) => {
 }
 
 /** The state as it would be written: what `saveServerDb` compares. */
-export function snapshotOf(S: ServerDb): Saved {
+export function snapshotOf(S: ServerDbInput): Saved {
   const state = new Map<string, string>()
   for (const [k, v] of Object.entries(S))
     if (!(ROWS as readonly string[]).includes(k) && v !== undefined) state.set(k, JSON.stringify(v))
@@ -57,7 +63,7 @@ export async function loadServerDb(db: Db): Promise<ServerDb | null> {
 
 /** Writes what changed since `prev` (null: everything), in one transaction, and returns what is
     now saved. */
-export async function saveServerDb(db: Db, prev: Saved | null, next: ServerDb): Promise<Saved> {
+export async function saveServerDb(db: Db, prev: Saved | null, next: ServerDbInput): Promise<Saved> {
   const now = snapshotOf(next)
   const before = prev || { users: new Map(), sessions: new Map(), state: new Map() }
   await db.$client.begin(async sql => {

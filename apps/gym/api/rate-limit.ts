@@ -22,7 +22,7 @@
  * makes room — for a backoff, the unlocked one with the fewest failures. Evicting a *locked*
  * key, or one halfway to its lock, would hand an attacker a way to reset a count by flooding
  * fresh keys that cost one failure each, so those go last, and a key the caller marks with
- * `keep` never goes at all. The maps live in memory; server.js stores the per-account backoff in
+ * `keep` never goes at all. The maps live in memory; server.ts stores the per-account backoff in
  * Postgres (snapshot/load, #100) so that a restart, or a crash someone causes, does not lift the
  * pause that protects the password. The per-address counts stay in memory: they churn, and a
  * restart gives back only minutes.
@@ -66,7 +66,7 @@ function boundedMap<V>(maxKeys: number, rank: (e: V) => number, keep: (key: stri
 }
 
 // `onChange()` is called after anything that changes a count or a pause, so a caller can keep
-// some keys somewhere that outlives the process (server.js keeps the account's in Postgres);
+// some keys somewhere that outlives the process (server.ts keeps the account's in Postgres);
 // `snapshot(pick)` and `load(saved)` are the two ends of that.
 interface BackoffEntry {
   n: number

@@ -43,7 +43,7 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
 
 ## In scope
 
-- **`api/server.js`**: forging or replaying a session cookie, bypassing passkey verification,
+- **`api/server.ts`**: forging or replaying a session cookie, bypassing passkey verification,
   reading or writing another user's data through `/api/data`, or creating a second profile on a
   server that already has one (sign-up closes after the first). With
   `PASSWORD_LOGIN=1`: getting a password checked past the sign-in throttle, telling which names
@@ -101,7 +101,7 @@ Read this before hosting openGym for anyone other than yourself.
 - **Passkeys by default.** No email addresses, no email reset flow. Registration and login are
   verified server-side by `@simplewebauthn/server` against `expectedOrigin: ORIGIN` and
   `expectedRPID: RP_ID`, and the authenticator's signature counter is stored and updated on every
-  login (the `POST /api/register/verify` and `POST /api/login/verify` handlers in `api/server.js`).
+  login (the `POST /api/register/verify` and `POST /api/login/verify` handlers in `api/server.ts`).
 - **Passwords only if the instance asks for them.** With `PASSWORD_LOGIN=1` a profile may also
   set a password (nobody has one until they do). It is hashed with argon2id (m=19 MiB, t=2, p=1,
   16-byte random salt, parameters stored with the hash) and compared in constant time; a name
@@ -126,7 +126,7 @@ Read this before hosting openGym for anyone other than yourself.
   `ORIGIN`/`RP_ID` like any other), and that passkey signs the device in. The redemption routes
   keep the origin check. A profile's last way in (its only passkey, unless a password can sign
   in) cannot be removed. Every addition, removal, code and redemption is audited
-  (`api/passkeys-store.js`, `api/device-link.js`, the passkeys block in `api/server.js`).
+  (`api/passkeys-store.js`, `api/device-link.js`, the passkeys block in `api/server.ts`).
 - **Password sign-in is throttled.** Every password route spends a budget of 60 requests a minute
   per address; wrong passwords and recovery codes pause the
   address from the 21st on (30 s, doubling to 15 min); wrong passwords pause the *account* from the 6th on (1 min,
@@ -155,7 +155,7 @@ Read this before hosting openGym for anyone other than yourself.
   owner (`GET /api/account/password`);
   it is not in `/api/me`, Coach payloads, the MCP bridge or plan sharing.
 - **Sessions are a signed cookie.** It carries `<uid>:<expiry>:<version>` plus an
-  HMAC-SHA256 tag over it, compared in constant time (`sign` and `verifySig` in `api/server.js`).
+  HMAC-SHA256 tag over it, compared in constant time (`sign` and `verifySig` in `api/server.ts`).
   The key is 32 random bytes generated on first run and written to `./data/secret` with mode
   `0600` (`SECRET`). The cookie is `HttpOnly` and `SameSite=Lax`, and gets `Secure` **only
   when `ORIGIN` starts with `https:`** (`SECURE`, `sessionCookie`). On an https
@@ -183,7 +183,7 @@ Read this before hosting openGym for anyone other than yourself.
   so there is no rebinding window, and for literal IP addresses (which never go through that
   lookup) by the same address check at subscribe time and again before every send, applied to
   every textual form of the address (`isPrivateAddr`, `guardedLookup` and `pushEndpointError` in
-  `api/server.js`). Sends have a 10 s timeout
+  `api/server.ts`). Sends have a 10 s timeout
   (a stalling endpoint used to hang the request handler indefinitely), run at most 6 at a time
   per notification,
   and each account is capped at 20 subscriptions, so one small request cannot become an unbounded
@@ -250,7 +250,7 @@ Read this before hosting openGym for anyone other than yourself.
   that same profile).
 - **Admins can read everything.** A user listed in `ADMIN_UIDS` (or flagged `admin: true` in
   `db.json`) gets every user's full history and body weight, can disable or delete accounts, and
-  can create or revoke invite codes (the `/api/admin/*` routes in `api/server.js`). Off by
+  can create or revoke invite codes (the `/api/admin/*` routes in `api/server.ts`). Off by
   default: a fresh instance has no admin. One admin is the **owner** (on an existing instance, the
   oldest admin): only the owner makes or removes admins, deletes an admin, hands the role on or
   clears the activity log (`requireOwner`).

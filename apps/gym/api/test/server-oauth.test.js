@@ -1,4 +1,4 @@
-/* The MCP connector sign-in end to end against the real server.js: discovery, registration, the
+/* The MCP connector sign-in end to end against the real server.ts: discovery, registration, the
    authorize redirect to the consent page, approval with a session, the code for a working token. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ async function start(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-oauth-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: 'u1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [] })));
-  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'https://gym.example', ...env } });
+  const child = spawn(process.execPath, ['server.ts'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'https://gym.example', ...env } });
   let log = '';
   child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -66,7 +66,7 @@ test('register, authorize, approve with a session, exchange: the token reads the
   assert.equal(me.status, 200);
 });
 
-// sub-connect-146: the whole connector life against server.js, the way Claude runs it.
+// sub-connect-146: the whole connector life against server.ts, the way Claude runs it.
 async function signIn(api, { scope = 'workouts:view plans:view offline_access', redirect = 'https://claude.ai/api/mcp/auth_callback', resource } = {}) {
   const reg = await (await fetch(api + '/api/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'] }) })).json();
   const verifier = crypto.randomBytes(32).toString('base64url');

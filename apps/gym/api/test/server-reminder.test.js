@@ -1,4 +1,4 @@
-/* The workout-day reminder, through the real reminder tick (server.js in a child,
+/* The workout-day reminder, through the real reminder tick (server.ts in a child,
    REMINDER_TICK_MS shortened): the catch-up window, the days that owe nothing, and a profile that
    changes. The tick reads the owner's profile as the records hold it (records.js cachedProfile),
    so each test writes the profile as a device would (helpers.mjs putProfile). */
@@ -15,7 +15,7 @@ import { boundPort, tokenFor, withSessions, readServerDb, writeServerUser, putPr
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-// Same construction as server.js makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
+// Same construction as server.ts makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
 function mintSession(uid) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return tokenFor(payload);
@@ -28,7 +28,7 @@ async function startServer(t, subs = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-reminder-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: USERS, creds: [], subs })));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', REMINDER_TICK_MS: '300' }
   });
@@ -125,7 +125,7 @@ test('a disabled profile gets no reminder', async t => {
   await writeServerUser(h.dataDir, db.users[0]);
   // The profile from before records, imported on this start.
   fs.writeFileSync(path.join(h.dataDir, 'state-u_test_1.json'), goodState(late.hhmm));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: h.dataDir, ORIGIN: 'http://localhost:8080', REMINDER_TICK_MS: '300' }
   });

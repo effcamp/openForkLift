@@ -27,7 +27,7 @@
  *               when the person chose on the consent screen.
  *   revoke      RFC 7009: an assistant that disconnects can end its token.
  *
- * Pure functions over a `db` and two in-memory maps; server.js mounts the routes. */
+ * Pure functions over a `db` and two in-memory maps; server.ts mounts the routes. */
 import crypto from 'node:crypto'
 import https from 'node:https'
 import type { LookupFunction } from 'node:net'
@@ -322,7 +322,7 @@ const cimdCache = new Map<string, { r: CimdResult; at: number }>()
 const CIMD_TTL_MS = 3600000
 /**
  * The client a CIMD client_id stands for. `fetchDoc(url)` resolves to the parsed JSON (tests pass
- * their own); the default goes out over https with `lookup` (server.js passes the outbound guard,
+ * their own); the default goes out over https with `lookup` (server.ts passes the outbound guard,
  * so a document address on a private network is never fetched), five seconds, 5 KB, no redirects.
  */
 export async function resolveCimd(
@@ -502,7 +502,7 @@ export function approve(
   { scopes, days }: { scopes?: unknown; days?: unknown },
   makeToken: (name: string, scopes: unknown, days: unknown, connector: ConnectorInfo) => MadeToken,
   now = Date.now()
-): { ok: true; redirect: string } | Fail {
+): { ok: true; redirect: string } | (Fail & { status: number }) {
   const r = pending.get(id)
   if (!r || now - r.at > REQUEST_TTL_MS)
     return { ok: false, status: 400, error: 'this sign-in has expired; start it again from the assistant' }
@@ -537,7 +537,10 @@ export function approve(
   }
 }
 /** The person said no. */
-export function deny(pending: Map<string, PendingRequest>, id: string): { ok: true; redirect: string } | Fail {
+export function deny(
+  pending: Map<string, PendingRequest>,
+  id: string
+): { ok: true; redirect: string } | (Fail & { status: number }) {
   const r = pending.get(id)
   if (!r) return { ok: false, status: 400, error: 'this sign-in has expired' }
   pending.delete(id)

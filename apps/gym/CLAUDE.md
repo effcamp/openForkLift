@@ -54,7 +54,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `lib/` imports `api/coach/core/` (the exercise library, all that is left there) directly.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
-- **API routes.** `api/server.js` dispatches through a `routes` object keyed `'METHOD /path'`; a new
+- **API routes.** `api/server.ts` dispatches through a `routes` object keyed `'METHOD /path'`; a new
   route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them).
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor over

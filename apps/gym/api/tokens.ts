@@ -12,7 +12,7 @@
  * copy of db.json holds nothing that works. Like a watch link it carries the account's session
  * version: "sign out everywhere", a new password, a disabled or deleted account end it with every
  * session. It never stands in for a session: readSession() does not know it, so no route but the
- * token routes in server.js answers to it, and none of those is an admin, trainer or account route.
+ * token routes in server.ts answers to it, and none of those is an admin, trainer or account route.
  *
  * Scopes use the categories of trainer sharing (trainers/scopes.js), each `off`, `view` or `apply`
  * (no `suggest`: a program has nobody to ask). What a category covers in the document is
@@ -291,7 +291,7 @@ export function touchToken(row: TokenRow, now = Date.now()): boolean {
 /** A profile's tokens as Settings lists them: no hash. Expired ones, and those an earlier session
  *  version (sign out everywhere, a new password) ended, are not listed. */
 // A row with a `kind` is a calendar feed address from before the feed was removed: still listed so
-// it can be revoked, never taken by a token route (server.js tokenAuth).
+// it can be revoked, never taken by a token route (server.ts tokenAuth).
 export interface TokenListing {
   id: string
   name: string

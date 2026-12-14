@@ -1,4 +1,4 @@
-// Loaded first in every process of a test run (shared.js). A gym API server (server.js) started
+// Loaded first in every process of a test run (shared.js). A gym API server (server.ts) started
 // without a DATABASE_URL gets a database of its own on the run's Postgres, named after its DATA_DIR.
 import crypto from 'node:crypto'
 import path from 'node:path'
@@ -12,7 +12,7 @@ export function databaseFor(dataDir, base = process.env.FORKLIFT_TEST_PG) {
 }
 
 const base = process.env.FORKLIFT_TEST_PG
-if (base && !process.env.DATABASE_URL && /(^|[/\\])server\.js$/.test(process.argv[1] || '')) {
+if (base && !process.env.DATABASE_URL && /(^|[/\\])server\.[jt]s$/.test(process.argv[1] || '')) {
   const url = databaseFor(process.env.DATA_DIR || process.cwd(), base)
   const { default: pg } = await import('pg')
   const admin = new pg.Client({ connectionString: base })

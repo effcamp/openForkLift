@@ -1,5 +1,5 @@
 /* A client's mistake is a 400 (or a 413), never a 500 with a stack trace in the log: unparseable
-   or non-object JSON bodies, a body over the cap, and a rest-timer request without a usable `seconds` (QA C17, C19, C20). Real server.js in a child. */
+   or non-object JSON bodies, a body over the cap, and a rest-timer request without a usable `seconds` (QA C17, C19, C20). Real server.ts in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -14,7 +14,7 @@ import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-// Same construction as server.js makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
+// Same construction as server.ts makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
 function mintSession(uid, sv = 0) {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}`;
   return tokenFor(payload);
@@ -29,7 +29,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({
     users: [{ id: UID, name: 'One', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: []
   })));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' }
   });
