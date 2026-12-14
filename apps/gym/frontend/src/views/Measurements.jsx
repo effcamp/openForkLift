@@ -333,7 +333,7 @@ export default function Measurements() {
       </div>}
     </div>
 
-    <HealthBodyCard unit={S.unit} />
+    <HealthBodyCard unit={S.unit} bodyComp={S.bodyComp} />
 
     {/* Check-in reminders (components/CheckinReminder.jsx): how often, bundled into one notification. */}
     {S.checkinShortcut !== false && <div className="sect-b" style={{ marginBottom: 14 }}><CheckinReminderRow page /></div>}

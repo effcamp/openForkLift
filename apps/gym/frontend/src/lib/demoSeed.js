@@ -85,6 +85,8 @@ export function buildDemoState() {
   const workouts = []
   const bodyweight = []
   const measurements = []
+  // What a smart scale saved to Health Connect with the weigh-ins (lib/health-read.js addBodyComp).
+  const bodyComp = {}
   const exWeights = {}
   const best = {}
 
@@ -98,6 +100,9 @@ export function buildDemoState() {
     if (day.getDay() === 1 || day.getDay() === 4) {
       const w = BW_FROM + (BW_TO - BW_FROM) * p + (rnd() - 0.5) * 0.7
       bodyweight.push({ d: iso, w: Math.round(w * 10) / 10, t: at(day, 7, 30) })
+      const tt = at(day, 7, 30)
+      bodyComp['bdemo-fat-' + iso] = { k: 'fat', t: tt, v: Math.round((20.6 - p * 3.8 + Math.sin(tt / 86400000) * 0.2) * 10) / 10, src: 'hc', _ts: tt }
+      bodyComp['bdemo-lean-' + iso] = { k: 'lean', t: tt, v: Math.round((w * (0.794 + p * 0.038)) * 10) / 10, src: 'hc', _ts: tt }
     }
 
     // A fortnightly tape check gives every measurement chart enough points to be useful in
@@ -189,7 +194,7 @@ export function buildDemoState() {
     routines: [push, pull, legs],
     week: { 1: push.id, 3: pull.id, 5: legs.id },
     dayPlan,
-    workouts, bodyweight, measurements, exWeights,
+    workouts, bodyweight, measurements, exWeights, bodyComp,
     targetW: TARGET_W,
     // The history is rated, so the demo turns the column on and the stats get a scale to
     // label their aggregates with instead of guessing one (see displayScale).

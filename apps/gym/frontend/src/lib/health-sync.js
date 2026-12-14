@@ -18,7 +18,7 @@
 // no background or history permission is asked for. What it decides is in lib/health-read.js.
 //
 // The web build never gets here (MOBILE is a build-time flag).
-import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
+import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.js'
 import { mergeVitals } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.js'
@@ -409,16 +409,24 @@ async function readOnce(getState, force, now, applyFn) {
     } catch (e) { fail(e) }
   }
 
-  // Body composition: as the hub has it, into this phone's file only (lib/health-read.js). From the
-  // newest reading seen, with the same margin as weigh-ins; the first read as far back as they go.
+  // Body composition: into the profile (S.bodyComp, lib/health-read.js addBodyComp), so it syncs.
+  // From the newest reading seen, with the same margin as weigh-ins; the first read as far back as
+  // they go. What an older version kept in this phone's file moves into the profile once.
+  if (h.body && applyFn) {
+    const old = bodyCompRecords(h.body)
+    if (old.length) apply(probe => addBodyComp(probe, old, { src, now }).length > 0, s => { addBodyComp(s, old, { src, now }) })
+    // Only once the profile holds every one of them: a profile not loaded yet keeps the file's copy.
+    const S = getState()
+    if (S && !addBodyComp(JSON.parse(JSON.stringify(S)), old, { src, now }).length) h.body = undefined   // seen as a change below; dropped when the file is written
+  }
   if (h.readBody && (force ? now - lastBodyRead >= RESUME_EVERY_MS : now - lastBodyRead >= READ_EVERY_MS)) {
     try {
       const since = h.bCursor > 0 ? Math.max(h.bCursor - WEIGHT_MARGIN_MS, now - WEIGHT_HISTORY_MS) : now - (h.wHistory ? WEIGHT_HISTORY_MS : WEIGHT_FIRST_MS)
       const res = await p.HC.readBody({ since })
       lastBodyRead = now
       const records = Array.isArray(res?.records) ? res.records : []
-      const body = mergeBodyComp(h.body, records)
-      if (body) h.body = body
+      if (records.length) apply(probe => addBodyComp(probe, records, { src, now }).length > 0,
+        s => { addBodyComp(s, records, { src, now }) })
       const newest = records.reduce((m, r) => Math.max(m, Number(r?.t) || 0), 0)
       if (newest > h.bCursor) h.bCursor = newest
     } catch (e) { if (!error) fail(e) }
