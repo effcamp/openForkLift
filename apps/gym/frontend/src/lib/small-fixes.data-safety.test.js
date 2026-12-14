@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { DEF, restoredStateFor } from '../store/useStore.js'
+import { DEF } from '../store/useStore.js'
+import { joinProfile, splitProfile } from './profile-records.ts'
 import { mergeStates } from './sync-merge.js'
 import { exportBackupZip, readBackupFile } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { sha256Hex } from './sha256.js'
 import { png } from './media-samples.test-util.js'
+// A profile as this app takes it from the server: through its records, laid over the defaults.
+const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 
 /* DATA SAFETY for the v1.4.2 small fixes ("don't fry our DB"). The new data is optional only:
    warmupRestOff and sideRestSec on a routine entry (rest for warm-ups and between sides), subs on
@@ -44,9 +47,12 @@ const NEW_KEYS = /"(dayPhotos|subs|warmupRestOff|sideRestSec)"/
 describe('a profile from before the new fields', () => {
   it('loads as it was, and gains none of them', () => {
     const old = OLD()
-    const loaded = restoredStateFor({}, structuredClone(old))
-    for (const k of Object.keys(old)) expect(loaded[k], k).toEqual(old[k])
-    expect(JSON.stringify(loaded)).not.toMatch(NEW_KEYS)
+    const loaded = fromServer(structuredClone(old))
+    for (const k of Object.keys(old)) if (k !== '_ts') expect(loaded[k], k).toEqual(old[k])   // the stamp is the copy's, not a record
+    // the records give every map its place, empty when it has none
+    const { dayPhotos, ...rest } = loaded
+    expect(dayPhotos ?? {}).toEqual({})
+    expect(JSON.stringify(rest)).not.toMatch(NEW_KEYS)
   })
   it('merges with itself and with a copy of itself unchanged', () => {
     const a = OLD(), b = OLD()
@@ -71,7 +77,7 @@ describe('a profile from before the new fields', () => {
 
 describe('a profile with them', () => {
   it('loads with them', () => {
-    const loaded = restoredStateFor({}, NEW())
+    const loaded = fromServer(NEW())
     expect(loaded.routines).toEqual(NEW().routines)
     expect(loaded.dayPhotos).toEqual(NEW().dayPhotos)
   })

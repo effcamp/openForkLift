@@ -9,7 +9,8 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEF, useStore, restoredStateFor } from './store/useStore.js'
+import { DEF, useStore } from './store/useStore.js'
+import { joinProfile, splitProfile } from './lib/profile-records.ts'
 import { useUI } from './store/useUI.js'
 import { EXIDX, exOr } from './lib/exercises.js'
 import { mergeStates } from './lib/sync-merge.js'
@@ -23,6 +24,8 @@ import History from './views/History.jsx'
 import Stats from './views/Stats.jsx'
 import Library from './views/Library.jsx'
 import StructuralBalance from './views/StructuralBalance.jsx'
+// A profile as this app takes it from the server: through its records, laid over the defaults.
+const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 
 vi.mock('./lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('./lib/api.js', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
@@ -181,6 +184,6 @@ describe('exercise ids this build does not know', () => {
     const local = clone(DEF)
     expectKept(mergeStates(server, local), { active: false })
     expectKept(mergeStates(local, server), { active: false })
-    expectKept(restoredStateFor(local, server), { active: false })
+    expectKept(fromServer(server), { active: false })
   })
 })

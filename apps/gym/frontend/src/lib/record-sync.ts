@@ -11,7 +11,7 @@
      copy has changed and not yet sent stays as this copy has it: its change goes out on the
      version it was made on, and the server decides. On the first pull (`adopt`) the server's
      records win, and what only this device has goes up after. */
-import { LIST_KINDS, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
+import { LIST_KINDS, joinProfile, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
 import type { Kind, RecordPatch } from './profile-records.ts'
 
 export interface KnownRecord { v: number, h: string, o: number | null }
@@ -124,7 +124,10 @@ export function applyPulled(S: Doc, known: Known, records: SyncedRecord[], { ado
     const l = local.get(key), k = known[key]
     // Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is.
     const pending = l ? differs(l, k) : !!k
-    if (pending && !adopt) continue
+    // ... unless the server now holds just what this copy does (the same change made on two
+    // devices, a unit both converted): then there is nothing to send.
+    const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
+    if (pending && !adopt && !agrees) continue
     if (r.deleted) {
       delete next[key]
       if (l) patches.push({ kind: r.kind, id: r.id, deleted: true })
@@ -139,3 +142,14 @@ export function applyPulled(S: Doc, known: Known, records: SyncedRecord[], { ado
 
 /** How many records this copy holds differently from the server. */
 export const countPending = (S: Doc, known: Known) => pendingChanges(S, known, 0, () => '').length
+
+/** The server's profile from every record it holds (a pull from cursor 0): the document as the
+    records make it, null when it has none, and what this device then agrees with it about. */
+export function fromRecords(records: SyncedRecord[]): { S: Doc | null, known: Known } {
+  const latest = new Map<string, SyncedRecord>()
+  for (const r of records) latest.set(keyOf(r.kind, r.id), r)
+  const live = [...latest.values()].filter(r => !r.deleted)
+  const known: Known = {}
+  for (const r of live) known[keyOf(r.kind, r.id)] = { v: r.version, h: hashOf(r.data), o: r.ord }
+  return { S: live.length ? joinProfile(live.map(r => ({ kind: r.kind, id: r.id, ord: r.ord, data: r.data }))) : null, known }
+}

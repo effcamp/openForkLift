@@ -11,7 +11,9 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
+import { recordServer } from './record-server.test-helper.js'
 
+let srv
 const clone = value => JSON.parse(JSON.stringify(value))
 const sample = s => {
   s.routines = [...s.routines, { id: 'tour-sample', name: 'Practice', ex: [{ id: '0025', sets: 3, reps: 8, weight: 20 }] }]
@@ -21,7 +23,7 @@ const sample = s => {
 beforeEach(() => {
   localStorage.clear()
   api.mockReset()
-  api.mockResolvedValue({ rev: 1 })
+  srv = recordServer(api)
   useStore.setState({ S: clone(DEF), user: { id: 'user-1' }, ready: true })
 })
 afterEach(() => {
@@ -62,17 +64,14 @@ describe('tour sandbox', () => {
     useStore.getState().update(s => { s.routines = [{ id: 'r1', name: 'Mine', ex: [] }] })
     useStore.getState().enterTourSandbox(sample)
     vi.advanceTimersByTime(5000)
-    expect(api.mock.calls.filter(([, o]) => o?.method === 'PUT')).toHaveLength(0)
+    expect(srv.posts).toHaveLength(0)
 
     useStore.getState().leaveTourSandbox()
     vi.advanceTimersByTime(2000)
     await vi.runOnlyPendingTimersAsync()
-    const puts = api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
-    expect(puts.length).toBeGreaterThan(0)
-    const body = puts.at(-1)
-    const state = body.state || body
-    expect(state.active ?? null).toBe(null)
-    expect(state.routines.map(r => r.id)).toEqual(['r1'])
+    expect(srv.posts.length).toBeGreaterThan(0)
+    expect(srv.doc().routines.map(r => r.id)).toEqual(['r1'])
+    expect(srv.sent().some(c => c.id === 'tour-sample' || c.id === 'tour-run')).toBe(false)
   })
 
   it('entering twice keeps the first real copy', () => {

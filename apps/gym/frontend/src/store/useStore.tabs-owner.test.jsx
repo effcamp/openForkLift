@@ -8,6 +8,7 @@
    profile as is". Each "tab" is a fresh import of the store sharing one localStorage; the browser's
    storage events are replayed in the order the writes happened, as the browser delivers them. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordServer } from './record-server.test-helper.js'
 
 const h = vi.hoisted(() => ({ api: null, toasts: [] }))
 vi.mock('../lib/api.js', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
@@ -78,35 +79,27 @@ async function openTab(user) {
   return tab.store
 }
 
+// The server (record-server.test-helper.js): `doc` is the profile its records make, and setting it
+// is another device writing that profile.
+let current = null
 function server(doc) {
-  const s = { doc: doc ? clone(doc) : null }
-  h.api = async (path, opts = {}) => {
-    const method = opts.method || 'GET'
-    const body = opts.body ? JSON.parse(opts.body) : undefined
-    if (method === 'GET' && path === '/api/data/rev') return { rev: s.doc?._rev || 0 }
-    if (method === 'GET' && path === '/api/data') return { state: s.doc ? clone(s.doc) : null, rev: s.doc?._rev || 0 }
-    if (method === 'PUT' && path === '/api/data') {
-      const curRev = s.doc?._rev || 0
-      if (body.baseRev != null && body.baseRev !== curRev) throw httpError(409, { error: 'conflict', rev: curRev, state: clone(s.doc) })
-      delete body.state.active
-      body.state._rev = curRev + 1
-      s.doc = body.state
-      return { ok: true, rev: body.state._rev }
-    }
-    if (method === 'POST' && path.startsWith('/api/logout')) return { ok: true }
-    throw new Error('unexpected ' + method + ' ' + path)
-  }
-  return s
+  const fn = vi.fn()
+  h.api = (...a) => fn(...a)
+  const r = recordServer(fn, doc)
+  r.route(p => p.startsWith('/api/logout'), () => ({ ok: true }))
+  current = r
+  return { r, get doc() { return r.doc() }, set doc(v) { r.write(v) } }
 }
 const account = () => ({
   ...clone(DEF), _ts: 100, restSec: 120, accent: 'sky',
   workouts: [w('x1'), w('x2', '2026-09-02'), w('x3', '2026-09-03')],
   routines: [routine('xr')], bodyweight: [{ d: '2026-09-01', w: 80, t: 1 }],
 })
-const savedCopy = (doc, rev) => {
-  const S = clone(doc); delete S._rev
+// This browser's copy, in step with the server for the account.
+const savedCopy = (doc, owner = OWNER) => {
+  const S = { ...clone(DEF), ...clone(doc), _ts: 100 }
   localStorage.setItem('gym_state_v1', JSON.stringify(S))
-  localStorage.setItem('gym_sync', JSON.stringify({ rev, ts: S._ts }))
+  current.markInStep(owner)
 }
 
 beforeEach(async () => {

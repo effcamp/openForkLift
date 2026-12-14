@@ -12,10 +12,9 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
-import { mergeStates, stampEdits } from '../lib/sync-merge.js'
+import { recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
-const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
 const up = f => useStore.getState().update(f)
 
 beforeEach(() => { localStorage.clear(); api.mockReset(); useStore.setState({ S: { ...clone(DEF), _ts: 1 }, user: null, ready: true }) })
@@ -31,15 +30,15 @@ describe('sign-in "Add them" keeps the account\'s own entries and history', () =
     up(s => { s.workouts = [{ id: 'gw1', d: '2026-10-05', start: Date.now() - 3600e3, end: Date.now(), entries: [] }] })
     const server = { ...clone(DEF), _ts: t0, workouts: [], favEx: ['0025', '0047'],
       bodyweight: [{ d: '2026-08-31', w: 82, t: t0 }, { d: '2026-09-01', w: 81.8, t: t0 }, { d: '2026-09-02', w: 81.5, t: t0 }], _rev: 7 }
-    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 8 } : { state: clone(server), rev: 7 }))
+    const srv = recordServer(api, server)
     useStore.getState().setUser({ id: 'u1', name: 'x' }, { adopt: true })
     await useStore.getState().adoptProfile(async () => true)
     const S = useStore.getState().S
     expect(S.bodyweight.map(b => b.d)).toEqual(['2026-08-31', '2026-09-01', '2026-09-02'])
     expect(S.favEx).toContain('0025')
-    const put = puts().at(-1)
-    expect(put.state.bodyweight.map(b => b.d)).toEqual(['2026-08-31', '2026-09-01', '2026-09-02'])
-    expect(put.state.favEx).toContain('0025')
+    await useStore.getState().pushState()
+    expect(srv.doc().bodyweight.map(b => b.d)).toEqual(['2026-08-31', '2026-09-01', '2026-09-02'])
+    expect(srv.doc().favEx).toContain('0025')
     expect(S.workouts.map(w => w.id)).toContain('gw1')
   })
 
@@ -50,22 +49,18 @@ describe('sign-in "Add them" keeps the account\'s own entries and history', () =
     up(s => { s.workouts = [{ id: 'gw1', d: '2026-10-05', start: Date.now() - 3600e3, end: Date.now(), entries: [] }] })
     const server = { ...clone(DEF), _ts: t0, workouts: [{ id: 'sw1', d: '2026-09-20', start: t0, end: t0 + 1, entries: [] }],
       favEx: ['0025'], exNotes: { '0025': 'seat 4, pin 7' }, week: { 1: 'r1' }, routines: [{ id: 'r1', name: 'A', ex: [], _ts: t0 }], _rev: 7 }
-    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 8 } : { state: clone(server), rev: 7 }))
+    const srv = recordServer(api, server)
     useStore.getState().setUser({ id: 'u1', name: 'x' }, { adopt: true })
     await useStore.getState().adoptProfile(async () => true)
-    const put = puts().at(-1)
-    expect(put.state.resetAt).toBeUndefined()
-    expect(put.state.resetIds).toBeUndefined()
-    // device B of the account with offline plan, note and setting changes merges the pushed copy
-    const prevB = clone(server)
-    const B = clone(prevB)
-    B.week = { 1: 'r1', 3: 'r1' }; B.exNotes = { '0025': 'seat 5 now', '0047': 'grip wide' }; B.restSec = 150
-    stampEdits(prevB, B, Date.now()); B._ts = Date.now()
-    const merged = mergeStates(B, { ...put.state, _rev: 8 })
-    expect(merged.week).toEqual({ 1: 'r1', 3: 'r1' })
-    expect(merged.restSec).toBe(150)
-    expect(merged.exNotes['0025']).toBe('seat 5 now')
-    expect(merged.favEx).toContain('0025')
+    await useStore.getState().pushState()
+    const doc = srv.doc()
+    expect(doc.resetAt).toBeUndefined()
+    expect(doc.resetIds).toBeUndefined()
+    // the account keeps its own history, plan, notes and favourites
+    expect(doc.workouts.map(w => w.id).sort()).toEqual(['gw1', 'sw1'])
+    expect(doc.week).toEqual({ 1: 'r1' })
+    expect(doc.exNotes['0025']).toBe('seat 4, pin 7')
+    expect(doc.favEx).toContain('0025')
   })
 })
 
@@ -82,7 +77,7 @@ describe('sign-in asks about a plan built while signed out, and keeps what it dr
   }
   it('a guest with only a plan is asked; "Add them" keeps the routines, the free plan days, notes and cards', async () => {
     guestPlan()
-    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 8 } : { state: server(), rev: 7 }))
+    recordServer(api, server())
     useStore.getState().setUser({ id: 'u1', name: 'x' }, { adopt: true })
     const ask = vi.fn(async () => true)
     await useStore.getState().adoptProfile(ask)
@@ -95,7 +90,7 @@ describe('sign-in asks about a plan built while signed out, and keeps what it dr
   })
   it('"Keep profile as is" keeps the device\'s copy aside, to save as a backup file', async () => {
     guestPlan()
-    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 8 } : { state: server(), rev: 7 }))
+    recordServer(api, server())
     useStore.getState().setUser({ id: 'u1', name: 'x' }, { adopt: true })
     await useStore.getState().adoptProfile(async () => false)
     expect(useStore.getState().S.routines.map(r => r.id)).toEqual(['sr1'])
