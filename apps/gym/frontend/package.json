@@ -1,7 +1,7 @@
 {
   "name": "forklift-gym-frontend",
   "private": true,
-  "version": "1.4.6",
+  "version": "0.0.0-dev",
   "type": "module",
   "scripts": {
     "dev": "vite",
