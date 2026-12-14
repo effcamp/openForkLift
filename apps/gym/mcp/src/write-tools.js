@@ -10,7 +10,7 @@
 import crypto from 'node:crypto'
 import { z } from 'zod'
 import { isoDate, entryView, withCustomsIndexed } from './tools.js'
-import { localUid, invalidate } from './state.js'
+import { localUid, invalidate, useZoneOf } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.js'
 import { friendlyDuration } from './labels.js'
@@ -163,8 +163,6 @@ export const logWorkout = {
     if (!params.dry_run && saves.length >= WRITE_LIMIT) {
       throw fail('ERATE', `log_workout already saved ${WRITE_LIMIT} workouts in the last hour, the most it takes in one go; nothing was saved. Wait a bit, or log the rest in the app.`)
     }
-    const input = inputOf({ ...params, date: params.date || localIso(new Date(now)) })
-
     const me = await apiFetch(cfg, paths.me, opts)
     const uid = me.body?.user?.id
     // A guard that cannot read whose token this is refuses rather than steps aside.
@@ -177,6 +175,10 @@ export const logWorkout = {
     }
 
     let got = await apiFetch(cfg, paths.data, opts)
+    // Today, and a start time the user said ("18:00"), are theirs: on the profile's clock, not on
+    // this process's, which in a container is UTC (state.js useZoneOf, #92).
+    useZoneOf(got.body?.state)
+    const input = inputOf({ ...params, date: params.date || localIso(new Date(now)) })
     // A description without a unit is in the profile's, as the profile was when first read: a
     // retry after another device switched kg ↔ lb reads the same numbers the same way.
     let unit = null, meanings = null

@@ -13,6 +13,7 @@ import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
+import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
 
@@ -103,7 +104,8 @@ export async function history(db: Db, user: User, from: string, to: string) {
     .from(supplementIntakes)
     .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
   const targets = await targetHistory(db, user.id)
-  const forDay = await dayTargetsResolver(db, user)
+  // a range that ends today ends on the person's today (server/today.ts)
+  const forDay = await dayTargetsResolver(db, user, clientToday(to))
 
   const entriesBy = byDate(entries)
   const intakesBy = byDate(intakes)
@@ -203,7 +205,8 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
   const targets = await targetHistory(db, user.id)
   const foodBy = byDate(entries)
   const suppBy = byDate(intakes)
-  const forDay = await dayTargetsResolver(db, user)
+  // a range that ends today ends on the person's today (server/today.ts)
+  const forDay = await dayTargetsResolver(db, user, clientToday(to))
   return eachDate(from, to).map((date) => {
     const food = foodBy.get(date) ?? []
     const supp = suppBy.get(date) ?? []

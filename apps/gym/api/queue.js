@@ -1,3 +1,5 @@
+import { zoneOf } from './zone.js';
+
 // Floating coach week — the "what's next" rule for web-push reminders. Hand-copied (not
 // imported) from frontend/src/lib/queue.js / lib/history.js: the same rules on both sides, kept
 // as a tiny standalone module here (rather than inline in server.js) so it can be unit-tested
@@ -67,7 +69,7 @@ function stateQueue(S) {
   const q = S.queue;
   if (!q || typeof q !== 'object' || !Array.isArray(q.ids)) return null;
   if (q.strict === true && !(q.since > 0)) return null; // a strict pass with no clock, as in the frontend
-  const routines = S.routines, tz = S.reminder?.tz;
+  const routines = S.routines, tz = zoneOf(S);
   const hit = derived.get(q);
   if (hit && hit.routines === routines && hit.routineCount === (routines?.length ?? 0) && hit.ids === q.ids
     && hit.idCount === q.ids.length && hit.rawStartsOn === q.startsOn && hit.since === q.since && hit.tz === tz) return hit;
@@ -104,9 +106,9 @@ function doneIds(S, q, today) {
   return done;
 }
 // The calendar date of an instant where the USER is. The frontend's fallback for a missing
-// startsOn is the device's local date of the apply; the closest thing here is the zone the
-// reminder already fires by (S.reminder.tz), so the two copies name the same day. UTC when the
-// zone is unset or invalid (Intl throws on an unknown zone).
+// startsOn is the device's local date of the apply; the closest thing here is the profile's zone
+// (zone.js zoneOf: S.tz, which the phone stamps on every load, else the reminder's), so the two
+// copies name the same day. UTC when the zone is unset or invalid (Intl throws on an unknown zone).
 function dayIn(ms, tz) {
   try {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms));
@@ -147,7 +149,7 @@ function queueNext(S, iso) {
 // the plain override rules apply. As of `today`: by default the user's date in the zone the
 // reminder fires by, as the frontend's copy defaults to the device's. Without `iso` a done
 // session's pin is fulfilled, the rule for a pin before today.
-export function pinState(S, id, today = dayIn(Date.now(), S.reminder?.tz), iso) {
+export function pinState(S, id, today = dayIn(Date.now(), zoneOf(S)), iso) {
   const q = queueOf(S);
   if (!q || !id || !q.ids.includes(id)) return null;
   if (!doneIds(S, q, today).has(id)) return 'open';
@@ -177,7 +179,7 @@ function weekStartOn(iso, ws) {
 // pin on a done session is fulfilled even when `iso` is asked about as if it were today. Otherwise a live queue's
 // next session wins over the plain weekday assignment, falling back to the weekday only once the
 // queue is finished, not yet started, or absent.
-export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), S.reminder?.tz)) {
+export function effectiveRoutineId(S, iso, today = dayIn(Date.now(), zoneOf(S))) {
   const ov = S.dayPlan?.[iso];
   if (ov === 'rest') return null;
   const pin = pinState(S, ov, today, iso);
