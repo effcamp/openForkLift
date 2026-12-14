@@ -1,10 +1,9 @@
 {
   "label": "baseline",
-  "date": "2026-12-14T17:53:59.886Z",
+  "date": "2026-12-14T18:08:54.942Z",
   "commit": "a4ad09058",
   "machine": {
     "cpus": 6,
-    "cpuModel": "12th Gen Intel(R) Core(TM) i5-12400",
     "memGB": 15.6
   },
   "versions": {
@@ -20,14 +19,14 @@
       "command": "pnpm run typecheck",
       "cwd": "apps/gym/frontend",
       "runs": [
-        0.45,
-        0.51,
-        0.49
+        0.28,
+        0.26,
+        0.27
       ],
-      "median": 0.49,
-      "min": 0.45,
-      "max": 0.51,
-      "load1": 7.6
+      "median": 0.27,
+      "min": 0.26,
+      "max": 0.28,
+      "load1": 0.17
     },
     {
       "group": "typecheck",
@@ -35,14 +34,14 @@
       "command": "pnpm run typecheck",
       "cwd": "apps/nutrition",
       "runs": [
-        0.97,
-        0.89,
-        0.91
+        0.73,
+        0.73,
+        0.77
       ],
-      "median": 0.91,
-      "min": 0.89,
-      "max": 0.97,
-      "load1": 2.98
+      "median": 0.73,
+      "min": 0.73,
+      "max": 0.77,
+      "load1": 0.17
     },
     {
       "group": "typecheck",
@@ -50,14 +49,14 @@
       "command": "pnpm run typecheck",
       "cwd": "packages/db",
       "runs": [
-        0.23,
-        0.23,
-        0.22
+        0.24,
+        0.22,
+        0.21
       ],
-      "median": 0.23,
-      "min": 0.22,
-      "max": 0.23,
-      "load1": 2.98
+      "median": 0.22,
+      "min": 0.21,
+      "max": 0.24,
+      "load1": 0.72
     },
     {
       "group": "typecheck",
@@ -80,14 +79,14 @@
       "command": "pnpm run build",
       "cwd": "apps/gym/frontend",
       "runs": [
-        1.02,
-        1.02,
-        1.02
+        1.06,
+        0.98,
+        1
       ],
-      "median": 1.02,
-      "min": 1.02,
-      "max": 1.02,
-      "load1": 2.89
+      "median": 1,
+      "min": 0.98,
+      "max": 1.06,
+      "load1": 0.72
     },
     {
       "group": "test",
@@ -95,13 +94,13 @@
       "command": "pnpm exec vitest run",
       "cwd": "apps/gym/frontend",
       "runs": [
-        112.32,
-        114.76
+        80.73,
+        84.4
       ],
-      "median": 113.54,
-      "min": 112.32,
-      "max": 114.76,
-      "load1": 2.89
+      "median": 82.57,
+      "min": 80.73,
+      "max": 84.4,
+      "load1": 2.24
     },
     {
       "group": "test",
@@ -109,14 +108,14 @@
       "command": "pnpm exec vitest run src/lib/backoff.test.js",
       "cwd": "apps/gym/frontend",
       "runs": [
-        1.01,
-        1.74,
-        1.43
+        1.4,
+        1.38,
+        1.39
       ],
-      "median": 1.43,
-      "min": 1.01,
-      "max": 1.74,
-      "load1": 2.8
+      "median": 1.39,
+      "min": 1.38,
+      "max": 1.4,
+      "load1": 2.86
     },
     {
       "group": "test",
@@ -124,13 +123,13 @@
       "command": "pnpm test",
       "cwd": "apps/gym/api",
       "runs": [
-        54.78,
-        61.56
+        44.07,
+        42.76
       ],
-      "median": 58.17,
-      "min": 54.78,
-      "max": 61.56,
-      "load1": 7.21
+      "median": 43.42,
+      "min": 42.76,
+      "max": 44.07,
+      "load1": 2.95
     },
     {
       "group": "test",
@@ -138,13 +137,13 @@
       "command": "pnpm test",
       "cwd": "apps/gym/mcp",
       "runs": [
-        5.15,
-        4.69
+        4.98,
+        4.62
       ],
-      "median": 4.92,
-      "min": 4.69,
-      "max": 5.15,
-      "load1": 2.79
+      "median": 4.8,
+      "min": 4.62,
+      "max": 4.98,
+      "load1": 2.84
     },
     {
       "group": "test",
@@ -152,13 +151,13 @@
       "command": "pnpm test",
       "cwd": "apps/nutrition",
       "runs": [
-        17.14,
-        17.13
+        17.8,
+        16.88
       ],
-      "median": 17.13,
-      "min": 17.13,
-      "max": 17.14,
-      "load1": 2.91
+      "median": 17.34,
+      "min": 16.88,
+      "max": 17.8,
+      "load1": 2.8
     },
     {
       "group": "test",
@@ -169,23 +168,23 @@
         0.1,
         0.11
       ],
-      "median": 0.1,
+      "median": 0.11,
       "min": 0.1,
       "max": 0.11,
-      "load1": 2.76
+      "load1": 2.84
     },
     {
       "group": "apk",
       "name": "APK: build:mobile + assembleSideloadRelease (clean, no daemon)",
-      "command": "pnpm run build:mobile && (cd android && ./gradlew --no-daemon -q clean assembleSideloadRelease) && git checkout -q -- android/capacitor.settings.gradle",
+      "command": "f=android/capacitor.settings.gradle; clean=; git diff --quiet -- \"$f\" && clean=1; pnpm run build:mobile && (cd android && ./gradlew --no-daemon -q clean assembleSideloadRelease); s=$?; [ -n \"$clean\" ] && git checkout -q -- \"$f\"; exit $s",
       "cwd": "apps/gym/frontend",
       "runs": [
-        43.37
+        40.33
       ],
-      "median": 43.37,
-      "min": 43.37,
-      "max": 43.37,
-      "load1": 2.76
+      "median": 40.33,
+      "min": 40.33,
+      "max": 40.33,
+      "load1": 2.84
     },
     {
       "group": "docker",
@@ -193,12 +192,12 @@
       "command": "docker buildx build --no-cache --load --quiet --build-context workspace=. -f apps/gym/api/Dockerfile --target default -t forklift-bench/gym-api:baseline apps/gym/api",
       "cwd": ".",
       "runs": [
-        99.98
+        95.86
       ],
-      "median": 99.98,
-      "min": 99.98,
-      "max": 99.98,
-      "load1": 2.94,
+      "median": 95.86,
+      "min": 95.86,
+      "max": 95.86,
+      "load1": 2.81,
       "imageMB": 325.2
     },
     {
@@ -207,12 +206,12 @@
       "command": "docker buildx build --no-cache --load --quiet --build-context workspace=. -f apps/gym/web/Dockerfile -t forklift-bench/gym-web:baseline apps/gym",
       "cwd": ".",
       "runs": [
-        38.28
+        39.34
       ],
-      "median": 38.28,
-      "min": 38.28,
-      "max": 38.28,
-      "load1": 1.54,
+      "median": 39.34,
+      "min": 39.34,
+      "max": 39.34,
+      "load1": 0.71,
       "imageMB": 147.3
     },
     {
@@ -221,29 +220,29 @@
       "command": "docker buildx build --no-cache --load --quiet --build-context workspace=. -f apps/gym/mcp/Dockerfile -t forklift-bench/gym-mcp:baseline apps/gym",
       "cwd": ".",
       "runs": [
-        27.43
+        28.96
       ],
-      "median": 27.43,
-      "min": 27.43,
-      "max": 27.43,
-      "load1": 1.04,
+      "median": 28.96,
+      "min": 28.96,
+      "max": 28.96,
+      "load1": 1.43,
       "imageMB": 297
     }
   ],
   "sizes": {
     "web": {
-      "totalKB": 42483.5,
+      "totalKB": 42412.5,
       "files": 164,
-      "jsKB": 42150.3,
-      "jsGzipKB": 9373.1,
-      "jsBrotliKB": 7147.1,
+      "jsKB": 42079.4,
+      "jsGzipKB": 9350.3,
+      "jsBrotliKB": 7128.5,
       "jsFiles": 151,
       "cssKB": 244.1,
       "cssGzipKB": 46.5,
       "largestJs": [
         {
-          "file": "dist/assets/index-zTuSPNYc.js",
-          "kb": 2593.4
+          "file": "dist/assets/index-D5vMyLpA.js",
+          "kb": 2539.9
         },
         {
           "file": "dist/assets/it-DrKuui9q.js",
@@ -266,73 +265,73 @@
     "apkMB": 18.65
   },
   "ci": {
-    "runId": 49347848194,
-    "sha": "dcd145d51",
-    "wallSeconds": 428,
+    "runId": 49325780171,
+    "sha": "a4ad09058",
+    "wallSeconds": 388,
     "jobs": [
       {
         "name": "plan",
-        "seconds": 15
-      },
-      {
-        "name": "checks (gym-frontend 3/4)",
-        "seconds": 67
-      },
-      {
-        "name": "checks (e2e)",
-        "seconds": 66
+        "seconds": 13
       },
       {
         "name": "checks (gym-api)",
-        "seconds": 138
+        "seconds": 110
       },
       {
         "name": "checks (gym-mcp)",
-        "seconds": 31
-      },
-      {
-        "name": "checks (gym-frontend 2/4)",
-        "seconds": 81
-      },
-      {
-        "name": "checks (gym-frontend 1/4)",
-        "seconds": 71
-      },
-      {
-        "name": "checks (scripts)",
-        "seconds": 19
+        "seconds": 33
       },
       {
         "name": "checks (gym-frontend typecheck)",
-        "seconds": 16
+        "seconds": 21
       },
       {
-        "name": "checks (gym-frontend 4/4)",
-        "seconds": 52
+        "name": "checks (gym-frontend 1/4)",
+        "seconds": 76
+      },
+      {
+        "name": "checks (gym-frontend 2/4)",
+        "seconds": 90
+      },
+      {
+        "name": "checks (gym-frontend 3/4)",
+        "seconds": 63
+      },
+      {
+        "name": "checks (e2e)",
+        "seconds": 81
+      },
+      {
+        "name": "checks (scripts)",
+        "seconds": 22
       },
       {
         "name": "checks (nutrition)",
-        "seconds": 64
+        "seconds": 77
       },
       {
-        "name": "apk (sideload)",
-        "seconds": 212
-      },
-      {
-        "name": "image (gym-api)",
-        "seconds": 69
-      },
-      {
-        "name": "image (gym-web)",
-        "seconds": 74
+        "name": "checks (gym-frontend 4/4)",
+        "seconds": 73
       },
       {
         "name": "image (gym-mcp)",
-        "seconds": 48
+        "seconds": 77
+      },
+      {
+        "name": "apk (sideload)",
+        "seconds": 209
+      },
+      {
+        "name": "image (gym-web)",
+        "seconds": 82
+      },
+      {
+        "name": "image (gym-api)",
+        "seconds": 95
       },
       {
         "name": "publish",
-        "seconds": 51
+        "seconds": 44
       }
     ]
   }

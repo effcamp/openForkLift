@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 // Compares two runs of scripts/bench.mjs: `node scripts/bench-compare.mjs baseline after [> docs/perf/x.md]`.
 // Reads docs/perf/<label>.json and prints a Markdown table of medians, sizes and CI job times.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../docs/perf')
-const [a, b] = process.argv.slice(2).map(l => JSON.parse(readFileSync(join(dir, `${l}.json`), 'utf8')))
-if (!a || !b) {
-  console.error('usage: node scripts/bench-compare.mjs <before-label> <after-label>')
+const labels = process.argv.slice(2)
+const files = labels.map(l => join(dir, `${l}.json`))
+if (labels.length !== 2 || !files.every(f => existsSync(f))) {
+  console.error('usage: node scripts/bench-compare.mjs <before-label> <after-label> (docs/perf/<label>.json must exist)')
   process.exit(2)
 }
+const [a, b] = files.map(f => JSON.parse(readFileSync(f, 'utf8')))
 
-const change = (x, y) => {
-  if (x == null || y == null) return ''
-  if (x === 0) return ''
+// Percent change; for times, also "N× faster/slower" once it's at least double.
+const change = (x, y, time = true) => {
+  if (x == null || y == null || x === 0) return ''
   const pct = Math.round(((y - x) / x) * 100)
-  const times = y > 0 && x / y >= 2 ? ` (${(x / y).toFixed(1)}× faster)` : ''
+  const ratio = y > 0 ? x / y : Infinity
+  const times = !time ? '' : ratio >= 2 ? ` (${ratio.toFixed(1)}× faster)` : ratio <= 0.5 ? ` (${(1 / ratio).toFixed(1)}× slower)` : ''
   return `${pct > 0 ? '+' : ''}${pct}%${times}`
 }
 const cell = r => (!r ? '' : r.skipped ? r.skipped : r.failed ? 'failed' : `${r.median} s`)
@@ -41,12 +44,12 @@ out.push('', '| Size | ' + a.label + ' | ' + b.label + ' | Change |', '|---|---:
 for (const [label, get, unit] of sizeRows) {
   const x = get(a.sizes ?? {})
   const y = get(b.sizes ?? {})
-  if (x != null || y != null) out.push(`| ${label} | ${x ?? ''} ${unit} | ${y ?? ''} ${unit} | ${change(x, y)} |`)
+  if (x != null || y != null) out.push(`| ${label} | ${x ?? ''} ${unit} | ${y ?? ''} ${unit} | ${change(x, y, false)} |`)
 }
 for (const name of images) {
   const x = a.results.find(r => r.name === name)?.imageMB
   const y = b.results.find(r => r.name === name)?.imageMB
-  out.push(`| ${name.replace(' (no cache)', '')} | ${x ?? ''} MB | ${y ?? ''} MB | ${change(x, y)} |`)
+  out.push(`| ${name.replace(' (no cache)', '')} | ${x ?? ''} MB | ${y ?? ''} MB | ${change(x, y, false)} |`)
 }
 
 if (a.ci?.jobs && b.ci?.jobs && a.ci.runId !== b.ci.runId) {

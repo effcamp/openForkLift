@@ -29,7 +29,11 @@ const opt = (name, fallback) => {
 const here = join(dirname(fileURLToPath(import.meta.url)), '..')
 const root = resolve(opt('root', here))
 const front = join(root, 'apps/gym/frontend')
-const label = opt('label', 'local')
+const label = opt('label')
+if (!label || !/^[a-z0-9][a-z0-9._-]*$/.test(label)) {
+  console.error('Give a --label: lower-case letters, digits, dots, dashes (it names the results and the bench images).')
+  process.exit(2)
+}
 const runsOverride = opt('runs') ? Number(opt('runs')) : undefined
 const only = opt('only')?.split(',')
 const skip = opt('skip')?.split(',') ?? []
@@ -38,7 +42,7 @@ const skip = opt('skip')?.split(',') ?? []
 const settle = Number(opt('settle', os.cpus().length / 2))
 const settleMax = Number(opt('settle-max', 600))
 const want = group => (!only || only.includes(group)) && !skip.includes(group)
-const outDir = resolve(here, opt('out', 'docs/perf'))
+const outDir = opt('out') ? resolve(opt('out')) : join(here, 'docs/perf')
 
 const rootScripts = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts ?? {}
 const androidHome = process.env.ANDROID_HOME || '/opt/android-sdk'
@@ -69,8 +73,11 @@ const tasks = [
   // Gradle from clean without a daemon, as CI runs it. Gradle's own caches stay warm.
   {
     group: 'apk', name: 'APK: build:mobile + assembleSideloadRelease (clean, no daemon)', cwd: 'apps/gym/frontend', runs: 1, warmup: 0,
-    // cap sync rewrites capacitor.settings.gradle with local .pnpm paths: put it back afterwards.
-    cmd: 'pnpm run build:mobile && (cd android && ./gradlew --no-daemon -q clean assembleSideloadRelease) && git checkout -q -- android/capacitor.settings.gradle',
+    // cap sync rewrites capacitor.settings.gradle with local .pnpm paths: put it back afterwards,
+    // pass or fail, unless it already had changes of someone's before the run.
+    cmd: 'f=android/capacitor.settings.gradle; clean=; git diff --quiet -- "$f" && clean=1; ' +
+      'pnpm run build:mobile && (cd android && ./gradlew --no-daemon -q clean assembleSideloadRelease); s=$?; ' +
+      '[ -n "$clean" ] && git checkout -q -- "$f"; exit $s',
     env: { ANDROID_HOME: androidHome },
     skipIf: () => !existsSync(androidHome) && `no Android SDK at ${androidHome}`
   },
@@ -98,7 +105,38 @@ function run(cmd, cwd, env) {
   return { seconds: (performance.now() - t0) / 1000, ok: r.status === 0, tail: `${r.stdout}\n${r.stderr}`.trim().split('\n').slice(-15).join('\n') }
 }
 
+// Sizes of what a build step just made, measured right after it: the APK step rebuilds dist/ for
+// the phone, so the web bundle has to be read before that.
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+}
+function webSizes() {
+  const files = walk(join(front, 'dist'))
+  const of = exts => files.filter(f => exts.includes(extname(f)))
+  const sum = (fs, fn = f => statSync(f).size) => fs.reduce((a, f) => a + fn(f), 0)
+  const js = of(['.js', '.mjs'])
+  const kb = b => round(b / 1024, 1)
+  const largest = js.map(f => ({ file: f.slice(front.length + 1), kb: kb(statSync(f).size) })).sort((a, b) => b.kb - a.kb).slice(0, 5)
+  return {
+    totalKB: kb(sum(files)),
+    files: files.length,
+    jsKB: kb(sum(js)),
+    jsGzipKB: kb(sum(js, f => gzipSync(readFileSync(f), { level: 9 }).length)),
+    jsBrotliKB: kb(sum(js, f => brotliCompressSync(readFileSync(f)).length)),
+    jsFiles: js.length,
+    cssKB: kb(sum(of(['.css']))),
+    cssGzipKB: kb(sum(of(['.css']), f => gzipSync(readFileSync(f), { level: 9 }).length)),
+    largestJs: largest
+  }
+}
+function apkSize() {
+  const apkDir = join(front, 'android/app/build/outputs/apk/sideload/release')
+  const apk = existsSync(apkDir) && readdirSync(apkDir).find(f => f.endsWith('.apk'))
+  return apk ? round(statSync(join(apkDir, apk)).size / 1e6, 2) : undefined
+}
+
 const results = []
+const sizes = {}
 for (const t of tasks.filter(t => want(t.group))) {
   const reason = t.skipIf?.()
   if (reason) {
@@ -126,50 +164,30 @@ for (const t of tasks.filter(t => want(t.group))) {
   }
   const entry = { group: t.group, name: t.name, command: t.cmd, cwd: t.cwd, runs: times.map(x => round(x)), median: round(median(times)), min: round(Math.min(...times)), max: round(Math.max(...times)), load1: round(load) }
   if (t.image) {
-    const bytes = Number(execSync(`docker image inspect -f '{{.Size}}' forklift-bench/${t.image}:${label}`, { encoding: 'utf8' }).trim())
-    entry.imageMB = round(bytes / 1e6, 1)
-    execSync(`docker image rm forklift-bench/${t.image}:${label}`, { stdio: 'ignore' })
+    try {
+      const bytes = Number(execSync(`docker image inspect -f '{{.Size}}' forklift-bench/${t.image}:${label}`, { encoding: 'utf8' }).trim())
+      entry.imageMB = round(bytes / 1e6, 1)
+      execSync(`docker image rm forklift-bench/${t.image}:${label}`, { stdio: 'ignore' })
+    } catch (e) {
+      entry.sizeError = String(e.message).split('\n')[0]
+    }
   }
+  if (load >= settle) entry.noisy = true
   results.push(entry)
+  if (t.group === 'build') sizes.web = webSizes()
+  if (t.group === 'apk') sizes.apkMB = apkSize()
   console.log(`✓ ${t.name}: median ${entry.median}s (${entry.runs.join(', ')})`)
 }
 
-// Sizes of what the build steps left behind.
-function walk(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
-}
-const sizes = {}
-if (want('build') && existsSync(join(front, 'dist'))) {
-  const files = walk(join(front, 'dist'))
-  const of = exts => files.filter(f => exts.includes(extname(f)))
-  const sum = (fs, fn = f => statSync(f).size) => fs.reduce((a, f) => a + fn(f), 0)
-  const js = of(['.js', '.mjs'])
-  const kb = b => round(b / 1024, 1)
-  const largest = js.map(f => ({ file: f.slice(front.length + 1), kb: kb(statSync(f).size) })).sort((a, b) => b.kb - a.kb).slice(0, 5)
-  sizes.web = {
-    totalKB: kb(sum(files)),
-    files: files.length,
-    jsKB: kb(sum(js)),
-    jsGzipKB: kb(sum(js, f => gzipSync(readFileSync(f), { level: 9 }).length)),
-    jsBrotliKB: kb(sum(js, f => brotliCompressSync(readFileSync(f)).length)),
-    jsFiles: js.length,
-    cssKB: kb(sum(of(['.css']))),
-    cssGzipKB: kb(sum(of(['.css']), f => gzipSync(readFileSync(f), { level: 9 }).length)),
-    largestJs: largest
-  }
-}
-if (want('apk')) {
-  const apkDir = join(front, 'android/app/build/outputs/apk/sideload/release')
-  const apk = existsSync(apkDir) && readdirSync(apkDir).find(f => f.endsWith('.apk'))
-  if (apk) sizes.apkMB = round(statSync(join(apkDir, apk)).size / 1e6, 2)
-}
-
-// The newest successful Release run on GitHub: wall time and each job's time.
+// The successful Release run of the measured commit, if there is one: wall time and each job's time.
 let ci
 if (want('ci')) {
   try {
-    const [run] = JSON.parse(execSync(`gh run list --workflow release.yml --status success --event workflow_dispatch -L 1 --json databaseId,headSha,createdAt,updatedAt`, { cwd: root, encoding: 'utf8' }))
-    if (run) {
+    const head = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim()
+    const runs = JSON.parse(execSync(`gh run list --workflow release.yml --status success --event workflow_dispatch -L 50 --json databaseId,headSha,createdAt,updatedAt`, { cwd: root, encoding: 'utf8' }))
+    const run = runs.find(r => r.headSha === head)
+    if (!run) ci = { error: `no successful Release run of ${head.slice(0, 9)} (run a test release on it to get CI times)` }
+    else {
       const { jobs } = JSON.parse(execSync(`gh run view ${run.databaseId} --json jobs`, { cwd: root, encoding: 'utf8' }))
       const secs = (a, b) => Math.round((new Date(b) - new Date(a)) / 1000)
       ci = {
@@ -187,7 +205,7 @@ const report = {
   label,
   date: new Date().toISOString(),
   commit: sh('git rev-parse --short=9 HEAD'),
-  machine: { cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, memGB: round(os.totalmem() / 2 ** 30, 1) },
+  machine: { cpus: os.cpus().length, memGB: round(os.totalmem() / 2 ** 30, 1) },
   versions: { node: process.version, pnpm: sh('pnpm -v'), tsc: sh('pnpm -C apps/gym/frontend exec tsc -v'), docker: sh("docker version -f '{{.Server.Version}}'") },
   results, sizes, ci
 }
@@ -199,7 +217,7 @@ const md = [`# Benchmark: ${label}`, '', `${report.date.slice(0, 10)}, commit \`
 for (const r of results) {
   if (r.skipped) md.push(`| ${r.group} | ${r.name} | n/a | ${r.skipped} | | |`)
   else if (r.failed) md.push(`| ${r.group} | ${r.name} | failed | | | |`)
-  else md.push(`| ${r.group} | ${r.name}${r.imageMB ? ` → ${r.imageMB} MB` : ''} | ${r.median} | ${r.min}–${r.max} | ${r.runs.length} | ${r.load1} |`)
+  else md.push(`| ${r.group} | ${r.name}${r.imageMB ? ` → ${r.imageMB} MB` : ''} | ${r.median} | ${r.min}–${r.max} | ${r.runs.length} | ${r.load1}${r.noisy ? ' (noisy)' : ''} |`)
 }
 if (sizes.web) {
   const w = sizes.web

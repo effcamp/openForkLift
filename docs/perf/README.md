@@ -15,7 +15,7 @@ node scripts/bench.mjs --label <name> --skip apk,docker                  # leave
 `--root <dir>` measures another checkout (a worktree on an older commit, say) with this script.
 
 Groups: `typecheck`, `lint`, `build`, `test`, `apk`, `docker`, `ci`. Results go to
-`docs/perf/<label>.json` (all the numbers) and `docs/perf/<label>.md` (a table). `--out <dir>`
+`docs/perf/<label>.json` (all the numbers; `--label` is required) and `docs/perf/<label>.md` (a table). `--out <dir>`
 writes them elsewhere, for a run you don't mean to keep.
 
 How to read them:
@@ -30,8 +30,9 @@ How to read them:
 - The APK row is the release path without signing: `build:mobile`, then Gradle from `clean` with
   `--no-daemon`. Gradle's own caches stay warm, so it is not a first-ever build.
 - Image rows build with `--no-cache` and report the image size; the bench images are removed after.
-- The CI section is GitHub's timing of the newest successful manual Release run, so it only changes
-  after a new release or test release.
+- The CI section is GitHub's timing of a successful manual Release run of the measured commit; with
+  none (most commits), the report says so. A test release of a branch gives one.
+- Rows that started above the load threshold anyway (the wait ran out) are marked noisy.
 
 ## Runs
 
