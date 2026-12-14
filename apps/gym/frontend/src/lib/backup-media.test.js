@@ -150,3 +150,12 @@ describe('a workout\'s photos and videos in the zip', () => {
     expect(await into.get(v.hash)).toMatchObject({ mime: 'video/mp4', pending: true })
   })
 })
+
+describe('the food part of a backup', () => {
+  it('is read past: importing restores the profile, and the food export never becomes a profile field', async () => {
+    const file = new File([JSON.stringify({ ...stateWith([]), food: { diary: [{ name: 'Egg' }] } })], 'backup.json')
+    const read = await readBackupFile(file)
+    expect(read.state.food).toBeUndefined()
+    expect(read.state.unit).toBe('kg')
+  })
+})
