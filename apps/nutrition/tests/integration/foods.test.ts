@@ -37,7 +37,7 @@ beforeAll(async () => {
   await upsertFoods(h.db, [
     base({ sourceId: '100', name: 'Oats, rolled', nutrients: { energy: 379, protein: 13.2, carbohydrate: 67.7, fat: 6.5 } }),
     base({ sourceId: '101', name: 'Chicken, breast, skinless, raw', nutrients: { energy: 112, protein: 22.5, fat: 2.6, carbohydrate: 0 } }),
-    base({ source: 'swiss', sourceId: 'g1', name: 'Haferflocken', nutrients: { energy: 370 }, license: 'FSVO', attribution: 'FSVO' }),
+    base({ source: 'csv', sourceId: 'g1', name: 'Haferflocken', nutrients: { energy: 370 }, license: 'own', attribution: 'own' }),
   ])
 })
 afterAll(() => h.close())
@@ -55,8 +55,8 @@ describe('catalogue search', () => {
     expect(r.json.items[0].searchText).toBeUndefined()
     const typo = await call(search, 'GET', '/api/v1/foods?q=chiken%20brest', { cookie: alice.cookie })
     expect(typo.json.items[0].name).toMatch(/Chicken/)
-    const swiss = await call(search, 'GET', '/api/v1/foods?q=hafer&source=swiss', { cookie: alice.cookie })
-    expect(swiss.json.items.map((f: { source: string }) => f.source)).toEqual(['swiss'])
+    const csv = await call(search, 'GET', '/api/v1/foods?q=hafer&source=csv', { cookie: alice.cookie })
+    expect(csv.json.items.map((f: { source: string }) => f.source)).toEqual(['csv'])
   })
   it('a German search finds the English record too', async () => {
     const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
@@ -105,7 +105,7 @@ describe('catalogue search', () => {
       base({ sourceId: 'w5', name: 'Chicken breast, fried, coated, from raw' }),
       base({ sourceId: 'w6', name: 'Einkorn, grain, dry, raw' }),
       base({ sourceId: 'w7', name: 'Broccoli, raw' }),
-      base({ source: 'swiss', sourceId: 'w8', name: 'Broccoli, raw', license: 'FSVO', attribution: 'FSVO' }),
+      base({ source: 'csv', sourceId: 'w8', name: 'Broccoli, raw', license: 'own', attribution: 'own' }),
       base({ sourceId: 'w9', name: 'Egg, white, raw, fresh' }),
     ])
     const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)

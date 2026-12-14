@@ -1,5 +1,5 @@
 // openGym reads openNutrition (docs/integration-opengym.md, openGym docs/dev/SISTER_APPS.md):
-// pairing codes, CORS for the openGym web app, protein meals per day and the fasting timer in
+// pairing codes, CORS for the openGym web app, and protein meals per day in
 // summary.v1. The requests here are the ones openGym's lib/sister-nutrition.js sends.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
@@ -16,7 +16,7 @@ import { PUT as putTargets } from '@/app/api/v1/me/targets/route'
 import { pairCodes } from '@/db/schema'
 import { resetConfig } from '@/server/config'
 import { resetRateLimits } from '@/server/ratelimit'
-import { fastingSummary, redeemPairCode } from '@/modules/integration/service'
+import { redeemPairCode } from '@/modules/integration/service'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -224,26 +224,6 @@ describe('summary.v1 extras', () => {
     await call(putTargets, 'PUT', '/x', { cookie: bob.cookie, body: { effectiveFrom: '2026-09-01', targets: { energy: 2200, protein: 120 } } })
     s = await call(summary, 'GET', `/x?from=${D1}&to=${D1}`, { headers: { authorization: `Bearer ${bt}` } })
     expect(s.json.days[0].proteinMeals).toBe(1)
-  })
-
-  it('fasting is left out while the timer is off, and sent as openGym reads it when on', async () => {
-    expect('fasting' in (await read(D1, D3)).json).toBe(false)
-    const past = [{ start: '2026-11-02T20:00:00.000Z', end: '2026-11-03T12:00:00.000Z' }]
-    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { fasting: { enabled: true, goalHours: 16, startedAt: '2026-11-03T20:00:00.000Z', past } } } })
-    let f = (await read(D1, D3)).json.fasting
-    expect(f).toEqual({ enabled: true, goalHours: 16, startedAt: '2026-11-03T20:00:00.000Z', last: past[0] })
-    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { fasting: { enabled: true, goalHours: 16, startedAt: null, past } } } })
-    f = (await read(D1, D3)).json.fasting
-    expect(f.startedAt).toBeNull()
-    expect(f.window).toEqual({ opensAt: '2026-11-03T12:00:00.000Z', closesAt: '2026-11-03T20:00:00.000Z' })
-    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { fasting: { enabled: false, goalHours: 16, startedAt: null, past } } } })
-    expect('fasting' in (await read(D1, D3)).json).toBe(false)
-  })
-
-  it('fastingSummary: no window for a fast of a day or longer, none without a last fast', () => {
-    expect(fastingSummary({ enabled: true, goalHours: 36, startedAt: null, past: [{ start: '2026-11-01T00:00:00.000Z', end: '2026-11-02T12:00:00.000Z' }] })).not.toHaveProperty('window')
-    expect(fastingSummary({ enabled: true, goalHours: 16, startedAt: null, past: [] })).toEqual({ enabled: true, goalHours: 16, startedAt: null, last: null })
-    expect(fastingSummary(undefined)).toBeUndefined()
   })
 
   it('the summary never names a food', async () => {

@@ -19,8 +19,6 @@ export interface User {
     onboarded?: boolean
     targetWeightKg?: number | null
     nutrientRefs?: Partial<Record<string, number>>
-    mealSplit?: { enabled: boolean; pct: Record<string, number> }
-    allergens?: string[]
     seenNews?: string
     accent?: string
     today?: { order: string[]; hidden: string[] } | null
@@ -36,7 +34,6 @@ export interface User {
     weeklySummary?: boolean
     gettingStartedDone?: boolean
     logReminder?: { enabled: boolean; time: string }
-    fasting?: { enabled: boolean; goalHours: number; startedAt: string | null; past: { start: string; end: string }[] }
     dayTargets?: { enabled: boolean; source: 'weekdays' | 'opengym' | 'custom'; weekdays: number[]; extraKcal: number; perDay?: number[] }
     checkIn?: { kgPerWeek?: number; pctPerWeek?: number; paused?: boolean; taper?: boolean }
     dayStartHour?: number
@@ -49,7 +46,7 @@ export interface User {
 
 export interface Food {
   id: string
-  source: 'usda' | 'off' | 'swiss' | 'tfda' | 'csv' | 'user'
+  source: 'usda' | 'off' | 'csv' | 'user'
   sourceId: string
   name: string
   brand: string | null
@@ -58,7 +55,7 @@ export interface Food {
   basisUnit: 'g' | 'ml' | 'serving'
   nutrients: NutrientMap
   nutrientFlags: NutrientFlags
-  scores?: { nutriscore?: string; nova?: number; allergens?: string[]; traces?: string[] }
+  scores?: { nutriscore?: string; nova?: number }
   names?: Partial<Record<string, string>>
   density: number | null
   servings: Serving[]

@@ -13,7 +13,7 @@ const day = (n: number) => new Date(Date.parse(TODAY + 'T12:00:00Z') + n * 86_40
 beforeAll(async () => {
   h = await freshDb()
   tim = await signUp('tim')
-  const base = { source: 'swiss', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'x', attribution: 'x', sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null }
+  const base = { source: 'csv', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'x', attribution: 'x', sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null }
   const rows = await upsertFoods(h.db, ['toast', 'butter', 'jam', 'coffee', 'egg'].map((n) => ({ ...base, sourceId: n, name: n[0].toUpperCase() + n.slice(1), nutrients: { energy: 100 } })) as NormalizedFood[])
   ids = Object.fromEntries(rows.map((r) => [r.sourceId, r.id]))
   const log = (date: string, food: string, amount: number) => call(add, 'POST', '/x', { cookie: tim.cookie, body: { date, mealSlot: 'breakfast', foodId: ids[food], amount, unit: 'g' } })

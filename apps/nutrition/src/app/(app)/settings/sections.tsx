@@ -26,7 +26,6 @@ import { ActivityRings } from '@/components/ActivityRings'
 import { ALL_SWATCHES, MAX_RINGS, RING_COLORS, RING_METRICS, isHexColor, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
 import type { Targets } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
-import { ALLERGENS } from '@/lib/allergens'
 import { DEFAULT_DAY_TARGETS, balanceWeek, weekBalance } from '@/lib/dayTargets'
 import { intlLocale } from '@/i18n/locales'
 
@@ -97,7 +96,6 @@ function TargetsPage() {
     <>
       {r.data ? <TargetsForm key={JSON.stringify(r.data.base ?? r.data.current)} current={r.data.base ?? r.data.current} kj={user.energyUnit === 'kj'} /> : <div className="sect-b skeleton mb-5" style={{ height: 330 }} />}
       {r.data && <DayTargetsSection base={r.data.base ?? r.data.current} />}
-      {r.data && <MealSplitSection base={r.data.base ?? r.data.current} />}
       <Section>
         <Row icon="sparkles" tint="var(--green)" title={t('settings.recalc')} subtitle={t('settings.recalcHint')} chevron href="/welcome?step=goal&from=settings" />
         <Row icon="info" tint="var(--grey)" title={t('how.title')} subtitle={t('how.rowHint')} chevron href="/how" />
@@ -185,45 +183,6 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
       <div className="sect-f">
         {!base?.energy ? t('dayT.needEnergy') : c.enabled && custom ? (off === 0 ? t('dayT.customFit') : t(off > 0 ? 'dayT.customOver' : 'dayT.customUnder', { kcal: fmt.num(Math.abs(off)) })) : c.enabled ? t('dayT.summary', { plus: fmt.num(c.extraKcal), minus: fmt.num(restLess), n: perWeek }) : t('dayT.off')}
       </div>
-    </section>
-  )
-}
-
-/** The usual way people spread a day, by slot id; other slots share what is left. */
-const SPLIT_DEFAULT: Record<string, number> = { breakfast: 25, lunch: 35, dinner: 30, snacks: 10 }
-
-/** A share of the day's energy per meal, so lunch shows "520 of 600 kcal". */
-function MealSplitSection({ base }: { base: Targets | null }) {
-  const { t, fmt, user } = useApp()
-  const patch = usePatchMe()
-  const slots = user.settings.mealSlots
-  const fallback = () => {
-    const known = slots.filter((s) => SPLIT_DEFAULT[s.id] !== undefined)
-    if (known.length === slots.length) return Object.fromEntries(slots.map((s) => [s.id, SPLIT_DEFAULT[s.id]]))
-    const each = Math.floor(100 / slots.length / 5) * 5
-    return Object.fromEntries(slots.map((s, i) => [s.id, i === 0 ? 100 - each * (slots.length - 1) : each]))
-  }
-  const c = user.settings.mealSplit ?? { enabled: false, pct: fallback() }
-  const set = (next: Partial<typeof c>) => patch({ settings: { mealSplit: { ...c, ...next } } })
-  const sum = slots.reduce((a, s) => a + (c.pct[s.id] ?? 0), 0)
-  return (
-    <section className="sect">
-      <span className="sect-t">{t('split.title')}</span>
-      <div className="sect-b">
-        <div className="lrow">
-          <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="utensils" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('split.enable')}</span><span className="lrow-s">{t('split.enableHint')}</span></span>
-          <Switch checked={c.enabled} onChange={(v) => void set({ enabled: v, pct: Object.keys(c.pct).length ? c.pct : fallback() })} label={t('split.enable')} disabled={!base?.energy} />
-        </div>
-        {c.enabled &&
-          slots.map((s) => (
-            <div key={s.id} className="lrow">
-              <span className="lrow-m"><span className="lrow-t">{s.name}</span>{base?.energy ? <span className="lrow-s num">{fmt.energy(Math.round((base.energy * (c.pct[s.id] ?? 0)) / 100))}</span> : null}</span>
-              <div style={{ width: 150 }}><Stepper value={c.pct[s.id] ?? 0} onChange={(v) => void set({ pct: { ...c.pct, [s.id]: Math.max(0, Math.min(100, Math.round(v ?? 0))) } })} step={5} min={0} max={100} unit="%" ariaLabel={s.name} /></div>
-            </div>
-          ))}
-      </div>
-      <div className="sect-f">{!base?.energy ? t('dayT.needEnergy') : c.enabled ? (sum === 100 ? t('split.ok') : t('split.sum', { pct: sum })) : t('split.off')}</div>
     </section>
   )
 }
@@ -540,26 +499,6 @@ function DrinksPage() {
         <SettingsLink id="notifications" subtitle={t('notif.movedSub')} />
       </Section>
 
-      <Section title={t('fast.title')}>
-        <div className="lrow">
-          <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="moon" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('fast.setting')}</span><span className="lrow-s">{t('fast.settingHint')}</span></span>
-          <Switch checked={!!user.settings.fasting?.enabled} onChange={(v) => patch({ settings: { fasting: { goalHours: 16, startedAt: null, past: [], ...user.settings.fasting, enabled: v } } })} label={t('fast.setting')} />
-        </div>
-        {user.settings.fasting?.enabled && (
-          <div className="lrow !block">
-            <p className="small muted">{t('fast.care')} <a className="text-acc-ink" href="https://findahelpline.com" target="_blank" rel="noreferrer noopener">{t('fast.careLink')}</a></p>
-          </div>
-        )}
-        {user.settings.fasting?.enabled && (
-          <div className="lrow !flex-wrap">
-            <span className="lrow-m"><span className="lrow-t">{t('fast.goal')}</span></span>
-            <div style={{ width: 230 }}>
-              <Segmented value={String(user.settings.fasting.goalHours)} onChange={(v) => patch({ settings: { fasting: { ...user.settings.fasting!, goalHours: Number(v) } } })} options={['12', '14', '16', '18', '20'].map((h) => ({ value: h, label: <span className="text-[0.8125rem]">{h} h</span> }))} />
-            </div>
-          </div>
-        )}
-      </Section>
     </>
   )
 }
@@ -620,24 +559,6 @@ function GeneralPage() {
           </Row>
         ))}
       </Section>
-      <section className="sect">
-        <span className="sect-t">{t('allergen.title')}</span>
-        <div className="sect-b">
-          <div className="lrow !flex-wrap gap-y-2">
-            <div className="chips !flex-wrap w-full">
-              {ALLERGENS.map((a) => {
-                const on = user.settings.allergens?.includes(a) ?? false
-                return (
-                  <button key={a} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => patch({ settings: { allergens: on ? (user.settings.allergens ?? []).filter((x) => x !== a) : [...(user.settings.allergens ?? []), a] } })}>
-                    {t(`allergen.${a}` as MessageKey).replace(/^./, (c) => c.toUpperCase())}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-        <div className="sect-f">{t('allergen.hint')}</div>
-      </section>
       <Section title={t('offc.title')} footer={t('offc.hint')}>
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="mapPin" /></span>

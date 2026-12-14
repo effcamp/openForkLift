@@ -109,10 +109,7 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
         language: excluded('language'),
         completeness: excluded('completeness'),
         qualityFlags: excluded('quality_flags'),
-        // words added later (French/Italian/English names of Swiss foods) survive a re-import of the
-        // Swiss record (other sources always take the new text);
-        // same record; a renamed record starts over and the names import adds them back
-        searchText: sql`case when ${foods.source} = 'swiss' and left(${foods.searchText}, length(excluded.search_text) + 1) = excluded.search_text || ' ' then ${foods.searchText} else excluded.search_text end`,
+        searchText: excluded('search_text'),
         importRunId: excluded('import_run_id'),
         importedAt: excluded('imported_at'),
         sourceUpdatedAt: excluded('source_updated_at'),
@@ -155,7 +152,7 @@ export const searchSchema = z.object({
   source: z
     .string()
     .optional()
-    .transform((s) => (s ? s.split(',').filter((x) => ['usda', 'off', 'swiss', 'tfda', 'csv', 'user'].includes(x)) : undefined)),
+    .transform((s) => (s ? s.split(',').filter((x) => ['usda', 'off', 'csv', 'user'].includes(x)) : undefined)),
   hasBarcode: z
     .enum(['true', 'false'])
     .optional()

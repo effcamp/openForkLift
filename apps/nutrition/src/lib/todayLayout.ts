@@ -4,7 +4,7 @@
 import { makeLayout, type LayoutConf } from './cardLayout'
 
 /** every block of Today that can be moved, in the default order */
-export const TODAY_CARDS = ['week', 'overview', 'fits', 'drinks', 'fasting', 'meals', 'supplements', 'note'] as const
+export const TODAY_CARDS = ['week', 'overview', 'fits', 'drinks', 'meals', 'supplements', 'note'] as const
 export type TodayCard = (typeof TODAY_CARDS)[number]
 /** cards that can be moved but never switched off: without them Today is not Today */
 export const TODAY_ALWAYS: readonly TodayCard[] = ['overview', 'meals']

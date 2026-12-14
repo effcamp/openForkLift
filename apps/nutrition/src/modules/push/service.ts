@@ -321,23 +321,6 @@ export async function weeklyTick(db: Db, now = new Date()): Promise<number> {
   return sent
 }
 
-/** A push when a running fast reaches its goal, once per fast. */
-export async function fastingTick(db: Db, now = new Date()): Promise<number> {
-  const rows = await db.select({ id: users.id, locale: users.locale, settings: users.settings }).from(users).where(sql`(${users.settings} -> 'fasting' ->> 'enabled')::boolean is true and ${users.settings} -> 'fasting' ->> 'startedAt' is not null`)
-  let sent = 0
-  for (const u of rows) {
-    const f = u.settings.fasting
-    if (!f?.startedAt) continue
-    const hours = (now.getTime() - Date.parse(f.startedAt)) / 3_600_000
-    if (hours < f.goalHours || hours > f.goalHours + 6) continue
-    const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:fast:${f.startedAt}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
-    if (!claimed) continue
-    const t = translator(u.locale)
-    if (await sendTo(db, u.id, { title: t('push.fast.title'), body: t('push.fast.body', { h: f.goalHours }), tag: 'fast', url: '/' }, { now })) sent++
-  }
-  return sent
-}
-
 /** An evening nudge at the person's chosen time when nothing at all was logged that day. Once a day. */
 export async function logReminderTick(db: Db, now = new Date()): Promise<number> {
   const rows = await db.select({ id: users.id, locale: users.locale, settings: users.settings }).from(users).where(sql`(${users.settings} -> 'logReminder' ->> 'enabled')::boolean is true`)

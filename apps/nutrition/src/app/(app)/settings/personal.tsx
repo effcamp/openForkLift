@@ -27,8 +27,7 @@ export function LookPage() {
   const patch = usePatchMe()
   const themes = ['system', 'dark', 'light'] as const
   const accent = accentId(user.settings.accent)
-  const fasting = !!user.settings.fasting?.enabled
-  const listed = TODAY_CARDS.filter((id) => id !== 'fasting' || fasting)
+  const listed = TODAY_CARDS
   const hidden = todayHidden(user.settings.today)
   const shown = listed.filter((id) => !hidden.has(id)).length
   const statsShown = statsVisible(user.settings.stats).length
@@ -158,8 +157,7 @@ export function TodaySettingsPage() {
   const [conf, setConf] = useState(user.settings.today ?? null)
   const order = todayOrder(conf)
   const hidden = todayHidden(conf)
-  // the fasting card only exists while the timer is on (Settings, Drinks): no row for a card that cannot show
-  const listed = order.filter((id) => id !== 'fasting' || !!user.settings.fasting?.enabled)
+  const listed = order
   const name = (id: TodayId) => t(`today.custom.card.${id}` as MessageKey)
 
   function save(next: { order: TodayCard[]; hidden: TodayId[] } | null) {
@@ -474,7 +472,6 @@ export function NotificationsPage() {
       </Section>
 
       <Section title={t('notif.auto')}>
-        <Row icon="moon" tint="var(--purple)" title={t('notif.fast')} subtitle={t('notif.fastSub')} value={s.fasting?.enabled ? t('settings.on') : t('settings.off')} />
         <Row icon="camera" tint="var(--grey)" title={t('notif.photo')} subtitle={t('notif.photoSub')} />
       </Section>
 

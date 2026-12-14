@@ -12,7 +12,6 @@ import { fetchJson, ProviderThrottle } from './http'
 import { LICENSES } from './licenses'
 import type { FoodSourceAdapter, NormalizedFood } from './types'
 import { ProviderError } from './types'
-import { allergensFromTags } from '@/lib/allergens'
 import type { FoodScores } from '@/db/schema'
 import { SODIUM_TO_SALT } from '@/lib/nutrients/units'
 
@@ -67,11 +66,6 @@ export function offScores(p: any): FoodScores {
   if (/^[a-e]$/.test(g)) out.nutriscore = g
   const n = Number(p.nova_group)
   if (Number.isInteger(n) && n >= 1 && n <= 4) out.nova = n
-  // only what the label states; an empty list from OFF means "nobody entered it", so it is left out
-  const allergens = allergensFromTags(p.allergens_tags)
-  if (allergens.length) out.allergens = allergens
-  const traces = allergensFromTags(p.traces_tags).filter((a) => !allergens.includes(a))
-  if (traces.length) out.traces = traces
   return out
 }
 
@@ -89,8 +83,6 @@ export const OFF_FIELDS = [
   'generic_name',
   'brands',
   'categories_tags',
-  'allergens_tags',
-  'traces_tags',
   'quantity',
   'product_quantity',
   'product_quantity_unit',

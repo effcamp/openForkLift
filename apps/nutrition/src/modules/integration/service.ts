@@ -16,7 +16,7 @@ import { DRINKS_SLOT } from '../diary/service'
 import { DEVICE_SCOPE, isDeviceCode } from '../account/deviceCode'
 
 export const SCOPES = {
-  'summary:read': 'Daily nutrition totals, protein meals per day, body weight and your fasting timer (start and goal only; no individual foods, no photos)',
+  'summary:read': 'Daily nutrition totals, protein meals per day and body weight (no individual foods, no photos)',
   'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, day notes, body weight, measurements, check-ins and openGym sessions with lift trends (no photos, nothing can be changed)',
 } as const
 export type Scope = keyof typeof SCOPES
@@ -163,27 +163,10 @@ async function proteinMealsByDay(db: Db, user: User, from: string, to: string, t
   return out
 }
 
-/**
- * The fasting timer for linked apps, or undefined when it is off: the goal, the running fast, the
- * last one and, when no fast runs, the eating window it leaves (end of the last fast plus 24 minus
- * the goal hours). Start and goal only: nothing about food.
- */
-export function fastingSummary(f: User['settings']['fasting']) {
-  if (!f?.enabled) return undefined
-  const last = f.past[0] ?? null
-  let window: { opensAt: string; closesAt: string } | undefined
-  if (!f.startedAt && last && f.goalHours < 24) {
-    const end = Date.parse(last.end)
-    if (Number.isFinite(end)) window = { opensAt: new Date(end).toISOString(), closesAt: new Date(end + (24 - f.goalHours) * 3_600_000).toISOString() }
-  }
-  return { enabled: true, goalHours: f.goalHours, startedAt: f.startedAt ?? null, last: last ? { start: last.start, end: last.end } : null, ...(window ? { window } : {}) }
-}
-
 /** Contract v1 of the shareable summary. Additive changes only; breaking changes get /api/v2. */
 export async function summaryV1(db: Db, user: User, from: string, to: string) {
   const h = await history(db, user, from, to)
   const pm = await proteinMealsByDay(db, user, from, to, new Map(h.days.map((d) => [d.date, d.targets?.protein ?? null])))
-  const fasting = fastingSummary(user.settings.fasting)
   return {
     schema: 'opennutrition.summary.v1',
     subject: { id: user.id },
@@ -204,7 +187,6 @@ export async function summaryV1(db: Db, user: User, from: string, to: string) {
         ...(pm.has(d.date) ? { proteinMeals: pm.get(d.date)! } : {}),
       })),
     bodyWeights: h.bodyWeights,
-    ...(fasting ? { fasting } : {}),
   }
 }
 

@@ -3,7 +3,6 @@ import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { normalizeOffProduct } from '@/modules/sources/off'
 import { normalizeFdcFood } from '@/modules/sources/usda'
-import { mapSwissHeader, normalizeSwissRow } from '@/modules/sources/swiss'
 import { normalizeDsldLabel } from '@/modules/sources/dsld'
 
 const fixture = (f: string) => JSON.parse(readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8'))
@@ -95,40 +94,6 @@ describe('USDA FoodData Central normalisation', () => {
   it('reads the flattened API search shape', () => {
     const f = normalizeFdcFood({ fdcId: 1, description: 'X', foodNutrients: [{ nutrientId: 1008, unitName: 'KCAL', value: 50 }, { nutrientId: 1087, unitName: 'MG', value: 12 }, { nutrientId: 1114, unitName: 'UG', value: 2 }] })!
     expect(f.nutrients).toEqual({ energy: 50, calcium: 12, vitamin_d: 2 })
-  })
-})
-
-describe('Swiss Food Composition Database normalisation', () => {
-  const header = [
-    'ID', 'ID V 4.0', 'ID SwissFIR', 'Name', 'Synonyme', 'Kategorie', 'Dichte', 'Bezugseinheit',
-    'Energie, Kilojoule (kJ)', 'Herleitung des Wertes', 'Quelle',
-    'Energie, Kilokalorien (kcal)', 'Herleitung des Wertes', 'Quelle',
-    'Fett, total (g)', 'Herleitung des Wertes', 'Quelle',
-    'Fettsäuren, gesättigt (g)', 'Herleitung des Wertes', 'Quelle',
-    'Kohlenhydrate, verfügbar (g)', 'Herleitung des Wertes', 'Quelle',
-    'Zucker (g)', 'Herleitung des Wertes', 'Quelle',
-    'Protein (g)', 'Herleitung des Wertes', 'Quelle',
-    'Vitamin C (Ascorbinsäure) (mg)', 'Herleitung des Wertes', 'Quelle',
-    'Eicosapentaensäure (EPA) (g)', 'Herleitung des Wertes', 'Quelle',
-  ]
-  const map = mapSwissHeader(header)
-  it('maps values, unknowns, traces and estimates', () => {
-    const row = ['10536', null, null, 'Agavensirup', 'Agavendicksaft', 'Süssigkeiten', '1.38', 'pro 100g essbarer Anteil', '1310', 'Automatisierte Berechnung', null, '310', 'Automatisierte Berechnung', null, '0.5', 'Schätzung', '1699', 'k.A.', null, null, '76.2', '-', '1', '68', '-', '1', '0.1', '-', '1', 'Sp.', '-', '1', '0.02', '-', '1']
-    const f = normalizeSwissRow(row, map, 'generic', 'V 7.1')!
-    expect(f.sourceId).toBe('g10536')
-    expect(f.nutrients.energy).toBe(310)
-    expect(f.nutrients.fat).toBe(0.5)
-    expect(f.nutrientFlags.fat).toBe('estimated')
-    expect(f.nutrients.saturated_fat).toBeUndefined() // k.A. = unknown
-    expect(f.nutrients.vitamin_c).toBe(0)
-    expect(f.nutrientFlags.vitamin_c).toBe('trace')
-    expect(f.nutrients.omega3_epa).toBeCloseTo(20) // g -> mg
-    expect(f.density).toBe(1.38)
-    expect(f.synonyms).toEqual(['Agavendicksaft'])
-    expect(f.attribution).toMatch(/FSVO.*V 7.1/)
-  })
-  it('rejects a workbook it does not recognise', () => {
-    expect(() => mapSwissHeader(['foo', 'bar'])).toThrow(/not look like/)
   })
 })
 

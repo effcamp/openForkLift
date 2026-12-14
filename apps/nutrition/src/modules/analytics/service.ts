@@ -357,13 +357,11 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
   return { from, to, days, sex, age, items }
 }
 
-// Only foods people eat by the plate: the Swiss and Taiwan databases' whole-food groups and the USDA survey
+// Only foods people eat by the plate: the USDA survey
 // foods (FNDDS, the rows without a category: what people in the U.S. report eating). So thyme by the
 // spoon, Alaska Native specialities, fortified cereal, baby food or a branded bar never top the list.
 const EVERYDAY = sql`(
   (${foods.source} = 'usda' and coalesce(${foods.category}, '') = '')
-  or (${foods.source} = 'swiss' and ${foods.category} ~ '^(Gemüse|Früchte/Früchte (frisch|gekocht)|Fleisch und Innereien|Fisch|Eier|Milch und Milchprodukte|Nüsse|Getreideprodukte, Hülsenfrüchte und Kartoffeln/(Hülsenfrüchte|Kartoffeln|Teigwaren|Sonstige)|Pflanzliche Proteinlieferanten und Alternativen zu tierischen Produkten/Pflanzliche Proteinlieferanten|Brote, Flocken und Frühstückscerealien/Flocken)')
-  or (${foods.source} = 'tfda' and ${foods.category} in ('蔬菜類', '水果類', '肉類', '魚貝類', '蛋類', '乳品類', '豆類', '堅果及種子類', '菇類', '藻類', '穀物類'))
 )`
 // a smaller catalogue (the bundled USDA Foundation foods) has no survey foods: then plain food groups
 const WHOLE_FOOD_GROUPS = sql`(${foods.source} = 'usda' and ${foods.category} ~ '^(Vegetables|Fruits|Beef|Lamb|Poultry|Pork|Dairy and Egg|Legumes|Finfish|Cereal Grains|Nut and Seed)')`
