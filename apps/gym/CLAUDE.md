@@ -19,6 +19,7 @@ root `pnpm dev:gym*` / `pnpm compose:gym` scripts so the env files and your work
 pnpm test:changed                     # or test:related <files>, test:watch
 pnpm exec vitest run src/lib/x.test.js -t "name"
 pnpm test                             # whole suite (3 to 4 min) + native-localization check
+pnpm test:tz [files]                  # the same in UTC, America/Halifax and Australia/Lord_Howe
 pnpm typecheck                        # tsc over the .ts/.tsx files
 pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.md
 
