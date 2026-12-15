@@ -88,7 +88,7 @@ deployment and is kept outside this repo; real hostnames and addresses live only
 ## Releases
 
 ```
-feature branch ──PR──► main ──(run the Release workflow)──► checks ──► images ──► merge into release,
+feature branch ──PR──► main ──(every merge, #272)──► checks ──► images ──► merge into release,
                                                             tag vX.Y.Z, GitHub Release, :stable
                                                             (later: signed APK on the Release ──► Obtainium)
 ```
@@ -99,11 +99,12 @@ How to run one, and the one-time setup, are in [docs/RELEASES.md](docs/RELEASES.
 
 No dev → staging → prod chain; two long-lived branches are enough for one person and one phone.
 
-- **`main`**: everything lands here through PRs. Changes accumulate; not everything on `main` is shipped.
+- **`main`**: everything lands here through PRs, and every merge is released (decided 2026-12-15, #272;
+  on while the repository variable `AUTO_RELEASE` is `true`). Unfinished work stays in its PR.
 - **`release`**: what's shipped. It only ever receives **merge commits of `main`**, made by the
   *Release* workflow, each tagged `vX.Y.Z`.
-- **Releasing** is a button: run *Release* (`.github/workflows/release.yml`, `workflow_dispatch`, also from
-  the GitHub app on the phone) on `main`. In order, and each step only if everything before it passed:
+- **Releasing** is the *Release* workflow (`.github/workflows/release.yml`), started by the merge or by hand
+  (also from the GitHub app on the phone). In order, and each step only if everything before it passed:
   1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
      the merge's files are exactly `main`'s. Nothing to release → stop.
   2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards.
@@ -124,10 +125,11 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
 
 - The version is **computed at release time from tags and commits**, not stored in the repo
   (`scripts/release-version.mjs`): take the highest `vX.Y.Z` tag and bump it from the Conventional Commits
-  since then (`fix:` → patch, `feat:` → minor, `!`/`BREAKING CHANGE` → major). The first release is
+  since then (`feat:` → minor, `!`/`BREAKING CHANGE` → major, anything else that changes what runs →
+  patch). The first release is
   `v0.1.0`. Pre-release tags (`-rc.N`) never count as the last release.
 - One version for everything: the images, the GitHub Release and (later) the APK.
-- If there's nothing to release (no `feat`/`fix`/breaking commit since the last tag), the workflow stops.
+- If there's nothing to release (only docs, tests, CI or chores since the last tag), the workflow stops.
 - With squash-merge, the **PR title** is the commit that counts, so it must follow the convention.
 
 ### Images
@@ -398,7 +400,7 @@ The repo is meant to be public, and done properly:
 | 7 | Repo visibility | Public (pending) |
 | 8 | Where agents develop | A dedicated dev machine with full Docker (see Development practices) |
 | 9 | Env files | Committed `.env` (defaults, no secrets) + gitignored `.env.local` (overrides, secrets) at the root, loaded by the root `package.json` scripts; worktrees also read the main checkout's `.env.local` |
-| 10 | Branching and releases | `main` + `release`. Work accumulates on `main`; the manually run *Release* workflow tests `main`, builds and pushes the images, then merges `main` into `release` with a merge commit, tags `vX.Y.Z`, publishes the GitHub Release and moves `:stable`. Version from Conventional Commits. Only the release deploy key may push `release` and `v*` tags. amd64 images, public on GHCR. No dev/staging/prod chain |
+| 10 | Branching and releases | `main` + `release`. Since 2026-12-15 (#272) every merge into `main` releases; before that the workflow was run by hand. The *Release* workflow tests `main`, builds and pushes the images, then merges `main` into `release` with a merge commit, tags `vX.Y.Z`, publishes the GitHub Release and moves `:stable`. Version from Conventional Commits. Only the release deploy key may push `release` and `v*` tags. amd64 images, public on GHCR. No dev/staging/prod chain |
 | 11 | openGym names left after the rebrand (2026-12-14) | Renamed where a person or a deployment sees them: the compose project (`forklift`, one-time move in docs/UPGRADING.md), the MCP env (`FORKLIFT_URL`, `FORKLIFT_TOKEN`, `FORKLIFT_LOCALE`, `FORKLIFT_API_URL`), the upload header (`X-ForkLift-Account`), backup file names (`forklift-backup-*`; old ones still read and pruned), the admin socket, image label and frontend package. **Kept** where the name is stored data, since renaming would need a migration for nothing a person sees: files and IndexedDB/cache names on the phone, Health Connect record ids, window events and Android class names (a renamed widget provider drops placed widgets), and the token hash prefixes (`opengym-token:`, `opengym-refresh:`; changing them ends every token). |
 | 12 | API style (2026-12-14) | tRPC 11 with Zod 4 input schemas, served at `/api/trpc` (`src/services/api/trpc`). Every field has a `.describe()`, so the same schemas can define the MCP tools. No OpenAPI adapter. One implementation per operation (server.ts `ops`); the gym's REST routes the procedures replaced were removed on 2026-12-15 (#218), once every app and server was on 0.4.0: app and server are updated together, and nothing is kept for an older one. Food is there too (`food.*`, `src/packages/contract/food`): its schemas and answer types are one contract, which nutrition's operations (src/packages/food/ops.ts) are compiled against; its REST handlers went with the gym's routes. Login, sign-up, the password change, OAuth, media bytes and the food export stay REST. The app's side (2026-12-15): `src/apps/client/lib/trpc.ts` (the typed client, over `lib/api.ts`) and `lib/query.ts` (TanStack Query for what the server answers; the training log stays in the store and its sync); screens move over by area. Food has (2026-12-15): `lib/food-queries.ts` and `lib/supplement-data.ts` say what is read and what a change asks again; `store/useFood.ts` keeps only what is the device's own, the units and the diary writes that wait without a connection. Gym records (2026-12-15): the sync goes over `sync.pull` and `sync.push` (`lib/sync-transport.ts`), and screens read the records with Query hooks over the store (`store/gym-records.ts`). The store and its per-record sync stay the truth, offline included; an edit is a plain store update, not a Query mutation, because what follows it (undo, a toast, a typed field) reads the result at once and a paused mutation would be a second outbox |
 | 13 | Saved data (2026-12-15, #186) | The app checks what it loads with Zod Mini (`src/apps/client/lib/saved-data.ts`): the saved copy, the phone's file, kept copies, backups and pulled records. Loose on purpose: only what a reader would break on or miscount with; unknown fields pass, so a newer app's data survives an older one. A broken record is mended or left out, the original kept on the device (Settings, Data & backup) and the server's copy left alone. Types stay in `src/packages/core/model.ts`, tied to the schemas at compile time. The API's schemas are not reused in the app: they describe calls, not the profile, and bring all of Zod (98 KB gzipped against 7) |

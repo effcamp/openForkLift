@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Works out the next release from git: the highest vX.Y.Z tag, bumped by the
-// Conventional Commits since then (fix → patch, feat → minor, `!` or BREAKING CHANGE → major).
+// Conventional Commits since then (`!` or BREAKING CHANGE → major, feat → minor, and patch for the
+// other types that change what runs: fix, perf, refactor, build, revert and dependency updates).
 // Nothing is stored in the repo: the tag is the version (PLAN.md, Versioning).
 //
 //   node scripts/release-version.mjs [--prerelease rc.7] [--notes notes.md] [--ref HEAD]
 //
 // Prints key=value lines (and appends them to $GITHUB_OUTPUT in Actions):
 //   release=true|false  version=1.4.0  tag=v1.4.0  version_code=1004000  previous=v1.3.2
-// release=false means there's no feat/fix/breaking commit since the last tag: nothing to ship.
+// release=false means nothing that runs has changed since the last tag (docs, tests, CI, chores).
 // --prerelease makes a test version (1.4.0-rc.7) that never counts as "the last release".
 
 import { execFileSync } from 'node:child_process';
@@ -25,11 +26,16 @@ export function parseCommit({ sha, subject, body = '' }) {
   return { sha, subject, type: type.toLowerCase(), scope, breaking, description };
 }
 
+// Types that change what runs without being a feature. A dependency update (`chore(deps)`, Dependabot's
+// title) counts too, or a security fix in a package would wait for the next fix of our own.
+const PATCH = new Set(['fix', 'perf', 'refactor', 'build', 'revert']);
+const ships = (c) => PATCH.has(c.type) || (c.type === 'chore' && /^deps\b/.test(c.scope ?? ''));
+
 /** 'major' | 'minor' | 'patch' | null for a list of parsed commits. */
 export function bumpLevel(commits) {
   if (commits.some((c) => c.breaking)) return 'major';
   if (commits.some((c) => c.type === 'feat')) return 'minor';
-  if (commits.some((c) => c.type === 'fix')) return 'patch';
+  if (commits.some(ships)) return 'patch';
   return null;
 }
 
@@ -70,6 +76,7 @@ const SECTIONS = [
   ['Features', (c) => !c.breaking && c.type === 'feat'],
   ['Fixes', (c) => !c.breaking && c.type === 'fix'],
   ['Performance', (c) => !c.breaking && c.type === 'perf'],
+  ['Under the hood', (c) => !c.breaking && ships(c) && c.type !== 'fix' && c.type !== 'perf'],
 ];
 
 export function renderNotes(commits, { repoUrl } = {}) {
