@@ -44,6 +44,8 @@ interface PageLayout {
 
 export const PAGES: Record<Page, PageCard[]> = {
   home: [
+    // The week and today's session (views/Home.tsx), first until it is moved.
+    { id: 'today', label: "Today's workout" },
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
     { id: 'deload', label: 'Deload week' },
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
@@ -219,27 +221,6 @@ export function setCardState(s: LayoutState, page: string, id: string, state: Ca
   if (legacy) s[legacy] = state !== 'hidden'
   else if (state === 'hidden') l.hidden.push(id)
   if (state === 'folded') l.folded.push(id)
-}
-
-/**
- * Moves a card one place up (-1) or down (+1) among the cards of its own group. Returns whether
- * it moved; at the edge of its group it stays.
- */
-export function moveCard(s: LayoutState, page: string, id: string, dir: number): boolean {
-  const all = orderedCards(s, page)
-  const me = all.find(c => c.id === id)
-  if (!me) return false
-  const peers = all.filter(c => groupOf(c, s) === groupOf(me, s))
-  const i = peers.indexOf(me),
-    other = peers[i + dir]
-  if (!other) return false
-  const ids = all.map(c => c.id)
-  const a = ids.indexOf(id),
-    b = ids.indexOf(other.id)
-  ids[a] = other.id
-  ids[b] = id
-  slot(s, page).order = ids
-  return true
 }
 
 /**
