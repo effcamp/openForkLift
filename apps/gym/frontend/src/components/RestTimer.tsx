@@ -135,7 +135,7 @@ export default function RestTimer() {
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
-  const on = countIn || work || timer
+  const on = countIn ?? work ?? timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and

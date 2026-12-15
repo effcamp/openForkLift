@@ -208,7 +208,7 @@ export default function IntegrationsPage({ android = false, ios = false }: { and
         <div key={cat.id}>
           <Section title={t(cat.title)}>
             {cat.cards.map(card => (
-              <Card key={card.id} card={card} onOpen={() => open(card)} onAction={() => act(card)} />
+              <Card key={card.id} card={card} onOpen={() => void open(card)} onAction={() => void act(card)} />
             ))}
           </Section>
           {cat.id === 'health' && <WorksWith platform={platform} nav={nav} />}

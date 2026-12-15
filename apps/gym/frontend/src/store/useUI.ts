@@ -253,7 +253,7 @@ const cancelPushRestTimer = () => {
 // Books the end of a rest with whatever can announce it while the app is not looking: in the
 // Android app a native alarm and the countdown notification, everywhere else (and wherever that
 // alarm could not be set) the server's push. The web build books the push at once, as before.
-// A switch-sides pause (Workout.jsx SWITCH_SIDES_SEC) books no server push, whose words are "rest over":
+// A switch-sides pause (views/Workout.tsx SWITCH_SIDES_SEC) books no server push, whose words are "rest over":
 // it is ten seconds between the two sides of a hold, and the app is in your hand.
 const bookRestEnd = (endsAt: number, totalSec: number, kind: string | undefined) => {
   // The tour's practice workout (useStore enterTourSandbox) rests on screen only.
@@ -590,19 +590,15 @@ function endTone(enabled: unknown, kind: string | boolean, at = 0) {
 }
 
 export const useUI = create<UIState>()((set, get) => ({
-  sheets: [], // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
+  sheets: [], // open sheets, the top one last (Sheet above)
   toastMsg: '',
-  toastAction: null, // { label, run, id } while the toast offers an action (Undo)
-  swipeHint: null, // { idx, i, id }: the set row showing the one-time swipe hint (Workout.jsx)
-  setFlash: null, // { idx, i, id }: the set row a copy or an undo just brought, flashed once
-  timer: null, // rest countdown between sets — { left, total, endsAt, forIdx, ready?, paused?, kind? }
-  // kind: 'switch' for the short pause between the two sides of a timed set
-  // forIdx: index of the active entry whose set started the rest (undefined when unknown)
-  // forSet: index of that set in the entry's rows, so removing the set stops its rest
-  // paused: held at `left`; `endsAt` means nothing until resumeRest sets it again
-  work: null, // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label, overtime?, paused?, auto? }
-  countIn: null, // the 3-2-1 before a hold that starts by itself — { owner, left, total, endsAt, paused?, waiting? }
-  autoSay: '', // what the count-in last said, for a screen reader (RestTimer.jsx, a polite live region)
+  toastAction: null, // while the toast offers an action (Undo)
+  swipeHint: null, // the set row showing the one-time swipe hint (views/Workout.tsx)
+  setFlash: null, // the set row a copy or an undo just brought, flashed once
+  timer: null, // the rest countdown between sets (RestTimer above)
+  work: null, // the countdown during a timed set, issue #16 (WorkTimer above)
+  countIn: null, // the 3-2-1 before a hold that starts by itself (CountIn above)
+  autoSay: '', // what the count-in last said, for a screen reader (components/RestTimer.tsx, a polite live region)
   timerFlashId: 0, // changing the id retriggers the theme-blink visual alert
   bindAuto(h) {
     return bindAuto(h)
