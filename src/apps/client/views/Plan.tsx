@@ -51,7 +51,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
-import { exerciseTotal } from '@forklift/core/exercises'
+import { libraryCountText } from '../lib/hidden-exercises.ts'
 import type { Rotation, Routine, State } from '@forklift/core/model'
 
 // Lift's Exercises view is the library screen, fetched the first time it is opened (App.tsx
@@ -264,7 +264,7 @@ export default function Plan() {
           <h1>{t('Lift')}</h1>
           <div className="sub">
             {view === 'exercises'
-              ? exCount(exerciseTotal(S))
+              ? libraryCountText(S)
               : mode === 'rotation'
                 ? t('Your routines in a loop')
                 : t('Your weekly routine')}

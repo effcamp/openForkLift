@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
+import { visibleExercises } from '@forklift/core/exercise-hiding'
 import { useStore } from '../store/useStore.ts'
 import { searchWithBrands } from '../lib/brand-search.ts'
-import { BODYPARTS, allExercises, byEquipment, togglePick } from '@forklift/core/exercises'
+import { BODYPARTS, byEquipment, togglePick } from '@forklift/core/exercises'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { bestWeightFor } from '@forklift/core/history'
 import { fmtNum, exCount, exerciseNameText } from '@forklift/core/format'
@@ -66,9 +67,9 @@ export default function MuscleExplorer({
   // (and the per-muscle counts) unless the user asks for everything.
   const profile = activeProfile(S)
   const catalog = useMemo(() => {
-    const all = allExercises(S)
+    const all = visibleExercises(S)
     return profile && !showAll ? all.filter(e => exAvailable(S, e)) : all
-  }, [S.customEx, S.equipFilterOn, S.activeEquipId, S.equipProfiles, showAll])
+  }, [S.customEx, S.exMerged, S.exHidden, S.exHideRules, S.equipFilterOn, S.activeEquipId, S.equipProfiles, showAll])
   // One pass over the catalogue: asking musclesOf again for each of the muscles (5,632 exercises
   // times every muscle) was a 450 ms freeze when the page opened, 1.8 s on a slow phone (QA 1.4.5).
   const counts = useMemo(() => {

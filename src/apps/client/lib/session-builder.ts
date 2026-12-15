@@ -20,8 +20,8 @@
 // of your favourites", "Fits Home gym" (components/SessionBuilder.tsx).
 // `cfg` is a routine entry ({ id, sets, reps | sec, weight, mode, restSec }), so the session can
 // be started at once or saved as a routine.
+import { visibleExercises } from '@forklift/core/exercise-hiding'
 import {
-  allExercises,
   everydayScore,
   isClassicEx,
   isCardio,
@@ -221,7 +221,7 @@ export function buildSession(
 
   // Every exercise that can be done here and is a real working set for at least one target muscle.
   const pool: Candidate[] = []
-  for (const e of allExercises(S)) {
+  for (const e of visibleExercises(S)) {
     if (!e || skip.has(e.id) || isCardio(e) || !exAvailable(S, e)) continue
     const custom = isCustomEx(e)
     const n = count[e.id] || 0

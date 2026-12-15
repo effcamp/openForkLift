@@ -48,6 +48,8 @@ test('join puts the document back as it was, lists in their order', () => {
     exUnit: {},
     dayPhotos: {},
     exMerged: {},
+    exHidden: {},
+    exHideRules: {},
     exGym: {},
     sessionTargets: {},
     exMedia: {},
@@ -148,4 +150,24 @@ test('placeList: items keep their places while they run in order; the rest go be
       ['b', 4]
     ]
   )
+})
+
+void test('hidden exercises (#226): one record per hidden exercise and per rule, joined back as maps', () => {
+  const S = {
+    exHidden: { '0025': { hidden: true, _ts: 5 }, '5915': { hidden: false, _ts: 10 } },
+    exHideRules: { 'cat=yoga': { hidden: true, _ts: 10 } }
+  }
+  const recs = splitProfile(S)
+  assert.deepEqual(
+    recs.map(r => [r.kind, r.id]).sort((a, b) => String(a[1]).localeCompare(String(b[1]))),
+    [
+      ['map_entry', 'exHidden:0025'],
+      ['map_entry', 'exHidden:5915'],
+      ['map_entry', 'exHideRules:cat=yoga']
+    ]
+  )
+  assert.deepEqual(liftColumns('map_entry', 'exHideRules:cat=yoga', null), { map: 'exHideRules', key: 'cat=yoga' })
+  const back = joinProfile(recs)
+  assert.deepEqual(back.exHidden, S.exHidden)
+  assert.deepEqual(back.exHideRules, S.exHideRules)
 })
