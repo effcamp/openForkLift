@@ -39,14 +39,7 @@ import { instantAt, wallClock, zoneOf } from './zone.ts'
 import { atomicWrite as durableWrite } from './durable.ts'
 import { orExit } from '@forklift/env'
 import { features, readConfig } from './config.ts'
-import {
-  allowPrivateIps,
-  ipv6Groups,
-  guardedLookup,
-  pushEndpointError,
-  MAX_PUSH_ENDPOINT,
-  outboundLookup
-} from './net-guard.ts'
+import { allowPrivateIps, ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT } from './net-guard.ts'
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
 import { createShareLog } from './share-log.ts'
 import {

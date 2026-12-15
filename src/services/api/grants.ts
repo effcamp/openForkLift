@@ -27,7 +27,7 @@ import {
   cleanTokenScopes,
   grantsNothing
 } from './tokens.ts'
-import type { Scopes, TokenCategory, TokenLevel } from './tokens.ts'
+import type { Scopes, TokenLevel } from './tokens.ts'
 
 /** A key or a connection, as server.ts uses it: never the token, never its hash. */
 export interface Grant {
@@ -56,7 +56,6 @@ export interface GrantListing {
   connector?: { assistant: string; client: string }
 }
 
-const DAY = 86400000
 const isLevel = (v: unknown): v is TokenLevel => (TOKEN_LEVELS as readonly unknown[]).includes(v)
 const rank = (lv: TokenLevel) => TOKEN_LEVELS.indexOf(lv)
 const time = (v: unknown) => (v ? new Date(v as string).getTime() : null)
@@ -266,7 +265,10 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
   }
 
   /** The Better Auth endpoint for a request, answered as a Response (the token endpoint). */
-  async function call(path: string, req: { method: string; headers?: Headers | Record<string, string>; body?: string }) {
+  async function call(
+    path: string,
+    req: { method: string; headers?: Headers | Record<string, string>; body?: string }
+  ) {
     return auth.handler(new Request(new URL(path, issuer.replace(/\/*$/, '/')), req))
   }
 
@@ -288,7 +290,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
           ...(d ? { expiresIn: d * 86400 } : {})
         }
       })
-      return { token: made.key, grant: keyGrant(made as unknown as Row) }
+      return { token: made.key, grant: keyGrant(made) }
     },
 
     /** The key a presented value stands for, or null: unknown, expired or revoked. */
@@ -296,7 +298,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
       if (!token.startsWith(KEY_PREFIX) || token.length !== KEY_PREFIX.length + 43) return null
       const r = await auth.api.verifyApiKey({ body: { key: token } })
       if (!r.valid || !r.key) return null
-      return keyGrant(r.key as unknown as Row)
+      return keyGrant(r.key)
     },
 
     /** The connection an access token belongs to, or null: unknown, expired or ended. */
@@ -329,7 +331,9 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
       const g = await connectionGrant(consent)
       const held = scopesFrom(row.scopes as string[])
       g.scopes = cleanTokenScopes(
-        Object.fromEntries(TOKEN_CATEGORIES.map(c => [c.id, rank(held[c.id]) <= rank(g.scopes[c.id]) ? held[c.id] : g.scopes[c.id]]))
+        Object.fromEntries(
+          TOKEN_CATEGORIES.map(c => [c.id, rank(held[c.id]) <= rank(g.scopes[c.id]) ? held[c.id] : g.scopes[c.id]])
+        )
       )
       return grantsNothing(g.scopes) ? null : g
     },
@@ -357,7 +361,8 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
       for (const k of keys) await ctx.adapter.delete({ model: 'apikey', where: [{ field: 'id', value: k.id }] })
       for (const c of conns) if (c.connector) await endConnection(c.connector.client, userId)
       // Expired keys are not listed, so they go here too when everything does.
-      if (id == null) await ctx.adapter.deleteMany({ model: 'apikey', where: [{ field: 'referenceId', value: userId }] })
+      if (id == null)
+        await ctx.adapter.deleteMany({ model: 'apikey', where: [{ field: 'referenceId', value: userId }] })
       return [...keys, ...conns]
     },
 
@@ -377,10 +382,10 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
         const headers = bearer(sessionToken)
         headers.set('accept', 'application/json')
         const r = (await auth.api.oauth2Authorize({ method: 'GET', query: q, body: {}, headers } as never)) as unknown
-        url = typeof r === 'object' && r && 'url' in r ? String((r as { url: unknown }).url) : ''
+        url = typeof r === 'object' && r && 'url' in r ? String(r.url) : ''
       } catch (e) {
         if (!isApiError(e)) throw e
-        if (e.statusCode === 302) url = String(e.headers?.get?.('location') ?? '')
+        if (e.statusCode === 302) url = e.headers?.get?.('location') ?? ''
         else return { kind: 'error', message: errorText(e) }
       }
       if (!url) return { kind: 'error', message: 'the sign-in could not start' }
@@ -389,7 +394,10 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
         return { kind: 'consent', query: at.search.slice(1) }
       // Better Auth's own error page stands for an error it could not send back to the client.
       if (at.searchParams.get('error') && !/^https?:\/\/(?!x\/)/.test(url))
-        return { kind: 'error', message: at.searchParams.get('error_description') || at.searchParams.get('error') || '' }
+        return {
+          kind: 'error',
+          message: at.searchParams.get('error_description') || at.searchParams.get('error') || ''
+        }
       return { kind: 'redirect', url }
     },
 
@@ -433,7 +441,9 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
       const limits = scopesFrom(q.get('scope'))
       const want = cleanTokenScopes(picked)
       const scopes = cleanTokenScopes(
-        Object.fromEntries(TOKEN_CATEGORIES.map(c => [c.id, rank(want[c.id]) <= rank(limits[c.id]) ? want[c.id] : limits[c.id]]))
+        Object.fromEntries(
+          TOKEN_CATEGORIES.map(c => [c.id, rank(want[c.id]) <= rank(limits[c.id]) ? want[c.id] : limits[c.id]])
+        )
       )
       if (accept && grantsNothing(scopes))
         throw new ScopeError(400, 'nothing-granted', 'a connection needs at least one thing it may see')
@@ -477,7 +487,10 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
     /** POST /api/oauth/token, answered by Better Auth as it is. */
     async token(body: string, headers: Record<string, string | undefined>) {
       const h = new Headers({ 'content-type': 'application/x-www-form-urlencoded' })
-      for (const k of ['authorization', 'dpop']) if (headers[k]) h.set(k, String(headers[k]))
+      for (const k of ['authorization', 'dpop']) {
+        const v = headers[k]
+        if (v) h.set(k, v)
+      }
       const res = await call('oauth2/token', { method: 'POST', headers: h, body })
       return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> }
     },
@@ -535,5 +548,6 @@ const isApiError = (e: unknown): e is ApiError =>
   !!e && typeof e === 'object' && typeof (e as { statusCode?: unknown }).statusCode === 'number'
 function errorText(e: ApiError): string {
   const b = (e.body ?? {}) as { error_description?: unknown; message?: unknown; error?: unknown }
-  return String(b.error_description || b.message || b.error || e.message || 'refused')
+  for (const v of [b.error_description, b.message, b.error, e.message]) if (typeof v === 'string' && v) return v
+  return 'refused'
 }

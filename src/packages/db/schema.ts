@@ -274,7 +274,10 @@ export const authOauthClientResource = core.table(
     metadata: jsonb('metadata'),
     createdAt: timestamp('created_at', { withTimezone: true })
   },
-  t => [index('auth_oauth_client_resource_client').on(t.clientId), index('auth_oauth_client_resource_res').on(t.resourceId)]
+  t => [
+    index('auth_oauth_client_resource_client').on(t.clientId),
+    index('auth_oauth_client_resource_res').on(t.resourceId)
+  ]
 )
 
 const grantColumns = () => ({

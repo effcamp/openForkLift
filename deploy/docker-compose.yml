@@ -134,7 +134,7 @@ services:
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
-      - TUNNEL_TOKEN=${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env for the tunnel profile}
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}   # required for the tunnel profile; cloudflared stops without it
     depends_on:
       web:
         condition: service_started
