@@ -10,7 +10,11 @@
    - applyPulled: records the server has had written since this device last asked. A record this
      copy has changed and not yet sent stays as this copy has it: its change goes out on the
      version it was made on, and the server decides. On the first pull (`adopt`) the server's
-     records win, and what only this device has goes up after. */
+     records win, and what only this device has goes up after.
+
+   A setting an update added starts at its default here (the store's DEF), which nobody chose:
+   `defaults` tells those apart. It is sent as the oldest edit there can be, so any choice made
+   on another device stays, and a pulled one is taken. */
 import { LIST_KINDS, joinProfile, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
 import type { Kind, RecordPatch } from './profile-records.ts'
 import type { Broken } from './saved-data.ts'
@@ -138,14 +142,27 @@ function localRecords(S: Doc, known: Known): Map<string, Local> {
 
 const differs = (l: Local, k: KnownRecord | undefined) => !k || k.h !== l.h || (listKinds.has(l.kind) && k.o !== l.ord)
 
+// When a default was "chosen": before every real edit, so it loses any conflict on the server.
+const DEFAULT_AT = 0
+/** A setting this device never had from the server nor sent, still at its default. */
+const isDefault = (l: Local, k: KnownRecord | undefined, defaults: Doc) =>
+  !k && l.kind === 'setting' && Object.hasOwn(defaults, l.id) && hashOf(defaults[l.id]) === l.h
+
 /** What this copy holds differently from what the server last confirmed, as changes made at `at`. */
-export function pendingChanges(S: Doc, known: Known, at: number, newId: () => string): Change[] {
+export function pendingChanges(
+  S: Doc,
+  known: Known,
+  at: number,
+  newId: () => string,
+  { defaults = {} }: { defaults?: Doc } = {}
+): Change[] {
   const local = localRecords(S, known)
   const out: Change[] = []
   for (const [key, l] of local) {
     const k = known[key]
     if (!differs(l, k)) continue
-    out.push({ opId: newId(), kind: l.kind, id: l.id, baseVersion: k?.v || 0, at, ord: l.ord, data: l.data })
+    const madeAt = isDefault(l, k, defaults) ? DEFAULT_AT : at
+    out.push({ opId: newId(), kind: l.kind, id: l.id, baseVersion: k?.v || 0, at: madeAt, ord: l.ord, data: l.data })
   }
   for (const [key, k] of Object.entries(known)) {
     if (local.has(key) || k.unread) continue
@@ -193,6 +210,11 @@ export function applyResults(
       return
     }
     const rec = r.record
+    if (rec.deleted && !c.deleted && c.at === DEFAULT_AT) {
+      // The store fills the default in again, so taking the deletion would only send it once more.
+      next[key] = { v: rec.version, h: hashOf(c.data), o: null }
+      return
+    }
     if (rec.deleted) {
       delete next[key]
       patches.push({ kind: c.kind, id: c.id, deleted: true })
@@ -217,7 +239,7 @@ export function applyPulled(
   S: Doc,
   known: Known,
   records: SyncedRecord[],
-  { adopt = false } = {}
+  { adopt = false, defaults = {} }: { adopt?: boolean; defaults?: Doc } = {}
 ): { S: Doc; known: Known; changed: boolean } {
   if (!records.length) return { S, known, changed: false }
   const latest = new Map<string, SyncedRecord>()
@@ -229,7 +251,7 @@ export function applyPulled(
     const l = local.get(key),
       k = known[key]
     // Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is.
-    const pending = l ? differs(l, k) : !!k && !k.unread
+    const pending = l ? differs(l, k) && !isDefault(l, k, defaults) : !!k && !k.unread
     // ... unless the server now holds just what this copy does (the same change made on two
     // devices, a unit both converted): then there is nothing to send.
     const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
