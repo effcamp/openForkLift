@@ -64,10 +64,10 @@ number.
   full checks run on every PR (`.github/workflows/pr.yml`) and again in the Release workflow; still run
   what your change touches before you push, and merge only once `checks passed` is green.
   Don't rewrite or force-push `main`.
-- **Merging.** Agents may squash-merge their own PRs once the change is checked. The maintainer says per
-  chunk of work whether to merge, and names what they want to review themselves (usually features and
-  functionality); leave those open. GitHub rulesets protect `main`, `release` and the release tags, so
-  there are no local deny rules or hooks.
+- **Merging.** Agents squash-merge their own PRs, features included, once the change is checked and
+  `checks passed` is green, without asking first, even while merging releases. Leave one open only when
+  the maintainer says they want to review it. GitHub rulesets protect `main`, `release` and the release
+  tags, so there are no local deny rules or hooks.
 - **Secrets.** Agents own `.env.local` (dev-only secrets): read and edit it as needed, but never copy
   its values into commits, PRs, issues or logs. `.env.runner` holds only non-secret CI overrides of
   `.env`. Real secrets live in GitHub repository variables and secrets.
