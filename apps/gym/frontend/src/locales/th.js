@@ -2202,7 +2202,6 @@ export default {
   '{0} minutes': '{0} นาที',
   '{0} second': '{0} วินาที',
   '{0} seconds': '{0} วินาที',
-  'Scroll to 0:00 to turn the rest timer off.': 'เลื่อนไปที่ 0:00 เพื่อปิดตัวจับเวลาพัก',
   'The short break between the bursts of a rest-pause set.': 'ช่วงพักสั้นๆ ระหว่างช่วงของเซ็ตเรสต์-พอส',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'แต่ละท่าตั้งเวลาพักของตัวเองได้ด้วย ตั้งได้ในการตั้งค่าท่าของรูทีน',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone ไม่ให้ ForkLift สั่น ใช้เสียงหรือการกะพริบแทนได้',
@@ -2213,7 +2212,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'เปิด ตั้งค่า → บัญชี → “จับคู่แอปมือถือ” บนเว็บไซต์ ForkLift ของคุณในเบราว์เซอร์ แล้วป้อนรหัสใหม่ที่แสดงไว้ที่นั่น สิ่งที่โทรศัพท์เครื่องนี้เก็บไว้จะรวมเข้ากับบัญชีของคุณ',
   'Change the time left': 'เปลี่ยนเวลาที่เหลือ',
   'Paused': 'หยุดชั่วคราว',
-  'Scroll to 0:00 to end the rest now.': 'เลื่อนไปที่ 0:00 เพื่อจบการพักทันที',
   'Time left': 'เวลาที่เหลือ',
   'All settings': 'การตั้งค่าทั้งหมด',
   'Changes stick for your next workouts too.': 'การเปลี่ยนแปลงจะใช้กับการออกกำลังกายครั้งต่อไปด้วย',
@@ -2720,7 +2718,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'เซ็ตวอร์มอัพสุดท้ายยังได้พักเต็มก่อนเซ็ตหลักเซ็ตแรก',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'วันต่อสัปดาห์',
-  'Hours': 'ชั่วโมง',
   'h': 'ชม.',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'อุปกรณ์นี้มีการออกกำลังกาย 1 รายการที่ไม่อยู่ในข้อมูลสำรองนี้ การแทนที่จะลบรายการนั้น',
@@ -4952,6 +4949,8 @@ export default {
   "Total ({0})": "รวม ({0})",
   "Two happy notes after the tick, when sounds are on.": "สองโน้ตสดใสหลังติ๊ก เมื่อเปิดเสียง",
   "Type a time like 25:00 or 1:45:00.": "พิมพ์เวลา เช่น 25:00 หรือ 1:45:00",
+  "Type {0} for {1}": "พิมพ์ {0} สำหรับ {1}",
+  "Custom…": "กำหนดเอง…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "วิธีสายวัดของกองทัพเรือสหรัฐ เอววัดที่สะดือ คอวัดใต้ลูกกระเดือก",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "ใต้เซ็ตถัดไป: สัดส่วนจาก e1RM ที่ดีที่สุดและจำนวนครั้งที่ต้องทำเพื่อสถิติ",
   "Waist ({0})": "เอว ({0})",

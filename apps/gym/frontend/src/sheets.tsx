@@ -169,7 +169,7 @@ import LineChart from './components/LineChart.tsx'
 import Stepper from './components/Stepper.ts'
 import DateField from './components/DateField.tsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.tsx'
-import { durationSheet } from './components/DurationWheel.tsx'
+import { durationSheet } from './components/DurationPicker.tsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.ts'
 import { replaceSlotExercise } from './lib/routines.ts'
 import KitChips from './components/KitChips.tsx'
@@ -186,7 +186,18 @@ import {
   withoutAdvances
 } from './lib/circuit.ts'
 import { modeName, MODE_HINT } from './lib/circuit-copy.ts'
-import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.ts'
+import {
+  CAP_TIMES,
+  EVERY_TIMES,
+  INTERVAL_TIMES,
+  REST_MAX,
+  SIDE_TIMES,
+  WARMUP_TIMES,
+  fmtRest,
+  restStartValue,
+  fmtDuration,
+  type Times
+} from './lib/duration.ts'
 import { defaultRest, warmupRest, warmupRestChoice } from './lib/rest-defaults.ts'
 import { isCompoundEx, liftKindOf, withLiftKind } from './lib/lift-kind.ts'
 import Icon from './components/Icon.tsx'
@@ -4466,7 +4477,7 @@ function ExConfig({
     update(s => {
       s.bandEx = withBandEx(s.bandEx, ex.id, on, bandsByEq)
     })
-  // What a warm-up rests without one of its own, for its row and for its wheel to open on (#735):
+  // What a warm-up rests without one of its own, for its row and for its picker to open on (#735):
   // the profile's choice, a share of the work sets' rest or a time (lib/rest-defaults.ts).
   const warmApplies = warmupRest(st.warmupRestSec, ownExerciseRest(c) ?? defaultRest(st, ex.id))
   const warmLikeAll =
@@ -5073,7 +5084,7 @@ function ExConfig({
       {/* Per-exercise rest (issue #10). Its own full-width row, like the other steppers with an
         explanation under them, and outside every mode branch because a heavy triple, a plank
         and a cardio interval all rest — they just do not all want the same break. */}
-      {/* The default rest, no timer, or a time of its own: the warm-ups' three choices. The wheel
+      {/* The default rest, no timer, or a time of its own: the warm-ups' three choices. The picker
         opens on the rest that applies now (#735), and 0:00 on it is no timer. */}
       <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
         <Row
@@ -5113,7 +5124,7 @@ function ExConfig({
                   onClick: () =>
                     durationSheet({
                       title: t('Rest for this exercise'),
-                      value: restWheelValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id)),
+                      value: restStartValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id)),
                       max: REST_MAX,
                       off: t('No timer'),
                       onDone: v =>
@@ -5247,7 +5258,8 @@ function ExConfig({
                       onClick: () =>
                         durationSheet({
                           title: t('Rest between warm-ups'),
-                          value: restWheelValue(c.warmupRestSec, warmApplies),
+                          value: restStartValue(c.warmupRestSec, warmApplies),
+                          times: WARMUP_TIMES,
                           max: REST_MAX,
                           off: t('No timer'),
                           onDone: v =>
@@ -5274,7 +5286,7 @@ function ExConfig({
       {!cardio && perSide && (
         <>
           <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-            {/* A reps set has no break by default, so 0:00 on the wheel is its "no timer". A hold's
+            {/* A reps set has no break by default, so 0 in the picker is its "no timer". A hold's
             default is the 10 s switch, so it gets the warm-ups' three choices to turn it off (#636). */}
             <Row
               icon="sides"
@@ -5323,6 +5335,7 @@ function ExConfig({
                             durationSheet({
                               title: t('Rest between sides'),
                               value: (c.sideRestSec ?? 0) > 0 ? c.sideRestSec! : 10,
+                              times: SIDE_TIMES,
                               max: REST_MAX,
                               off: t('No timer'),
                               onDone: v =>
@@ -5337,6 +5350,7 @@ function ExConfig({
                   : durationSheet({
                       title: t('Rest between sides'),
                       value: (c.sideRestSec ?? 0) > 0 ? c.sideRestSec! : 0,
+                      times: SIDE_TIMES,
                       max: REST_MAX,
                       off: t('No timer'),
                       onDone: v =>
@@ -8114,6 +8128,7 @@ function SupersetSettings({
     icon: string,
     title: string,
     field: CircuitField,
+    times: Times,
     { min = 0, max = REST_MAX, off = null as string | null } = {}
   ) => (
     <Row
@@ -8122,7 +8137,9 @@ function SupersetSettings({
       title={title}
       value={fmtDuration(valueOf(field), off ? { off } : {})}
       accessory="chevron"
-      onClick={() => durationSheet({ title, value: valueOf(field), min, max, off, onDone: v => patch({ [field]: v }) })}
+      onClick={() =>
+        durationSheet({ title, value: valueOf(field), times, min, max, off, onDone: v => patch({ [field]: v }) })
+      }
     />
   )
   const countRow = (icon: string, title: string, field: CircuitField, min: number, max: number) => (
@@ -8199,21 +8216,21 @@ function SupersetSettings({
         {type === 'circuit' && (
           <>
             {countRow('repeat', t('Rounds'), 'rounds', 1, 50)}
-            {timeRow('timer', t('Rest between stations'), 'gap', { max: 300, off: t('Off') })}
+            {timeRow('timer', t('Rest between stations'), 'gap', INTERVAL_TIMES, { max: 300, off: t('Off') })}
             {roundRest}
           </>
         )}
-        {type === 'amrap' && timeRow('stopwatch', t('Time cap'), 'cap', { min: 60, max: 3600 })}
+        {type === 'amrap' && timeRow('stopwatch', t('Time cap'), 'cap', CAP_TIMES, { min: 60, max: 3600 })}
         {type === 'emom' && (
           <>
-            {timeRow('stopwatch', t('A new interval every'), 'every', { min: 10, max: 600 })}
+            {timeRow('stopwatch', t('A new interval every'), 'every', EVERY_TIMES, { min: 10, max: 600 })}
             {countRow('repeat', t('Intervals'), 'count', 1, 99)}
           </>
         )}
         {type === 'intervals' && (
           <>
-            {timeRow('bolt', t('Work'), 'work', { min: 5, max: 3600 })}
-            {timeRow('timer', t('Rest'), 'rest', { max: 600, off: t('Off') })}
+            {timeRow('bolt', t('Work'), 'work', INTERVAL_TIMES, { min: 5, max: 3600 })}
+            {timeRow('timer', t('Rest'), 'rest', INTERVAL_TIMES, { max: 600, off: t('Off') })}
             {countRow('repeat', t('Rounds'), 'rounds', 1, 50)}
             {roundRest}
           </>

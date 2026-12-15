@@ -49,7 +49,7 @@ export function localiseNumber(s: unknown, locale?: string): string {
 // Every decimal digit block a keyboard can produce (Arabic-Indic, Persian, Devanagari, Bengali,
 // Thai, full-width): the zero of each, nine more follow it.
 const ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0e50, 0xff10]
-const latinDigits = (s: string): string =>
+export const latinDigits = (s: string): string =>
   s.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, c => {
     const cp = c.codePointAt(0) ?? 0
     return String(cp - (ZEROS.find(z => cp >= z && cp <= z + 9) ?? 0))

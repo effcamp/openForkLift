@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': '{0} dakika',
   '{0} second': '{0} saniye',
   '{0} seconds': '{0} saniye',
-  'Scroll to 0:00 to turn the rest timer off.': 'Sayacı kapatmak için 0:00’a kaydır.',
   'The short break between the bursts of a rest-pause set.': 'Rest-pause setinin parçaları arasındaki kısa mola.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Her egzersizin kendi dinlenmesi de olabilir. Bunu bir rutinin egzersiz ayarlarından yap.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone, ForkLift’in titreşmesine izin vermiyor. Bir ses ya da yanıp sönme işi görür.',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Bir tarayıcıda ForkLift sitende Ayarlar → Hesap → “Mobil uygulamayı eşleştir”i aç ve orada gösterilen yeni kodu gir. Bu telefonun sakladıkları hesabınla birleştirilir.',
   'Change the time left': 'Kalan süreyi değiştir',
   'Paused': 'Duraklatıldı',
-  'Scroll to 0:00 to end the rest now.': 'Dinlenmeyi hemen bitirmek için 0:00\'a kaydır.',
   'Time left': 'Kalan süre',
   'All settings': 'Tüm ayarlar',
   'Changes stick for your next workouts too.': 'Değişiklikler sonraki antrenmanlarında da geçerli.',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'Son ısınma seti yine de ilk çalışma setinden önce tam dinlenmeyi alır.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Haftada kaç gün',
-  'Hours': 'Saat',
   'h': 'sa',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'Bu cihazda bu yedekte olmayan 1 antrenman var. Değiştirmek onu siler.',
@@ -4941,6 +4938,8 @@ export default {
   "Total ({0})": "Toplam ({0})",
   "Two happy notes after the tick, when sounds are on.": "İşaretten sonra iki neşeli nota, sesler açıkken.",
   "Type a time like 25:00 or 1:45:00.": "25:00 ya da 1:45:00 gibi bir süre yaz.",
+  "Type {0} for {1}": "{1} için {0} yaz",
+  "Custom…": "Özel…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "U.S. Navy mezura yöntemi. Bel göbek hizasında, boyun gırtlağın altında.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Sonraki setin altında: en iyi e1RM'indeki payı ve rekor için gereken tekrarlar.",
   "Waist ({0})": "Bel ({0})",

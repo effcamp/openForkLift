@@ -2246,7 +2246,6 @@ export default {
   '{0} minutes': { zero: '{0} دقيقة', one: '{0} دقيقة', two: '{0} دقيقة', few: '{0} دقائق', many: '{0} دقيقة', other: '{0} دقيقة' },
   '{0} second': '{0} ثانية',
   '{0} seconds': { zero: '{0} ثانية', one: '{0} ثانية', two: '{0} ثانية', few: '{0} ثوانٍ', many: '{0} ثانية', other: '{0} ثانية' },
-  'Scroll to 0:00 to turn the rest timer off.': 'مرّر إلى 0:00 لإيقاف مؤقت الراحة.',
   'The short break between the bursts of a rest-pause set.': 'الاستراحة القصيرة بين دفعات مجموعة الريست بوز.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'يمكن أن يكون لكل تمرين راحته الخاصة أيضًا. اضبطها في إعدادات التمرين داخل الروتين.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'لا يسمح iPhone لتطبيق ForkLift بالاهتزاز. الصوت أو الوميض يؤدي المهمة.',
@@ -2257,7 +2256,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'افتح الإعدادات ← الحساب ← «إقران تطبيق الجوال» في موقع ForkLift الخاص بك من متصفح وأدخل الرمز الجديد الظاهر هناك. ما احتفظ به هذا الهاتف يُدمج في حسابك.',
   'Change the time left': 'غيّر الوقت المتبقي',
   'Paused': 'متوقف مؤقتًا',
-  'Scroll to 0:00 to end the rest now.': 'مرّر إلى 0:00 لإنهاء الراحة الآن.',
   'Time left': 'الوقت المتبقي',
   'All settings': 'كل الإعدادات',
   'Changes stick for your next workouts too.': 'تبقى التغييرات لتمارينك القادمة أيضًا.',
@@ -2764,7 +2762,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'آخر مجموعة إحماء تحصل مع ذلك على الراحة الكاملة قبل أول مجموعة عمل.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'أيام في الأسبوع',
-  'Hours': 'الساعات',
   'h': 'س',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'على هذا الجهاز تمرين واحد ليس في هذه النسخة الاحتياطية. الاستبدال يحذفه.',
@@ -4996,6 +4993,8 @@ export default {
   "Total ({0})": "المجموع ({0})",
   "Two happy notes after the tick, when sounds are on.": "نغمتان مبهجتان بعد التأشير، عندما تكون الأصوات مفعّلة.",
   "Type a time like 25:00 or 1:45:00.": "اكتب وقتًا مثل 25:00 أو 1:45:00.",
+  "Type {0} for {1}": "اكتب {0} للحصول على {1}",
+  "Custom…": "مخصّص…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "طريقة شريط القياس للبحرية الأمريكية. الخصر عند السرة، والرقبة تحت الحنجرة.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "تحت المجموعة التالية: نسبتها من أفضل e1RM والتكرارات التي يحتاجها الرقم القياسي.",
   "Waist ({0})": "الخصر ({0})",

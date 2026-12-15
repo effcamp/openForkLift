@@ -2194,7 +2194,6 @@ export default {
   '{0} minutes': '{0} perc',
   '{0} second': '{0} másodperc',
   '{0} seconds': '{0} másodperc',
-  'Scroll to 0:00 to turn the rest timer off.': 'Görgess 0:00-ra a pihenő időzítő kikapcsolásához.',
   'The short break between the bursts of a rest-pause set.': 'A rövid szünet egy rest-pause sorozat részei között.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Minden gyakorlatnak lehet saját pihenője is. Egy rutin gyakorlatbeállításaiban adhatod meg.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'Az iPhone nem engedi rezegni a ForkLiftet. Egy hang vagy villogás is megteszi.',
@@ -2205,7 +2204,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Nyisd meg a Beállítások → Fiók → „Mobilalkalmazás párosítása” menüpontot a ForkLift oldaladon egy böngészőben, és add meg az ott látható új kódot. Amit ez a telefon megőrzött, a fiókodba kerül.',
   'Change the time left': 'Hátralévő idő módosítása',
   'Paused': 'Szüneteltetve',
-  'Scroll to 0:00 to end the rest now.': 'Görgesd 0:00-ra, és a pihenő azonnal véget ér.',
   'Time left': 'Hátralévő idő',
   'All settings': 'Összes beállítás',
   'Changes stick for your next workouts too.': 'A változások a következő edzésekre is érvényesek.',
@@ -2712,7 +2710,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'Az utolsó bemelegítő sorozat így is teljes pihenőt kap az első munkasorozatod előtt.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Nap hetente',
-  'Hours': 'Órák',
   'h': 'ó',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'Ezen az eszközön 1 edzés van, amely nincs ebben a mentésben. A csere törli.',
@@ -4944,6 +4941,8 @@ export default {
   "Total ({0})": "Összesen ({0})",
   "Two happy notes after the tick, when sounds are on.": "Két vidám hang a pipa után, ha a hangok be vannak kapcsolva.",
   "Type a time like 25:00 or 1:45:00.": "Írj be egy időt, pl. 25:00 vagy 1:45:00.",
+  "Type {0} for {1}": "{1} megadásához írd be: {0}",
+  "Custom…": "Egyéni…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Az U.S. Navy mérőszalagos módszere. Derék a köldöknél, nyak a gége alatt.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "A következő sorozat alatt: a legjobb e1RM-edhez mért aránya és a rekordhoz kellő ismétlések.",
   "Waist ({0})": "Derék ({0})",

@@ -3453,33 +3453,22 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Stats: the card Plan links to clears the sticky banners when it is scrolled to */
 #weekly-volume{scroll-margin-top:calc(var(--sat) + var(--conn) + 96px)}
 
-/* ------------------------------------------------- duration wheel picker -- */
-/* components/DurationWheel.jsx: two scroll-snap wheels under one highlight band. --dw-item is
-   WHEEL_ITEM there. The band sits behind the rows; the rows fade and lean back toward the edges
-   (painted from JS while scrolling), and the mask softens the top and bottom rows further. */
-.dw{--dw-item:40px;position:relative;display:flex;justify-content:center;height:calc(var(--dw-item) * 5);
-  margin:4px auto 16px;max-width:320px;user-select:none;-webkit-user-select:none;touch-action:pan-y}
-.dw-band{position:absolute;inset-inline:6px;top:calc(var(--dw-item) * 2);height:var(--dw-item);border-radius:10px;
-  background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent);pointer-events:none}
-.dw-col{position:relative;flex:1;min-width:0;outline:none;border-radius:10px}
-.dw-col:focus-visible::after{content:'';position:absolute;inset-inline:8px;top:calc(var(--dw-item) * 2);height:var(--dw-item);
-  border-radius:10px;box-shadow:0 0 0 2px var(--acc);pointer-events:none}
-.dw-scroll{height:100%;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none;perspective:420px;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34%,#000 66%,transparent 100%);
-  mask-image:linear-gradient(to bottom,transparent 0,#000 34%,#000 66%,transparent 100%)}
-.dw-scroll::-webkit-scrollbar{display:none}
-.dw-pad{height:calc(var(--dw-item) * 2)}
-.dw-it{height:var(--dw-item);scroll-snap-align:center;display:flex;align-items:center;justify-content:flex-end;
-  padding-inline-end:calc(50% + 2px);font-size:var(--fs-title2);font-variant-numeric:tabular-nums;color:var(--label-2);
-  cursor:pointer;transform-origin:50% 50%;will-change:transform,opacity}
-.dw-it.on{color:var(--label);font-weight:600}
-.dw-it.out{color:var(--label-4)}
-.dw-unit{position:absolute;top:calc(var(--dw-item) * 2);height:var(--dw-item);display:flex;align-items:center;
-  inset-inline-start:calc(50% + 8px);font-size:var(--fs-body);font-weight:600;color:var(--label);pointer-events:none}
-.dw-read{text-align:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:-4px 0 2px}
-.dw-foot{text-align:center;margin:-6px 0 14px;line-height:1.4}
-@media (hover:hover){.dw-it:hover{color:var(--label)}}
+/* ------------------------------------------------------- the time picker -- */
+/* components/DurationPicker.tsx: the value between big − and + buttons, the times one tap away
+   under it, centred and on as many lines as they need. */
+.stp.dp{border-radius:16px;margin:4px 0 16px}
+.stp.dp button{width:76px;height:72px;font-size:var(--fs-title2)}
+.stp.dp .val{align-items:center}
+.stp.dp .val .stp-word{flex:1;align-self:stretch;display:flex}
+.dp-read{flex:1;display:flex;align-items:center;justify-content:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;
+  line-height:1.1;font-variant-numeric:tabular-nums;text-align:center;border-radius:8px;outline:none}
+.dp-read:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-4px}
+.chips.dp-times{justify-content:center;gap:8px;margin:0 0 14px;padding:0}
+.dp-times .chip{min-width:60px;min-height:44px;background:var(--surface-2);font-size:var(--fs-callout);font-variant-numeric:tabular-nums}
+.dp-times .chip.on{background:var(--acc)}
+.chips.dp-times .chip::before{top:-4px;bottom:-4px;left:-4px;right:-4px}
+.dp-type{text-align:center;margin-bottom:14px}
+.dp-foot{text-align:center;margin:-2px 0 14px;line-height:1.4}
 
 /* ------------------------------------------------------- Settings (v1.3.11) -- */
 /* A sub-page's nav bar: the back button names where it goes, the title sits in the middle.

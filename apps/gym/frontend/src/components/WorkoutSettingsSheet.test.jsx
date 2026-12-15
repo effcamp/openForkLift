@@ -70,7 +70,7 @@ describe('the in-workout settings sheet', () => {
     expect(S()).toMatchObject({ sound: true, vibrate: false, timerFlash: true, keepAwake: false, effort: 'rir' })
   })
 
-  it('sets the rest timer on the wheel, 0:00 being off', () => {
+  it('sets the rest timer on the picker, 0:00 being off', () => {
     act(() => row('Rest after accessories').click())
     const sheet = useUI.getState().sheets.at(-1)
     const el = document.createElement('div')
@@ -78,7 +78,7 @@ describe('the in-workout settings sheet', () => {
     const r = createRoot(el)
     act(() => r.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
     expect(el.querySelector('h3').textContent).toBe('Rest after accessories')
-    expect(el.querySelector('.dw-read').textContent).toBe('1:30')
+    expect(el.querySelector('.dp-read').textContent).toBe('1:30')
     act(() => [...el.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
     expect(S().restSec).toBe(90)
     expect('compoundRestSec' in S()).toBe(false) // nothing about the compounds was picked

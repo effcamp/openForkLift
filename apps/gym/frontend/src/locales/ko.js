@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': '{0}분',
   '{0} second': '{0}초',
   '{0} seconds': '{0}초',
-  'Scroll to 0:00 to turn the rest timer off.': '0:00으로 돌리면 휴식 타이머가 꺼져요.',
   'The short break between the bursts of a rest-pause set.': '레스트포즈 세트의 묶음 사이 짧은 휴식이에요.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': '운동마다 휴식 시간을 따로 정할 수도 있어요. 루틴의 운동 설정에서 바꾸세요.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone에서는 ForkLift이 진동할 수 없어요. 소리나 깜빡임으로 충분해요.',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': '브라우저에서 ForkLift 사이트의 설정 → 계정 → "모바일 앱 페어링"을 열고 거기에 표시된 새 코드를 입력하세요. 이 휴대폰에 보관된 내용은 계정에 병합됩니다.',
   'Change the time left': '남은 시간 변경',
   'Paused': '일시정지됨',
-  'Scroll to 0:00 to end the rest now.': '0:00으로 돌리면 휴식이 바로 끝나요.',
   'Time left': '남은 시간',
   'All settings': '전체 설정',
   'Changes stick for your next workouts too.': '변경 사항은 다음 운동에도 그대로 적용돼요.',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': '마지막 워밍업 세트는 그래도 첫 본 세트 전에 전체 휴식을 받아요.',
   // --- Coach intake: days and session wheels ---
   'Days per week': '주당 일수',
-  'Hours': '시간',
   'h': '시간',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': '이 기기에 이 백업에 없는 운동이 1개 있습니다. 바꾸면 삭제됩니다.',
@@ -4941,6 +4938,8 @@ export default {
   "Total ({0})": "합계 ({0})",
   "Two happy notes after the tick, when sounds are on.": "체크 후 즐거운 음 두 개, 소리가 켜져 있을 때.",
   "Type a time like 25:00 or 1:45:00.": "25:00이나 1:45:00처럼 시간을 입력하세요.",
+  "Type {0} for {1}": "{1}: {0} 입력",
+  "Custom…": "직접 입력…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "미 해군 줄자 방식. 허리는 배꼽 높이, 목은 후두 아래.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "다음 세트 아래: 최고 e1RM 대비 비율과 기록에 필요한 반복 수.",
   "Waist ({0})": "허리 ({0})",

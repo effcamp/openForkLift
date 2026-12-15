@@ -119,8 +119,8 @@ import { useCircuit } from '../store/useCircuit.ts'
 import ExerciseSearch from '../components/ExerciseSearch.tsx'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.tsx'
 import { SessionMapButton } from '../components/SessionMuscles.tsx'
-import { durationSheet } from '../components/DurationWheel.tsx'
-import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.ts'
+import { durationSheet } from '../components/DurationPicker.tsx'
+import { REST_MAX, fmtRest, restStartValue } from '../lib/duration.ts'
 import { defaultRest } from '../lib/rest-defaults.ts'
 import { restSummary } from '../components/RestRows.tsx'
 import { openExternal } from '../components/CustomMedia.tsx'
@@ -591,7 +591,7 @@ function ExerciseBlock({
         if (isFailureSet(e.sets[j]) !== on) e.sets[j] = toggleFailure(e.sets[j])
     }, true)
   // One set's own rest for this session (#609): null takes it away, 0 is "No timer". It sits on
-  // the set's first row, the one the rest flow reads (ownSetRest). The wheel may outlive the
+  // the set's first row, the one the rest flow reads (ownSetRest). The picker may outlive the
   // set it was opened for, so a Done after the rows moved or the workout changed does nothing.
   const setRestAt = (i: number, sec: number | null) => {
     const at = useStore.getState().S.active
@@ -2976,7 +2976,7 @@ function ActiveWorkout() {
     const activeId = A.id
     const entryId = entry.id
     return {
-      // A rest reads as the wheel shows it: "3:00", and 0 (no rest of its own) as the default.
+      // A rest reads as the picker shows it: "3:00", and 0 (no rest of its own) as the default.
       sub: found.changes
         .map(c =>
           c.key === 'note'
@@ -3381,7 +3381,7 @@ function ActiveWorkout() {
           onClick: () => setRest(null)
         },
         { icon: 'pause', label: t('No timer'), on: own === 0, onClick: () => setRest(0) },
-        // The wheel opens on the rest that applies now (#735), 0:00 on it is no timer.
+        // The picker opens on the rest that applies now (#735).
         {
           icon: 'clock',
           label: t('Pick a time'),
@@ -3389,7 +3389,7 @@ function ActiveWorkout() {
           onClick: () =>
             durationSheet({
               title: t('Rest for this exercise'),
-              value: restWheelValue(own ?? 0, defaultRest(state, entryId)),
+              value: restStartValue(own ?? 0, defaultRest(state, entryId)),
               max: REST_MAX,
               off: t('No timer'),
               onDone: v => setRest(v > 0 ? v : 0)

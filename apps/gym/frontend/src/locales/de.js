@@ -2211,7 +2211,6 @@ export default {
   '{0} minutes': '{0} Minuten',
   '{0} second': '{0} Sekunde',
   '{0} seconds': '{0} Sekunden',
-  'Scroll to 0:00 to turn the rest timer off.': 'Scroll auf 0:00, um den Pausen-Timer auszuschalten.',
   'The short break between the bursts of a rest-pause set.': 'Die kurze Pause zwischen den Schüben eines Rest-Pause-Satzes.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Jede Übung kann auch ihre eigene Pause haben. Stell sie in den Übungseinstellungen einer Routine ein.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'Das iPhone lässt ForkLift nicht vibrieren. Ein Ton oder ein Blinken tut es auch.',
@@ -2222,7 +2221,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Öffne auf deiner ForkLift-Seite im Browser Einstellungen → Konto → „Mobile App koppeln“ und gib den neuen Code ein, der dort angezeigt wird. Was dieses Handy aufbewahrt hat, wird in dein Konto übernommen.',
   'Change the time left': 'Restzeit ändern',
   'Paused': 'Pausiert',
-  'Scroll to 0:00 to end the rest now.': 'Auf 0:00 drehen beendet die Pause sofort.',
   'Time left': 'Restzeit',
   'All settings': 'Alle Einstellungen',
   'Changes stick for your next workouts too.': 'Änderungen gelten auch für deine nächsten Trainings.',
@@ -2729,7 +2727,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'Der letzte Aufwärmsatz bekommt trotzdem die volle Pause vor deinem ersten Arbeitssatz.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Tage pro Woche',
-  'Hours': 'Stunden',
   'h': 'h',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'Auf diesem Gerät ist 1 Training, das nicht in diesem Backup ist. Ersetzen löscht es.',
@@ -4961,6 +4958,8 @@ export default {
   "Total ({0})": "Total ({0})",
   "Two happy notes after the tick, when sounds are on.": "Zwei fröhliche Töne nach dem Abhaken, wenn Töne an sind.",
   "Type a time like 25:00 or 1:45:00.": "Gib eine Zeit wie 25:00 oder 1:45:00 ein.",
+  "Type {0} for {1}": "Tippe {0} für {1}",
+  "Custom…": "Eigene…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Maßband-Methode der U.S. Navy. Taille auf Nabelhöhe, Hals unter dem Kehlkopf.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Unter dem nächsten Satz: sein Anteil an deinem besten e1RM und die Wdh. für einen Rekord.",
   "Waist ({0})": "Taille ({0})",

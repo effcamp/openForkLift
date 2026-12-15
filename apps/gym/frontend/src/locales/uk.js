@@ -2188,7 +2188,6 @@ export default {
   '{0} minutes': { one: '{0} хвилина', few: '{0} хвилини', many: '{0} хвилин', other: '{0} хвилини' },
   '{0} second': '{0} секунда',
   '{0} seconds': { one: '{0} секунда', few: '{0} секунди', many: '{0} секунд', other: '{0} секунди' },
-  'Scroll to 0:00 to turn the rest timer off.': 'Прокрути до 0:00, щоб вимкнути таймер.',
   'The short break between the bursts of a rest-pause set.': 'Коротка пауза між частинами підходу рест-пауза.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Кожна вправа може мати й власний відпочинок. Задай його в налаштуваннях вправи в програмі.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone не дає ForkLift вібрувати. Вистачить звуку чи спалаху.',
@@ -2199,7 +2198,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Відкрий Налаштування → Акаунт → «Спарувати мобільний застосунок» на своєму сайті ForkLift у браузері й введи показаний там новий код. Те, що зберіг цей телефон, буде об’єднано з твоїм акаунтом.',
   'Change the time left': 'Змінити залишок часу',
   'Paused': 'На паузі',
-  'Scroll to 0:00 to end the rest now.': 'Прокрутіть до 0:00, щоб одразу завершити відпочинок.',
   'Time left': 'Залишилось',
   'All settings': 'Усі налаштування',
   'Changes stick for your next workouts too.': 'Зміни збережуться і для наступних тренувань.',
@@ -2706,7 +2704,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'Останній розминковий підхід усе одно отримує повний відпочинок перед першим робочим.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Днів на тиждень',
-  'Hours': 'Години',
   'h': 'год',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'На цьому пристрої є 1 тренування, якого немає в цій копії. Заміна його видалить.',
@@ -4938,6 +4935,8 @@ export default {
   "Total ({0})": "Сума ({0})",
   "Two happy notes after the tick, when sounds are on.": "Дві радісні ноти після позначки, коли звук увімкнено.",
   "Type a time like 25:00 or 1:45:00.": "Введи час, наприклад 25:00 або 1:45:00.",
+  "Type {0} for {1}": "Введи {0} для {1}",
+  "Custom…": "Інше…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Метод сантиметрової стрічки ВМС США. Талія на рівні пупка, шия під гортанню.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Під наступним підходом: його частка від твого найкращого e1RM і скільки повторень треба для рекорду.",
   "Waist ({0})": "Талія ({0})",
