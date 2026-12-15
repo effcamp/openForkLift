@@ -19,22 +19,23 @@ describe('decideBack', () => {
   })
 
   it('arms the exit at the bottom of the stack, and exits on the second press', () => {
-    expect(decideBack({ top: undefined, canGoBack: false, exitArmed: false })).toBe('arm-exit')
-    expect(decideBack({ top: undefined, canGoBack: false, exitArmed: true })).toBe('exit')
+    expect(decideBack({ pathname: '/home', canGoBack: false, exitArmed: false })).toBe('arm-exit')
+    expect(decideBack({ pathname: '/home', canGoBack: false, exitArmed: true })).toBe('exit')
   })
 })
 
 function harness() {
-  const calls = { closed: [], toasts: [], back: 0, exit: 0 }
+  const calls = { closed: [], toasts: [], back: 0, home: 0, exit: 0 }
   let sheets = []
   let now = 1000
-  let location = { pathname: '/settings', key: 'initial' }
+  let location = { pathname: '/home', key: 'initial' }
   const handler = makeBackHandler({
     getSheets: () => sheets,
     getLocation: () => location,
     closeSheet: id => { calls.closed.push(id); sheets = sheets.filter(s => s.id !== id) },
     toast: m => calls.toasts.push(m),
     goBack: () => { calls.back++ },
+    goHome: () => { calls.home++; location = { pathname: '/home', key: 'went-home' } },
     exit: () => { calls.exit++ },
     now: () => now,
   })
@@ -62,6 +63,7 @@ describe('makeBackHandler', () => {
 
   it('goes back a page while the WebView still has app history', () => {
     const h = harness()
+    h.setLocation({ pathname: '/settings', key: 'settings' })
     expect(h.handler({ canGoBack: true })).toBe('history')
     expect(h.calls.back).toBe(1)
     expect(h.calls.exit).toBe(0)
@@ -108,13 +110,15 @@ describe('makeBackHandler', () => {
     expect(h.calls.toasts).toEqual([])
   })
 
-  it('still offers to exit from the first page the app opened on', () => {
+  it('goes Home from a page the app opened on, before it offers to exit', () => {
     const h = harness()
     h.setLocation({ pathname: '/settings/data', key: 'data', idx: 0 })
+    expect(h.handler({ canGoBack: false })).toBe('home')
+    expect(h.calls.toasts).toEqual([])
     expect(h.handler({ canGoBack: false })).toBe('arm-exit')
   })
 
-  it('leaves a root tab whatever the router history holds', () => {
+  it('offers to exit from Home whatever the router history holds', () => {
     const h = harness()
     h.setLocation({ pathname: '/home', key: 'home', idx: 5 })
     expect(h.handler({ canGoBack: false })).toBe('arm-exit')
@@ -126,16 +130,32 @@ describe('makeBackHandler', () => {
   })
 })
 
-// Tab history is not a parent page: Android must be able to leave from any root tab,
-// even after earlier navigation has left entries below it in the WebView.
+// Tab history is not a parent page: back goes from any other tab to Home, and leaves the app from
+// Home, even after earlier navigation has left entries below it in the WebView.
 describe('back from a root tab', () => {
-  it.each(['/home', '/plan', '/stats', '/library', '/stats/', '/PLAN', '/'])(
+  it.each(['/plan', '/food', '/stats', '/library', '/stats/', '/PLAN'])('goes Home from %s', pathname => {
+    for (const canGoBack of [true, false])
+      for (const exitArmed of [true, false])
+        expect(decideBack({ pathname, canGoBack, exitArmed })).toBe('home')
+  })
+
+  it('takes three presses to leave from another tab: Home, the warning, the exit', () => {
+    const h = harness()
+    h.setLocation({ pathname: '/stats', key: 'stats', idx: 3 })
+    expect(h.handler({ canGoBack: true })).toBe('home')
+    expect(h.calls).toMatchObject({ home: 1, back: 0, exit: 0, toasts: [] })
+    expect(h.handler({ canGoBack: true })).toBe('arm-exit')
+    expect(h.handler({ canGoBack: true })).toBe('exit')
+    expect(h.calls.exit).toBe(1)
+  })
+
+  it.each(['/home', '/home/', '/'])(
     'arms exit on %s even when the WebView can go back', pathname => {
       expect(decideBack({ pathname, canGoBack: true, exitArmed: false })).toBe('arm-exit')
       expect(decideBack({ pathname, canGoBack: true, exitArmed: true })).toBe('exit')
     })
 
-  it.each(['/plan/r/one', '/settings', '/settings/workout', '/history', '/workout', '/coach'])(
+  it.each(['/plan/r/one', '/settings', '/settings/workout', '/history', '/workout', '/food/add'])(
     'still goes back from the child or workout page %s', pathname => {
       expect(decideBack({ pathname, canGoBack: true, exitArmed: false })).toBe('history')
     })
