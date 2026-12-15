@@ -201,6 +201,11 @@ export const allExercises = (st: ExState | null | undefined): Exercise[] => {
   return away.size ? all.filter(e => !away.has(e.id)) : all
 }
 
+/** How many exercises the library counts: the catalogue and your own (deleting one removes it
+ *  from customEx outright). */
+export const exerciseTotal = (st: ExState | null | undefined): number =>
+  EXDB.length + (st?.customEx ?? []).filter(c => c && c.id).length
+
 function searchableText(value: unknown): string {
   if (Array.isArray(value)) return value.map(searchableText).join(' ')
   if (value == null) return ''

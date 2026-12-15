@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useRoutines, useWorkouts } from '../store/gym-records.ts'
@@ -51,6 +51,11 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
+import { exerciseTotal } from '@forklift/core/exercises'
+
+// Lift's Exercises view is the library screen, fetched the first time it is opened (App.tsx
+// loads it lazily as well).
+const Library = lazy(() => import('./Library.tsx'))
 import type { Rotation, Routine, State } from '@forklift/core/model'
 
 /** The pass that runs (core/queue.ts queueOf). */
@@ -91,15 +96,25 @@ const favsThenFolders = (routines: Routine[]): RoutineGroup[] => [
   ...groupRoutines(routines.filter(r => !isFavRoutine(r)))
 ]
 
-// Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
-// train). The last one you looked at comes back: a per-device convenience, never synced, so it
+// Lift (the Plan screen, #241) has three views: Schedule (how you train, and when), Routines
+// (what you train) and Exercises (the exercise library). The last one you looked at comes back: a per-device convenience, never synced, so it
 // lives in this browser's storage and not in S.
 export const PLAN_VIEW_KEY = 'gym_plan_view'
+const VIEWS = ['schedule', 'routines', 'exercises']
 const readView = () => {
   try {
-    return localStorage.getItem(PLAN_VIEW_KEY) === 'routines' ? 'routines' : 'schedule'
+    const v = localStorage.getItem(PLAN_VIEW_KEY)
+    return v && VIEWS.includes(v) ? v : 'schedule'
   } catch {
     return 'schedule'
+  }
+}
+/** Opens Lift on this view next time: `/library` (old links, Muscles' back) lands on Exercises. */
+export function rememberPlanView(v: string) {
+  try {
+    localStorage.setItem(PLAN_VIEW_KEY, v)
+  } catch {
+    /* private mode: the view just isn't remembered */
   }
 }
 
@@ -218,18 +233,14 @@ export default function Plan() {
   const [view, setViewState] = useState(readView)
   const setView = (v: string) => {
     setViewState(v)
-    try {
-      localStorage.setItem(PLAN_VIEW_KEY, v)
-    } catch {
-      /* private mode: the view just isn't remembered */
-    }
+    rememberPlanView(v)
   }
 
   // The extras: one menu behind the header button, so the two views below are only about the
   // plan itself.
   const openMenu = () => {
     menuSheet({
-      title: t('Plan'),
+      title: t('Lift'),
       items: [
         {
           icon: 'history',
@@ -250,16 +261,22 @@ export default function Plan() {
     <div className="narrow plan">
       <div className="hdr">
         <div>
-          <h1>{t('Plan')}</h1>
-          <div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div>
+          <h1>{t('Lift')}</h1>
+          <div className="sub">
+            {view === 'exercises'
+              ? exCount(exerciseTotal(S))
+              : mode === 'rotation'
+                ? t('Your routines in a loop')
+                : t('Your weekly routine')}
+          </div>
         </div>
         <div className="hdr-actions">
           <button
             className="iconbtn"
             data-tour="plan-menu"
             onClick={openMenu}
-            aria-label={t('Plan options')}
-            title={t('Plan options')}
+            aria-label={t('Lift options')}
+            title={t('Lift options')}
           >
             <Icon name="more" />
           </button>
@@ -272,17 +289,26 @@ export default function Plan() {
         onChange={setView}
         options={[
           { value: 'schedule', label: t('Schedule') },
-          { value: 'routines', label: t('Routines') }
+          { value: 'routines', label: t('Routines') },
+          { value: 'exercises', label: t('Exercises') }
         ]}
       />
-      {progChip && (
+      {progChip && view !== 'exercises' && (
         <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
           <Icon name="calendar" />
           <span className="grow">{programmeById(S, S.programme?.id)?.name || t('Programme')}</span>
           <span className="tag acc">{progChip}</span>
         </button>
       )}
-      {view === 'routines' ? <Routines S={S} nav={nav} /> : <Schedule S={S} update={update} nav={nav} mode={mode} />}
+      {view === 'exercises' ? (
+        <Suspense fallback={null}>
+          <Library embedded />
+        </Suspense>
+      ) : view === 'routines' ? (
+        <Routines S={S} nav={nav} />
+      ) : (
+        <Schedule S={S} update={update} nav={nav} mode={mode} />
+      )}
     </div>
   )
 }

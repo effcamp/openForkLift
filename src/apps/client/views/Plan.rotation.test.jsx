@@ -353,9 +353,9 @@ describe('Plan — Schedule extras', () => {
     expect(host.querySelector('.plan-mode')).toBeTruthy()
   })
 
-  it('one Plan menu holds the routine from a past workout and the programmes', () => {
+  it('one Lift menu holds the routine from a past workout and the programmes', () => {
     mount()
-    click(byLabel('Plan options'))
+    click(byLabel('Lift options'))
     const items = menuSheet.mock.calls.at(-1)[0].items.filter(Boolean)
     expect(items.map(i => i.label)).toEqual(['Routine from a past workout', 'Programmes'])
     // #1010: off until there is a workout to start from.

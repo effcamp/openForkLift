@@ -219,7 +219,7 @@ export default function Programmes() {
   return (
     <div className="narrow">
       <div className="hdr">
-        <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Plan')}>
+        <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Lift')}>
           <Icon name="chevronLeft" />
         </button>
         <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}>

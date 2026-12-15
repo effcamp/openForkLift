@@ -12,7 +12,8 @@ import {
   byEquipment,
   togglePick,
   warmSearch,
-  similarExercises
+  similarExercises,
+  exerciseTotal
 } from '@forklift/core/exercises'
 import { MUSCLE_NAME } from '@forklift/core/muscles'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
@@ -40,7 +41,9 @@ interface FilterOpts {
   eqOn: string[]
 }
 
-export default function Library() {
+/** The exercise library. `embedded` is Lift's Exercises view (#241): Lift's header holds the
+ *  title and the count, so only the header's buttons are shown here. */
+export default function Library({ embedded = false }: { embedded?: boolean } = {}) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const [q, setQ] = useState('')
@@ -53,9 +56,6 @@ export default function Library() {
   const bpStrip = useRef<HTMLDivElement>(null)
   const moreRef = useAutoMore(() => setShown(s => s + 40))
   const profile = activeProfile(S)
-  // Your own exercises, counted the way the list below shows them (allExercises puts every
-  // custom entry in front of the catalogue; deleting one removes it from customEx outright).
-  const ownCount = (S.customEx || []).filter((c: Exercise | null) => c && c.id).length
   // The search words of every exercise, built while the phone is idle before the first letter.
   useEffect(() => {
     warmSearch(allExercises(useStore.getState().S))
@@ -158,10 +158,12 @@ export default function Library() {
 
   return (
     <>
-      <div className="hdr lib-hdr">
-        <div>
-          <h1>{t('Exercises')}</h1>
-        </div>
+      <div className={'hdr lib-hdr' + (embedded ? ' lib-embedded' : '')}>
+        {!embedded && (
+          <div>
+            <h1>{t('Exercises')}</h1>
+          </div>
+        )}
         <div className="row lib-hdr-btns" style={{ gap: 6 }}>
           <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>
             {t('By muscle')}
@@ -171,7 +173,7 @@ export default function Library() {
             {t('Ladders')}
           </Button>
         </div>
-        <div className="sub lib-count">{exCount(EXDB.length + ownCount)}</div>
+        {!embedded && <div className="sub lib-count">{exCount(exerciseTotal(S))}</div>}
       </div>
       <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}>
         <div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}>
