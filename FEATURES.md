@@ -139,7 +139,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Strength levels | Level per lift vs body weight | `lib/strength-level.ts`, `lib/levels.js` | keep | Pure, cheap |
 | Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.ts`, `lib/lifetime.ts` | keep | Cheap |
 | Tools: calculators | %1RM, plate, body calculators | `views/Tools.tsx`, `lib/calculators.ts` | keep | Pure, tested |
-| Daily form insights | Compare sleep/energy days with how workouts went | `lib/form-insights.js` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |
+| Daily form insights | Compare sleep/energy days with how workouts went | `lib/form-insights.ts` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |
 | Week/month recap, month story, Wrapped (year) | Summaries and a yearly recap with share cards | `lib/recap.js`, `lib/month-story.js`, `lib/wrapped.js`, `gym/api/wrapped.js` | cut | Decided 2026-12-13: cut; Claude writes recaps via MCP. Charts and progress views (Stats page etc.) stay. Removed in Wave 1 |
 | Streaks, monthly challenges, trophies | Motivation features | `lib/streak.js`, `lib/challenges.js`, `lib/prizes.js` | cut | Decided 2026-12-13: cut. Removed in Wave 1 (`lib/prizes.js` went with the seasonal themes in #59) |
 | Share workout as image | Rendered share card | `lib/share-card.js`, `components/ShareWorkout.jsx` | cut | Single user, private |
@@ -324,7 +324,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Notifications: reminders | Rest timer, workout reminder, nutrition reminders (evening log, weigh-in, protein check, weekly summary), quiet hours | `gym/api/push-messages.ts`, `nut/api/v1/push`, settings | rewrite | Local Android notifications instead of Web Push from the server. Nutrition's Web Push deleted in #110 |
-| Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.js` | keep | Decided 2026-12-13: keep for now; revisit |
+| Home-screen widget | Today's workout, log a set, weight block | `OpenGymWidgetProvider.java`, `WidgetBridgePlugin.java`, `lib/widgets.ts` | keep | Decided 2026-12-13: keep for now; revisit |
 | Gym reminder (geofence) | Nudges you to start when you walk into a gym | `GymReminder*.java`, `views/GymReminder.jsx` | cut (done, #45) | Decided 2026-12-13: cut (no background location, security decision) |
 | Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.tsx`, `lib/barcode.ts`, `lib/qr.ts` | keep | Decided 2026-12-13: keep for now; revisit |
 | NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, #45) | Gimmick for one user |

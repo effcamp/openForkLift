@@ -64,7 +64,7 @@ const umami = {
 // build into a private outDir left `__BUILD__` unstamped in its sw.js.
 // The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.mjs),
 // so it is there offline before the page has ever needed it.
-// main.jsx loads the app (start.jsx) with a dynamic import, after Temporal is there. Its chunks are
+// main.jsx loads the app (start.tsx) with a dynamic import, after Temporal is there. Its chunks are
 // then only asked for once main.jsx has run: one round trip more than when the app was the entry
 // itself. index.html preloads them instead, so they download beside main.jsx as they used to.
 const appPreload = {
@@ -75,7 +75,7 @@ const appPreload = {
     handler(html, { bundle }) {
       if (!bundle) return []
       const chunks = Object.values(bundle).filter(c => c.type === 'chunk')
-      const start = chunks.find(c => c.facadeModuleId?.endsWith('/src/start.jsx'))
+      const start = chunks.find(c => c.facadeModuleId?.endsWith('/src/start.tsx'))
       if (!start) return []
       const byName = new Map(chunks.map(c => [c.fileName, c]))
       const files = new Set()

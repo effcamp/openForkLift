@@ -2311,7 +2311,7 @@ export const useStore = create<StoreState>()((set, get) => {
     onboardingAgain: false, // that screen after Disconnect: no first-start permission steps after it
     // Mobile build only: the first-start permission steps (views/PermissionSteps.tsx) are due.
     // Set when that first launch's choice is made; never persisted, the steps keep their own
-    // once-per-device record (lib/onboarding-perms.js).
+    // once-per-device record (lib/onboarding-perms.ts).
     permSteps: false,
     finishPermSteps() {
       set({ permSteps: false })

@@ -33,7 +33,7 @@ vi.mock('../store/useStore.ts', () => {
 })
 
 const { default: PermissionSteps } = await import('./PermissionSteps.tsx')
-const { pendingSteps, SEEN_KEY } = await import('../lib/onboarding-perms.js')
+const { pendingSteps, SEEN_KEY } = await import('../lib/onboarding-perms.ts')
 const { NOTIF_ASKED_KEY, _resetNotifAsk } = await import('../lib/rest-alert.ts')
 
 let host, root

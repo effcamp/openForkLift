@@ -22,14 +22,14 @@ import { applyOrientation } from './lib/orientation.ts'
 import { initBackButton } from './lib/back.ts'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 import { pageMotion } from './lib/page-motion.ts'
-import { startWidgetSync } from './lib/widgets.js'
+import { startWidgetSync } from './lib/widgets.ts'
 import { startWidgetActions } from './lib/widget-logger.ts'
 import { startWidgetLinks } from './lib/widget-links.ts'
 import { todayRoutineIds } from './lib/voice.ts'
 import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.ts'
 import { syncPrefs } from './lib/device-prefs-sync.ts'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
-import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
+import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.ts'
 import { useWakeLock, wantsWakeLock } from './lib/wakelock.ts'
 import { useQuiet } from './lib/wakelock-quiet.ts'
 import { installViewportGuard } from './lib/viewport-guard.ts'
@@ -453,7 +453,7 @@ export default function App() {
       openPrompt: openForgottenPrompt(useUI),
     })
   }, [ready])
-  // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.js, iPhone and Android) and
+  // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.ts, iPhone and Android) and
   // the workout's Live Activity (lib/live-activity.ts, iPhone). Nothing at all on the web.
   useEffect(() => {
     if (!MOBILE) return

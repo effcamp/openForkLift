@@ -210,7 +210,7 @@ export function dailyFormSource(S: Profile, from: ISODate, to: ISODate): FormSco
     .map(f => ({ d: f.d, score: Math.round(((formScore(f)! - 1) / 4) * 100) / 100 }))
 }
 
-/** Hands the check-ins to the deload suggestion. Called once at start-up (start.jsx). */
+/** Hands the check-ins to the deload suggestion. Called once at start-up (start.tsx). */
 export const registerDailyFormSource = () => setDailyFormSource(dailyFormSource)
 
 /* ---------- the check-in on the watch (#1535) ---------- */

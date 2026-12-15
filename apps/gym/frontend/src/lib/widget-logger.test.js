@@ -9,7 +9,7 @@ vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => h.plat
 
 const W = await import('./widget-logger.ts')
 const CURL = '0294'      // dumbbell biceps curl
-const { buildWidgetSnapshot } = await import('./widgets.js')
+const { buildWidgetSnapshot } = await import('./widgets.ts')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', inc: 2.5, ...(over.target || {}) }, sets, ...over })

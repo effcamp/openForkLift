@@ -18,23 +18,43 @@ import { healthStatus, loadHealth, enableHealth } from './health-sync.ts'
 
 export const SEEN_KEY = 'gym_onboard_perms_seen'
 
-const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || [] } catch { return [] } }
-export function markStepSeen(id) {
-  const seen = readSeen()
-  if (seen.includes(id)) return
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, id])) } catch { /* shown again next first start, which is rare */ }
+/** What a step's state() answers: only 'prompt' shows its screen. */
+export type StepState = 'prompt' | 'granted' | 'denied' | 'unsupported'
+export interface PermStep {
+  id: string
+  state: () => Promise<StepState>
+  request: () => Promise<unknown>
 }
 
-async function notificationState() {
+const readSeen = (): string[] => {
+  try {
+    return (JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null') as string[] | null) || []
+  } catch {
+    return []
+  }
+}
+export function markStepSeen(id: string) {
+  const seen = readSeen()
+  if (seen.includes(id)) return
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, id]))
+  } catch {
+    /* shown again next first start, which is rare */
+  }
+}
+
+async function notificationState(): Promise<StepState> {
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     const p = await LocalNotifications.checkPermissions()
     return p.display === 'granted' ? 'granted' : p.display === 'denied' ? 'denied' : 'prompt'
-  } catch { return 'unsupported' }
+  } catch {
+    return 'unsupported'
+  }
 }
 
 // 'prompt' while the iPhone app has Apple Health to offer and it is still off.
-async function appleHealthState() {
+async function appleHealthState(): Promise<StepState> {
   const st = await healthStatus()
   if (st.platform !== 'ios' || st.status !== 'available') return 'unsupported'
   return (await loadHealth()).on ? 'granted' : 'prompt'
@@ -44,19 +64,19 @@ async function appleHealthRequest() {
   return enableHealth(useStore.getState().S)
 }
 
-export const STEPS = [
+export const STEPS: PermStep[] = [
   // The same request the first rest makes (rest-alert.ts): it asks through LocalNotifications,
   // which is POST_NOTIFICATIONS on Android 13+ and the usual alert on iOS, and records the
   // answer so the first rest does not ask a second time.
   { id: 'notifications', state: notificationState, request: () => askNotifPermissionOnce() },
-  { id: 'appleHealth', state: appleHealthState, request: appleHealthRequest },
+  { id: 'appleHealth', state: appleHealthState, request: appleHealthRequest }
 ]
 
 /** The steps this device still has to see, in order. Empty off the phone app. */
-export async function pendingSteps(steps = STEPS, mobile = MOBILE) {
+export async function pendingSteps(steps: readonly PermStep[] = STEPS, mobile = MOBILE): Promise<PermStep[]> {
   if (!mobile) return []
   const seen = readSeen()
-  const out = []
+  const out: PermStep[] = []
   for (const s of steps) {
     if (seen.includes(s.id)) continue
     if ((await s.state().catch(() => 'unsupported')) === 'prompt') out.push(s)

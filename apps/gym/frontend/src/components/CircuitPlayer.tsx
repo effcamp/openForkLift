@@ -1,12 +1,12 @@
-// The circuit player (lib/circuit.ts, store/useCircuit.js): the whole screen for one clock. The
+// The circuit player (lib/circuit.ts, store/useCircuit.ts): the whole screen for one clock. The
 // timer as large as the phone allows, the station you are on with its animation, what comes
 // next, and three buttons a sweaty thumb can find: Pause, Done, Skip. Opened from the circuit's
 // card in the workout; it can be closed and opened again while the clock keeps running.
 import { useEffect, useState, useRef } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { useCircuit } from '../store/useCircuit.js'
+import { useCircuit } from '../store/useCircuit.ts'
 import { t, tn } from '../lib/i18n.ts'
-import { EXIDX as EXIDX_JS } from '../lib/exercises.ts'
+import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText, fmtNum } from '../lib/format.ts'
 import { viewRow, exUnitOf } from '../lib/ex-unit.ts'
 import {
@@ -32,24 +32,12 @@ import {
 import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../lib/circuit-copy.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.ts'
-import { circuitUnitAt as circuitUnitAtJs } from '../store/useCircuit.js'
+import { circuitUnitAt } from '../store/useCircuit.ts'
 import { modeOf, fmtMetres } from '../lib/history.ts'
 import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type { Exercise, State } from '../types/model.ts'
-
-/** The circuit group a workout entry belongs to (store/useCircuit.js circuitUnitAt). */
-interface CircuitUnit {
-  unit: number[]
-  sg: string | null
-  cfg: CircuitCfg
-  roundRest?: number
-}
-
-// Typed views, until lib/exercises.ts and store/useCircuit.js are TypeScript.
-const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
-const circuitUnitAt = circuitUnitAtJs as (active: unknown, idx: number | undefined) => CircuitUnit | null
+import type { State } from '../types/model.ts'
 
 const nameOf = (id: string | null | undefined) => (id && EXIDX[id] ? exerciseNameText(EXIDX[id]) : (id ?? ''))
 
@@ -96,7 +84,7 @@ function useNow(running: boolean) {
 }
 
 function Ready({ S, close }: { S: State; close: () => void }) {
-  const pending = useCircuit(s => s.pending) as { idx?: number } | null
+  const pending = useCircuit(s => s.pending)
   const A = S.active
   const g = circuitUnitAt(A, pending?.idx)
   if (!g) return null

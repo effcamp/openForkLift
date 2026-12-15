@@ -1,5 +1,5 @@
 import { tempoSheet } from './components/Tempo.tsx'
-import { useCircuit } from './store/useCircuit.js'
+import { useCircuit } from './store/useCircuit.ts'
 import { CircuitResults } from './components/CircuitCard.tsx'
 import { normalizeTempo, repSec } from './lib/tempo.ts'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
@@ -4151,7 +4151,7 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
 // its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
 export const finishWorkoutNow = (opts) => doFinishWorkout(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : undefined)
 function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
-  // A circuit's clock still running (store/useCircuit.js) stops first, so its result is saved too.
+  // A circuit's clock still running (store/useCircuit.ts) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()
   const A = st.active
@@ -4175,7 +4175,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
     brandFor: id => (isGymSplit(st, id) ? brandAt(st, id, A.gym?.id) : ''),
   })
   w.vol = workoutVolume(w)
-  // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.js);
+  // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.ts);
   // it is taken below, with the save, and the saved workout does not carry it.
   if (Array.isArray(w.circuits)) w.circuits = withoutAdvances(w.circuits)
   // Ended by itself: said on the summary and in History, and Reopen kept here for 24 hours.

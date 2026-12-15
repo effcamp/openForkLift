@@ -1,62 +1,29 @@
 // Stats → Overview → Daily form (v1.4.5, gm-insights): the vitals the phone's health store has
 // (lib/vitals.ts: last night's sleep, resting heart rate, HRV, today's steps, each next to your own
-// usual), and what your check-ins and sleep say about how the workouts went (lib/form-insights.js).
+// usual), and what your check-ins and sleep say about how the workouts went (lib/form-insights.ts).
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
 import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.ts'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.ts'
-import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.ts'
-import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.ts'
+import { loadHealth, onHealthChange, type HealthFile } from '../lib/health-sync.ts'
+import { vitalsSummary } from '../lib/vitals.ts'
 import { formDays, formScore, offerCheckin } from '../lib/daily-form.ts'
 import { useStore } from '../store/useStore.ts'
 import { Button } from './ui.tsx'
 import {
-  formInsights as formInsightsJs,
-  insightProgress as insightProgressJs,
-  workoutPerformance
-} from '../lib/form-insights.js'
+  formInsights,
+  insightProgress,
+  workoutPerformance,
+  type Insight,
+  type Performance
+} from '../lib/form-insights.ts'
 import { displayScale } from '../lib/effort.ts'
 import CardHead from './CardHead.tsx'
 import type { State } from '../types/model.ts'
 
-/** One comparison (lib/form-insights.js formInsights). */
-export interface Insight {
-  factor: string
-  metric: string
-  good: { n: number; mean?: number }
-  other: { n: number; mean?: number }
-  diff: number
-  flat: boolean
-  confidence: string
-}
-
-/** One vital: the latest value, its day, and your usual (lib/vitals.ts vitalsSummary). */
-interface Vital {
-  v: number
-  d: string
-  usual?: number | null
-}
-
-type Vitals = Partial<Record<'sleep' | 'rhr' | 'hrv' | 'steps', Vital | null>>
-
-/** What the phone's health store keeps (lib/health-sync.ts), as far as this card reads it. */
-interface HealthFile {
-  readVitals?: boolean
-  vitals?: { hrvKind?: string; [key: string]: unknown }
-}
-
-// Typed views, until those lib files are TypeScript.
-const loadHealth = loadHealthJs as () => Promise<HealthFile | null>
-const onHealthChange = onHealthChangeJs as (cb: (f: HealthFile | null) => void) => () => void
-const vitalsSummary = vitalsSummaryJs as (store: NonNullable<HealthFile['vitals']>, today: string) => Vitals
-
-const formInsights = formInsightsJs as (S: State, opts: { vitals: unknown; perf: unknown }) => Insight[]
-const insightProgress = insightProgressJs as (
-  S: State,
-  opts: { vitals: unknown; perf: unknown }
-) => { have: number; need: number }
+export type { Insight }
 
 // The good side of each factor, as the row's title.
 const FACTOR_LABEL: Record<string, (() => string) | undefined> = {
@@ -113,8 +80,8 @@ function Vital({ label, value, unit, usual }: { label: string; value: string; un
 
 // One computation per workout list (the store keeps the same array until a workout changes), so
 // coming back to Stats does not walk the whole history again.
-let perfCache: { key: unknown[]; perf: unknown } | null = null
-export function cachedPerformance(S: State): unknown {
+let perfCache: { key: unknown[]; perf: Performance[] } | null = null
+export function cachedPerformance(S: State): Performance[] {
   // Everything workoutPerformance reads: the 1RM formula and what counts towards volume too.
   const key = [S.workouts, S.unit, S.oneRmFormula, S.volumeWarmups, S.volumeBodyweight, S.bodyweight]
   if (perfCache?.key.every((k, i) => k === key[i])) return perfCache.perf

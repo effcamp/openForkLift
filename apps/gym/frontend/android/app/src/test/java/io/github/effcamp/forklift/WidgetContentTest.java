@@ -6,7 +6,7 @@ import static org.junit.Assert.assertEquals;
 import org.json.JSONObject;
 import org.junit.Test;
 
-/** What the Home Screen widget's blocks say for a snapshot (lib/widgets.js writes it). */
+/** What the Home Screen widget's blocks say for a snapshot (lib/widgets.ts writes it). */
 public class WidgetContentTest {
     private static final String TODAY = "2026-10-14";
 

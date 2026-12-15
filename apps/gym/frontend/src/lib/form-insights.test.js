@@ -1,7 +1,7 @@
-// Daily form insights (lib/form-insights.js): only with enough data, with counts on both sides,
+// Daily form insights (lib/form-insights.ts): only with enough data, with counts on both sides,
 // a word on how sure, and lighter days left out.
 import { describe, it, expect } from 'vitest'
-import { workoutPerformance, formInsights, insightProgress, MIN_GROUP, MIN_TOTAL } from './form-insights.js'
+import { workoutPerformance, formInsights, insightProgress, MIN_GROUP, MIN_TOTAL } from './form-insights.ts'
 
 const BENCH = '0025'
 const day = i => { const d = new Date(2026, 8, 1 + i * 2, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }

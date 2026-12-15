@@ -1,5 +1,5 @@
 // Log a set from the Home Screen widget (v1.4.5), the page's side. While a workout runs, the
-// widget snapshot (lib/widgets.js) carries `logger`: the set to do now and the few after it, each
+// widget snapshot (lib/widgets.ts) carries `logger`: the set to do now and the few after it, each
 // with what its − and + buttons step through, worked out here with the workout screen's own rules
 // (the exercise's weight step or the profile's, the dumbbells or the machine stack you own, reps
 // in twos on a per-side exercise, five seconds on a hold). The widget only moves along those

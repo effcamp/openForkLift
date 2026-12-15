@@ -3,7 +3,7 @@
 // lib/health-sync.ts reads them behind their own switch (Settings → Integrations → Health Connect or
 // Apple Health) and keeps them in the phone's health file, never in the log, so they do not sync,
 // do not ride in a backup and never reach a server. The Daily form card in Stats shows them, the
-// check-in fills its sleep from them, and the insights (lib/form-insights.js) compare them with
+// check-in fills its sleep from them, and the insights (lib/form-insights.ts) compare them with
 // how the workouts went.
 //
 // The native side hands over what the store has from local midnight of `from` on (lib/health-sync.ts):

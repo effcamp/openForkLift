@@ -112,7 +112,7 @@ interface NetWindow {
   PerformanceObserver?: typeof PerformanceObserver
 }
 
-/** Starts listening (start.jsx, phone app). Safe to call twice. `win` for the tests. */
+/** Starts listening (start.tsx, phone app). Safe to call twice. `win` for the tests. */
 export function startNetLog(win: NetWindow | null | undefined = globalThis as NetWindow): void {
   if (started || !win) return
   started = true
