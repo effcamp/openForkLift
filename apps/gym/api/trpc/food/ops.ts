@@ -23,6 +23,7 @@ import type {
   HistoryDay,
   Intake,
   MyServing,
+  NutrientMap,
   NutrientReport,
   NutrientSources,
   Recipe,
@@ -57,6 +58,17 @@ export type TransientFood = Pick<
 
 /** A row of the stack as a change to it answers: without its product and the day's doses. */
 export type StackRow = Omit<StackItem, 'supplement' | 'today'>
+
+/** A day of the history: the app reads HistoryDay of it, the MCP server's tools the rest too. */
+export type HistoryRow = HistoryDay & { water: number; supplements: NutrientMap }
+/** The average of a week's days with something logged. `period` is the ISO week, 2026-W41. */
+export interface HistoryWeek {
+  period: string
+  days: number
+  loggedDays: number
+  incompleteDays: number
+  average: NutrientMap
+}
 
 export interface FoodOps {
   'me.get': Op<undefined, { user: FoodUser }>
@@ -111,7 +123,7 @@ export interface FoodOps {
 
   'analytics.nutrients': Op<Parsed<'rangeSchema'>, NutrientReport>
   'analytics.sources': Op<Parsed<'nutrientSourcesInput'>, NutrientSources>
-  'analytics.history': Op<Parsed<'rangeSchema'>, { days: HistoryDay[] }>
+  'analytics.history': Op<Parsed<'rangeSchema'>, { days: HistoryRow[]; weeks: HistoryWeek[] }>
 
   'supplements.search': Op<Parsed<'searchSupplementsInput'>, { items: Supplement[]; hasMore: boolean }>
   'supplements.get': Op<Parsed<'supplementIdInput'>, { supplement: Supplement }>

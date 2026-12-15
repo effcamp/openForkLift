@@ -24,14 +24,16 @@ export const ICON: Record<string, string | undefined> = {
   plans: 'calendar',
   bodyweight: 'scale',
   measurements: 'ruler',
-  notes: 'pencil'
+  notes: 'pencil',
+  nutrition: 'apple'
 }
 export const TINT: Record<string, string | undefined> = {
   workouts: 'var(--green)',
   plans: 'var(--orange)',
   bodyweight: 'var(--teal)',
   measurements: 'var(--indigo)',
-  notes: 'var(--yellow)'
+  notes: 'var(--yellow)',
+  nutrition: 'var(--red)'
 }
 const sheet = (render: (close: () => void) => ReactNode) => useUI.getState().openSheet(render)
 const errText = (e: unknown) => (e as { message?: string } | null)?.message || t('Something went wrong')
@@ -184,7 +186,8 @@ function NewToken({ close, defaultDays }: { close: () => void; defaultDays: numb
     plans: 'view',
     bodyweight: 'off',
     measurements: 'off',
-    notes: 'off'
+    notes: 'off',
+    nutrition: 'off'
   })
   const [days, setDays] = useState(defaultDays)
   const [problem, setProblem] = useState<string | null>(null)
