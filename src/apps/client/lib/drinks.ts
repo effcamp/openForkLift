@@ -4,7 +4,7 @@
 // 100 ml (rounded from USDA reference data) and are logged as estimates, so a product from the
 // catalogue is always the more exact choice. What counts toward the water goal is the server's to
 // work out (every drink without alcohol, and what was drunk with a meal): the day says `drinks.ml`.
-import type { NewEntry, NutrientMap } from '../types/food.ts'
+import type { NewEntry, NutrientMap } from '@forklift/contract/food/types'
 
 /** The diary's slot for drinks: always there, never one of the meals. */
 export const DRINKS_SLOT = 'drinks'

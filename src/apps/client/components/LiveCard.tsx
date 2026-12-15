@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { glanceOf } from '../lib/live-glance.ts'
 import { buildLiveActivity } from '../lib/live-activity.ts'
 import { GlanceStrip, stripContent } from './LiveGlance.tsx'

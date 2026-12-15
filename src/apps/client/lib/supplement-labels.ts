@@ -1,8 +1,8 @@
 // Words for drinks and supplements that come from codes: the drink presets, a supplement's
 // category and form, the nutrients a label line can be, and a serving's unit.
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import type { DrinkId } from './drinks.ts'
-import type { SupplementCategory, SupplementForm } from '../types/food.ts'
+import type { SupplementCategory, SupplementForm } from '@forklift/contract/food/types'
 
 const DRINK: Record<DrinkId, () => string> = {
   water: () => t('Water'),

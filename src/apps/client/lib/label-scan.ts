@@ -1,7 +1,7 @@
 // Photographing a food label and reading it on this device (lib/ocr.worker.ts). The photo comes
 // from the phone's own camera app, or is chosen; it is never stored or sent.
 import { useUI } from '../store/useUI.ts'
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { MOBILE } from './mobile.ts'
 import type { LabelReading } from './label-parse.ts'
 import type { Picture } from './ocr.ts'

@@ -8,9 +8,9 @@
 // system is set to show them there.
 //
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
-import { t } from './i18n.ts'
-import { argb } from './format.ts'
-import { accentPair } from './accent.ts'
+import { t } from '@forklift/core/i18n'
+import { argb } from '@forklift/core/format'
+import { accentPair } from '@forklift/core/accent'
 import { MOBILE, isAndroid } from './mobile.ts'
 import { REST_SOUNDS } from './rest-sounds.ts'
 import type { PluginListenerHandle } from '@capacitor/core'
@@ -83,7 +83,7 @@ export const REST_QUIET_CHANNEL_ID = 'rest-over-quiet'
 
 // One object the native side schedules. Public + high is what the notification shade can show.
 // The lock screen follows the user's notification settings.
-// `key` is a preset's key or the user's own colour as '#rrggbb' (lib/accent.ts accentValue).
+// `key` is a preset's key or the user's own colour as '#rrggbb' (core/accent.ts accentValue).
 export function accentColors(key: unknown): { accent: number; ink: number } {
   const { accent, ink } = accentPair(key)
   return { accent: argb(accent), ink: argb(ink) }

@@ -8,15 +8,15 @@
  *   assisted machine     body weight − the assistance (less help = a higher ratio)
  * The best is taken either as an estimated 1RM ('e1rm') or as the heaviest set ('top').
  * Pure, so the chart and the tests read the same thing. */
-import { isAssisted } from './exercises.ts'
-import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
+import { isAssisted } from '@forklift/core/exercises'
+import { entriesForExercise, metricRowsForEntry, workoutAt } from '@forklift/core/history'
 import { onLifter } from './structuralBalance.ts'
-import { isSideSet } from './workout-model.ts'
-import { estimate1RM, formulaOf } from './onerm.ts'
-import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.ts'
-import { bodyweightAt as bwAt } from './bodyweight.ts'
-import type { BwEntry } from './bodyweight.ts'
-import type { SetRow, State } from '../types/model.ts'
+import { isSideSet } from '@forklift/core/workout-model'
+import { estimate1RM, formulaOf } from '@forklift/core/onerm'
+import { currentDbLoad, workoutAs, isBellEx } from '@forklift/core/dumbbells'
+import { bodyweightAt as bwAt } from '@forklift/core/bodyweight'
+import type { BwEntry } from '@forklift/core/bodyweight'
+import type { SetRow, State } from '@forklift/core/model'
 
 /** One workout's point: the ratio `y` to body weight `bw`, from the effective `load`. */
 export interface RelativePoint {
@@ -31,7 +31,7 @@ export interface RelativePoint {
 // A weigh-in further than this from a workout says nothing about that day.
 export const BW_MAX_GAP_DAYS = 30
 
-/** Body weight at time `t`, from the weigh-in log (lib/bodyweight.ts has the rule): between two
+/** Body weight at time `t`, from the weigh-in log (core/bodyweight.ts has the rule): between two
  *  weigh-ins, the line between them; else the nearest; null when none is within `maxGapDays`. */
 export const bodyweightAt = (
   log: readonly (BwEntry | null | undefined)[] | null | undefined,

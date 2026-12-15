@@ -22,11 +22,11 @@
 // finds what it knows. A profile with only v1 is read through migrateV1, which keeps every choice
 // that has a meaning now. normalizeGlance is the one way in, so anything stored, synced or
 // imported comes out valid.
-import { modeOf, isBw } from './history.ts'
-import { setBandsOf } from './bands.ts'
-import { isSideSet, dropsOf, clustersOf } from './workout-model.ts'
+import { modeOf, isBw } from '@forklift/core/history'
+import { setBandsOf } from '@forklift/core/bands'
+import { isSideSet, dropsOf, clustersOf } from '@forklift/core/workout-model'
 import { normalizeLayout, presetMatches } from './live-layout.ts'
-import type { Entry, SetRow, State } from '../types/model.ts'
+import type { Entry, SetRow, State } from '@forklift/core/model'
 
 export const GLANCE_VERSION = 2
 export const KINDS = ['lift', 'band', 'hold', 'cardio', 'carry'] as const

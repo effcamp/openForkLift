@@ -9,12 +9,12 @@
 //   - "go lighter" is offered only when the answers add up to a rough day, and is never picked
 //     for you: "As planned" stays the default.
 //
-// What it stores, one entry per day, the way day notes do (lib/day-notes.ts):
+// What it stores, one entry per day, the way day notes do (core/day-notes.ts):
 //
 //   S.dayForm = { '2026-11-06': { sleep: 2, energy: 3, sore: 4, stress: 2, lighter: 'load', _ts }, … }
 //
 // Each answer is 1 to 5. Sleep and energy: 5 is great. Soreness and stress: 5 is a lot of it, so
-// the score turns those two round. A stamped map (lib/sync-merge.ts STAMPED_MAPS), so the phone and
+// the score turns those two round. A stamped map (core/sync-merge.ts STAMPED_MAPS), so the phone and
 // the laptop each keep the days they answered, and a day answered twice keeps the later answer.
 //
 // Going lighter changes today's session only, through the same handlers the Coach's mid-workout
@@ -23,12 +23,12 @@
 // (lib/session-noprog.ts), so an easy day neither moves the next targets up nor counts as a miss.
 // The header's "Don't count for progression" shows it and can turn it back on.
 import { applyAdapt } from './session-changes.ts'
-import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
+import { isWarmupRow, hasCompletedWork } from '@forklift/core/workout-model'
 import { setSessionNoProg } from './session-noprog.ts'
-import { isOn } from './modules.ts'
-import { setDailyFormSource, type FormScore } from './deload-cycle.ts'
+import { isOn } from '@forklift/core/modules'
+import { setDailyFormSource, type FormScore } from '@forklift/core/deload-cycle'
 import type { AdaptChange } from './session-changes.ts'
-import type { Entry, ISODate, Millis, State, Workout } from '../types/model.ts'
+import type { Entry, ISODate, Millis, State, Workout } from '@forklift/core/model'
 
 /** The four questions. */
 export type FormKey = 'sleep' | 'energy' | 'sore' | 'stress'
@@ -199,7 +199,7 @@ export const canGoLighter = (active: Pick<Workout, 'entries'> | null | undefined
   lighterChanges(active, kind).length > 0
 
 /**
- * The check-ins as the automatic deload suggestion reads them (lib/deload-cycle.ts, docs/dev/
+ * The check-ins as the automatic deload suggestion reads them (core/deload-cycle.ts, docs/dev/
  * DELOAD_WEEKS.md): the days from `from` to `to` (inclusive) with an answer, each as its form score
  * turned into 0 (rough) to 1 (great). With the Health module off there is no daily form to read.
  */

@@ -8,8 +8,8 @@
 //
 // Imported only by sheets.tsx and views/Workout.tsx; imports session-start.ts (which pulls in
 // history.ts + progression.ts). Nothing in that chain imports this file, so there is no cycle.
-import { buildSessionEntries } from './session-start.ts'
-import type { Routine, State } from '../types/model.ts'
+import { buildSessionEntries } from '@forklift/core/session-start'
+import type { Routine, State } from '@forklift/core/model'
 
 /**
  * Build a session's entries from an ordered list of routine ids.

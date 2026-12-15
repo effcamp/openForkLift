@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest'
 import {
   dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, bellsIn, entryDbLoad, volumeFactor,
   meaningFactor, entryAs, historyAs, currentDbLoad, withMeaning,
-} from './dumbbells.ts'
-import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.ts'
-import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
+} from '@forklift/core/dumbbells'
+import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from '@forklift/core/history'
+import { best1RM, is1RMRecord, e1rmSeries } from '@forklift/core/onerm'
 import { exerciseHistory, bestSetFor } from './exercise-history.ts'
-import { buildPlannedEntry } from './session-start.ts'
-import { mergeStates, stampChange } from './sync-merge.ts'
-import { EXIDX } from './exercises.ts'
+import { buildPlannedEntry } from '@forklift/core/session-start'
+import { mergeStates, stampChange } from '@forklift/core/sync-merge'
+import { EXIDX } from '@forklift/core/exercises'
 
 const BENCH = '0289'     // dumbbell bench press: two bells
 const ROW = '0292'       // dumbbell one arm bent-over row: one bell
@@ -233,8 +233,8 @@ describe('sync and sharing', () => {
 // "I own no dumbbells" (Discord, deamondo) rides in the same stamped map, under `none`.
 describe('the no-dumbbells switch', () => {
   it('is its own key, beside the per-unit lists, and the later flip wins a sync', async () => {
-    const { ownsNoDumbbells, withNoDumbbells } = await import('./dumbbells.ts')
-    const { mergeStates } = await import('./sync-merge.ts')
+    const { ownsNoDumbbells, withNoDumbbells } = await import('@forklift/core/dumbbells')
+    const { mergeStates } = await import('@forklift/core/sync-merge')
     const S = { unit: 'kg', dumbbells: { kg: { weights: [10], _ts: 1 } } }
     expect(ownsNoDumbbells(S)).toBe(false)
     const on = { ...S, dumbbells: withNoDumbbells(S, true, 5), _ts: 5 }

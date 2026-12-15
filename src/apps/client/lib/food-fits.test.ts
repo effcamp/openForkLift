@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { candidatesOf, mondayOf, remaining, weekSoFar, whatFits } from './food-fits.ts'
-import type { Food } from '../types/food.ts'
+import type { Food } from '@forklift/contract/food/types'
 
 const c = (name: string, energy: number, protein?: number) => ({ id: name, name, energy, protein })
 

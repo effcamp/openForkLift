@@ -3,7 +3,7 @@ import { bodyCSV } from './export-csv.ts'
 import { parseCSV } from '../test/utils/csv.js'
 import {
   CUSTOM_MEASUREMENT_UNITS, fromMeasurementDisplay, measurementSeries, measurementUnitLabel,
-  normalizeMeasurementsState, } from './measurements.ts'
+  normalizeMeasurementsState, } from '@forklift/core/measurements'
 
 // #718 follow-ups: a unitless custom field (a score, a count), and the units travelling through
 // the body CSV both ways, so an export read back into a fresh profile means the same thing.

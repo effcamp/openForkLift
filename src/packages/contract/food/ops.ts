@@ -1,0 +1,150 @@
+/* Nutrition's operations, as types: what each one takes (its schema, once parsed) and what it
+   answers. src/packages/food/ops.ts implements them and is checked against this; the API's nutrition.ts
+   calls them in the built bundle; its trpc/food/router.ts makes the `food.*` procedures of them.
+
+   The answers are types.ts, which describe the fields the
+   app reads; the server may send more. Types only: nothing here is in the running server. */
+import type { z } from 'zod'
+import type {
+  BarcodeLookup,
+  CheckInRow,
+  CheckInState,
+  Companion,
+  Compound,
+  DayTargets,
+  DescribedLine,
+  DiaryDay,
+  DiaryEntry,
+  DsldHit,
+  Food,
+  FoodCategory,
+  FoodUser,
+  HistoryDay,
+  Intake,
+  MyServing,
+  NutrientMap,
+  NutrientReport,
+  NutrientSources,
+  Recipe,
+  RecipeDraft,
+  SavedMeal,
+  ShoppingItem,
+  StackItem,
+  Supplement,
+  TargetsInfo
+} from './types.ts'
+import type * as schemas from './schemas.ts'
+
+type Parsed<K extends keyof typeof schemas> = (typeof schemas)[K] extends z.ZodType
+  ? z.output<(typeof schemas)[K]>
+  : never
+interface Op<In, Out> {
+  in: In
+  out: Out
+}
+interface Ok {
+  ok: boolean
+}
+
+/** A barcode's answer. A food that may not be stored has no id; it is logged from its own values. */
+export type BarcodeAnswer =
+  | Exclude<BarcodeLookup, { status: 'found_transient' }>
+  | { status: 'found_transient'; provider: string; food: TransientFood }
+export type TransientFood = Pick<
+  Food,
+  'name' | 'brand' | 'source' | 'basisUnit' | 'nutrients' | 'density' | 'servings' | 'defaultServingId'
+> & { id: null }
+
+/** A row of the stack as a change to it answers: without its product and the day's doses. */
+export type StackRow = Omit<StackItem, 'supplement' | 'today'>
+
+/** A day of the history: the app reads HistoryDay of it, a token (trpc/token-food.ts) the rest too. */
+export interface HistoryRow extends HistoryDay {
+  /** Of the supplements that count toward the totals. */
+  supplements: NutrientMap
+  /** Nutrients whose total is a lower bound: some of the day's foods do not state them. */
+  partial: string[]
+  water: number
+}
+
+export interface FoodOps {
+  'me.get': Op<undefined, { user: FoodUser }>
+  'me.update': Op<Parsed<'updateMeInput'>, { user: FoodUser }>
+  'targets.get': Op<Parsed<'dayInput'>, TargetsInfo>
+  'targets.set': Op<Parsed<'targetsSchema'>, { target: { effectiveFrom: string; targets: DayTargets } }>
+  'checkIn.get': Op<Parsed<'dayInput'>, CheckInState>
+  'checkIn.decide': Op<Parsed<'decideInput'>, { checkIn: CheckInRow }>
+
+  'diary.day': Op<Parsed<'dayInput'>, DiaryDay>
+  'diary.companions': Op<Parsed<'dayInput'>, { meals: Record<string, Companion[]> }>
+  'diary.shopping': Op<Parsed<'daysInput'>, { from: string; to: string; items: ShoppingItem[] }>
+  'diary.add': Op<Parsed<'addEntryInput'>, { entry: DiaryEntry }>
+  'diary.update': Op<Parsed<'updateEntryInput'>, { entry: DiaryEntry }>
+  /** Several things at once, all or nothing; with `dryRun`, what it would log. */
+  'diary.logMeal': Op<Parsed<'logMealInput'>, { entries: DiaryEntry[]; digest: string }>
+  'diary.remove': Op<Parsed<'entryIdInput'>, Ok & { entry: DiaryEntry }>
+  'diary.duplicate': Op<Parsed<'duplicateEntryInput'>, { entry: DiaryEntry }>
+  'diary.copy': Op<Parsed<'copyInput'>, { entries: DiaryEntry[] }>
+
+  'savedMeals.list': Op<undefined, { items: SavedMeal[] }>
+  'savedMeals.create': Op<Parsed<'createSavedMealInput'>, { meal: Omit<SavedMeal, 'totals'> }>
+  'savedMeals.remove': Op<Parsed<'savedMealIdInput'>, Ok>
+  'savedMeals.log': Op<Parsed<'logSavedMealInput'>, { entries: DiaryEntry[] }>
+
+  'foods.search': Op<Parsed<'searchFoodsInput'>, { items: Food[]; hasMore: boolean; page: number }>
+  'foods.recent': Op<undefined, { items: Food[] }>
+  'foods.frequent': Op<Parsed<'frequentFoodsInput'>, { items: Food[] }>
+  'foods.recentSearches': Op<undefined, { items: string[] }>
+  'foods.categories': Op<undefined, { items: FoodCategory[] }>
+  'foods.get': Op<Parsed<'foodIdInput'>, { food: Food }>
+  'foods.create': Op<Parsed<'contributionSchema'>, { food: Food }>
+  'foods.update': Op<Parsed<'updateFoodInput'>, { food: Food }>
+  'foods.remove': Op<Parsed<'foodIdInput'>, Ok>
+  'foods.duplicates': Op<Parsed<'foodIdInput'>, { candidates: Food[] }>
+  'foods.markDuplicate': Op<Parsed<'markDuplicateInput'>, { food: Food }>
+  'foods.external': Op<Parsed<'externalSearchInput'>, { items: Food[] }>
+  'foods.describe': Op<Parsed<'describeInput'>, { items: DescribedLine[] }>
+  'foods.barcode': Op<Parsed<'barcodeInput'>, BarcodeAnswer>
+  'foods.sources': Op<undefined, { sources: { id: string; name: string; live: boolean }[] }>
+
+  'favourites.list': Op<undefined, { items: Food[] }>
+  'favourites.set': Op<Parsed<'setFavouriteInput'>, { favourite: boolean }>
+  'servings.list': Op<undefined, { items: MyServing[] }>
+  'servings.add': Op<Parsed<'userServingSchema'>, { serving: MyServing }>
+  'servings.remove': Op<Parsed<'servingIdInput'>, Ok>
+
+  'recipes.list': Op<undefined, { items: Recipe[] }>
+  'recipes.get': Op<Parsed<'recipeIdInput'>, { recipe: Recipe }>
+  'recipes.create': Op<Parsed<'createRecipeInput'>, { recipe: Recipe }>
+  'recipes.update': Op<Parsed<'updateRecipeInput'>, { recipe: Recipe }>
+  'recipes.remove': Op<Parsed<'recipeIdInput'>, Ok>
+  'recipes.import': Op<Parsed<'importRecipeSchema'>, RecipeDraft>
+
+  'analytics.nutrients': Op<Parsed<'rangeSchema'>, NutrientReport>
+  'analytics.sources': Op<Parsed<'nutrientSourcesInput'>, NutrientSources>
+  'analytics.history': Op<Parsed<'rangeSchema'>, { days: HistoryRow[] }>
+
+  'supplements.search': Op<Parsed<'searchSupplementsInput'>, { items: Supplement[]; hasMore: boolean }>
+  'supplements.get': Op<Parsed<'supplementIdInput'>, { supplement: Supplement }>
+  'supplements.create': Op<Parsed<'userSupplementSchema'>, { supplement: Supplement }>
+  'supplements.update': Op<Parsed<'updateSupplementInput'>, { supplement: Supplement }>
+  'supplements.remove': Op<Parsed<'supplementIdInput'>, Ok>
+  'supplements.compounds': Op<undefined, { items: Compound[] }>
+  'supplements.searchDsld': Op<Parsed<'searchDsldInput'>, { items: DsldHit[] }>
+  'supplements.importDsld': Op<Parsed<'importDsldInput'>, { supplement: Supplement }>
+
+  'stack.list': Op<Parsed<'dayInput'>, { items: StackItem[] }>
+  'stack.add': Op<Parsed<'stackSchema'>, { item: StackRow }>
+  'stack.update': Op<Parsed<'updateStackInput'>, { item: StackRow }>
+  'stack.remove': Op<Parsed<'stackIdInput'>, Ok>
+  'intakes.list': Op<Parsed<'daysInput'>, { items: Intake[] }>
+  'intakes.take': Op<Parsed<'takeIntakeInput'>, { intake: Intake }>
+  'intakes.remove': Op<Parsed<'intakeIdInput'>, Ok>
+}
+
+export type FoodOp = keyof FoodOps
+/** Runs one operation for the owner. */
+export type CallFood = <K extends FoodOp>(
+  op: K,
+  ...input: FoodOps[K]['in'] extends undefined ? [] : [FoodOps[K]['in']]
+) => Promise<FoodOps[K]['out']>

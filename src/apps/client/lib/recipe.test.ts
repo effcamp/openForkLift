@@ -11,7 +11,7 @@ import {
   recipeBody,
   startOf
 } from './recipe.ts'
-import type { Food, NutritionBasis, Recipe, RecipeDraft } from '../types/food.ts'
+import type { Food, NutritionBasis, Recipe, RecipeDraft } from '@forklift/contract/food/types'
 
 const oats: NutritionBasis = { basisUnit: 'g', nutrients: { energy: 380, protein: 13, fat: 7 } }
 const milk: NutritionBasis = { basisUnit: 'ml', nutrients: { energy: 64, protein: 3.4, fat: 3.5 }, density: 1.03 }

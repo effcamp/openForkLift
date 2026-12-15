@@ -6,9 +6,9 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { registerCustom, EXIDX, isCustomEx } from '../lib/exercises.ts'
-import { exerciseNameClass, exerciseNameFor } from '../lib/i18n.ts'
-import { exerciseNameText } from '../lib/format.ts'
+import { registerCustom, EXIDX, isCustomEx } from '@forklift/core/exercises'
+import { exerciseNameClass, exerciseNameFor } from '@forklift/core/i18n'
+import { exerciseNameText } from '@forklift/core/format'
 import { workoutText } from '../lib/workout-text.ts'
 
 const read = f => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')

@@ -6,18 +6,18 @@ import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavig
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
-import { setWeightDecimals } from './lib/format.ts'
-import { accentValue, applyAccent } from './lib/accent.ts'
-import { t } from './lib/i18n.ts'
+import { setWeightDecimals } from '@forklift/core/format'
+import { accentValue, applyAccent } from '@forklift/core/accent'
+import { t } from '@forklift/core/i18n'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
-import { setKnownBands } from './lib/bands.ts'
+import { setKnownBands } from '@forklift/core/bands'
 import { buzzAsAlarm } from './lib/rest-alert.ts'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
 import { startForgotten } from './lib/forgotten-phone.ts'
 import { openForgottenPrompt } from './components/ForgottenPrompt.tsx'
 import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.ts'
 import { applyProfileSteps, profileStep } from './lib/weight-step.ts'
-import { stepPlaces } from './lib/progression.ts'
+import { stepPlaces } from '@forklift/core/progression'
 import { applyOrientation } from './lib/orientation.ts'
 import { initBackButton } from './lib/back.ts'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
@@ -36,7 +36,7 @@ import { installViewportGuard } from './lib/viewport-guard.ts'
 import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.ts'
 import { MOBILE } from './lib/mobile.ts'
-import { isOn } from './lib/modules.ts'
+import { isOn } from '@forklift/core/modules'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
 import TabBar from './components/TabBar.tsx'
@@ -164,7 +164,7 @@ function Shell() {
   useEffect(() => {
     setPlayOnSilent(!!S.soundOnSilent)
   }, [S.soundOnSilent])
-  // The band names the set lines read (lib/bands.ts), in step before this render's set lines.
+  // The band names the set lines read (core/bands.ts), in step before this render's set lines.
   setKnownBands(S.bands)
   // Settings → Vibrate, the same way: one page-level switch rather than a check at each buzz.
   useEffect(() => {
@@ -210,7 +210,7 @@ function Shell() {
     navigate('/workout', { replace: true })
     exitWorkoutEdit(() => navigate(destination, { replace: true }))
   }, [loc.pathname, loc.search, S.active?.editingWorkoutId, navigate])
-  // A preset key, or the user's own colour as '#rrggbb' (lib/accent.ts), already checked.
+  // A preset key, or the user's own colour as '#rrggbb' (core/accent.ts), already checked.
   const accent = accentValue(S)
   useEffect(() => {
     applyPrefs(S.theme, accent)

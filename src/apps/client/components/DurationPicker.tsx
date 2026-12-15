@@ -14,7 +14,7 @@
 //
 //   durationSheet({ title, value, times: REST_TIMES, max, off, onDone: sec => … })
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { useUI } from '../store/useUI.ts'
 import {
   REST_MAX,

@@ -26,12 +26,12 @@ import {
   cleanUrl,
   MEDIA_MIMES,
   type MediaFile
-} from './media-refs.ts'
+} from '@forklift/core/media-refs'
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import { mediaStore, type MediaStore } from './media-store.ts'
 import { DEFAULT_LIMITS, MB, type MediaLimits } from './media-limits.ts'
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { sanitizeAvatar } from './avatar.ts'
 import { withoutFood } from './backup-food.ts'
 

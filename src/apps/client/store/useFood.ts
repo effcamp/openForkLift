@@ -6,8 +6,8 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { create } from 'zustand'
-import { DEFAULT_PREFS, prefsOf, setFoodPrefs, type FoodPrefs } from '../lib/food-prefs.ts'
-import { t } from '../lib/i18n.ts'
+import { DEFAULT_PREFS, prefsOf, setFoodPrefs, type FoodPrefs } from '@forklift/core/food-prefs'
+import { t } from '@forklift/core/i18n'
 import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
 import { keepDay } from '../lib/food-days.ts'
@@ -46,7 +46,7 @@ import type {
   NewEntry,
   SavedMeal,
   TargetsInfo
-} from '../types/food.ts'
+} from '@forklift/contract/food/types'
 
 interface FoodState {
   /** kcal or kJ, metric or imperial and the day start, as last read (or remembered on this device) */

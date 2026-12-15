@@ -1,5 +1,5 @@
 // How long each exercise of a workout took, from the times its sets were ticked (`at`, stamped
-// for the session's end, lib/finish-workout.ts). The time up to each tick goes to that set's
+// for the session's end, core/finish-workout.ts). The time up to each tick goes to that set's
 // exercise: from the workout's start to the first tick, then from tick to tick, whatever exercise
 // came before. So the rest before a set and the setup count, a superset's exercises share its
 // time as they were done, and the exercises add up to the workout up to its last set.
@@ -7,9 +7,9 @@
 // began. A pause longer than the forgotten-session gap is a break, not the next exercise's; a tick
 // before the start or long past the end (the log caught up later, a workout logged into the past)
 // is left out. A workout with no tick times (imported, or logged before they were kept) has none.
-import { FORGOTTEN_GAP_MS } from './finish-workout.ts'
-import { hasCompletedWork, isSideSet } from './workout-model.ts'
-import type { SetRow, Workout } from '../types/model.ts'
+import { FORGOTTEN_GAP_MS } from '@forklift/core/finish-workout'
+import { hasCompletedWork, isSideSet } from '@forklift/core/workout-model'
+import type { SetRow, Workout } from '@forklift/core/model'
 
 type MaybeWorkout = Pick<Workout, 'start' | 'end'> & { entries?: Workout['entries'] | null }
 

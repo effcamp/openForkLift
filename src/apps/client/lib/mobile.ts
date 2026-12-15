@@ -8,11 +8,11 @@
 //
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
 // web bundles; the Capacitor plugins are only ever imported behind it.
-import { t, tn } from './i18n.ts'
-import { isoOf, todayISO } from './format.ts'
-import { effectiveRoutineIds } from './history.ts'
-import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.ts'
-import { excusedOn } from './day-notes.ts'
+import { t, tn } from '@forklift/core/i18n'
+import { isoOf, todayISO } from '@forklift/core/format'
+import { effectiveRoutineIds } from '@forklift/core/history'
+import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from '@forklift/core/nudge'
+import { excusedOn } from '@forklift/core/day-notes'
 import { stateJson } from './state-json.ts'
 import {
   buildCheckinNotifications,
@@ -20,8 +20,8 @@ import {
   reminderOf,
   CHECKIN_WINDOW_DAYS,
   CHECKIN_ID_BASE
-} from './checkin-reminder.ts'
-import type { State } from '../types/model.ts'
+} from '@forklift/core/checkin-reminder'
+import type { State } from '@forklift/core/model'
 import type * as Fs from '@capacitor/filesystem'
 
 /** The profile as these reminders read it: S.reminder is the workout reminder's settings. */
@@ -204,7 +204,7 @@ export function buildReminderNotifications(S: Profile | null | undefined, now: D
     const day = new Date(date)
     day.setDate(date.getDate() + offset)
     const iso = isoOf(day)
-    // A day you noted as sick or away (lib/day-notes.ts) is off the hook, reminder included.
+    // A day you noted as sick or away (core/day-notes.ts) is off the hook, reminder included.
     if (completed.has(iso) || excusedOn(S, iso)) continue
     // A weekday can hold several routines; name them all, or fall back to a count. Each day is
     // asked as if it were today: a coach week's next session is due every day until it is done,
@@ -230,7 +230,7 @@ export function buildReminderNotifications(S: Profile | null | undefined, now: D
   return notifications
 }
 
-// The missed-workout nudge (lib/nudge.ts) as native notifications: one per future date that would
+// The missed-workout nudge (core/nudge.ts) as native notifications: one per future date that would
 // be a missed day if nothing gets logged before its evening. nudgeFor() reads only workouts up to
 // that date, so asking about tomorrow and the day after already applies the back-off of a break
 // that goes on — at most 3 of these are ever queued past the last workout. Logging a workout
@@ -295,7 +295,7 @@ export async function syncReminder(S: Profile, interactive = false): Promise<boo
       ]
     }).catch(() => {})
     const r = S.reminder
-    // The check-in reminder (lib/checkin-reminder.ts) is its own switch: on without the workout one.
+    // The check-in reminder (core/checkin-reminder.ts) is its own switch: on without the workout one.
     const checkin = reminderOf(S).on
     // The background check (lib/nudge-check.ts) follows what is scheduled: nothing, nothing to check.
     const check = (notifications: DayNotification[]): Promise<unknown> =>

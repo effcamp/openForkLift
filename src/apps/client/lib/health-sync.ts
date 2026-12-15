@@ -15,17 +15,17 @@
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.ts'
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
-import { isoOf } from './format.ts'
+import { isoOf } from '@forklift/core/format'
 import { MOBILE, isAndroid, readJsonFile, writeJsonFile } from './mobile.ts'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.ts'
-import { isOn } from './modules.ts'
-import { exerciseNameFor } from './i18n.ts'
-import { EXIDX } from './exercises.ts'
-import { speedUnitOf } from './speed.ts'
+import { isOn } from '@forklift/core/modules'
+import { exerciseNameFor } from '@forklift/core/i18n'
+import { EXIDX } from '@forklift/core/exercises'
+import { speedUnitOf } from '@forklift/core/speed'
 import type { SessionRecord, Written } from './health-connect.ts'
 import type { BodyStore } from './health-read.ts'
 import type { VitalsRead, VitalsStore } from './vitals.ts'
-import type { Exercise, State } from '../types/model.ts'
+import type { Exercise, State } from '@forklift/core/model'
 
 type Maybe<T> = T | null | undefined
 type GetState = () => Maybe<State>
@@ -209,7 +209,7 @@ export function syncHealth(S: Maybe<State>): Promise<HealthFile | null> {
   // Not read yet: initHealthSync reads it at launch and syncs then, which covers a save made
   // before that; the save path itself never waits on the file.
   if (!cached || !cached.on) return Promise.resolve(cached)
-  // The Health area, where a build lacks it (lib/modules.ts): the sync pauses. Nothing is
+  // The Health area, where a build lacks it (core/modules.ts): the sync pauses. Nothing is
   // disconnected; the next save writes everything that changed meanwhile (planSync compares).
   if (S && !isOn(S, 'health')) return Promise.resolve(cached)
   if (running) {

@@ -8,7 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { REST_MAX } from '../lib/duration.ts'
 import { durationSheet } from './DurationPicker.tsx'
 import { Button } from './ui.tsx'

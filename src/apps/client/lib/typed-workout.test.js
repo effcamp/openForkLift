@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readTypedLine, readTypedWorkout, splitTypedLine, matchTypedName, typedWorkoutInput } from './typed-workout.ts'
-import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, LOG_LIMITS } from './log-workout.ts'
+import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, LOG_LIMITS } from '@forklift/core/log-workout'
 
 const profile = (over = {}) => ({ unit: 'kg', workouts: [], routines: [], customEx: [], exAliases: {}, exWeights: {}, deleted: {}, edited: {}, ...over })
 // The sets a line was read as, without the line itself.

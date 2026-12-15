@@ -3,7 +3,7 @@
 // The numbers come from lib/report.ts; the page shell, the page-break rules and the printing from
 // lib/print-doc.ts. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
-import { EXIDX } from './exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 import {
   setLabel,
   sessionSections,
@@ -12,17 +12,17 @@ import {
   countsWarmups,
   workoutDuration,
   workoutDay
-} from './history.ts'
-import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
-import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
-import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n.ts'
-import { speedUnitOf } from './speed.ts'
+} from '@forklift/core/history'
+import { isWarmupRow, hasCompletedWork } from '@forklift/core/workout-model'
+import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from '@forklift/core/format'
+import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
+import { speedUnitOf } from '@forklift/core/speed'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.ts'
 import { reportData, workSetsOf } from './report.ts'
-import { viewEntry, exUnitOf } from './ex-unit.ts'
+import { viewEntry, exUnitOf } from '@forklift/core/ex-unit'
 import { SPORT_LABEL } from './activities.ts'
 import type { ProbeMarks } from './print-doc.ts'
-import type { Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
+import type { Entry, Exercise, SetRow, State, Workout } from '@forklift/core/model'
 
 /** The progress report's figures (lib/report.ts reportData). */
 type Report = ReturnType<typeof reportData>

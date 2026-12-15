@@ -4,9 +4,9 @@ import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.ts'
-import { exOr } from '../lib/exercises.ts'
-import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
+import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '@forklift/core/i18n'
+import { exOr } from '@forklift/core/exercises'
+import { fmtDate, todayISO, isoOf, uid } from '@forklift/core/format'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import {
   collectNotes,
@@ -28,14 +28,14 @@ import {
 } from '../lib/journal.ts'
 import type { JournalFolder, JournalNote, NoteFilter } from '../lib/journal.ts'
 import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.ts'
-import { DAY_NOTE_ICON } from '../lib/day-notes.ts'
+import { DAY_NOTE_ICON } from '@forklift/core/day-notes'
 import { copyText } from '../lib/clipboard.ts'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import DateField from '../components/DateField.tsx'
 import { Button, SearchField, TextField } from '../components/ui.tsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.tsx'
-import type { EquipProfile, State, Workout } from '../types/model.ts'
+import type { EquipProfile, State, Workout } from '@forklift/core/model'
 
 type Note = JournalNote
 type Folder = JournalFolder

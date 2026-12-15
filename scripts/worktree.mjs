@@ -159,6 +159,7 @@ export const INSTALLABLE = {
   client: 'src/apps/client',
   api: 'src/services/api',
   mcp: 'src/services/mcp',
+  core: 'src/packages/core',
   db: 'src/packages/db',
   food: 'src/packages/food',
   e2e: 'e2e',
@@ -166,11 +167,11 @@ export const INSTALLABLE = {
 }
 
 // Folders a project type-checks against without depending on them: the app's tRPC client and the MCP
-// server take their types from the API's source, which reaches src/packages/db. The MCP server's tests run
+// server take their types from the API's source. The MCP server's tests run
 // the API itself, food included, against a Postgres of their own.
 const TYPES_FROM = {
-  client: ['src/services/api', 'src/packages/db'],
-  mcp: ['src/services/api', 'src/packages/db', 'src/packages/food', 'src/packages/test-postgres'],
+  client: ['src/services/api'],
+  mcp: ['src/services/api', 'src/packages/food'],
 }
 
 /** `pnpm install` arguments for `--install all` or `--install client,food`. */
@@ -182,9 +183,9 @@ export function installArgs(list) {
   for (const key of keys) {
     if (!INSTALLABLE[key]) throw new Error(`--install: unknown ${key}; one of ${Object.keys(INSTALLABLE).join(', ')}, all`)
   }
-  // `./dir` selects a workspace project by folder; pnpm installs it and the projects it depends on.
+  // `./dir...` selects a workspace project by folder, and the projects it depends on.
   const dirs = new Set(keys.flatMap((key) => [INSTALLABLE[key], ...(TYPES_FROM[key] ?? [])]))
-  return [...base, ...[...dirs].flatMap((dir) => ['--filter', `./${dir}`])]
+  return [...base, ...[...dirs].flatMap((dir) => ['--filter', `./${dir}...`])]
 }
 
 // ---- commands -----------------------------------------------------------------------------------

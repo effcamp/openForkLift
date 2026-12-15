@@ -3,7 +3,7 @@
 // works the recipe out again with the same rules when it is saved. A recipe whose weight is known
 // (the cooked weight, or the ingredients' own) is logged per 100 g with a portion as a unit;
 // otherwise per portion.
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { basisOf, defaultAmount, nutrientsFor, toBasis } from './food-amount.ts'
 import type {
   Food,
@@ -13,7 +13,7 @@ import type {
   Recipe,
   RecipeBody,
   RecipeDraft
-} from '../types/food.ts'
+} from '@forklift/contract/food/types'
 
 /** One ingredient in the editor. */
 export interface Ingredient {

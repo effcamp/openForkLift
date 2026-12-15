@@ -5,7 +5,7 @@
 // that resolves to a moved file, an index.html's root-absolute `/src/main.jsx`, the bare file
 // names in src/services/mcp/scripts/check-node-loadable.mjs, and path mentions in comments and docs (`lib/history.js`) where that path names only one file.
 //
-//   node scripts/ts-rename.mjs src/apps/client/lib/format.js src/apps/client/lib/onerm.js
+//   node scripts/ts-rename.mjs src/packages/core/format.ts src/packages/core/onerm.ts
 //   node scripts/ts-rename.mjs --dry-run <files>     # print what would change
 //   node scripts/ts-rename.mjs --tsx=src/lib/x.js <files>   # x.js holds JSX: x.tsx
 //

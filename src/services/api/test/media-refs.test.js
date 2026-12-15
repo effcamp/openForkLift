@@ -1,5 +1,5 @@
 /* referencedHashes() decides which stored files the server keeps. The app has its own copy
-   (src/apps/client/lib/media-refs.ts) deciding which local files the device keeps, and the two must
+   (src/packages/core/media-refs.ts) deciding which local files the device keeps, and the two must
    never disagree: a hash the server counts and the device does not is a file one side deletes
    while the other still shows it. Both are tested against this one fixture. */
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { referencedHashes } from '../media.ts';
 
-const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'media-refs.json');
+const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../packages/core/test/fixtures/media-refs.json');
 const { referencedHashes: cases } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 
 test('the shared fixture is there and has cases', () => {

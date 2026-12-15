@@ -1,11 +1,11 @@
-import { POLICY_NAME, type Why } from './progression.ts'
+import { POLICY_NAME, type Why } from '@forklift/core/progression'
 
-/** A prescription (lib/progression.ts), a programme's target (lib/programmes.ts) or a deload week's (lib/deload-cycle.ts). */
+/** A prescription (core/progression.ts), a programme's target (core/programmes.ts) or a deload week's (core/deload-cycle.ts). */
 export interface GuidedPlan {
   kind?: string
   policy?: string
   why?: Why
-  /** A programme's own prescription for the exercise (lib/programmes.ts), its effort aim among it. */
+  /** A programme's own prescription for the exercise (core/programmes.ts), its effort aim among it. */
   prog?: { rpe?: number | null; [key: string]: unknown } | null
 }
 
@@ -21,10 +21,10 @@ export interface Guidance {
  * explicit in the workout guidance.
  */
 export function progressionGuidance(plan: GuidedPlan | null | undefined): Guidance | null {
-  // A running programme's target (lib/programmes.ts) explains itself, whatever the policy.
+  // A running programme's target (core/programmes.ts) explains itself, whatever the policy.
   if (plan?.kind === 'programme' && plan.why)
     return { policyLabel: 'Programme', why: plan.why, prog: plan.prog || null }
-  // A deload week of your own (lib/deload-cycle.ts) says so, whatever the policy.
+  // A deload week of your own (core/deload-cycle.ts) says so, whatever the policy.
   if (plan?.kind === 'deloadweek' && plan.why)
     return { policyLabel: 'Deload week', why: plan.why, prog: plan.prog || null }
   if (!plan?.why || plan.kind === 'off' || plan.policy === 'off') return null

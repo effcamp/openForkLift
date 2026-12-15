@@ -18,7 +18,7 @@ vi.mock('../lib/sound.ts', () => ({
 vi.mock('../lib/api.ts', () => ({ api: vi.fn<() => Promise<object>>(() => Promise.resolve({})) }))
 
 import type { Root } from 'react-dom/client'
-import type { ExCfg, SetRow, State } from '../types/model.ts'
+import type { ExCfg, SetRow, State } from '@forklift/core/model'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let root: Root

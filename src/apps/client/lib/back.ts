@@ -11,7 +11,7 @@
 // an explicit press-again-to-exit rather than a silent no-op.
 import { MOBILE } from './mobile.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 
 export type BackAction = 'ignore' | 'sheet' | 'history' | 'exit' | 'arm-exit'
 /** The sheet on top, as much of it as back reads. */

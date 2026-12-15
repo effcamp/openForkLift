@@ -7,8 +7,8 @@
 // catalogue/exercises/<id>.json   one exercise, in English (name, muscles, description, steps)
 //
 // Generated, never edited by hand:
-//   src/apps/client/lib/exercises-data.js        EXDB: the list the app indexes and searches
-//   src/apps/client/lib/exercise-muscle-map.json muscle-map corrections (catalogue "muscleMap")
+//   src/packages/core/exercises-data.js         EXDB: the list the app indexes and searches
+//   src/packages/core/exercise-muscle-map.json  muscle-map corrections (catalogue "muscleMap")
 //   src/apps/client/instr/en.js                  instruction steps, loaded when one is shown
 //   src/apps/client/exercise-desc/en.js          descriptions, loaded when one is shown
 import fs from 'node:fs'
@@ -55,7 +55,7 @@ const alias = Object.fromEntries(exercises.filter(e => e.variantOf).map(e => [e.
 // string about a third faster than the same data as code (V8: ~300 -> ~190 ms for EXDB on pve),
 // and EXDB is parsed on every start of the app.
 const jsonLiteral = v => "JSON.parse('" + JSON.stringify(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + "')"
-files['src/apps/client/lib/exercises-data.js'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
+files['src/packages/core/exercises-data.js'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
   'export const EXALIAS=' + jsonLiteral(alias) + '\n'
 
 const muscleMap = {}
@@ -69,7 +69,7 @@ for (const e of exercises) {
     ...(m.weights ? { muscleWeights: m.weights } : {}),
   }
 }
-files['src/apps/client/lib/exercise-muscle-map.json'] = JSON.stringify(muscleMap, null, 1) + '\n'
+files['src/packages/core/exercise-muscle-map.json'] = JSON.stringify(muscleMap, null, 1) + '\n'
 
 const pack = (obj) => header + 'export default ' + jsonLiteral(obj) + '\n'
 const byId = (pick) => Object.fromEntries(exercises.filter(e => !e.variantOf).map(e => [e.id, pick(e)]).filter(([, v]) => v && (!Array.isArray(v) || v.length)))

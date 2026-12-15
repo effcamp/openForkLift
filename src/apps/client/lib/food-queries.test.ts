@@ -14,7 +14,7 @@ import {
   targetsChanged
 } from './food-queries.ts'
 import { takeDoses, untake } from './supplement-data.ts'
-import type { Food, Intake, StackItem } from '../types/food.ts'
+import type { Food, Intake, StackItem } from '@forklift/contract/food/types'
 
 const D = '2026-12-14'
 const food = (id: string) => ({ id, name: id }) as Food

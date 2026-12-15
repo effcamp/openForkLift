@@ -136,6 +136,8 @@ jobs:
             run: pnpm -C src/services/api test
           - name: mcp
             run: pnpm -C src/services/mcp test
+          - name: core
+            run: pnpm -C src/packages/core test
           # The records, sync and login tables, against a real Postgres (Testcontainers; the runner has Docker).
           - name: database
             run: |

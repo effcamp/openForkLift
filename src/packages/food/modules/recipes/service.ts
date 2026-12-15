@@ -11,7 +11,7 @@ import { recipeFromHtml } from '@/lib/import/recipe'
 import { getFood } from '../foods/service'
 import { matchLine } from '../foods/match'
 import { basisFromSnapshot, snapshotFromFood } from '../diary/snapshot'
-import type { recipeSchema } from '@contract/schemas'
+import type { recipeSchema } from '@forklift/contract/food/schemas'
 
 export type Recipe = typeof recipes.$inferSelect
 export type RecipeIngredient = typeof recipeIngredients.$inferSelect

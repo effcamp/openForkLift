@@ -18,7 +18,7 @@
  * It also keeps the local store tidy (localMediaGc) and makes the plan's custom media local ahead
  * of time (startCustomMediaPrefetch), so a workout opened without a network still shows them.
  */
-import { keptHashes, referencedFiles, uploadableFiles, MEDIA_MIMES } from './media-refs.ts'
+import { keptHashes, referencedFiles, uploadableFiles, MEDIA_MIMES } from '@forklift/core/media-refs'
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import { mediaStore as sharedStore } from './media-store.ts'
@@ -34,9 +34,9 @@ import {
 } from './media-limits.ts'
 import { MOBILE, nativeLoad } from './mobile.ts'
 import { registerMediaRunner, publishMediaStatus, pendingRefCount, loadPending } from './media-owed.ts'
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import type { ApiError } from './api.ts'
-import type { MediaFile } from './media-refs.ts'
+import type { MediaFile } from '@forklift/core/media-refs'
 import type { MediaStore } from './media-store.ts'
 import type { StoreApi } from 'zustand'
 import type { StoreState } from '../store/useStore.ts'

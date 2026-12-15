@@ -5,10 +5,10 @@
 import { useEffect, useState, useRef } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCircuit } from '../store/useCircuit.ts'
-import { t, tn } from '../lib/i18n.ts'
-import { EXIDX } from '../lib/exercises.ts'
-import { exerciseNameText, fmtNum } from '../lib/format.ts'
-import { viewRow, exUnitOf } from '../lib/ex-unit.ts'
+import { t, tn } from '@forklift/core/i18n'
+import { EXIDX } from '@forklift/core/exercises'
+import { exerciseNameText, fmtNum } from '@forklift/core/format'
+import { viewRow, exUnitOf } from '@forklift/core/ex-unit'
 import {
   cleanCircuit,
   compareResult,
@@ -33,11 +33,11 @@ import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../l
 import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.ts'
 import { circuitUnitAt } from '../store/useCircuit.ts'
-import { modeOf, fmtMetres } from '../lib/history.ts'
+import { modeOf, fmtMetres } from '@forklift/core/history'
 import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 const nameOf = (id: string | null | undefined) => (id && EXIDX[id] ? exerciseNameText(EXIDX[id]) : (id ?? ''))
 

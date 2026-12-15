@@ -23,7 +23,7 @@ export interface PageCtx {
   android?: boolean
 }
 
-// `mod`: the module (lib/modules.ts) a page belongs to; with it off the page is gone (pageVisible).
+// `mod`: the module (core/modules.ts) a page belongs to; with it off the page is gone (pageVisible).
 export const PAGES: Partial<Record<string, Page>> = {
   workout: { title: 'Workout', icon: 'play', tint: 'var(--green)' },
   alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },

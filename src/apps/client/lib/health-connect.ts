@@ -6,13 +6,13 @@
 // carries a client id of its own (a workout's id, a weigh-in's day), so writing it again replaces
 // it instead of adding a second one, and anything openGym wrote can be found and removed again.
 import { workoutText } from './workout-text.ts'
-import { modeForEntry, hasCompletedWork } from './workout-model.ts'
-import { isoOf, weightDecimals } from './format.ts'
-import { EXIDX } from './exercises.ts'
+import { modeForEntry, hasCompletedWork } from '@forklift/core/workout-model'
+import { isoOf, weightDecimals } from '@forklift/core/format'
+import { EXIDX } from '@forklift/core/exercises'
 import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { workoutSegments } from './health-segments.ts'
 import type { Segment } from './health-segments.ts'
-import type { Entry, Exercise, State, Workout } from '../types/model.ts'
+import type { Entry, Exercise, State, Workout } from '@forklift/core/model'
 
 type Profile = Partial<State> | null | undefined
 /** A workout as Health Connect gets it (HealthConnectPlugin.java). */
@@ -311,7 +311,7 @@ export function recordKey(rec: unknown): string {
 
 /**
  * The record ids openGym has on record as deleted: a workout or a weigh-in day removed on this
- * device or on another one whose removal synced in (S.deleted, lib/sync-merge.ts stampDeletions;
+ * device or on another one whose removal synced in (S.deleted, core/sync-merge.ts stampDeletions;
  * a negative stamp is an add-back), and everything a "Reset everything" wiped (S.resetIds).
  * Only these are taken out of Health: a copy that merely lacks a workout (signed out, a guest
  * copy, a state not loaded yet) never empties Health Connect.

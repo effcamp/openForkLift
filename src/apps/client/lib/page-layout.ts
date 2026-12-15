@@ -10,10 +10,10 @@
 // (new in this version) keeps its built-in place, so an update never drops a card off the page.
 //
 // The labels are existing strings, translated where they are shown (t(label)). `needs` is the
-// area (lib/modules.ts) a card belongs to: in a build without it the card is not offered at all.
+// area (core/modules.ts) a card belongs to: in a build without it the card is not offered at all.
 
-import { isOn } from './modules.ts'
-import { dayOf } from './time.ts'
+import { isOn } from '@forklift/core/modules'
+import { dayOf } from '@forklift/core/time'
 
 export type Page = 'home' | 'stats'
 export type CardShown = 'shown' | 'folded' | 'hidden'
@@ -30,7 +30,7 @@ type S = LayoutState | null | undefined
 export interface PageCard {
   id: string
   label: string
-  /** The module the card belongs to (lib/modules.ts). */
+  /** The module the card belongs to (core/modules.ts). */
   needs?: string
   /** The setting that hid it before there was a layout. */
   legacy?: 'showWeightCard'

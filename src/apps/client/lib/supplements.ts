@@ -11,7 +11,7 @@ import type {
   SupplementCategory,
   SupplementForm,
   SupplementIngredient
-} from '../types/food.ts'
+} from '@forklift/contract/food/types'
 
 export const CATEGORIES: SupplementCategory[] = [
   'creatine',

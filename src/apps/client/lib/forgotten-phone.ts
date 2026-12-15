@@ -8,8 +8,8 @@
 // askAt) and the finish happens when the app wakes: the end saved is the last set plus its rest
 // either way, so a late finish loses nothing. A notification that went out counts as asked.
 import { MOBILE } from './mobile.ts'
-import { t } from './i18n.ts'
-import { fmtClock } from './format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtClock } from '@forklift/core/format'
 import { withoutAlarmPrompt } from './exact-alarm.ts'
 import {
   decideForgotten,
@@ -20,7 +20,7 @@ import {
   keepGoingPatch,
   leaveGymOn
 } from './forgotten-workout.ts'
-import { defaultRest } from './rest-defaults.ts'
+import { defaultRest } from '@forklift/core/rest-defaults'
 import type { ForgottenDecision, ForgottenPrefs } from './forgotten-workout.ts'
 import type { ExactAlarmPlugin } from './exact-alarm.ts'
 import type { StoreApi } from 'zustand'

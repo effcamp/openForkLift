@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, tn } from '../lib/i18n.ts'
-import { todayISO, fmtDate } from '../lib/format.ts'
+import { t, tn } from '@forklift/core/i18n'
+import { todayISO, fmtDate } from '@forklift/core/format'
 import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from '../lib/delete-workouts.ts'
 import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Row, Switch } from './ui.tsx'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 interface DeleteWorkoutsOpts {
   /** Saves a backup first; rejects when the share sheet is dismissed. */

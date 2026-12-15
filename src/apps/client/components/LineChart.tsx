@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type JSX, type MouseEvent, type TouchEvent } from 'react'
-import { fmtNum, fmtDate, MONTHS, isoOf } from '../lib/format.ts'
-import { t } from '../lib/i18n.ts'
+import { fmtNum, fmtDate, MONTHS, isoOf } from '@forklift/core/format'
+import { t } from '@forklift/core/i18n'
 
 /** One point: when (ms), the value, its day if known, a mark (0 to 1) and a tooltip note. */
 export interface ChartPoint {

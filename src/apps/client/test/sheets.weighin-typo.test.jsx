@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bwSheet } from '../sheets.tsx'
-import { allReadings } from '../lib/weigh-ins.ts'
+import { allReadings } from '@forklift/core/weigh-ins'
 
 const mounted = []
 const type = (el, value) => {

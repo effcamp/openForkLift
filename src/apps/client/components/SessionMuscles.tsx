@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
-import { isWarmupRow } from '../lib/workout-model.ts'
-import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '@forklift/core/muscles'
 import BodyMap from './BodyMap.tsx'
 import { Button } from './ui.tsx'
-import type { Entry } from '../types/model.ts'
+import type { Entry } from '@forklift/core/model'
 
-/** Effective sets per muscle: ticked so far, and in the whole plan (lib/muscles.ts sessionLoad). */
+/** Effective sets per muscle: ticked so far, and in the whole plan (core/muscles.ts sessionLoad). */
 interface SessionLoad {
   done: Record<string, number | undefined>
   planned: Record<string, number | undefined>

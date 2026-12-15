@@ -1,6 +1,6 @@
 /* The parts of the owner's profile the server reads itself: the reminder tick, the nudge check,
    the check-in reminder and the media store. The profile is the app's
-   document (src/apps/client/types/model.ts describes all of it), put back together from the records
+   document (src/packages/core/model.ts describes all of it), put back together from the records
    (records.ts cachedProfile); the server never validates it as a whole, so every field is
    optional and every reader stays tolerant of a value of another shape, as the JavaScript was.
    Types only: nothing here exists at run time. */

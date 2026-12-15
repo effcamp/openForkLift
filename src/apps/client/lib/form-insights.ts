@@ -6,7 +6,7 @@
 //
 // How a workout "went", three ways, each against your own recent normal so that a light day and a
 // heavy day of a different routine can be compared:
-//   strength  each exercise's best estimated 1RM in the session (lib/onerm.ts bestSetOf) over the
+//   strength  each exercise's best estimated 1RM in the session (core/onerm.ts bestSetOf) over the
 //             median of its last five sessions before it, averaged over the session's exercises
 //             (one with fewer than two sessions before it is left out);
 //   volume    the session's volume over the median of the last five sessions of the same routine;
@@ -15,15 +15,15 @@
 // What a day "was": the check-in's answers (lib/daily-form.ts) and the hours slept from the phone's
 // health store (lib/vitals.ts). A day the check-in made lighter is left out of every comparison: it
 // was easier on purpose. Pure, and nothing here is sent anywhere.
-import { workoutDay, sessionVolume } from './history.ts'
-import { bestSetOf, formulaOf } from './onerm.ts'
-import { isCardio } from './exercises.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { workoutDay, sessionVolume } from '@forklift/core/history'
+import { bestSetOf, formulaOf } from '@forklift/core/onerm'
+import { isCardio } from '@forklift/core/exercises'
+import { isWarmupRow } from '@forklift/core/workout-model'
 import { rirOf } from './effort.ts'
 import { formOf, formScore } from './daily-form.ts'
 import { sleepHoursOn, type VitalsStore } from './vitals.ts'
 import type { DayForm } from './daily-form.ts'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 type Profile = State | null | undefined
 type Vitals = Partial<VitalsStore> | null | undefined

@@ -1,12 +1,12 @@
-// The words of one plate line (lib/plates.ts rowLoad), shared by the set list and the focus card.
+// The words of one plate line (core/plates.ts rowLoad), shared by the set list and the focus card.
 // The first line of an exercise names the bar it counts with, so a log that leaves the bar out
 // (10 kg plates logged as 20 kg) sees why "5 per side" is said, and a weight under the bar says
 // that instead of "Bar only" (Discord, 2026-11-04).
-import { t } from './i18n.ts'
-import { fmtPlate } from './format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtPlate } from '@forklift/core/format'
 
 // `bar`: the base is a real bar. A plate-loaded machine with a weight of its own is no "50 lb bar".
-/** What a plate line says (lib/plates.ts rowLoad). */
+/** What a plate line says (core/plates.ts rowLoad). */
 export interface PlateLoad {
   underBar?: boolean
   barOnly?: boolean

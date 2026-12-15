@@ -11,7 +11,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { queryClient, trpc } from './query.ts'
 import { trpcClient, type AppRouterInputs } from './trpc.ts'
 import { keptDay } from './food-days.ts'
-import type { DayTargets, Food, FoodUser, OwnFoodBody, Recipe, RecipeBody } from '../types/food.ts'
+import type { DayTargets, Food, FoodUser, OwnFoodBody, Recipe, RecipeBody } from '@forklift/contract/food/types'
 
 const food = trpc.food
 

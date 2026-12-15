@@ -4,10 +4,10 @@
 // exact shape the app saves — `target`, `rid` and all.
 import { describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.ts'
-import { buildSessionEntries } from './session-start.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { POLICIES } from './progression.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { buildSessionEntries } from '@forklift/core/session-start'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { POLICIES } from '@forklift/core/progression'
+import { isWarmupRow } from '@forklift/core/workout-model'
 
 const BENCH = '0025'   // barbell bench press — loaded, 2.5 kg step
 const work = e => e.sets.filter(s => !isWarmupRow(s))

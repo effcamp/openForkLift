@@ -3,7 +3,7 @@
 // orange and changes the glyph's shape. Every change is a CSS transition on data-state, so nothing replays on a re-render.
 // Opens the Devices sheet.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { signFace } from '../lib/device-link-status.ts'
 import { useDeviceLink } from './useDeviceLink.ts'
 

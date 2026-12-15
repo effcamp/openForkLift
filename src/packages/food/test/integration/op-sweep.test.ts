@@ -1,7 +1,7 @@
 // Every operation, called the way a broken client or an attacker would: wrong types, made-up ids,
 // another person's. Each is refused or answered, never an error of the server's own.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { FoodOp } from '@contract/ops'
+import type { FoodOp } from '@forklift/contract/food/ops'
 import { ops } from '@/ops'
 import { resetRateLimits } from '@/server/ratelimit'
 import { exportedJson, freshDb, inputs, run, signUp, type Person } from '../helpers'

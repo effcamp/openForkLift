@@ -19,12 +19,15 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY scripts/only-pnpm.mjs ./scripts/
 COPY src/apps/client/package.json ./src/apps/client/
+COPY src/packages/contract/package.json ./src/packages/contract/
+COPY src/packages/core/package.json ./src/packages/core/
 COPY src/packages/db/package.json ./src/packages/db/
 # --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
 # break it.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter '@forklift/client...' install --frozen-lockfile --ignore-scripts
-COPY src/packages/db ./src/packages/db
+COPY tsconfig.base.json ./
+COPY src/packages ./src/packages
 COPY src/apps/client ./src/apps/client
 WORKDIR /app/src/apps/client
 # The release being built (the Release workflow passes it), shown in the app as its version.

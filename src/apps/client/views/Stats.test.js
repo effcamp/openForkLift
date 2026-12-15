@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '../lib/history.ts'
+import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '@forklift/core/history'
 
 // Whitespace-normalised: the formatter wraps the TypeScript source freely.
 const source = readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8').replace(/\s+/g, ' ')

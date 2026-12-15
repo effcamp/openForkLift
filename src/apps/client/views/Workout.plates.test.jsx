@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The plate line under a set row (lib/plates.ts via Workout.jsx loadLine): which plates make
+// The plate line under a set row (core/plates.ts via Workout.jsx loadLine): which plates make
 // this row's weight, shown where the stack changes and once for a run of equal weights.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { EXIDX } from '../lib/exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))

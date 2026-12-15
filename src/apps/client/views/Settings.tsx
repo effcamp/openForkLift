@@ -15,17 +15,17 @@ import {
 } from '../lib/health-sync.ts'
 import type { HealthFile, HealthStatus } from '../lib/health-sync.ts'
 import { workoutControls } from '../lib/workout-controls.ts'
-import { speedUnitOf } from '../lib/speed.ts'
-import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
+import { speedUnitOf } from '@forklift/core/speed'
+import { formulaOf, FORMULA_NAMES } from '@forklift/core/onerm'
 import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.ts'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
-import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
-import { inventoryFor, ownsPlates } from '../lib/plates.ts'
-import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
-import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.ts'
+import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '@forklift/core/format'
+import { inventoryFor, ownsPlates } from '@forklift/core/plates'
+import { BAR_TYPES, ownBarDefault } from '@forklift/core/bar'
+import { dumbbellsOf, ownsNoDumbbells } from '@forklift/core/dumbbells'
 import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.ts'
-import { effortOf, warmupEffortOn } from '../lib/history.ts'
+import { effortOf, warmupEffortOn } from '@forklift/core/history'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
@@ -35,22 +35,22 @@ import { confirmBackupImport } from '../components/backup-restore.ts'
 import { DeloadRows } from '../components/DeloadCard.tsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
-import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '../lib/rotation.ts'
-import { queueOf } from '../lib/queue.ts'
-import { weekTargetOf } from '../lib/week-left.ts'
+import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '@forklift/core/rotation'
+import { queueOf } from '@forklift/core/queue'
+import { weekTargetOf } from '@forklift/core/week-left'
 import { bandsSheet } from '../components/Bands.tsx'
-import { bandsOf } from '../lib/bands.ts'
+import { bandsOf } from '@forklift/core/bands'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
 import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { api, IS_ANDROID } from '../lib/api.ts'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
-import { t, tn, dateLocale } from '../lib/i18n.ts'
+import { t, tn, dateLocale } from '@forklift/core/i18n'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.ts'
-import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
-import { referencedFiles } from '../lib/media-refs.ts'
+import { NUDGE_COPY, NUDGE_TONES, toneOf } from '@forklift/core/nudge'
+import { referencedFiles } from '@forklift/core/media-refs'
 import { mediaStore } from '../lib/media-store.ts'
 import { syncMedia, fetchToStore } from '../lib/media-sync.ts'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.ts'
@@ -58,7 +58,7 @@ import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.ts'
 import { RestRows, restSummary } from '../components/RestRows.tsx'
-import { WARMUP_REST_LIKE_WORK, warmupRestChoice } from '../lib/rest-defaults.ts'
+import { WARMUP_REST_LIKE_WORK, warmupRestChoice } from '@forklift/core/rest-defaults'
 import {
   REST_MAX,
   REST_PAUSE_MIN,
@@ -92,28 +92,28 @@ import {
 import FoodSettings from './FoodSettings.tsx'
 import { useFood } from '../store/useFood.ts'
 import { foodExport, withFood } from '../lib/backup-food.ts'
-import { warmupAutoOf } from '../lib/warmup-ramp.ts'
+import { warmupAutoOf } from '@forklift/core/warmup-ramp'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.tsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.tsx'
 import { liveOff } from '../lib/live-activity.ts'
 import ForgottenRows from '../components/ForgottenRows.tsx'
-import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
+import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '@forklift/core/progression'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
 import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.ts'
 import { platformNow } from '../lib/platform-now.ts'
 import { pathBefore } from '../lib/nav.ts'
 import IntegrationsPage from './Integrations.tsx'
 import ApiTokensPage from './ApiTokens.tsx'
-import { isOn } from '../lib/modules.ts'
+import { isOn } from '@forklift/core/modules'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
-import { dailyModeOf, settleAll, type WeighInState } from '../lib/weigh-ins.ts'
+import { dailyModeOf, settleAll, type WeighInState } from '@forklift/core/weigh-ins'
 import { readOrientation, setOrientation } from '../lib/orientation.ts'
 import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
-import type { EquipProfile, State, WeightUnit } from '../types/model.ts'
+import type { EquipProfile, State, WeightUnit } from '@forklift/core/model'
 
 /** What the store's update takes, and the toast. */
 type Update = (fn: (s: State) => void) => void
@@ -137,7 +137,7 @@ const reminderOf = (S: State) => S.reminder as Reminder | undefined
 // goes back to the root.
 export function SettingsRoute() {
   const { page } = useParams()
-  // A page of an area this build lacks (lib/modules.ts) goes back to the root too.
+  // A page of an area this build lacks (core/modules.ts) goes back to the root too.
   const apiTokens = useStore(s => !!s.config?.api_tokens)
   const ctx = {
     user: useStore(s => s.user),
@@ -232,7 +232,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     })
   }
 
-  // Fixed Week or Rotation. A live queue always wins (scheduleModeOf, lib/rotation.ts) — a queue
+  // Fixed Week or Rotation. A live queue always wins (scheduleModeOf, core/rotation.ts) — a queue
   // written by a planner switches the app to Rotation on its own — but choosing Rotation with
   // nothing built yet has no queue to derive from, so S.scheduleMode is what keeps it selected
   // (and the weekday grid hidden, on both Home and Plan) until the first routine is added.
@@ -260,7 +260,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       })
       return
     }
-    // The same switch as Plan's "How you train" (lib/rotation.ts). With nothing to start (no
+    // The same switch as Plan's "How you train" (core/rotation.ts). With nothing to start (no
     // saved sequence, or a malformed queue Plan has to sort out) the choice holds and you stay
     // here: the page then offers the way to Plan (below), so picking a value never leaves it.
     update((s: State) => {
@@ -470,7 +470,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     desktopWeb: !IS_ANDROID && !APPLE_UA,
     apiTokens: !!config?.api_tokens,
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
-    // Which feature areas this build has (pageVisible asks it, lib/modules.ts).
+    // Which feature areas this build has (pageVisible asks it, core/modules.ts).
     mod: (id: string) => isOn(S, id)
   }
   const on = (id: string) => isOn(S, id)
@@ -519,7 +519,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   // Default for a rest-pause burst added live on a plain set. A planned exercise's own "Rest (s)"
   // (in its drop set / burst config) overrides it, the same way the main rest timer is the
   // fallback for an exercise without a rest of its own. From 5 s to 5 min: the burst's
-  // rest is never 0 (lib/history.ts keeps it at 5 s at least).
+  // rest is never 0 (core/history.ts keeps it at 5 s at least).
   const restPauseRow = (
     <Row
       icon="bolt"
@@ -545,7 +545,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   )
 
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
-  // warm-up rest"). Absent is half the work sets' rest (lib/rest-defaults.ts warmupRestChoice).
+  // warm-up rest"). Absent is half the work sets' rest (core/rest-defaults.ts warmupRestChoice).
   const warmAll = warmupRestChoice(S.warmupRestSec)
   const setWarm = (v: number | null) =>
     update((s: State) => {
@@ -601,7 +601,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   )
 
   // The rest into the next exercise for every exercise without its own (D#487). Absent is like
-  // the work sets, 0 no timer (lib/supersetFlow.ts transitionRestFor).
+  // the work sets, 0 no timer (core/supersetFlow.ts transitionRestFor).
   const nextAll = typeof S.nextRestSec === 'number' ? S.nextRestSec : null
   const setNext = (v: number | null) =>
     update((s: State) => {
@@ -652,7 +652,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     'live-custom': () => <LiveWidgetCustomise />,
     workout: () => (
       <>
-        {/* Warm-ups that build themselves from the work weight (#156, lib/warmup-ramp.ts). Off by
+        {/* Warm-ups that build themselves from the work weight (#156, core/warmup-ramp.ts). Off by
           default, so nothing changes until someone asks; an exercise can still pick Auto, its own
           rows or none in its settings, and one with its own number of ramp sets keeps them. */}
         {on('plates') && (
@@ -832,7 +832,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             />
           </Row>
-          {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (lib/history.ts newExDefaultsOf). */}
+          {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (core/history.ts newExDefaultsOf). */}
           <Row
             icon="plus"
             iconTint="var(--green)"
@@ -841,7 +841,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             accessory="chevron"
             onClick={() => useUI.getState().openSheet((close: () => void) => <NewExDefaultsSheet close={close} />)}
           />
-          {/* #1423: one warm-up ramp of your own instead of the built-in one (lib/warmup-ramp.ts rampOf). */}
+          {/* #1423: one warm-up ramp of your own instead of the built-in one (core/warmup-ramp.ts rampOf). */}
           {on('plates') && (
             <Row
               icon="sunrise"
@@ -1020,7 +1020,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       return (
         <>
           <Section title={t('Sessions and timed sets')}>
-            {/* The rule of every reps exercise whose routine sets none (lib/progression.ts
+            {/* The rule of every reps exercise whose routine sets none (core/progression.ts
               profileRule). Absent reads as linear, the way the app always behaved. A routine's or
               an exercise's own rule still wins. */}
             <SelectRow
@@ -1039,9 +1039,9 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 subtitle: t(POLICY_DESC[p] ?? '')
               }))}
             />
-            {/* A deload week every N weeks without a programme, and the suggestion (lib/deload-cycle.ts). */}
+            {/* A deload week every N weeks without a programme, and the suggestion (core/deload-cycle.ts). */}
             <DeloadRows />
-            {/* Whose reps a planned session opens with (lib/session-start.ts). The plan's by default:
+            {/* Whose reps a planned session opens with (core/session-start.ts). The plan's by default:
               the routine is what you said you would do, and history and progression decide the
               weight. The other choice is the old behaviour, reps carried over from last time, and
               the weight too for an exercise with progression off. Absent (an older profile) reads
@@ -1071,7 +1071,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 }
               ]}
             />
-            {/* Where "last time" is read from (lib/history.ts lastAcrossRoutines, #770): the routine's
+            {/* Where "last time" is read from (core/history.ts lastAcrossRoutines, #770): the routine's
               own last session by default (#216), so a heavy and a light day keep their numbers.
               'any' reads the exercise's newest session wherever it was. Absent reads as the routine. */}
             <SelectRow
@@ -1352,7 +1352,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     plan: () => (
       <>
         <Section>
-          {/* Fixed Week (S.week) or Rotation (the live queue, lib/queue.ts + lib/rotation.ts).
+          {/* Fixed Week (S.week) or Rotation (the live queue, core/queue.ts + core/rotation.ts).
             Derived from the queue, never stored. */}
           <Row icon="repeat" iconTint="var(--orange)" title={t('How you train')}>
             {externalQ ? (
@@ -1382,7 +1382,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           )}
           {/* A loop has no week of its own: this is the count Home's "2 of 4 left this week" uses
-            for it (#753, lib/week-left.ts). Off says nothing. */}
+            for it (#753, core/week-left.ts). Off says nothing. */}
           {mode === 'rotation' && !externalQ && (
             <SelectRow
               icon="target"
@@ -1401,7 +1401,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           )}
           {/* Monday, Sunday or Saturday (#1216): the Plan list, the Home strip, the calendar grid and every "this
-            week" total follow it. Stored as a getDay() index (see lib/format.ts). */}
+            week" total follow it. Stored as a getDay() index (see core/format.ts). */}
           <Row icon="calendar" iconTint="var(--orange)" title={t('Week starts on')}>
             <Segmented
               className="seg-inline"
@@ -1449,7 +1449,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           </Row>
           {/* Display only: one decimal reads fine for plate-loadable numbers, two for anyone whose
             per-side figure lands on .25 or .75, or who loads microplates (issue #139). Nothing is
-            stored or rounded differently; lib/format.ts fmtNum just prints what is already there. */}
+            stored or rounded differently; core/format.ts fmtNum just prints what is already there. */}
           <Row
             icon="ruler"
             iconTint="var(--teal)"
@@ -1532,7 +1532,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             )
           })()}
           {/* Cardio speed (Discord "miles per hour"). Unlike the weight unit this converts nothing:
-            speeds stay stored in km/h and only what is shown and typed follows it (lib/speed.ts).
+            speeds stay stored in km/h and only what is shown and typed follows it (core/speed.ts).
             Until chosen it follows the weight unit, so a profile in pounds already reads mph. */}
           <Row icon="figureRun" iconTint="var(--teal)" title={t('Speed unit')}>
             <Segmented
@@ -1578,7 +1578,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           />
           {/* Gross volume for people comparing with other apps (#719). Off is the app's own rule,
             work sets only; on, every screen that shows a volume counts done warm-ups too
-            (lib/history.ts sessionVolume). Records and progression never read warm-ups. */}
+            (core/history.ts sessionVolume). Records and progression never read warm-ups. */}
           <Row
             icon="sunrise"
             iconTint="var(--teal)"
@@ -1596,7 +1596,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           </Row>
           {/* #794: a pull-up session otherwise reads 0 kg. On, volume adds the nearest weigh-in times
-            the lift's share (lib/bw-load.ts); records and progression keep the logged load. */}
+            the lift's share (core/bw-load.ts); records and progression keep the logged load. */}
           <Row
             icon="scale"
             iconTint="var(--teal)"
@@ -1627,7 +1627,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
           )}
           {/* #859: a day can hold several weigh-ins. Which one is the day's number for the chart, the
-            trend, the goal line, widgets, Wrapped and the Coach (lib/weigh-ins.ts). Morning is the
+            trend, the goal line, widgets, Wrapped and the Coach (core/weigh-ins.ts). Morning is the
             default: it is the weight worth comparing from one day to the next. */}
           {on('body') && (
             <SelectRow
@@ -2504,7 +2504,7 @@ function MobileReminderCard({ S, update, toast }: { S: State; update: Update; to
   )
 }
 
-// The missed-workout nudge (lib/nudge.ts): a switch and its tone, under the reminder they ride
+// The missed-workout nudge (core/nudge.ts): a switch and its tone, under the reminder they ride
 // on — the server sends it with the same push (or the phone schedules it beside the reminder).
 function NudgeRows({ S, setReminder }: { S: State; setReminder: (patch: Record<string, unknown>) => void }) {
   const r: Reminder = reminderOf(S) || {}
@@ -2733,20 +2733,20 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
           if (s.invGym === p.id) delete s.invGym
         })
     })
-  // The plates you own, per unit (lib/plates.ts) — what the set rows' plate lines load from.
+  // The plates you own, per unit (core/plates.ts) — what the set rows' plate lines load from.
   const plateSummary = ownsPlates(S)
     ? inventoryFor(S)
         .map(p => fmtPlate(p.w) + '×' + p.n)
         .join(' · ') || t('None')
     : t('Standard set. Tap to count the pairs you own.')
-  // The dumbbells you own, per unit (lib/dumbbells.ts): what dumbbell lifts step and progress over.
+  // The dumbbells you own, per unit (core/dumbbells.ts): what dumbbell lifts step and progress over.
   const bells = dumbbellsOf(S)
   const dumbbellSummary = ownsNoDumbbells(S)
     ? t('None, so dumbbell lifts stay hidden.')
     : bells.length
       ? bells.map(fmtPlate).join(' · ')
       : t('Any weight. Tap to list the ones you own.')
-  // Your bars (lib/bar.ts ownBarDefault): the types you set a weight for, in the profile unit.
+  // Your bars (core/bar.ts ownBarDefault): the types you set a weight for, in the profile unit.
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const ownBars = BAR_TYPES.filter(eq => ownBarDefault(S, eq) !== null)
   const barSummary = ownBars.length
@@ -2807,7 +2807,7 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
           accessory="chevron"
           onClick={() => barDefaultsSheet()}
         />
-        {/* Resistance bands (lib/bands.ts, Reddit): your own, lightest first, picked per set. */}
+        {/* Resistance bands (core/bands.ts, Reddit): your own, lightest first, picked per set. */}
         <Row
           icon="kettlebell"
           iconTint="var(--pink)"

@@ -3,7 +3,7 @@
 // described in words, a drink or a supplement. Each opens the screen or sheet that already does it.
 import { menuSheet } from '../sheets.tsx'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
 import { askPhoto, keepPhoto } from '../lib/label-scan.ts'
 import { foodsCount, mealLabel } from '../lib/food-labels.ts'

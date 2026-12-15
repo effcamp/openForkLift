@@ -32,18 +32,18 @@ import {
   stationNow
 } from '../lib/circuit.ts'
 import { cueWords } from '../lib/circuit-copy.ts'
-import { supersetMeta } from '../lib/superset-meta.ts'
-import { modeOf, supersetUnits } from '../lib/history.ts'
-import { EXIDX } from '../lib/exercises.ts'
-import { exerciseNameText } from '../lib/format.ts'
+import { supersetMeta } from '@forklift/core/superset-meta'
+import { modeOf, supersetUnits } from '@forklift/core/history'
+import { EXIDX } from '@forklift/core/exercises'
+import { exerciseNameText } from '@forklift/core/format'
 import { beep, chime, vibrate, unlock } from '../lib/sound.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { parseAs } from '../lib/stored.ts'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.ts'
-import { accentValue } from '../lib/accent.ts'
+import { accentValue } from '@forklift/core/accent'
 import type { CircuitCfg, CircuitResult, Run, RunEvent, Station } from '../lib/circuit.ts'
-import type { Unit } from '../lib/history.ts'
-import type { Workout } from '../types/model.ts'
+import type { Unit } from '@forklift/core/history'
+import type { Workout } from '@forklift/core/model'
 
 /** The circuit group around a workout entry (circuitUnitAt). */
 export interface CircuitUnit {

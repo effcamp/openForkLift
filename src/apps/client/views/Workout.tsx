@@ -9,11 +9,19 @@ import type { StoreApi, UseBoundStore } from 'zustand'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.ts'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.ts'
-import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
+import { EXIDX, exOr, betterWeight, isAssisted } from '@forklift/core/exercises'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
-import { usesBar } from '../lib/bar.ts'
-import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
-import type { RowLoad } from '../lib/plates.ts'
+import { usesBar } from '@forklift/core/bar'
+import {
+  loadKindFor,
+  baseWeightFor,
+  inventoryFor,
+  rowLoad,
+  sameLoad,
+  plateDelta,
+  dropGrid
+} from '@forklift/core/plates'
+import type { RowLoad } from '@forklift/core/plates'
 import { plateText } from '../lib/plate-text.ts'
 import {
   effectiveRoutines,
@@ -59,7 +67,7 @@ import {
   setsRepsOf,
   sessionVolume,
   type EffortKind
-} from '../lib/history.ts'
+} from '@forklift/core/history'
 import {
   cleanNum,
   fmtNum,
@@ -72,8 +80,8 @@ import {
   todayISO,
   exCount,
   DAYN
-} from '../lib/format.ts'
-import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.ts'
+} from '@forklift/core/format'
+import { speedUnitOf, toSpeed, fromSpeed } from '@forklift/core/speed'
 import {
   byDistance,
   withCardioBy,
@@ -83,15 +91,15 @@ import {
   fromDist,
   distanceKmOf,
   settleSpeed
-} from '../lib/distance.ts'
-import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.ts'
+} from '@forklift/core/distance'
+import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '@forklift/core/incline'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.ts'
-import { pinState } from '../lib/queue.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
+import { pinState } from '@forklift/core/queue'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { beacon } from '../lib/api.ts'
 import { trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
-import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
+import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '@forklift/core/pyramid'
 import {
   insertionIndexAfterCurrentUnit,
   nextUnfinishedUnit,
@@ -107,11 +115,11 @@ import {
   stepUnitIndex,
   transitionRestFor,
   restKindAfter
-} from '../lib/supersetFlow.ts'
+} from '@forklift/core/supersetFlow'
 import Media from '../components/Media.tsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.tsx'
 import WorkoutChips from '../components/WorkoutChips.tsx'
-import { supersetMeta } from '../lib/superset-meta.ts'
+import { supersetMeta } from '@forklift/core/superset-meta'
 import { circuitOf } from '../lib/circuit.ts'
 import { circuitLine } from '../lib/circuit-copy.ts'
 import CircuitCard from '../components/CircuitCard.tsx'
@@ -121,7 +129,7 @@ import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.tsx'
 import { SessionMapButton } from '../components/SessionMuscles.tsx'
 import { durationSheet } from '../components/DurationPicker.tsx'
 import { REST_MAX, fmtRest, restStartValue } from '../lib/duration.ts'
-import { defaultRest } from '../lib/rest-defaults.ts'
+import { defaultRest } from '@forklift/core/rest-defaults'
 import { restSummary } from '../components/RestRows.tsx'
 import { openExternal } from '../components/CustomMedia.tsx'
 import {
@@ -153,10 +161,15 @@ import LinkSign, { showLinkSign } from '../components/LinkSign.tsx'
 import LiveCard from '../components/LiveCard.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Check, NumberField } from '../components/ui.tsx'
-import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
+import { defaultIncrement, weightIncrement, stepWeight } from '@forklift/core/progression'
 import { progressionGuidance, type GuidedPlan } from '../lib/progression-copy.ts'
-import { rpeAs } from '../lib/programmes.ts'
-import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.ts'
+import { rpeAs } from '@forklift/core/programmes'
+import {
+  buildPlannedEntry,
+  buildSessionEntry,
+  plannedConfigOf,
+  builtOutOfProgression
+} from '@forklift/core/session-start'
 import {
   routineChangesFromEntry,
   updateRoutineFromEntry,
@@ -165,14 +178,14 @@ import {
   keepsWeights,
   keepOwnWarmups,
   replaceSlotExercise
-} from '../lib/routines.ts'
-import { ownRowsLine } from '../lib/warmup-ramp.ts'
+} from '@forklift/core/routines'
+import { ownRowsLine } from '@forklift/core/warmup-ramp'
 // Opened in the same tick as the menu closes, like every other sheet from that menu: a sheet that
 // opened a moment later (after a dynamic import) took the menu's history entry with it on close.
-import { splitLabel } from '../lib/gym-split.ts'
+import { splitLabel } from '@forklift/core/gym-split'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import { markAllSetsDone, sessionHistory } from '../lib/backfill.ts'
+import { markAllSetsDone, sessionHistory } from '@forklift/core/backfill'
 import { bestSetFor } from '../lib/exercise-history.ts'
 import { bindLiveActions } from '../lib/live-activity.ts'
 import { bindWidgetActions } from '../lib/widget-logger.ts'
@@ -206,7 +219,7 @@ import {
   setSideClusterAt,
   WEIGHT_ORIGIN_MANUAL,
   markWarmupEdited
-} from '../lib/workout-model.ts'
+} from '@forklift/core/workout-model'
 import {
   canMoveActiveWorkoutUnit,
   moveActiveWorkoutUnit,
@@ -216,15 +229,15 @@ import {
 } from '../lib/active-workout-order.ts'
 import { useListReorder } from '../lib/use-list-reorder.ts'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.ts'
-import { MUSCLE_NAME } from '../lib/muscles.ts'
+import { MUSCLE_NAME } from '@forklift/core/muscles'
 import { startOrPreview } from '../components/StartSheets.tsx'
-import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.ts'
-import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
+import { isPaused, canPause, pauseWorkout, resumeWorkout } from '@forklift/core/workout-pause'
+import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '@forklift/core/dumbbells'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.ts'
-import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.ts'
+import { exView, viewEntry, inEntryUnit, shownWeight } from '@forklift/core/ex-unit'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.ts'
-import { formulaOf } from '../lib/onerm.ts'
+import { formulaOf } from '@forklift/core/onerm'
 import {
   recordBaseline,
   entryRecords,
@@ -234,25 +247,25 @@ import {
   recordSoundOn
 } from '../lib/set-records.ts'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.tsx'
-import { setNoteOf } from '../lib/set-notes.ts'
-import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.ts'
-import { isOn } from '../lib/modules.ts'
+import { setNoteOf } from '@forklift/core/set-notes'
+import { SET_TAGS, setTagOf, setTagName, withSetTag } from '@forklift/core/set-tags'
+import { isOn } from '@forklift/core/modules'
 import CardioEffortChip from '../components/CardioEffortChip.tsx'
 import { tempoSheet, tempoGuideSheet, TempoTag } from '../components/Tempo.tsx'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
-import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.ts'
+import { usesBands, setBandsOf, toggleSetBand } from '@forklift/core/bands'
 import { BandChips } from '../components/Bands.tsx'
-import type { Entry, ExCfg, Exercise, Routine, SetRow, State, Workout } from '../types/model.ts'
-import type { Side } from '../lib/workout-model.ts'
+import type { Entry, ExCfg, Exercise, Routine, SetRow, State, Workout } from '@forklift/core/model'
+import type { Side } from '@forklift/core/workout-model'
 
 /** One exercise of the open workout. */
 type LiveEntry = Entry & {
   rid?: string
   noProg?: boolean
   occurrenceId?: string
-  /** What progression decided for this session (lib/progression.ts), a ladder's next rung among it. */
+  /** What progression decided for this session (core/progression.ts), a ladder's next rung among it. */
   plan?: (GuidedPlan & { next?: string; prog?: { deload?: unknown } | null }) | null
-  /** Rows set for this one workout by a coach or planner (lib/session-targets.ts). */
+  /** Rows set for this one workout by a coach or planner (core/session-targets.ts). */
   sessionTarget?: { by?: string } | null
   /** The reps came from the last session. */
   carried?: boolean
@@ -458,7 +471,7 @@ function StartChooser() {
 }
 
 // The open warm-ups follow the first work set when its weight changes mid-workout (#156,
-// lib/history.ts liveReramp): 100 → 110 and the rungs not done yet move with it, on this gym's
+// core/history.ts liveReramp): 100 → 110 and the rungs not done yet move with it, on this gym's
 // plates. A rung you typed yourself or already did stays. `e` is the entry in its own unit.
 function rerampOpen(s: State, e: Entry, i: number) {
   if (!e?.sets || isWarmupRow(e.sets[i]) || e.sets.findIndex(x => !isWarmupRow(x)) !== i) return
@@ -551,7 +564,7 @@ function ExerciseBlock({
   onRemoveExercise,
   busy
 }: BlockProps) {
-  // The block reads the state as its exercise sees it (lib/ex-unit.ts): in the exercise's own
+  // The block reads the state as its exercise sees it (core/ex-unit.ts): in the exercise's own
   // weight unit when it has one (#657), so its rows, steppers, plates, owned weights, "last time"
   // and records all speak that unit. Every change goes through inEntryUnit or the parent's
   // onField (mutEntry), which store it back in the profile's unit.
@@ -635,7 +648,7 @@ function ExerciseBlock({
       const drops = dropsOf(row)
       const base = drops.length ? drops[drops.length - 1]!.w : row.w || 0
       const pct = entry.target?.intensifier?.type === 'dropset' ? entry.target.intensifier.pct : undefined
-      // On a weight you can load: the plates you own, else the exercise's step (lib/plates.ts).
+      // On a weight you can load: the plates you own, else the exercise's step (core/plates.ts).
       return addDrop(row, { w: nextDropWeight(base, pct, dropGrid(S, { ...entry.target, id: entry.id })), r: row.r })
     })
   // A rest-pause row's own reps are always the total across every burst (see
@@ -725,7 +738,7 @@ function ExerciseBlock({
   // The number is the heaviest logged set, or the working weight you kept.
   // On an assistance machine the best is the least help, and a 0 on either side means "nothing
   // logged" rather than a record (issue #232).
-  // Read in the meaning this session logs a dumbbell weight in (lib/dumbbells.ts), so a past
+  // Read in the meaning this session logs a dumbbell weight in (core/dumbbells.ts), so a past
   // "40 total" is not a record a "22 each" set has to beat.
   const meaning = entryDbLoad(entry)
   const bestHist = bestWeightFor(H, entry.id, meaning)
@@ -885,7 +898,7 @@ function ExerciseBlock({
   // A unilateral exercise logs each side on its own (issue #60): work rows render as an L and an
   // R sub-row, each with its own weight/reps/effort and done tick. Warm-ups stay single.
   const perSide = mode === 'reps' && isPerSide(cfg)
-  // Resistance bands per set (lib/bands.ts): band equipment, or switched on in the exercise's settings.
+  // Resistance bands per set (core/bands.ts): band equipment, or switched on in the exercise's settings.
   const bandsHere = mode === 'reps' && usesBands(S, entry.id, entry.target)
   const loadStep = mode === 'reps' ? weightIncrement(cfg, S.unit) : 2.5
   // With the dumbbells you own listed (issue #376), + and − walk from bell to bell — 9, 11, 13 —
@@ -924,10 +937,10 @@ function ExerciseBlock({
       : distance
         ? { f: 'm', step: 5, dec: false, hd: t('Metres') }
         : loadCol
-  // Speed is stored in km/h and shown in the profile's unit (lib/speed.ts): `view` turns the
+  // Speed is stored in km/h and shown in the profile's unit (core/speed.ts): `view` turns the
   // stored number into the one on screen, `store` the one typed or stepped back into km/h.
   const speedUnit = speedUnitOf(S)
-  // Logged by distance instead (#887, lib/distance.ts): the distance in km or mi, and the speed
+  // Logged by distance instead (#887, core/distance.ts): the distance in km or mi, and the speed
   // worked out from it and the minutes. The column's heading switches between the two.
   const distUnit = distUnitOf(S)
   const byDist = cardio && byDistance(S, entry.id)
@@ -967,7 +980,7 @@ function ExerciseBlock({
   const eff = kind === 'none' ? undefined : EFFORT[kind]
   // The effort column carries the scale key (`eff`) and its field name; unlike weight/reps it
   // is not a stepper — it opens a colour-coded picker (see effortCell). `f` is s.rir or s.rpe.
-  // Cardio's third column is the treadmill's incline (lib/incline.ts), on the exercises that have
+  // Cardio's third column is the treadmill's incline (core/incline.ts), on the exercises that have
   // one and on any whose rows already carry a grade. `opt` again: a cleared field is no incline,
   // and `store` keeps whatever is typed on the half percent between 0 and 40.
   // A bike, a rower or a cross trainer gets its resistance level there instead (cardioCol).
@@ -1023,7 +1036,7 @@ function ExerciseBlock({
       )}
     </div>
   )
-  // Plate loading, per set row (lib/plates.ts): which plates make THIS row's weight, from the
+  // Plate loading, per set row (core/plates.ts): which plates make THIS row's weight, from the
   // plates you own. 'pairs' splits what is beyond the bar per side, 'single' is one stack (a
   // belt, a sled), 'none' shows nothing. A unilateral row logs each side's own weight; a bar is
   // the same bar for both legs, so the line uses the sides' weight while they agree (or only one
@@ -1106,7 +1119,7 @@ function ExerciseBlock({
   // history) and folds the rest under one More row (MenuSheet's `more`): the exercise's
   // settings, the how-to, the order of the session and the progression toggle. Remove stays
   // last, on its own.
-  // The exercise's own rest, or the default it falls back to (lib/supersetFlow.ts restSecFor).
+  // The exercise's own rest, or the default it falls back to (core/supersetFlow.ts restSecFor).
   const ownRest = ownExerciseRest(entry.target)
   // No work set done yet, on an exercise that warms up in sets (rest-pause builds its own, cardio has none).
   const warmupsOpen =
@@ -1118,7 +1131,7 @@ function ExerciseBlock({
   const backups = (entry.target?.subs || [])
     .map(id => (EXIDX as Record<string, Exercise | undefined>)[id])
     .filter((b): b is Exercise => !!b && b.id !== entry.id)
-  // Without the Effort area (lib/modules.ts): no cardio chip either (the set menu keeps its row).
+  // Without the Effort area (core/modules.ts): no cardio chip either (the set menu keeps its row).
   const effortOn = isOn(S, 'effort')
   const openMore = () =>
     menuSheet({
@@ -1147,7 +1160,7 @@ function ExerciseBlock({
                 }))
               : []),
             { icon: 'sunrise', label: t('Add warm-up set'), onClick: onAddWarmup },
-            // Today's warm-ups as the routine's own from now on (#525, lib/warmup-ramp.ts).
+            // Today's warm-ups as the routine's own from now on (#525, core/warmup-ramp.ts).
             onKeepWarmups && {
               icon: 'sunrise',
               label: t('Keep these warm-ups'),
@@ -1395,14 +1408,14 @@ function ExerciseBlock({
                 ? { icon: 'bolt', label: t('One more mini-set'), sub: t('+ Mini-set'), onClick: () => addBurstRow(i) }
                 : { icon: 'bolt', label: t('Rest-pause burst'), sub: t('+ Burst'), onClick: () => addBurstRow(i) }),
             onCopySetAt && { icon: 'copy', label: t('Copy this set'), onClick: () => onCopySetAt(i) },
-            // A word about this one set (lib/set-notes.ts), kept with the workout.
+            // A word about this one set (core/set-notes.ts), kept with the workout.
             {
               icon: 'note',
               label: noteHere ? t('Edit note') : t('Note'),
               sub: noteHere || t('A word about this set'),
               onClick: () => setNoteSheet(entryIdx, spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))
             },
-            // A colour of your own for this set (lib/set-tags.js): up here once the set has one, under
+            // A colour of your own for this set (core/set-tags.ts): up here once the set has one, under
             // More until then, so the menu stays as it was for everyone who never uses it.
             tagHere && tagItem
           ]
@@ -1995,7 +2008,7 @@ function ExerciseBlock({
         </div>
       )}
       {entry.note && <div className="exnote">{entry.note}</div>}
-      {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.ts). */}
+      {/* Rows set for this one workout by a coach or planner (#972, core/session-targets.ts). */}
       {entry.sessionTarget && (
         <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
           <Icon
@@ -2036,7 +2049,7 @@ function ExerciseBlock({
           </span>
         </button>
       )}
-      {/* The skill ladder (lib/ladders.ts): the next rung, and one tap to put it in the routine. */}
+      {/* The skill ladder (core/ladders.ts): the next rung, and one tap to put it in the routine. */}
       {plan?.kind === 'ladder' && plan.next && (EXIDX as Record<string, Exercise | undefined>)[plan.next] && (
         <LadderNext entry={entry} next={plan.next} />
       )}
@@ -2175,7 +2188,7 @@ function ExerciseBlock({
                 </div>
               )}
               {loadLine(String(i))}
-              {/* The bands this set is done with (lib/bands.ts, Reddit): "15 × Red + Yellow". */}
+              {/* The bands this set is done with (core/bands.ts, Reddit): "15 × Red + Yellow". */}
               {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}
               {!pairTail && bandsHere && (
                 <BandChips
@@ -2186,7 +2199,7 @@ function ExerciseBlock({
               )}
               {/* The trophy a set earned, and how close the next one is (lib/set-records.ts), under its plates. */}
               {!pairTail && recordLine(i)}
-              {/* The set's own note (lib/set-notes.ts): a quiet line under the row, a tap edits it. */}
+              {/* The set's own note (core/set-notes.ts): a quiet line under the row, a tap edits it. */}
               {!pairTail && setNoteOf(s) && (
                 <button
                   type="button"
@@ -2469,7 +2482,7 @@ export function undoDeleteSet(token: UndoToken) {
   setUI({ setFlash: { idx: at, i, id: ++flashSeq } })
   return true
 }
-/** "One more like this one": a copy of set `i` right below it (lib/history.ts copyRowAt). */
+/** "One more like this one": a copy of set `i` right below it (core/history.ts copyRowAt). */
 export function copyActiveSet(idx: number, i: number) {
   const e = useStore.getState().S.active?.entries?.[idx]
   if (!e?.sets?.[i]) return false
@@ -3301,7 +3314,7 @@ function ActiveWorkout() {
   // of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws the
   // session away: that is the Finish sheet's (#751).
   // Folding here stays this session's own (s.active.collapseCompleted); Settings has the saved one.
-  // Pause (#976, lib/workout-pause.ts): the workout clock stops, and so do the rest, a hold and its
+  // Pause (#976, core/workout-pause.ts): the workout clock stops, and so do the rest, a hold and its
   // count-in with their alerts. Resume picks them all up where they stood.
   const togglePause = () => {
     const ui = useUI.getState()
@@ -3599,7 +3612,7 @@ function ActiveWorkout() {
     // what a part-held set managed would otherwise become the next hold's target — 3 seconds of a
     // 30 second plank, and every hold after it is 3 seconds. planSec keeps the plan aside until
     // the row is held to the end, ticked, or given a duration you typed yourself, and it never
-    // reaches S.workouts (lib/finish-workout.ts).
+    // reaches S.workouts (core/finish-workout.ts).
     const plan = Number((!e.sets[i]!.done && e.sets[i]!.planSec) || e.sets[i]!.sec || 45)
     const owner = { idx, i }
     // A hold of an exercise whose holds run themselves gets the chain's controls on its bar, also
@@ -3771,7 +3784,7 @@ function ActiveWorkout() {
       if (side) e.sets[i] = toggleSide(e.sets[i]!, side)
       else e.sets[i]!.done = !e.sets[i]!.done
       checked = !!e.sets[i]!.done
-      // When the work happened, for the session's end (lib/finish-workout.ts sessionEnd).
+      // When the work happened, for the session's end (core/finish-workout.ts sessionEnd).
       if (!editing && (side ? e.sets[i]!.sides![side].done : checked)) e.sets[i]!.at = Date.now()
       // A finished row has no use for a plan set aside by a hold that did not finish.
       if (checked && e.sets[i]!.planSec != null) delete e.sets[i]!.planSec
@@ -3979,7 +3992,7 @@ function ActiveWorkout() {
   }
   // The Lock Screen's Done (lib/live-activity.ts) ticks its set through this same toggle, as if
   // tapped here (rest timer, high-water mark, the end-of-workout sheet). The time is the tap's: the
-  // page may hear of it much later (lib/finish-workout.ts sessionEnd reads the sets' times), and so
+  // page may hear of it much later (core/finish-workout.ts sessionEnd reads the sets' times), and so
   // is the rest's start.
   const liveToggleRef = useRef(toggle)
   liveToggleRef.current = toggle

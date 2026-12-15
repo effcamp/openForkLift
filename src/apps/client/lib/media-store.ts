@@ -23,7 +23,7 @@
  * only ever made from `new Blob([blob], { type })` with the stored, allowlisted media type: a
  * blob: URL typed text/html would run as this origin if anyone navigated to it.
  */
-import { MEDIA_MIMES } from './media-refs.ts'
+import { MEDIA_MIMES } from '@forklift/core/media-refs'
 import { MOBILE } from './mobile.ts'
 import { idbBackend, type MediaBackend, type MediaMeta } from './media-store-idb.ts'
 import { fsBackend } from './media-store-fs.ts'

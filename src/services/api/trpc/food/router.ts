@@ -49,7 +49,7 @@ import {
   updateSupplementInput,
   userServingSchema,
   userSupplementSchema
-} from './schemas.ts'
+} from '@forklift/contract/food/schemas'
 
 /** The signed-in owner, with nutrition's operations at hand: a 403 for anyone else, a 503 until it
  * is ready. */

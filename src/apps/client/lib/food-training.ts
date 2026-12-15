@@ -114,7 +114,7 @@ export function trainingDay({
   workouts: WorkoutTimes[]
   date: string
   today: string
-  /** the routine names the plan has for `date` (lib/history.ts effectiveRoutines) */
+  /** the routine names the plan has for `date` (core/history.ts effectiveRoutines) */
   planned: string[]
   /** whether the person plans their week at all; without a plan a free day is not called a rest day */
   hasPlan: boolean

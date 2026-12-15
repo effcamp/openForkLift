@@ -1,9 +1,7 @@
-// The check-in reminder's web push (src/apps/client/lib/checkin-reminder.ts): which days owe one, read
-// from the profile the way the phone reads it. A hand copy of the frontend's dueKeys and dueKind,
-// since the api image has no frontend: change both together (test/checkin-reminder.test.js runs the
-// same cases as src/apps/client/lib/checkin-reminder.test.js). The words are generated into
-// checkin-copy.ts from the frontend's (scripts/build-checkin-copy.mjs).
-import { CHECKIN_COPY } from './checkin-copy.ts'
+// The check-in reminder's web push (src/packages/core/checkin-reminder.ts): which days owe one, read
+// from the profile the way the phone reads it. A hand copy of its dueKeys and dueKind: change both
+// together (test/checkin-reminder.test.js runs the same cases as core's). The words are shared.
+import { CHECKIN_PUSH } from '@forklift/core/push-copy'
 import type { Profile } from './profile.ts'
 
 type Map_ = Record<string, unknown>
@@ -120,6 +118,6 @@ export function dueKind(keys: string[]): CheckinKind | null {
 
 /** The push for a day with `kind` due. */
 export function checkinPush(kind: CheckinKind | null): { title: string; body: string; tag: string } {
-  const c = CHECKIN_COPY
+  const c = CHECKIN_PUSH
   return { title: c.title, body: (kind && c[kind]) || c.measure, tag: 'checkin' }
 }

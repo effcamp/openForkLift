@@ -4,10 +4,10 @@
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { getState, getRevision } from './state.ts'
-import { setNoteOf } from '../../apps/client/lib/set-notes.ts'
-import { setTagCell } from '../../apps/client/lib/set-tags.ts'
-import { textOf } from '../../apps/client/lib/text.ts'
-import { speedUnitOf } from '../../apps/client/lib/speed.ts'
+import { setNoteOf } from '@forklift/core/set-notes'
+import { setTagCell } from '@forklift/core/set-tags'
+import { textOf } from '@forklift/core/text'
+import { speedUnitOf } from '@forklift/core/speed'
 import { fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder } from './labels.ts'
 import {
   modeOf,
@@ -18,28 +18,28 @@ import {
   effectiveRoutineIds,
   lastEntryFor,
   workoutAt
-} from '../../apps/client/lib/history.ts'
-import { queueView, queueNext, pinState } from '../../apps/client/lib/queue.ts'
-import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../apps/client/lib/exercises.ts'
-import { isWarmupRow, isFailureSet } from '../../apps/client/lib/workout-model.ts'
-import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../apps/client/lib/onerm.ts'
-import { loadOfWorkouts, rankOf, levelsOf } from '../../apps/client/lib/muscles.ts'
-import { policyFor, profileRule } from '../../apps/client/lib/progression.ts'
-import { buildSessionEntries, startsFromLast, type SessionPlan as Plan } from '../../apps/client/lib/session-start.ts'
-import { programmesOf, programmeStatus, programmeRoutineIds } from '../../apps/client/lib/programmes.ts'
-import { readingsOf, dailyModeOf } from '../../apps/client/lib/weigh-ins.ts'
+} from '@forklift/core/history'
+import { queueView, queueNext, pinState } from '@forklift/core/queue'
+import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '@forklift/core/exercises'
+import { isWarmupRow, isFailureSet } from '@forklift/core/workout-model'
+import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '@forklift/core/onerm'
+import { loadOfWorkouts, rankOf, levelsOf } from '@forklift/core/muscles'
+import { policyFor, profileRule } from '@forklift/core/progression'
+import { buildSessionEntries, startsFromLast, type SessionPlan as Plan } from '@forklift/core/session-start'
+import { programmesOf, programmeStatus, programmeRoutineIds } from '@forklift/core/programmes'
+import { readingsOf, dailyModeOf } from '@forklift/core/weigh-ins'
 import {
   MEASUREMENT_FIELDS,
   MEASUREMENT_KEYS,
   builtinUnit,
   normalizeMeasurementsState,
   sameMeasurementKind
-} from '../../apps/client/lib/measurements.ts'
+} from '@forklift/core/measurements'
 import { t } from './i18n.ts'
 import { McpError } from './api-client.ts'
 import type { Slot } from './labels.ts'
-import type { Entry, Exercise, Routine, SetRow, State, Weekday, Workout } from '../../apps/client/types/model.ts'
-import type { WeighInDay } from '../../apps/client/lib/weigh-ins.ts'
+import type { Entry, Exercise, Routine, SetRow, State, Weekday, Workout } from '@forklift/core/model'
+import type { WeighInDay } from '@forklift/core/weigh-ins'
 
 /* ---------- types ---------- */
 

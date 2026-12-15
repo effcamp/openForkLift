@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.ts'
-import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.ts'
-import { t, tn } from '../lib/i18n.ts'
+import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '@forklift/core/format'
+import { workoutDay, workoutDuration, sessionVolume } from '@forklift/core/history'
+import { t, tn } from '@forklift/core/i18n'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { Segmented } from './ui.tsx'
-import { dayNoteOf, dayNoteLine } from '../lib/day-notes.ts'
+import { dayNoteOf, dayNoteLine } from '@forklift/core/day-notes'
 import type { ReactNode } from 'react'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 type Metric = 'time' | 'vol'
 interface DayAgg {

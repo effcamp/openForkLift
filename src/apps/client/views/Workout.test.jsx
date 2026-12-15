@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import { beacon } from '../lib/api.ts'
 import { trpcClient } from '../lib/trpc.ts'
-import { nextPrescription } from '../lib/progression.ts'
+import { nextPrescription } from '@forklift/core/progression'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
-import { buildCompletedWorkout } from '../lib/finish-workout.ts'
-import { isWarmupRow } from '../lib/workout-model.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { isWarmupRow } from '@forklift/core/workout-model'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.tsx'
 import { menuItemsOf } from '../lib/menu-items.ts'
 
@@ -2619,7 +2619,7 @@ describe('per-side effort completion', () => {
 // exercise name has to show the same label the detail sheet does (Glutes), not the raw id.
 describe('Workout exercise tags', () => {
   it('names a custom exercise\'s target muscle by its display name', async () => {
-    const { registerCustom } = await import('../lib/exercises.ts')
+    const { registerCustom } = await import('@forklift/core/exercises')
     registerCustom([{ id: 'cqa1', n: 'QA Custom Thrust', bp: 'upper legs', eq: 'barbell', custom: true, tg: 'gluteal', sm: [], primaries: ['gluteal'], secondaries: [], muscleGroups: ['gluteal'] }])
     try {
       await mount([exercise('cqa1', [false])])
@@ -3077,8 +3077,8 @@ describe('the workout screen chrome (v1.3.11)', () => {
   })
 
   it('offers each planned backup of the slot in one tap, and only the ones that exist (#649)', async () => {
-    const { EXIDX } = await import('../lib/exercises.ts')
-    const { exerciseNameText } = await import('../lib/format.ts')
+    const { EXIDX } = await import('@forklift/core/exercises')
+    const { exerciseNameText } = await import('@forklift/core/format')
     await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60, subs: ['0047', 'gone', '0025'] } })])
     await openMore()
     const today = lastMenu().sections[0].items.filter(Boolean)

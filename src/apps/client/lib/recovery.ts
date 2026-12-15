@@ -1,10 +1,10 @@
-import { EXIDX, isAssisted } from './exercises.ts'
-import { modeOf, workoutAt } from './history.ts'
-import { MUSCLES, musclesOf } from './muscles.ts'
-import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
-import { estimate1RM, REP_CAP } from './onerm.ts'
+import { EXIDX, isAssisted } from '@forklift/core/exercises'
+import { modeOf, workoutAt } from '@forklift/core/history'
+import { MUSCLES, musclesOf } from '@forklift/core/muscles'
+import { isWarmupRow, dropsOf, isSideSet } from '@forklift/core/workout-model'
+import { estimate1RM, REP_CAP } from '@forklift/core/onerm'
 import { rirOf, HARD_RIR } from './effort.ts'
-import type { Entry, SetRow, Workout } from '../types/model.ts'
+import type { Entry, SetRow, Workout } from '@forklift/core/model'
 
 type Rec = Record<string, unknown>
 type MaybeRec = Rec | null | undefined

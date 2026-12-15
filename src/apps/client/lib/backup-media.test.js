@@ -4,7 +4,7 @@ import { createMediaStore, memoryBackend } from './media-store.ts'
 import { zipStore, readZip } from './zip.ts'
 import { sha256Hex } from './sha256.ts'
 import { jpeg, png, mp4 } from './media-samples.test-util.js'
-import { workoutMediaOf } from './media-refs.ts'
+import { workoutMediaOf } from '@forklift/core/media-refs'
 
 const refFor = async (bytes, mime, kind = 'image') => ({ kind, hash: await sha256Hex(bytes), mime, size: bytes.length, width: 4, height: 3, at: 1 })
 const stateWith = customEx => ({ unit: 'kg', workouts: [], routines: [], bodyweight: [], customEx })

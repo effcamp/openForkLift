@@ -2,7 +2,7 @@
 // how page: every formula behind the targets, filled in with this person's own values. The same
 // rules as the first targets (lib/food-targets.ts suggestTargets) and the check-in on the server,
 // spelled out term by term so the screen can show the sum. Pure, with tests beside them.
-import type { Everyday, FoodProfile, Goal, Sex } from '../types/food.ts'
+import type { Everyday, FoodProfile, Goal, Sex } from '@forklift/contract/food/types'
 
 const EVERYDAY_FACTOR: Record<Everyday, number> = { sitting: 1.25, mixed: 1.4, active: 1.6 }
 export const PROTEIN_PER_KG: Record<Goal, number> = { lose: 2.0, maintain: 1.6, gain: 1.8, recomp: 2.0 }

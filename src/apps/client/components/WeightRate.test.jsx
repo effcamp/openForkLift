@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { isoOf } from '../lib/format.ts'
+import { isoOf } from '@forklift/core/format'
 import WeightRate, { rateGoalSheet } from './WeightRate.tsx'
 
 const mounted = []

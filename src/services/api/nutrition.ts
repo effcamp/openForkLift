@@ -8,7 +8,7 @@
 import fs from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { HttpError } from './http-error.ts'
-import type { CallFood, FoodOp } from './trpc/food/ops.ts'
+import type { CallFood, FoodOp } from '@forklift/contract/food/ops'
 
 /** Which export: null for what the request leaves out. */
 export interface ExportAsked {

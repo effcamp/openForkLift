@@ -8,8 +8,8 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { stackChanged, takeDose, untake, useStack } from '../lib/supplement-data.ts'
-import { t } from '../lib/i18n.ts'
-import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { DAYN, DAYS, fmtDate, fmtNum } from '@forklift/core/format'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import {
   HISTORY_DAYS,
@@ -30,8 +30,8 @@ import { doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField, Stepper, Switch, TextField } from '../components/ui.tsx'
-import type { Intake, StackItem, Supplement, SupplementIngredient } from '../types/food.ts'
-import { foodToday } from '../lib/food-prefs.ts'
+import type { Intake, StackItem, Supplement, SupplementIngredient } from '@forklift/contract/food/types'
+import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)

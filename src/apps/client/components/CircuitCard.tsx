@@ -5,13 +5,13 @@
 import { useStore } from '../store/useStore.ts'
 import { useWorkouts } from '../store/gym-records.ts'
 import { useCircuit } from '../store/useCircuit.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
 import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.ts'
 import { runStep } from '../lib/circuit.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type { Workout } from '../types/model.ts'
+import type { Workout } from '@forklift/core/model'
 
 export default function CircuitCard({ unit }: { unit: readonly number[] | null | undefined }) {
   const A = useStore(s => s.S.active)

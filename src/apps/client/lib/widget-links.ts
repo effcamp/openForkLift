@@ -19,7 +19,7 @@
 // weigh-in link only fills the sheet in, saved by a tap on Save, and Finish only opens its sheet.
 import { MOBILE } from './mobile.ts'
 import { parseSpokenWeight, convertWeight, weightInRange } from './voice.ts'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 /** What a widget link asks for (parseWidgetLink). */
 export interface WidgetTarget {

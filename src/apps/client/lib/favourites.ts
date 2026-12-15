@@ -5,7 +5,7 @@
 // personal to this profile. Profiles written before the field existed simply have no list, hence
 // every reader tolerates undefined.
 
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 /** What these helpers read of the profile. */
 type FavState = Pick<State, 'favEx' | 'routines' | 'workouts'> | Partial<State> | null | undefined

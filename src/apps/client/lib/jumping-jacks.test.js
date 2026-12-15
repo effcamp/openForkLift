@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EXIDX, isCardio } from './exercises.ts'
-import { buildSets, defaultConfig, exLine, modeOf, setLabel } from './history.ts'
-import { modeForEntry } from './workout-model.ts'
+import { EXIDX, isCardio } from '@forklift/core/exercises'
+import { buildSets, defaultConfig, exLine, modeOf, setLabel } from '@forklift/core/history'
+import { modeForEntry } from '@forklift/core/workout-model'
 import { repeatSessionEntries } from './session-repeat.ts'
 
 // Issue #678: these countable movements used to open the running-style min/speed form.
@@ -62,7 +62,7 @@ describe('jumping-jack logging', () => {
     expect(buildSets(state, cfg)).toEqual([{ w: 0, r: 20, done: false }])
   })
 
-  // Each at a pace of its own since the 1.4.5 UX round (lib/cardio-kind.ts): a walk at 5 km/h, a bike at 20.
+  // Each at a pace of its own since the 1.4.5 UX round (core/cardio-kind.ts): a walk at 5 km/h, a bike at 20.
   it.each([['2258', 5], ['0798', 20]])('keeps walking and cycling (%s) in duration and speed', (id, speed) => {
     expect(isCardio(id)).toBe(true)
     expect(defaultConfig(id)).toEqual({ sets: 1, min: 20, speed })

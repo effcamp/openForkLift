@@ -5,8 +5,8 @@ import React, { act as actAsync, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NumberField, Stepper, numWidthCh } from './ui.tsx'
-import { fmtNum, fmtWeight } from '../lib/format.ts'
-import { convertExact, EXACT_VIEW } from '../lib/units.ts'
+import { fmtNum, fmtWeight } from '@forklift/core/format'
+import { convertExact, EXACT_VIEW } from '@forklift/core/units'
 
 const act = fn => actAsync(() => { fn() })
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

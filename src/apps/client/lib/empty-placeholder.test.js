@@ -4,13 +4,14 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CLIENT, sourceFiles } from '../scripts/source-files.mjs'
+import { CLIENT, CORE, sourceFiles } from '../scripts/source-files.mjs'
 
-const files = sourceFiles(/\.[jt]sx?$/).filter(f => !f.startsWith('instr/') && !f.endsWith('.d.ts'))
+const files = [CLIENT, CORE].flatMap(dir => sourceFiles(/\.[jt]sx?$/, dir)
+  .filter(f => !f.startsWith('instr/') && !f.endsWith('.d.ts')).map(f => join(dir, f)))
 
 describe('empty-value placeholders', () => {
   it('are an en dash in every source file', () => {
-    const offenders = files.flatMap(p => readFileSync(join(CLIENT, p), 'utf8').split('\n')
+    const offenders = files.flatMap(p => readFileSync(p, 'utf8').split('\n')
       .map((line, i) => (/(['"`])—\1/.test(line) ? `${p}:${i + 1}` : null)).filter(Boolean))
     expect(offenders).toEqual([])
   })

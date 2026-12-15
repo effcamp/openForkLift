@@ -18,7 +18,7 @@
  * offline comes back after the merge. One tap removes it again; a wanted entry dropped by a wrong
  * guess would be gone.
  */
-import { stampEdits, type Doc } from './sync-merge.ts'
+import { stampEdits, type Doc } from '@forklift/core/sync-merge'
 
 // v1.3.9's fingerprint left these out of `s` (its lib/sync-changes.ts).
 const NOT_CONTENT_139 = new Set(['_ts', '_rev', 'active', 'workouts', 'bodyweight', 'routines', 'customEx'])

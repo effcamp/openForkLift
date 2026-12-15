@@ -19,8 +19,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useStore } from './useStore.ts'
 import { queryClient } from '../lib/query.ts'
-import type { MeasurementEntry } from '../lib/measurements.ts'
-import type { Routine, State, Weighin, Workout } from '../types/model.ts'
+import type { MeasurementEntry } from '@forklift/core/measurements'
+import type { Routine, State, Weighin, Workout } from '@forklift/core/model'
 
 export interface GymRecords {
   /** Finished workouts with their sets, oldest first: the history. */

@@ -9,7 +9,7 @@
 // to localStorage by its own admission, and in a test there is no platform at all. In both
 // cases the fallback is a process-local map that forgets on reload, which is the honest
 // behaviour for a place that cannot keep a secret.
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 // The part of the secure storage plugin this uses.
 interface SecurePlugin {

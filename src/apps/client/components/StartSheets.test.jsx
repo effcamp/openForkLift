@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bindUI } from './ui.tsx'
-import { todayISO } from '../lib/format.ts'
+import { todayISO } from '@forklift/core/format'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])

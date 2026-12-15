@@ -4,10 +4,10 @@
 // morning and ankle work in the evening, each with its own Start, each done on its own.
 //
 // Pure, read from S: Home's today rows, the Start button and the start picker all use it.
-import { effectiveRoutineIds } from './history.ts'
-import { queueOf } from './queue.ts'
-import { todayISO } from './format.ts'
-import type { Routine, State, Workout } from '../types/model.ts'
+import { effectiveRoutineIds } from '@forklift/core/history'
+import { queueOf } from '@forklift/core/queue'
+import { todayISO } from '@forklift/core/format'
+import type { Routine, State, Workout } from '@forklift/core/model'
 
 const weekdayOf = (iso: string): number => new Date(iso + 'T12:00:00').getDay()
 

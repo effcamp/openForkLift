@@ -3,7 +3,7 @@
 // the food's, a quick entry typed off a menu, and the foods "describe your meal" found. Pure, so
 // they have tests beside them; the screens are views/FoodAdd.tsx and the sheets it opens.
 import { defaultAmount, nutrientsFor, basisOf } from './food-amount.ts'
-import type { DescribedLine, Food, MyServing, NutrientMap, NutritionBasis } from '../types/food.ts'
+import type { DescribedLine, Food, MyServing, NutrientMap, NutritionBasis } from '@forklift/contract/food/types'
 
 /**
  * The searches to offer again, newest first: one of each (case aside), and without the ones that

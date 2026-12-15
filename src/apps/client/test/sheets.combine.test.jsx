@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { beginWorkout } from '../sheets.tsx'
-import { EXDB } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 

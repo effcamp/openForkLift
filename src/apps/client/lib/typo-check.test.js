@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bestsFor, lastRowFor, oddValues } from './typo-check.ts'
-import { makeSideSet } from './workout-model.ts'
+import { makeSideSet } from '@forklift/core/workout-model'
 
 const W = (id, sets) => ({ entries: [{ id, sets }] })
 

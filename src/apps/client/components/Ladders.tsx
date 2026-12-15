@@ -2,20 +2,20 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useRoutines } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
+import { t, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import { uid, exerciseNameText } from '../lib/format.ts'
-import { exOr } from '../lib/exercises.ts'
-import { allLadders, reachedRung, saveLadder, deleteLadder, STEPS_MAX, NAME_MAX } from '../lib/ladders.ts'
-import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.ts'
+import { uid, exerciseNameText } from '@forklift/core/format'
+import { exOr } from '@forklift/core/exercises'
+import { allLadders, reachedRung, saveLadder, deleteLadder, STEPS_MAX, NAME_MAX } from '@forklift/core/ladders'
+import { LADDER_TOP, LADDER_BOTTOM } from '@forklift/core/progression'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.tsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.ts'
 import Icon from './Icon.tsx'
 import { Button, TextField } from './ui.tsx'
-import type { Exercise, Routine, State } from '../types/model.ts'
+import type { Exercise, Routine, State } from '@forklift/core/model'
 
-/** A skill ladder (lib/ladders.ts): a built-in one, or one of your own with its name. */
+/** A skill ladder (core/ladders.ts): a built-in one, or one of your own with its name. */
 interface Ladder {
   id: string
   steps: string[]
@@ -23,9 +23,9 @@ interface Ladder {
   own?: boolean
 }
 
-/* Skill ladders (lib/ladders.ts): bodyweight chains from easier to harder. Exercises → Ladders
+/* Skill ladders (core/ladders.ts): bodyweight chains from easier to harder. Exercises → Ladders
    lists each one with the rungs you reached, and Train it puts the next rung into a routine on
-   the Skill ladder rule (lib/progression.ts), which names the rung after it once every set hits
+   the Skill ladder rule (core/progression.ts), which names the rung after it once every set hits
    the top. Your own chains are made and edited here too. */
 
 // The built-in chains' names.

@@ -7,27 +7,36 @@
 // carry them with each set it may move on to; the session's (heart rate, volume, the gym) are about
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
-import { EXIDX } from './exercises.ts'
-import { t } from './i18n.ts'
-import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
-import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.ts'
-import { viewRow, exUnitTag, exUnitOf } from './ex-unit.ts'
-import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import { elapsedMs } from './workout-pause.ts'
-import { speedUnitOf, fmtSpeed } from './speed.ts'
-import { distUnitOf, fmtDist } from './distance.ts'
-import { hasIncline, hasLevel } from './incline.ts'
+import { EXIDX } from '@forklift/core/exercises'
+import { t } from '@forklift/core/i18n'
+import { exerciseNameText, fmtNum, fmtVol } from '@forklift/core/format'
+import {
+  setLabel,
+  supersetUnits,
+  modeOf,
+  isBw,
+  EFFORT,
+  effortOf,
+  sessionVolume,
+  exNoteFor
+} from '@forklift/core/history'
+import { viewRow, exUnitTag, exUnitOf } from '@forklift/core/ex-unit'
+import { hasCompletedWork, isWarmupRow } from '@forklift/core/workout-model'
+import { elapsedMs } from '@forklift/core/workout-pause'
+import { speedUnitOf, fmtSpeed } from '@forklift/core/speed'
+import { distUnitOf, fmtDist } from '@forklift/core/distance'
+import { hasIncline, hasLevel } from '@forklift/core/incline'
 import { activeGym, gymLabel, gymsOf } from './gym-inventory.ts'
 import { sanitizeHr } from './heart-rate.ts'
 import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { plannedType } from './health-connect.ts'
 import { TILES } from './live-layout.ts'
 import { recordBaseline, recordHint, recordHintText, recordHintsOn } from './set-records.ts'
-import { sessionHistory } from './backfill.ts'
-import { entryDbLoad } from './dumbbells.ts'
-import { formulaOf } from './onerm.ts'
-import { setBandsOf, bandText, bandsOf } from './bands.ts'
-import type { Entry, ExCfg, SetRow, State, Workout } from '../types/model.ts'
+import { sessionHistory } from '@forklift/core/backfill'
+import { entryDbLoad } from '@forklift/core/dumbbells'
+import { formulaOf } from '@forklift/core/onerm'
+import { setBandsOf, bandText, bandsOf } from '@forklift/core/bands'
+import type { Entry, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 
 type Maybe<T> = T | null | undefined
 type Profile = State
@@ -67,7 +76,7 @@ export function clip(s: unknown, max: number = TEXT_MAX): string {
 const exName = (e: Entry) =>
   EXIDX[e.id] ? exerciseNameText(EXIDX[e.id]) : String(e?.target?.name || e?.name || e?.id || '')
 
-// The set's bands by name ("Red + Yellow", lib/bands.ts), or the plan's when the set has none.
+// The set's bands by name ("Red + Yellow", core/bands.ts), or the plan's when the set has none.
 function bandsText(S: Profile, s: SetRow, cfg: Maybe<ExCfg>): string {
   const ids = setBandsOf(s).length ? setBandsOf(s) : setBandsOf({ bands: cfg?.bands })
   return ids.length ? bandText(ids, bandsOf(S)) : ''

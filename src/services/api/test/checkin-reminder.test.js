@@ -1,13 +1,9 @@
 // The server's copy of the check-in reminder rule (checkin-reminder.js). The cases are the ones
-// src/apps/client/lib/checkin-reminder.test.js runs on the app's copy: the two must agree.
+// src/packages/core/test/checkin-reminder.test.js runs on the app's copy: the two must agree.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { dueKeys, dueKind, itemDue, reminderOf, checkinPush } from '../checkin-reminder.ts';
 
-const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const photo = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/jpeg', size: 10, width: 10, height: 10 };
 
 test('an item is due once its days have passed, then every few days while undone', () => {
@@ -48,11 +44,4 @@ test('settings keep their defaults and drop junk', () => {
 test('the push speaks the profile language, de-CH without ß', () => {
   assert.equal(checkinPush('photos').tag, 'checkin');
   assert.ok(checkinPush('both').body.length > 0);
-});
-
-test('api/checkin-copy.ts matches the frontend strings (node scripts/build-checkin-copy.mjs)', async t => {
-  if (!['checkin-reminder.js', 'checkin-reminder.ts'].some(f => fs.existsSync(path.join(API, '../../apps/client/lib', f)))) { t.skip('no frontend next to the api'); return; }
-  const { buildCheckinCopy } = await import('../scripts/build-checkin-copy.mjs');
-  assert.equal(fs.readFileSync(path.join(API, 'checkin-copy.ts'), 'utf8'), await buildCheckinCopy(),
-    'api/checkin-copy.ts is out of date: run node scripts/build-checkin-copy.mjs in api/');
 });

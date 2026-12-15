@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { EXIDX } from './exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 import { bodyKgFor } from './active-energy.ts'
 import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, writtenIds } from './health-connect.ts'
 
@@ -258,7 +258,7 @@ describe('the record of a finished workout is kept between saves', async () => {
     expect(rec.title).toBe('Pull')
   })
   it('a switch to two weight decimals builds it again', async () => {
-    const { setWeightDecimals } = await import('./format.ts')
+    const { setWeightDecimals } = await import('@forklift/core/format')
     const S2 = { ...S, workouts: [workout([{ ...strength, sets: [{ w: 60.25, r: 8, done: true }] }])] }
     expect(healthRecords(S2, opts).sessions[0].notes).toContain('60.3')
     try {

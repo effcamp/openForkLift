@@ -6,7 +6,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 
-import { EXIDX, registerCustom } from '../lib/exercises.ts'
+import { EXIDX, registerCustom } from '@forklift/core/exercises'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bindUI } from '../components/ui.tsx'

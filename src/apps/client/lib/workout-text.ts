@@ -1,13 +1,13 @@
 // A finished workout as plain text, for "Copy as text" in its detail sheet (Discord 'Improvement
 // ideas'): something to paste into a chat, a coach's spreadsheet or a notes app. The sets are the
 // same labels the history shows, so a drop-set or a rest-pause set reads the same in both.
-import { setLabel, sessionSections, workoutVolume } from './history.ts'
-import { EXIDX } from './exercises.ts'
-import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
-import { t, exerciseNameClass } from './i18n.ts'
-import { viewEntry, exUnitOf } from './ex-unit.ts'
-import type { Entry, SetRow, State, Workout } from '../types/model.ts'
+import { setLabel, sessionSections, workoutVolume } from '@forklift/core/history'
+import { EXIDX } from '@forklift/core/exercises'
+import { hasCompletedWork, isWarmupRow } from '@forklift/core/workout-model'
+import { fmtDate, fmtNum, fmtVol, durPart, capWords } from '@forklift/core/format'
+import { t, exerciseNameClass } from '@forklift/core/i18n'
+import { viewEntry, exUnitOf } from '@forklift/core/ex-unit'
+import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 export interface WorkoutTextOpts {
   unit: string | undefined
@@ -19,7 +19,7 @@ export interface WorkoutTextOpts {
 
 /**
  * `unit` is the profile's, `nameOf(entry)` the exercise's display name, `speedUnit` the one cardio
- * is shown in (lib/speed.ts; km/h when absent). Blocks are separated by a blank line: the heading,
+ * is shown in (core/speed.ts; km/h when absent). Blocks are separated by a blank line: the heading,
  * then each exercise (a superset's under one "Superset" line, its members together), then the
  * session note. Every weight is written with its unit, "60 kg × 8". `state`, when given, is the
  * profile: an exercise in a weight unit of its own (#657) is then written in that one.

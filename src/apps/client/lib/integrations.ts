@@ -148,7 +148,7 @@ export function cardState(id: string, ctx: CardContext): CardState | null {
   }
 }
 
-// The area (lib/modules.ts) a card belongs to: in a build without it, the card is not in the directory.
+// The area (core/modules.ts) a card belongs to: in a build without it, the card is not in the directory.
 export const CARD_MODULE: Record<string, string> = {
   'health-connect': 'health',
   mcp: 'integrations'

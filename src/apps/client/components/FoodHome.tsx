@@ -5,9 +5,9 @@
 // and says nothing when the diary cannot be read.
 import { useNavigate } from 'react-router-dom'
 import { useFoodDay, useFoodPrefs } from '../store/useFood.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
-import { foodToday, volumeIn } from '../lib/food-prefs.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
+import { foodToday, volumeIn } from '@forklift/core/food-prefs'
 import { DEMO } from '../lib/demo.ts'
 import { macroLines } from '../lib/food-day.ts'
 import { energyNum, energyText, macroLabel, volumeUnitLabel } from '../lib/food-labels.ts'

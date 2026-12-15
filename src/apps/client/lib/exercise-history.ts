@@ -6,12 +6,12 @@ import {
   modeOf,
   workoutAt,
   countsWarmups
-} from './history.ts'
-import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
-import { bestSetOf } from './onerm.ts'
-import { beatsWeight } from './exercises.ts'
-import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
-import type { DbLoad, Entry, ExCfg, SetMode, SetRow, State, Workout } from '../types/model.ts'
+} from '@forklift/core/history'
+import { completedVolumeOf, isWarmupRow } from '@forklift/core/workout-model'
+import { bestSetOf } from '@forklift/core/onerm'
+import { beatsWeight } from '@forklift/core/exercises'
+import { currentDbLoad, historyAs, volumeFactor, workoutAs } from '@forklift/core/dumbbells'
+import type { DbLoad, Entry, ExCfg, SetMode, SetRow, State, Workout } from '@forklift/core/model'
 
 /** One logged session of the exercise (exerciseHistory). */
 export interface HistorySession {
@@ -72,7 +72,7 @@ export const HISTORY_SESSIONS = 10
 
 // Volume of the exercise in one session: main set plus its drops/bursts, reps mode only —
 // there is no honest tonnage for a hold or a run.
-// A dumbbell entry logged per bell counts both bells (lib/dumbbells.ts volumeFactor).
+// A dumbbell entry logged per bell counts both bells (core/dumbbells.ts volumeFactor).
 const entryVolume = (rows: SetRow[], en: Entry): number =>
   rows.reduce((v, s) => v + completedVolumeOf(s), 0) * volumeFactor(en)
 
@@ -81,7 +81,7 @@ export function exerciseHistory(
   exId: string,
   { limit = HISTORY_SESSIONS }: { limit?: number } = {}
 ): ExerciseHistory {
-  // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.ts), so the curve,
+  // Dumbbell weights are read in the exercise's current meaning (core/dumbbells.ts), so the curve,
   // the best and the sessions compare like with like after a switch between each and total.
   const workouts = historyAs(S, exId, currentDbLoad(S, exId))?.workouts || []
   // Chronological pairs of (workout, entry); the sort covers backfilled sessions, which are
@@ -188,7 +188,7 @@ export function exerciseHistory(
  * Unlike "Last time" this looks across every routine: a record belongs to the exercise, not to
  * the slot it was set in. Only sets logged in `mode` count, so a hold is never measured against
  * a rep set. A tie keeps the first time it was reached, as the PR marker does.
- * `as` reads dumbbell weights in that meaning (lib/dumbbells.ts): the session's own, so a past
+ * `as` reads dumbbell weights in that meaning (core/dumbbells.ts): the session's own, so a past
  * "40 total" is held against today's sets as the "20 each" it was.
  * Returns { d, set, target } or null.
  */

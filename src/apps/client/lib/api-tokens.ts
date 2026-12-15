@@ -2,11 +2,11 @@
 // lib/token-queries.ts). The categories mirror src/services/api/tokens.ts TOKEN_CATEGORIES.
 import { appBase, remoteAuth } from './api.ts'
 import type { AppRouterInputs, AppRouterOutputs } from './trpc.ts'
-import { t } from './i18n.ts'
-import { fmtDate } from './format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtDate } from '@forklift/core/format'
 import { categoryLabel } from './scope-labels.ts'
-import { dayOf, isInstant } from './time.ts'
-import { textOf } from './text.ts'
+import { dayOf, isInstant } from '@forklift/core/time'
+import { textOf } from '@forklift/core/text'
 
 /** What a token may do with each kind of data: 'off', 'view' or 'apply'. */
 export type TokenScopes = AppRouterInputs['tokens']['create']['scopes']

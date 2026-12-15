@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Tools from './Tools.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
-import { estimate1RM } from '../lib/onerm.ts'
+import { estimate1RM } from '@forklift/core/onerm'
 import { dots } from '../lib/calculators.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))

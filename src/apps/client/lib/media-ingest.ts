@@ -21,13 +21,13 @@
  * The original file name is never kept anywhere.
  */
 import { sniffKind, imageDims, inspectGif, cleanGif, inspectMp4, scrubMp4, inspectWebm } from './media-sniff.ts'
-import { normalizeMediaRef } from './media-refs.ts'
+import { normalizeMediaRef } from '@forklift/core/media-refs'
 import { sha256Hex } from './sha256.ts'
 import { MB, IMAGE_MAX_EDGE, POSTER_EDGE, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.ts'
 import { playType } from './media-store.ts'
 import type { MediaLimits } from './media-limits.ts'
 import type { Sniffed, Mp4Info, WebmInfo } from './media-sniff.ts'
-import type { MediaRef } from './media-refs.ts'
+import type { MediaRef } from '@forklift/core/media-refs'
 
 /** A refusal the editor turns into a sentence: code 'type' | 'too-large' (mb) | 'too-long'
  *  (sec) | 'photo-too-big' | 'unreadable'. */

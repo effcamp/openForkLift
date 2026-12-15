@@ -7,13 +7,13 @@
 //   { w: { v, t, i }, r: { v, t, i }, e: { v, t, i } }   v the stored values, t as shown, i the set's
 //
 // For effort, -1 stands for "not rated" (the lists are numbers only, for Java).
-import { fmtNum, cleanNum } from './format.ts'
-import { modeOf, repStep, EFFORT, effortOf } from './history.ts'
-import { weightIncrement, stepWeight } from './progression.ts'
-import { ownedWeightsFor, stepOwned } from './dumbbells.ts'
-import { shownWeight, exUnitOf } from './ex-unit.ts'
-import { isSideSet, syncSideAggregate } from './workout-model.ts'
-import type { ExCfg, SetRow, State, Workout } from '../types/model.ts'
+import { fmtNum, cleanNum } from '@forklift/core/format'
+import { modeOf, repStep, EFFORT, effortOf } from '@forklift/core/history'
+import { weightIncrement, stepWeight } from '@forklift/core/progression'
+import { ownedWeightsFor, stepOwned } from '@forklift/core/dumbbells'
+import { shownWeight, exUnitOf } from '@forklift/core/ex-unit'
+import { isSideSet, syncSideAggregate } from '@forklift/core/workout-model'
+import type { ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 
 /** A list − and + walk: the stored values, as shown, and where the set sits in them. */
 export interface Ladder {

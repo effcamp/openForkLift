@@ -17,7 +17,7 @@ vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { EXIDX } from '../lib/exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = value => JSON.parse(JSON.stringify(value))

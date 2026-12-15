@@ -9,7 +9,7 @@
 //
 // Android runs the check in the window asked for unless the phone is in deep sleep. See docs/MOBILE.md.
 import { MOBILE } from './mobile.ts'
-import { dayOf } from './time.ts'
+import { dayOf } from '@forklift/core/time'
 import { remoteAuth } from './api.ts'
 
 // The id ranges syncReminder schedules (lib/mobile.ts): workout-day reminders, then nudges.

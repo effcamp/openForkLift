@@ -5,13 +5,13 @@ import {
   normalizeProgramme, programmesOf, newProgramme, saveProgramme, deleteProgramme, resizeWeeks, stepWeek,
   programmeStatus, startProgramme, pauseProgramme, resumeProgramme, endProgramme, repeatProgramme,
   programmeSlot, pctWeight, programmeRoutineIds, MAX_WEEKS, rpeAs, cleanWeek,
-} from './programmes.ts'
-import { buildSessionEntries } from './session-start.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { isWarmupRow } from './workout-model.ts'
-import { queueOf } from './queue.ts'
+} from '@forklift/core/programmes'
+import { buildSessionEntries } from '@forklift/core/session-start'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { queueOf } from '@forklift/core/queue'
 import { progressionGuidance } from './progression-copy.ts'
-import { todayISO } from './format.ts'
+import { todayISO } from '@forklift/core/format'
 
 // A fixed clock for the whole file, local noon on a Wednesday: every date here is a calendar date
 // in the device's own zone, and the run must not depend on the day or hour the suite happens to run.

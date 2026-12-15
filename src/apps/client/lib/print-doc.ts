@@ -23,9 +23,9 @@
 //
 // Nothing here bundles a PDF library: the browser's print dialog or the phone's print sheet
 // renders the PDF.
-import { t, dateLocale } from './i18n.ts'
+import { t, dateLocale } from '@forklift/core/i18n'
 import { MOBILE, printHtml } from './mobile.ts'
-import { todayISO } from './format.ts'
+import { todayISO } from '@forklift/core/format'
 
 export const esc = (str: unknown): string =>
   String(str == null ? '' : str)

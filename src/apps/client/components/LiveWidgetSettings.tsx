@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Reac
 import { useNavigate } from 'react-router-dom'
 import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
 import { GlanceNotification, GlanceStrip, buttonWords, type LiveGlanceData } from './LiveGlance.tsx'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { MOBILE } from '../lib/mobile.ts'
@@ -27,8 +27,8 @@ import {
 } from '../lib/live-glance.ts'
 import { sampleLive, sampleIds, sampleLabel, sampleBase } from '../lib/live-samples.ts'
 import { optionNotes, jumpFor, kindButtonNotes, KIND_SAMPLE } from '../lib/live-notes.ts'
-import { EFFORT, effortOf } from '../lib/history.ts'
-import type { State } from '../types/model.ts'
+import { EFFORT, effortOf } from '@forklift/core/history'
+import type { State } from '@forklift/core/model'
 
 // lib/live-activity.ts is looked up on each call: tests mock it with only the calls they need.
 const liveStatus = (): Promise<LiveStatus> => liveActivityJs.liveStatus()

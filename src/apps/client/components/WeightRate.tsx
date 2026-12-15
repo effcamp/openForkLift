@@ -1,12 +1,12 @@
 // The weekly rate under the body-weight chart (#759), on Home and in Stats: the trend through the
-// last three weeks of weigh-ins (lib/bodyweight.ts weightRate), in the profile's unit and in
+// last three weeks of weigh-ins (core/bodyweight.ts weightRate), in the profile's unit and in
 // percent of body weight, and, with a corridor set, whether it is on pace. Tapping it sets the
 // corridor. Without one and without enough weigh-ins it stays out of the way.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useWeighIns } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, dateLocale } from '../lib/i18n.ts'
+import { t, dateLocale } from '@forklift/core/i18n'
 import {
   weightRate,
   rateCorridor,
@@ -15,10 +15,10 @@ import {
   type RateCorridor,
   type RateGoal,
   type WeightRate as Rate
-} from '../lib/bodyweight.ts'
+} from '@forklift/core/bodyweight'
 import Icon from './Icon.tsx'
 import { Button, NumberField, Segmented } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 // Two decimals, signed: a lean bulk is +0.2 kg a week, and one decimal would round half of it away.
 const signed = (v: number) =>

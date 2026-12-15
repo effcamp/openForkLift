@@ -3,7 +3,7 @@
 // views/Food.tsx.
 import { basisOf, nutrientsFor } from './food-amount.ts'
 import { shiftDay } from './food-day.ts'
-import type { Food } from '../types/food.ts'
+import type { Food } from '@forklift/contract/food/types'
 
 // ------------------------------------------------------------------ what fits now --
 // From the foods someone really eats (their recent list, at the portion they logged last), the

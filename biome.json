@@ -12,9 +12,7 @@
       "!**/ios",
       "!**/coverage",
       "!src/packages/food",
-      "!src/apps/client/lib/brand-glyph.ts",
-      "!src/services/api/nudge-copy.ts",
-      "!src/services/api/checkin-copy.ts"
+      "!src/apps/client/lib/brand-glyph.ts"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },

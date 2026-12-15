@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { queueTones, unlock, vibrate } from '../lib/sound.ts'
 import {
   normalizeTempo,
@@ -17,7 +17,7 @@ import {
 } from '../lib/tempo.ts'
 import { Section, Row, Switch, Button, Stepper } from './ui.tsx'
 import Icon from './Icon.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 type Digits = Record<Phase, number>
 

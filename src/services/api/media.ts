@@ -417,7 +417,7 @@ type Obj = Record<string, unknown>
  * would not pass the client's normalizeMediaRef, and a workout's list counts past the client's
  * cap of six. This set decides what is KEPT, so erring towards more is the safe direction.
  * `active` is not walked: it stays on the device and is never a record.
- * src/apps/client/lib/media-refs.ts has to agree with it; src/services/api/test/fixtures/media-refs.json pins
+ * src/packages/core/media-refs.ts has to agree with it; src/services/api/test/fixtures/media-refs.json pins
  * both to the same answers.
  */
 export function referencedHashes(input: unknown): Set<string> {

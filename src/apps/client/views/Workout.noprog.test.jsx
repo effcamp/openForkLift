@@ -9,12 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { buildCompletedWorkout } from '../lib/finish-workout.ts'
-import { nextPrescription } from '../lib/progression.ts'
-import { lastEntryFor } from '../lib/history.ts'
-import { buildSessionEntries } from '../lib/session-start.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { nextPrescription } from '@forklift/core/progression'
+import { lastEntryFor } from '@forklift/core/history'
+import { buildSessionEntries } from '@forklift/core/session-start'
 import { swapActiveWorkoutExercise } from '../sheets.tsx'
-import { EXDB } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))

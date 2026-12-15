@@ -6,7 +6,7 @@
 import * as z from 'zod/mini'
 import { notServed } from './food-error.ts'
 import { setAside, setAsideText } from './set-aside.ts'
-import type { DiaryDay, DiaryEntry, EntryPatch, NewEntry } from '../types/food.ts'
+import type { DiaryDay, DiaryEntry, EntryPatch, NewEntry } from '@forklift/contract/food/types'
 
 export type OutboxItem =
   | { op: 'add'; key: string; body: NewEntry; name: string; at: number }

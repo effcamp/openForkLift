@@ -16,7 +16,7 @@ import { bindUI } from '../components/ui.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
 import { workoutDetailSheet, WorkoutRow } from '../sheets.tsx'
 import WorkoutMediaSection, { openWorkoutMediaViewer } from '../components/WorkoutMedia.tsx'
-import { WORKOUT_MEDIA_MAX } from '../lib/media-refs.ts'
+import { WORKOUT_MEDIA_MAX } from '@forklift/core/media-refs'
 import { workoutOption } from '../lib/workout-options.test-util.js'
 
 bindUI(useUI)

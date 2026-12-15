@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest'
-import { CATALOGUE, EXDB, EXIDX, registerCustom } from './exercises.ts'
+import { CATALOGUE, EXDB, EXIDX, registerCustom } from '@forklift/core/exercises'
 import { OLYMPIC_LIFT_METADATA } from './exercise-muscle-batch-1.ts'
-import { musclesOf, MUSCLES } from './muscles.ts'
+import { musclesOf, MUSCLES } from '@forklift/core/muscles'
 
 afterEach(() => registerCustom([]))
 

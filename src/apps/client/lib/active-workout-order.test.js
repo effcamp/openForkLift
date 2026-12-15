@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from './active-workout-order.ts'
-import { supersetFlowStep } from './supersetFlow.ts'
-import { supersetUnits } from './history.ts'
+import { supersetFlowStep } from '@forklift/core/supersetFlow'
+import { supersetUnits } from '@forklift/core/history'
 
 const entry = (id, extra = {}) => ({
   id,

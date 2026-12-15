@@ -8,20 +8,20 @@
 // Body weight and measurements are a second file. They are one row per day, not per set, and a
 // mixed file would leave every workout row with twenty empty measurement columns.
 
-import { readingsOf } from './weigh-ins.ts'
+import { readingsOf } from '@forklift/core/weigh-ins'
 import { tempoOf } from './tempo.ts'
-import { EXIDX } from './exercises.ts'
-import { capWords } from './format.ts'
-import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.ts'
-import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'
-import { bandsCell, bandsOf } from './bands.ts'
-import { workoutDay } from './history.ts'
-import { setNoteOf } from './set-notes.ts'
-import { setTagCell } from './set-tags.ts'
-import { hasLevel } from './incline.ts'
-import type { MeasurementEntry, MeasurementState } from './measurements.ts'
-import type { Reading } from './weigh-ins.ts'
-import type { Exercise, SetRow, State, Workout } from '../types/model.ts'
+import { EXIDX } from '@forklift/core/exercises'
+import { capWords } from '@forklift/core/format'
+import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from '@forklift/core/measurements'
+import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from '@forklift/core/workout-model'
+import { bandsCell, bandsOf } from '@forklift/core/bands'
+import { workoutDay } from '@forklift/core/history'
+import { setNoteOf } from '@forklift/core/set-notes'
+import { setTagCell } from '@forklift/core/set-tags'
+import { hasLevel } from '@forklift/core/incline'
+import type { MeasurementEntry, MeasurementState } from '@forklift/core/measurements'
+import type { Reading } from '@forklift/core/weigh-ins'
+import type { Exercise, SetRow, State, Workout } from '@forklift/core/model'
 
 /** The profile as the export reads it. */
 type CsvState = State & MeasurementState
@@ -155,10 +155,10 @@ export function workoutRows(S: CsvState, { from = null, to = null }: CsvRange = 
       let no = 0,
         noteLeft = e.note || ''
       // The entry's note rides on its first row only: the importer keeps one note per exercise.
-      // A set's own note (lib/set-notes.ts) on that set's row, its first one for a per-side set.
+      // A set's own note (core/set-notes.ts) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
-      // The bands a set was done with (lib/bands.ts), by name: "Red + Yellow"; blank without any.
-      // The set's colour tag (lib/set-tags.ts) on every row of that set, drops and sides too.
+      // The bands a set was done with (core/bands.ts), by name: "Red + Yellow"; blank without any.
+      // The set's colour tag (core/set-tags.ts) on every row of that set, drops and sides too.
       let tagNow = ''
       const push = (cells: Cell[], setNote: string = '', tempo: string = '', bands: string = '') => {
         rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow])
@@ -246,7 +246,7 @@ export const workoutsCSV = (S: CsvState, range?: CsvRange): string => csvText(WO
  * the profile's unit (the header says which, so the importer needs no unit column), measurements
  * in centimetres the way they are stored, body fat in percent. Custom measurement fields get a
  * column each, under their own name with their unit in brackets and their values in it (#718;
- * lib/measurements.ts customCsvColumn).
+ * core/measurements.ts customCsvColumn).
  */
 export function bodyCSV(S: CsvState, { from = null, to = null }: CsvRange = {}): string {
   const unit = S.unit === 'lb' ? 'lb' : 'kg'

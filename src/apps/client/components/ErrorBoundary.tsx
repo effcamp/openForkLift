@@ -1,8 +1,8 @@
 import { Component } from 'react'
 import type { ReactNode } from 'react'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 

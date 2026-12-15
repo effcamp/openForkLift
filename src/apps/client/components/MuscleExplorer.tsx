@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { searchWithBrands } from '../lib/brand-search.ts'
-import { BODYPARTS, allExercises, byEquipment, togglePick } from '../lib/exercises.ts'
+import { BODYPARTS, allExercises, byEquipment, togglePick } from '@forklift/core/exercises'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
-import { bestWeightFor } from '../lib/history.ts'
-import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
-import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
+import { bestWeightFor } from '@forklift/core/history'
+import { fmtNum, exCount, exerciseNameText } from '@forklift/core/format'
+import { MUSCLES, MUSCLE_NAME, musclesOf } from '@forklift/core/muscles'
 import {
   MUSCLE_GROUPS,
   groupTerm,
@@ -15,7 +15,7 @@ import {
   shownMuscles,
   termsWeight
 } from '../lib/muscle-filter.ts'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
+import { t, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
 import BodyMap from './BodyMap.tsx'
 import { Thumb } from './Media.tsx'
@@ -24,7 +24,7 @@ import ExerciseViewToggle from './ExerciseViewToggle.tsx'
 import { Button, Segmented } from './ui.tsx'
 import { useAutoMore } from '../lib/use-auto-more.ts'
 import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.ts'
-import type { Exercise } from '../types/model.ts'
+import type { Exercise } from '@forklift/core/model'
 
 type MuscleGroup = (typeof MUSCLE_GROUPS)[number]
 

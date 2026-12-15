@@ -4,8 +4,8 @@
 // waiting in its meal until it is eaten. Pure, with tests beside them; the screens are
 // views/Food.tsx, FoodShopping.tsx and FoodMealPlan.tsx.
 import { shiftDay } from './food-day.ts'
-import type { MealPlanItem, ShoppingItem } from '../types/food.ts'
-import { FL_OZ_ML, OZ_G, type UnitSystem } from './food-prefs.ts'
+import type { MealPlanItem, ShoppingItem } from '@forklift/contract/food/types'
+import { FL_OZ_ML, OZ_G, type UnitSystem } from '@forklift/core/food-prefs'
 
 export type { MealPlanItem, ShoppingItem }
 

@@ -9,7 +9,7 @@
 //   recovery   lib/recovery.ts fatigueOf: a picked muscle still above FATIGUE_RECOVERING_BELOW is
 //              left out and said so; if every picked muscle is tired, they stay and a line says so
 //   history    exercises you logged come first (how often, and not the very same as two days
-//              ago), your favourites before them, then the everyday staples (lib/exercises.ts)
+//              ago), your favourites before them, then the everyday staples (core/exercises.ts)
 //   sets/reps  a compound lift 3 × 8, isolation work 3 × 12, resting as Settings says, a hold
 //              3 × 30 s; the count of exercises grows until the estimate fills the minutes asked
 //
@@ -29,20 +29,20 @@ import {
   isBodyweightEq,
   isLoadedEq,
   isCustomEx
-} from './exercises.ts'
-import { musclesOf, MUSCLE_NAME } from './muscles.ts'
+} from '@forklift/core/exercises'
+import { musclesOf, MUSCLE_NAME } from '@forklift/core/muscles'
 import { shownMuscles } from './muscle-filter.ts'
 import { activeProfile, exAvailable } from './equipment.ts'
 import { fatigueOf, LB_TO_KG } from './recovery.ts'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.ts'
 import { favIds } from './favourites.ts'
-import { defaultConfig, lastBW } from './history.ts'
-import { isoOf } from './format.ts'
-import { addDays } from './time.ts'
+import { defaultConfig, lastBW } from '@forklift/core/history'
+import { isoOf } from '@forklift/core/format'
+import { addDays } from '@forklift/core/time'
 import { activityStimuli } from './activities.ts'
-import { defaultRest } from './rest-defaults.ts'
-import type { PerMuscle } from './muscles.ts'
-import type { Exercise, ExCfg, Routine, State } from '../types/model.ts'
+import { defaultRest } from '@forklift/core/rest-defaults'
+import type { PerMuscle } from '@forklift/core/muscles'
+import type { Exercise, ExCfg, Routine, State } from '@forklift/core/model'
 
 type Profile = Partial<State> | null | undefined
 /** A routine entry as the builder sets it up. */

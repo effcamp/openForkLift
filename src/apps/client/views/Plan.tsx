@@ -3,25 +3,35 @@ import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useRoutines, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.ts'
-import { t } from '../lib/i18n.ts'
+import {
+  DAYN,
+  DAYS,
+  weekOrder,
+  weekStartOf,
+  uid,
+  exCount,
+  routineCount,
+  todayISO,
+  fmtDate
+} from '@forklift/core/format'
+import { t } from '@forklift/core/i18n'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { dayAssignSheet, confirmSheet, menuSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button, Row, Section, Segmented } from '../components/ui.tsx'
 import SwipeRow from '../components/SwipeRow.tsx'
-import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.ts'
-import type { RoutineSnapshot } from '../lib/routines.ts'
+import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '@forklift/core/routines'
+import type { RoutineSnapshot } from '@forklift/core/routines'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
-import { queueOf, queueView } from '../lib/queue.ts'
+import { queueOf, queueView } from '@forklift/core/queue'
 import { deriveSessionName } from '../lib/session-merge.ts'
-import { programmeById, programmeChip } from '../lib/programmes.ts'
-import { markUndone, undoMarks } from '../lib/sync-merge.ts'
+import { programmeById, programmeChip } from '@forklift/core/programmes'
+import { markUndone, undoMarks } from '@forklift/core/sync-merge'
 import {
   scheduleModeOf,
   queueRecovery,
@@ -36,14 +46,14 @@ import {
   isSimpleSequence,
   segmentAt,
   REST
-} from '../lib/rotation.ts'
+} from '@forklift/core/rotation'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
-import type { Rotation, Routine, State } from '../types/model.ts'
+import type { Rotation, Routine, State } from '@forklift/core/model'
 
-/** The pass that runs (lib/queue.ts queueOf). */
+/** The pass that runs (core/queue.ts queueOf). */
 interface Queue {
   ids: string[]
   label?: string
@@ -58,7 +68,7 @@ interface QueueItem {
 type Update = (fn: (s: State) => void) => void
 // A weekday's routines; an older profile may hold one id as a string.
 const weekDay = (S: State, d: number) => S.week?.[d]
-/** What deleting a routine took with it, for its Undo (lib/routines.ts routineSnapshot). */
+/** What deleting a routine took with it, for its Undo (core/routines.ts routineSnapshot). */
 type RoutineSnap = RoutineSnapshot & { marks?: unknown }
 /** What taking a routine out of the loop changed, for its Undo. */
 interface TakeOut {
@@ -94,10 +104,10 @@ const readView = () => {
 }
 
 /* Undo for Plan's two removals (v1.3.11). Both go through the store's normal update, so sync
-   sees an ordinary edit (a routine put back clears its own removal stamp, lib/sync-merge.ts). */
+   sees an ordinary edit (a routine put back clears its own removal stamp, core/sync-merge.ts). */
 
 /** Deletes a routine with an Undo toast in place of a confirm: the toast puts it back exactly,
- *  list place, weekdays, reschedules and loop included (lib/routines.ts routineSnapshot). */
+ *  list place, weekdays, reschedules and loop included (core/routines.ts routineSnapshot). */
 export function deleteRoutineWithUndo(id: string) {
   const st = useStore.getState()
   const snap: RoutineSnap | null = routineSnapshot(st.S, id)
@@ -233,7 +243,7 @@ export default function Plan() {
   }
 
   const mode = scheduleModeOf(S)
-  // A running programme wrote the schedule below (lib/programmes.ts); the strip says whose it is.
+  // A running programme wrote the schedule below (core/programmes.ts); the strip says whose it is.
   const progChip = programmeChip(S)
 
   return (
@@ -315,7 +325,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
   const recovery = queueRecovery(S)
   const qv = liveQ ? queueView(S, todayISO()) : null
 
-  // "How you train" is the same switch as Settings' (lib/rotation.ts chooseRotation /
+  // "How you train" is the same switch as Settings' (core/rotation.ts chooseRotation /
   // chooseFixedWeek), on the same keys. Leaving a running loop asks first: its progress goes,
   // the loop itself and the weekdays stay. With nothing running there is nothing to lose.
   const setMode = (v: string) => {
@@ -861,7 +871,7 @@ function Routines({ S, nav }: { S: State; nav: NavigateFunction }) {
   // it everywhere (#142). A hold moves one, in Edit too (EditRoutines, HeldRoutines).
 
   const addRoutine = () => newRoutine(nav)
-  // The same delete as RoutineEdit's "Delete routine" button (lib/routines.ts), with an Undo in
+  // The same delete as RoutineEdit's "Delete routine" button (core/routines.ts), with an Undo in
   // place of its confirm (v1.3.11): the swipe and the edit-mode minus both land here.
   const remove = (r: Routine) => deleteRoutineWithUndo(r.id)
   // The swipe's other side: a copy right below the original, named the way "Copy routine" names

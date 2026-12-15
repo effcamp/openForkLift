@@ -287,6 +287,12 @@ importers:
       '@capacitor/splash-screen':
         specifier: ^9.0.2
         version: 9.0.2(@capacitor/core@9.2.0)
+      '@forklift/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@forklift/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@forklift/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -376,6 +382,34 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
+  src/packages/contract:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  src/packages/core:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(vitest@5.1.2)
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
+
   src/packages/db:
     dependencies:
       drizzle-orm:
@@ -403,6 +437,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.6.3
         version: 0.6.3
+      '@forklift/contract':
+        specifier: workspace:*
+        version: link:../contract
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@4.3.0)
@@ -450,6 +487,12 @@ importers:
 
   src/services/api:
     dependencies:
+      '@forklift/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@forklift/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@forklift/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -481,6 +524,9 @@ importers:
 
   src/services/mcp:
     dependencies:
+      '@forklift/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)

@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle } from 'react'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { useSwipeRow } from '../lib/use-swipe-row.ts'
 import type { HTMLAttributes, ReactNode } from 'react'
 import Icon from './Icon.tsx'

@@ -14,8 +14,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs } from '../store/useFood.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtDate, fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtDate, fmtNum } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import {
@@ -30,7 +30,7 @@ import {
   mealLabel,
   measureText
 } from '../lib/food-labels.ts'
-import { dayNoteOf } from '../lib/day-notes.ts'
+import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
@@ -45,8 +45,15 @@ import { PlanMeal, PlannedDay, PlannedRow, WeekSoFar, WhatFits, type PlannedFor 
 import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, Row, Section, TextField } from '../components/ui.tsx'
-import type { Companion, DayTargets, DiaryDay, DiaryEntry, DiaryMeal, NutrientTotals } from '../types/food.ts'
-import { foodToday } from '../lib/food-prefs.ts'
+import type {
+  Companion,
+  DayTargets,
+  DiaryDay,
+  DiaryEntry,
+  DiaryMeal,
+  NutrientTotals
+} from '@forklift/contract/food/types'
+import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)

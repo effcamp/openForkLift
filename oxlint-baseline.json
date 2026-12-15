@@ -451,17 +451,6 @@
   "src/apps/client/lib/back.native.test.js": {
    "typescript(await-thenable)": 2
   },
-  "src/apps/client/lib/backfill.test.js": {
-   "typescript(no-unnecessary-boolean-literal-compare)": 1
-  },
-  "src/apps/client/lib/backfill.ts": {
-   "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 3
-  },
-  "src/apps/client/lib/backoff.test.js": {
-   "typescript(restrict-template-expressions)": 1
-  },
   "src/apps/client/lib/backup-food.ts": {
    "typescript(no-unnecessary-type-assertion)": 1
   },
@@ -472,18 +461,6 @@
   },
   "src/apps/client/lib/backup-media.ts": {
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/lib/bands.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
-  "src/apps/client/lib/bands.ts": {
-   "typescript(no-dynamic-delete)": 1
-  },
-  "src/apps/client/lib/bar.test.js": {
-   "typescript(no-dynamic-delete)": 1
-  },
-  "src/apps/client/lib/bar.ts": {
-   "typescript(no-dynamic-delete)": 2
   },
   "src/apps/client/lib/barcode.test.js": {
    "eslint(no-unused-vars)": 1,
@@ -532,17 +509,9 @@
   "src/apps/client/lib/day-notes.test.js": {
    "eslint(no-unused-vars)": 1
   },
-  "src/apps/client/lib/day-notes.ts": {
-   "typescript(no-base-to-string)": 1
-  },
   "src/apps/client/lib/day-sessions.ts": {
    "typescript(no-dynamic-delete)": 1,
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/lib/deload-cycle.ts": {
-   "typescript(no-unnecessary-boolean-literal-compare)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
-   "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/lib/demoSeed.test.js": {
    "typescript(require-array-sort-compare)": 1,
@@ -551,15 +520,8 @@
    "vitest(expect-expect)": 1,
    "vitest(no-conditional-expect)": 2
   },
-  "src/apps/client/lib/demoSeed.ts": {
-   "eslint(no-unmodified-loop-condition)": 2,
-   "typescript(prefer-nullish-coalescing)": 1
-  },
   "src/apps/client/lib/distance-mode.test.js": {
    "eslint(no-unused-vars)": 1
-  },
-  "src/apps/client/lib/distance.ts": {
-   "typescript(no-dynamic-delete)": 1
   },
   "src/apps/client/lib/drinks.test.ts": {
    "typescript(no-non-null-assertion)": 7
@@ -595,15 +557,6 @@
   "src/apps/client/lib/equipment.ts": {
    "eslint(no-control-regex)": 1
   },
-  "src/apps/client/lib/ex-unit.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(no-unnecessary-type-parameters)": 1,
-   "typescript(no-unsafe-argument)": 2,
-   "typescript(prefer-optional-chain)": 2
-  },
-  "src/apps/client/lib/exercise-alias-ids.test.js": {
-   "eslint(no-unused-vars)": 2
-  },
   "src/apps/client/lib/exercise-chips.ts": {
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-call)": 1,
@@ -615,15 +568,6 @@
    "typescript(no-non-null-assertion)": 2,
    "typescript(prefer-nullish-coalescing)": 3
   },
-  "src/apps/client/lib/exercise-merge.test.js": {
-   "vitest(require-to-throw-message)": 1
-  },
-  "src/apps/client/lib/exercise-merge.ts": {
-   "typescript(no-base-to-string)": 3,
-   "typescript(no-dynamic-delete)": 7,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 7
-  },
   "src/apps/client/lib/exercise-muscle-batch-1.test.js": {
    "typescript(no-dynamic-delete)": 2,
    "typescript(require-array-sort-compare)": 1
@@ -634,13 +578,6 @@
   "src/apps/client/lib/exercise-time.ts": {
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/lib/exercises.test.js": {
-   "typescript(require-array-sort-compare)": 1
-  },
-  "src/apps/client/lib/exercises.ts": {
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(prefer-optional-chain)": 2
   },
   "src/apps/client/lib/export-csv.ts": {
    "typescript(no-base-to-string)": 1,
@@ -654,11 +591,6 @@
    "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "src/apps/client/lib/finish-workout.ts": {
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/lib/food-amount.test.ts": {
    "typescript(no-non-null-assertion)": 7
@@ -704,10 +636,6 @@
   },
   "src/apps/client/lib/food-plan.test.ts": {
    "typescript(no-non-null-assertion)": 3
-  },
-  "src/apps/client/lib/food-prefs.ts": {
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/apps/client/lib/food-scan.ts": {
    "eslint(preserve-caught-error)": 3,
@@ -788,29 +716,11 @@
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
   },
-  "src/apps/client/lib/history.test.js": {
-   "eslint(no-unused-vars)": 2,
-   "typescript(restrict-plus-operands)": 3
-  },
-  "src/apps/client/lib/history.ts": {
-   "typescript(no-base-to-string)": 1,
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unsafe-assignment)": 6,
-   "typescript(no-unsafe-member-access)": 11,
-   "typescript(no-unsafe-return)": 8,
-   "typescript(prefer-nullish-coalescing)": 25,
-   "typescript(prefer-optional-chain)": 16,
-   "vitest(no-commented-out-tests)": 1
-  },
   "src/apps/client/lib/journal.ts": {
    "typescript(no-base-to-string)": 3,
    "typescript(no-unnecessary-type-conversion)": 3,
    "typescript(prefer-optional-chain)": 1,
    "typescript(restrict-template-expressions)": 1
-  },
-  "src/apps/client/lib/ladders.ts": {
-   "eslint(no-control-regex)": 1
   },
   "src/apps/client/lib/leftovers.ts": {
    "typescript(no-unnecessary-type-conversion)": 4,
@@ -858,13 +768,6 @@
    "typescript(prefer-nullish-coalescing)": 5,
    "unicorn(no-useless-fallback-in-spread)": 2
   },
-  "src/apps/client/lib/log-workout.ts": {
-   "typescript(no-base-to-string)": 2,
-   "typescript(no-non-null-assertion)": 11,
-   "typescript(no-unnecessary-type-conversion)": 6,
-   "typescript(prefer-nullish-coalescing)": 13,
-   "typescript(prefer-optional-chain)": 2
-  },
   "src/apps/client/lib/machine-kinds.test.js": {
    "eslint(no-unused-vars)": 2,
    "typescript(require-array-sort-compare)": 2
@@ -886,9 +789,6 @@
   },
   "src/apps/client/lib/media-owed.ts": {
    "typescript(prefer-optional-chain)": 1
-  },
-  "src/apps/client/lib/media-refs.test.js": {
-   "typescript(require-array-sort-compare)": 1
   },
   "src/apps/client/lib/media-samples.test-util.js": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -960,35 +860,14 @@
    "eslint(no-unused-vars)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "src/apps/client/lib/muscles.ts": {
-   "typescript(no-base-to-string)": 1,
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 14,
-   "typescript(prefer-optional-chain)": 1
-  },
   "src/apps/client/lib/notes-render.test.jsx": {
    "typescript(unbound-method)": 1
   },
   "src/apps/client/lib/nudge-check.test.js": {
    "vitest(no-standalone-expect)": 1
   },
-  "src/apps/client/lib/nudge.ts": {
-   "typescript(prefer-nullish-coalescing)": 2
-  },
-  "src/apps/client/lib/onerm.ts": {
-   "typescript(prefer-nullish-coalescing)": 1
-  },
   "src/apps/client/lib/per-set.ts": {
    "typescript(prefer-nullish-coalescing)": 2
-  },
-  "src/apps/client/lib/plates.property.test.js": {
-   "vitest(no-conditional-expect)": 2
-  },
-  "src/apps/client/lib/plates.ts": {
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-non-null-assertion)": 8,
-   "typescript(prefer-nullish-coalescing)": 4
   },
   "src/apps/client/lib/print-doc.ts": {
    "typescript(await-thenable)": 1,
@@ -1005,30 +884,12 @@
    "eslint(no-unused-vars)": 1,
    "unicorn(no-array-fill-with-reference-type)": 3
   },
-  "src/apps/client/lib/programmes.ts": {
-   "typescript(no-base-to-string)": 1,
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 11,
-   "typescript(prefer-optional-chain)": 1,
-   "unicorn(no-useless-spread)": 1
-  },
   "src/apps/client/lib/progression-copy.ts": {
    "typescript(prefer-nullish-coalescing)": 2
   },
   "src/apps/client/lib/progression.deload-unweighted-plan.test.js": {
    "typescript(no-base-to-string)": 1,
    "typescript(restrict-template-expressions)": 1
-  },
-  "src/apps/client/lib/progression.ts": {
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-return)": 1,
-   "typescript(prefer-nullish-coalescing)": 13,
-   "typescript(prefer-optional-chain)": 14
-  },
-  "src/apps/client/lib/pyramid.test.js": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/lib/recipe.test.ts": {
    "typescript(no-non-null-assertion)": 4
@@ -1097,12 +958,6 @@
   "src/apps/client/lib/rest-off.data-safety.test.js": {
    "eslint(no-unused-vars)": 4
   },
-  "src/apps/client/lib/rotation.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
-  "src/apps/client/lib/rotation.ts": {
-   "typescript(no-dynamic-delete)": 1
-  },
   "src/apps/client/lib/routine-backups.ts": {
    "typescript(no-dynamic-delete)": 2,
    "typescript(prefer-nullish-coalescing)": 4,
@@ -1113,22 +968,6 @@
   },
   "src/apps/client/lib/routine-folders.ts": {
    "eslint(no-control-regex)": 1
-  },
-  "src/apps/client/lib/routine-write.ts": {
-   "eslint(no-control-regex)": 1,
-   "typescript(no-base-to-string)": 1,
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-non-null-assertion)": 8,
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(prefer-nullish-coalescing)": 6,
-   "typescript(require-array-sort-compare)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 2
-  },
-  "src/apps/client/lib/routines.ts": {
-   "typescript(no-dynamic-delete)": 3,
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(prefer-nullish-coalescing)": 13
   },
   "src/apps/client/lib/scan-web.ts": {
    "typescript(prefer-optional-chain)": 3,
@@ -1174,17 +1013,6 @@
   },
   "src/apps/client/lib/session-start.plan.test.js": {
    "vitest(no-conditional-expect)": 2
-  },
-  "src/apps/client/lib/session-start.test.js": {
-   "typescript(restrict-template-expressions)": 2
-  },
-  "src/apps/client/lib/session-start.ts": {
-   "typescript(prefer-nullish-coalescing)": 3,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "src/apps/client/lib/session-targets.ts": {
-   "typescript(no-base-to-string)": 1,
-   "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/lib/set-records.ts": {
    "typescript(no-non-null-assertion)": 1,
@@ -1244,23 +1072,6 @@
   "src/apps/client/lib/sync-legacy.ts": {
    "typescript(prefer-nullish-coalescing)": 2
   },
-  "src/apps/client/lib/sync-merge.property.test.js": {
-   "vitest(expect-expect)": 1,
-   "vitest(no-conditional-expect)": 4
-  },
-  "src/apps/client/lib/sync-merge.test.js": {
-   "typescript(require-array-sort-compare)": 2
-  },
-  "src/apps/client/lib/sync-merge.ts": {
-   "typescript(no-base-to-string)": 2,
-   "typescript(no-dynamic-delete)": 6,
-   "typescript(no-unnecessary-type-conversion)": 3,
-   "typescript(no-unsafe-assignment)": 1,
-   "typescript(prefer-nullish-coalescing)": 12,
-   "typescript(prefer-optional-chain)": 10,
-   "typescript(restrict-template-expressions)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 2
-  },
   "src/apps/client/lib/system-bars.ts": {
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -1273,10 +1084,6 @@
    "typescript(no-non-null-assertion)": 12,
    "typescript(prefer-nullish-coalescing)": 12,
    "unicorn(no-useless-fallback-in-spread)": 4
-  },
-  "src/apps/client/lib/units.ts": {
-   "typescript(prefer-nullish-coalescing)": 3,
-   "typescript(prefer-optional-chain)": 2
   },
   "src/apps/client/lib/use-list-reorder.test.jsx": {
    "typescript(no-floating-promises)": 5
@@ -1329,13 +1136,6 @@
   "src/apps/client/lib/wakelock.hooks.test.jsx": {
    "eslint(no-unused-vars)": 1
   },
-  "src/apps/client/lib/warmup-ramp.ts": {
-   "typescript(prefer-nullish-coalescing)": 3
-  },
-  "src/apps/client/lib/week-left.ts": {
-   "typescript(prefer-nullish-coalescing)": 3,
-   "typescript(prefer-optional-chain)": 1
-  },
   "src/apps/client/lib/week-start.test.js": {
    "eslint(no-unused-vars)": 2
   },
@@ -1365,9 +1165,6 @@
   "src/apps/client/lib/workout-at.test.js": {
    "vitest(no-conditional-expect)": 3
   },
-  "src/apps/client/lib/workout-date.ts": {
-   "typescript(prefer-nullish-coalescing)": 5
-  },
   "src/apps/client/lib/workout-keys.ts": {
    "typescript(no-unsafe-assignment)": 2,
    "typescript(no-unsafe-member-access)": 2,
@@ -1380,9 +1177,6 @@
   "src/apps/client/lib/workout-media.ts": {
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
-  },
-  "src/apps/client/lib/workout-model.test.js": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/lib/workout-options.test-util.js": {
    "typescript(no-floating-promises)": 1
@@ -1718,9 +1512,6 @@
   "src/apps/client/test/unknown-exercise-ids.test.jsx": {
    "vitest(expect-expect)": 2,
    "vitest(no-conditional-expect)": 1
-  },
-  "src/apps/client/types/model.ts": {
-   "typescript(no-redundant-type-constituents)": 8
   },
   "src/apps/client/views/ApiTokens.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -2336,6 +2127,215 @@
   "src/apps/client/vite.config.js": {
    "typescript(consistent-return)": 1
   },
+  "src/packages/core/backfill.ts": {
+   "typescript(no-unnecessary-type-assertion)": 1,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 3
+  },
+  "src/packages/core/bands.ts": {
+   "typescript(no-dynamic-delete)": 1
+  },
+  "src/packages/core/bar.ts": {
+   "typescript(no-dynamic-delete)": 2
+  },
+  "src/packages/core/day-notes.ts": {
+   "typescript(no-base-to-string)": 1
+  },
+  "src/packages/core/deload-cycle.ts": {
+   "typescript(no-unnecessary-boolean-literal-compare)": 1,
+   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/packages/core/demoSeed.ts": {
+   "eslint(no-unmodified-loop-condition)": 2,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/packages/core/distance.ts": {
+   "typescript(no-dynamic-delete)": 1
+  },
+  "src/packages/core/ex-unit.ts": {
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(no-unnecessary-type-parameters)": 1,
+   "typescript(no-unsafe-argument)": 2,
+   "typescript(prefer-optional-chain)": 2
+  },
+  "src/packages/core/exercise-merge.ts": {
+   "typescript(no-base-to-string)": 3,
+   "typescript(no-dynamic-delete)": 7,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 7
+  },
+  "src/packages/core/exercises.ts": {
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(prefer-optional-chain)": 2
+  },
+  "src/packages/core/finish-workout.ts": {
+   "typescript(no-non-null-assertion)": 3,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 3
+  },
+  "src/packages/core/food-prefs.ts": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "src/packages/core/history.ts": {
+   "typescript(no-base-to-string)": 1,
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-unnecessary-type-conversion)": 2,
+   "typescript(no-unsafe-assignment)": 6,
+   "typescript(no-unsafe-member-access)": 11,
+   "typescript(no-unsafe-return)": 8,
+   "typescript(prefer-nullish-coalescing)": 25,
+   "typescript(prefer-optional-chain)": 16,
+   "vitest(no-commented-out-tests)": 1
+  },
+  "src/packages/core/ladders.ts": {
+   "eslint(no-control-regex)": 1
+  },
+  "src/packages/core/log-workout.ts": {
+   "typescript(no-base-to-string)": 2,
+   "typescript(no-non-null-assertion)": 11,
+   "typescript(no-unnecessary-type-conversion)": 6,
+   "typescript(prefer-nullish-coalescing)": 13,
+   "typescript(prefer-optional-chain)": 2
+  },
+  "src/packages/core/model.ts": {
+   "typescript(no-redundant-type-constituents)": 8
+  },
+  "src/packages/core/muscles.ts": {
+   "typescript(no-base-to-string)": 1,
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 14,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/packages/core/nudge.ts": {
+   "typescript(prefer-nullish-coalescing)": 2
+  },
+  "src/packages/core/onerm.ts": {
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/packages/core/plates.ts": {
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-non-null-assertion)": 8,
+   "typescript(prefer-nullish-coalescing)": 4
+  },
+  "src/packages/core/programmes.ts": {
+   "typescript(no-base-to-string)": 1,
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 11,
+   "typescript(prefer-optional-chain)": 1,
+   "unicorn(no-useless-spread)": 1
+  },
+  "src/packages/core/progression.ts": {
+   "typescript(no-unnecessary-type-conversion)": 2,
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(no-unsafe-return)": 1,
+   "typescript(prefer-nullish-coalescing)": 13,
+   "typescript(prefer-optional-chain)": 14
+  },
+  "src/packages/core/rotation.ts": {
+   "typescript(no-dynamic-delete)": 1
+  },
+  "src/packages/core/routine-write.ts": {
+   "eslint(no-control-regex)": 1,
+   "typescript(no-base-to-string)": 1,
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-non-null-assertion)": 8,
+   "typescript(no-unnecessary-type-conversion)": 2,
+   "typescript(prefer-nullish-coalescing)": 6,
+   "typescript(require-array-sort-compare)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 2
+  },
+  "src/packages/core/routines.ts": {
+   "typescript(no-dynamic-delete)": 3,
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(no-unnecessary-type-conversion)": 2,
+   "typescript(prefer-nullish-coalescing)": 13
+  },
+  "src/packages/core/session-start.ts": {
+   "typescript(prefer-nullish-coalescing)": 3,
+   "unicorn(no-useless-fallback-in-spread)": 1
+  },
+  "src/packages/core/session-targets.ts": {
+   "typescript(no-base-to-string)": 1,
+   "typescript(prefer-nullish-coalescing)": 3
+  },
+  "src/packages/core/sync-merge.ts": {
+   "typescript(no-base-to-string)": 2,
+   "typescript(no-dynamic-delete)": 6,
+   "typescript(no-unnecessary-type-conversion)": 3,
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(prefer-nullish-coalescing)": 12,
+   "typescript(prefer-optional-chain)": 10,
+   "typescript(restrict-template-expressions)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 2
+  },
+  "src/packages/core/test/backfill.test.js": {
+   "typescript(no-unnecessary-boolean-literal-compare)": 1
+  },
+  "src/packages/core/test/backoff.test.js": {
+   "typescript(restrict-template-expressions)": 1
+  },
+  "src/packages/core/test/bands.test.js": {
+   "eslint(no-unused-vars)": 1
+  },
+  "src/packages/core/test/bar.test.js": {
+   "typescript(no-dynamic-delete)": 1
+  },
+  "src/packages/core/test/exercise-alias-ids.test.js": {
+   "eslint(no-unused-vars)": 2
+  },
+  "src/packages/core/test/exercise-merge.test.js": {
+   "vitest(require-to-throw-message)": 1
+  },
+  "src/packages/core/test/exercises.test.js": {
+   "typescript(require-array-sort-compare)": 1
+  },
+  "src/packages/core/test/history.test.js": {
+   "eslint(no-unused-vars)": 2,
+   "typescript(restrict-plus-operands)": 3
+  },
+  "src/packages/core/test/media-refs.test.js": {
+   "typescript(require-array-sort-compare)": 1
+  },
+  "src/packages/core/test/plates.property.test.js": {
+   "vitest(no-conditional-expect)": 2
+  },
+  "src/packages/core/test/pyramid.test.js": {
+   "eslint(no-unused-vars)": 1
+  },
+  "src/packages/core/test/rotation.test.js": {
+   "eslint(no-unused-vars)": 1
+  },
+  "src/packages/core/test/session-start.test.js": {
+   "typescript(restrict-template-expressions)": 2
+  },
+  "src/packages/core/test/sync-merge.property.test.js": {
+   "vitest(expect-expect)": 1,
+   "vitest(no-conditional-expect)": 4
+  },
+  "src/packages/core/test/sync-merge.test.js": {
+   "typescript(require-array-sort-compare)": 2
+  },
+  "src/packages/core/test/workout-model.test.js": {
+   "eslint(no-unused-vars)": 1
+  },
+  "src/packages/core/units.ts": {
+   "typescript(prefer-nullish-coalescing)": 3,
+   "typescript(prefer-optional-chain)": 2
+  },
+  "src/packages/core/warmup-ramp.ts": {
+   "typescript(prefer-nullish-coalescing)": 3
+  },
+  "src/packages/core/week-left.ts": {
+   "typescript(prefer-nullish-coalescing)": 3,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/packages/core/workout-date.ts": {
+   "typescript(prefer-nullish-coalescing)": 5
+  },
   "src/packages/db/body.ts": {
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -2633,7 +2633,7 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/services/api/test/checkin-reminder.test.js": {
-   "typescript(no-floating-promises)": 5
+   "typescript(no-floating-promises)": 4
   },
   "src/services/api/test/durable.test.js": {
    "typescript(no-floating-promises)": 2
@@ -2660,9 +2660,6 @@
    "typescript(no-floating-promises)": 10
   },
   "src/services/api/test/net-guard-outbound.test.js": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/services/api/test/nudge-copy.test.js": {
    "typescript(no-floating-promises)": 1
   },
   "src/services/api/test/nudge.test.js": {

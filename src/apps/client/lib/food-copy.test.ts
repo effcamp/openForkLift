@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { againOf, mealBefore, nextDays, repeatCount, shortNames } from './food-copy.ts'
-import type { DiaryDay, DiaryEntry, DiaryMeal } from '../types/food.ts'
+import type { DiaryDay, DiaryEntry, DiaryMeal } from '@forklift/contract/food/types'
 
 const entry = (name: string) => ({ id: name, name }) as unknown as DiaryEntry
 const meal = (id: string, ...names: string[]) => ({ id, name: id, entries: names.map(entry) }) as unknown as DiaryMeal

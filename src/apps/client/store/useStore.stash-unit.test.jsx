@@ -13,7 +13,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
-import { convertStateUnit } from '../lib/units.ts'
+import { convertStateUnit } from '@forklift/core/units'
 import { recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))

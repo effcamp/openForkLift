@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { freshDb, run, signUp } from '../helpers'
 import { foods } from '@/db/schema'
-import { searchFoodsInput } from '@contract/schemas'
+import { searchFoodsInput } from '@forklift/contract/food/schemas'
 import { searchFoods, upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 

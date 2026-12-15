@@ -7,8 +7,8 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { finishWorkout, holdsLine, workoutDetailSheet } from '../sheets.tsx'
-import { EXDB } from '../lib/exercises-data.js'
-import { isHold } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises-data'
+import { isHold } from '@forklift/core/exercises'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const HOLD = EXDB.find(e => isHold(e.id) && e.bp !== 'cardio').id

@@ -12,10 +12,10 @@
   "scripts": {
     "start": "node index.ts",
     "test": "node ../../packages/food/build.mjs && vitest run",
-    "check:node-loadable": "node scripts/check-node-loadable.mjs",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@forklift/core": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "catalog:"
   },

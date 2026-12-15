@@ -1,6 +1,6 @@
 // The words of a circuit (lib/circuit.ts): what each mode is called, its one-line plan, what the
 // player says out loud and what the history shows. Kept apart so the engine stays free of i18n.
-import { t, tn } from './i18n.ts'
+import { t, tn } from '@forklift/core/i18n'
 import { RUNWALK, type Compared } from './circuit.ts'
 
 /** A group's clock as these lines read it: any mode's fields (lib/circuit.ts CircuitCfg). */

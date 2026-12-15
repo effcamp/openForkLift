@@ -3,9 +3,9 @@
 // month. Read on the phone (switch in Settings → Integrations → Health Connect) into the profile's
 // S.bodyComp, which syncs, so every device signed in to the account shows it. Read-only.
 import { bodyCompSummary, bodyCompLists, LB_PER_KG } from '../lib/health-read.ts'
-import { fmtDate, fmtNum, isoOf } from '../lib/format.ts'
-import { t } from '../lib/i18n.ts'
-import type { BodyCompRecord, WeightUnit } from '../types/model.ts'
+import { fmtDate, fmtNum, isoOf } from '@forklift/core/format'
+import { t } from '@forklift/core/i18n'
+import type { BodyCompRecord, WeightUnit } from '@forklift/core/model'
 
 const LABEL: Record<string, string> = {
   fat: 'Body fat',

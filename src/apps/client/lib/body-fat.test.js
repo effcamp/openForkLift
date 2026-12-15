@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bodyFatBeside } from './body-fat.ts'
-import { instantAt } from './time.ts'
+import { instantAt } from '@forklift/core/time'
 
 const at = (d, clock = '07:30') => instantAt(d, clock)
 const weighIn = (d, clock) => ({ t: at(d, clock), d, y: 80 })

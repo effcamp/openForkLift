@@ -3,10 +3,10 @@
 // assistance machine takes its help off it. The saved `vol`, records and progression stay as
 // logged, so the switch can be flipped back without touching history.
 import { describe, expect, it } from 'vitest'
-import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
-import { workoutVolume, sessionVolume, lifetimeVolume } from './history.ts'
+import { bodyLoadOf, bodyweightFor, countsBodyweight } from '@forklift/core/bw-load'
+import { workoutVolume, sessionVolume, lifetimeVolume } from '@forklift/core/history'
 import { exerciseHistory } from './exercise-history.ts'
-import { instantAt } from './time.ts'
+import { instantAt } from '@forklift/core/time'
 
 const PULLUP = '0652', DIP = '0251', PUSHUP = '0662', KNEE_PUSHUP = '1182', INCLINE = '0493', DECLINE = '0279'
 const ASSISTED_PULLUP = '0017', WEIGHTED_PULLUP = '0841', BENCH_DIP = '0129', BAND_PULLUP = '0970', BENCH = '0025'

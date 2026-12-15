@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { freshDb, signUp } from '../helpers'
-import { searchFoodsInput } from '@contract/schemas'
+import { searchFoodsInput } from '@forklift/contract/food/schemas'
 import { searchFoods, upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 

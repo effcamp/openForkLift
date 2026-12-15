@@ -33,17 +33,17 @@ import {
   type CustomMeasurement,
   type MeasurementEntry,
   type MeasurementField
-} from '../lib/measurements.ts'
+} from '@forklift/core/measurements'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
-import { t } from '../lib/i18n.ts'
+import { fmtDate, fmtNum, todayISO, uid } from '@forklift/core/format'
+import { t } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
 import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import HealthBodyCard from '../components/HealthBodyCard.tsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
 import { confirmSheet } from '../sheets.tsx'
-import type { BodyCompRecord, State } from '../types/model.ts'
+import type { BodyCompRecord, State } from '@forklift/core/model'
 
 /** A field's value as the form holds it, in display units; null for empty. */
 type FormValues = Record<string, number | null | undefined>

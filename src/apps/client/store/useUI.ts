@@ -1,23 +1,23 @@
 import type { ReactNode } from 'react'
 import { create } from 'zustand'
 import * as z from 'zod/mini'
-import { uid } from '../lib/format.ts'
+import { uid } from '@forklift/core/format'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 import { restSoundOf } from '../lib/rest-sounds.ts'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.ts'
 import { trpcClient } from '../lib/trpc.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { deviceId } from '../lib/push.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { parseAs } from '../lib/stored.ts'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.ts'
 import { useStore } from './useStore.ts'
 import { REST_MAX } from '../lib/duration.ts'
-import { accentValue } from '../lib/accent.ts'
+import { accentValue } from '@forklift/core/accent'
 import type { ForecastHold } from '../lib/auto-holds.ts'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.ts'
 import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
-import type { SetRow, State } from '../types/model.ts'
+import type { SetRow, State } from '@forklift/core/model'
 
 /** The set a hold or a count-in belongs to: the active entry and the row in it. */
 export interface HoldOwner {
@@ -647,7 +647,7 @@ export const useUI = create<UIState>()((set, get) => ({
   },
 
   // `rest`: what kind of rest this is (#165: 'warmup' | 'work' | 'superset' | 'exercise', from
-  // lib/supersetFlow.ts restKindAfter), kept on the timer as `rk` for the sound at its end.
+  // core/supersetFlow.ts restKindAfter), kept on the timer as `rk` for the sound at its end.
   startRest(sec, forIdx, { kind, forSet, rest } = {}) {
     get().stopRest()
     // Rest timer set to Off. Stopping and returning rather than starting a zero-length timer

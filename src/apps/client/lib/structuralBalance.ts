@@ -1,11 +1,11 @@
-import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from './onerm.ts'
-import type { Formula } from './onerm.ts'
+import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from '@forklift/core/onerm'
+import type { Formula } from '@forklift/core/onerm'
 import { LB_TO_KG } from './recovery.ts'
-import { isBw } from './history.ts'
-import { EXIDX, isAssisted } from './exercises.ts'
-import { isSideSet, isWarmupRow } from './workout-model.ts'
+import { isBw } from '@forklift/core/history'
+import { EXIDX, isAssisted } from '@forklift/core/exercises'
+import { isSideSet, isWarmupRow } from '@forklift/core/workout-model'
 import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './structuralBalanceTemplates.ts'
-import type { BalanceOverride, Entry, SetRow, State, Workout } from '../types/model.ts'
+import type { BalanceOverride, Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 /** One role of a table (lib/structuralBalanceTemplates.ts describes the fields). */
 export interface BalanceRole {
@@ -278,7 +278,7 @@ export function overrideKey(template: { id: string }, role: { id: string }): str
 // One role's override as S.balanceOverrides stores it: `{ id, _ts }`, the chosen exercise and
 // when it was chosen, with `id: null` once the role is back on its default. The clear is kept
 // as a stamped entry rather than deleted so it can win a sync against the other device's older
-// choice (lib/sync-merge.ts keeps whichever side set a role last). A bare id string is how the
+// choice (core/sync-merge.ts keeps whichever side set a role last). A bare id string is how the
 // first builds of this screen stored it, and still reads as that exercise.
 export function overrideIdOf(value: unknown): string | null {
   if (typeof value === 'string') return value || null

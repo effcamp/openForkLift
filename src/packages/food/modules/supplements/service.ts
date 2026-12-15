@@ -13,7 +13,7 @@ import { searchKey } from '../foods/text'
 import { LICENSES } from '../sources/licenses'
 import type { NormalizedSupplement } from '../sources/dsld'
 import { normalizeIngredient, supplementContribution } from './normalize'
-import type { intakeSchema, searchSupplementsInput, stackSchema, stackUpdateSchema, userSupplementSchema } from '@contract/schemas'
+import type { intakeSchema, searchSupplementsInput, stackSchema, stackUpdateSchema, userSupplementSchema } from '@forklift/contract/food/schemas'
 
 export type Supplement = typeof supplements.$inferSelect
 export type SupplementIngredient = typeof supplementIngredients.$inferSelect

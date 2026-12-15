@@ -39,9 +39,9 @@ import type {
 import Icon from './Icon.tsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.ts'
 import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
-import { cleanNum } from '../lib/format.ts'
+import { cleanNum } from '@forklift/core/format'
 import { canonicalNumber } from '../lib/number-input.ts'
 
 /* ============================ text ============================ */
@@ -133,7 +133,7 @@ export function NumberField({
     setDraft(null)
     committed.current = null
   }
-  // Shown clean (lib/format.ts cleanNum), so a stored 20.4117 never fills the field; typing replaces it.
+  // Shown clean (core/format.ts cleanNum), so a stored 20.4117 never fills the field; typing replaces it.
   const shown = String(draft ?? (typeof value === 'number' ? cleanNum(value, step) : (value ?? '')))
   const commit = (e: ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value

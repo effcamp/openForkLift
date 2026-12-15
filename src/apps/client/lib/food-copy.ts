@@ -3,7 +3,7 @@
 // can be copied to, and how a group of foods reads in one line. Pure, with tests beside them; the
 // screen is views/Food.tsx.
 import { shiftDay } from './food-day.ts'
-import type { DiaryDay, DiaryEntry, DiaryMeal, NewEntry } from '../types/food.ts'
+import type { DiaryDay, DiaryEntry, DiaryMeal, NewEntry } from '@forklift/contract/food/types'
 
 const hasFood = (d: DiaryDay) => d.meals.some(m => m.entries.length > 0)
 

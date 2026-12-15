@@ -188,7 +188,7 @@ import, no React.
 cd src/services/mcp && pnpm test
 ```
 
-58 cases seeding state from `src/apps/client/lib/demoSeed.ts` (the same deterministic fixture
+58 cases seeding state from `src/packages/core/demoSeed.ts` (the same deterministic fixture
 the public demo runs on). Pins JSON shape and the user-facing edge cases: rest-day override,
 missing routine, zero-workout history, no synced state, superset links, three 1RM formulas.
 "Today" is pinned via `vi.useFakeTimers({ now: ..., toFake: ['Date'] })` so date-dependent
@@ -199,7 +199,7 @@ their own 92 tests in `src/apps/client/lib/*.test.js`.
 retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` against the real
 `api/server.ts` and a throwaway Postgres (Docker), which needs `pnpm install` at the repo root (it
 skips without it on a laptop and fails under `CI`). The workout it builds is tested in
-`src/apps/client/lib/log-workout.test.js`.
+`src/packages/core/test/log-workout.test.js`.
 
 ## Roadmap
 

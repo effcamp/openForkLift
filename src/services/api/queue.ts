@@ -2,11 +2,11 @@ import type { Profile, Routine, Workout } from './profile.ts'
 import { zoneOf } from './zone.ts'
 
 // Floating coach week — the "what's next" rule for web-push reminders. Hand-copied (not
-// imported) from src/apps/client/lib/queue.ts / lib/history.ts: the same rules on both sides, kept
+// imported) from src/packages/core/queue.ts / lib/history.ts: the same rules on both sides, kept
 // as a tiny standalone module here (rather than inline in server.ts) so it can be unit-tested
 // without booting the whole server. `S.queue` is written by a planner — any API client that PUTs
 // state with a queue (a coaching agent, a script) — or by the frontend's own rotation feature
-// (marked by `rotationId`; see src/apps/client/lib/rotation.ts). Three rules live here:
+// (marked by `rotationId`; see src/packages/core/rotation.ts). Three rules live here:
 //
 // DONE RULE (shared with the frontend, and the rule a planner has to mirror): a queue session
 // counts as done once a finished workout on its routine exists, started at/after the queue was

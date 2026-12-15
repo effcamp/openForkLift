@@ -20,7 +20,7 @@
  * Big files cross the native bridge as base64 in 3 MB pieces (writeFile, then appendFile), never
  * as one 50 MB string.
  */
-import { MEDIA_MIMES } from './media-refs.ts'
+import { MEDIA_MIMES } from '@forklift/core/media-refs'
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import type { MediaBackend, MediaMeta } from './media-store-idb.ts'

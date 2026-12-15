@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { routineFromSession } from './session-routines.ts'
-import { modeOf, pickedExerciseConfig } from './history.ts'
-import { isHold, isOneLimb } from './exercises.ts'
+import { modeOf, pickedExerciseConfig } from '@forklift/core/history'
+import { isHold, isOneLimb } from '@forklift/core/exercises'
 
 // The 1.4.3 catalogue defaults (a plank starts timed #694, a one-arm row per side #736) are for
 // exercises picked fresh. What someone already logged or planned keeps its own shape.

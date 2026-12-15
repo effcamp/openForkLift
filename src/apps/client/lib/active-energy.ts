@@ -5,9 +5,9 @@
 // Active energy leaves out what the body burns at rest anyway (the store counts that as resting
 // energy on its own), so each MET counts minus the 1 MET of sitting still.
 import { exerciseType, sessionType } from './health-connect.ts'
-import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.ts'
+import { hasCompletedWork, isWarmupRow, modeForEntry } from '@forklift/core/workout-model'
 import { bodyweightAt } from './relative-strength.ts'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 type Profile = Pick<State, 'unit' | 'bodyweight'> | null | undefined
 type Done = Pick<Workout, 'entries'> & Partial<Pick<Workout, 'start' | 'end' | 'bw'>>

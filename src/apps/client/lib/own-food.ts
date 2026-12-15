@@ -3,7 +3,7 @@
 // per 100 g or 100 ml, or per serving, which is turned into per 100 on save. A field left empty
 // stays unknown, never zero. Canadian and US labels state sodium in mg, as the catalogue keeps it
 // (a European label's salt in g is sodium × 2.5).
-import type { Food, OwnFoodBody } from '../types/food.ts'
+import type { Food, OwnFoodBody } from '@forklift/contract/food/types'
 import type { LabelReading } from './label-parse.ts'
 
 /** The label's lines, in the order a Canadian or US label prints them. */

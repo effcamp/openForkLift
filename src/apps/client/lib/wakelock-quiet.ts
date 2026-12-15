@@ -4,7 +4,7 @@
 // (The forgotten-workout rule asks at 45 min, but never runs on the web or with "Never".)
 import { useEffect, useState } from 'react'
 import { idleSince } from './forgotten-workout.ts'
-import type { Workout } from '../types/model.ts'
+import type { Workout } from '@forklift/core/model'
 
 /** The running workout, with the clocks this reads. */
 type Active = Workout & { reopenedAt?: number; pausedAt?: unknown }

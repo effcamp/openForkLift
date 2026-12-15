@@ -6,14 +6,14 @@
 // decline even when its muscle is kept fresh by other work. Muscle mapping is
 // catalogue-first (EXIDX), exactly like the fatigue/strength maps, falling back to the
 // logged snapshot (muscleWeights) for exercises no longer in the catalogue.
-import { best1RM } from './onerm.ts'
-import { entriesForExercise, workoutAt } from './history.ts'
+import { best1RM } from '@forklift/core/onerm'
+import { entriesForExercise, workoutAt } from '@forklift/core/history'
 import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.ts'
-import { musclesOf, muscleWeightsOf } from './muscles.ts'
-import { EXIDX } from './exercises.ts'
-import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import { exerciseNameFor } from './i18n.ts'
-import type { Entry, SetRow, State, Workout } from '../types/model.ts'
+import { musclesOf, muscleWeightsOf } from '@forklift/core/muscles'
+import { EXIDX } from '@forklift/core/exercises'
+import { hasCompletedWork, isWarmupRow } from '@forklift/core/workout-model'
+import { exerciseNameFor } from '@forklift/core/i18n'
+import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 /** A logged entry with the exercise facts it kept (a deleted custom exercise's name and muscles). */
 type SavedEntry = Entry & {

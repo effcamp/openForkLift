@@ -19,7 +19,7 @@ final class AccentTheme {
     static final String PREFS = "opengym_accent";
     static final String KEY = "accent";
 
-    // The same presets as lib/format.ts ACCENTS, in that order.
+    // The same presets as core/format.ts ACCENTS, in that order.
     static final String[] NAMES = { "brand", "lime", "sky", "orange", "violet", "pink", "red", "teal", "gold" };
     static final int[] COLORS = { 0xa3e635, 0x30d158, 0x0a84ff, 0xff9f0a, 0xbf5af2, 0xff375f, 0xff453a, 0x40c8e0, 0xffd60a };
 

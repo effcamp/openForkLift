@@ -6,10 +6,10 @@
  * per-side set is one set, and a drop set or rest-pause set is plotted at its main set. The same
  * exercise twice in one workout keeps counting across both entries. Pure, so the chart and the
  * tests read the same thing. */
-import { entriesForExercise, completedRepsOf, workoutAt } from './history.ts'
-import { phaseForSet, modeForSet, hasCompletedWork, isSideSet } from './workout-model.ts'
-import { estimate1RM } from './onerm.ts'
-import type { SetRow, Workout } from '../types/model.ts'
+import { entriesForExercise, completedRepsOf, workoutAt } from '@forklift/core/history'
+import { phaseForSet, modeForSet, hasCompletedWork, isSideSet } from '@forklift/core/workout-model'
+import { estimate1RM } from '@forklift/core/onerm'
+import type { SetRow, Workout } from '@forklift/core/model'
 
 export interface PerSetPoint {
   n: number

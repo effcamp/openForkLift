@@ -1,9 +1,9 @@
-import { t } from './i18n.ts'
-import { EXDB } from './exercises-data.js'
-import { ownsNoDumbbells } from './dumbbells.ts'
+import { t } from '@forklift/core/i18n'
+import { EXDB } from '@forklift/core/exercises-data'
+import { ownsNoDumbbells } from '@forklift/core/dumbbells'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'
-import { textOf } from './text.ts'
-import type { EquipProfile, State } from '../types/model.ts'
+import { textOf } from '@forklift/core/text'
+import type { EquipProfile, State } from '@forklift/core/model'
 
 /** What the equipment checks read of an exercise. */
 export interface KitEx {
@@ -155,7 +155,7 @@ export function exAvailable(S: EquipState, ex: KitEx): boolean {
 //   equipProfile.kit = ['Sandbag', 'Rings']   what that gym or home has
 //   customEx.kit     = ['Sandbag']            what one of your exercises needs
 // Names match without case or extra spaces. Both fields sync with their entry, field by field
-// (lib/sync-merge.ts), and an older app keeps them as it keeps any key it does not know.
+// (core/sync-merge.ts), and an older app keeps them as it keeps any key it does not know.
 export const KIT_MAX = 24
 export const KIT_NAME_MAX = 30
 export const cleanKitName = (v: unknown): string =>

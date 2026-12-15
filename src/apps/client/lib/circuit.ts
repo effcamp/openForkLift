@@ -2,10 +2,10 @@
 // clock instead of set by set. Pure and framework-free, so the timing rules are tested here and
 // the player (components/CircuitPlayer.tsx, store/useCircuit.ts) only shows what this decides.
 //
-// Where it lives: on the members of a group, like a superset's name and rest (lib/superset-meta.ts):
+// Where it lives: on the members of a group, like a superset's name and rest (core/superset-meta.ts):
 // every member of group `sg` carries the same `sgCircuit` ({ mode, rounds, ... }), so a reorder,
 // a copy or the routine copied into a session keeps it with no second structure. A group of one is
-// allowed for a circuit (a one-exercise EMOM is the most common EMOM there is), lib/history.ts
+// allowed for a circuit (a one-exercise EMOM is the most common EMOM there is), core/history.ts
 // cleanupSg leaves its tag alone. The superset's own `sgRest` is the rest between rounds.
 //
 // The modes:
@@ -23,8 +23,8 @@
 // The run is a list of steps (get ready, work, rest), each fixed in length or open (until Done).
 // A step that ends by the clock hands over at its end time, never at the tick that noticed it, so
 // a phone that was locked for three minutes wakes up exactly where the clock is.
-import { isWarmupRow } from './workout-model.ts'
-import { textOf } from './text.ts'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { textOf } from '@forklift/core/text'
 
 export type CircuitMode = 'circuit' | 'amrap' | 'emom' | 'intervals'
 /** A group's clock, as stored on its members (`sgCircuit`): only the fields its mode reads. */

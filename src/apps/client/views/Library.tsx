@@ -13,13 +13,13 @@ import {
   togglePick,
   warmSearch,
   similarExercises
-} from '../lib/exercises.ts'
-import { MUSCLE_NAME } from '../lib/muscles.ts'
+} from '@forklift/core/exercises'
+import { MUSCLE_NAME } from '@forklift/core/muscles'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { NotHereButton } from '../components/MachinePicker.tsx'
-import { bestWeightFor } from '../lib/history.ts'
-import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
+import { bestWeightFor } from '@forklift/core/history'
+import { fmtNum, exCount, exerciseNameText } from '@forklift/core/format'
+import { t, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { said } from '../lib/a11y-name.ts'
 import { Thumb } from '../components/Media.tsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.tsx'
@@ -30,7 +30,7 @@ import { Button } from '../components/ui.tsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.ts'
 import { useAutoMore } from '../lib/use-auto-more.ts'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.ts'
-import type { Exercise } from '../types/model.ts'
+import type { Exercise } from '@forklift/core/model'
 
 /** The Filters sheet's choices, worked out from the picks it is given. */
 interface FilterOpts {

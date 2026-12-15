@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 /* A device whose clock runs behind: every change it makes is stamped after the stamps of the copy
-   it was made on (lib/sync-merge.ts stampChange), so it wins over what it had already seen. */
+   it was made on (core/sync-merge.ts stampChange), so it wins over what it had already seen. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
@@ -37,7 +37,7 @@ describe('update stamps after what the copy has seen', () => {
   // QA retest 2026-10-06: a weigh-in corrected on the phone that runs behind kept its raw clock
   // time and lost to the entry it had just corrected on the next merge.
   it('a weigh-in logged or corrected comes after the newest stamp too, and wins the merge', async () => {
-    const { mergeStates } = await import('../lib/sync-merge.ts')
+    const { mergeStates } = await import('@forklift/core/sync-merge')
     const S = { ...clone(DEF), _ts: AHEAD, bodyweight: [{ d: '2026-10-06', w: 80, t: AHEAD }] }
     useStore.setState({ S })
     useStore.getState().update(s => { s.bodyweight[0].w = 78.4; s.bodyweight[0].t = Date.now() })

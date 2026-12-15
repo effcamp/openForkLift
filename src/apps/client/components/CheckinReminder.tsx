@@ -1,21 +1,21 @@
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { todayISO } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { todayISO } from '@forklift/core/format'
 import { MOBILE, syncReminder } from '../lib/mobile.ts'
-import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.ts'
+import { enabledMeasurementFields, BP_KEY } from '@forklift/core/measurements'
 import {
   reminderOf,
   withReminder,
   checkinLabel,
   EVERY_CHOICES,
   type CheckinReminder as ReminderView
-} from '../lib/checkin-reminder.ts'
-import { isOn } from '../lib/modules.ts'
+} from '@forklift/core/checkin-reminder'
+import { isOn } from '@forklift/core/modules'
 import { Button, Row, Section, SelectRow, Switch } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
-// Check-in reminders (lib/checkin-reminder.ts): one interval per thing you track, one time of day,
+// Check-in reminders (core/checkin-reminder.ts): one interval per thing you track, one time of day,
 // one notification for whatever is due that morning. Body measurements → the bell, Progress photos
 // → the bell, Settings → Notifications → Check-in reminders.
 

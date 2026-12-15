@@ -33,7 +33,7 @@ import {
   addToStack, createUserSupplement, deleteIntake, deleteUserSupplement, getSupplement, listIntakes, listStack, logIntake,
   removeFromStack, searchSupplements, supplementDto, updateStack, updateUserSupplement, upsertSupplements,
 } from '@/modules/supplements/service'
-import type { FoodOps } from '@contract/ops'
+import type { FoodOps } from '@forklift/contract/food/ops'
 import { HttpError, limit, notFound } from '@/server/http'
 import { onceFor } from '@/server/idempotency'
 import { LIMITS } from '@/server/ratelimit'

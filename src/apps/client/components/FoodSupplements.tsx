@@ -4,13 +4,13 @@
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { takeDose, takeDoses, untake, useStack } from '../lib/supplement-data.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
 import { doseCount, dosesByTime, dueDoses, type Dose } from '../lib/supplements.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type { Intake, Supplement } from '../types/food.ts'
+import type { Intake, Supplement } from '@forklift/contract/food/types'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
 

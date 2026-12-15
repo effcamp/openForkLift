@@ -1,7 +1,7 @@
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import Icon from './Icon.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 // The button beside the search field that switches the exercise lists (Library, picker, muscle
 // explorer) between rows and picture cards. Not in the header: on a phone the Library header

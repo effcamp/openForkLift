@@ -3,7 +3,7 @@ import {
   kindOfName, kindOfEntry, kindOfSport, cardioWeekTotals, goalValue, cardioGoalsOf, withCardioGoals, readGoal,
   shownUnit, toShown, fromShown, suggestedShown, unitsOf,
 } from './cardio-goals.ts'
-import { stampChange, mergeStates } from './sync-merge.ts'
+import { stampChange, mergeStates } from '@forklift/core/sync-merge'
 
 const done = (o) => ({ ...o, done: true })
 

@@ -12,7 +12,7 @@
 // Only the subset the adapters use is implemented: method, headers, a JSON body, an abort
 // signal, and a response with ok/status/text()/json().
 import { logRequest } from './net-log.ts'
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 import type * as CapCore from '@capacitor/core'
 
 /** The part of a fetch Response the callers read; the native path returns one of its own. */

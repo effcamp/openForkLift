@@ -1,9 +1,9 @@
 // What a weigh-in link (forklift://weigh-in?w=78.2, lib/widget-links.ts) and Home's today row
 // read: a spoken or typed weight, checked and converted, and the routines planned for today.
 // Siri, Assistant and the long-press shortcuts that used to send them are cut.
-import { effectiveRoutines } from './history.ts'
-import { todayISO } from './format.ts'
-import type { State } from '../types/model.ts'
+import { effectiveRoutines } from '@forklift/core/history'
+import { todayISO } from '@forklift/core/format'
+import type { State } from '@forklift/core/model'
 
 export const LB_PER_KG = 2.2046226218
 // What a spoken number may be. Below this it was a mishearing ("two"), above it the sheet's own cap.

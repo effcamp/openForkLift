@@ -2,10 +2,10 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { DEMO } from '../lib/demo.ts'
 import { MOBILE } from '../lib/mobile.ts'
-import { fmtAgo } from '../lib/format.ts'
+import { fmtAgo } from '@forklift/core/format'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.ts'
 import {
   directory,
@@ -21,7 +21,7 @@ import { menuSheet } from '../sheets.tsx'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'
-import { isOn } from '../lib/modules.ts'
+import { isOn } from '@forklift/core/modules'
 import { tokensOn } from '../lib/api-tokens.ts'
 
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card

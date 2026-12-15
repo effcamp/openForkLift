@@ -10,7 +10,7 @@ import {
   roundAmount,
   withOwnReference
 } from './food-numbers.ts'
-import type { NutrientReportItem } from '../types/food.ts'
+import type { NutrientReportItem } from '@forklift/contract/food/types'
 
 const item = (code: string, p: Partial<NutrientReportItem> = {}): NutrientReportItem => ({
   code,

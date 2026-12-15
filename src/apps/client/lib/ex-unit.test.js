@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest'
 import {
   exUnitOf, exConverted, withExUnit, shownWeight, storedWeight, exView, viewTarget, storedTarget,
   viewRow, storedRow, viewEntry, storedEntry, storedBar,
-} from './ex-unit.ts'
-import { convertStateUnit, convertExact, convertStep } from './units.ts'
-import { buildPlannedEntry, buildSessionEntry } from './session-start.ts'
-import { inventoryFor, baseWeightFor, rowLoad } from './plates.ts'
-import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
-import { weightIncrement, stepWeight } from './progression.ts'
-import { pctWeight } from './programmes.ts'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
-import { EXIDX } from './exercises.ts'
+} from '@forklift/core/ex-unit'
+import { convertStateUnit, convertExact, convertStep } from '@forklift/core/units'
+import { buildPlannedEntry, buildSessionEntry } from '@forklift/core/session-start'
+import { inventoryFor, baseWeightFor, rowLoad } from '@forklift/core/plates'
+import { ownedWeightsFor, stepOwned, withStack, stackOf } from '@forklift/core/dumbbells'
+import { weightIncrement, stepWeight } from '@forklift/core/progression'
+import { pctWeight } from '@forklift/core/programmes'
+import { mergeStates, STAMPED_MAPS } from '@forklift/core/sync-merge'
+import { EXIDX } from '@forklift/core/exercises'
 import { workoutText } from './workout-text.ts'
-import { cleanNum } from './format.ts'
-import { exUnitTag } from './ex-unit.ts'
+import { cleanNum } from '@forklift/core/format'
+import { exUnitTag } from '@forklift/core/ex-unit'
 
 const BENCH = '0025'   // barbell bench press
 const CURL = '0294'    // dumbbell curl

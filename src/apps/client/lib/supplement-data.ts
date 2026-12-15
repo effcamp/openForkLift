@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { queryClient, trpc } from './query.ts'
 import { trpcClient } from './trpc.ts'
 import { diaryChanged } from './food-queries.ts'
-import type { Intake, StackItem } from '../types/food.ts'
+import type { Intake, StackItem } from '@forklift/contract/food/types'
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 

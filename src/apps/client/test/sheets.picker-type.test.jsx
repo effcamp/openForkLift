@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { EXDB } from '../lib/exercises.ts'
-import { exerciseNameText } from '../lib/format.ts'
+import { EXDB } from '@forklift/core/exercises'
+import { exerciseNameText } from '@forklift/core/format'
 import { exercisePicker } from '../sheets.tsx'
 
 const mounted = []

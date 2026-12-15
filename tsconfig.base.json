@@ -1,0 +1,21 @@
+{
+  // What every package's tsconfig.json extends. tsc only checks (noEmit): Node runs the TypeScript as
+  // it is (type stripping), hence erasable syntax only and imports that name the .ts file; Vite and
+  // esbuild compile the app and the food package.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2024"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  }
+}

@@ -20,9 +20,9 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
-import { buildCompletedWorkout } from '../lib/finish-workout.ts'
-import { convertWeight } from '../lib/units.ts'
-import { isWarmupRow } from '../lib/workout-model.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { convertWeight } from '@forklift/core/units'
+import { isWarmupRow } from '@forklift/core/workout-model'
 import { recordServer } from './record-server.test-helper.js'
 
 const BENCH = '0025'   // barbell bench press — loaded, 2.5 kg step

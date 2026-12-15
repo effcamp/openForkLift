@@ -13,12 +13,12 @@
 // hold that ran out meanwhile is logged with its planned seconds, at the time it ended, and its
 // rest is as far along as it would have been.
 import { nextOpenSet } from './workout-keys.ts'
-import { isWarmupRow } from './workout-model.ts'
-import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.ts'
-import { defaultRest } from './rest-defaults.ts'
-import { pyramidRestFor } from './pyramid.ts'
-import { supersetUnits } from './history.ts'
-import type { Entry, ExCfg, SetRow, State } from '../types/model.ts'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from '@forklift/core/supersetFlow'
+import { defaultRest } from '@forklift/core/rest-defaults'
+import { pyramidRestFor } from '@forklift/core/pyramid'
+import { supersetUnits } from '@forklift/core/history'
+import type { Entry, ExCfg, SetRow, State } from '@forklift/core/model'
 
 type Profile = Partial<State> | null | undefined
 /** Whether the entry at an index is a timed one (the workout screen knows). */

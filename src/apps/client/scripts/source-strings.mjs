@@ -8,15 +8,16 @@
 // Strings handed to t() in a variable (t(label)) are not found.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CLIENT, sourceFiles } from './source-files.mjs'
+import { CLIENT, CORE, sourceFiles } from './source-files.mjs'
 
 const LITERAL = String.raw`(['"])((?:\\.|(?!\2)[^\\])*)\2`
 // t('…') and tn('…', '…') / tnf(…), preceded by something other than a name, so format( misses.
 const CALL = new RegExp(String.raw`(^|[^\w$.])tn?f?\(\s*` + LITERAL + String.raw`(?:\s*,\s*(['"])((?:\\.|(?!\4)[^\\])*)\4)?`, 'g')
 
 const used = new Map()
-for (const rel of sourceFiles(/(?<!\.d)\.(js|jsx|ts|tsx)$/)) {
-  for (const m of readFileSync(join(CLIENT, rel), 'utf8').matchAll(CALL)) {
+const files = [CLIENT, CORE].flatMap(dir => sourceFiles(/(?<!\.d)\.(js|jsx|ts|tsx)$/, dir).map(f => [dir, f]))
+for (const [dir, rel] of files) {
+  for (const m of readFileSync(join(dir, rel), 'utf8').matchAll(CALL)) {
     // The second literal is the plural of tn(); after t('…') it is an argument.
     const plural = /tnf?\($/.test(m[0].slice(0, m[0].search(/['"]/)).trimEnd())
     for (const raw of plural ? [m[3], m[5]] : [m[3]]) {

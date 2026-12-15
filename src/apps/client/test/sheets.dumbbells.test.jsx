@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The dumbbell inventory sheet (Settings → Equipment → Dumbbells, issue #376) writes the list of
-// bells for the profile's unit, stamped, the way lib/dumbbells.ts reads it.
+// bells for the profile's unit, stamped, the way core/dumbbells.ts reads it.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'

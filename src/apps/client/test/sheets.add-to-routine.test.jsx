@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { addToRoutineSheet } from '../sheets.tsx'
 import { setNav } from '../lib/nav.ts'
-import { EXDB } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises'
 
 const mounted = []
 const ex = EXDB.find(e => e.bp !== 'cardio')

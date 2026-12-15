@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.ts'
-import { t } from '../lib/i18n.ts'
+import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '@forklift/core/muscles'
+import { t } from '@forklift/core/i18n'
 import { regionLevel } from '../lib/body-geometry-level.ts'
 
 // Front and back views of a body, each muscle shaded by how hard it was worked.
@@ -112,11 +112,11 @@ function View({
 
 /**
  * <BodyMap load={{ chest: 12, … }} body="male" />
- * `load` is effective sets per muscle (see lib/muscles.ts); shading is relative to
+ * `load` is effective sets per muscle (see core/muscles.ts); shading is relative to
  * the hardest-worked muscle in that same load, so it always reads as a balance. Pass ordered
  * `{ at, level, exclusive? }` `thresholds` for a fixed absolute scale (recovery views use this
  * to keep their semantic bands stable); omitting it preserves the balance behavior. `levels`
- * hands over ready-made steps instead (the live session map, lib/muscles.ts sessionLevels).
+ * hands over ready-made steps instead (the live session map, core/muscles.ts sessionLevels).
  * `hits` is the muscle list the picture stands for, most-worked first (`rankOf(load).worked`).
  * Only a read-only map reads it out; a tappable one already names every muscle as its own button.
  */

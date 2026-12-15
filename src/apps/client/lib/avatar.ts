@@ -9,7 +9,7 @@
  * in the device's media store (lib/media-store.ts), and signed in on the server under the profile's
  * own uploads folder (src/services/api/media.ts, whose GC keeps state.avatar.m). Only the hash travels in the
  * state, so the picture follows the account to every device, and the stamped settings merge
- * (lib/sync-merge.ts stampEdits) keeps the one set last. A server that does not say it keeps
+ * (core/sync-merge.ts stampEdits) keeps the one set last. A server that does not say it keeps
  * avatars (media.avatar in system.config), or one with uploads off, never gets the file: the
  * picture stays on the device that has it, and the others show the letter.
  *
@@ -22,12 +22,12 @@
  * to give back, and hasImageMetadata checks the bytes anyway before anything is stored.
  */
 import { sniffKind, imageDims } from './media-sniff.ts'
-import { normalizeMediaRef } from './media-refs.ts'
+import { normalizeMediaRef } from '@forklift/core/media-refs'
 import { sha256Hex } from './sha256.ts'
 import { MB, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.ts'
 import { MediaError, decodeImage, encodeImage } from './media-ingest.ts'
 import type { Decoded } from './media-ingest.ts'
-import type { MediaRef } from './media-refs.ts'
+import type { MediaRef } from '@forklift/core/media-refs'
 
 /** A built-in picture. */
 export interface AvatarPreset {

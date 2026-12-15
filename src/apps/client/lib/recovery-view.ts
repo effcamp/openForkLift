@@ -1,5 +1,5 @@
 import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
-import { dateLocale } from './i18n.ts'
+import { dateLocale } from '@forklift/core/i18n'
 
 export type FatigueState = 'ready' | 'recovering' | 'fatigued'
 /** A tired muscle's way back (recoveryEtas). */

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { tokenFor, withSessions, recordsReady } from '../../api/test/helpers.mjs'
-import { addDays, instantAt, today } from '../../../apps/client/lib/time.ts'
+import { addDays, instantAt, today } from '@forklift/core/time'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))

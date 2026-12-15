@@ -4,7 +4,7 @@
 // only ever be 0: Android does not give it the internet permission.
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { t, tn, dateLocale } from '../lib/i18n.ts'
+import { t, tn, dateLocale } from '@forklift/core/i18n'
 import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.ts'
 import { useStore } from '../store/useStore.ts'
 import { Section, Row } from '../components/ui.tsx'

@@ -1,7 +1,7 @@
 // The photos and videos of a logged workout: a progress photo, a form-check clip.
 //
 // Nothing new under the hood: a workout's `media` is a list of the same MediaRefs a custom
-// exercise carries (lib/media-refs.ts), made by the same ingest, kept in the same local store,
+// exercise carries (core/media-refs.ts), made by the same ingest, kept in the same local store,
 // uploaded by the same sync and swept by the same GC — which is why referencedHashes walks
 // workouts[].media on both the server and the client. This file only edits the list on a saved
 // workout, the one place it is written.
@@ -9,7 +9,7 @@
 // Each edit is an edit of the saved workout, so it is stamped (stampWorkout) the way a corrected
 // note or a moved date is: a conflict between two copies keeps the version edited last, and a
 // photo added on the phone is not lost to the desktop's copy just because that one logged a
-// weigh-in since (lib/sync-merge.ts). Only a real change stamps — a stamp outranks whatever
+// weigh-in since (core/sync-merge.ts). Only a real change stamps — a stamp outranks whatever
 // another device wrote since.
 //
 // Both edit the list as it stands on the record — take one hash out, put one ref on the end —
@@ -17,11 +17,11 @@
 // version cannot show (a kind or a field from a newer one) or one past the cap (a list merged
 // from two devices, an imported backup) stays on the record for the version or the removal that
 // can. The cap only decides what shows and whether Add still has room.
-import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.ts'
-import { sameWorkout } from './workout-date.ts'
-import { stampWorkout } from './sync-merge.ts'
-import type { MediaRef } from './media-refs.ts'
-import type { State, Workout } from '../types/model.ts'
+import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from '@forklift/core/media-refs'
+import { sameWorkout } from '@forklift/core/workout-date'
+import { stampWorkout } from '@forklift/core/sync-merge'
+import type { MediaRef } from '@forklift/core/media-refs'
+import type { State, Workout } from '@forklift/core/model'
 
 type Media = MediaRef | null | undefined
 type Ref = Parameters<typeof sameWorkout>[0]

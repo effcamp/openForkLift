@@ -3,10 +3,10 @@
 // openGym always win, openGym's own records are never read back, nothing imported is written back.
 import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId } from './health-read.ts'
-import { removeWeighIn } from './weigh-ins.ts'
+import { removeWeighIn } from '@forklift/core/weigh-ins'
 import { healthRecords, planSync } from './health-connect.ts'
-import { mergeBodyweight, mergeStates, stampChange } from './sync-merge.ts'
-import { logWeighIn } from './bodyweight.ts'
+import { mergeBodyweight, mergeStates, stampChange } from '@forklift/core/sync-merge'
+import { logWeighIn } from '@forklift/core/bodyweight'
 
 const T0 = Date.UTC(2026, 9, 15, 17, 0, 0)
 const s = sec => T0 + sec * 1000

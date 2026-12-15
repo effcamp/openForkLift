@@ -4,15 +4,15 @@ import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } fro
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useRoutines } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { exOr } from '../lib/exercises.ts'
+import { exOr } from '@forklift/core/exercises'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
-import { uid, exerciseNameText } from '../lib/format.ts'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
+import { uid, exerciseNameText } from '@forklift/core/format'
+import { t, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
+import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '@forklift/core/history'
 import { Thumb } from '../components/Media.tsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, type GroupMeta } from '../sheets.tsx'
-import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.ts'
+import { supersetMeta, setSupersetMeta } from '@forklift/core/superset-meta'
 import {
   circuitOf,
   setCircuit,
@@ -29,17 +29,17 @@ import { Button, Row, SelectRow, Switch } from '../components/ui.tsx'
 import SwipeRow from '../components/SwipeRow.tsx'
 import { RoutineFolderRow } from '../components/RoutineFolder.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
-import { copyRoutine, deleteRoutine, replaceSlotExercise } from '../lib/routines.ts'
-import { markEntryUndone } from '../lib/sync-merge.ts'
-import { speedUnitOf } from '../lib/speed.ts'
-import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
+import { copyRoutine, deleteRoutine, replaceSlotExercise } from '@forklift/core/routines'
+import { markEntryUndone } from '@forklift/core/sync-merge'
+import { speedUnitOf } from '@forklift/core/speed'
+import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '@forklift/core/progression'
 import BodyMap from '../components/BodyMap.tsx'
-import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.ts'
-import { viewTarget, exUnitOf } from '../lib/ex-unit.ts'
+import { loadOfRoutine, rankOf, MUSCLE_NAME } from '@forklift/core/muscles'
+import { viewTarget, exUnitOf } from '@forklift/core/ex-unit'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.ts'
 import { vibrate } from '../lib/sound.ts'
 import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.ts'
-import type { Exercise, Routine, RoutineSlot, State } from '../types/model.ts'
+import type { Exercise, Routine, RoutineSlot, State } from '@forklift/core/model'
 
 /** A routine's exercise, with the superset fields this screen edits. */
 type Slot = RoutineSlot & {
@@ -536,7 +536,7 @@ export function undoRemoveRoutineExercise({
   editGymRecords((s: State) => {
     const routine = s.routines.find(x => x.id === routineId) as Routine
     // Put back exactly, so a change another device made to these exercises before it saw the
-    // removal still wins (lib/sync-merge.ts, "Undo").
+    // removal still wins (core/sync-merge.ts, "Undo").
     if (JSON.stringify(routine.ex) === after) {
       routine.ex = structuredClone(before)
       if (del) markEntryUndone(routine, 'ex', base, del)
@@ -575,7 +575,7 @@ export default function RoutineEdit() {
   if (!r) return null
   const rex = r.ex as Slot[]
   // The arrows move one exercise (#377): inside its superset, out of it at the edge, and past a
-  // whole neighbouring unit otherwise (lib/history.ts moveRoutineEntry). Drag moves supersets whole.
+  // whole neighbouring unit otherwise (core/history.ts moveRoutineEntry). Drag moves supersets whole.
   const move = (i: number, dir: number) => {
     // Guard before update so a stale/boundary activation cannot trigger persistence or cleanup.
     if (!moveRoutineEntry(rex, i, dir)) return
@@ -587,7 +587,7 @@ export default function RoutineEdit() {
     })
   }
   // Replace (#110): the picker chooses what goes into slot `i`, and the slot keeps its sets, reps,
-  // weight and the rest (lib/routines.ts replaceSlotExercise). "+" on a picker row replaces at
+  // weight and the rest (core/routines.ts replaceSlotExercise). "+" on a picker row replaces at
   // once; tapping the row opens the new exercise's settings at those numbers first, the way the
   // add flow does. One pick and the picker closes — it is a chooser here, not a stack you keep
   // adding from. A slot that is no longer the exercise the sheet was opened on is left alone.

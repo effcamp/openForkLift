@@ -1,9 +1,9 @@
 // Backend helpers: requests to the server, and the owner's sign-in (docs/WAVE2_DESIGN.md).
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { MOBILE } from './mobile.ts'
 import { appBase } from './app-base.ts'
 import { nativeFetch, inAndroidApp, type FetchLike } from './capacitor-fetch.ts'
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 /** A JSON object the server answered with. */
 export type ApiBody = Record<string, unknown>

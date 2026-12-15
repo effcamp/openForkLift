@@ -13,7 +13,7 @@ vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ openSheet: () 
 
 import CardioWeekCard, { GoalSheet } from './CardioWeek.tsx'
 import { cardioGoalsOf } from '../lib/cardio-goals.ts'
-import { todayISO } from '../lib/format.ts'
+import { todayISO } from '@forklift/core/format'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, host

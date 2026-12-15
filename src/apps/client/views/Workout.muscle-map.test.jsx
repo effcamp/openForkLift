@@ -7,8 +7,8 @@ import Workout from './Workout.tsx'
 import { SessionMuscles } from '../components/SessionMuscles.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { EXIDX } from '../lib/exercises.ts'
-import { musclesOf } from '../lib/muscles.ts'
+import { EXIDX } from '@forklift/core/exercises'
+import { musclesOf } from '@forklift/core/muscles'
 
 // #670: the workout header carries a tiny body of what the session hits, brighter where sets are
 // already ticked, in every layout, behind a switch that is on by default.

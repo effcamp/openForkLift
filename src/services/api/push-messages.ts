@@ -1,4 +1,4 @@
-import { NUDGE_COPY } from './nudge-copy.ts'
+import { NUDGE_COPY, type NudgeTone } from '@forklift/core/push-copy'
 import { lineIndex } from './nudge.ts'
 
 export interface PushMessage {
@@ -82,10 +82,9 @@ export function dayReminderPush(routine: { emoji?: string; name?: string } | nul
   }
 }
 
-// The missed-workout nudge (nudge.ts). Its copy is written in the frontend (lib/nudge.ts) and generated
-// into nudge-copy.ts by scripts/build-nudge-copy.mjs.
+// The missed-workout nudge (nudge.ts). Its words are the ones the phone uses too.
 export function nudgePush(tone: string, routine: { name?: string } | null | undefined, iso: string): PushMessage {
-  const copy = NUDGE_COPY[tone] ?? NUDGE_COPY.friendly ?? { title: '', lines: [] }
+  const copy = Object.hasOwn(NUDGE_COPY, tone) ? NUDGE_COPY[tone as NudgeTone] : NUDGE_COPY.friendly
   const line = copy.lines[lineIndex(iso, copy.lines.length)] ?? ''
   const name = routine?.name || 'ForkLift'
   return { title: copy.title, body: line.replace('{0}', () => name), tag: 'nudge' }

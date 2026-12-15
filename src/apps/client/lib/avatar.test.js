@@ -4,8 +4,8 @@ import {
   clampCrop, sourceRect, zoomAround, coverScale, hasImageMetadata, stripImageMetadata, openAvatarImage, renderAvatar,
   AVATAR_EDGE, AVATAR_MAX_BYTES, ZOOM_MAX
 } from './avatar.ts'
-import { referencedHashes, uploadableFiles, keptHashes } from './media-refs.ts'
-import { stampEdits, mergeStates } from './sync-merge.ts'
+import { referencedHashes, uploadableFiles, keptHashes } from '@forklift/core/media-refs'
+import { stampEdits, mergeStates } from '@forklift/core/sync-merge'
 import { exportBackupZip, readBackupFile, storeBackupMedia } from './backup-media.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'

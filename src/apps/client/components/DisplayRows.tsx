@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { savePrefs } from '../lib/device-prefs-sync.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { readDisplay, applyDisplay, type DisplayPrefs } from '../lib/display-prefs.ts'
 import { Row, Segmented } from './ui.tsx'
 

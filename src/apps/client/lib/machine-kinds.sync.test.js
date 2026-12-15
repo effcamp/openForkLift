@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeStates, stampChange, stampEntries } from './sync-merge.ts'
+import { mergeStates, stampChange, stampEntries } from '@forklift/core/sync-merge'
 import { syncGymInventory, switchGym } from './gym-inventory.ts'
 
 // The machine list (#923) is one more field of an equipment profile: it merges field by field

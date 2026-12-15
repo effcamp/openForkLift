@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BODYPARTS, EXDB, EXIDX, registerCustom } from './exercises.ts'
+import { BODYPARTS, EXDB, EXIDX, registerCustom } from '@forklift/core/exercises'
 import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.ts'
-import { MUSCLES, musclesOf, muscleWeightsOf } from './muscles.ts'
+import { MUSCLES, musclesOf, muscleWeightsOf } from '@forklift/core/muscles'
 
 const ids = Object.keys(MACHINE_BATCH_2)
 const catalogue = new Map(EXDB.map(exercise => [exercise.id, exercise]))

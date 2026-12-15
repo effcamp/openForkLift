@@ -1,12 +1,12 @@
 // Settings → Workout → New exercises start with (QOL Q10): the sets and reps (and the hold's
 // seconds) an exercise gets when you add it to a routine or a workout. Saved as S.newExDefaults;
-// lib/history.ts pickedExerciseConfig reads it. Cardio keeps its one block of time.
+// core/history.ts pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
-import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.ts'
+import { t } from '@forklift/core/i18n'
+import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '@forklift/core/history'
 import { Stepper, Button } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 const defaultsOf = (S: State) => newExDefaultsOf(S)
 

@@ -1,10 +1,10 @@
 import { editGymRecords, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtDate, exCount } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtDate, exCount } from '@forklift/core/format'
 import { routineSources, saveSessionAsRoutine } from '../lib/session-routines.ts'
 import Icon from './Icon.tsx'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 /* Plan → "Routine from a past workout" (idea by @alexgrandasoto, #1010). The same copy as a
    workout's own Save as routine, offered where routines are made, so a history someone imported

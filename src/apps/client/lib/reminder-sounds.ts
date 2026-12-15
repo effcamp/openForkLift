@@ -16,8 +16,8 @@
 // It syncs as one settings field; a phone sound picked on one phone means nothing on another, so
 // the other phone falls back to its default (the address does not resolve there).
 import { REST_SOUNDS } from './rest-sounds.ts'
-import { t } from './i18n.ts'
-import { textOf } from './text.ts'
+import { t } from '@forklift/core/i18n'
+import { textOf } from '@forklift/core/text'
 
 export const REMINDER_KINDS: string[] = ['workout', 'checkin', 'gym']
 /** A reminder kind's sound: none, one of the app's tones, or a sound on the phone. */

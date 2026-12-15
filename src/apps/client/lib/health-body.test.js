@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bodyCompSummary, addBodyComp, bodyCompLists, bodyCompKey } from './health-read.ts'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
+import { mergeStates, STAMPED_MAPS } from '@forklift/core/sync-merge'
 import { splitProfile } from './profile-records.ts'
 import { bodyCompValue } from '../components/HealthBodyCard.tsx'
 
