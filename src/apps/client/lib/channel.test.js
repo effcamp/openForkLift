@@ -85,22 +85,28 @@ describe('install channel', () => {
     expect(debug).toMatch(/<base-config cleartextTrafficPermitted="true">/)
   })
 
-  it('no flavour carries an updater or the permission to install apps', async () => {
-    const { readFileSync, existsSync } = await import('node:fs')
+  it('only the sideloaded APK carries an updater and the permission to install apps (#272)', async () => {
+    const { readFileSync, readdirSync, existsSync } = await import('node:fs')
     const app = new URL('../../android/app/', import.meta.url)
     const gradle = readFileSync(new URL('build.gradle', app), 'utf8')
     expect(gradle).toMatch(/play \{[\s\S]*?buildConfigField "String", "CHANNEL", '"play"'/)
-    const main = readFileSync(new URL('src/main/AndroidManifest.xml', app), 'utf8')
-    expect(main).not.toContain('REQUEST_INSTALL_PACKAGES')
-    for (const flavour of ['main', 'sideload', 'play', 'fdroid']) {
+    const holds = flavour => {
       const dir = new URL(`src/${flavour}/`, app)
-      expect(existsSync(new URL('java/io/github/effcamp/forklift/InstallPlugin.java', dir))).toBe(false)
-      const manifest = new URL('AndroidManifest.xml', dir)
-      if (existsSync(manifest)) expect(readFileSync(manifest, 'utf8')).not.toContain('REQUEST_INSTALL_PACKAGES')
-      const plugins = new URL('java/io/github/effcamp/forklift/FlavorPlugins.java', dir)
-      if (existsSync(plugins)) expect(readFileSync(plugins, 'utf8')).not.toContain('InstallPlugin')
+      return readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter(e => e.isFile() && /\.(java|xml)$/.test(e.name))
+        .some(e => /REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION|PackageInstaller|AppUpdatePlugin/.test(readFileSync(`${e.parentPath}/${e.name}`, 'utf8')))
     }
+    expect(existsSync(new URL('src/sideload/AndroidManifest.xml', app))).toBe(true)
+    expect(['main', 'sideload', 'play', 'fdroid'].filter(holds)).toEqual(['sideload'])
   })
+
+  it('updates come from this repository only', async () => {
+    const { readFileSync } = await import('node:fs')
+    const updater = readFileSync(new URL('./app-update.ts', import.meta.url), 'utf8')
+    expect(updater).toContain("'https://github.com/effcamp/openForkLift/releases/download'")
+    expect(updater).not.toMatch(/DuarteSantos/i)
+  })
+
   it('the F-Droid flavour carries nothing from Google Play services', async () => {
     const { readFileSync, existsSync } = await import('node:fs')
     const app = new URL('../../android/app/', import.meta.url)
