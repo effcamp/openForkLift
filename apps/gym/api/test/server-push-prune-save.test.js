@@ -2,7 +2,7 @@
    mount, EIO) that write fails — and almost nobody awaits sendPush(): the rest-timer setTimeout
    and the Coach proposal hook both call it and walk away, so the throw used to become an unhandled
    rejection and the process exited (losing every in-memory rest timer and pairing on the way out).
-   The awaited caller, POST /api/push/test, turned the same failure into a 500 for a push that had
+   The awaited caller, push.test, turned the same failure into a 500 for a push that had
    in fact gone out.
 
    The subscription below has a private endpoint, so pushEndpointError prunes it without opening a
@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, flat } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -69,7 +69,7 @@ const writable = h => fs.chmodSync(h.dataDir, 0o700);
 test('an unwritable ./data cannot take the process down through the rest timer nobody awaits', { skip }, async t => {
   const h = await startServer(t);
   unwritable(h);
-  const r = await fetch(`${h.api}/api/push/rest-timer`, {
+  const r = await fetch(`${h.api}/api/trpc/push.restTimer`, {
     method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' },
     body: JSON.stringify({ seconds: 1 })
   });
@@ -84,11 +84,11 @@ test('an unwritable ./data cannot take the process down through the rest timer n
 test('a push that was delivered is a 200 even when only the prune save failed', { skip }, async t => {
   const h = await startServer(t);
   unwritable(h);
-  const r = await fetch(`${h.api}/api/push/test`, {
-    method: 'POST', headers: { ...cookie, Origin: 'http://localhost:8080' }
+  const r = await fetch(`${h.api}/api/trpc/push.test`, {
+    method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' }
   });
   assert.equal(r.status, 200, 'the awaited caller does not report the bookkeeping failure');
-  assert.deepEqual(await r.json(), { ok: true });
+  assert.deepEqual(flat(await r.json()), { ok: true });
   writable(h);
   assert.equal(h.exited, null, `the api exited on a failed prune save:\n${h.log}`);
 });

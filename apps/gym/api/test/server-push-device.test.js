@@ -46,7 +46,7 @@ async function startServer(t, subs) {
 }
 
 async function restOn(h, deviceId) {
-  const r = await fetch(`${h.api}/api/push/rest-timer`, {
+  const r = await fetch(`${h.api}/api/trpc/push.restTimer`, {
     method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' },
     body: JSON.stringify({ seconds: 1, deviceId })
   });

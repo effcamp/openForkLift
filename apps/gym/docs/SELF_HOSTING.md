@@ -76,7 +76,7 @@ you're poking at the API directly:
   back in with, so every paired phone has to be **paired again** afterwards. The phone says
   so ("Your server no longer accepts this phone") and keeps its data until it is.
 - The phone's device token ends after `DEVICE_IDLE_DAYS` (180) without a use, and renews
-  itself: once it is `DEVICE_ROTATE_DAYS` (30) old, `GET /api/me`, which the app calls on
+  itself: once it is `DEVICE_ROTATE_DAYS` (30) old, `auth.me`, which the app calls on
   every start, answers with its replacement in `deviceToken` (root docs/WAVE2_DESIGN.md).
 - The server reflects `Access-Control-Allow-Origin` for any request that sends an `Origin`
   header, so the app's own WebView origin can call the API cross-origin. It never sends
@@ -320,7 +320,7 @@ to anyone; it is only a second name that points at the account, and the password
   so switching between the two does not get around the pause.
 - Only the owner (in Settings) ever sees the address. It is not written to the activity log (entries show it masked,
   `a…@e…`) or the container log, is not part of what the Coach, the MCP server or plan sharing
-  see, and is not in `/api/me`. It is stored in `db.json` as `email` on the user, lower-cased.
+  see, and is not in `auth.me`. It is stored in `db.json` as `email` on the user, lower-cased.
 - With `PASSWORD_LOGIN` off, the row and the field are hidden and the address is not used; it
   stays in `db.json` for when the flag comes back.
 
@@ -661,7 +661,7 @@ a link, which the server never fetches), attach up to six photos or videos to a 
 workout (a progress photo, a form-check clip), and film a set during a workout: one video per
 set, up to 24 per workout, shown beside the set and lined up per exercise to compare two dates.
 All of them share one quota and one set of limits. A set video filmed with **Keep videos on this
-phone only** on (or for a server from before v1.4.4, whose `/api/config` does not say
+phone only** on (or for a server from before v1.4.4, whose `system.config` does not say
 `media.sets`) never reaches the server at all.
 The file is uploaded to this server and stored under
 `./data/uploads/<profile id>/`, named by its SHA-256. Only its owner can download it again — no
@@ -685,7 +685,7 @@ set in `.env`:
 | `MEDIA_UPLOAD_MAX` | `112m` | the web container's body limit on `/api/media/` (nginx syntax); keep it above `MEDIA_VIDEO_MAX_MB` |
 
 Every MB here is 1024 × 1024 bytes. The API reads the `MEDIA_*` caps; the app gets them from
-`/api/config` and refuses a file the server would refuse before uploading it.
+`system.config` and refuses a file the server would refuse before uploading it.
 
 **Disk.** The worst case is `MEDIA_QUOTA_MB` times the number of profiles. On an instance with
 open signup, lower the quota. `MEDIA_MIN_FREE_MB` stops uploads before they fill the disk — a

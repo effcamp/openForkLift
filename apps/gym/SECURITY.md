@@ -152,8 +152,8 @@ Read this before hosting openGym for anyone other than yourself.
   address (and in Settings the account) like a wrong invite code, so probing which addresses are
   registered runs into a pause after about 20 tries.
   The full address is never logged or audited (masked to `a…@e…`) and is returned only to its
-  owner (`GET /api/account/password`);
-  it is not in `/api/me`, Coach payloads, the MCP bridge or plan sharing.
+  owner (`account.password`);
+  it is not in `auth.me`, Coach payloads, the MCP bridge or plan sharing.
 - **Sessions are a signed cookie.** It carries `<uid>:<expiry>:<version>` plus an
   HMAC-SHA256 tag over it, compared in constant time (`sign` and `verifySig` in `api/server.ts`).
   The key is 32 random bytes generated on first run and written to `./data/secret` with mode
@@ -162,10 +162,9 @@ Read this before hosting openGym for anyone other than yourself.
   instance it is named `__Host-gymsid`: the prefix makes the *browser* enforce that the cookie is
   host-only, which is what stops a sibling subdomain from planting a second session cookie on the
   shared parent domain and having it shadow the real one. Over plain `http://localhost` the
-  prefix is not allowed, so the old name `gymsid` stays; both are accepted on the way in, so
-  upgrading signs nobody out. If one name ever arrives twice with different values, both are
+  prefix is not allowed, so the name is `gymsid`; only the name this server sets is read. If it ever arrives twice with different values, both are
   refused rather than guessing which is the real session (`cookieToken`).
-- **Any user can end every session they have.** `POST /api/logout/all` increments that account's
+- **Any user can end every session they have.** `auth.logoutAll` increments that account's
   session version, and every request a session authenticates checks the version in it against the
   one on the user record (`sessionVersion`, `sessionOf`), so every cookie ever
   issued for the account (on every device, including a copy someone walked off with) stops
@@ -176,7 +175,7 @@ Read this before hosting openGym for anyone other than yourself.
 - **Disabling an account takes effect immediately.** Every authenticated request and every login
   is rejected for a disabled user (`sessionOf`, the `POST /api/login/verify` handler).
 - **Push endpoints cannot be aimed at your network.** A subscription's `endpoint` is a URL the
-  server connects out to and it comes from whoever is signed in, so `/api/push/*` would otherwise
+  server connects out to and it comes from whoever is signed in, so `push.subscribe` would otherwise
   be a request-forgery lever from inside the Docker network. It must be `https:`, and the
   connection is refused at socket level if the host resolves to a loopback, private, link-local
   (including cloud metadata) or CGNAT address. That is enforced in the agent's DNS lookup for hostnames,
@@ -217,7 +216,7 @@ Read this before hosting openGym for anyone other than yourself.
 - **Scoped tokens reach one profile, and only what they were given** (`api/tokens.ts`,
   docs/API_TOKENS.md). A token (`ogt_` and 256 random bits) is stored only as a SHA-256 and found
   with a constant-time compare over every stored row. It is never a session: only the
-  `/api/token/*` routes accept it, so no admin, trainer, account or sync route answers to it.
+  `tokenData.*` and `tokenFood.*` procedures accept it, so no admin, trainer, account or sync route answers to it.
   It reads the categories it holds at `view` (photos, the Coach's chat, linked services and the
   live workout never), writes only keys of categories it holds at `apply`, over the exact revision
   it read, and ends with revoke, expiry, "sign out everywhere", a new password, a disabled or a
@@ -255,8 +254,8 @@ Read this before hosting openGym for anyone other than yourself.
   oldest admin): only the owner makes or removes admins, deletes an admin, hands the role on or
   clears the activity log (`requireOwner`).
 - **Sessions can't be revoked one device at a time.** Revocation is per *account*, not per
-  session: `POST /api/logout/all` kills all of them at once and there is no device list to pick
-  from. `POST /api/logout` on its own only clears the cookie in that one browser; a copy taken
+  session: `auth.logoutAll` kills all of them at once and there is no device list to pick
+  from. `auth.logout` on its own only clears the cookie in that one browser; a copy taken
   beforehand keeps working. Sessions last **90 days** by default, settable with `SESSION_DAYS`;
   each cookie carries the lifetime it
   was issued with, so changing the setting doesn't reach cookies that are already out. Deleting
@@ -350,8 +349,8 @@ Read this before hosting openGym for anyone other than yourself.
   event to a capped file, never a rewrite of `db.json`, so the cost is a log full of noise rather
   than a full disk or a slow server.
 - **A few endpoints answer without a session:** `/api/health` (which includes the total user
-  count), `/api/config` (whether invite-only and password sign-in are on), `/api/push/public-key`,
-  the register/login handshakes, the mobile app's pairing redeem, `POST /api/logout` (which only
+  count), `system.config` (whether the server still takes its one sign-up), `push.publicKey`,
+  the register/login handshakes, the mobile app's pairing redeem, `auth.logout` (which only
   clears the cookie), the two device-code redemption routes (which name the profile a
   valid code belongs to), and with `PASSWORD_LOGIN=1` the password sign-in, password
   registration and reset-code routes. Password registration says when a name is already taken

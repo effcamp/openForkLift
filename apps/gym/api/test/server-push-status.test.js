@@ -1,6 +1,6 @@
 /* The subscription's server side. The browser keeps its PushSubscription through anything that
    happens here — a row pruned after a dead send, a rebuilt db.json — so the client re-sends it on
-   every boot (an upsert that keeps `created`), asks /api/push/status before Settings shows "on",
+   every boot (an upsert that keeps `created`), asks push.status before Settings shows "on",
    and tags it with a device id so a rest-timer alert goes to the device that started the rest.
    Real server.ts in a child. */
 import { test } from 'node:test';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, rpcQuery, flat } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -47,21 +47,21 @@ async function startServer(t, subs = []) {
 }
 const readDb = h => readServerDb(h.dataDir);
 const post = (h, p, body, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const status = (h, endpoint, hdr = cookie) => fetch(`${h.api}/api/push/status?endpoint=${encodeURIComponent(endpoint)}`, { headers: hdr }).then(r => r.json());
+const status = async (h, endpoint, hdr = cookie) => (await rpcQuery(h.api, 'push.status', { endpoint }, hdr)).body;
 
 test('status tells whether the server holds the endpoint; subscribe is an upsert that keeps created and stores the device id', async t => {
   const h = await startServer(t);
   const endpoint = 'https://push.example/one';
   assert.deepEqual(await status(h, endpoint), { subscribed: false });
 
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys }, deviceId: 'dev_aaaaaaaa' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys }, deviceId: 'dev_aaaaaaaa' })).status, 200);
   assert.deepEqual(await status(h, endpoint), { subscribed: true, deviceId: 'dev_aaaaaaaa' });
   assert.deepEqual(await status(h, endpoint, other), { subscribed: false }, 'another account does not see it');
   const first = (await readDb(h)).subs[0];
   assert.equal(first.deviceId, 'dev_aaaaaaaa');
 
   await new Promise(r => setTimeout(r, 20));
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: { p256dh: 'p2', auth: 'a2' } }, deviceId: 'dev_bbbbbbbb' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: { p256dh: 'p2', auth: 'a2' } }, deviceId: 'dev_bbbbbbbb' })).status, 200);
   const subs = (await readDb(h)).subs;
   assert.equal(subs.length, 1, 'same endpoint sent again is one row');
   assert.equal(subs[0].created, first.created, 'created survives the re-send');
@@ -69,10 +69,10 @@ test('status tells whether the server holds the endpoint; subscribe is an upsert
   assert.deepEqual(subs[0].keys, { p256dh: 'p2', auth: 'a2' });
 
   // a device id that is not a short token is dropped, not stored
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint: 'https://push.example/two', keys }, deviceId: { evil: true } })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint: 'https://push.example/two', keys }, deviceId: 'not a token' })).status, 200);
   assert.equal('deviceId' in (await readDb(h)).subs.find(s => s.endpoint.endsWith('/two')), false);
 
-  assert.equal((await fetch(`${h.api}/api/push/status?endpoint=x`)).status, 401);
+  assert.equal((await rpcQuery(h.api, 'push.status', { endpoint: 'x' })).status, 401);
 });
 
 // Rows from before device ids, or re-sent by the worker without one, used to stay that way:
@@ -87,7 +87,7 @@ test('a row stored without a device id: status says so, and the owner re-sending
   assert.deepEqual(await status(h, endpoint), { subscribed: true, deviceId: null });
   assert.deepEqual(await status(h, endpoint, other), { subscribed: false }, 'another account does not see it');
 
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: browserKeys }, deviceId: 'dev_phone000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: browserKeys }, deviceId: 'dev_phone000' })).status, 200);
   assert.deepEqual(await status(h, endpoint), { subscribed: true, deviceId: 'dev_phone000' });
   assert.deepEqual((await readDb(h)).subs, [{ userId: 'u_test_1', endpoint, keys: browserKeys, deviceId: 'dev_phone000', created }],
     'one row, the same account, the same keys, its original created, and now a device id');
@@ -103,15 +103,15 @@ test('a re-send without a usable device id keeps the id the row has', async t =>
   const created = '2025-03-03T00:00:00.000Z';
   const h = await startServer(t, [{ userId: 'u_test_1', endpoint, keys: browserKeys, deviceId: 'dev_phone000', created }]);
 
-  for (const deviceId of ['bad!', { evil: true }, undefined]) {
-    const r = await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: browserKeys }, deviceId });
+  for (const deviceId of ['bad!', undefined]) {
+    const r = await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: browserKeys }, deviceId });
     assert.equal(r.status, 200, `deviceId ${JSON.stringify(deviceId)}`);
-    assert.deepEqual(await r.json(), { ok: true });
+    assert.deepEqual(flat(await r.json()), { ok: true });
     assert.deepEqual((await readDb(h)).subs, [{ userId: 'u_test_1', endpoint, keys: browserKeys, deviceId: 'dev_phone000', created }],
       `deviceId ${JSON.stringify(deviceId)} leaves the row as it was`);
   }
   // a usable one still replaces it
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: browserKeys }, deviceId: 'dev_phone001' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: browserKeys }, deviceId: 'dev_phone001' })).status, 200);
   assert.deepEqual(await status(h, endpoint), { subscribed: true, deviceId: 'dev_phone001' });
 });
 
@@ -122,12 +122,12 @@ test('a rest started on a device whose row has no id rings that row, never anoth
   const h = await startServer(t, [phone, desk]);
   const sent = () => (h.log.match(/push send failed u_test_1/g) || []).length;
 
-  assert.equal((await post(h, '/api/push/rest-timer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
   await new Promise(r => setTimeout(r, 2500));
   assert.equal(sent(), 1, `no row carries the phone's id: the id-less row (an older client) rings, the desk does not:\n${h.log}`);
 
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint: phone.endpoint, keys }, deviceId: 'dev_phone000' })).status, 200);
-  assert.equal((await post(h, '/api/push/rest-timer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint: phone.endpoint, keys }, deviceId: 'dev_phone000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
   await new Promise(r => setTimeout(r, 2500));
   assert.equal(sent(), 2, `after the repair the phone's alert goes to the phone alone:\n${h.log}`);
 });
@@ -136,21 +136,21 @@ test('another account cannot take over a subscription without its keys; the same
   const h = await startServer(t);
   const endpoint = 'https://push.example/victim';
   const browserKeys = { p256dh: 'p-victim', auth: 'a-victim' };
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: browserKeys } })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: browserKeys } })).status, 200);
 
   // u_test_2 has learned the endpoint URL, not the keys only the browser (and this server) hold.
   // That used to delete u_test_1's row and file the endpoint under u_test_2: u_test_1's phone
   // went quiet, and got u_test_2's alerts instead, or nothing at all under keys of their choosing.
-  const r = await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: { p256dh: 'p-mine', auth: 'a-mine' } } }, other);
+  const r = await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: { p256dh: 'p-mine', auth: 'a-mine' } } }, other);
   assert.equal(r.status, 409);
-  assert.deepEqual(await r.json(), { error: 'this subscription belongs to another account' });
+  assert.deepEqual(flat(await r.json()), { error: 'this subscription belongs to another account' });
   assert.deepEqual(await status(h, endpoint), { subscribed: true, deviceId: null }, "the owner's row is untouched");
   assert.deepEqual((await readDb(h)).subs.map(s => [s.userId, s.keys.auth]), [['u_test_1', 'a-victim']]);
 
   // A shared browser: u_test_1 signed out (which leaves the push subscription in place), u_test_2
   // signed in, and boot re-registers the same subscription. That browser holds the keys, so the
   // row moves: u_test_1's reminders stop arriving on a device somebody else now uses.
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: browserKeys } }, other)).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: browserKeys } }, other)).status, 200);
   assert.deepEqual(await status(h, endpoint), { subscribed: false });
   assert.deepEqual(await status(h, endpoint, other), { subscribed: true, deviceId: null });
   assert.equal((await readDb(h)).subs.length, 1);
@@ -163,22 +163,22 @@ test('a rest timer belongs to the device that set it: another device cancelling 
   const h = await startServer(t, [mk('dev_phone000', 'phone'), mk('dev_desk0000', 'desk')]);
   const sends = () => (h.log.match(/push send failed u_test_1/g) || []).length;
 
-  assert.equal((await post(h, '/api/push/rest-timer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
-  assert.equal((await post(h, '/api/push/rest-timer/cancel', { deviceId: 'dev_desk0000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.cancelRestTimer', { deviceId: 'dev_desk0000' })).status, 200);
   await new Promise(r => setTimeout(r, 2500));
   assert.equal(sends(), 1, `the phone's alert went out, to the phone's subscription only:\n${h.log}`);
 
-  assert.equal((await post(h, '/api/push/rest-timer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
-  assert.equal((await post(h, '/api/push/rest-timer/cancel', { deviceId: 'dev_phone000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 1, deviceId: 'dev_phone000' })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.cancelRestTimer', { deviceId: 'dev_phone000' })).status, 200);
   await new Promise(r => setTimeout(r, 2500));
   assert.equal(sends(), 1, 'cancelled by its own device: nothing more went out');
 
   // an older client, no device id: the account-wide behaviour it always had
-  assert.equal((await post(h, '/api/push/rest-timer', { seconds: 1 })).status, 200);
-  assert.equal((await post(h, '/api/push/rest-timer/cancel', {})).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 1 })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.cancelRestTimer', {})).status, 200);
   await new Promise(r => setTimeout(r, 2500));
   assert.equal(sends(), 1, 'legacy cancel clears the legacy timer');
-  assert.equal((await post(h, '/api/push/rest-timer', { seconds: 1 })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 1 })).status, 200);
   await new Promise(r => setTimeout(r, 2500));
   assert.equal(sends(), 3, 'a legacy timer goes to every subscription of the account');
 });
@@ -189,7 +189,7 @@ test('an account keeps at most five rest timers; the oldest give way', async t =
   const h = await startServer(t, [{ userId: 'u_test_1', endpoint: 'https://localhost/any', keys, created: new Date().toISOString() }]);
   const sent = () => (h.log.match(/push send failed u_test_1/g) || []).length;
   for (let i = 0; i < 8; i++) {
-    assert.equal((await post(h, '/api/push/rest-timer', { seconds: 1, deviceId: `dev_cap0000${i}` })).status, 200);
+    assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 1, deviceId: `dev_cap0000${i}` })).status, 200);
   }
   await new Promise(r => setTimeout(r, 2500));
   assert.equal(sent(), 5, `three were dropped before they rang:\n${h.log}`);
@@ -198,12 +198,12 @@ test('an account keeps at most five rest timers; the oldest give way', async t =
 test('rest timers and test pushes are throttled per account', async t => {
   const h = await startServer(t);
   let last;
-  for (let i = 0; i < 61; i++) last = await post(h, '/api/push/rest-timer', { seconds: 3600, deviceId: 'dev_phone000' });
+  for (let i = 0; i < 61; i++) last = await post(h, '/api/trpc/push.restTimer', { seconds: 3600, deviceId: 'dev_phone000' });
   assert.equal(last.status, 429);
   assert.ok(Number(last.headers.get('retry-after')) >= 1);
-  assert.equal((await post(h, '/api/push/rest-timer', { seconds: 3600 }, other)).status, 200, 'another account has its own budget');
-  for (let i = 0; i < 10; i++) assert.equal((await post(h, '/api/push/test', {})).status, 200);
-  assert.equal((await post(h, '/api/push/test', {})).status, 429);
+  assert.equal((await post(h, '/api/trpc/push.restTimer', { seconds: 3600 }, other)).status, 200, 'another account has its own budget');
+  for (let i = 0; i < 10; i++) assert.equal((await post(h, '/api/trpc/push.test', {})).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.test', {})).status, 429);
 });
 
 // The URL parser makes `\` a slash and resolves `..`, nginx does not: a path the proxy matched
@@ -218,8 +218,8 @@ test('a path that only normalizes into a route is refused', async t => {
   assert.equal(await raw('/api/media/..\\me'), '400');
   assert.equal(await raw('/api/media/../me'), '400');
   assert.equal(await raw('/api/x/./../me'), '400');
-  assert.equal(await raw('/api/me'), '200');
-  assert.equal(await raw('/api/push/status?endpoint=a/../b'), '200');
+  assert.equal(await raw('/api/trpc/auth.me'), '200');
+  assert.equal(await raw('/api/health?x=a/../b'), '200');
 });
 
 // A browser's cookie and a phone's token are made the same way, and either is accepted in either
@@ -235,6 +235,6 @@ test('sign out everywhere drops the account\'s push subscriptions, and only its 
     { userId: 'u_test_1', endpoint: 'https://push.example/phone', keys, created },
     { userId: 'u_test_2', endpoint: 'https://push.example/theirs', keys, created }
   ]);
-  assert.equal((await post(h, '/api/logout/all', {})).status, 200);
+  assert.equal((await post(h, '/api/trpc/auth.logoutAll', {})).status, 200);
   assert.deepEqual((await readDb(h)).subs.map(s => s.endpoint), ['https://push.example/theirs']);
 });

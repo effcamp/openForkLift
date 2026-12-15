@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, flat } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -54,7 +54,7 @@ async function startServer(t, subs = []) {
 
 test('subscribe refuses every spelling of a private IP literal and accepts public ones', async t => {
   const h = await startServer(t);
-  const subscribe = endpoint => fetch(`${h.api}/api/push/subscribe`, {
+  const subscribe = endpoint => fetch(`${h.api}/api/trpc/push.subscribe`, {
     method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: { endpoint, keys } })
   });
   const privateForms = [
@@ -80,7 +80,7 @@ test('subscribe refuses every spelling of a private IP literal and accepts publi
   for (const ep of privateForms) {
     const r = await subscribe(ep);
     assert.equal(r.status, 400, ep);
-    assert.deepEqual(await r.json(), { error: 'endpoint must not point at a private address' }, ep);
+    assert.deepEqual(flat(await r.json()), { error: 'endpoint must not point at a private address' }, ep);
   }
   for (const ep of ['https://[64:ff9b::808:808]/x', 'https://[2002:808:808::1]/x', 'https://[::ffff:8.8.8.8]/x', 'https://[::ffff:808:808]/x', 'https://[2606:4700::1111]/x', 'https://8.8.8.8/x', 'https://push.example/x']) {
     assert.equal((await subscribe(ep)).status, 200, ep);
@@ -96,7 +96,7 @@ test('a private literal already stored as an endpoint is refused at send time, n
   const endpoint = `https://[::ffff:7f00:1]:${target.address().port}/x`;
   const h = await startServer(t, [{ userId: 'u_test_1', endpoint, keys, created: new Date().toISOString() }]);
 
-  const r = await fetch(`${h.api}/api/push/test`, { method: 'POST', headers: cookie });
+  const r = await fetch(`${h.api}/api/trpc/push.test`, { method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json' } });
   assert.equal(r.status, 200);
   assert.deepEqual(hits, [], 'no socket reached the private address');
   assert.match(h.log, /push endpoint refused u_test_1/);

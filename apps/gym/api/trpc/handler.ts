@@ -43,7 +43,7 @@ export function handleTrpc(o: {
       : {}),
     createContext: () => ({ req: o.req, res: o.res, ops: o.ops, session: o.session }),
     // A refusal (an HttpError) is the caller's to act on, never logged; anything else is a real
-    // 500, logged as the REST catch-all logs one.
+    // 500, and logged.
     onError({ error, path }) {
       if (error.code !== 'INTERNAL_SERVER_ERROR' || error.cause instanceof HttpError) return
       console.error(`trpc ${path ?? '?'}`, error.cause ?? error)

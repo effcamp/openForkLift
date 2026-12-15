@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady, flat, queryPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -50,7 +50,7 @@ async function startServer(t) {
 const send = (h, method, p, headers, body) => fetch(`${h.api}${p}`, { method, headers, body });
 const status = async (h, method, p, headers, body) => {
   const r = await send(h, method, p, headers, body);
-  return { status: r.status, body: await r.json() };
+  return { status: r.status, body: flat(await r.json()) };
 };
 
 test('malformed and non-object JSON bodies are a 400 with no stack trace, on every route', async t => {
@@ -60,8 +60,8 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on eve
     ['POST', '/api/register/password', anon],
     ['POST', '/api/login/password', anon],
     ['POST', '/api/login/device', anon],
-    ['POST', '/api/gym/sync', authed],
-    ['POST', '/api/push/rest-timer', authed]
+    ['POST', '/api/trpc/sync.push', authed],
+    ['POST', '/api/trpc/push.restTimer', authed]
   ];
   for (const [method, p, headers] of routes) {
     for (const b of bad) {
@@ -81,11 +81,11 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on eve
   // Well-formed controls keep their own answers.
   r = await status(h, 'POST', '/api/register/password', anon, '{}');
   assert.deepEqual(r, { status: 400, body: { error: 'name required', code: 'missing' } });
-  r = await status(h, 'POST', '/api/gym/sync', authed, JSON.stringify({ changes: [] }));
+  r = await status(h, 'POST', '/api/trpc/sync.push', authed, JSON.stringify({ changes: [] }));
   assert.equal(r.status, 200);
   // An empty body is still "no fields", as the routes that send none rely on. Last: it ends
   // the session.
-  r = await status(h, 'POST', '/api/logout', { Cookie: authed.Cookie });
+  r = await status(h, 'POST', '/api/trpc/auth.logout', authed);
   assert.equal(r.status, 200);
   assert.equal(h.stackFrames(), 0, `stack traces in the log:\n${h.log}`);
   assert.doesNotMatch(h.log, /bad json|TypeError/);
@@ -95,7 +95,7 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on eve
 // the QA proxy (and any node-side caller) is, and the one that used to report a reset instead
 // of the 413 when the server closed the socket under the still-running upload.
 const rawPut = (h, agent, body) => new Promise((resolve, reject) => {
-  const rq = http.request(`${h.api}/api/gym/sync`, { method: 'POST', headers: authed, agent }, res => {
+  const rq = http.request(`${h.api}/api/trpc/sync.push`, { method: 'POST', headers: authed, agent }, res => {
     let data = ''; res.on('data', d => data += d); res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }));
   });
   rq.on('error', reject);
@@ -105,10 +105,10 @@ const rawPut = (h, agent, body) => new Promise((resolve, reject) => {
 test('a body over the 5 MiB cap is a 413 that every client gets to read, and nothing is written', async t => {
   const h = await startServer(t);
   const big = JSON.stringify({ changes: [{ opId: 'big', kind: 'setting', id: 'pad', baseVersion: 0, at: 1, data: 'x'.repeat(6 * 1024 * 1024) }] });
-  let r = await status(h, 'POST', '/api/gym/sync', authed, big);
+  let r = await status(h, 'POST', '/api/trpc/sync.push', authed, big);
   assert.equal(r.status, 413);
   assert.equal(r.body.error, 'body too large');
-  assert.deepEqual((await status(h, 'GET', '/api/gym/sync', authed)).body.records, [], 'nothing was written');
+  assert.deepEqual((await status(h, 'GET', queryPath('sync.pull', { since: 0 }), authed)).body.records, [], 'nothing was written');
   const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
   t.after(() => agent.destroy());
   for (let i = 0; i < 3; i++) {
@@ -127,14 +127,14 @@ test('a body over the 5 MiB cap is a 413 that every client gets to read, and not
   assert.equal(h.stackFrames(), 0, `stack traces in the log:\n${h.log}`);
 });
 
-test('POST /api/push/rest-timer: a missing or invalid `seconds` is a 400, never a 1-second timer', async t => {
+test('push.restTimer: a missing or invalid `seconds` is a 400, never a 1-second timer', async t => {
   const h = await startServer(t);
-  const post = b => status(h, 'POST', '/api/push/rest-timer', authed, b);
-  for (const b of ['{}', '{"seconds":"abc"}', '{"seconds":0}', '{"seconds":-5}', '{"seconds":null}', '{"seconds":0.4}', '{"seconds":{"valueOf":1}}', '{"seconds":[90]}']) {
+  const post = b => status(h, 'POST', '/api/trpc/push.restTimer', authed, b);
+  for (const b of ['{}', '{"seconds":"abc"}', '{"seconds":0}', '{"seconds":-5}', '{"seconds":null}', '{"seconds":0.4}', '{"seconds":"90"}', '{"seconds":{"valueOf":1}}', '{"seconds":[90]}']) {
     const r = await post(b);
-    assert.deepEqual(r, { status: 400, body: { error: 'seconds required' } }, `body ${b}`);
+    assert.equal(r.status, 400, `body ${b}`);
   }
-  for (const b of ['{"seconds":90}', '{"seconds":"90"}', '{"seconds":1}', '{"seconds":99999}']) {
+  for (const b of ['{"seconds":90}', '{"seconds":1}', '{"seconds":99999}']) {
     const r = await post(b);
     assert.deepEqual(r, { status: 200, body: { ok: true } }, `body ${b}`);
   }

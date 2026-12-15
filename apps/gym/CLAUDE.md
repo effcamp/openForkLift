@@ -51,12 +51,13 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `android/.../WorkoutCard.java` and `lib/live-glance.ts`.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
-- **API routes.** `api/server.ts` dispatches through a `routes` object keyed `'METHOD /path'`; a new
-  route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them). The same
-  operations are tRPC procedures (`api/trpc/router.ts`, Zod inputs in `trpc/schemas.ts` with a
-  `.describe()` on every field). An operation is written once, in server.ts's `ops`, and refuses
-  with an `HttpError` (`api/http-error.ts`); its REST route and its procedure both call it. A new
-  API call gets a procedure; a REST route only if an existing client needs one.
+- **API calls are tRPC procedures** (`api/trpc/router.ts`, Zod inputs in `trpc/schemas.ts` with a
+  `.describe()` on every field). Each calls an operation in server.ts's `ops`, which refuses with an
+  `HttpError` (`api/http-error.ts`). A REST route is only for what sets a cookie, carries a file or is
+  called from outside the app (OAuth, the Docker health check, `NudgeCheckJob.java`): those are in
+  the `routes` object of `api/server.ts`, keyed `'METHOD /path'`, and in `api/openapi.yaml`
+  (`openapi-routes.test.js` compares them). Tests call procedures with `rpcQuery` and `rpcMutate`
+  (`api/test/helpers.mjs`).
 - **The app's calls to the API.** Screens ask through TanStack Query: `useQuery(trpc.tokens.list.queryOptions())`
   from `frontend/src/lib/query.ts` (defaults, the account's cache, what is asked again); code outside
   React calls `trpcClient` (`lib/trpc.ts`). Both send over `lib/api.ts`, so errors have `status` and
@@ -73,7 +74,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `frontend/src/lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures. A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
-  profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP
+  profile from the records (`api/records.ts` `cachedProfile`); the API tokens and the MCP
   server read and write records too.
 - **Gym records in screens.** Workouts, routines, weigh-ins and measurements are read with the hooks
   of `frontend/src/store/gym-records.ts` (`useWorkouts()`, ...) and edited with its

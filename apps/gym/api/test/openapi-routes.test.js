@@ -40,7 +40,7 @@ test('every route the server registers is in openapi.yaml, and nothing else is',
     ...routeKeys(read(path.join(API, 'server.ts')))
   ]);
   const ops = new Set(specOperations(spec));
-  assert.ok(routes.size > 40, `only found ${routes.size} routes — the route table moved`);
+  assert.ok(routes.size > 20, `only found ${routes.size} routes — the route table moved`);
 
   assert.deepEqual([...routes].filter(r => !ops.has(r)).sort(), [], 'undocumented routes — add them to api/openapi.yaml');
   assert.deepEqual([...ops].filter(o => !routes.has(o)).sort(), [], 'documented routes the server does not serve');

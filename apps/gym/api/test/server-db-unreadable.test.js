@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady, rpcQuery } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -51,7 +51,7 @@ test('db.json cut short with a readable db.json.bak: the move into the database 
   fs.writeFileSync(path.join(d, 'db.json'), '');
   const h = start(t, d);
   const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
-  const me = await (await fetch(`${base}/api/me`, { headers: { Cookie: cookie('u_b') } })).json();
+  const me = (await rpcQuery(base, 'auth.me', undefined, { Cookie: cookie('u_b') })).body;
   assert.equal(me.user?.id, 'u_b');
   assert.match(h.log, /using db\.json\.bak/);
   assert.ok(fs.existsSync(path.join(d, 'db.json.imported.bak')), 'kept aside once moved');
@@ -73,7 +73,7 @@ test('after the move, a restart reads the database: the new profile and its sess
   fs.writeFileSync(path.join(d, 'db.json'), '{"users":[{"id"');
   h = start(t, d);
   const base2 = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
-  const me = await (await fetch(`${base2}/api/me`, { headers: { Cookie: `gymsid=${own}` } })).json();
+  const me = (await rpcQuery(base2, 'auth.me', undefined, { Cookie: `gymsid=${own}` })).body;
   assert.equal(me.user?.id, carla);
 });
 
@@ -84,7 +84,7 @@ test('an unreadable owner\'s document is not imported and is not moved: the next
   const base = `http://127.0.0.1:${await boundPort(h.child, () => h.log)}`;
   const headers = { Cookie: cookie('u_a') };
   await recordsReady(base, headers);
-  const r = await (await fetch(`${base}/api/gym/sync`, { headers })).json();
+  const r = (await rpcQuery(base, 'sync.pull', { since: 0 }, headers)).body;
   assert.deepEqual(r.records, [], 'nothing of it was taken for the profile');
   assert.match(h.log, /was not imported/);
   assert.equal(fs.readFileSync(path.join(d, 'state-u_a.json'), 'utf8'), '{"_rev":7,"workouts":[{"id":"w1"');

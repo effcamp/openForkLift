@@ -3,7 +3,7 @@
    by an older version is dropped at boot. Harness copied from server-push-status.test.js.
    (Original note there:) The subscription's server side. The browser keeps its PushSubscription through anything that
    happens here — a row pruned after a dead send, a rebuilt db.json — so the client re-sends it on
-   every boot (an upsert that keeps `created`), asks /api/push/status before Settings shows "on",
+   every boot (an upsert that keeps `created`), asks push.status before Settings shows "on",
    and tags it with a device id so a rest-timer alert goes to the device that started the rest.
    Real server.ts in a child. */
 import { test } from 'node:test';
@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, rpcQuery } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -50,19 +50,19 @@ async function startServer(t, subs = []) {
 }
 const readDb = h => readServerDb(h.dataDir);
 const post = (h, p, body, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const status = (h, endpoint, hdr = cookie) => fetch(`${h.api}/api/push/status?endpoint=${encodeURIComponent(endpoint)}`, { headers: hdr }).then(r => r.json());
+const status = async (h, endpoint, hdr = cookie) => (await rpcQuery(h.api, 'push.status', { endpoint }, hdr)).body;
 
 
 test('an oversized endpoint or key is refused and nothing is stored', async t => {
   const h = await startServer(t);
   const long = 'https://push.example/' + 'a'.repeat(5000);
-  let r = await post(h, '/api/push/subscribe', { subscription: { endpoint: long, keys } });
+  let r = await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint: long, keys } });
   assert.equal(r.status, 400);
-  r = await post(h, '/api/push/subscribe', { subscription: { endpoint: 'https://push.example/k', keys: { p256dh: 'A'.repeat(300), auth: 'a' } } });
+  r = await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint: 'https://push.example/k', keys: { p256dh: 'A'.repeat(300), auth: 'a' } } });
   assert.equal(r.status, 400);
-  r = await post(h, '/api/push/subscribe', { subscription: { endpoint: 'https://push.example/k', keys: { p256dh: 'p', auth: 'x y <script>' } } });
+  r = await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint: 'https://push.example/k', keys: { p256dh: 'p', auth: 'x y <script>' } } });
   assert.equal(r.status, 400);
-  r = await post(h, '/api/push/subscribe', { subscription: { endpoint: 'https://push.example/k', keys: { p256dh: { a: 1 }, auth: 'a' } } });
+  r = await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint: 'https://push.example/k', keys: { p256dh: { a: 1 }, auth: 'a' } } });
   assert.equal(r.status, 400);
   assert.equal((await readDb(h)).subs.length, 0);
 });
@@ -71,7 +71,7 @@ test('a real-sized subscription still works', async t => {
   const h = await startServer(t);
   const real = { p256dh: 'B' + 'x'.repeat(86), auth: 'y'.repeat(22) };
   const endpoint = 'https://fcm.googleapis.com/fcm/send/' + 'z'.repeat(150);
-  assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint, keys: real } })).status, 200);
+  assert.equal((await post(h, '/api/trpc/push.subscribe', { subscription: { endpoint, keys: real } })).status, 200);
   assert.equal((await readDb(h)).subs.length, 1);
 });
 
