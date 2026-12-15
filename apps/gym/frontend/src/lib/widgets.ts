@@ -30,6 +30,7 @@ import { accentPair, accentValue } from './accent.ts'
 import { speedUnitOf } from './speed.ts'
 import { isOn } from './modules.ts'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.ts'
+import { addDays } from './time.ts'
 import { buildLogger, type Logger } from './widget-logger.ts'
 import type { ExCfg, State, Workout } from '../types/model.ts'
 import type { StoreState } from '../store/useStore.ts'
@@ -76,11 +77,7 @@ const nameOfCfg = (cfg: Partial<ExCfg> & { n?: unknown }) => {
 }
 const routineIdsOf = (w: Partial<Workout> | null | undefined): string[] =>
   Array.isArray(w?.routineIds) ? w.routineIds : w?.routineId ? [w.routineId] : []
-const shift = (iso: string, days: number) => {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() + days)
-  return isoOf(d)
-}
+const shift = (iso: string, days: number) => addDays(iso, days)
 
 // One day of the plan as the widget shows it. The exercises only for today: the other days are a
 // name and a count, which is all a widget has room for.
