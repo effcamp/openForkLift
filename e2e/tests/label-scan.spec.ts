@@ -43,7 +43,11 @@ test('a photographed label becomes a food, and is logged', async ({ page, browse
   })
   if (!made.ok())
     expect((await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()).toBe(true)
-  await openApp(page, '/#/food', page.getByRole('heading', { name: 'Food', level: 1 }))
+  // on a day of its own: food-speed.spec.ts may be running, and needs today and yesterday to itself
+  const d = new Date()
+  d.setDate(d.getDate() - 5)
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+  await openApp(page, `/#/food?date=${day}`, page.getByRole('button', { name: 'Track', exact: true }))
   await expect(page.getByRole('button', { name: 'Track', exact: true })).toBeEnabled()
 
   await page.getByRole('button', { name: 'Track', exact: true }).click()
@@ -79,5 +83,6 @@ test('a photographed label becomes a food, and is logged', async ({ page, browse
   await page.getByRole('button', { name: 'Add to your foods' }).click()
   await page.getByRole('dialog').last().getByRole('button', { name: 'Log', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: /Added/ }).first()).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/food\\?date=${day}$`))
   await expect(page.getByText(name).first()).toBeVisible()
 })
