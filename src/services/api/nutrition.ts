@@ -30,7 +30,8 @@ interface Bundle {
   open(url: string, settings: FoodConfig): Promise<unknown>
   useBodySource(source: object): void
   useTrainingSource(source: object): void
-  seedIfEmpty?: (log: (line: string) => void) => Promise<boolean>
+  loadCatalogue(log: (line: string) => void): Promise<boolean>
+  refreshProducts(url: string, settings: FoodConfig, log: (line: string) => void): Promise<void>
   /** One operation, for the owner, its input already parsed (src/packages/food/ops.ts). */
   callFood(op: FoodOp, input?: unknown): Promise<unknown>
   /** The export, as JSON or (`format` csv) one table of it (src/packages/food/export.ts). */
@@ -74,20 +75,31 @@ export async function openNutrition({ config, body, training, log = console }: N
   api = mod
   failed = null
   log.log(`gym-api: nutrition is ready`)
-  // A new server gets the bundled catalogue (USDA Foundation Foods, a few NIH supplement labels)
-  // the first time it starts, in the background, so food search works without a one-off job. On
-  // in the image (NODE_ENV=production); NUTRITION_SEED_ON_START=1 or 0 says so elsewhere.
+  // The bundled food data (USDA, the Canadian Nutrient File, a few NIH supplement labels) is loaded in
+  // the background: all of it on a new server, what a new version added on an upgrade, so food search
+  // works without a one-off job. On in the image (NODE_ENV=production); NUTRITION_SEED_ON_START=1 or 0
+  // says so elsewhere. Then the products of OFF_COUNTRY, looked at again every day.
   const seed = config.NUTRITION_SEED_ON_START ?? config.NODE_ENV === 'production'
-  if (seed && mod.seedIfEmpty) {
-    mod
-      .seedIfEmpty(line => log.log(`gym-api: seeded ${line}`))
-      .catch((e: unknown) =>
-        log.error(
-          `gym-api: the food catalogue was not seeded (next start tries again): ${e instanceof Error ? e.message : String(e)}`
-        )
-      )
-  }
+  if (seed) void fillCatalogue(mod, config, log)
   return true
+}
+
+async function fillCatalogue(mod: Bundle, config: ApiConfig, log: Log): Promise<void> {
+  const why = (e: unknown) => (e instanceof Error ? e.message : String(e))
+  try {
+    await mod.loadCatalogue(line => log.log(`gym-api: seeded ${line}`))
+  } catch (e) {
+    log.error(`gym-api: the food catalogue was not seeded (next start tries again): ${why(e)}`)
+  }
+  if (!config.OFF_COUNTRY || !config.OFF_ENABLED) return
+  const refresh = () =>
+    mod
+      .refreshProducts(config.DATABASE_URL, config, line => log.log(`gym-api: loaded ${line}`))
+      .catch((e: unknown) =>
+        log.error(`gym-api: Open Food Facts products were not loaded (tomorrow tries again): ${why(e)}`)
+      )
+  setInterval(refresh, 86_400_000).unref()
+  await refresh()
 }
 
 /* Runs nutrition's code for the owner. A refusal comes out as an HttpError, with nutrition's own code

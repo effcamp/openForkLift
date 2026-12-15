@@ -16,6 +16,15 @@ export const LICENSES = {
     attribution: 'U.S. Department of Agriculture, Agricultural Research Service. FoodData Central.',
     redistributable: true,
   },
+  cnf: {
+    id: 'OGL-Canada-2.0',
+    name: 'Open Government Licence - Canada 2.0',
+    url: 'https://open.canada.ca/en/open-government-licence-canada',
+    // the source as Health Canada asks for it, and the licence's own sentence
+    attribution: 'Canadian Nutrient File, Health Canada, 2026. Contains information licensed under the Open Government Licence – Canada.',
+    redistributable: true,
+    source: 'https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109',
+  },
   dsld: {
     id: 'US-PD',
     name: 'U.S. Government work (public domain)',

@@ -11,7 +11,7 @@ server starts with. The app is built from these files, so a fix merged here is i
 |---|---|
 | `exercises/<id>.json` | One exercise: name, body part, equipment, muscles, description, steps |
 | `browse/` | Generated overview pages. Don't edit, they are rebuilt |
-| `foods/` | What a new server's food search starts with: USDA Foundation Foods and some NIH supplement labels, as published. `src/packages/food/jobs/import/seed-catalogue.ts` loads them |
+| `foods/` | The general foods of every server, about 16,000: USDA Foundation, SR Legacy and survey foods, the Canadian Nutrient File, and some NIH supplement labels. Generated from the published downloads ([docs/FOOD_DATA.md](../docs/FOOD_DATA.md#what-ships-with-the-server)), loaded by `src/packages/food/jobs/import/seed-catalogue.ts` |
 
 The id is the exercise's permanent number. Workouts, routines and records store it, so **an id is
 never changed, reused or deleted.** A duplicate is fixed by improving one entry, not by removing

@@ -394,7 +394,7 @@ All answered (2026-12-13).
 9. Fasting timer, meal split, calendar rings: cut.
 10. Supplements: keep, with the DSLD label database for now.
 11. Allergens: cut.
-12. Food databases: USDA + Open Food Facts only.
+12. Food databases: USDA + Open Food Facts, and since #254 the Canadian Nutrient File.
 13. ~~AI meal photos / label scanner~~ Decided: cut; the label scanner is back without AI (#223).
 14. Patterns: leave to Claude via MCP.
 

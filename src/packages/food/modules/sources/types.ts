@@ -14,6 +14,8 @@ export interface LicenseInfo {
   /** May records from this source be stored and shown to other users of this server? */
   redistributable: boolean
   imageLicense?: string
+  /** where the data is published, when no page shows one food */
+  source?: string
 }
 
 export interface NormalizedFood {
@@ -45,6 +47,8 @@ export interface NormalizedFood {
   synonyms?: string[]
   /** label scores from the source (Open Food Facts) */
   scores?: { nutriscore?: string; nova?: number }
+  /** how many people scanned it lately (Open Food Facts): the better known product ranks first */
+  popularity?: number
   sourceUpdatedAt: Date | null
 }
 

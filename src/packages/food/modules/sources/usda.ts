@@ -119,7 +119,9 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
   if (!food || typeof food.fdcId !== 'number' || !food.description) return null
   const { nutrients, flags } = mapFdcNutrients(food)
   const servings: Serving[] = []
-  for (const p of food.foodPortions ?? []) {
+  // SR Legacy and the survey foods list portions in any order; sequenceNumber is USDA's own
+  const portions = [...(food.foodPortions ?? [])].sort((a, b) => (a?.sequenceNumber ?? 0) - (b?.sequenceNumber ?? 0))
+  for (const p of portions) {
     if (!p || !(p.gramWeight > 0)) continue
     const raw = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : ''
     // RACC = FDA "reference amount customarily consumed"
@@ -138,15 +140,19 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
   if (food.servingSize > 0 && (su === 'g' || su === 'grm' || liquid)) {
     servings.unshift({ id: 'label', label: String(food.householdServingFullText || `${food.servingSize} ${liquid ? 'ml' : 'g'}`).slice(0, 80), quantity: food.servingSize, unit: liquid ? 'ml' : 'g' })
   }
-  const density = densityFromPortions(food.foodPortions)
+  const density = densityFromPortions(portions)
   const bc = food.gtinUpc ? normalizeBarcode(String(food.gtinUpc)) : null
   const quality: string[] = []
   if (Object.keys(nutrients).length === 0) quality.push('no_nutrition_data')
   if (energyLooksInconsistent(nutrients)) quality.push('energy_inconsistent')
+  // "Milk, NFS": the survey's "not further specified" is the plain food. The word stays searchable.
+  const description = String(food.description)
+  const plain = description.replace(/,? NFS\b/, '').replace(/\s*\(includes foods for usda's food distribution program\)/i, '').trim()
   return {
     source: 'usda',
     sourceId: String(food.fdcId),
-    name: String(food.description).slice(0, 200),
+    name: plain.slice(0, 200),
+    ...(/\bNFS\b/.test(description) ? { synonyms: ['NFS'] } : {}),
     brand: (food.brandName || food.brandOwner || null)?.slice(0, 120) ?? null,
     category: food.foodCategory?.description ?? (typeof food.foodCategory === 'string' ? food.foodCategory : null) ?? food.brandedFoodCategory ?? null,
     barcode: bc?.canonical ?? null,
@@ -180,9 +186,12 @@ const VOLUME_ML: Record<string, number> = { cup: 236.5882365, tablespoon: 14.786
  */
 export function densityFromPortions(portions: any[] | undefined): number | null {
   for (const p of portions ?? []) {
-    const unit = String(p?.measureUnit?.name ?? p?.measureUnit?.abbreviation ?? '').toLowerCase()
+    const named = String(p?.measureUnit?.name ?? p?.measureUnit?.abbreviation ?? '').toLowerCase()
+    // SR Legacy has the unit in modifier ("cup"), the survey foods in portionDescription ("1 cup")
+    const described = /^1 (cup|tablespoon|teaspoon|fl oz)$/i.exec(String(p?.portionDescription ?? '').trim())?.[1].toLowerCase()
+    const unit = named && named !== 'undetermined' ? named : (described ?? String(p?.modifier ?? '').trim().toLowerCase())
     const ml = VOLUME_ML[unit]
-    const amount = Number(p?.amount ?? p?.value)
+    const amount = described ? 1 : Number(p?.amount ?? p?.value)
     if (!ml || !(amount > 0) || !(p?.gramWeight > 0)) continue
     const d = p.gramWeight / (amount * ml)
     if (d > 0.2 && d < 2.5) return Math.round(d * 1000) / 1000

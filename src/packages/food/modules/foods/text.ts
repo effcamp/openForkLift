@@ -22,6 +22,18 @@ export function searchKey(...parts: (string | null | undefined)[]): string {
     .trim()
 }
 
+// words that say nothing about which food it is
+const FILLER = new Set(['and', 'or', 'with', 'the', 'of', 'in', 'a', 'nfs', 'fluid', 'fresh'])
+
+/** One key for the same food named by several sources: word order, plurals and filler don't count. */
+export function sameFoodKey(name: string, brand: string | null | undefined): string {
+  const words = searchKey(brand, name)
+    .split(/[ ,]+/)
+    .filter((w) => w && !FILLER.has(w))
+    .map((w) => (/(?:[^aeiou]oes|[sx]es|[cs]hes)$/.test(w) ? w.slice(0, -2) : /[^aeious]ies$/.test(w) ? `${w.slice(0, -3)}y` : /[^siu]s$/.test(w) ? w.slice(0, -1) : w))
+  return [...new Set(words)].sort().join(' ')
+}
+
 /** Name + brand key for duplicate detection: punctuation-free, word-sorted. */
 export function dedupeKey(name: string, brand: string | null | undefined): string {
   return searchKey(brand, name).split(' ').filter(Boolean).sort().join(' ')
