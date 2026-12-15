@@ -10,7 +10,7 @@ cd apps/gym/frontend && BENCH_OUT=/tmp/x.json pnpm bench:records
 
 The bench (`src/store/gym-records.bench.tsx`) uses 600 workouts, happy-dom and a stubbed `fetch`, so
 there is no network or database in it. It shows what the app's own code costs; a phone is
-several times slower. Each number is the median of 5 runs, taken in turn on a quiet machine
+slower. Each number is the median of 5 runs, taken in turn on a quiet machine
 (1-minute load below 2.5 on 6 CPUs); in brackets, the lowest and highest run.
 
 | ms | main | Query hooks |
