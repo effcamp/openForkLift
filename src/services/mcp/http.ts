@@ -16,7 +16,7 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import crypto from 'node:crypto'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { orExit } from '@forklift/env'
-import { readHttpConfig } from './config.ts'
+import { readHttpConfig, type HttpConfig } from './config.ts'
 import { buildServer, VERSION } from './server.ts'
 import { withProfile } from './state.ts'
 import { createRemoteProfile, type RemoteProfile } from './remote.ts'
@@ -232,9 +232,8 @@ export function createMcpHandler({
 // The port a listening server is on (a string only for a pipe, which this never listens on).
 const addressPort = (a: ReturnType<http.Server['address']>) => (a && typeof a === 'object' ? a.port : a)
 
-// Started as a program (the container's command), not when imported by a test.
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const config = orExit(() => readHttpConfig())
+/** Listens with the container's settings (serve-http.ts, the container's command). */
+export function listen(config: HttpConfig): http.Server {
   const handle = createMcpHandler({
     apiUrl: config.FORKLIFT_API_URL,
     path: config.MCP_PATH,
@@ -258,4 +257,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       `[forklift-mcp] http on :${addressPort(srv.address())}${config.MCP_PATH} -> ${config.FORKLIFT_API_URL}`
     )
   )
+  return srv
 }
+
+// Started as a program without serve-http.ts: on the built-in exercise catalogue.
+if (import.meta.url === `file://${process.argv[1]}`) listen(orExit(() => readHttpConfig()))

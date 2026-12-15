@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXDB, EXALIAS } from '../exercises-data.js'
+import { EXDB, EXALIAS } from '../exercises-data.ts'
 import { EXIDX, exOr } from '../exercises.ts'
 
 // The catalogue draws some exercises twice, and the second drawing has an id of its own. The app

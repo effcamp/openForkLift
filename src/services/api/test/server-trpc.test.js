@@ -281,3 +281,22 @@ void test('revoking a token with an empty id is refused, and revokes nothing', a
   assert.equal((await h.mutate('tokens.revoke', { id: '' }, me)).status, 400);
   assert.equal(data(await h.query('tokens.list', undefined, me)).tokens.length, 1);
 });
+
+void test('the exercise catalogue (#252): its version, the list and the texts, without signing in', async t => {
+  const h = await startServer(t);
+  const { BUILT_IN_VERSION } = await import('@forklift/exercise-catalogue');
+  const v = await h.query('exercises.version');
+  assert.equal(v.status, 200);
+  assert.deepEqual(data(v), BUILT_IN_VERSION);
+  const c = await h.query('exercises.catalogue');
+  assert.equal(c.status, 200);
+  assert.equal(data(c).version, BUILT_IN_VERSION.version);
+  assert.ok(data(c).exercises.length > 1000);
+  assert.ok(data(c).exercises.every(e => typeof e.id === 'string' && typeof e.n === 'string'));
+  assert.equal(typeof data(c).alias, 'object');
+  assert.equal(typeof data(c).muscles, 'object');
+  const x = await h.query('exercises.texts');
+  assert.equal(x.status, 200);
+  assert.equal(data(x).serial, BUILT_IN_VERSION.serial);
+  assert.ok(Object.keys(data(x).steps).length > 1000);
+});

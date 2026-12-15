@@ -1,5 +1,4 @@
-import { EXDB, EXALIAS } from './exercises-data.js'
-import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
+import { EXDB, EXALIAS, MUSCLE_MAP } from './exercises-data.ts'
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 import { t, bindOwnExercise } from './i18n.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.ts'
@@ -15,7 +14,7 @@ export interface ExState {
   customEx?: Exercise[] | null
   exMerged?: unknown
 }
-const MUSCLES: Partial<Record<string, Partial<Exercise>>> = MUSCLE_MAP
+const MUSCLES = MUSCLE_MAP
 
 // EXDB carries each exercise as the catalogue describes it in words (target, secondary muscles).
 // Where someone has drawn the muscles more precisely (catalogue "muscleMap": the compound lifts,

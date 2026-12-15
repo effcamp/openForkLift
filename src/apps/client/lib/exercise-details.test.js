@@ -16,8 +16,8 @@ beforeEach(async () => {
   vi.resetModules()
   net.up = false
   net.loads = 0
-  vi.doMock('../instr/en.js', async () => { net.loads++; return net.up ? { default: { 9999: ['Stand tall.', 'Lift.'] } } : offline() })
-  vi.doMock('../exercise-desc/en.js', async () => (net.up ? { default: { 9999: 'A lift.' } } : offline()))
+  vi.doMock('@forklift/exercise-catalogue/texts/steps', async () => { net.loads++; return net.up ? { default: { 9999: ['Stand tall.', 'Lift.'] } } : offline() })
+  vi.doMock('@forklift/exercise-catalogue/texts/descriptions', async () => (net.up ? { default: { 9999: 'A lift.' } } : offline()))
   details = await import('./exercise-details.ts')
 })
 afterEach(() => { vi.useRealTimers() })

@@ -3,7 +3,7 @@
    On the way in it becomes the exercise's own id, so the app goes on storing exercise ids only;
    ids already in state are never rewritten. */
 import { describe, expect, it } from 'vitest'
-import { EXALIAS } from '../exercises-data.js'
+import { EXALIAS } from '../exercises-data.ts'
 import { EXIDX, canonicalExId } from '../exercises.ts'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id))

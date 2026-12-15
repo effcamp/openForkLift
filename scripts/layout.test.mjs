@@ -61,9 +61,11 @@ void test('only packages are imported by name, and each is in the importer\'s pa
   assert.deepEqual(bad, [])
 })
 
-void test('core needs nothing but itself', () => {
+// The exercise catalogue was core's own data until it became a package (#252); it needs nothing either.
+const CORE_MAY_IMPORT = new Set(['@forklift/exercise-catalogue'])
+void test('core needs nothing but itself and the exercise catalogue', () => {
   const bad = code.filter(f => f.startsWith('src/packages/core/') && !inTest(f))
-    .flatMap(f => importsOf(f).filter(i => !i.spec.startsWith('.')).map(i => `${f} imports ${i.spec}`))
+    .flatMap(f => importsOf(f).filter(i => !i.spec.startsWith('.') && !CORE_MAY_IMPORT.has(i.spec)).map(i => `${f} imports ${i.spec}`))
   assert.deepEqual(bad, [])
 })
 

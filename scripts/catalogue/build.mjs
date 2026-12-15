@@ -6,11 +6,15 @@
 //
 // catalogue/exercises/<id>.json   one exercise, in English (name, muscles, description, steps)
 //
-// Generated, never edited by hand:
-//   src/packages/core/exercises-data.js         EXDB: the list the app indexes and searches
-//   src/packages/core/exercise-muscle-map.json  muscle-map corrections (catalogue "muscleMap")
-//   src/apps/client/instr/en.js                  instruction steps, loaded when one is shown
-//   src/apps/client/exercise-desc/en.js          descriptions, loaded when one is shown
+// Generated, never edited by hand, into the catalogue's package (src/packages/exercise-catalogue, #252):
+//   data.js               the list the app indexes and searches, the drawings' aliases and the
+//                         muscle model (catalogue "muscles" and "muscleMap"), as JSON strings
+//   texts/steps.js        instruction steps, loaded when one is shown
+//   texts/descriptions.js descriptions, loaded when one is shown
+//   version.json          the data's version: a serial that goes up by one whenever any of the
+//                         above changes, and a hash of their content. The app downloads a
+//                         catalogue from the server only when its serial is higher than its own.
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -56,9 +60,11 @@ const alias = Object.fromEntries(exercises.filter(e => e.variantOf).map(e => [e.
 // The data goes out as JSON.parse('…') rather than as an object literal: a JS engine parses a JSON
 // string about a third faster than the same data as code (V8: ~300 -> ~190 ms for EXDB on pve),
 // and EXDB is parsed on every start of the app.
-const jsonLiteral = v => "JSON.parse('" + JSON.stringify(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + "')"
-files['src/packages/core/exercises-data.js'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
-  'export const EXALIAS=' + jsonLiteral(alias) + '\n'
+// data.js keeps the JSON strings themselves, parsed only when read (index.ts): an app running a
+// catalogue it downloaded never parses the built-in one.
+const stringLiteral = v => "'" + JSON.stringify(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + "'"
+const jsonLiteral = v => 'JSON.parse(' + stringLiteral(v) + ')'
+const PKG = 'src/packages/exercise-catalogue/'
 
 // "muscles" (#251) rolls up onto the body map: each body-map muscle gets the shares of its fine
 // muscles added up, scaled so the biggest is 1 (the scale the map, the explorer and volume per
@@ -90,13 +96,29 @@ for (const e of exercises) {
     ...(m.weights ? { muscleWeights: m.weights } : {}),
   }
 }
-files['src/packages/core/exercise-muscle-map.json'] = JSON.stringify(muscleMap, null, 1) + '\n'
+files[PKG + 'data.js'] = header +
+  'export const EXERCISES=' + stringLiteral(rows) + '\n' +
+  'export const ALIAS=' + stringLiteral(alias) + '\n' +
+  'export const MUSCLES=' + stringLiteral(muscleMap) + '\n'
 
 const pack = (obj) => header + 'export default ' + jsonLiteral(obj) + '\n'
 const byId = (pick) => Object.fromEntries(exercises.filter(e => !e.variantOf).map(e => [e.id, pick(e)]).filter(([, v]) => v && (!Array.isArray(v) || v.length)))
-files['src/apps/client/instr/en.js'] = pack(byId(e => e.instructions))
+const steps = byId(e => e.instructions)
 // The emphasis note (#251) is shown as the description's last sentence.
-files['src/apps/client/exercise-desc/en.js'] = pack(byId(e => [e.description, e.emphasis].filter(Boolean).join(' ')))
+const descriptions = byId(e => [e.description, e.emphasis].filter(Boolean).join(' '))
+files[PKG + 'texts/steps.js'] = pack(steps)
+files[PKG + 'texts/descriptions.js'] = pack(descriptions)
+
+// The version: the serial goes up by one when the content's hash changes, so a contributor only runs
+// this script. Two branches that both change the catalogue meet in version.json, and the second to
+// merge runs it again and gets the next serial.
+const hash = crypto.createHash('sha256')
+  .update(JSON.stringify({ exercises: rows, alias, muscles: muscleMap, steps, descriptions }))
+  .digest('hex').slice(0, 12)
+const versionPath = path.join(ROOT, PKG, 'version.json')
+const was = fs.existsSync(versionPath) ? JSON.parse(fs.readFileSync(versionPath, 'utf8')) : { serial: 0, hash: '' }
+const serial = was.hash === hash ? was.serial : was.serial + 1
+files[PKG + 'version.json'] = JSON.stringify({ serial, hash, version: `${serial}-${hash}` }, null, 2) + '\n'
 
 // catalogue/browse/: one page per body part, so contributors can find an exercise's id without
 // running the app.
@@ -125,7 +147,7 @@ for (const [rel, body] of Object.entries(files)) {
 }
 if (check) {
   if (stale.length) { console.error('Out of date, run node scripts/catalogue/build.mjs:\n  ' + stale.join('\n  ')); process.exit(1) }
-  console.log(`catalogue: ${rows.length} exercises, generated files up to date`)
+  console.log(`catalogue ${serial}-${hash}: ${rows.length} exercises, generated files up to date`)
 } else {
-  console.log(`catalogue: ${rows.length} exercises, ${stale.length} file(s) rewritten`)
+  console.log(`catalogue ${serial}-${hash}: ${rows.length} exercises, ${stale.length} file(s) rewritten`)
 }

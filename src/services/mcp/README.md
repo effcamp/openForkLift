@@ -136,7 +136,7 @@ this write never overwrite each other. Things to know about the token:
 ## Working on it
 
 `server.ts` registers the tools (`tools.ts`, `routine-tools.ts`, `write-tools.ts`, `food-tools.ts`,
-`food-write-tools.ts`). `index.ts` serves them over stdio, `http.ts` over HTTPS. `api-client.ts` makes the
+`food-write-tools.ts`). `index.ts` serves them over stdio (`stdio.ts`), `serve-http.ts` over HTTPS (`http.ts`), both on the server's exercise catalogue when it is newer than the built-in one (`served-catalogue.ts`). `api-client.ts` makes the
 calls. The only dependencies are the MCP SDK, Zod and `@forklift/core`.
 
 `pnpm test` runs the suite. The `*.e2e.test.js` files start the real API with a throwaway Postgres, so they

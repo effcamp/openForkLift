@@ -1,4 +1,4 @@
-# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): src/services/mcp/http.ts on port 3100,
+# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): src/services/mcp/serve-http.ts (http.ts) on port 3100,
 # proxied at /mcp by the web container. Built from the repo root, its only build context:
 #
 #   docker build -f deploy/docker/mcp.Dockerfile .
@@ -18,6 +18,7 @@ COPY scripts/only-pnpm.mjs ./scripts/
 FROM pnpm AS deps
 COPY src/services/mcp/package.json ./src/services/mcp/
 COPY src/packages/core/package.json ./src/packages/core/
+COPY src/packages/exercise-catalogue/package.json ./src/packages/exercise-catalogue/
 COPY src/packages/env/package.json ./src/packages/env/
 # --config.minimum-release-age=0: the week-old rule (docs/DEPENDENCIES.md) is checked when the lockfile
 # changes, by `pnpm install` on a dev machine, Dependabot and the Release workflow's checks. A frozen
@@ -51,9 +52,11 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/services/mcp/node_modules ./src/services/mcp/node_modules
+COPY --from=deps /app/src/packages/core/node_modules ./src/packages/core/node_modules
 COPY --from=deps /app/src/packages/env/node_modules ./src/packages/env/node_modules
 
 COPY src/packages/core ./src/packages/core
+COPY src/packages/exercise-catalogue ./src/packages/exercise-catalogue
 COPY src/packages/env ./src/packages/env
 COPY src/services/mcp ./src/services/mcp
 WORKDIR /app/src/services/mcp
@@ -62,7 +65,7 @@ ENV NODE_ENV=production
 ENV MCP_PORT=3100
 EXPOSE 3100
 USER node
-CMD ["node", "http.ts"]
+CMD ["node", "serve-http.ts"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --spider -q "http://127.0.0.1:${MCP_PORT}/mcp/health" || exit 1

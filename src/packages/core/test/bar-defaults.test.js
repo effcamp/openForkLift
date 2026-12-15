@@ -7,7 +7,7 @@ import { baseWeightFor, rowLoad, dropGrid } from '../plates.ts'
 import { barFloor } from '../history.ts'
 import { convertStateUnit } from '../units.ts'
 import { mergeStates, stampChange, stampEdits, stampRestore } from '../sync-merge.ts'
-import { EXDB } from '../exercises-data.js'
+import { EXDB } from '../exercises-data.ts'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id
 const OLY = idOf('olympic barbell'), BB = idOf('barbell'), EZ = idOf('ez barbell'), DB = idOf('dumbbell')

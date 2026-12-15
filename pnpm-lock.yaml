@@ -296,6 +296,9 @@ importers:
       '@forklift/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@forklift/exercise-catalogue':
+        specifier: workspace:*
+        version: link:../../packages/exercise-catalogue
       '@forklift/theme':
         specifier: workspace:*
         version: link:../../packages/theme
@@ -396,6 +399,10 @@ importers:
         version: 7.0.2
 
   src/packages/core:
+    dependencies:
+      '@forklift/exercise-catalogue':
+        specifier: workspace:*
+        version: link:../exercise-catalogue
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -440,6 +447,15 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  src/packages/exercise-catalogue:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -536,6 +552,9 @@ importers:
       '@forklift/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@forklift/exercise-catalogue':
+        specifier: workspace:*
+        version: link:../../packages/exercise-catalogue
       '@trpc/server':
         specifier: 'catalog:'
         version: 11.36.7(@types/ws@8.18.2)(typescript@7.0.2)
@@ -573,6 +592,9 @@ importers:
       '@forklift/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@forklift/exercise-catalogue':
+        specifier: workspace:*
+        version: link:../../packages/exercise-catalogue
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)

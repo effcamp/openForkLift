@@ -3,6 +3,7 @@
 // shown. Until they land the readers return nothing, and useExerciseDetails re-renders whoever asked.
 import { useSyncExternalStore } from 'react'
 import type { NamedExercise } from '@forklift/core/i18n'
+import { storedTexts } from './catalogue-store.ts'
 
 /** A chunk: exercise id to its steps, or to its description. */
 type Pack<V> = Partial<Record<string, V>>
@@ -35,10 +36,15 @@ const orNull = <T>(load: Promise<{ default: T }>): Promise<T | null> =>
     () => null
   )
 async function load(): Promise<void> {
-  const [newSteps, newDescs] = await Promise.all([
-    orNull<Pack<string[]>>(import('../instr/en.js')),
-    orNull<Pack<string>>(import('../exercise-desc/en.js'))
-  ])
+  // A catalogue downloaded from the server (lib/catalogue-store.ts) brought its own; the built-in
+  // copy's come in chunks of their own.
+  const stored = await storedTexts()
+  const [newSteps, newDescs] = stored
+    ? [stored.steps, stored.descriptions]
+    : await Promise.all([
+        orNull<Pack<string[]>>(import('@forklift/exercise-catalogue/texts/steps')),
+        orNull<Pack<string>>(import('@forklift/exercise-catalogue/texts/descriptions'))
+      ])
   // One that did not come stays missing, not empty: an empty one would show no steps until a reload.
   steps = newSteps ?? steps
   descs = newDescs ?? descs

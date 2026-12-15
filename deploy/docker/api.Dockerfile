@@ -18,6 +18,7 @@ FROM pnpm AS deps
 COPY src/services/api/package.json ./src/services/api/
 COPY src/packages/contract/package.json ./src/packages/contract/
 COPY src/packages/core/package.json ./src/packages/core/
+COPY src/packages/exercise-catalogue/package.json ./src/packages/exercise-catalogue/
 COPY src/packages/db/package.json ./src/packages/db/
 COPY src/packages/env/package.json ./src/packages/env/
 # --config.minimum-release-age=0: the week-old rule (docs/DEPENDENCIES.md) is checked when the lockfile
@@ -76,10 +77,12 @@ RUN apk upgrade --no-cache
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/services/api/node_modules ./src/services/api/node_modules
 COPY --from=deps /app/src/packages/contract/node_modules ./src/packages/contract/node_modules
+COPY --from=deps /app/src/packages/core/node_modules ./src/packages/core/node_modules
 COPY --from=deps /app/src/packages/db/node_modules ./src/packages/db/node_modules
 COPY --from=deps /app/src/packages/env/node_modules ./src/packages/env/node_modules
 COPY src/packages/contract ./src/packages/contract
 COPY src/packages/core ./src/packages/core
+COPY src/packages/exercise-catalogue ./src/packages/exercise-catalogue
 COPY src/packages/db ./src/packages/db
 COPY src/packages/env ./src/packages/env
 COPY src/services/api ./src/services/api

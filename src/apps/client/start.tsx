@@ -17,6 +17,7 @@ import { handOverFromLaunchScreen } from './lib/boot.ts'
 import { guardFocusZoom } from './lib/viewport-zoom.ts'
 import { startNetLog } from './lib/net-log.ts'
 import { applyDisplay } from './lib/display-prefs.ts'
+import { startCatalogueUpdates } from './lib/catalogue-update.ts'
 
 handOverFromLaunchScreen()
 
@@ -34,6 +35,9 @@ if (MOBILE) startNetLog()
 
 // What the server answered, kept in step with the account and the connection (lib/query.ts).
 startQuerySync(useStore)
+
+// A newer exercise catalogue from the server, kept for the next start (lib/catalogue-update.ts).
+startCatalogueUpdates(useStore)
 
 // TanStack Query's panel, in the dev server only and only when asked (VITE_QUERY_DEVTOOLS=1 in
 // .env.local): its button sits over the tab bar. A build has neither the panel nor its code.

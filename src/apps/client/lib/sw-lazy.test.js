@@ -62,8 +62,8 @@ describe('the worker keeps the on-demand code too', () => {
       'assets/media-ingest-b.js': chunk('/app/src/apps/client/lib/media-ingest.js'),
       'assets/index-f.css': { type: 'asset' },
       'icon-512.png': { type: 'asset' },
-      'assets/en-g.js': chunk('/app/src/apps/client/instr/en.js'),
-      'assets/en-h.js': chunk('/app/src/apps/client/exercise-desc/en.js'),
+      'assets/en-g.js': chunk('/app/src/packages/exercise-catalogue/texts/steps.js'),
+      'assets/en-h.js': chunk('/app/src/packages/exercise-catalogue/texts/descriptions.js'),
     }
     expect(lazyAssets(bundle)).toEqual(['./assets/en-g.js', './assets/en-h.js', './assets/index-a.js', './assets/index-f.css', './assets/media-ingest-b.js'])
   })
