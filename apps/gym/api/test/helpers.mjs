@@ -56,22 +56,29 @@ export function writeState(dir, uid, S) {
   fs.writeFileSync(path.join(dir, 'state-' + uid + '.json'), JSON.stringify(S));
 }
 
-/* Calls a tRPC procedure on a running server, a query or a mutation: `{ status, headers, body }`.
-   The body is the procedure's answer, or for a refusal `{ error, code, ...extra }`: the message, the
-   app's own code and the fields that came with it (trpc/init.ts errorFormatter). `headers` sign the
-   caller in. */
+/* A tRPC answer's content: the procedure's answer, or for a refusal `{ error, code, ...extra }`, the
+   message, the app's own code and the fields that came with it (trpc/init.ts errorFormatter), as the
+   routes that are not tRPC answer one. Any other JSON is passed on as it is. */
+export function flat(answer) {
+  if (answer?.result && 'data' in answer.result) return answer.result.data;
+  const e = answer?.error;
+  if (!e?.data?.httpStatus) return answer;
+  return { error: e.message, ...(e.data.appCode ? { code: e.data.appCode } : {}), ...e.data.extra };
+}
+
+/* A query's path, for a test that sends its own requests. */
+export const queryPath = (name, input) =>
+  `/api/trpc/${name}${input === undefined ? '' : '?input=' + encodeURIComponent(JSON.stringify(input))}`;
+
+/* Calls a tRPC procedure on a running server, a query or a mutation: `{ status, headers, body }`,
+   the body `flat`. `headers` sign the caller in. */
 export const rpcQuery = (base, name, input, headers = {}) =>
-  rpc(`${base}/api/trpc/${name}${input === undefined ? '' : '?input=' + encodeURIComponent(JSON.stringify(input))}`, { headers });
+  rpc(base + queryPath(name, input), { headers });
 export const rpcMutate = (base, name, input = {}, headers = {}) =>
   rpc(`${base}/api/trpc/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input) });
 async function rpc(url, init) {
   const r = await fetch(url, init);
-  const answer = await r.json().catch(() => null);
-  const e = answer?.error;
-  const body = e && typeof e === 'object'
-    ? { error: e.message, ...(e.data?.appCode ? { code: e.data.appCode } : {}), ...e.data?.extra }
-    : answer?.result ? answer.result.data : answer;
-  return { status: r.status, headers: r.headers, body };
+  return { status: r.status, headers: r.headers, body: flat(await r.json().catch(() => null)) };
 }
 
 /* Makes the owner's profile `S` on a running server, through sync.push as a device

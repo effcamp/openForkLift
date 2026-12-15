@@ -1,6 +1,6 @@
-/* /api/trpc (api/trpc/), against the real server.ts in a child: the procedures answer what their
-   REST routes answer, refuse what those refuse with the same status, message and code, keep the
-   origin check on mutations, and never hand a stack trace or an internal message out. */
+/* /api/trpc (api/trpc/), against the real server.ts in a child: the procedures answer, refuse with
+   the operations' own status, message and code, keep the origin check on mutations, and never hand
+   a stack trace or an internal message out. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -47,40 +47,43 @@ async function startServer(t, env = {}) {
     });
     return { status: r.status, body: await r.json(), headers: r.headers };
   };
-  h.rest = async (method, p, { headers = {}, body } = {}) => {
-    const r = await fetch(h.api + p, { method, headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers, body: body && JSON.stringify(body) });
-    return { status: r.status, body: await r.json().catch(() => null), headers: r.headers };
-  };
   return h;
 }
 const page = uid => ({ Cookie: `gymsid=${tokenFor(`${uid}:${Date.now() + 86400000}`)}`, 'Sec-Fetch-Site': 'same-origin' });
 const bearer = tok => ({ Authorization: 'Bearer ' + tok });
 const data = r => r.body.result.data;
 
-void test('queries answer what their REST routes answer', async t => {
+void test('each query answers a signed-in browser, and none is cached', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');
-  for (const [proc, route, input] of [
-    ['system.config', '/api/config'],
-    ['auth.me', '/api/me'],
-    ['account.sessions', '/api/sessions'],
-    ['account.password', '/api/account/password'],
-    ['tokens.list', '/api/tokens'],
-    ['push.publicKey', '/api/push/public-key'],
-    ['nudge.check', '/api/nudge-check?date=2026-12-01', { date: '2026-12-01' }],
-    ['push.status', '/api/push/status?endpoint=x', { endpoint: 'x' }]
-  ]) {
-    const a = await h.query(proc, input, me);
-    const b = await h.rest('GET', route, { headers: me });
-    assert.equal(a.status, 200, proc);
-    assert.deepEqual(data(a), b.body, proc);
-    assert.equal(a.headers.get('cache-control'), 'no-store', proc);
-  }
-  const health = await h.query('system.health');
-  assert.deepEqual(data(health), { ok: true, users: 2, writable: true });
+  const read = async (proc, input) => {
+    const r = await h.query(proc, input, me);
+    assert.equal(r.status, 200, proc);
+    assert.equal(r.headers.get('cache-control'), 'no-store', proc);
+    return data(r);
+  };
+  assert.equal((await read('system.config')).signed_in, true);
+  assert.equal((await read('auth.me')).user.name, 'One');
+  assert.equal((await read('account.sessions')).sessions.filter(s => s.current).length, 1);
+  assert.deepEqual(await read('account.signins'), { signins: [] });
+  assert.deepEqual(await read('account.password'), { set: false, setAt: null, name: 'One' });
+  assert.deepEqual((await read('tokens.list')).tokens, []);
+  assert.match((await read('push.publicKey')).key, /^[\w-]{80,}$/);
+  assert.deepEqual(await read('push.status', { endpoint: 'x' }), { subscribed: false });
 });
 
-void test('a signed-out call is a 401 with the REST message, and nothing about the server leaks', async t => {
+void test('the REST routes the procedures replaced are gone', async t => {
+  const h = await startServer(t);
+  for (const [method, p] of [
+    ['GET', '/api/config'], ['GET', '/api/me'], ['POST', '/api/logout'], ['GET', '/api/gym/sync'], ['POST', '/api/gym/sync'],
+    ['GET', '/api/tokens'], ['GET', '/api/token/data'], ['PUT', '/api/token/data'], ['POST', '/api/push/subscribe'], ['POST', '/api/activity']
+  ]) {
+    const r = await fetch(h.api + p, { method, headers: page('u_r_1') });
+    assert.equal(r.status, 404, `${method} ${p}`);
+  }
+});
+
+void test('a signed-out call is a 401 with its message, and nothing about the server leaks', async t => {
   const h = await startServer(t);
   const r = await h.query('auth.me');
   assert.equal(r.status, 401);
@@ -92,7 +95,7 @@ void test('a signed-out call is a 401 with the REST message, and nothing about t
   assert.equal(data(await h.query('system.config')).signed_in, false);
 });
 
-void test('sync: pull and push through tRPC, the same records as REST, the owner only', async t => {
+void test('sync: pull and push a record comes back as it was sent, the owner only', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');
   const pull0 = data(await h.query('sync.pull', { since: 0 }, me));
@@ -101,16 +104,14 @@ void test('sync: pull and push through tRPC, the same records as REST, the owner
   }, me);
   assert.equal(pushed.status, 200, JSON.stringify(pushed.body));
   assert.equal(data(pushed).results[0].status, 'ok');
-  const viaTrpc = data(await h.query('sync.pull', { since: pull0.cursor }, me));
-  const viaRest = (await h.rest('GET', `/api/gym/sync?since=${pull0.cursor}`, { headers: me })).body;
-  assert.deepEqual(viaTrpc.records, viaRest.records);
-  assert.equal(viaTrpc.records[0].id, 'w1');
+  const pulled = data(await h.query('sync.pull', { since: pull0.cursor }, me));
+  assert.deepEqual(pulled.records.map(r => [r.kind, r.id, r.data.name]), [['workout', 'w1', 'Legs']]);
 
-  // The REST route's own refusals, with its code.
+  // The operation's own refusal.
   const other = await h.query('sync.pull', { since: 0 }, page('u_r_2'));
   assert.equal(other.status, 403);
   assert.equal(other.body.error.message, 'only the owner has records');
-  // The schema refuses what the REST route refuses, field by field.
+  // The schema's refusal names the field.
   const bad = await h.query('sync.pull', { since: -1 }, me);
   assert.equal(bad.status, 400);
   assert.equal(bad.body.error.message, 'invalid input');
@@ -118,13 +119,13 @@ void test('sync: pull and push through tRPC, the same records as REST, the owner
   const many = await h.mutate('sync.push', { changes: Array.from({ length: 501 }, () => ({})) }, me);
   assert.equal(many.status, 400);
 
-  // The owner's push may come gzipped, as the phone's REST push does.
+  // The owner's push may come gzipped.
   const body = zlib.gzipSync(JSON.stringify({ changes: [] }));
   const gz = await fetch(`${h.api}/api/trpc/sync.push`, { method: 'POST', headers: { ...me, 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body });
   assert.equal(gz.status, 200);
 });
 
-void test('a mutation from another site is refused before any procedure runs, as REST is', async t => {
+void test('a mutation from another site is refused before any procedure runs', async t => {
   const h = await startServer(t);
   const r = await h.mutate('auth.logoutAll', undefined, { ...page('u_r_1'), 'Sec-Fetch-Site': 'cross-site' });
   assert.equal(r.status, 403);
@@ -135,7 +136,7 @@ void test('a mutation from another site is refused before any procedure runs, as
   assert.equal(form.status, 415);
 });
 
-void test('tokens: made with a session, refused with the REST codes, and read with the token', async t => {
+void test('tokens: made with a session, refused with their codes, and read with the token', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');
   const none = await h.mutate('tokens.create', { scopes: {} }, me);
@@ -146,14 +147,15 @@ void test('tokens: made with a session, refused with the REST codes, and read wi
 
   const who = await h.query('tokenData.me', undefined, bearer(made.token));
   assert.equal(who.status, 200);
-  assert.deepEqual(data(who), (await h.rest('GET', '/api/token/me', { headers: bearer(made.token) })).body);
+  assert.equal(data(who).user.id, 'u_r_1');
+  assert.equal(data(who).token.scopes.plans, 'apply');
   // A session is never a token.
   const asSession = await h.query('tokenData.me', undefined, me);
   assert.equal(asSession.status, 401);
   assert.equal(asSession.body.error.data.appCode, 'token-invalid');
   assert.equal(asSession.headers.get('www-authenticate'), 'Bearer error="invalid_token"');
 
-  // A write over a stale revision is the REST route's 409, with the current state in `extra`.
+  // A write over a stale revision is a 409, with the current state in `extra`.
   await h.mutate('sync.push', {
     changes: [{ opId: 'op-trpc-2', kind: 'routine', id: 'r1', baseVersion: 0, at: Date.now(), data: { id: 'r1', name: 'Push', ex: [] } }]
   }, me);
@@ -170,7 +172,7 @@ void test('tokens: made with a session, refused with the REST codes, and read wi
   assert.equal((await h.query('tokenData.me', undefined, bearer(made.token))).status, 401);
 });
 
-void test('a throttled procedure answers 429 with Retry-After and the REST code', async t => {
+void test('a throttled procedure answers 429 with Retry-After and its code', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');
   let last;
@@ -216,7 +218,7 @@ void test('a streamed batch is answered whole, so a logout still clears the cook
   assert.match(r.headers.get('set-cookie') || '', /gymsid=;/);
 });
 
-void test('a body the API refuses is a tRPC error with the REST status', async t => {
+void test('a body the API refuses is a tRPC error with its status', async t => {
   const h = await startServer(t);
   const r = await fetch(`${h.api}/api/trpc/sync.push`, {
     method: 'POST', headers: { ...page('u_r_1'), 'Content-Type': 'application/json' }, body: JSON.stringify({ changes: [], pad: 'x'.repeat(6 * 1024 * 1024) })
@@ -239,7 +241,7 @@ void test('sync.push: one malformed change is marked invalid, the others still l
   assert.deepEqual(data(r).results.map(x => x.status), ['invalid', 'ok']);
 });
 
-void test('a scoped token writes over tRPC whatever origin headers come with it, as over PUT /api/token/data', async t => {
+void test('a scoped token writes over tRPC whatever origin headers come with it', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');
   const made = data(await h.mutate('tokens.create', { scopes: { plans: 'apply' } }, me));

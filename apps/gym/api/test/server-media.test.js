@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, putProfile, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcQuery } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -382,7 +382,7 @@ test('a write of records still answers 200 when the media bookkeeping fails', as
   await h.pushState(refState());                 // throws unless every change came back ok
   for (let i = 0; i < 100 && !/media noteState/.test(h.log); i++) await new Promise(res => setTimeout(res, 20));
   assert.match(h.log, /media noteState/);
-  const synced = await (await fetch(`${h.api}/api/gym/sync`, { headers: cookie(U1) })).json();
+  const synced = (await rpcQuery(h.api, 'sync.pull', { since: 0 }, cookie(U1))).body;
   assert.ok(synced.records.some(r => r.kind === 'setting' && r.id === 'unit'), 'the profile itself was saved');
 });
 
@@ -400,13 +400,13 @@ test('folders are 0700 and files 0600', async t => {
 
 });
 
-test('/api/config carries the caps; MEDIA_UPLOADS=0 takes the block and every route away', async t => {
+test('system.config carries the caps; MEDIA_UPLOADS=0 takes the block and every route away', async t => {
   const on = await start(t, { MEDIA_QUOTA_MB: '100', MEDIA_VIDEO_MAX_SEC: '30' });
-  const cfg = await (await fetch(`${on.api}/api/config`)).json();
+  const cfg = (await rpcQuery(on.api, 'system.config')).body;
   assert.deepEqual(cfg.media, { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 30, audioMB: 2, quotaMB: 100, workouts: true, days: true, sets: true, sounds: true, avatar: true, builtin: true });   // `builtin`: your own media on a built-in exercise (v1.4.5); `workouts`: a logged workout may carry them too; `days`: a photo filed under a day (#557); `sets`: a set's own form video
 
   const off = await start(t, { MEDIA_UPLOADS: '0' });
-  const cfgOff = await (await fetch(`${off.api}/api/config`)).json();
+  const cfgOff = (await rpcQuery(off.api, 'system.config')).body;
   assert.equal('media' in cfgOff, false);
   const bytes = M.jpeg();
   assert.equal((await off.put(bytes)).status, 404);
@@ -443,7 +443,7 @@ test('a trickled body is cut after the body deadline on every route but a signed
   });
   const c = `Cookie: gymsid=${mint(U1)}\r\nOrigin: ${ORIGIN}\r\nContent-Type: application/json\r\n`;
   assert.equal(await trickle('POST /api/media/missing', c), 'closed', 'a JSON route reading its body');
-  assert.equal(await trickle('POST /api/logout', 'Content-Type: application/json\r\n'), 'closed', 'a route reachable without a session');
+  assert.equal(await trickle('POST /api/trpc/auth.logout', 'Content-Type: application/json\r\n'), 'closed', 'a route reachable without a session');
   assert.equal(await trickle('PUT /api/media/' + 'd'.repeat(64), `Origin: ${ORIGIN}\r\nContent-Type: image/jpeg\r\n`), 'closed', 'an upload without a session');
 
   // Signed in and within its budget, an upload may take longer than that.
@@ -479,15 +479,13 @@ test('an upload or a missing-check meant for another account is refused with 409
   assert.deepEqual(h.files(U1), []);
   const miss = await fetch(`${h.api}/api/media/missing`, { method: 'POST', headers: { ...meant, 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes: [M.sha(bytes)] }) });
   assert.equal(miss.status, 409);
-  // The 0.1.0 app's header name says the same.
-  assert.equal((await h.put(bytes, { headers: { ...cookie(U2), 'X-OpenGym-Account': U1 } })).status, 409);
-  // The right account, and an older app without the header, still upload.
-  assert.equal((await h.put(bytes, { headers: { ...cookie(U2), 'X-OpenGym-Account': U2 } })).status, 201);
+  // The right account, and a request without the header, still upload.
+  assert.equal((await h.put(bytes, { headers: { ...cookie(U2), 'X-ForkLift-Account': U2 } })).status, 201);
   assert.equal((await h.put(M.jpeg(2100), { uid: U1 })).status, 201);
 });
 
 test('the account header is allowed across origins, for a paired phone', async t => {
   const h = await start(t);
-  const r = await fetch(`${h.api}/api/media/missing`, { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'x-opengym-account' } });
-  assert.match(r.headers.get('access-control-allow-headers') || '', /X-ForkLift-Account, X-OpenGym-Account/);
+  const r = await fetch(`${h.api}/api/media/missing`, { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'x-forklift-account' } });
+  assert.match(r.headers.get('access-control-allow-headers') || '', /X-ForkLift-Account/);
 });

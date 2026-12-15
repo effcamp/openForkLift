@@ -7,7 +7,7 @@ outside planner, without touching the routine or its progression. Code:
 ## Shape
 
 A stamped map on the profile document, one entry per target, merged per id like `exUnit`
-(`lib/sync-merge.ts` `STAMPED_MAPS`). Each entry syncs as a record over `/api/gym/sync`
+(`lib/sync-merge.ts` `STAMPED_MAPS`). Each entry syncs as a record over `sync.push` and `sync.pull`
 (`packages/db/src/records.ts`).
 Give every entry a fresh `_ts` (ms) when you write it, or the newer copy on a device wins.
 

@@ -33,7 +33,7 @@ All settings live in `.env`; [`.env.example`](../.env.example) explains each one
 | [Releases](../../../docs/RELEASES.md) | You're shipping a release: the images and the signed APK |
 | [scripts/](../scripts/README.md) | You want to know which build script does what |
 | [CLAUDE.md](../CLAUDE.md) | The same project context in the form Claude Code sessions start from |
-| [HTTP API](API.md) | You're touching routes; the OpenAPI spec is the source of truth |
+| [HTTP API](API.md) | You're touching the API: tRPC procedures, and the few plain routes the OpenAPI spec covers |
 | [Roadmap](../ROADMAP.md) | You want to know what's planned and where your idea fits |
 | [Changelog](../CHANGELOG.md) | You want to know what changed in a release |
 

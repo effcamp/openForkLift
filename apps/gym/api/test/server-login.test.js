@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../password.ts';
-import { boundPort, readServerDb } from './helpers.mjs';
+import { boundPort, readServerDb, flat } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
@@ -46,7 +46,7 @@ async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body)
     });
     const set = r.headers.getSetCookie().find(c => c.startsWith('gymsid=') && !c.startsWith('gymsid=;'));
-    return { status: r.status, body: await r.json(), cookie: set ? set.split(';')[0] : null, setCookie: r.headers.getSetCookie() };
+    return { status: r.status, body: flat(await r.json()), cookie: set ? set.split(';')[0] : null, setCookie: r.headers.getSetCookie() };
   };
   h.db = () => readServerDb(dataDir);
   h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
@@ -60,14 +60,14 @@ const owner = () => ({ id: 'o1', name: 'Olga', created: new Date().toISOString()
 
 test('the first sign-up is the owner and closes sign-up; a browser gets a cookie, the app a token', async t => {
   const h = await startServer(t);
-  assert.equal((await h.req('GET', '/api/config')).body.signup_open, true);
+  assert.equal((await h.req('GET', '/api/trpc/system.config')).body.signup_open, true);
   assert.equal((await h.req('POST', '/api/register/password', { body: { name: 'Olga', password: 'short' } })).body.code, 'too-short');
   const made = await h.req('POST', '/api/register/password', { body: { name: 'Olga', password: GOOD } });
   assert.equal(made.status, 200);
   assert.equal(made.body.user.owner, true);
   assert.ok(made.cookie, 'the browser is signed in');
-  assert.equal((await h.req('GET', '/api/me', { cookie: made.cookie })).body.user.name, 'Olga');
-  assert.equal((await h.req('GET', '/api/config')).body.signup_open, false);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: made.cookie })).body.user.name, 'Olga');
+  assert.equal((await h.req('GET', '/api/trpc/system.config')).body.signup_open, false);
   for (const p of ['/api/register/password', '/api/register/device']) {
     const again = await h.req('POST', p, { body: { name: 'Mallory', password: GOOD } });
     assert.equal(again.status, 403);
@@ -85,7 +85,7 @@ test('the phone app signs up from its own origin and gets a device token, never 
   assert.equal(r.status, 200);
   assert.match(r.body.token, /^fls_/);
   assert.equal(r.setCookie.length, 0);
-  assert.equal((await h.req('GET', '/api/me', { bearer: r.body.token })).body.user.name, 'Olga');
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: r.body.token })).body.user.name, 'Olga');
 });
 
 test('sign-in takes only the password; a wrong one and a server with no owner get the same answer', async t => {
@@ -110,30 +110,30 @@ test('device tokens are listed with their label, and one can be signed out witho
   const web = await h.req('POST', '/api/login/password', { body: { password: GOOD }, headers: { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0 Safari/537.36' } });
   const phone = (await h.req('POST', '/api/login/device', { body: { password: GOOD, label: 'Pixel 9' } })).body.token;
   const tablet = (await h.req('POST', '/api/login/device', { body: { password: GOOD, label: 'Tab\u0007let' } })).body.token;
-  const list = (await h.req('GET', '/api/sessions', { cookie: web.cookie })).body.sessions;
+  const list = (await h.req('GET', '/api/trpc/account.sessions', { cookie: web.cookie })).body.sessions;
   assert.equal(list.length, 3);
   assert.deepEqual(list.map(s => s.label).sort(), ['Chrome · Linux', 'Pixel 9', 'Tab let']);
   assert.equal(list.filter(s => s.current).length, 1);
   assert.equal(list.find(s => s.current).kind, 'browser');
   assert.ok(list.every(s => !('h' in s)), 'no hash is ever listed');
   const pixel = list.find(s => s.label === 'Pixel 9');
-  assert.equal((await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } })).status, 200);
-  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401);
-  assert.equal((await h.req('GET', '/api/me', { bearer: tablet })).status, 200);
-  assert.equal((await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } })).status, 404);
+  assert.equal((await h.req('POST', '/api/trpc/account.revokeSession', { cookie: web.cookie, body: { id: pixel.id } })).status, 200);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: phone })).status, 401);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: tablet })).status, 200);
+  assert.equal((await h.req('POST', '/api/trpc/account.revokeSession', { cookie: web.cookie, body: { id: pixel.id } })).status, 404);
   // Signing out ends only the caller's own session.
-  assert.equal((await h.req('POST', '/api/logout', { bearer: tablet })).status, 200);
-  assert.equal((await h.req('GET', '/api/me', { bearer: tablet })).status, 401);
-  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).status, 200);
+  assert.equal((await h.req('POST', '/api/trpc/auth.logout', { bearer: tablet })).status, 200);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: tablet })).status, 401);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: web.cookie })).status, 200);
 });
 
 test('sign out everywhere ends every session and device token', async t => {
   const h = await startServer(t, { users: [owner()] });
   const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
   const phone = (await h.req('POST', '/api/login/device', { body: { password: GOOD } })).body.token;
-  assert.equal((await h.req('POST', '/api/logout/all', { bearer: phone })).status, 200);
-  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401);
-  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).status, 401);
+  assert.equal((await h.req('POST', '/api/trpc/auth.logoutAll', { bearer: phone })).status, 200);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: phone })).status, 401);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: web.cookie })).status, 401);
   assert.equal((await h.db()).sessions.length, 0);
   // The password still works.
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD } })).status, 200);
@@ -148,8 +148,8 @@ test('a password change takes the current one, and ends every other session but 
   assert.equal((await h.req('POST', '/api/account/password', { cookie: web.cookie, body: { next: 'password', current: GOOD } })).status, 400);
   const ok = await h.req('POST', '/api/account/password', { cookie: web.cookie, body: { next: NEXT, current: GOOD } });
   assert.equal(ok.status, 200);
-  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).status, 200, 'this session carries on');
-  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401, 'the others end');
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: web.cookie })).status, 200, 'this session carries on');
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: phone })).status, 401, 'the others end');
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD } })).status, 401);
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: NEXT } })).status, 200);
 });
@@ -223,7 +223,7 @@ test('recover.js sets a new password from the server itself and signs everything
   const r = await h.cli(NEXT + '\n');
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /New password set for "Olga"/);
-  assert.equal((await h.req('GET', '/api/me', { bearer: phone })).status, 401);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: phone })).status, 401);
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: GOOD } })).status, 401);
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: NEXT } })).status, 200);
   assert.ok(h.audit().some(x => x.ev === 'server.password.reset'));
@@ -236,19 +236,19 @@ test('signing in again in a browser ends the session it already had', async t =>
   const second = await h.req('POST', '/api/login/password', { cookie: first.cookie, body: { password: GOOD } });
   assert.equal(second.status, 200);
   assert.ok(second.cookie && second.cookie !== first.cookie, 'a fresh token');
-  assert.equal((await h.req('GET', '/api/me', { cookie: first.cookie })).status, 401, 'the old one is gone');
-  assert.equal((await h.req('GET', '/api/me', { cookie: second.cookie })).body.user.name, 'Olga');
-  const list = (await h.req('GET', '/api/sessions', { cookie: second.cookie })).body.sessions;
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: first.cookie })).status, 401, 'the old one is gone');
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: second.cookie })).body.user.name, 'Olga');
+  const list = (await h.req('GET', '/api/trpc/account.sessions', { cookie: second.cookie })).body.sessions;
   assert.equal(list.length, 1);
   // A phone signing in from the same browser profile is a new device, not a replacement.
   const dev = await h.req('POST', '/api/login/device', { cookie: second.cookie, body: { password: GOOD, label: 'Pixel' }, headers: { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://localhost' } });
   assert.equal(dev.status, 200);
-  assert.equal((await h.req('GET', '/api/me', { cookie: second.cookie })).status, 200);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: second.cookie })).status, 200);
 });
 
 test('JSON answers are never cached and never content-sniffed', async t => {
   const h = await startServer(t);
-  const r = await fetch(`${h.api}/api/config`);
+  const r = await fetch(`${h.api}/api/trpc/system.config`);
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
@@ -276,38 +276,38 @@ const agedDevice = (token, days, { id = 's_aged' + days, lastUsedDays = days } =
   created: Date.now() - days * 86400000, lastUsed: Date.now() - lastUsedDays * 86400000, exp: null
 });
 
-test('a month-old device token is replaced at /api/me, saved before it is handed over', async t => {
+test('a month-old device token is replaced when the app asks who it is, saved before it is handed over', async t => {
   const old = 'fls_' + crypto.randomBytes(32).toString('base64url');
   const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(old, 31, { lastUsedDays: 1 })] } });
-  const me = await h.req('GET', '/api/me', { bearer: old });
+  const me = await h.req('GET', '/api/trpc/auth.me', { bearer: old });
   assert.equal(me.status, 200);
   const latest = me.body.deviceToken;
   assert.match(latest, /^fls_/);
   const sha = v => crypto.createHash('sha256').update(v).digest('hex');
   assert.equal((await readServerDb(h.dataDir)).sessions[0].nh, sha(latest), 'the database has it before the phone does');
-  const again = await h.req('GET', '/api/me', { bearer: old });
+  const again = await h.req('GET', '/api/trpc/auth.me', { bearer: old });
   assert.equal(again.status, 200, 'the old one still works until the new one is used');
   assert.equal(again.body.deviceToken, undefined, 'and is not offered another within the day');
-  const used = await h.req('POST', '/api/gym/sync', { bearer: latest, body: { records: [] } });
+  const used = await h.req('POST', '/api/trpc/sync.push', { bearer: latest, body: { changes: [] } });
   assert.notEqual(used.status, 401);
-  assert.equal((await h.req('GET', '/api/me', { bearer: latest })).body.deviceToken, undefined, 'a fresh token is not rotated again');
-  assert.equal((await h.req('GET', '/api/me', { bearer: old })).status, 200, 'the old one lasts a few minutes more');
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: latest })).body.deviceToken, undefined, 'a fresh token is not rotated again');
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: old })).status, 200, 'the old one lasts a few minutes more');
   assert.ok(h.audit().some(r => r.ev === 'auth.device.rotated'), 'a first use in a POST is logged too');
   // A browser is never handed a device token.
   const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
-  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).body.deviceToken, undefined);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: web.cookie })).body.deviceToken, undefined);
 });
 
 test('a device unused for 180 days is signed out', async t => {
   const idle = 'fls_' + crypto.randomBytes(32).toString('base64url');
   const fresh = 'fls_' + crypto.randomBytes(32).toString('base64url');
   const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200), agedDevice(fresh, 200, { lastUsedDays: 10 })] } });
-  assert.equal((await h.req('GET', '/api/me', { bearer: idle })).status, 401);
-  assert.equal((await h.req('GET', '/api/me', { bearer: fresh })).status, 200);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: idle })).status, 401);
+  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: fresh })).status, 200);
   assert.ok(h.audit().some(r => r.ev === 'auth.device.idle'));
   // DEVICE_IDLE_DAYS=0 keeps it.
   const keep = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200)] }, env: { DEVICE_IDLE_DAYS: '0' } });
-  assert.equal((await keep.req('GET', '/api/me', { bearer: idle })).status, 200);
+  assert.equal((await keep.req('GET', '/api/trpc/auth.me', { bearer: idle })).status, 200);
 });
 
 test('recent sign-ins: kept in the database with or without the audit log, newest first, addresses only when asked', async t => {
@@ -316,7 +316,7 @@ test('recent sign-ins: kept in the database with or without the audit log, newes
   assert.equal((await h.req('POST', '/api/login/password', { body: { password: 'wrong horse battery 1' }, headers: ua })).status, 401);
   const phone = await h.req('POST', '/api/login/device', { body: { password: GOOD, label: 'Pixel 9' }, ip: '203.0.113.7' });
   const web = await h.req('POST', '/api/login/password', { body: { password: GOOD }, headers: ua });
-  const list = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins;
+  const list = (await h.req('GET', '/api/trpc/account.signins', { cookie: web.cookie })).body.signins;
   assert.deepEqual(list.map(r => [r.ev, r.ok, r.kind, r.label]), [
     ['auth.password.ok', true, 'browser', 'Chrome · Windows'],
     ['auth.password.ok', true, 'device', 'Pixel 9'],
@@ -324,25 +324,25 @@ test('recent sign-ins: kept in the database with or without the audit log, newes
   ]);
   assert.equal(list[1].ip, '203.0.113.0/24');
   assert.ok(list.every(r => typeof r.ts === 'number' && !('uid' in r)));
-  const devices = (await h.req('GET', '/api/sessions', { bearer: phone.body.token })).body.sessions;
+  const devices = (await h.req('GET', '/api/trpc/account.sessions', { bearer: phone.body.token })).body.sessions;
   const pixel = devices.find(s => s.label === 'Pixel 9');
   assert.equal(pixel.current, true, 'the phone is marked as this device too');
-  await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } });
-  const top = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins[0];
+  await h.req('POST', '/api/trpc/account.revokeSession', { cookie: web.cookie, body: { id: pixel.id } });
+  const top = (await h.req('GET', '/api/trpc/account.signins', { cookie: web.cookie })).body.signins[0];
   assert.deepEqual([top.ev, top.kind, top.label], ['auth.session.revoke', 'device', 'Pixel 9']);
   assert.equal(top.ip, undefined, 'the browser that signed the phone out was not where the phone is');
   assert.equal((await readServerDb(h.dataDir)).signins.length, 4);
   // Wrong passwords in a row fold into one entry, marked once they paused sign-in, so they
   // cannot push the owner's own sign-ins out.
   for (let i = 0; i < 6; i++) await h.req('POST', '/api/login/password', { body: { password: 'wrong horse battery ' + i }, headers: ua });
-  const after = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins;
+  const after = (await h.req('GET', '/api/trpc/account.signins', { cookie: web.cookie })).body.signins;
   assert.equal(after.length, 5);
   assert.deepEqual([after[0].ev, after[0].n, after[0].locked], ['auth.password.fail', 6, true]);
   assert.ok(after[0].first <= after[0].ts);
   assert.equal(h.audit().length, 0, 'AUDIT_LOG=0 still writes no file');
-  assert.equal((await h.req('GET', '/api/signins')).status, 401);
+  assert.equal((await h.req('GET', '/api/trpc/account.signins')).status, 401);
   // Without AUDIT_IP no address is kept.
   const quiet = await startServer(t, { users: [owner()] });
   const w2 = await quiet.req('POST', '/api/login/password', { body: { password: GOOD } });
-  assert.equal((await quiet.req('GET', '/api/signins', { cookie: w2.cookie })).body.signins[0].ip, undefined);
+  assert.equal((await quiet.req('GET', '/api/trpc/account.signins', { cookie: w2.cookie })).body.signins[0].ip, undefined);
 });

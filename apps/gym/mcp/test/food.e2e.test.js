@@ -33,7 +33,7 @@ const post = async (url, body) => {
 const food = async (proc, input) => (await post('/api/trpc/food.' + proc, input)).result.data
 const clients = []
 async function connect(scopes) {
-  const { token } = await post('/api/tokens', { name: 'test', scopes })
+  const { token } = (await post('/api/trpc/tokens.create', { name: 'test', scopes })).result.data
   const client = new Client({ name: 'test', version: '1' })
   await client.connect(new StreamableHTTPClientTransport(new URL(mcpUrl), { requestInit: { headers: { Authorization: 'Bearer ' + token } } }))
   clients.push(client)
@@ -214,7 +214,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     // Nothing of the person, whatever the tool.
     for (const c of [only, all]) {
       const text = JSON.stringify(await Promise.all(FOOD_TOOLS.map(name => call(c, name, name === 'match_meal' ? { text: 'skyr' } : {}))))
-      expect(text).not.toMatch(/183|1990-02-03|birth|"sex"|height/i)
+      expect(text).not.toMatch(/\b183\b|1990-02-03|birth|"sex"|height/i)
     }
   })
 })

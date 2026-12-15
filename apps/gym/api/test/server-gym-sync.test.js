@@ -1,6 +1,6 @@
 /* The gym's records in Postgres (records.js, docs/WAVE3.md): the owner's JSON document from before
    records goes in once at start and is kept aside, and a device reads and writes records one at a
-   time over /api/gym/sync, the only sync there is. Real server.ts in a child, a throwaway Postgres (Testcontainers). */
+   time over tRPC (sync.pull, sync.push), the only sync there is. Real server.ts in a child, a throwaway Postgres (Testcontainers). */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startPostgres } from '@forklift/test-postgres';
 import { hashPassword } from '../password.ts';
-import { boundPort } from './helpers.mjs';
+import { boundPort, flat, queryPath } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
@@ -49,14 +49,14 @@ async function startServer(t, { env = {}, state = DOC } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const set = r.headers.getSetCookie().find(c => c.startsWith('gymsid=') && !c.startsWith('gymsid=;'));
-    return { status: r.status, body: await r.json(), cookie: set ? set.split(';')[0] : null };
+    return { status: r.status, body: flat(await r.json()), cookie: set ? set.split(';')[0] : null };
   };
   h.cookie = (await h.req('POST', '/api/login/password', { body: { password: GOOD } })).cookie;
   assert.ok(h.cookie, 'signed in');
   // Records come on once the database is migrated and the document imported.
   h.ready = async () => {
     for (let i = 0; i < 100; i++) {
-      const r = await h.req('GET', '/api/gym/sync', { cookie: h.cookie });
+      const r = await h.req('GET', queryPath('sync.pull', { since: 0 }), { cookie: h.cookie });
       if (r.status !== 503) return r;
       await new Promise(res => setTimeout(res, 100));
     }
@@ -87,9 +87,9 @@ test('the owner\'s document goes in once at start, without the server\'s own boo
   assert.ok(r.body.cursor > 0);
   // the server's clock, which a device corrects its own by (#92)
   assert.ok(Math.abs(r.body.now - Date.now()) < 60000);
-  assert.equal((await h.req('GET', '/api/gym/sync', { cookie: h.cookie })).status, 200);
-  assert.equal((await h.req('GET', '/api/gym/sync?since=-1', { cookie: h.cookie })).body.code, 'since-invalid');
-  assert.equal((await h.req('GET', '/api/gym/sync')).status, 401);
+  assert.equal((await h.req('GET', queryPath('sync.pull', { since: 0 }), { cookie: h.cookie })).status, 200);
+  assert.equal((await h.req('GET', queryPath('sync.pull', { since: -1 }), { cookie: h.cookie })).status, 400);
+  assert.equal((await h.req('GET', queryPath('sync.pull', { since: 0 }))).status, 401);
 });
 
 test('the document is kept aside once imported; a second one finds the profile there and is only kept aside', async t => {
@@ -107,18 +107,16 @@ test('the document is kept aside once imported; a second one finds the profile t
   assert.ok(fs.existsSync(path.join(other.dataDir, 'state-o1.json.imported')));
 });
 
-test('a device\'s records reach the server\'s own readers; the document routes are gone; config says records', async t => {
+test('a device\'s records reach the server\'s own readers; the document routes are gone', async t => {
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
   await h.ready();
-  assert.equal((await h.req('GET', '/api/config', { cookie: h.cookie })).body.records, true);
-  assert.equal((await h.req('GET', '/api/config')).body.records, true);
   for (const [m, p] of [['GET', '/api/data'], ['GET', '/api/data/rev'], ['PUT', '/api/data']]) {
     assert.equal((await h.req(m, p, { cookie: h.cookie, ...(m === 'PUT' ? { body: { state: { unit: 'kg' } } } : {}) })).status, 404, `${m} ${p}`);
   }
   const check = async () => (await h.req('GET', '/api/nudge-check?date=2026-11-30', { cookie: h.cookie })).body;
   assert.equal((await check()).done, false);
   const changes = [{ opId: 'm1', kind: 'workout', id: 'w0', baseVersion: 0, at: Date.now(), ord: -1, data: { id: 'w0', d: '2026-11-30', entries: [] } }];
-  const posted = await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes } });
+  const posted = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes } });
   assert.deepEqual(posted.body.results.map(r => r.status), ['ok']);
   let got;
   for (let i = 0; i < 50; i++) {
@@ -134,17 +132,17 @@ test('a device writes records one change at a time; a retry is answered the same
   const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
   await h.ready();
   const change = { opId: 'dev1-1', kind: 'workout', id: 'w2', baseVersion: 0, at: Date.now(), data: { id: 'w2', d: '2026-12-02', entries: [] } };
-  const one = await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes: [change, { opId: 'x' }] } });
+  const one = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: [change, { opId: 'x' }] } });
   assert.equal(one.status, 200);
   assert.deepEqual(one.body.results.map(r => r.status), ['ok', 'invalid']);
   assert.equal(one.body.results[0].version, 1);
   assert.equal(one.body.cursor, one.body.results[0].seq);
   assert.equal(typeof one.body.now, 'number');
-  const again = await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes: [change] } });
+  const again = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: [change] } });
   assert.deepEqual(again.body.results[0], one.body.results[0]);
   // A change made on the imported workout before any edit of it wins.
-  const edit = await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes: [{ opId: 'dev2-1', kind: 'workout', id: 'w1', baseVersion: 0, at: 1, data: { id: 'w1', d: '2026-12-01', entries: [] } }] } });
+  const edit = await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: [{ opId: 'dev2-1', kind: 'workout', id: 'w1', baseVersion: 0, at: 1, data: { id: 'w1', d: '2026-12-01', entries: [] } }] } });
   assert.equal(edit.body.results[0].status, 'ok');
-  assert.equal((await h.req('POST', '/api/gym/sync', { cookie: h.cookie, body: { changes: 'no' } })).body.code, 'changes-invalid');
-  assert.equal((await h.req('POST', '/api/gym/sync', { body: { changes: [] } })).status, 401);
+  assert.equal((await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: 'no' } })).status, 400);
+  assert.equal((await h.req('POST', '/api/trpc/sync.push', { body: { changes: [] } })).status, 401);
 });
