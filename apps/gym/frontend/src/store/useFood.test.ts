@@ -36,13 +36,14 @@ const dayOf = (date: string, logged: Logged[]): DiaryDay =>
       {
         id: 'breakfast',
         name: 'Breakfast',
+        subtotal: { totals: {} },
         entries: logged
           .filter(e => e.date === date)
           .map(e => ({ ...e, mealSlot: 'breakfast', amount: 1, unit: 'serving', nutrients: {}, snapshot: {} }))
       }
     ],
     drinks: { entries: [], ml: 0 },
-    totals: {}
+    totals: { food: {}, supplements: {}, combined: {} }
   }) as unknown as DiaryDay
 
 function server() {

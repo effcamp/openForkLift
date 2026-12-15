@@ -3,7 +3,9 @@
 // waiting shows in its meal as "Waiting to send", without numbers: the server works those out.
 // Each add keeps its Idempotency-Key, so a send that reached the server but lost its answer logs
 // the food once when it is sent again (nutrition's server/idempotency.ts).
+import * as z from 'zod/mini'
 import { notServed } from './food-error.ts'
+import { setAside, setAsideText } from './set-aside.ts'
 import type { DiaryDay, DiaryEntry, EntryPatch, NewEntry } from '../types/food.ts'
 
 export type OutboxItem =
@@ -192,11 +194,48 @@ export function settle(
 
 const KEY = 'forklift_food_outbox'
 
+// What sending an item and showing it need. Whether the server takes the food is the server's to
+// say (api/trpc/food/schemas.ts): what it refuses, the person is told by name.
+const item = z.discriminatedUnion('op', [
+  z.looseObject({
+    op: z.literal('add'),
+    key: z.string(),
+    name: z.string(),
+    body: z.looseObject({ date: z.string(), mealSlot: z.string(), amount: z.number(), unit: z.string() })
+  }),
+  z.looseObject({
+    op: z.literal('update'),
+    key: z.string(),
+    id: z.string(),
+    date: z.string(),
+    patch: z.looseObject({})
+  }),
+  z.looseObject({ op: z.literal('delete'), key: z.string(), id: z.string(), date: z.string() })
+])
+
 export function loadOutbox(): OutboxItem[] {
   try {
     const raw = globalThis.localStorage?.getItem(KEY)
-    const v = raw ? JSON.parse(raw) : []
-    return Array.isArray(v) ? (v as OutboxItem[]) : []
+    const owner = globalThis.localStorage?.getItem('gym_owner') ?? ''
+    if (!raw) return []
+    let v: unknown
+    try {
+      v = JSON.parse(raw)
+    } catch {
+      setAsideText(raw, owner, KEY)
+      return []
+    }
+    if (!Array.isArray(v)) return []
+    // Food typed in and not sent yet is nowhere else: an item that cannot be sent is kept aside.
+    const fits = (x: unknown) => z.safeParse(item, x).success
+    const lost = v.filter(x => !fits(x))
+    if (lost.length)
+      setAside(
+        lost.map((data, i) => ({ key: 'food:' + i, data, why: 'not a food entry', lost: true, gone: true })),
+        'device',
+        owner
+      )
+    return v.filter(fits) as OutboxItem[]
   } catch {
     return []
   }

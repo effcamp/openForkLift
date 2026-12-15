@@ -91,22 +91,27 @@ const FILE = 'opengym-state.json'
 // is the later one (`_ts`) is the copy.
 const FILE_NEW = 'opengym-state.next.json'
 
-export async function nativeLoad(): Promise<Record<string, unknown> | null> {
+/** The phone's file. `unread`: called with its text when there is one and no copy in it can be read. */
+export async function nativeLoad(unread?: (text: string) => void): Promise<Record<string, unknown> | null> {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
+    let broken = ''
     const read = async (path: string): Promise<Record<string, unknown> | null> => {
-      // UTF-8 reads come back as a string.
+      let text = ''
       try {
-        return JSON.parse(
-          (await Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })).data as string
-        ) as Record<string, unknown> | null
+        // UTF-8 reads come back as a string.
+        text = (await Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })).data as string
+        const v: unknown = JSON.parse(text)
+        return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
       } catch {
+        if (path === FILE && text) broken = text
         return null
       }
     }
     const main = await read(FILE)
     const next = typeof Filesystem.rename === 'function' ? await read(FILE_NEW) : null
     if (next && typeof next === 'object' && (!main || (Number(next._ts) || 0) > (Number(main._ts) || 0))) return next
+    if (!main && broken) unread?.(broken)
     return main
   } catch {
     return null

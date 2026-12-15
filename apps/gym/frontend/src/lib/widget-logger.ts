@@ -13,6 +13,7 @@
 // stored workout. Each event once, by its id, and only then acknowledged.
 //
 // Text only: no exercise animations or pictures (Gym visual licence). Phone app only.
+import { readStored, strings } from './stored.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
@@ -195,13 +196,7 @@ export function buildLogger(S: State | null | undefined): Logger | null {
 /* ---------- applying the widget's taps ---------- */
 
 let handlers: WidgetHandlers | null = null // the workout screen's, while it is open: setDone (its own tick)
-const readApplied = (): string[] => {
-  try {
-    return (JSON.parse(localStorage.getItem(APPLIED_KEY) as string) as string[] | null) || []
-  } catch {
-    return []
-  }
-}
+const readApplied = (): string[] => readStored(strings, APPLIED_KEY) ?? []
 const writeApplied = (ids: string[]) => {
   try {
     localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX)))

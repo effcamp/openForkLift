@@ -84,6 +84,12 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   included: no fetching, invalidating or retrying them, and no Query mutation around an edit. A
   helper that takes the whole profile still gets `S`, and so does the workout being logged
   (`S.active`).
+- **Data from outside the running app is checked** (`frontend/src/lib/saved-data.ts`, Zod Mini): the
+  saved copy, the phone's file, a kept copy, a backup and the records a pull brings. What fits passes
+  as the same object; a broken record is mended or left out, its original kept for Settings, Data &
+  backup (`lib/set-aside.ts`), and never sent as a deletion (`unread` in `lib/record-sync.ts`). A new
+  list or map of the profile gets its shape there; a small JSON key of its own in localStorage is read
+  with `lib/stored.ts`. Import `zod/mini`, never `zod` or an API schema, in the app: all of Zod is 98 KB gzipped.
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
   (`api/sessions.ts`), kept in Postgres `core.sessions` like the rest of the server's state. There
@@ -99,7 +105,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   does not compile when the two differ.
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
-- **Dependencies stay few.** The frontend is React, Router, Zustand, tRPC and TanStack Query plus Capacitor plugins; the
+- **Dependencies stay few.** The frontend is React, Router, Zustand, tRPC, TanStack Query and Zod Mini plus Capacitor plugins; the
   API has web-push, `@trpc/server` and Zod. A new dependency needs a good reason; raise it before adding one.
 - **TypeScript step by step.** New files are `.ts`/`.tsx` (strict); imports carry the real extension
   (`./x.ts`) and shared files use erasable syntax only. Data types live in `frontend/src/types/model.ts`.

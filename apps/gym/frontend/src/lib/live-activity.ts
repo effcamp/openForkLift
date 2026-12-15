@@ -33,6 +33,7 @@
 // (runLiveAction), so every surface ends up in one applier, once per event id.
 //
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
+import { readStored, strings } from './stored.ts'
 import { stripBidi } from './bidi.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'
 import { EXIDX, imgSrc, figureOf } from './exercises.ts'
@@ -649,13 +650,7 @@ function liveExtras(
 /* ---------- applying the activity's events ---------- */
 
 let handlers: LiveHandlers | null = null // the workout screen's: setDone, next, restSkip, timer
-const readApplied = (): string[] => {
-  try {
-    return (JSON.parse(localStorage.getItem(APPLIED_KEY) as string) as string[] | null) || []
-  } catch {
-    return []
-  }
-}
+const readApplied = (): string[] => readStored(strings, APPLIED_KEY) ?? []
 const writeApplied = (ids: string[]) => {
   try {
     localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX)))

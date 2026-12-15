@@ -1124,7 +1124,7 @@
    "typescript(no-base-to-string)": 2,
    "typescript(no-non-null-assertion)": 21,
    "typescript(no-unnecessary-type-conversion)": 9,
-   "typescript(prefer-nullish-coalescing)": 16,
+   "typescript(prefer-nullish-coalescing)": 15,
    "typescript(prefer-optional-chain)": 14,
    "unicorn(no-useless-fallback-in-spread)": 2,
    "unicorn(no-useless-spread)": 1,
@@ -1295,9 +1295,6 @@
   },
   "apps/gym/frontend/src/lib/nudge.ts": {
    "typescript(prefer-nullish-coalescing)": 2
-  },
-  "apps/gym/frontend/src/lib/onboarding-perms.ts": {
-   "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/lib/onerm.ts": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -1689,7 +1686,7 @@
    "typescript(no-base-to-string)": 1,
    "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 8,
-   "typescript(prefer-nullish-coalescing)": 5,
+   "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/lib/widgets.ts": {
@@ -1918,7 +1915,7 @@
    "typescript(no-non-null-assertion)": 13,
    "typescript(no-unsafe-assignment)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
-   "typescript(prefer-optional-chain)": 4,
+   "typescript(prefer-optional-chain)": 3,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/store/useFood.ts": {
@@ -1964,12 +1961,12 @@
    "promise(always-return)": 4,
    "typescript(no-dynamic-delete)": 3,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 7,
+   "typescript(no-non-null-assertion)": 6,
    "typescript(no-unnecessary-type-assertion)": 2,
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(no-unnecessary-type-parameters)": 1,
    "typescript(no-unsafe-argument)": 1,
-   "typescript(prefer-nullish-coalescing)": 30,
+   "typescript(prefer-nullish-coalescing)": 25,
    "typescript(prefer-optional-chain)": 3,
    "unicorn(no-useless-fallback-in-spread)": 3
   },

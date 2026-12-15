@@ -73,6 +73,7 @@ import Icon from '../components/Icon.tsx'
 import { durationSheet } from '../components/DurationWheel.tsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.tsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.tsx'
+import { SetAsideSection } from '../components/SetAside.tsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer } from '../components/ServerSync.tsx'
 import {
   PasswordRow,
@@ -2012,6 +2013,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             tour="data-import"
           />
         </Section>
+        <SetAsideSection />
         {hasMedia && (
           <Section>
             <MediaRow />
