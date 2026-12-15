@@ -31,17 +31,7 @@ import {
   warmUp
 } from './password.ts'
 import { createBackoff, createWindow } from './rate-limit.ts'
-import {
-  createSession,
-  findSession,
-  matchSession,
-  rotateDevice,
-  touchSession,
-  listSessions,
-  revokeSession,
-  revokeAllSessions,
-  sweepSessions
-} from './sessions.ts'
+import { cleanLabel, createAuth, type AuthSession, type LegacySession } from './auth.ts'
 import { startAdminSocket } from './admin-socket.ts'
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.ts'
 import { effectiveRoutineId } from './queue.ts'
@@ -78,7 +68,6 @@ import {
 import * as oauth from './oauth.ts'
 import { callFood, exportFood, openNutrition, type ExportAsked } from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
-import type { SessionRow, SessionsDb } from './sessions.ts'
 import type { OAuthClient, OAuthDb, PendingRequest, IssuedCode, MadeToken } from './oauth.ts'
 import type { TokenCategory, TokenLevel, TokenRow } from './tokens.ts'
 import type { Profile } from './profile.ts'
@@ -137,10 +126,14 @@ interface SignIn {
   locked?: boolean
 }
 /** The server's own state, kept in core (src/packages/db server-store.ts). */
-interface AppDb extends SessionsDb, OAuthDb {
+interface AppDb extends OAuthDb {
   users: User[]
   subs: PushSub[]
-  sessions: SessionRow[]
+  /** The sessions from before Better Auth (#240): imported once into core.auth_session, then
+      left as they are until the release that drops core.sessions. */
+  sessions: LegacySession[]
+  /** Set once those sessions are in core.auth_session. */
+  authImported?: boolean
   signins?: SignIn[]
   throttle?: BackoffSnapshot
   /** Left by an older server: removed at boot. */
@@ -199,9 +192,8 @@ const TRUST_PROXY = config.TRUST_PROXY
 // internet don't want the same number. Only affects cookies minted from now on — the expiry is
 // baked into each cookie when it's issued, so lowering this never cuts an existing session short.
 const SESSION_DAYS = config.SESSION_DAYS
-// The phone's device token (sessions.ts): signed out after this many days without a use, and
-// replaced with a new one once it is this old. 0 turns either off.
-const { DEVICE_IDLE_DAYS, DEVICE_ROTATE_DAYS } = config
+// The phone's device token (auth.ts): signed out after this many days without a use. 0 = never.
+const { DEVICE_IDLE_DAYS } = config
 const MAX_BODY = 5 * 1024 * 1024
 // Secure cookies require HTTPS; over plain http://localhost the flag would drop the cookie
 const SECURE = /^https:/i.test(ORIGIN) ? ' Secure;' : ''
@@ -301,7 +293,7 @@ const importedDbJson = !stored && fs.existsSync(dbFile)
 const db: AppDb = stored ?? loadDb()
 db.users = db.users ?? []
 db.subs = db.subs ?? []
-db.sessions = Array.isArray(db.sessions) ? db.sessions : [] // browsers and devices signed in (sessions.ts)
+db.sessions = Array.isArray(db.sessions) ? db.sessions : [] // from before Better Auth, see AppDb
 // Left by the passkeys, device links and e-mail sign-in this server no longer has: gone at the
 // next save. Their sessions were signed cookies, which no longer verify, so everyone signs in
 // once with the password.
@@ -365,6 +357,36 @@ if (importedDbJson) {
     }
     console.log('gym-api: moved db.json into the database (kept as db.json.imported)')
   }
+}
+
+/* ---------- sign-in (auth.ts, Better Auth) ---------- */
+const AUTH = createAuth({
+  db: DATABASE.db,
+  secret: fs.readFileSync(secretFile, 'utf8').trim(),
+  sessionDays: SESSION_DAYS,
+  // 0 is "never": a hundred years stands for it.
+  deviceIdleDays: DEVICE_IDLE_DAYS || 36500,
+  maxSessions: 50,
+  hash: hashPassword,
+  // Longer than any password that can be set: wrong, without hashing a megabyte to find out.
+  verify: async (pw, stored) => passwordLength(pw) <= MAX_LENGTH && verifyPassword(pw, stored),
+  maxPasswordLength: 4 * MAX_LENGTH
+})
+// Every profile is a Better Auth user, and Better Auth's copy of the password hash is the one that
+// counts: `pw.h` follows it, for what reads it here (hasPassword, the races in login).
+{
+  const hashes = await AUTH.syncUsers(db.users)
+  for (const u of db.users) {
+    const h = hashes.get(u.id)
+    if (h && u.pw?.h !== h) u.pw = { h, set: u.pw?.set || new Date().toISOString() }
+  }
+}
+// Once: the sessions signed in before the move keep working (their token hashes carry over).
+if (!db.authImported) {
+  const n = await AUTH.importSessions(db.sessions)
+  db.authImported = true
+  await saveDb()
+  if (n) console.log(`gym-api: kept ${n} session(s) from before the move to Better Auth`)
 }
 // Flushed before and after the rename (durable.ts): a host reset must not bring back the file
 // the client was told had been replaced.
@@ -713,7 +735,7 @@ setInterval(() => {
   // interval could sit on your target minute for up to 59s before noticing. 10s caps that at ~9s.
 }, REMINDER_TICK_MS).unref()
 
-/* ---------- sessions (sessions.ts) ---------- */
+/* ---------- sessions (auth.ts, Better Auth) ---------- */
 // With the __Host- prefix the *browser* guarantees the cookie is host-only (no Domain attribute
 // is even allowed), which is what stops a sibling subdomain from planting a second session cookie
 // for the shared parent domain and having it shadow the real one. The prefix also requires
@@ -736,68 +758,54 @@ function cookieToken(req: ReqInfo): string | null {
   if (vals.some(v => v !== vals[0])) return null
   return vals[0] ?? null
 }
-// The session behind a request: { user, row, bearer }, `bearer` when it came in an
-// Authorization header (the phone app) rather than the cookie, or null for none at all.
-function sessionOf(req: ReqInfo) {
+// The session behind each request, looked up once (resolveSession) before anything reads it:
+// { user, row, bearer }, `bearer` when the token came in an Authorization header (the phone app)
+// rather than the cookie, or null for none at all.
+type Signed = { user: User; row: AuthSession; bearer: boolean }
+const SIGNED = new WeakMap<object, Signed | null>()
+// Tokens that are not sessions: a scoped token (ogt_) and an assistant's OAuth token are checked
+// by their own code, and need not cost a lookup here.
+const NOT_A_SESSION = /^(ogt_|oat_|ort_)/
+async function resolveSession(req: ReqInfo): Promise<Signed | null> {
   const auth = req.headers.authorization || ''
   const cookie = cookieToken(req)
-  const s = sessionUser(cookie || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : null), req)
-  return s && { ...s, bearer: !cookie }
+  const tok = cookie || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : null)
+  let out: Signed | null = null
+  if (tok && !NOT_A_SESSION.test(tok)) {
+    const row = await AUTH.find(tok)
+    const user = row ? (db.users.find(u => u.id === row.userId) ?? null) : null
+    if (row && user && !user.disabled) out = { user, row, bearer: !cookie }
+  }
+  SIGNED.set(req, out)
+  return out
 }
-// The session a token stands for, { user, row }, or null. A device idle past DEVICE_IDLE_DAYS is
-// signed out here; the first use of a token a rotation offered makes it the device's own.
-function sessionUser(tok: string | null, req: ReqInfo | null = null): { user: User; row: SessionRow } | null {
-  if (!tok) return null
-  const m = matchSession(db, tok, { idleDays: DEVICE_IDLE_DAYS })
-  if (!m) return null
-  if (m.gone) {
-    void saveDb()
-    if (req && m.gone.kind === 'device')
-      audit(req, 'auth.device.idle', {
-        ok: false,
-        uid: m.gone.userId,
-        msg: (m.gone.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days',
-        kind: 'device',
-        label: m.gone.label
-      })
-    return null
-  }
-  const { row } = m
-  const user = db.users.find(u => u.id === row.userId) ?? null
-  if (!user || user.disabled) return null
-  if (m.next && req) audit(req, 'auth.device.rotated', { user, msg: row.label || 'device' })
-  if (touchSession(row, { days: SESSION_DAYS }) || m.next) {
-    try {
-      void saveDb()
-    } catch (e) {
-      console.error('db save failed', errMessage(e))
-    }
-  }
-  return { user, row }
+function sessionOf(req: ReqInfo): Signed | null {
+  return SIGNED.get(req) ?? null
 }
 function readSession(req: ReqInfo): User | null {
   return sessionOf(req)?.user ?? null
 }
+// A session ended while its request still runs (a logout in a tRPC batch): the calls after it in
+// the same request are signed out.
+const endedHere = (req: ReqInfo) => SIGNED.set(req, null)
 const SWEEP_REQ: ReqInfo = { headers: {}, socket: {} } // what the hourly sweep is audited as: no address
-setInterval(() => {
-  const gone = sweepSessions(db, { idleDays: DEVICE_IDLE_DAYS })
-  if (!gone.length) return
-  for (const r of gone)
-    if (r.kind === 'device')
-      audit(SWEEP_REQ, 'auth.device.idle', {
-        ok: false,
-        uid: r.userId,
-        msg: (r.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days',
-        kind: 'device',
-        label: r.label,
-        otherDevice: true
-      })
+setInterval(() => void sweepSessions(), 3600000).unref()
+async function sweepSessions(): Promise<void> {
   try {
-    void saveDb()
+    for (const r of await AUTH.sweep())
+      if (r.kind === 'device')
+        audit(SWEEP_REQ, 'auth.device.idle', {
+          ok: false,
+          uid: r.userId,
+          msg: (r.label || 'device') + ', unused ' + DEVICE_IDLE_DAYS + ' days',
+          kind: 'device',
+          label: r.label,
+          otherDevice: true
+        })
   } catch (e) {
-    console.error('db save failed', errMessage(e))
+    console.error('session sweep failed', errMessage(e))
   }
-}, 3600000).unref()
+}
 // SESSION_SAMESITE=strict keeps the session cookie off every request another site starts.
 const SAME_SITE = config.SESSION_SAMESITE === 'strict' ? 'Strict' : 'Lax'
 const sessionCookie = (token: string) =>
@@ -845,9 +853,7 @@ const originsMatch = (a: string, b: string) => a.replace(/\/+$/, '') === b.repla
 // Whether a Bearer is the credential that would act on this request: it verifies, and no session
 // cookie sits beside it (readSession takes the cookie first, so a cookie is what would act then).
 function bearerAuthenticates(req: ReqInfo): boolean {
-  const auth = req.headers.authorization || ''
-  if (!auth.startsWith('Bearer ') || cookieToken(req)) return false
-  return !!sessionUser(auth.slice(7).trim(), req)
+  return sessionOf(req)?.bearer === true
 }
 function csrfOk(req: Req, key: string): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true
@@ -1482,7 +1488,7 @@ async function tokenProfile(t: TokenAuth) {
 
 /* ---------- the owner's password (docs/WAVE2_DESIGN.md) ---------- */
 // One profile per server, and its password is the one way in: a browser trades it for a session
-// cookie, the phone app for a device token (sessions.ts). Hashing and the policy live in
+// cookie, the phone app for a device token (auth.ts). Hashing and the policy live in
 // password.ts, the throttle above. The name is not asked at sign-in, since there is only one
 // profile to sign in to; an older app that still sends one is not refused for it.
 const hasPassword = (u: User | null | undefined): boolean => typeof u?.pw?.h === 'string'
@@ -1501,20 +1507,21 @@ const WRONG = { error: 'wrong password', code: 'bad-credentials' }
 
 // Every session, device token, scoped token and assistant connection of the account ends: the
 // rows go, and the version the scoped tokens and OAuth grants carry moves on.
-function endEverySession(user: User, keepId: string | null = null): void {
-  revokeAllSessions(db, user.id, keepId)
+async function endEverySession(user: User, keepId: string | null = null): Promise<void> {
   user.sv = (user.sv || 0) + 1
   for (const r of revokeTokens(db, user.id)) logToken(user.id, 'token.end', r)
   // A lost device stops getting this account's reminders and rest alerts too.
   if (!keepId) db.subs = db.subs.filter(s => s.userId !== user.id)
   presence.delete(user.id)
+  await AUTH.revokeAll(user.id, keepId)
 }
 
 // A new password ends every other session of the account. Always a new record, never an edit of
 // the old one: a check still running against the old one tells the two apart by that.
-function setPassword(user: User, h: string, keepId: string | null = null): void {
+async function setPassword(user: User, h: string, keepId: string | null = null): Promise<void> {
   user.pw = { h, set: new Date().toISOString() }
-  endEverySession(user, keepId)
+  await AUTH.setPassword(user.id, h)
+  await endEverySession(user, keepId)
 }
 
 // One password check against the account key `k`, counted as a failure for it and for the
@@ -1537,6 +1544,16 @@ function passwordAttempt(req: ReqInfo, res: Res, k: string) {
     byAddr.undo()
   }
   return {
+    // Better Auth's sign-in (auth.ts), which checks the password: what it gives back, or null
+    // for a wrong one.
+    async run<T>(f: () => Promise<T | null>): Promise<T | null> {
+      try {
+        return await f()
+      } catch (e) {
+        settle()
+        throw e
+      }
+    },
     async verify(pw: string, stored: string | undefined): Promise<boolean> {
       // Longer than any password that can be set: wrong, without hashing a megabyte to find out.
       try {
@@ -1567,26 +1584,28 @@ function passwordAttempt(req: ReqInfo, res: Res, k: string) {
 
 // What a sign-in or sign-up hands back: a cookie for a browser, or for the phone app (the
 // /device routes) a device token in the body, named by the `label` it sends, and no cookie.
-function signedIn(req: ReqInfo, res: Res, user: User, body: Body, ev: string, wantsDevice: boolean): void {
+async function signedIn(
+  req: ReqInfo,
+  res: Res,
+  user: User,
+  made: { token: string; session: AuthSession },
+  ev: string
+): Promise<void> {
+  const row = made.session
   // A browser that signs in over a session it already holds gets a fresh token, and the old one
   // ends here rather than lingering as a second valid session nobody sees in use.
-  if (!wantsDevice) {
-    const prev = cookieToken(req)
-    const old = prev && findSession(db, prev)
-    if (old) revokeSession(db, old.userId, old.id)
-  }
-  const { token, row } = createSession(
-    db,
-    user,
-    wantsDevice
-      ? { kind: 'device', label: text(body.label) || 'Phone' }
-      : { kind: 'browser', label: browserLabel(req), days: SESSION_DAYS }
-  )
-  void saveDb()
+  const old = sessionOf(req)
+  if (row.kind === 'browser' && old && !old.bearer) await AUTH.revoke(old.user.id, old.row.id)
   audit(req, ev, { user, msg: row.kind, kind: row.kind, label: row.label })
-  if (wantsDevice) return json(res, 200, { user: publicUser(user), token })
-  json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(token) })
+  if (row.kind === 'device') return json(res, 200, { user: publicUser(user), token: made.token })
+  json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(made.token) })
 }
+// What a new session is called in Settings → Devices: the label the phone app sends, or for a
+// browser a name from its user agent.
+const sessionKind = (req: ReqInfo, body: Body, device: boolean) =>
+  device
+    ? { kind: 'device' as const, label: cleanLabel(body.label) || 'Phone' }
+    : { kind: 'browser' as const, label: browserLabel(req), userAgent: req.headers['user-agent'] }
 // A first name for a browser session in the list, from its user agent. Product names only.
 function browserLabel(req: ReqInfo): string {
   const s = req.headers['user-agent'] || ''
@@ -1623,20 +1642,30 @@ async function login(req: Req, res: Res, device: boolean): Promise<void> {
   const check = passwordAttempt(req, res, user ? acctKey(user) : 'acct:none')
   if (!check) return
   const rec = user?.pw
-  // With no owner yet the check still runs (against nothing), so the answer takes as long.
-  if (!(await check.verify(pw, rec?.h))) {
+  // Better Auth checks the password and makes the session. With no owner yet the check still runs
+  // (against nothing), so the answer takes as long.
+  const made =
+    user && rec
+      ? await check.run(() => AUTH.signIn(user.id, pw, sessionKind(req, body, device)))
+      : (await check.verify(pw, undefined), null)
+  if (!made || !user || !rec) {
     check.failed(user, 'bad-password')
     return json(res, 401, WRONG)
   }
   // Right for the password read before the await, which a change may have replaced since: a
   // session made now would outlive the "signed out everywhere" that came with the new one.
-  const still = () => theOwner() === user && user?.pw === rec
-  if (!still() || !user || !rec) {
+  const still = () => theOwner() === user && user.pw === rec
+  const undo = async () => {
+    await AUTH.revoke(user.id, made.session.id)
+  }
+  if (!still()) {
     check.void()
+    await undo()
     return json(res, 401, WRONG)
   }
   if (user.disabled) {
     check.void()
+    await undo()
     audit(req, 'auth.password.fail', { ok: false, user, msg: 'account-disabled' })
     return json(res, 403, { error: 'this account has been disabled', code: 'disabled' })
   }
@@ -1646,15 +1675,19 @@ async function login(req: Req, res: Res, device: boolean): Promise<void> {
     try {
       const h = await hashPassword(pw)
       if (still()) {
+        await AUTH.setPassword(user.id, h)
         rec.h = h
         void saveDb()
       }
     } catch (e) {
       if (!(e instanceof BusyError)) throw e
     }
-    if (!still()) return json(res, 401, WRONG)
+    if (!still()) {
+      await undo()
+      return json(res, 401, WRONG)
+    }
   }
-  signedIn(req, res, user, body, 'auth.password.ok', device)
+  await signedIn(req, res, user, made, 'auth.password.ok')
 }
 
 // The server's first start: the owner is made with a name and a password. Open only while the
@@ -1673,7 +1706,9 @@ async function register(req: Req, res: Res, device: boolean): Promise<void> {
   claimOwner(req, user)
   // No await from the check above to here: two sign-ups racing each other cannot both win.
   db.users.push(user)
-  signedIn(req, res, user, body, 'auth.register.ok', device)
+  void saveDb()
+  await AUTH.syncUsers([user])
+  await signedIn(req, res, user, await AUTH.createSession(user.id, sessionKind(req, body, device)), 'auth.register.ok')
 }
 
 const passwordRoutes: Record<string, Route> = {
@@ -1712,8 +1747,8 @@ const passwordRoutes: Record<string, Route> = {
     check.ok()
     const h = await hashPassword(body.next)
     // Everything above awaited: "sign out everywhere" may have ended this session meanwhile.
-    if (sessionOf(req)?.row !== s.row) return json(res, 401, { error: 'not signed in' })
-    setPassword(user, h, s.row.id)
+    if ((await resolveSession(req))?.row.id !== s.row.id) return json(res, 401, { error: 'not signed in' })
+    await setPassword(user, h, s.row.id)
     void saveDb()
     audit(req, 'auth.password.change', { user, kind: s.row.kind, label: s.row.label })
     json(res, 200, { ok: true })
@@ -1732,7 +1767,7 @@ async function resetPassword(
   const problem = passwordProblem(pw, user.name)
   if (problem) return { error: POLICY_ERRORS[problem], code: problem }
   const h = await hashPassword(pw)
-  setPassword(user, h)
+  await setPassword(user, h)
   ACCOUNT_FAILS.clear(acctKey(user))
   void saveDb()
   audit(req, 'server.password.reset', { user, msg: 'recover.js', kind: 'server' })
@@ -2240,25 +2275,16 @@ const ops = {
     }
   },
 
-  // The phone app asks this at every start: a device token DEVICE_ROTATE_DAYS old gets its
-  // replacement in `deviceToken`, which the app keeps from then on (sessions.ts rotateDevice).
-  async me(s: Session) {
-    let next = s.bearer ? rotateDevice(s.row, { rotateDays: DEVICE_ROTATE_DAYS }) : null
-    // Handed over only once the database has the new token's hash: a phone told of a token the
-    // server then forgets (a failed save, a restart) would be signed out.
-    if (next && !(await saveDb())) {
-      delete s.row.nh
-      delete s.row.nat
-      next = null
-    }
-    return { user: publicUser(s.user), ...(next ? { deviceToken: next } : {}) }
+  me(s: Session) {
+    return { user: publicUser(s.user) }
   },
 
   // Ends this session: its row goes, so the token stops working wherever a copy of it is.
-  logout(req: ReqInfo, s: Session | null) {
+  async logout(req: ReqInfo, s: Session | null) {
     if (s) {
-      revokeSession(db, s.user.id, s.row.id)
-      void saveDb()
+      // Before the await: the calls of a batch run side by side, and the next one must not see it.
+      endedHere(req)
+      await AUTH.revoke(s.user.id, s.row.id)
       audit(req, 'auth.logout', { user: s.user, msg: s.row.kind, kind: s.row.kind, label: s.row.label })
     }
     return { ok: true as const }
@@ -2267,9 +2293,10 @@ const ops = {
   // "Sign out everywhere": every session and device token of the owner goes, this one included,
   // and so does every scoped token and assistant connection (their `sv` stops matching). The
   // password is untouched: signing back in works at once.
-  logoutAll(req: ReqInfo, s: Session) {
+  async logoutAll(req: ReqInfo, s: Session) {
     const { user } = s
-    endEverySession(user)
+    endedHere(req) // before the await, as in logout
+    await endEverySession(user)
     void saveDb()
     audit(req, 'auth.logout.all', { user, kind: s.row.kind, label: s.row.label })
     return { ok: true as const }
@@ -2287,14 +2314,14 @@ const ops = {
   },
 
   // Settings → Devices: every browser and phone signed in, and taking one away.
-  sessions(s: Session) {
-    return { sessions: listSessions(db, s.user.id, s.row.id) }
+  async sessions(s: Session) {
+    return { sessions: await AUTH.list(s.user.id, s.row.id) }
   },
-  revokeSession(req: ReqInfo, s: Session, id: string) {
+  async revokeSession(req: ReqInfo, s: Session, id: string) {
     if (!id) throw new HttpError(400, 'id required')
-    const gone = db.sessions.find(r => r.userId === s.user.id && r.id === id)
-    if (!revokeSession(db, s.user.id, id)) throw new HttpError(404, 'no such session')
-    void saveDb()
+    if (id === s.row.id) endedHere(req)
+    const gone = await AUTH.revoke(s.user.id, id)
+    if (!gone) throw new HttpError(404, 'no such session')
     audit(req, 'auth.session.revoke', {
       user: s.user,
       msg: id,
@@ -2771,6 +2798,13 @@ async function onRequest(req: Req, res: Res): Promise<void> {
   } else if (url.pathname.startsWith('/api/trpc/')) key = req.method + ' /api/trpc/{path}'
   const handler = routes[key]
   if (!handler) return json(res, 404, { error: 'not found' })
+  // The session, once, before the CSRF rule and every route read it (sessionOf).
+  try {
+    await resolveSession(req)
+  } catch (e) {
+    console.error('session lookup failed', errMessage(e))
+    return json(res, 503, { error: 'the server cannot reach its database' })
+  }
   if (!csrfOk(req, key)) {
     // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller
     // is simply not signed in. That is the paired app once its token is revoked or expired, and it

@@ -54,7 +54,7 @@ import {
 } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.ts'
 import { appBase } from '../lib/app-base.ts'
-import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.ts'
+import { loadRemote, forgetRemote, connect, normalizeServerUrl } from '../lib/remote.ts'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
@@ -299,7 +299,7 @@ const ADOPT_KEY = 'gym_adopt'
 const ALONE = { context: { alone: true } }
 const askLogout = () => trpcClient.auth.logout.mutate(undefined, ALONE)
 // Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
-const askMe = (): Promise<{ user?: User | null; deviceToken?: unknown }> => trpcClient.auth.me.query()
+const askMe = (): Promise<{ user?: User | null }> => trpcClient.auth.me.query()
 // Reads the mark with no argument, sets or clears it with one. Storage that cannot be read owes nothing.
 function logoutOwed(on?: boolean): boolean {
   try {
@@ -3133,9 +3133,6 @@ export const useStore = create<StoreState>()((set, get) => {
           try {
             const me = await askMe() // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
-            // The server replaces a device token once it is a month old (src/services/api/sessions.ts): the new
-            // one is kept from here on, and the old one stops working once the server sees it used.
-            if (me.deviceToken) await adoptDeviceToken(me.deviceToken).catch(() => {})
             get().setUser(me.user)
             // The paired server's system.config, the same one the web boot reads.
             await get().loadConfig()
