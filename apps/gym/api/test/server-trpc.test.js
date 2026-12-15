@@ -15,7 +15,7 @@ import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const USERS = [
-  { id: 'u_r_1', name: 'One', created: new Date().toISOString() },
+  { id: 'u_r_1', name: 'One', created: new Date().toISOString(), admin: true },
   { id: 'u_r_2', name: 'Two', created: new Date().toISOString() }
 ];
 
@@ -25,7 +25,7 @@ async function startServer(t, env = {}) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: USERS, creds: [], subs: [] })));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ADMIN_UIDS: 'u_r_1', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ...env }
   });
   const h = { log: '' };
   child.stdout.on('data', d => h.log += d);

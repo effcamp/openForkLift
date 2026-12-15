@@ -8,8 +8,7 @@ import Settings from './Settings.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-/* Settings → Account ID (#219): the signed-in account's id, small, one tap to copy. It is what
-   an admin puts in ADMIN_UIDS and what names an account beyond doubt in a support request. A
+/* Settings → Account ID (#219): the signed-in account's id, small, one tap to copy. A
    browser shows it under Account, a paired phone in its Server & sync block, a guest nowhere. */
 const mocks = vi.hoisted(() => {
   const state = { S: null, user: null, MOBILE: false }

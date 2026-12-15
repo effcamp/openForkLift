@@ -19,6 +19,8 @@
   "devDependencies": {
     "@forklift/test-postgres": "workspace:*",
     "@types/node": "catalog:",
+    "pg": "catalog:",
+    "postgres": "catalog:",
     "typescript": "catalog:"
   },
   "devEngines": {

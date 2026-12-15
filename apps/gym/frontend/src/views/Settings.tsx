@@ -2937,9 +2937,8 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
   )
 }
 
-// The account's id, small and one tap to copy (#219). It is what an admin puts in ADMIN_UIDS,
-// and the one thing that names an account beyond doubt when someone asks their admin for help:
-// display names are free text and need not be unique. copyText also reaches the clipboard on a
+// The account's id, small and one tap to copy (#219): the one thing that names an account beyond
+// doubt, since display names are free text. copyText also reaches the clipboard on a
 // plain-http LAN address, where the Clipboard API is missing and password sign-in (#118) is the
 // usual way in; where no copy works at all the id is still on screen to read out.
 /* After "Reset everything": the photos and videos go too. Signed in, the empty state is pushed

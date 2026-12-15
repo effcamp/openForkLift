@@ -19,7 +19,7 @@ function mintSession(uid, sv = 0) {
   return tokenFor(payload);
 }
 const USERS = [
-  { id: 'u_t_1', name: 'One', created: new Date().toISOString() },
+  { id: 'u_t_1', name: 'One', created: new Date().toISOString(), admin: true },
   { id: 'u_t_2', name: 'Two', created: new Date().toISOString() }
 ];
 const STATE = uid => ({
@@ -36,12 +36,12 @@ async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-tokens-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: USERS, creds: [], subs: [] })));
-  // u_t_1 owns the server (ADMIN_UIDS): its document from before records is imported on start.
+  // u_t_1 owns the server: its document from before records is imported on start.
   // u_t_2 is not the owner and has no profile.
   for (const u of USERS) fs.writeFileSync(path.join(dataDir, `state-${u.id}.json`), JSON.stringify(STATE(u.id)));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ADMIN_UIDS: 'u_t_1', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ...env }
   });
   const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);

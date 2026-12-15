@@ -69,7 +69,7 @@ async function freshDb() {
   // One database per test, so each import starts from an empty profile.
   const name = 'gym_' + crypto.randomBytes(4).toString('hex');
   // postgres.js is packages/db's dependency, not the api's.
-  const { default: postgres } = await import('../../../../packages/db/node_modules/postgres/src/index.js');
+  const { default: postgres } = await import('postgres');
   const sql = postgres(pg.url, { max: 1 });
   await sql.unsafe(`create database ${name}`);
   await sql.end();

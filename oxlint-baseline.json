@@ -2496,7 +2496,7 @@
    "typescript(no-floating-promises)": 12
   },
   "apps/gym/frontend/vite.config.js": {
-   "typescript(consistent-return)": 2
+   "typescript(consistent-return)": 1
   },
   "apps/gym/mcp/src/tools.ts": {
    "typescript(no-non-null-assertion)": 1,
@@ -2526,15 +2526,6 @@
   "apps/gym/scripts/catalogue/build.mjs": {
    "eslint(no-unused-vars)": 1,
    "typescript(require-array-sort-compare)": 2
-  },
-  "apps/gym/scripts/ci/release-assets-check.mjs": {
-   "unicorn(prefer-string-starts-ends-with)": 1
-  },
-  "apps/gym/scripts/ci/test-areas.mjs": {
-   "unicorn(prefer-string-starts-ends-with)": 1
-  },
-  "apps/gym/scripts/ci/test-report.mjs": {
-   "typescript(prefer-optional-chain)": 2
   },
   "apps/nutrition/scripts/import/lib.ts": {
    "typescript(no-unnecessary-type-arguments)": 1,
