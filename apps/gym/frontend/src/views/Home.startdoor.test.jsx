@@ -13,6 +13,7 @@ import { startPickerSheet } from '../components/StartSheets.tsx'
 import Home from './Home.tsx'
 
 const nav = vi.fn()
+vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
 vi.mock('../sheets.tsx', () => ({
   bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),

@@ -2,7 +2,7 @@
 // show it and nothing else, and never what goes online or fills a form.
 import { QueryObserver, InfiniteQueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fakeServer, Refuse } from './fake-food-server.ts'
+import { fakeServer, Refuse } from '../test-utils/food-server.ts'
 import { queryClient, trpc } from './query.ts'
 import {
   ONCE,
