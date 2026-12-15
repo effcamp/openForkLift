@@ -219,13 +219,14 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(preview).toMatchObject({ saved: false, date, meal: 'Dinner', total: { energy_kcal: 526, protein_g: 22, fat_g: 20.4 } })
     expect(preview.total.incomplete).toEqual(expect.arrayContaining(['protein_g', 'carbs_g']))
     expect(preview.total.incomplete).not.toContain('fat_g')
+    expect(preview.entries[1]).toMatchObject({ name: 'Pie', estimated: true })
     expect(preview.entries[0]).toEqual({ name: 'Test skyr', brand: 'Dairy Co', portion: '200 g', energy_kcal: 126, protein_g: 22, carbs_g: 8, fat_g: 0.4 })
     expect((await day()).totals).toEqual({})
 
     // Another amount than the one shown, or a made-up key, saves nothing.
     const more = { ...meal, items: [{ ...meal.items[0], amount: 300 }, meal.items[1]], save_key: preview.save_key }
-    expect((await call(c, 'log_food', more)).error).toMatch(/nothing was saved/)
-    expect((await call(c, 'log_food', { ...meal, save_key: 'yes' })).error).toMatch(/nothing was saved/)
+    expect((await call(c, 'log_food', more)).error).toMatch(/saved nothing/)
+    expect((await call(c, 'log_food', { ...meal, save_key: 'yes' })).error).toMatch(/saved nothing/)
 
     const saved = await call(c, 'log_food', { ...meal, save_key: preview.save_key })
     expect(saved).toMatchObject({ saved: true, day_totals: { energy_kcal: 526 }, day_targets: { energy_kcal: 2200 } })
@@ -236,9 +237,31 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const id = saved.entries[0].entry_id
     expect(await call(c, 'update_food_entry', { entry_id: id, amount: 100, meal: 'Lunch' })).toMatchObject({ meal_id: 'lunch', entry: { portion: '100 g', energy_kcal: 63 }, day_totals: { energy_kcal: 463 } })
     expect((await call(c, 'update_food_entry', { entry_id: id })).error).toMatch(/nothing to change/)
+    expect((await call(c, 'update_food_entry', { entry_id: id, unit: 'serving', meal: 'lunch' })).error).toMatch(/amount with the unit/)
     expect((await call(c, 'delete_food_entry', { entry_id: id })).error).toBeTruthy()
     expect(await call(c, 'delete_food_entry', { entry_id: id, confirm: true })).toMatchObject({ deleted: true, entry: { name: 'Test skyr' }, day_totals: { energy_kcal: 400 } })
     expect((await call(c, 'delete_food_entry', { entry_id: id, confirm: true })).error).toMatch(/not found/)
+  })
+
+  test('a recipe edited after the preview is not logged, and a save keeps the day of its preview', async () => {
+    const c = await connect({ nutrition: 'apply' })
+    const bowl = { name: 'Edited bowl', servings: 1, cookedWeightG: null, ingredients: [{ foodId: skyr.id, amount: 100, unit: 'g' }] }
+    const { recipe } = await food('recipes.create', bowl)
+    const meal = { meal: 'snacks', items: [{ recipe_id: recipe.id }] }
+    const first = await call(c, 'log_food', meal)
+    expect(first.total.energy_kcal).toBe(63)
+    await food('recipes.update', { id: recipe.id, ...bowl, ingredients: [{ foodId: skyr.id, amount: 300, unit: 'g' }] })
+    expect((await call(c, 'log_food', { ...meal, save_key: first.save_key })).error).toMatch(/has changed since the preview, so nothing was saved/)
+
+    const second = await call(c, 'log_food', meal)
+    expect(second.total.energy_kcal).toBe(189)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(instantAt(addDays(DAY, 1), '00:01', ZONE))
+      const saved = await call(c, 'log_food', { ...meal, save_key: second.save_key })
+      expect(saved).toMatchObject({ saved: true, date: DAY })
+      expect((await call(c, 'delete_food_entry', { entry_id: saved.entries[0].entry_id, confirm: true })).deleted).toBe(true)
+    } finally { vi.useRealTimers() }
   })
 
   test('log_food says what is wrong with an item or a meal', async () => {

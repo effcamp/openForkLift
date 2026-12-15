@@ -95,7 +95,10 @@ export const ops = {
   'diary.shopping': async ({ db, user }: OpCtx, { from, to }: In<'diary.shopping'>) => ({ from, to, items: await shoppingList(db, user.id, from, to) }),
   'diary.add': async ({ db, user }: OpCtx, input: In<'diary.add'>) => ({ entry: entryDto(await addEntry(db, user, input)) }),
   'diary.update': async ({ db, user }: OpCtx, { id, ...patch }: In<'diary.update'>) => ({ entry: entryDto(await updateEntry(db, user, id, patch)) }),
-  'diary.logMeal': async ({ db, user }: OpCtx, input: In<'diary.logMeal'>) => ({ entries: (await logMeal(db, user, input)).map(entryDto) }),
+  'diary.logMeal': async ({ db, user }: OpCtx, input: In<'diary.logMeal'>) => {
+    const { rows, digest } = await logMeal(db, user, input)
+    return { entries: rows.map(entryDto), digest }
+  },
   'diary.remove': async ({ db, user }: OpCtx, { id }: In<'diary.remove'>) => {
     return { ok: true, entry: entryDto(await deleteEntry(db, user.id, id)) }
   },

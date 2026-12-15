@@ -1,14 +1,16 @@
 /* The tools that change the food diary: log_food, update_food_entry and delete_food_entry.
 
    log_food saves only what was previewed. A first call answers what would be logged, with a
-   `save_key`; the same call with that key saves it. The key holds a mark of the day, the meal and
-   the items, so a save that differs from its preview is refused, and it is the write's retry key on
-   the server, so a save sent twice (its answer lost on the way) logs once. Two coffees are still
-   two coffees: each has its own preview. */
+   `save_key`; the same call with that key saves it. The key is `<random>.<day>.<mark>.<digest>`: the
+   day the preview was for, a mark of what was asked, and the server's digest of what it would log.
+   So a save that asks for something else is refused, and so is one whose food or recipe was edited
+   since. The whole key is the write's retry key on the server: a save sent twice (its answer lost on
+   the way) logs once. Two coffees are still two coffees: each has its own preview. */
 import crypto from 'node:crypto'
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate } from './tools.ts'
+import { isDay } from '../../frontend/src/lib/time.ts'
 import { McpError } from './api-client.ts'
 import { DAY_FIELDS, MACROS, call, entryView, settings, targetsView, total, type Entry } from './food-tools.ts'
 
@@ -87,7 +89,10 @@ function itemFor(i: Item, n: number) {
     if (!Object.keys(nutrients).length) throw fail(`item ${n + 1}: a quick entry needs at least one number`)
     return { custom: { name: q.name, nutrients }, estimated: i.estimated ?? true }
   }
-  if (i.saved_meal_id) return { savedMealId: i.saved_meal_id }
+  if (i.saved_meal_id) {
+    if (i.estimated !== undefined) throw fail(`item ${n + 1}: a saved meal keeps its own entries, without estimated`)
+    return { savedMealId: i.saved_meal_id }
+  }
   return {
     ...(i.food_id ? { foodId: i.food_id } : { recipeId: i.recipe_id }),
     amount: i.amount ?? 1,
@@ -135,21 +140,30 @@ export const logFood = defineTool({
     save_key: z
       .string()
       .min(1)
-      .max(60)
+      .max(100)
       .optional()
       .describe('The key from the preview the user agreed to, with everything else as it was. Never make one up.')
   },
   handler: async ({ date, meal, items, save_key }) => {
     const { now, mealSlots } = await settings()
-    const on = date ?? now
+    const [, previewed, asked, digest] = save_key?.split('.') ?? []
+    // A save is for the day its preview was, also when midnight has passed since.
+    const on = date ?? (previewed && isDay(previewed) ? previewed : now)
     const slot = mealOf(meal, mealSlots)
     const what = { date: on, mealSlot: slot.id, items: items.map(itemFor) }
     const mark = markOf(what)
-    if (save_key && save_key.split('.')[1] !== mark)
+    if (save_key && (asked !== mark || !digest))
       throw fail(
-        'this is not what that preview showed, so nothing was saved: call log_food without save_key for a new preview'
+        'this is not what that preview showed, so this call saved nothing: call log_food without save_key for a new preview'
       )
-    const { entries } = await call('log', save_key ? { ...what, key: save_key } : { ...what, dryRun: true })
+    const r = await call('log', save_key ? { ...what, key: save_key, digest } : { ...what, dryRun: true }).catch(
+      (e: unknown) => {
+        if (e instanceof McpError && e.status === 409 && /has changed since/.test(e.message))
+          throw fail(`${e.message} the preview, so nothing was saved: call log_food without save_key for a new one`)
+        throw e
+      }
+    )
+    const { entries } = r
     const shown = {
       date: on,
       ...(on > now ? { planned: true } : {}),
@@ -162,7 +176,7 @@ export const logFood = defineTool({
     return {
       saved: false,
       ...shown,
-      save_key: `${crypto.randomBytes(9).toString('base64url')}.${mark}`,
+      save_key: [crypto.randomBytes(9).toString('base64url'), on, mark, r.digest].join('.'),
       next: 'Show this to the user. When they agree, send the same call with this save_key.'
     }
   }
@@ -185,8 +199,9 @@ export const updateFoodEntry = defineTool({
     date: isoDate().optional().describe('The day to move it to, YYYY-MM-DD.')
   },
   handler: async ({ entry_id, amount, unit, meal, date }) => {
-    if (amount === undefined && !meal && !date)
-      throw fail(unit ? 'give the amount with the unit' : 'nothing to change: give an amount, a meal or a date')
+    // The server would count the old amount in the new unit: 200 g to 200 servings.
+    if (unit && amount === undefined) throw fail('give the amount with the unit')
+    if (amount === undefined && !meal && !date) throw fail('nothing to change: give an amount, a meal or a date')
     const slot = meal ? mealOf(meal, (await settings()).mealSlots) : null
     const { entry } = await call('update', {
       id: entry_id,

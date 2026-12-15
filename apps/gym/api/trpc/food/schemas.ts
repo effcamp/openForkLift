@@ -128,6 +128,11 @@ export const logMealInput = z.object({
   mealSlot: mealSlot.describe(MEAL),
   items: z.array(mealItem).min(1).max(30).describe('What was eaten. All of it is logged, or nothing.'),
   dryRun: z.boolean().default(false).describe('True to answer what would be logged without saving it.'),
+  digest: z
+    .string()
+    .max(40)
+    .optional()
+    .describe('The digest a dry run answered: saves only if the same would still be logged, else a 409 `changed`.'),
   key: retryKey
 })
 

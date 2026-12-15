@@ -81,7 +81,9 @@ export const entryView = (e: Entry) => ({
   name: e.name,
   ...(e.brand ? { brand: e.brand } : {}),
   portion: portion(e.amount, e.unit, e.servings),
-  ...named(e.nutrients, MACROS)
+  ...named(e.nutrients, MACROS),
+  // The amount or the numbers are a guess.
+  ...(e.estimated ? { estimated: true } : {})
 })
 const PER = { g: '100 g', ml: '100 ml', serving: '1 serving' }
 const foodView = (f: Food) => ({

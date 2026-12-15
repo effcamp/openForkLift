@@ -38,7 +38,8 @@ const entry = (e: Entry) => ({
   /** The food's portions, to say what `serving:<id>` is. */
   servings: e.snapshot.servings ?? [],
   nutrients: e.nutrients,
-  flags: e.nutrientFlags
+  flags: e.nutrientFlags,
+  estimated: e.estimated ?? false
 })
 const recipe = (r: Out<'recipes.get'>['recipe']) => ({
   id: r.id,
@@ -294,10 +295,10 @@ export const tokenFoodRouter = router({
     .input(logMealInput)
     .mutation(async ({ ctx, input }) => {
       // A dry run is no change, and its answer is nobody's to repeat.
-      const { entries } = input.dryRun
+      const { entries, digest } = input.dryRun
         ? await ctx.food('diary.logMeal', { ...input, key: undefined })
         : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.logMeal', input))
-      return { entries: entries.map(entry) }
+      return { entries: entries.map(entry), digest }
     }),
   // PATCH /diary/entries/{id}
   update: write

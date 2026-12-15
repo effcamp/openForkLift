@@ -22,7 +22,7 @@ const saved = () => h.db.select().from(diaryEntries).where(eq(diaryEntries.userI
 
 describe('logMeal', () => {
   it('a dry run answers the rows and keeps none', async () => {
-    const rows = await logMeal(h.db, user, meal([quick('Soup', 200), quick('Bread', 120)], true))
+    const { rows } = await logMeal(h.db, user, meal([quick('Soup', 200), quick('Bread', 120)], true))
     expect(rows.map((r) => [r.name, r.nutrients.energy, r.position])).toEqual([['Soup', 200, 0], ['Bread', 120, 1]])
     expect(await saved()).toEqual([])
   })
@@ -36,5 +36,14 @@ describe('logMeal', () => {
   it('a save keeps them in order', async () => {
     await logMeal(h.db, user, meal([quick('Soup', 200), quick('Bread', 120)]))
     expect((await saved()).map((r) => [r.name, r.position])).toEqual([['Soup', 0], ['Bread', 1]])
+  })
+
+  it('a save agreed on other numbers is refused', async () => {
+    const before = (await saved()).length
+    const { digest } = await logMeal(h.db, user, meal([quick('Pie', 400)], true))
+    await expect(logMeal(h.db, user, { ...meal([quick('Pie', 410)]), digest })).rejects.toMatchObject({ status: 409, code: 'changed' })
+    expect((await saved()).length).toBe(before)
+    await logMeal(h.db, user, { ...meal([quick('Pie', 400)]), digest })
+    expect((await saved()).length).toBe(before + 1)
   })
 })

@@ -82,7 +82,7 @@ export interface FoodOps {
   'diary.add': Op<Parsed<'addEntryInput'>, { entry: DiaryEntry }>
   'diary.update': Op<Parsed<'updateEntryInput'>, { entry: DiaryEntry }>
   /** Several things at once, all or nothing; with `dryRun`, what it would log. */
-  'diary.logMeal': Op<Parsed<'logMealInput'>, { entries: DiaryEntry[] }>
+  'diary.logMeal': Op<Parsed<'logMealInput'>, { entries: DiaryEntry[]; digest: string }>
   'diary.remove': Op<Parsed<'entryIdInput'>, Ok & { entry: DiaryEntry }>
   'diary.duplicate': Op<Parsed<'duplicateEntryInput'>, { entry: DiaryEntry }>
   'diary.copy': Op<Parsed<'copyInput'>, { entries: DiaryEntry[] }>

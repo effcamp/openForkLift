@@ -4,6 +4,7 @@
 // amount recomputes from that snapshot, so a catalogue update (or a re-import) never changes
 // what a past day shows.
 
+import { createHash } from 'node:crypto'
 import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
@@ -418,11 +419,19 @@ type MealInput = z.infer<typeof logMealInput>
 /** Thrown to take a dry run's rows back out. */
 class DryRun extends Error {}
 
+/** What a person sees of the rows before they agree: a food or a recipe edited since gives another. */
+const digestOf = (rows: DiaryEntry[]) =>
+  createHash('sha256')
+    .update(JSON.stringify(rows.map((r) => [r.date, r.mealSlot, r.name, r.brand, r.amount, r.unit, Object.entries(r.nutrients).sort(([a], [b]) => (a < b ? -1 : 1))])))
+    .digest('base64url')
+    .slice(0, 16)
+
 /**
  * Logs several things into one meal, all or nothing. A dry run writes the same rows and takes them
- * back, so what it answers is what a save would log, down to the rounding.
+ * back, so what it answers is what a save would log, down to the rounding. A save given the dry
+ * run's `digest` is refused when a food, recipe or saved meal has changed since.
  */
-export async function logMeal(db: Db, user: User, { date, mealSlot, items, dryRun }: MealInput): Promise<DiaryEntry[]> {
+export async function logMeal(db: Db, user: User, { date, mealSlot, items, dryRun, digest: agreed }: MealInput): Promise<{ rows: DiaryEntry[]; digest: string }> {
   const out: DiaryEntry[] = []
   try {
     await db.transaction(async (txRaw) => {
@@ -445,11 +454,12 @@ export async function logMeal(db: Db, user: User, { date, mealSlot, items, dryRu
         }
       }
       if (dryRun) throw new DryRun()
+      if (agreed && agreed !== digestOf(out)) throw new HttpError(409, 'changed', 'A food, recipe or saved meal in this meal has changed since')
     })
   } catch (e) {
     if (!(e instanceof DryRun)) throw e
   }
-  return out
+  return { rows: out, digest: digestOf(out) }
 }
 
 export const noteSchema = z.object({ text: z.string().trim().max(1000) })

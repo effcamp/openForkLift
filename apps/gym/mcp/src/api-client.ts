@@ -211,6 +211,7 @@ export async function foodCall<K extends keyof FoodAnswers>(
     const why = data?.issues?.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')
     throw fail('EINVAL', why || message, { status: r.status })
   }
+  if (r.status === 409) throw fail('ECONFLICT', message, { status: 409 })
   // The server's limit on matching meals and on this token, with how long to wait.
   if (r.status === 429) {
     const wait = data?.extra?.retryAfter
