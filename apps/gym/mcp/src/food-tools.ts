@@ -63,7 +63,7 @@ function total(s: { nutrients: Nutrients; flags: Flags }, fields: Record<string,
     .map(c => fields[c])
   return { ...named(s.nutrients, fields), ...(incomplete.length ? { incomplete } : {}) }
 }
-const targetsView = (t: Day['targets']) => (t ? named(t as Nutrients, TARGET_FIELDS) : null)
+const targetsView = (t: Day['targets']) => (t ? named(t, TARGET_FIELDS) : null)
 
 /* ---------- foods and entries ---------- */
 
@@ -284,28 +284,33 @@ export const getFoodCheckIn = defineTool({
 export const getNutrients = defineTool({
   name: 'get_nutrients',
   description:
-    'Show vitamins, minerals and similar nutrients over a range: the average of the logged days (food and supplements) against the reference for the user, and the foods most of it came from. `coverage_pct` is how much of the energy eaten came from foods that state the nutrient: with a low one the average is too low to judge, so say so instead of calling it a deficiency. `at_most` marks a ceiling, not a goal.',
+    'Show vitamins, minerals and similar nutrients over a range: the average of the logged days (food and supplements) against the reference for the user, and the foods most of it came from. `coverage_pct` is how much of the energy eaten came from foods that state the nutrient: with a low one the average is too low to judge, so say so instead of calling it a deficiency. `not_stated` lists nutrients none of the foods state: nothing is known about those. `at_most` marks a ceiling, not a goal.',
   schema: rangeArgs(14),
   handler: async range => {
     const { from, to } = rangeOf(range, 14)
     const r = await call('nutrients', { from, to })
+    // No food states it and no supplement has it: the server's 0 is nobody's intake.
+    const unstated = (i: (typeof r.items)[number]) => !i.coverage && !i.avgSupplements
     return {
       from,
       to,
       logged_days: r.days,
-      nutrients: r.items.map(i => ({
-        nutrient: i.code,
-        unit: i.unit,
-        average: round(i.avg),
-        ...(i.avgSupplements ? { from_supplements: round(i.avgSupplements) } : {}),
-        reference: round(i.reference),
-        pct_of_reference: Math.round(i.pct),
-        ...(i.limit ? { at_most: true } : {}),
-        ...(i.upperLimit === null ? {} : { upper_limit: i.upperLimit }),
-        status: i.status,
-        coverage_pct: Math.round(i.coverage * 100),
-        top_sources: i.sources.slice(0, 3).map(s => `${s.name} (${Math.round(s.share * 100)}%)`)
-      }))
+      not_stated: r.items.filter(unstated).map(i => i.code),
+      nutrients: r.items
+        .filter(i => !unstated(i))
+        .map(i => ({
+          nutrient: i.code,
+          unit: i.unit,
+          average: round(i.avg),
+          ...(i.avgSupplements ? { from_supplements: round(i.avgSupplements) } : {}),
+          reference: round(i.reference),
+          pct_of_reference: Math.round(i.pct),
+          ...(i.limit ? { at_most: true } : {}),
+          ...(i.upperLimit === null ? {} : { upper_limit: i.upperLimit }),
+          status: i.status,
+          coverage_pct: Math.round(i.coverage * 100),
+          top_sources: i.sources.slice(0, 3).map(s => `${s.name} (${Math.round(s.share * 100)}%)`)
+        }))
     }
   }
 })
