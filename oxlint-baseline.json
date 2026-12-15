@@ -2657,9 +2657,6 @@
   "src/services/api/test/nudge.test.js": {
    "typescript(no-floating-promises)": 9
   },
-  "src/services/api/test/oauth.test.js": {
-   "typescript(no-floating-promises)": 17
-  },
   "src/services/api/test/openapi-routes.test.js": {
    "typescript(no-floating-promises)": 3,
    "unicorn(no-useless-spread)": 1,
@@ -2733,10 +2730,6 @@
   "src/services/api/test/server-nutrition.test.js": {
    "typescript(no-floating-promises)": 4
   },
-  "src/services/api/test/server-oauth.test.js": {
-   "typescript(no-floating-promises)": 6,
-   "typescript(restrict-plus-operands)": 4
-  },
   "src/services/api/test/server-origin-hint.test.js": {
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 2
@@ -2778,7 +2771,7 @@
    "typescript(restrict-plus-operands)": 1
   },
   "src/services/api/test/tokens.test.js": {
-   "typescript(no-floating-promises)": 12
+   "typescript(no-floating-promises)": 8
   },
   "src/services/api/test/verify-error.test.js": {
    "typescript(no-floating-promises)": 3

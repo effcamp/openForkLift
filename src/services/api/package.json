@@ -12,6 +12,9 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@better-auth/api-key": "1.7.30",
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
     "@forklift/contract": "workspace:*",
     "@forklift/core": "workspace:*",
     "@forklift/db": "workspace:*",

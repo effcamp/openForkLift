@@ -102,6 +102,12 @@ export const apiShape = {
   TOKEN_READS_PER_MIN: whole({ min: 1 }).default(120),
   TOKEN_WRITES_PER_HOUR: whole({ min: 1 }).default(60),
   OAUTH_ANON_PER_MIN: whole({ min: 1 }).default(30),
+  /** The address Claude reaches the MCP endpoint at, when it is not ORIGIN (a tunnel, docs/MCP_REMOTE.md). */
+  MCP_PUBLIC_URL: httpOrigin().optional(),
+  /** The hosts whose client metadata documents may sign in (Claude's by default). */
+  OAUTH_CLIENT_HOSTS: text().default('claude.ai,claude.com'),
+  /** Open client registration (RFC 7591), for assistants without a metadata document. */
+  OAUTH_REGISTRATION: onOff().default(false),
 
   VAPID_SUBJECT: contact().optional(), // unset: ORIGIN
   /** Private addresses push messages may be sent to all the same (net-guard.ts). */
@@ -175,6 +181,8 @@ export const features = (c: ApiConfig): string =>
     uploads: c.MEDIA_UPLOADS,
     'API tokens': c.API_TOKENS,
     MCP: c.MCP,
+    'public MCP address': !!c.MCP_PUBLIC_URL,
+    'open client registration': c.OAUTH_REGISTRATION,
     'activity log': c.AUDIT_LOG,
     'Open Food Facts': c.OFF_ENABLED,
     'USDA search': c.USDA_ENABLED && !!c.USDA_API_KEY,

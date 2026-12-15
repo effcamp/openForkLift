@@ -1,71 +1,22 @@
-/* Scoped access tokens (docs/API_TOKENS.md): a key a person makes in Settings for one program
- * (an AI client over MCP, a planner, a script) that reaches only what they ticked, never more
- * than the profile itself may do, and nothing outside that profile.
+/* What a scoped token may reach (docs/API_TOKENS.md): a key a person makes in Settings for one
+ * program (an AI client over MCP, a planner, a script), or an assistant's connection (grants.ts).
+ * Either reaches only what was ticked, never more than the profile itself may do, and nothing
+ * outside that profile. Making, storing and checking them is Better Auth's (grants.ts); this
+ * file says what a set of scopes may read and write.
  *
- *   createToken(db, user, { name, scopes, days })   → { token, row }  (the token is shown once)
- *   findToken(db, token, ownerOf)                   → row or null, compared in constant time
- *   scopedState(S, scopes)                          → the part of a document a token may read
- *   mergeScoped(cur, sent, scopes)                  → the stored document with the token's write in it,
- *                                                     or a ScopeError naming the first key it may not write
- *
- * A token is `ogt_` and 256 random bits. Only its SHA-256 is stored (`db.apiTokens[].h`), so a
- * copy of db.json holds nothing that works. Like a watch link it carries the account's session
- * version: "sign out everywhere", a new password, a disabled or deleted account end it with every
- * session. It never stands in for a session: readSession() does not know it, so no route but the
- * token routes in server.ts answers to it, and none of those is an admin, trainer or account route.
+ *   scopedState(S, scopes)        → the part of a document a token may read
+ *   mergeScoped(cur, sent, scopes) → the stored document with the token's write in it,
+ *                                    or a ScopeError naming the first key it may not write
  *
  * Scopes use the categories of trainer sharing (trainers/scopes.js), each `off`, `view` or `apply`
  * (no `suggest`: a program has nobody to ask). What a category covers in the document is
  * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
  * anything and writable by none, and the keys in NEVER are not handed to any token at all. */
-import crypto from 'node:crypto'
 
-export const TOKEN_PREFIX = 'ogt_'
 export const TOKEN_LEVELS = ['off', 'view', 'apply'] as const
 export type TokenLevel = (typeof TOKEN_LEVELS)[number]
 export type TokenCategory = 'workouts' | 'plans' | 'bodyweight' | 'measurements' | 'notes' | 'nutrition'
 export type Scopes = Record<TokenCategory, TokenLevel>
-/** A connector sign-in's record of who connected (oauth.ts). */
-export interface ConnectorInfo {
-  assistant?: string
-  /** The OAuth client's id. */
-  client?: string
-  name?: string
-  /** The hash of the current refresh token, and of the one it replaced. */
-  rh?: string
-  prh?: string | undefined
-  /** When the refresh token was last rotated. */
-  rotated?: number
-  [field: string]: unknown
-}
-/** One row of db.apiTokens. */
-export interface TokenRow {
-  id: string
-  userId: string
-  sv: number
-  h: string
-  hint: string
-  name: string
-  scopes: Scopes
-  created: number
-  exp: number | null
-  used: number | null
-  /** A connector's access token's own end (oauth.ts). */
-  aexp?: number
-  /** A calendar feed address from before the feed was removed. */
-  kind?: string
-  connector?: ConnectorInfo
-  [field: string]: unknown
-}
-export interface TokensDb {
-  apiTokens?: TokenRow[]
-}
-/** What a token's owner must be for it to work. */
-export interface TokenOwner {
-  id: string
-  sv?: number
-  disabled?: boolean
-}
 const isLevel = (v: unknown): v is TokenLevel => (TOKEN_LEVELS as readonly unknown[]).includes(v)
 // The categories a token can hold, each with the most it can reach. Photos and the derived trainer
 // numbers are not offered: a program has no use for them here. Nutrition is not in the document:
@@ -82,7 +33,6 @@ export const TOKEN_CATEGORY_IDS = TOKEN_CATEGORIES.map(c => c.id)
 export const TOKENS_MAX = 10
 export const TOKEN_DAYS = [7, 30, 90, 365, 0] // 0: until revoked
 export const DEFAULT_DAYS = 90
-const DAY = 86400000
 const rank = (lv: unknown) => Math.max(0, isLevel(lv) ? TOKEN_LEVELS.indexOf(lv) : -1)
 
 // The document's keys by category. customEx (the profile's own exercises) belongs to both
@@ -158,26 +108,6 @@ export class ScopeError extends Error {
   }
 }
 
-// The prefix is upstream's name and stays: changing it would end every token already made.
-const sha = (v: string) =>
-  crypto
-    .createHash('sha256')
-    .update('opengym-token:' + v)
-    .digest('hex')
-/** Two hex digests compared in constant time; false for anything malformed. */
-export function sameHash(a: unknown, b: unknown): boolean {
-  if (typeof a !== 'string' || typeof b !== 'string' || !/^[0-9a-f]{64}$/.test(a) || !/^[0-9a-f]{64}$/.test(b))
-    return false
-  return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'))
-}
-
-const nameOf = (v: unknown) =>
-  (typeof v === 'string' ? v : '')
-    // oxlint-disable-next-line no-control-regex -- control and direction characters are what it takes out
-    .replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '')
-    .trim()
-    .slice(0, 40) || 'API token'
-
 /** A clean scope map: every token category present, each capped at what it can reach. */
 export function cleanTokenScopes(input: unknown): Scopes {
   const out: Partial<Scopes> = {}
@@ -194,146 +124,6 @@ export const grantsNothing = (scopes: ScopesIn): boolean => TOKEN_CATEGORY_IDS.e
 /** Whether `scopes` hold `category` at `level` or more. */
 export const allows = (scopes: ScopesIn, category: string, level: TokenLevel): boolean =>
   (TOKEN_CATEGORY_IDS as readonly string[]).includes(category) && rank(scopes?.[category]) >= rank(level)
-
-function prune(db: TokensDb, now: number): TokenRow[] {
-  return (db.apiTokens = (db.apiTokens ?? []).filter(r => r && typeof r.h === 'string' && !(r.exp && r.exp <= now)))
-}
-
-/** A new token for `user`. Past TOKENS_MAX the profile is told no rather than losing one silently. */
-// `evict(row)`: rows that may make room when the profile is at TOKENS_MAX, the least recently
-// used first. The connector sign-in (oauth.ts) passes its own earlier connections: Claude
-// registers a new client on every fresh connection, so "remove and add the connector again" ten
-// times would otherwise end at a consent screen that cannot say yes.
-export function createToken(
-  db: TokensDb,
-  user: TokenOwner,
-  {
-    name,
-    scopes,
-    days,
-    evict
-  }: { name?: unknown; scopes?: unknown; days?: unknown; evict?: ((row: TokenRow) => boolean) | undefined } = {},
-  now = Date.now()
-): { token: string; row: TokenRow } {
-  let rows = prune(db, now)
-  const clean = cleanTokenScopes(scopes)
-  if (grantsNothing(clean)) throw new ScopeError(400, 'nothing-granted', 'a token needs at least one thing it may see')
-  // Ended by an earlier session version: dead for good, so they make room.
-  rows = db.apiTokens = rows.filter(r => r.userId !== user.id || r.sv === (user.sv || 0))
-  const mine = () => rows.filter(r => r.userId === user.id)
-  if (mine().length >= TOKENS_MAX && typeof evict === 'function') {
-    const old = mine()
-      .filter(evict)
-      .sort((a, b) => (a.used || a.created) - (b.used || b.created))[0]
-    if (old) rows = db.apiTokens = rows.filter(r => r !== old)
-  }
-  if (mine().length >= TOKENS_MAX) {
-    throw new ScopeError(409, 'too-many', `at most ${TOKENS_MAX} tokens per profile: revoke one first`)
-  }
-  const d = days == null ? DEFAULT_DAYS : Number(days)
-  if (!TOKEN_DAYS.includes(d)) throw new ScopeError(400, 'bad-days', 'days must be one of ' + TOKEN_DAYS.join(', '))
-  const token = TOKEN_PREFIX + crypto.randomBytes(32).toString('base64url')
-  const row: TokenRow = {
-    id: 't_' + crypto.randomBytes(6).toString('hex'),
-    userId: user.id,
-    sv: user.sv || 0,
-    h: sha(token),
-    // The first characters after the prefix, so a list can tell two tokens apart. Six of 43
-    // base64url characters say nothing useful about the other 37.
-    hint: token.slice(TOKEN_PREFIX.length, TOKEN_PREFIX.length + 6),
-    name: nameOf(name),
-    scopes: clean,
-    created: now,
-    exp: d ? now + d * DAY : null,
-    used: null
-  }
-  rows.push(row)
-  return { token, row }
-}
-
-/**
- * The live token row a presented value stands for, or null. `ownerOf(userId)` is the account,
- * or null when it may not sign in. Every stored row is compared, in constant time, so the
- * answer takes as long for a near miss as for a stranger's value.
- */
-export function findToken(
-  db: TokensDb,
-  token: unknown,
-  ownerOf: (userId: string) => TokenOwner | null | undefined,
-  now = Date.now()
-): TokenRow | null {
-  if (typeof token !== 'string' || !token.startsWith(TOKEN_PREFIX) || token.length !== TOKEN_PREFIX.length + 43)
-    return null
-  const h = sha(token)
-  let hit: TokenRow | null = null
-  for (const r of db.apiTokens ?? []) if (r && sameHash(r.h, h)) hit = r
-  // `aexp`: a connector's access token, which lives a day and is renewed with its refresh token
-  // (oauth.ts) while the connection itself runs until `exp`.
-  if (!hit || (hit.exp && hit.exp <= now) || (hit.aexp && hit.aexp <= now)) return null
-  const owner = ownerOf(hit.userId)
-  if (!owner || owner.disabled || (owner.sv || 0) !== hit.sv) return null
-  return hit
-}
-
-/** A new value for an existing token row (the connector's refresh, oauth.ts): the old value stops
- *  working at once, the row (its id, scopes, end and history) stays. Returns the new value. */
-export function rotateToken(row: TokenRow): string {
-  const token = TOKEN_PREFIX + crypto.randomBytes(32).toString('base64url')
-  row.h = sha(token)
-  row.hint = token.slice(TOKEN_PREFIX.length, TOKEN_PREFIX.length + 6)
-  return token
-}
-
-/** Marks a token used; true when that is worth a save (at most once a minute). */
-export function touchToken(row: TokenRow, now = Date.now()): boolean {
-  if (row.used && now - row.used < 60000) return false
-  row.used = now
-  return true
-}
-
-/** A profile's tokens as Settings lists them: no hash. Expired ones, and those an earlier session
- *  version (sign out everywhere, a new password) ended, are not listed. */
-// A row with a `kind` is a calendar feed address from before the feed was removed: still listed so
-// it can be revoked, never taken by a token route (server.ts tokenAuth).
-export interface TokenListing {
-  id: string
-  name: string
-  hint: string
-  scopes: Scopes
-  created: number
-  exp: number | null
-  used: number | null
-  kind?: string
-  connector?: { assistant: string; client: string }
-}
-export const listTokens = (db: TokensDb, user: TokenOwner, now = Date.now()): TokenListing[] =>
-  (db.apiTokens ?? [])
-    .filter(r => r && r.userId === user.id && r.sv === (user.sv || 0) && !(r.exp && r.exp <= now))
-    .map(r => ({
-      id: r.id,
-      name: r.name,
-      hint: r.hint,
-      scopes: { ...r.scopes },
-      created: r.created,
-      exp: r.exp || null,
-      used: r.used || null,
-      ...(r.kind ? { kind: r.kind } : {}),
-      // Made by an assistant's connector sign-in: which assistant (claude, chatgpt, gemini, other).
-      ...(r.connector
-        ? { connector: { assistant: r.connector.assistant || 'other', client: r.connector.name || '' } }
-        : {})
-    }))
-
-/** One token gone (`id`), or all of a profile's (no `id`). Returns the rows that went. */
-export function revokeTokens(db: TokensDb, userId: string, id: unknown = null): TokenRow[] {
-  const gone: TokenRow[] = []
-  db.apiTokens = (db.apiTokens ?? []).filter(r => {
-    const hit = r?.userId === userId && (id == null || r.id === id)
-    if (hit) gone.push(r)
-    return !hit
-  })
-  return gone
-}
 
 /* ---------- what a token sees and writes ---------- */
 

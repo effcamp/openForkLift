@@ -104,7 +104,7 @@ server {
         # container itself sends pass through as they are (no proxy_intercept_errors).
         error_page 502 504 = @mcp_off;
     }
-    # The MCP connector's OAuth discovery (api/oauth.ts): Claude and ChatGPT look for these at the
+    # The MCP connector's OAuth discovery (api/grants.ts): Claude and ChatGPT look for these at the
     # host's root, under BASE_PATH also with the prefix inserted after the document's name
     # (/.well-known/oauth-authorization-server/gym) or below the prefix (/gym/.well-known/...,
     # which the map takes the prefix off). Only these documents, proxied to the api, which answers
@@ -226,4 +226,78 @@ server {
     gzip_types text/plain text/css application/json application/javascript image/svg+xml;
     gzip_vary on;
     gzip_min_length 1024;
+}
+
+# The public door (docs/MCP_REMOTE.md): what Claude's servers need to reach, and nothing else. A
+# tunnel (the `tunnel` service in docker-compose.yml, profile `tunnel`) connects to this port from
+# inside the compose network; it is never published. Everything the owner's browser uses, the app,
+# sign-in, the authorize step and the consent page, stays on the server above, which may be VPN only.
+#
+#   POST /mcp                                  the MCP endpoint (a token in every request)
+#   GET  /.well-known/<the OAuth documents>    discovery
+#   POST /api/oauth/token, /api/oauth/revoke   the code or a refresh token for tokens, and their end
+#   POST /api/oauth/register                   only answered when OAUTH_REGISTRATION=on
+#
+# Anything else is a 404 here. The caller's address is the one the tunnel names (CF-Connecting-IP,
+# set by Cloudflare's edge): only the tunnel reaches this port, so it is believed, and it is what the
+# API's and the MCP server's per-address budgets count. Without it, every caller would share the
+# tunnel's one address and one budget.
+map $http_cf_connecting_ip $public_client {
+    "" $remote_addr;
+    default $http_cf_connecting_ip;
+}
+
+server {
+    listen ${MCP_PUBLIC_PORT};
+    server_tokens off;
+    absolute_redirect off;
+    default_type application/json;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Cache-Control "no-store" always;
+
+    location = ${BASE_PATH}/mcp {
+        limit_except POST { deny all; }
+        client_max_body_size 1m;
+        resolver ${RESOLVER} valid=10s ipv6=off;
+        set $mcp_upstream http://${MCP_BACKEND}:${MCP_PORT};
+        proxy_pass $mcp_upstream/mcp;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $public_client;
+        proxy_set_header X-Forwarded-For $public_client;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 120s;
+        error_page 502 504 = @public_mcp_off;
+    }
+    location ~ ^(\Q${BASE_PATH}\E)?/\.well-known/(oauth-authorization-server|oauth-protected-resource|openid-configuration)(\Q${BASE_PATH}\E)?(/mcp)?$ {
+        limit_except GET { deny all; }
+        resolver ${RESOLVER} valid=10s ipv6=off;
+        set $api_upstream http://${BACKEND}:${PORT};
+        proxy_pass $api_upstream$api_request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $public_client;
+        proxy_set_header X-Forwarded-For $public_client;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header CF-Connecting-IP $public_client;
+    }
+    location ~ ^\Q${BASE_PATH}\E/api/oauth/(token|revoke|register)$ {
+        limit_except POST { deny all; }
+        client_max_body_size 16k;
+        resolver ${RESOLVER} valid=10s ipv6=off;
+        set $api_upstream http://${BACKEND}:${PORT};
+        proxy_pass $api_upstream$api_request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $public_client;
+        proxy_set_header X-Forwarded-For $public_client;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header CF-Connecting-IP $public_client;
+    }
+    location @public_mcp_off {
+        return 503 '{"jsonrpc":"2.0","error":{"code":-32000,"message":"MCP is not running on this ForkLift server"},"id":null}';
+    }
+    location / {
+        return 404 '{"error":"not found"}';
+    }
 }

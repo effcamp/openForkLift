@@ -23,9 +23,14 @@ import { createRemoteProfile, type RemoteProfile } from './remote.ts'
 import type { FetchImpl } from './api-client.ts'
 
 export const MAX_BODY = 1024 * 1024
-// api/oauth.ts DEFAULT_SCOPE (the api is not a dependency of this package), plus a refresh token.
-export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view offline_access'
-const TOKEN_RE = /^ogt_[A-Za-z0-9_-]{43}$/
+// Every scope word of api/grants.ts ALL_SCOPES (the api is not a dependency of this package):
+// the assistant asks for all of it, and the owner picks on the consent page, which starts read only.
+export const DEFAULT_SCOPE = [
+  'workouts:view workouts:apply plans:view plans:apply bodyweight:view bodyweight:apply',
+  'measurements:view measurements:apply notes:view nutrition:view nutrition:apply offline_access'
+].join(' ')
+// A scoped token from Settings (`ogt_`), or a connected assistant's access token (`oat_`).
+const TOKEN_RE = /^(ogt_[A-Za-z0-9_-]{43}|oat_[A-Za-z0-9_-]{16,128})$/
 
 // What a thrown value says about itself, whatever it is.
 const fieldOf = (e: unknown, name: 'code' | 'status' | 'message'): unknown =>
@@ -65,8 +70,8 @@ export function createMcpHandler({
   allowedOrigins = [],
   fetchImpl,
   now = Date.now,
-  // The app's public address, for the OAuth discovery pointer on a 401 (api/oauth.ts): Claude
-  // and ChatGPT start their sign-in from it. Without one the 401 says only how to make a token.
+  // The address Claude reaches this endpoint at (MCP_PUBLIC_URL, else ORIGIN), for the OAuth
+  // discovery pointer on a 401 (api/grants.ts): Claude and ChatGPT start their sign-in from it. Without one the 401 says only how to make a token.
   publicOrigin = '',
   // Under a subpath deployment the documents live below the prefix too (BASE_PATH, docs/MCP_REMOTE.md).
   basePath = ''
@@ -171,7 +176,7 @@ export function createMcpHandler({
       return unauthorized(
         res,
         token
-          ? 'that is not an openGym API token (ogt_…); a paired session is not taken here'
+          ? 'that is not a ForkLift API token (ogt_…) or connector token; a paired session is not taken here'
           : 'an openGym API token is needed (Authorization: Bearer ogt_…)'
       )
     }
@@ -234,7 +239,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     apiUrl: config.FORKLIFT_API_URL,
     path: config.MCP_PATH,
     allowedOrigins: config.MCP_ALLOWED_ORIGINS ?? (config.ORIGIN ? [config.ORIGIN] : []),
-    publicOrigin: config.ORIGIN ?? '',
+    publicOrigin: config.MCP_PUBLIC_URL ?? config.ORIGIN ?? '',
     basePath: config.BASE_PATH
   })
   const srv = http.createServer((req, res) => {
