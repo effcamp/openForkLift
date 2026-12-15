@@ -15,7 +15,7 @@ root `pnpm dev:gym*` / `pnpm compose:gym` scripts so the env files and your work
 (root docs/ENV.md).
 
 ```sh
-# frontend (apps/gym/frontend): inner loop first, full run once before you push
+# frontend (src/apps/client): inner loop first, full run once before you push
 pnpm test:changed                     # or test:related <files>, test:watch
 pnpm exec vitest run src/lib/x.test.js -t "name"
 pnpm test                             # whole suite (about 2 min)
@@ -24,8 +24,8 @@ pnpm typecheck                        # tsc over the .ts/.tsx files
 pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.md
 
 # api and mcp
-cd apps/gym/api && pnpm test          # node --test
-cd apps/gym/mcp && pnpm test
+cd src/services/api && pnpm test          # node --test
+cd src/services/mcp && pnpm test
 
 # from apps/gym
 node scripts/catalogue/build.mjs --check       # when you touch the catalogue (the Release workflow runs it too)
@@ -64,16 +64,16 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch.
   The routes that are REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a
   query's `queryFn` on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
-  API's source, so `apps/gym/api` must be there to type-check the frontend, not to build it.
+  API's source, so `src/services/api` must be there to type-check the frontend, not to build it.
   In food, a write then says what it changed (`diaryChanged`, `libraryChanged`, ... in
   `lib/food-queries.ts`), and diary writes go through `diary.*` in `store/useFood.ts`, which keeps
   them when there is no connection. Tests answer calls with `test-utils/trpc.ts` or `food-server.ts`.
-- **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
+- **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `src/packages/db`);
   a device pushes the records it changed and pulls those written since its cursor, the only sync
   there is (`/api/data` and the state files are gone). The app's two calls are in
   `frontend/src/lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures. A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
-  `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
+  `src/packages/db/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`api/records.ts` `cachedProfile`); the API tokens and the MCP
   server read and write records too.
 - **Gym records in screens.** Workouts, routines, weigh-ins and measurements are read with the hooks
@@ -93,11 +93,11 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   (`api/sessions.ts`), kept in Postgres `core.sessions` like the rest of the server's state. There
   are no passkeys, pairing codes or device links any more, whatever upstream's docs say.
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
-  tests start one per run (`packages/test-postgres/shared.ts`) with a database per server started,
+  tests start one per run (`src/packages/test-postgres/shared.ts`) with a database per server started,
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
 - **Nutrition in this API.** Food runs from a bundle of `apps/nutrition` (`api/nutrition.ts`, built by
-  `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api` build it). Change it there,
-  not here. What the app calls is one operation each in `apps/nutrition/src/ops.ts`, run by its `food.*`
+  `src/packages/food/build.mjs`; `pnpm test` and `pnpm dev:gym-api` build it). Change it there,
+  not here. What the app calls is one operation each in `src/packages/food/ops.ts`, run by its `food.*`
   procedure; what it takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`,
   `ops.ts`), and nutrition does not compile when the two differ. The food export is the one route
   (`GET /api/nutrition/v1/me/export`), because it is a file.

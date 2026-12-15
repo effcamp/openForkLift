@@ -40,25 +40,25 @@ export const services = {
     }
   },
   'gym-api': {
-    dir: 'apps/gym/api',
+    dir: 'src/services/api',
     paths: ['DATA_DIR'],
     mkdirs: ['DATA_DIR'],
-    // The nutrition handlers it serves are a bundle (apps/nutrition/scripts/build-api.mjs, well
+    // The nutrition handlers it serves are a bundle (src/packages/food/build.mjs, well
     // under a second), built at each start; restart it after changing them.
     command: () => {
-      spawnSync(process.execPath, [join(repoRoot, 'apps/nutrition/scripts/build-api.mjs')], { stdio: 'inherit' })
+      spawnSync(process.execPath, [join(repoRoot, 'src/packages/food/build.mjs')], { stdio: 'inherit' })
       return [process.execPath, ['--watch', 'server.ts']]
     }
   },
   'gym-web': {
-    dir: 'apps/gym/frontend',
+    dir: 'src/apps/client',
     paths: [],
-    command: (env) => [bin('apps/gym/frontend', 'vite'), ['--port', env.PORT, '--strictPort', '--host', env.HOST]]
+    command: (env) => [bin('src/apps/client', 'vite'), ['--port', env.PORT, '--strictPort', '--host', env.HOST]]
   },
   // Not a server of its own any more (the gym API serves its handlers): only for `pnpm with-env
   // nutrition -- …`, nutrition's scripts (migrate, seed, imports) with its environment.
   nutrition: {
-    dir: 'apps/nutrition',
+    dir: 'src/packages/food',
     paths: [],
     command: null
   }

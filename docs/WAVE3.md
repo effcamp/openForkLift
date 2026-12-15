@@ -32,7 +32,7 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    into the gym's records (`gym.weigh_ins`, `gym.measurements`, `core.day_notes`), one of each.
    _The app writes them as records only. Nutrition's check-in, history and day view read the
    weigh-ins (in kg, from the profile's unit) and the day note from the records
-   (`packages/db` `body.ts`, plugged in through nutrition's `useBodySource`); the one API no
+   (`src/packages/db` `body.ts`, plugged in through nutrition's `useBodySource`); the one API no
    longer serves nutrition's own body-weight, measurement and day-note routes. On start the gym
    API moves what nutrition kept of its own into the records once (`foldNutritionBody`): its
    manual weigh-ins (not the copies of the gym's), its measurements (one arm and one thigh become
@@ -46,7 +46,7 @@ gets there in four steps, each a series of small PRs that each leave `main` work
 4. **One API.** Nutrition's route handlers (framework-free services in `src/modules`) are served
    by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login. (Since #218
    only the food export is a route there; the rest are the `food.*` tRPC procedures.)
-   _`apps/nutrition/scripts/build-api.mjs` bundles the route files the merged app keeps (54 of 86:
+   _`src/packages/food/build.mjs` bundles the route files the merged app keeps (54 of 86:
    not nutrition's sign-in, accounts, admin, pairing with openGym or Web Push) into one
    `dist/api.mjs` with a copy of the migrations; the gym API loads it (`nutrition.ts`,
    `/opt/forklift-nutrition` in the image), migrates nutrition's tables on the same database and
@@ -73,9 +73,9 @@ gets there in four steps, each a series of small PRs that each leave `main` work
 
 ## Step 3, in order
 
-The food screens move into the gym app (`apps/gym/frontend`) area by area, each talking to
+The food screens move into the gym app (`src/apps/client`) area by area, each talking to
 nutrition's handlers in the one API (`/api/nutrition/v1/*`, the gym's own login). Each area is a
-PR or a few, ported from nutrition's Next.js pages and components (`apps/nutrition/src/app/(app)`,
+PR or a few, ported from nutrition's Next.js pages and components (`src/packages/food/app/(app)`,
 `src/components`) as React, Router and Zustand in strict TypeScript, with its pure rules in
 `src/lib` beside a test. Food state stays out of the profile store: `store/useFood.ts` and
 `lib/food-api.ts` (since replaced by tRPC and TanStack Query: PLAN.md decision 12). Body weight, measurements and the day note are the gym's records already
@@ -145,7 +145,7 @@ numbers are FEATURES.md's.
    `lib/food-targets.ts` (survey maths, presets, per-kg macros, your own week, pace steps),
    `lib/food-body.ts`. Training and the goal weight, sex, birth year and height come from the
    gym's records through nutrition's `useTrainingSource` and the body source's `profile`
-   (`packages/db/src/training.ts`); training-day source `'gym'`._
+   (`src/packages/db/training.ts`); training-day source `'gym'`._
 7. **What the numbers say.** What fits now, vitamins and minerals, good sources, own references,
    how your numbers are calculated, this week so far, plan ahead and the shopping list. §8, §10.
    History charts wait for in-app charts (Phase 7).
@@ -198,7 +198,7 @@ going online, on coming back to the app, and every half minute. Each add keeps i
 Idempotency-Key, so a send whose answer was lost logs once. What the server refuses is dropped
 and named on the Food tab. Copies, saved meals, drinks and supplements still need a connection.
 
-## The database package (`packages/db`)
+## The database package (`src/packages/db`)
 
 TypeScript, run by Node as it is (type stripping, erasable syntax only), with Drizzle ORM and
 postgres.js. Migrations come from `pnpm --filter @forklift/db db:generate` (drizzle-kit) and only
@@ -249,7 +249,7 @@ sync's (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`), and then keeps th
 `state-<uid>.json.imported` (whether or not the profile was empty). A file that cannot be read
 stays where it is and is tried again on the next start.
 
-### Per-record sync (`packages/db/src/sync.ts`)
+### Per-record sync (`src/packages/db/sync.ts`)
 
 A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted? }`, each made
 on the version of the record it last saw (0 for a new one) at time `at`. Each change is its own
@@ -279,7 +279,7 @@ included, oldest first, in pages (`more`), and the `cursor` to ask from next tim
 
 ### The gym API on Postgres
 
-`DATABASE_URL` (a `postgres://` URL) is required (`apps/gym/api/records.js`). On start the API
+`DATABASE_URL` (a `postgres://` URL) is required (`src/services/api/records.js`). On start the API
 migrates the database and imports the owner's document once, retrying every 5 s until the
 database answers. Devices use:
 
@@ -297,7 +297,7 @@ writes the records. A scoped API token reads the profile from the records (`toke
 `rev` the cursor) and its write goes in as records: only what differs from the profile it read
 (`writeDiff`); a list item that moved or is new takes a place between its neighbours.
 
-packages/db is TypeScript that Node runs as it is, which Node does only outside `node_modules`, so
+src/packages/db is TypeScript that Node runs as it is, which Node does only outside `node_modules`, so
 the API imports it by name (`@forklift/db`), a workspace link to its folder in the repo and in the
 image alike.
 
@@ -307,7 +307,7 @@ volume `pgdata`, not published) and points the api at it, so a deployment syncs 
 imports the owner's JSON file from `./data` (kept aside as `.imported`); back up the `pgdata` volume as
 well as `./data` from then on.
 
-### The app's side (`apps/gym/frontend/src/lib/record-sync.ts`)
+### The app's side (`src/apps/client/lib/record-sync.ts`)
 
 With `records` in the config, the store (`useStore.ts`) syncs records instead of the document. It
 keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server

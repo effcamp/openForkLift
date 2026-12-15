@@ -1,0 +1,1008 @@
+# ForkLift HTTP API: hand-written OpenAPI 3.1 spec.
+# Source of truth: src/services/api/server.ts (a single framework-free Node file). Every route the
+# server registers is documented here; if you add a route there, add it here too.
+openapi: 3.1.0
+
+info:
+  title: ForkLift API
+  version: 1.4.6
+  summary: The owner's password, sessions and device tokens, and per-user state storage
+  description: |
+    The backend of the ForkLift gym app (forked from openGym), a free, open-source
+    gym & body-weight tracker. A plain Node server, no framework, JSON-file storage.
+
+    ### Authentication
+    One profile per server, the owner, and one way in: its **password** (argon2id-hashed,
+    throttled, no reset by e-mail; `recover.js` sets a new one on the server). A browser
+    signs in with `POST /api/login/password` and gets a session cookie. The phone app signs
+    in with `POST /api/login/device` and gets a **device token**, which it sends as
+    `Authorization: Bearer <token>`. Both are rows in one sessions table (see *Sessions*).
+
+    ### Throttling
+    The sign-in, sign-up and password-change routes are counted per client address: at most
+    60 requests a minute across them, and wrong passwords pause the address from the 21st on,
+    for 30 s, doubling up to 15 min. Wrong passwords also pause the *account* from the 6th on,
+    for 1 min doubling up to 1 h. A password check counts from the moment it starts, so
+    checks sent at once get no more tries than checks sent one by one. A paused caller gets
+    `429 {"error": …, "code": "locked", "retryAfter": <s>}` with a `Retry-After` header.
+    The address is the socket's, or with `TRUST_PROXY=1` the one a trusted proxy put in
+    `CF-Connecting-IP` / the last `X-Forwarded-For` entry / `X-Real-IP`; IPv6 clients are
+    counted by /64. Counters live in memory and reset on restart.
+
+    ### Sessions
+    A session token is 32 random bytes; the server keeps only its SHA-256, with the kind
+    (`browser` or `device`), a label, and when it was made and last used. A browser session
+    lasts `SESSION_DAYS` (default 90) from its last use; a device token ends after
+    `DEVICE_IDLE_DAYS` (default 180) unused, and once it is `DEVICE_ROTATE_DAYS` (default 30) old
+    `auth.me` hands the app its replacement in `deviceToken`. `account.sessions` lists them and
+    `account.revokeSession` ends one; `auth.logoutAll` and a password change end them all.
+
+    ### CSRF
+    State-changing browser requests must come from the app's own origin. The server
+    checks `Sec-Fetch-Site` (falling back to `Origin` vs the configured `ORIGIN`);
+    a mismatch is refused with `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":ORIGIN}` on any
+    non-GET route. Exempt: `POST /api/login/device` and `POST /api/register/device`, which
+    the phone app calls from its own origin (the token comes back in the body, never as a
+    cookie), and any request a Bearer token authenticates by itself: a valid session token,
+    with no session cookie beside it, on any route but the sign-in ones. A cross-origin
+    request whose Bearer does not buy the exemption is refused before any handler runs:
+    `401 {"error":"not signed in"}` when that Bearer does not verify and is the only
+    credential (an app whose token was revoked), the 403 otherwise. The browser's password
+    routes are **not** exempt: a cross-site form must not sign a browser in or out (login CSRF).
+
+    ### Environment-dependent behavior
+    - One profile per server: registration is open only while the server has no profile
+      (`signup_open` in `system.config`); the first profile is the owner, and every later
+      sign-up answers `403 closed`.
+    - `AUDIT_LOG` (default on), `AUDIT_MAX` (default 5000 events), `AUDIT_DAYS`
+      (default 90), `AUDIT_IP` (`off` | `net` | `full`, default off) shape the audit
+      log in `<DATA_DIR>/audit.log`.
+    - `TRUST_PROXY=1`: the throttle reads the client address from proxy headers (set by
+      the bundled `docker-compose.yml`, where only the web container can reach the API).
+    - `MEDIA_UPLOADS` (default on; `0` removes the `media` routes and the `media` block of
+      `system.config`), `MEDIA_QUOTA_MB` (200 per profile, `0` = no cap),
+      `MEDIA_IMAGE_MAX_MB` (2), `MEDIA_GIF_MAX_MB` (8), `MEDIA_VIDEO_MAX_MB` (100),
+      `MEDIA_VIDEO_MAX_SEC` (60), `MEDIA_AUDIO_MAX_MB` (2), `MEDIA_GC_GRACE_DAYS` (14), `MEDIA_UPLOADS_PER_HOUR` (600
+      per profile), `MEDIA_MIN_FREE_MB` (512, `0` = no floor): photos and videos of custom
+      exercises (tag `media`). Every MB here is 2^20 bytes.
+
+    ### Conventions
+    - Every response body is JSON with `Cache-Control: no-store`. The one exception is
+      `GET /api/media/{hash}`, which answers with the stored file itself
+      (`Cache-Control: private, no-store`).
+    - The app's own calls are tRPC procedures at `/api/trpc` (tag `trpc`), with their inputs
+      described in src/services/api/trpc/schemas.ts. The rest of this file is what is not one: what sets a
+      cookie, carries a file, or is called by something other than the app.
+    - Errors are always `{"error": "<human-readable message>"}`. The sign-in, throttle and
+      `media` routes add a stable `code` for the client to word itself.
+    - Unknown method+path pairs return `404 {"error":"not found"}`; an unhandled
+      exception returns `500 {"error":"server error"}`.
+    - Every route that reads a request body requires `Content-Type: application/json`
+      (a `charset` parameter is fine) and answers any other type with
+      `415 {"error":"content-type must be application/json"}` — the types a form can
+      send are the ones that skip the CORS preflight, which is how a cross-site form
+      reached these routes. A request with no body needs no Content-Type. A body that does
+      not parse, or parses to anything but an object (`null`, a string, an array), is
+      `400 {"error":"invalid json"}` on every route that reads one; an empty body counts
+      as `{}`. A body over 5 MiB is `413 {"error":"body too large"}`; the rest of the
+      upload is discarded so the answer reaches the client.
+    - CORS: the request's `Origin` is reflected in `Access-Control-Allow-Origin`
+      **without** `Allow-Credentials`, so cross-origin callers can only ever
+      authenticate with a Bearer token, never with the cookie.
+  license:
+    name: AGPL-3.0-or-later
+    identifier: AGPL-3.0-or-later
+  contact:
+    name: ForkLift
+    url: https://github.com/effcamp/openForkLift
+
+servers:
+  - url: /
+    description: Same origin as the ForkLift web app (the normal deployment)
+  - url: https://forklift.example.com
+    description: Your self-hosted instance
+
+tags:
+  - name: meta
+    description: The health check, and the check Android's background job makes
+  - name: auth
+    description: The owner's password, sign-in for a browser or the phone app, sessions
+  - name: media
+    description: >-
+      The photo, GIF or video of a user's own custom exercise, and the photos and videos
+      attached to a logged workout. Stored per profile (one quota for both) and named
+      by the SHA-256 of its bytes; the state only carries a `MediaRef`. Every route here is a
+      404 when the instance runs with `MEDIA_UPLOADS=0`.
+  - name: mcp
+    description: >-
+      The MCP connector's OAuth sign-in (docs/MCP_REMOTE.md), for Claude, ChatGPT and other
+      assistants that add ForkLift by URL. Only with `MCP=on`, otherwise 404. What it issues is an
+      ordinary scoped API token, made when the person approves it on the consent screen.
+  - name: nutrition
+    description: The food export. Everything else of food is a tRPC procedure (`food.*`, trpc/food/router.ts).
+  - name: trpc
+    description: >-
+      Everything else the app and the MCP server call, as tRPC procedures (src/services/api/trpc/router.ts):
+      queries are GET with `?input=` (JSON), mutations POST with a JSON body, and either takes a
+      batch (`/api/trpc/auth.me,system.config?batch=1`). Each procedure's input is a Zod schema with
+      a description of every field; the router is their reference, not this file. A refusal answers
+      with its status, its message, and its code in `error.data.appCode`. The `tokenData.*`
+      procedures take a scoped token (docs/API_TOKENS.md) and nothing else does.
+
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+
+paths:
+  /api/health:
+    get:
+      tags: [meta]
+      operationId: getHealth
+      summary: Health check
+      description: |
+        Always public. Also reports how many user accounts exist.
+
+        The check writes: it creates and removes one empty file under `DATA_DIR`,
+        because a server whose data directory is full or read-only has every write
+        path broken while the port still answers. It is a 503 when that fails — the
+        container healthcheck (`wget --spider`) reads the status and nothing else.
+
+        The probe runs at most once every five seconds and the answer in between is
+        the last one, so a poll can be that stale. The route is unauthenticated, and
+        one disk write per request is not something to leave open to anyone.
+      security: []
+      responses:
+        '200':
+          description: The server is up and its data directory is writable.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: true }
+                  users:
+                    type: integer
+                    description: Number of registered user accounts.
+                  writable: { type: boolean, const: true }
+              example: { ok: true, users: 7, writable: true }
+        '503':
+          description: >-
+            The data directory could not be written — a full disk, or a mount that
+            came back read-only. Nothing that stores anything will work until it is
+            fixed; the reason is in the container log.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: false }
+                  writable: { type: boolean, const: false }
+              example: { ok: false, writable: false }
+
+  /api/login/password:
+    post:
+      tags: [auth]
+      operationId: loginPassword
+      summary: Sign a browser in with the owner's password
+      description: |
+        The server has one profile, so only the password is asked; a `name` or `identifier`
+        an older app sends is ignored. A wrong password, and any password before the owner
+        exists, get the same `401` after the same hashing work. Five wrong passwords are free
+        and the sixth pauses sign-in (see *Throttling*). Sets the session cookie. **Not**
+        CSRF-exempt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, maxLength: 256 }
+            example: { password: "correct horse battery staple" }
+      security: []
+      responses:
+        '200':
+          description: Signed in. The session cookie is set.
+          headers:
+            Set-Cookie:
+              description: The session cookie.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
+        '400':
+          description: The password is missing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "password required", code: "missing" }
+        '401':
+          description: Wrong password, or no owner yet. One answer, after the same work.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "wrong password", code: "bad-credentials" }
+        '403':
+          description: The right password for a disabled account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this account has been disabled", code: "disabled" }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
+
+  /api/login/device:
+    post:
+      tags: [auth]
+      operationId: loginDevice
+      summary: Sign the phone app in with the owner's password
+      description: |
+        Like `POST /api/login/password`, but for the phone app: the answer carries a device
+        token in the body and sets no cookie. The token does not expire while it is used and
+        is listed in `account.sessions` under `label`. CSRF-exempt: the app calls it from its
+        own WebView origin, and nothing in the answer is readable cross-site.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, maxLength: 256 }
+                label: { type: string, maxLength: 60, description: 'What the device is called in the list, such as "Pixel 9".' }
+            example: { password: "correct horse battery staple", label: "Pixel 9" }
+      security: []
+      responses:
+        '200':
+          description: Signed in. The device token is in the body.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
+                  token: { type: string, description: 'The device token, to send as `Authorization: Bearer`.' }
+        '400':
+          description: The password is missing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "password required", code: "missing" }
+        '401':
+          description: Wrong password, or no owner yet. One answer, after the same work.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "wrong password", code: "bad-credentials" }
+        '403':
+          description: The right password for a disabled account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this account has been disabled", code: "disabled" }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
+
+  /api/register/password:
+    post:
+      tags: [auth]
+      operationId: registerPassword
+      summary: Create the owner from a browser
+      description: |
+        The server's first start: makes the one profile with a name and a password and signs
+        the browser in. Open only while the server has no profile (`403 closed` otherwise,
+        checked before and again after hashing). The password must be 10 to 256 characters
+        and not one of the passwords guessing scripts try first. **Not** CSRF-exempt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, password]
+              properties:
+                name: { type: string, maxLength: 40 }
+                password: { type: string, minLength: 10, maxLength: 256 }
+      security: []
+      responses:
+        '200':
+          description: The owner exists and is signed in. The session cookie is set.
+          headers:
+            Set-Cookie:
+              description: The session cookie.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
+        '400':
+          description: >-
+            The password breaks the policy with `too-short` (under 10 characters), `too-long`
+            (over 256) or `too-common`, or a field is `missing`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this password is too easy to guess", code: "too-common" }
+        '403':
+          description: '`closed`: the server already has its owner.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this server already has its profile", code: "closed" }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
+
+  /api/register/device:
+    post:
+      tags: [auth]
+      operationId: registerDevice
+      summary: Create the owner from the phone app
+      description: |
+        Like `POST /api/register/password`, from the phone app: the answer carries a device
+        token and sets no cookie. CSRF-exempt, like `POST /api/login/device`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, password]
+              properties:
+                name: { type: string, maxLength: 40 }
+                password: { type: string, minLength: 10, maxLength: 256 }
+                label: { type: string, maxLength: 60 }
+      security: []
+      responses:
+        '200':
+          description: The owner exists and the device is signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/SessionUser' }
+                  token: { type: string, description: 'The device token, to send as `Authorization: Bearer`.' }
+        '400':
+          description: >-
+            The password breaks the policy with `too-short` (under 10 characters), `too-long`
+            (over 256) or `too-common`, or a field is `missing`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this password is too easy to guess", code: "too-common" }
+        '403':
+          description: '`closed`: the server already has its owner.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "this server already has its profile", code: "closed" }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
+
+  /api/account/password:
+    post:
+      tags: [auth]
+      operationId: setAccountPassword
+      summary: Change the password
+      description: |
+        Takes the current password as proof: a session alone is never enough. Wrong `current`
+        values count toward the same pause as wrong sign-ins. On success every other session,
+        device token, scoped token and assistant connection ends; the caller's own carries on.
+        A forgotten password is replaced on the server with `recover.js`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [next, current]
+              properties:
+                next: { type: string, minLength: 10, maxLength: 256 }
+                current: { type: string }
+      responses:
+        '200':
+          description: Saved. Other sessions have ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ok' }
+        '400': { $ref: '#/components/responses/PasswordPolicy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`current-required` or `current-wrong`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "your current password is not right", code: "current-wrong" }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
+
+  /api/trpc/{path}:
+    parameters:
+      - name: path
+        in: path
+        required: true
+        description: One procedure (`sync.pull`), or several joined by commas with `batch=1`.
+        schema: { type: string }
+    get:
+      tags: [trpc]
+      operationId: trpcQuery
+      summary: Call tRPC queries
+      parameters:
+        - { name: input, in: query, required: false, description: 'The input as JSON (with batch=1, an object keyed by index).', schema: { type: string } }
+        - { name: batch, in: query, required: false, schema: { type: string, enum: ['1'] } }
+      responses:
+        '200': { description: 'The result, `{ result: { data } }`, or a list of them for a batch.' }
+        '207': { description: A batch whose calls answered with different statuses. }
+        '400': { description: The input did not match the procedure's schema (`error.data.issues`). }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such procedure. }
+    post:
+      tags: [trpc]
+      operationId: trpcMutation
+      summary: Call tRPC mutations
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, description: 'The input (with batch=1, an object keyed by index).' }
+      responses:
+        '200': { description: 'The result, `{ result: { data } }`, or a list of them for a batch.' }
+        '207': { description: A batch whose calls answered with different statuses. }
+        '400': { description: The input did not match the procedure's schema (`error.data.issues`). }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: A browser request from another origin (`origin-mismatch`). }
+        '404': { description: No such procedure. }
+        '413': { description: The body is over the API's cap. }
+        '415': { description: The body is not JSON. }
+
+  /api/nutrition/v1/me/export:
+    get:
+      tags: [nutrition]
+      operationId: foodExport
+      summary: The food export, as a file
+      description: |
+        Everything the food side keeps of the owner: diary, foods, recipes, targets, check-ins,
+        supplements. All of it as JSON, or one table as CSV. At most 10 an hour.
+      parameters:
+        - name: format
+          in: query
+          description: "`csv` for one table; JSON when left out."
+          schema: { type: string, enum: [csv] }
+        - name: kind
+          in: query
+          description: The CSV's table; the diary when left out.
+          schema: { type: string, enum: [diary, intakes] }
+      responses:
+        '200':
+          description: The file, named in `Content-Disposition`.
+          content:
+            application/json: { schema: { type: object } }
+            text/csv: { schema: { type: string } }
+        '400': { description: No such table (`bad_kind`). }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Only the owner has nutrition data. }
+        '429': { description: Too many exports (`rate_limited`). }
+        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
+  /api/nudge-check:
+    get:
+      tags: [meta]
+      operationId: nudgeCheck
+      summary: Whether a day was trained or excused (the phone's background check)
+      description: |
+        Asked by the phone app in the background before a missed-day nudge or a workout-day
+        reminder it scheduled on itself fires, so a day trained on another device is not
+        nudged. A few bytes instead of the whole document: `done` is true when a workout is
+        dated that day or the day carries a note; `nudge` is whether the server's copy of the
+        nudge rule would still nudge that day (false once it is done, or when the plan has no
+        session for it); `rev` is the records' cursor the profile was read at. Nothing of the workouts themselves.
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: The day, YYYY-MM-DD, in the phone's own calendar.
+      responses:
+        '200':
+          description: How that day stands.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  done: { type: boolean }
+                  nudge: { type: boolean }
+                  rev: { type: integer }
+              example: { date: "2026-09-14", done: true, nudge: false, rev: 7 }
+        '400':
+          description: '`date-invalid`: not a YYYY-MM-DD date.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "date must be YYYY-MM-DD", code: "date-invalid" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/media/{hash}:
+    parameters:
+      - name: hash
+        in: path
+        required: true
+        description: The SHA-256 of the file's bytes, 64 lowercase hex characters.
+        schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+    get:
+      tags: [media]
+      operationId: getMedia
+      summary: Download one of your photos or videos
+      description: |
+        The stored file, whole, from the caller's own folder only: another profile's file
+        answers exactly like one that was never uploaded (404). The body is the file, not
+        JSON, with headers that keep a browser from ever treating it as a page:
+        `Content-Type` from the sniffed type (never `text/*` or SVG),
+        `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`,
+        `Cross-Origin-Resource-Policy: same-origin`, `Content-Disposition: inline`,
+        `X-Robots-Tag: noindex` and `Cache-Control: private, no-store`. The app keeps its own
+        verified copy, and an HTTP-cache copy would outlive signing out.
+
+        No `Range` and no `ETag`: the app downloads a file once, checks it against its hash and
+        keeps it. A paired phone fetches with its bearer token; `<img src>` cannot carry one.
+        Not throttled.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            Content-Length: { schema: { type: integer } }
+            Content-Disposition: { schema: { type: string }, example: 'inline; filename="<hash>.webp"' }
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            image/gif: { schema: { type: string, format: binary } }
+            video/mp4: { schema: { type: string, format: binary } }
+            video/quicktime: { schema: { type: string, format: binary } }
+            video/webm: { schema: { type: string, format: binary } }
+            audio/wav: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not in the caller's folder. Never uploaded, removed by the sweep, or someone else's.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "no such file", code: "media-missing" }
+    put:
+      tags: [media]
+      operationId: putMedia
+      summary: Upload one photo, GIF or video
+      description: |
+        The body is the raw file; `Content-Type` must be one of the eight types below and
+        `Content-Length` is optional (chunked uploads are capped while they stream). The path
+        names the SHA-256 of the bytes, and the file is stored only if they hash to it.
+        Idempotent: uploading a file the server already has answers 200 with `existed: true`.
+
+        Optional header `X-ForkLift-Account` (`X-OpenGym-Account` from the 0.1.0 app is read too): the account id the upload is meant for. When it is
+        not the session's account (the browser signed in as someone else meanwhile) the upload
+        is refused with 409 `account-mismatch` and nothing is stored.
+
+        What is stored is decided by the file's first bytes, not by the declared type. The
+        declared type only has to be in the same category, a still (JPEG, PNG, WebP, GIF) or a
+        video (MP4, MOV, WebM), or a sound (a 16-bit PCM WAV, `audio/wav`): a JPEG declared as a GIF is stored as the JPEG it is, a video
+        declared as an image is refused. The cap of the kind the bytes turned out to be applies
+        (`MEDIA_IMAGE_MAX_MB`, `MEDIA_GIF_MAX_MB`, `MEDIA_VIDEO_MAX_MB`, `MEDIA_AUDIO_MAX_MB`), and an MP4 or MOV must
+        be a well-formed file no longer than `MEDIA_VIDEO_MAX_SEC` (+1 s), read from its
+        headers. HEIC/AVIF, SVG, HTML and every other type are refused; the app converts HEIC
+        photos before uploading. The server never decodes or alters a file: the app has already
+        re-encoded photos and removed video metadata on the device.
+
+        Checked in this order: session (401), the hourly budget and at most two uploads at once
+        per profile (429), the declared type (415), a declared length over the cap (413 before
+        a byte is read), already stored (200), the quota (413 `media-quota`; files the profile
+        already dropped get one hour instead of the grace to make room), free disk (507), then
+        while and after streaming: size (413), hash (400), sniffed type (415), sniffed cap
+        (413), video checks (415/413). No bytes for 60 s ends the upload with 408. A refused
+        upload is read and discarded up to twice its cap, so the answer reaches the client.
+
+        A new file that the profile's state does not reference yet starts its grace period
+        at once, so a state push that never comes does not keep it forever.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+          image/gif: { schema: { type: string, format: binary } }
+          video/mp4: { schema: { type: string, format: binary } }
+          video/quicktime: { schema: { type: string, format: binary } }
+          video/webm: { schema: { type: string, format: binary } }
+          audio/wav: { schema: { type: string, format: binary } }
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MediaStored' }
+              example: { ok: true, hash: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", mime: "image/webp", size: 183204, existed: false }
+        '200':
+          description: The server already had these bytes (from this or another of your devices).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MediaStored' }
+              example: { ok: true, hash: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", mime: "image/webp", size: 183204, existed: true }
+        '400':
+          description: The bytes do not hash to the name in the path (`hash-mismatch`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "the file does not match its name", code: "hash-mismatch" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: A browser request from another origin (see *CSRF*).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "cross-origin request refused", code: "origin-mismatch", expected: "https://gym.example.com" }
+        '408':
+          description: No bytes arrived for 60 seconds (`timeout`). The connection is closed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "the upload stalled", code: "timeout" }
+        '413':
+          description: |
+            - `media-too-large`: over the cap of its kind; `maxMB` says the cap.
+            - `media-quota`: the profile's space is full; `usedMB` and `quotaMB` say how full.
+            - `media-too-long`: a video longer than `maxSec` seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                tooLarge: { value: { error: "that file is too large", code: "media-too-large", maxMB: 2 } }
+                quota: { value: { error: "your space for photos and videos is full", code: "media-quota", usedMB: 199.4, quotaMB: 200 } }
+                tooLong: { value: { error: "that video is too long", code: "media-too-long", maxSec: 60 } }
+        '415':
+          description: >-
+            `media-type`: the declared type is not one of the seven, the bytes are none of
+            them, or they are a video declared as an image (or the reverse). `media-invalid`:
+            an MP4 or MOV whose boxes do not add up.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                type: { value: { error: "that file type is not accepted", code: "media-type" } }
+                invalid: { value: { error: "that video could not be read", code: "media-invalid" } }
+        '429':
+          description: >-
+            `locked`: more than `MEDIA_UPLOADS_PER_HOUR` uploads this hour; `busy`: two
+            uploads of this profile are already in flight (`retryAfter` 5).
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                locked: { value: { error: "too many uploads, try again later", code: "locked", retryAfter: 1740 } }
+                busy: { value: { error: "too many uploads at once, try again in a moment", code: "busy", retryAfter: 5 } }
+        '507':
+          description: The server's disk has less than `MEDIA_MIN_FREE_MB` free (`storage-full`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "the server is running out of disk space", code: "storage-full" }
+
+  /api/media/missing:
+    post:
+      tags: [media]
+      operationId: mediaMissing
+      summary: Which of these files the server does not have
+      description: |
+        The app sends every hash its state references and uploads only what comes back, so the
+        same call moves a phone's files into its pairing, a
+        backup's into the server, and re-sends a file the sweep removed while a device still
+        had it. Answered from the caller's own folder only.
+
+        Takes the same optional `X-ForkLift-Account` header as the upload: another account than
+        the session's answers 409 `account-mismatch`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hashes]
+              properties:
+                hashes:
+                  type: array
+                  maxItems: 1000
+                  items: { type: string, pattern: '^[0-9a-f]{64}$' }
+      responses:
+        '200':
+          description: The subset the server does not have, in the order sent, and the profile's usage.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  missing:
+                    type: array
+                    items: { type: string }
+                  usage: { $ref: '#/components/schemas/MediaUsage' }
+              example: { missing: ["b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"], usage: { bytes: 52428800, count: 14, quotaBytes: 209715200 } }
+        '400':
+          description: '`hashes` is missing, not a list, longer than 1000, or holds something that is not a lowercase SHA-256 (`bad-request`).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: A browser request from another origin (see *CSRF*).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "cross-origin request refused", code: "origin-mismatch", expected: "https://gym.example.com" }
+
+  /api/media/sweep:
+    post:
+      tags: [media]
+      operationId: mediaSweep
+      summary: Delete every file your current state does not reference
+      description: |
+        What "Reset everything" does after pushing the empty state: every stored file of the
+        caller that the stored state does not reference goes now, without the grace period.
+        A state that cannot be read removes nothing. At most 10 an hour per profile (429
+        `locked`). Recorded in the activity log as `media.sweep`.
+
+        Without this call nothing is lost either: the hourly sweep removes a file once the
+        state has not referenced it for `MEDIA_GC_GRACE_DAYS` days (14), and only for profiles
+        whose state reads. A missing or unreadable state, or a profile missing from `db.json`,
+        never deletes anything.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+            example: {}
+      responses:
+        '200':
+          description: What was removed, and what is left.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  removed: { type: integer }
+                  freedBytes: { type: integer }
+                  usage: { $ref: '#/components/schemas/MediaUsage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: A browser request from another origin (see *CSRF*).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "cross-origin request refused", code: "origin-mismatch", expected: "https://gym.example.com" }
+        '429':
+          description: More than 10 sweeps this hour (`locked`).
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "too many uploads, try again later", code: "locked", retryAfter: 1200 }
+
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [mcp]
+      operationId: getOauthServerMetadata
+      summary: 'MCP connector: authorization server metadata (RFC 8414)'
+      description: >-
+        Only with `MCP=on`. Under `BASE_PATH` also at `/.well-known/oauth-authorization-server<BASE_PATH>`
+        (path insertion). Advertises DCR, Client ID Metadata Documents, refresh tokens
+        (`offline_access`), revocation and the `iss` response parameter (RFC 9207).
+      responses:
+        '200': { description: 'Issuer, endpoints, S256, public clients, the scopes.' }
+  /.well-known/openid-configuration:
+    get:
+      tags: [mcp]
+      operationId: getOauthServerMetadataOidc
+      summary: 'MCP connector: the same metadata under its OpenID Connect discovery name'
+      description: >-
+        The MCP spec's clients look here after RFC 8414; under `BASE_PATH` this is the address below
+        the prefix (`<BASE_PATH>/.well-known/openid-configuration`). ForkLift issues no ID tokens.
+      responses:
+        '200': { description: 'As `/.well-known/oauth-authorization-server`.' }
+  /.well-known/oauth-protected-resource:
+    get:
+      tags: [mcp]
+      operationId: getOauthResourceMetadata
+      summary: 'MCP connector: protected resource metadata (RFC 9728)'
+      description: The document the mcp container's 401 points at. `resource` is `<ORIGIN>/mcp`.
+      responses:
+        '200': { description: '`resource`, `authorization_servers`, `scopes_supported`.' }
+  /.well-known/oauth-protected-resource/mcp:
+    get:
+      tags: [mcp]
+      operationId: getOauthResourceMetadataMcp
+      summary: 'MCP connector: the same document at the path-suffixed address'
+      responses:
+        '200': { description: 'As above.' }
+  /api/oauth/register:
+    post:
+      tags: [mcp]
+      operationId: postOauthRegister
+      summary: 'MCP connector: register an OAuth client (RFC 7591)'
+      description: >-
+        Only with `MCP=on`. Public clients (no secret), redirect URIs https or loopback only.
+        Used by Claude and ChatGPT when they add ForkLift as a custom connector (docs/MCP_REMOTE.md).
+      responses:
+        '201': { description: 'The client: `client_id`, `redirect_uris`, `token_endpoint_auth_method: none`.' }
+        '400': { description: 'Bad redirect URIs.' }
+  /api/oauth/authorize:
+    get:
+      tags: [mcp]
+      operationId: getOauthAuthorize
+      summary: 'MCP connector: start the sign-in'
+      description: >-
+        Checks the client, the redirect URI and the PKCE S256 challenge, then redirects to the app's
+        consent page. An error goes back to the client's redirect URI when it is a known one.
+      responses:
+        '302': { description: 'To the consent page, or back to the client with an error.' }
+        '400': { description: 'Unknown client or redirect URI.' }
+  /api/oauth/request:
+    get:
+      tags: [mcp]
+      operationId: getOauthRequest
+      summary: 'MCP connector: what the consent page shows'
+      responses:
+        '200': { description: 'The assistant, where it sends you back, the scopes asked for.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'Expired.' }
+  /api/oauth/approve:
+    post:
+      tags: [mcp]
+      operationId: postOauthApprove
+      summary: 'MCP connector: approve, making a scoped token'
+      responses:
+        '200': { description: '`redirect`: back to the assistant with a one-time code.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/oauth/deny:
+    post:
+      tags: [mcp]
+      operationId: postOauthDeny
+      summary: 'MCP connector: decline'
+      responses:
+        '200': { description: '`redirect`: back to the assistant with access_denied.' }
+  /api/oauth/token:
+    post:
+      tags: [mcp]
+      operationId: postOauthToken
+      summary: 'MCP connector: trade the code for the token'
+      description: >-
+        `application/x-www-form-urlencoded`, `grant_type=authorization_code`, the code, the
+        `code_verifier`, `client_id` and `redirect_uri`. The code works once, for ten minutes.
+        A client that asked for `offline_access` (or registered the `refresh_token` grant) also gets
+        a `refresh_token`; its access token then lives a day. `grant_type=refresh_token` rotates
+        both; a refresh token used again after the grace minute ends the connection.
+      responses:
+        '200': { description: '`access_token` (an ogt_ token), `token_type: Bearer`, `scope`, `expires_in`, `refresh_token` when asked for.' }
+        '400': { description: '`invalid_grant` and friends.' }
+  /api/oauth/revoke:
+    post:
+      tags: [mcp]
+      operationId: postOauthRevoke
+      summary: 'MCP connector: end a connection (RFC 7009)'
+      description: >-
+        `token=` an access or refresh token of a connector. The token row goes, as if revoked in
+        Settings → API tokens. Always 200.
+      responses:
+        '200': { description: 'Done, or nothing to do.' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: gymsid
+      description: |
+        A browser's session token, set by `POST /api/login/password` or
+        `POST /api/register/password`. On HTTPS deployments it is issued as
+        **`__Host-gymsid`** (host-locked, Secure); the unprefixed `gymsid` is what a
+        plain-http `localhost` instance uses. HttpOnly + SameSite=Lax; browser clients
+        never handle the value directly.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        A device token, carried as `Authorization: Bearer <token>` by the phone app
+        (obtained from `POST /api/login/device`). Bearer requests skip the CSRF origin
+        check; a browser never attaches this header on its own.
+
+  responses:
+    Unauthorized:
+      description: No session, expired/revoked session, or a disabled account.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "not signed in" }
+    TooManyRequests:
+      description: >-
+        Paused by the sign-in throttle (see *Throttling* in the description). The request
+        was not looked at; try again after `Retry-After` seconds.
+      headers:
+        Retry-After:
+          description: Seconds until the pause ends.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "too many attempts, try again later", code: "locked", retryAfter: 60 }
+    Busy:
+      description: Every password check slot and the short queue behind them are taken.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "the server is busy, try again in a moment", code: "busy" }
+    PasswordPolicy:
+      description: >-
+        The new password breaks the policy (`too-short` under 10 characters,
+        `too-long` over 256, or `too-common`), or a field is `missing`.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "this password is too easy to guess", code: "too-common" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Human-readable message. This is the only error shape the API has.
+        code:
+          type: string
+          description: >-
+            A stable reason on the password, throttle and media routes, for a client to word
+            itself (`bad-credentials`, `locked`, `too-short`, `media-quota`, …).
+            Media refusals add the numbers to word it with (`maxMB`, `maxSec`, `usedMB`,
+            `quotaMB`).
+        retryAfter:
+          type: integer
+          description: 429 only. The same number of seconds as the Retry-After header.
+
+    Ok:
+      type: object
+      properties:
+        ok: { type: boolean, const: true }
+
+    SessionUser:
+      type: object
+      description: The caller's identity, as returned by auth.me and the sign-in routes.
+      properties:
+        id: { type: string, description: Stable user id (16 base64url chars). }
+        name: { type: string }
+        owner: { type: boolean, description: Present (true) only for the instance owner. }
+        admin: { type: boolean }
+        oidc: { type: boolean, description: Present (true) when the profile is linked to the configured identity provider. }
+      example: { id: "Zk3q9XyPbA2LmN0v", name: "Ada", admin: false }
+
+    MediaUsage:
+      type: object
+      properties:
+        bytes: { type: integer, description: What the profile's stored files take. }
+        count: { type: integer }
+        quotaBytes: { type: integer, description: The cap; 0 = no cap. }
+
+    MediaStored:
+      type: object
+      properties:
+        ok: { type: boolean, const: true }
+        hash: { type: string }
+        mime: { type: string, description: 'What the bytes are, not necessarily what was declared.' }
+        size: { type: integer }
+        existed: { type: boolean, description: The server already had this file. }
+

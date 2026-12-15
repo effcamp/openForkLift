@@ -1,0 +1,35 @@
+{
+  "name": "@forklift/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The MCP server: lets an AI assistant read your training and food and, if you allow it, change your plan and log, through the API with a scoped token. Over stdio (index.ts) or HTTPS (http.ts).",
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "bin": {
+    "forklift-mcp": "index.ts"
+  },
+  "scripts": {
+    "start": "node index.ts",
+    "test": "node ../../packages/food/build.mjs && vitest run",
+    "check:node-loadable": "node scripts/check-node-loadable.mjs",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
+  }
+}

@@ -81,7 +81,7 @@ checkout. `list` shows the containers and `rm` removes everything whose compose 
 `forklift-<name>` or `forklift-<name>_*`, by label, so it cleans up even if the compose files changed
 since the stack started.
 
-**Test databases.** Tests that need Postgres use `packages/test-postgres`:
+**Test databases.** Tests that need Postgres use `src/packages/test-postgres`:
 
 ```js
 import { startPostgres } from '@forklift/test-postgres'
@@ -96,7 +96,7 @@ start from. It needs nothing but Docker.
 
 The gym frontend's full Vitest run (about 960 files, 10,900 tests) takes 3 to 4 minutes, mostly
 per-file start-up: every file gets its own isolated worker. In the inner loop, run only what your
-change can affect, and leave the full run for before you push. From `apps/gym/frontend`:
+change can affect, and leave the full run for before you push. From `src/apps/client`:
 
 | Command | Runs |
 | --- | --- |
@@ -117,7 +117,7 @@ files.
 
 ## Building the Android app
 
-The gym app ships to Android through Capacitor (`apps/gym/frontend/android`). The dev machine needs a
+The gym app ships to Android through Capacitor (`src/apps/android`). The dev machine needs a
 JDK and the Android SDK; Android Studio isn't needed.
 
 **One-time setup** (Debian 13; about 0.6 GB for the SDK and 2 GB of Gradle cache after the first build):
@@ -135,7 +135,7 @@ mkdir -p /opt/android-sdk/cmdline-tools && mv /tmp/clt/cmdline-tools /opt/androi
 export ANDROID_HOME=/opt/android-sdk
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-# packages: the platform matching compileSdk in apps/gym/frontend/android/variables.gradle
+# packages: the platform matching compileSdk in src/apps/android/variables.gradle
 sdkmanager "platform-tools" "platforms/android-37.0" "build-tools/36.0.0"
 ```
 
@@ -149,7 +149,7 @@ on the first build.
 **Debug build**, from a worktree made with `--install gym-frontend`:
 
 ```sh
-cd apps/gym/frontend
+cd src/apps/client
 pnpm run build:mobile                  # web bundle + cap sync
 cd android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours
 ```
