@@ -11,20 +11,10 @@ import { recipeFromHtml } from '@/lib/import/recipe'
 import { getFood } from '../foods/service'
 import { matchLine } from '../foods/match'
 import { basisFromSnapshot, snapshotFromFood } from '../diary/snapshot'
+import type { recipeSchema } from '@contract/schemas'
 
 export type Recipe = typeof recipes.$inferSelect
 export type RecipeIngredient = typeof recipeIngredients.$inferSelect
-
-export const recipeSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  servings: z.number().positive().max(100),
-  cookedWeightG: z.number().positive().max(100000).nullish(),
-  notes: z.string().max(4000).nullish(),
-  ingredients: z
-    .array(z.object({ foodId: z.uuid(), amount: z.number().positive().max(100000), unit: z.string().min(1).max(40) }))
-    .min(1)
-    .max(60),
-})
 
 async function buildIngredients(db: Db, userId: string, recipeId: string, list: z.infer<typeof recipeSchema>['ingredients']) {
   const rows = []

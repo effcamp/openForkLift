@@ -14,6 +14,7 @@ import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { englishFor, vietnameseTokens } from './terms'
 import { dedupeKey, searchKey } from './text'
+import type { contributionSchema } from '@contract/schemas'
 
 export type Food = typeof foods.$inferSelect
 
@@ -459,28 +460,6 @@ export async function markDuplicate(db: Db, id: string, duplicateOf: string | nu
 }
 
 // ------------------------------------------------------------- contributions --
-
-const servingInput = z.object({
-  label: z.string().trim().min(1).max(80),
-  quantity: z.number().positive().max(100000),
-  unit: z.enum(['g', 'ml']),
-})
-
-export const contributionSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  brand: z.string().trim().max(120).nullish(),
-  category: z.string().trim().max(120).nullish(),
-  barcode: z.string().trim().max(20).nullish(),
-  basisUnit: z.enum(['g', 'ml']),
-  /** per 100 g / 100 ml, canonical units; leave a nutrient out when the label does not state it */
-  nutrients: z.record(z.string(), z.number().min(0).max(100000)),
-  servings: z.array(servingInput).max(10).default([]),
-  packageQuantity: z.number().positive().max(1_000_000).nullish(),
-  density: z.number().positive().max(5).nullish(),
-  ingredientsText: z.string().max(4000).nullish(),
-  /** a copy of a catalogue food, filled in by hand (TestFlight: "copy and edit it as your own"): it may share the barcode */
-  copyOf: z.string().uuid().nullish(),
-})
 
 export async function contributeFood(db: Db, user: User, input: z.infer<typeof contributionSchema>): Promise<Food> {
   let bc = null

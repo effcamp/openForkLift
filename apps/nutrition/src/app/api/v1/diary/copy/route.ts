@@ -1,13 +1,11 @@
-import { copyEntries, copySchema, entryDto } from '@/modules/diary/service'
-import { once } from '@/server/idempotency'
+import { copySchema } from '@contract/schemas'
+import { ops } from '@/ops'
 import { withUser } from '@/server/api'
-import { body, json, route } from '@/server/http'
+import { body, route } from '@/server/http'
+import { once } from '@/server/idempotency'
 
 /** Copy a previous meal, or repeat a whole day when no meal is given. */
 export const POST = route(async (req) => {
-  const { db, user } = await withUser(req)
-  return once(req, db, user.id, async () => {
-    const entries = await copyEntries(db, user, await body(req, copySchema))
-    return json({ entries: entries.map(entryDto) }, { status: 201 })
-  })
+  const c = await withUser(req)
+  return once(req, c.db, c.user.id, async () => ops['diary.copy'](c, await body(req, copySchema)))
 })

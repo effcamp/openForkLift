@@ -129,7 +129,8 @@ tags:
       The food diary, foods, recipes, targets and check-ins: nutrition's own route handlers
       (apps/nutrition/src/app/api/v1), served here for the owner on the same database
       (docs/WAVE3.md, step 2.4). Request and answer bodies are as those handlers define them.
-      Nutrition's own sign-in, accounts, admin, pairing and Web Push are not served.
+      Nutrition's own sign-in, accounts, admin, pairing and Web Push are not served. What the app
+      uses of it is also there as the `food.*` procedures (api/trpc/food/router.ts).
   - name: trpc
     description: >-
       The same operations as tRPC procedures (api/trpc/router.ts), beside the routes here while

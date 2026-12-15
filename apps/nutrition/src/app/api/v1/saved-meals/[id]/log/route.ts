@@ -1,11 +1,11 @@
-import { z } from 'zod'
-import { entryDto, logSavedMeal } from '@/modules/diary/service'
+import { logSavedMealSchema } from '@contract/schemas'
+import { ops } from '@/ops'
 import { withUser, type Params } from '@/server/api'
-import { body, json, route } from '@/server/http'
+import { body, route } from '@/server/http'
+import { once } from '@/server/idempotency'
 
 export const POST = route<Params<{ id: string }>>(async (req, { params }) => {
-  const { db, user } = await withUser(req)
-  const input = await body(req, z.object({ date: z.iso.date(), mealSlot: z.string().max(32) }))
-  const entries = await logSavedMeal(db, user, (await params).id, input.date, input.mealSlot)
-  return json({ entries: entries.map(entryDto) }, { status: 201 })
+  const c = await withUser(req)
+  const { id } = await params
+  return once(req, c.db, c.user.id, async () => ops['savedMeals.log'](c, { ...(await body(req, logSavedMealSchema)), id }))
 })

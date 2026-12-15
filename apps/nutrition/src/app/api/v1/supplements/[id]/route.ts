@@ -1,21 +1,20 @@
-import { deleteUserSupplement, getSupplement, supplementDto, updateUserSupplement, userSupplementSchema } from '@/modules/supplements/service'
+import { userSupplementSchema } from '@contract/schemas'
+import { ops } from '@/ops'
 import { withUser, type Params } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 export const GET = route<Params<{ id: string }>>(async (req, { params }) => {
-  const { db, user } = await withUser(req)
-  const r = await getSupplement(db, user.id, (await params).id)
-  return json({ supplement: supplementDto(r.supplement, r.ingredients) })
+  const c = await withUser(req)
+  return json(await ops['supplements.get'](c, await params))
 })
 
 export const PUT = route<Params<{ id: string }>>(async (req, { params }) => {
-  const { db, user } = await withUser(req)
-  const r = await updateUserSupplement(db, user, (await params).id, await body(req, userSupplementSchema))
-  return json({ supplement: supplementDto(r.supplement, r.ingredients) })
+  const c = await withUser(req)
+  const { id } = await params
+  return json(await ops['supplements.update'](c, { ...(await body(req, userSupplementSchema)), id }))
 })
 
 export const DELETE = route<Params<{ id: string }>>(async (req, { params }) => {
-  const { db, user } = await withUser(req)
-  await deleteUserSupplement(db, user, (await params).id)
-  return json({ ok: true })
+  const c = await withUser(req)
+  return json(await ops['supplements.remove'](c, await params))
 })

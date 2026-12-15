@@ -24,16 +24,27 @@ export function json(data: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(data), { ...init, headers })
 }
 
-export function errorResponse(e: unknown): Response {
-  if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message, details: e.details } }, { status: e.status })
+export interface Refusal {
+  status: number
+  code: string
+  message: string
+  details?: unknown
+}
+
+/** What a thrown error tells the caller, or null for a real fault: that one is logged, and answered as a 500. */
+export function refusal(e: unknown): Refusal | null {
+  if (e instanceof HttpError) return { status: e.status, code: e.code, message: e.message, details: e.details }
   if (e instanceof ZodError)
-    return json(
-      { error: { code: 'invalid_input', message: 'Invalid input', details: e.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) } },
-      { status: 400 },
-    )
-  if (e instanceof ConversionError) return json({ error: { code: e.code, message: e.message } }, { status: 422 })
+    return { status: 400, code: 'invalid_input', message: 'Invalid input', details: e.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) }
+  if (e instanceof ConversionError) return { status: 422, code: e.code, message: e.message }
   // Postgres refused a value for its column type (a made-up id that is not a uuid): bad input, not a crash
-  if (pgCode(e) === '22P02') return json({ error: { code: 'invalid_input', message: 'Invalid input' } }, { status: 400 })
+  if (pgCode(e) === '22P02') return { status: 400, code: 'invalid_input', message: 'Invalid input' }
+  return null
+}
+
+export function errorResponse(e: unknown): Response {
+  const r = refusal(e)
+  if (r) return json({ error: { code: r.code, message: r.message, details: r.details } }, { status: r.status })
   console.error(e)
   return json({ error: { code: 'internal', message: 'Something went wrong' } }, { status: 500 })
 }
