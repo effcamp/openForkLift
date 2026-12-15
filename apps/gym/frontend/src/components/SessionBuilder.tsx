@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.ts'
 import { uid } from '../lib/format.ts'
@@ -33,7 +34,6 @@ const amount = (c: SessionPick['cfg']) => isoRun(c.mode === 'time' ? `${c.sets} 
 
 export function SessionBuilder({ terms, close }: { terms: readonly string[]; close: () => void }) {
   const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
   const [minutes, setMinutes] = useState(40)
   const [seed, setSeed] = useState(1)
   const [swaps, setSwaps] = useState<[number, number][]>([]) // [index, seed] in order, replayed over the base
@@ -72,7 +72,7 @@ export function SessionBuilder({ terms, close }: { terms: readonly string[]; clo
     )
   const save = () => {
     const r = sessionRoutine(session, { id: uid(), name: title })
-    update((s: State) => {
+    editGymRecords((s: State) => {
       s.routines.push(r)
     })
     close()

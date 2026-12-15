@@ -9,6 +9,7 @@
 // so this file does not import the big sheets module back.
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtNum, exerciseNameText } from '../lib/format.ts'
@@ -92,7 +93,6 @@ export function TypedWorkout({
   pickExercise?: PickExercise
 }) {
   const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const yesterday = new Date()
   yesterday.setDate(yesterday.getDate() - 1)
@@ -159,7 +159,7 @@ export function TypedWorkout({
       toast(t('That workout is already in your history.'))
       return
     }
-    update((s: State) => {
+    editGymRecords((s: State) => {
       appendLoggedWorkout(s, built, { now })
     })
     close()

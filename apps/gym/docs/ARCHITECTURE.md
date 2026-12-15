@@ -91,6 +91,9 @@ the version it last saw, and pulls every record written since its cursor (`GET /
 A change made on an older version wins only when it was made after the record's last edit.
 `lib/record-sync.ts` is the app's side, `packages/db` the server's.
 
+Screens read workouts, routines, weigh-ins and measurements with the hooks of `store/gym-records.ts`:
+TanStack Query over the store, which stays the truth and works offline.
+
 ## Code that exists twice on purpose
 
 The API image only contains `api/`, so a few rules are hand-copied from the frontend instead of
