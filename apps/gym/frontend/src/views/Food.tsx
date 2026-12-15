@@ -525,9 +525,22 @@ export default function Food() {
   return (
     <div className="narrow food">
       <div className="hdr">
-        <div>
+        <div className="food-title">
           <h1>{t('Food')}</h1>
-          <div className="sub">{dayTitle(date, today)}</div>
+          {/* on another day the date takes you back to today, so the bar keeps one width and the
+              arrows stay where they are from one day to the next */}
+          {date === today ? (
+            <div className="sub">{dayTitle(date, today)}</div>
+          ) : (
+            <button
+              type="button"
+              className="sub food-day"
+              aria-label={t('{0}, back to today', dayTitle(date, today))}
+              onClick={() => go(today)}
+            >
+              {dayTitle(date, today)}
+            </button>
+          )}
         </div>
         <div className="hdr-actions">
           <button
@@ -538,11 +551,6 @@ export default function Food() {
           >
             <Icon name="chevronLeft" />
           </button>
-          {date !== today && (
-            <Button size="sm" onClick={() => go(today)}>
-              {t('Today')}
-            </Button>
-          )}
           <button
             type="button"
             className="iconbtn"
