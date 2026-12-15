@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { searchWithBrands } from '../lib/brand-search.ts'
 import {
-  EXDB,
   BODYPARTS,
   allExercises,
   byCategories,
@@ -19,7 +18,7 @@ import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { NotHereButton } from '../components/MachinePicker.tsx'
 import { bestWeightFor } from '@forklift/core/history'
 import { fmtNum, exCount, exerciseNameText } from '@forklift/core/format'
-import { t, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
+import { t, tn, tnf, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { said } from '../lib/a11y-name.ts'
 import { Thumb } from '../components/Media.tsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.tsx'
@@ -31,6 +30,16 @@ import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.ts'
 import { useAutoMore } from '../lib/use-auto-more.ts'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.ts'
 import type { Exercise } from '@forklift/core/model'
+import { hideRules, hiddenExercises, hiddenIds, visibleExercises, type HideRule } from '@forklift/core/exercise-hiding'
+import { confirmSheet } from '../sheets.tsx'
+import {
+  bulkHidePlan,
+  commitBulkHide,
+  unhideEverything,
+  unhideExercise,
+  unhideList,
+  unhideRule
+} from '../lib/hidden-exercises.ts'
 
 /** The Filters sheet's choices, worked out from the picks it is given. */
 interface FilterOpts {
@@ -38,7 +47,19 @@ interface FilterOpts {
   catOn: string[]
   eqOpts: string[]
   eqOn: string[]
+  /** What the list shows: hidden exercises (#226) or the rest. */
+  hiddenView: boolean
+  hiddenCount: number
+  /** How many the list shows now, for Hide these / Unhide these. */
+  count: number
+  narrowed: boolean
 }
+
+/** A hide rule in words: "Yoga", "Kettlebell · Upper legs". */
+export const ruleLabel = (r: HideRule): string =>
+  [...(r.cat ?? []), ...(r.eq ?? []), ...(r.bp ? [r.bp] : [])]
+    .map(x => t(x).replace(/^./, c => c.toUpperCase()))
+    .join(' · ')
 
 export default function Library() {
   const nav = useNavigate()
@@ -49,23 +70,35 @@ export default function Library() {
   const [eq, setEq] = useState<string[]>([])
   const [cat, setCat] = useState<string[]>([])
   const [showAll, setShowAll] = useState(false) // ignore the active equipment profile for this session
+  // The hidden exercises instead of the rest (#226): the Filters sheet's Hidden switch.
+  const [hiddenView, setHiddenView] = useState(false)
   const [shown, setShown] = useState(40)
   const bpStrip = useRef<HTMLDivElement>(null)
   const moreRef = useAutoMore(() => setShown(s => s + 40))
   const profile = activeProfile(S)
-  // Your own exercises, counted the way the list below shows them (allExercises puts every
-  // custom entry in front of the catalogue; deleting one removes it from customEx outright).
-  const ownCount = (S.customEx || []).filter((c: Exercise | null) => c && c.id).length
+  const hiddenCount = hiddenIds(S).size
+  const rules = hideRules(S)
+  // What this screen lists: every exercise you can pick less the hidden ones, or only those.
+  const pool = hiddenView ? hiddenExercises(S) : visibleExercises(S)
   // The search words of every exercise, built while the phone is idle before the first letter.
   useEffect(() => {
     warmSearch(allExercises(useStore.getState().S))
   }, [])
   // By name, and by the machine brand you gave it at a gym (#1082, lib/brand-search.ts).
   const inPart = searchWithBrands(
-    allExercises(S).filter((e: Exercise) => !bp || e.bp === bp),
+    pool.filter((e: Exercise) => !bp || e.bp === bp),
     S,
     q
   )
+  // A search that matches hidden exercises says how many, with a tap to show them.
+  const hiddenMatches =
+    q.trim() && !hiddenView && hiddenCount
+      ? searchWithBrands(
+          hiddenExercises(S).filter((e: Exercise) => !bp || e.bp === bp),
+          S,
+          q
+        ).length
+      : 0
   // Kind of exercise (strength, stretching, cardio...), the same fallback as equipment below: a
   // choice the search or body part has narrowed away is ignored for now, never a dead end.
   const { on: catOn, list: base } = byCategories(inPart, cat)
@@ -81,12 +114,66 @@ export default function Library() {
   useRevealActiveChip(bpStrip, bp)
   // Type and equipment live in the Filters sheet (P7). It works out its own options from the same
   // search and body part, so a choice it offers is never a dead end either.
-  const sheetOn = catOn.length + eqOn.length
-  const filtersFor = (c: string[], e: string[]): FilterOpts => {
-    const by = byCategories(inPart, c)
-    const pool = profile && !showAll ? by.list.filter((x: Exercise) => exAvailable(S, x)) : by.list
-    const ex = byEquipment(pool, e)
-    return { catOpts: by.opts, catOn: by.on, eqOpts: ex.opts, eqOn: ex.on }
+  const sheetOn = catOn.length + eqOn.length + (hiddenView ? 1 : 0)
+  const filtersFor = (c: string[], e: string[], hv: boolean): FilterOpts => {
+    const from =
+      hv === hiddenView
+        ? inPart
+        : searchWithBrands(
+            (hv ? hiddenExercises(S) : visibleExercises(S)).filter((x: Exercise) => !bp || x.bp === bp),
+            S,
+            q
+          )
+    const by = byCategories(from, c)
+    const avail = profile && !showAll ? by.list.filter((x: Exercise) => exAvailable(S, x)) : by.list
+    const ex = byEquipment(avail, e)
+    return {
+      catOpts: by.opts,
+      catOn: by.on,
+      eqOpts: ex.opts,
+      eqOn: ex.on,
+      hiddenView: hv,
+      hiddenCount: hiddenIds(useStore.getState().S).size,
+      count: ex.list.length,
+      narrowed: !!(q.trim() || bp || by.on.length || ex.on.length)
+    }
+  }
+  // Hide these N (#226): a filter with no search becomes one rule ("every yoga exercise"), so it
+  // also covers what the gym filter leaves out; a search hides its matches one by one. Either
+  // way favourites and anything logged or in a routine stay, and the confirmation says so.
+  const hideShown = (c: string[], e: string[]) => {
+    const st = useStore.getState().S
+    const ruleOn = !q.trim()
+    const rule: HideRule | null = ruleOn
+      ? { ...(bp ? { bp } : {}), ...(c.length ? { cat: c } : {}), ...(e.length ? { eq: e } : {}) }
+      : null
+    const by = byEquipment(byCategories(inPart, c).list, e).list
+    const list = profile && !showAll ? by.filter((x: Exercise) => exAvailable(st, x)) : by
+    const plan = bulkHidePlan(st, list, rule)
+    if (!plan.hidden) {
+      useUI.getState().toast(t('Nothing to hide: these are favourites or ones you use.'))
+      return
+    }
+    confirmSheet({
+      title: tn('Hide {0} exercise?', 'Hide {0} exercises?', plan.hidden),
+      message: (
+        <>
+          {rule
+            ? t('Every exercise under {0} goes from your lists and pickers, at any gym.', ruleLabel(rule))
+            : t('They go from your lists and pickers.')}{' '}
+          {plan.kept > 0 && tn('{0} favourite or used one stays.', '{0} favourites or used ones stay.', plan.kept)}{' '}
+          {t('History and routines stay as they are, and you can unhide them any time under Filters, Hidden.')}
+        </>
+      ),
+      confirmText: t('Hide'),
+      onConfirm: () => commitBulkHide(plan.patch, plan.hidden)
+    })
+  }
+  const unhideShown = (c: string[], e: string[]) => {
+    const by = byEquipment(byCategories(inPart, c).list, e).list
+    const list = profile && !showAll ? by.filter((x: Exercise) => exAvailable(S, x)) : by
+    if (list.length === hiddenCount) unhideEverything()
+    else unhideList(list)
   }
   const openFilters = () =>
     useUI.getState().openSheet((close: () => void) => (
@@ -94,17 +181,21 @@ export default function Library() {
         close={close}
         cat={cat}
         eq={eq}
+        hiddenView={hiddenView}
         filtersFor={filtersFor}
-        onChange={(c: string[], e: string[]) => {
+        onChange={(c: string[], e: string[], hv: boolean) => {
           setCat(c)
           setEq(e)
+          setHiddenView(hv)
           setShown(40)
         }}
+        onHide={hideShown}
+        onUnhide={unhideShown}
       />
     ))
   // A live count at the end of the search field while a search or filter narrows the list
   // (idea and first version: GitLab !31) — how many are left, before scrolling to find out.
-  const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length)
+  const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length || hiddenView)
   // Close but not exact (a typo too many, most of the words, a similar name), under the results
   // once they are all on screen, so a search almost never ends on "No match".
   // Worked out a beat behind the typing (useDeferredValue): the list itself never waits for it.
@@ -112,7 +203,7 @@ export default function Library() {
   const similar =
     q.trim() && qLate === q && f.length <= shown
       ? similarExercises(
-          allExercises(S).filter((e: Exercise) => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))),
+          pool.filter((e: Exercise) => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))),
           q,
           f,
           f.length ? 12 : 30
@@ -141,7 +232,18 @@ export default function Library() {
         </button>
         {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
         {/* "Not at my gym" (#923): this machine off the active gym's list, with Undo. */}
-        {profile && !showAll && <NotHereButton profile={profile} ex={e} />}
+        {profile && !showAll && !hiddenView && <NotHereButton profile={profile} ex={e} />}
+        {hiddenView && (
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label={t('Unhide “{0}”', said(exerciseNameText(e)))}
+            title={t('Unhide')}
+            onClick={() => unhideExercise(e)}
+          >
+            <Icon name="eye" />
+          </button>
+        )}
         {/* a quiet trailing button (P7): the accent stays on the one action of the screen */}
         <button
           type="button"
@@ -171,7 +273,10 @@ export default function Library() {
             {t('Ladders')}
           </Button>
         </div>
-        <div className="sub lib-count">{exCount(EXDB.length + ownCount)}</div>
+        <div className="sub lib-count">
+          {exCount(hiddenView ? visibleExercises(S).length : pool.length)}
+          {hiddenCount > 0 && ' · ' + t('{0} hidden', fmtNum(hiddenCount))}
+        </div>
       </div>
       <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}>
         <div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}>
@@ -239,6 +344,21 @@ export default function Library() {
           {t('Filters')}
           {sheetOn ? <span className="lib-fn">{sheetOn}</span> : null}
         </button>
+        {hiddenView && (
+          <button
+            type="button"
+            className="chip on ichip"
+            aria-label={t('Clear') + ': ' + t('Hidden')}
+            onClick={() => {
+              setHiddenView(false)
+              setShown(40)
+            }}
+          >
+            <Icon name="eyeSlash" />
+            {t('Hidden')}
+            <Icon name="xmark" />
+          </button>
+        )}
         {catOn.map((x: string) => (
           <button
             key={'c' + x}
@@ -284,6 +404,27 @@ export default function Library() {
           </button>
         ))}
       </div>
+      {/* What is hidden as a whole filter, each one tap from coming back, and everything at once. */}
+      {hiddenView && hiddenCount > 0 && (
+        <div className="row lib-rules small dim">
+          {rules.length > 0 && <span>{t('Hidden as a group:')}</span>}
+          {rules.map(r => (
+            <button
+              key={r.key}
+              type="button"
+              className="chip nocap ichip"
+              aria-label={t('Unhide {0}', ruleLabel(r.rule))}
+              onClick={() => unhideRule(r.key, ruleLabel(r.rule))}
+            >
+              {ruleLabel(r.rule)}
+              <Icon name="xmark" />
+            </button>
+          ))}
+          <button type="button" className="chip nocap" style={{ marginInlineStart: 'auto' }} onClick={unhideEverything}>
+            {t('Unhide all')}
+          </button>
+        </div>
+      )}
       <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
         <div
           className="item ex-new"
@@ -311,9 +452,25 @@ export default function Library() {
         {f.length === 0 && !similar.length && (
           <div className="empty">
             <div className="ico">
-              <Icon name="magnifier" />
+              <Icon name={hiddenView && !q.trim() ? 'eye' : 'magnifier'} />
             </div>
-            {t('No match')}
+            {hiddenView && !hiddenCount ? t('Nothing is hidden') : t('No match')}
+          </div>
+        )}
+        {f.length <= shown && hiddenMatches > 0 && (
+          <div className="small dim row" style={{ margin: '10px 4px', gap: 6, alignItems: 'center' }}>
+            <span>{tn('{0} hidden exercise matches', '{0} hidden exercises match', hiddenMatches)}</span>
+            <button
+              type="button"
+              className="chip nocap"
+              style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }}
+              onClick={() => {
+                setHiddenView(true)
+                setShown(40)
+              }}
+            >
+              {t('Show hidden')}
+            </button>
           </div>
         )}
         {f.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={() => setShowAll(true)} />}
@@ -342,22 +499,32 @@ function LibraryFilters({
   close,
   cat,
   eq,
+  hiddenView,
   filtersFor,
-  onChange
+  onChange,
+  onHide,
+  onUnhide
 }: {
   close: () => void
   cat: string[]
   eq: string[]
-  filtersFor: (c: string[], e: string[]) => FilterOpts
-  onChange: (c: string[], e: string[]) => void
+  hiddenView: boolean
+  filtersFor: (c: string[], e: string[], hv: boolean) => FilterOpts
+  onChange: (c: string[], e: string[], hv: boolean) => void
+  onHide: (c: string[], e: string[]) => void
+  onUnhide: (c: string[], e: string[]) => void
 }) {
   const [c, setC] = useState(cat)
   const [e, setE] = useState(eq)
-  const { catOpts, catOn, eqOpts, eqOn } = filtersFor(c, e)
-  const set = (nc: string[], ne: string[]) => {
+  const [hv, setHv] = useState(hiddenView)
+  // Asked again when the store changes, so the counts follow a hide made from here.
+  useStore(s => s.S)
+  const { catOpts, catOn, eqOpts, eqOn, hiddenCount, count, narrowed } = filtersFor(c, e, hv)
+  const set = (nc: string[], ne: string[], nh = hv) => {
     setC(nc)
     setE(ne)
-    onChange(nc, ne)
+    setHv(nh)
+    onChange(nc, ne, nh)
   }
   return (
     <div className="lib-fsheet">
@@ -414,7 +581,55 @@ function LibraryFilters({
           </div>
         </>
       )}
+      {/* Hidden exercises (#226): show them instead of the rest, and hide or unhide what is listed. */}
+      {(hiddenCount > 0 || hv) && (
+        <>
+          <h4 className="sec">{t('Show')}</h4>
+          <div className="chips wrap">
+            <button
+              type="button"
+              className={'chip nocap' + (!hv ? ' on' : '')}
+              aria-pressed={!hv}
+              onClick={() => set(c, e, false)}
+            >
+              {t('Shown')}
+            </button>
+            <button
+              type="button"
+              className={'chip nocap' + (hv ? ' on' : '')}
+              aria-pressed={hv}
+              onClick={() => set(c, e, true)}
+            >
+              {t('Hidden ({0})', fmtNum(hiddenCount))}
+            </button>
+          </div>
+        </>
+      )}
       <div style={{ height: 16 }} />
+      {!hv && narrowed && count > 0 && (
+        <Button
+          icon="eyeSlash"
+          style={{ marginBottom: 6 }}
+          onClick={() => {
+            close()
+            onHide(catOn, eqOn)
+          }}
+        >
+          {tnf('Hide this exercise', 'Hide these {0} exercises', count, fmtNum(count))}
+        </Button>
+      )}
+      {hv && count > 0 && (
+        <Button
+          icon="eye"
+          style={{ marginBottom: 6 }}
+          onClick={() => {
+            close()
+            onUnhide(catOn, eqOn)
+          }}
+        >
+          {tnf('Unhide this exercise', 'Unhide these {0} exercises', count, fmtNum(count))}
+        </Button>
+      )}
       <Button variant="primary" onClick={close}>
         {t('Done')}
       </Button>

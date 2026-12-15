@@ -3775,4 +3775,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .exmedia .gifhint{background:rgba(0,0,0,.8)}
 }
 
+/* Hidden exercises (#226): the detail sheet's note, and the Exercises screen's hidden filters. */
+.ex-hidden-note{margin-top:12px}
+.lib-rules{margin:-2px 0 10px;gap:6px;flex-wrap:wrap;align-items:center}
+
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */
