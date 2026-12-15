@@ -76,7 +76,7 @@ export interface FoodOps {
   'diary.copy': Op<Parsed<'copyInput'>, { entries: DiaryEntry[] }>
 
   'savedMeals.list': Op<undefined, { items: SavedMeal[] }>
-  'savedMeals.create': Op<Parsed<'savedMealSchema'>, { meal: Omit<SavedMeal, 'totals'> }>
+  'savedMeals.create': Op<Parsed<'createSavedMealInput'>, { meal: Omit<SavedMeal, 'totals'> }>
   'savedMeals.remove': Op<Parsed<'savedMealIdInput'>, Ok>
   'savedMeals.log': Op<Parsed<'logSavedMealInput'>, { entries: DiaryEntry[] }>
 
@@ -104,7 +104,7 @@ export interface FoodOps {
 
   'recipes.list': Op<undefined, { items: Recipe[] }>
   'recipes.get': Op<Parsed<'recipeIdInput'>, { recipe: Recipe }>
-  'recipes.create': Op<Parsed<'createRecipeSchema'>, { recipe: Recipe }>
+  'recipes.create': Op<Parsed<'createRecipeInput'>, { recipe: Recipe }>
   'recipes.update': Op<Parsed<'updateRecipeInput'>, { recipe: Recipe }>
   'recipes.remove': Op<Parsed<'recipeIdInput'>, Ok>
   'recipes.import': Op<Parsed<'importRecipeSchema'>, RecipeDraft>

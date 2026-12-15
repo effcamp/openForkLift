@@ -32,10 +32,10 @@ async function startServer(t, env = {}) {
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  const api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
+  const api = h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
   const send = async (url, init = {}) => {
     const r = await fetch(api + url, { ...init, headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', ...init.headers } });
-    return { status: r.status, body: await r.json() };
+    return { status: r.status, body: await r.json(), headers: r.headers };
   };
   h.cookie = uid => ({ Cookie: `gymsid=${tokenFor(`${uid}:${Date.now() + 86400000}`)}` });
   h.me = h.cookie('o1');
@@ -205,9 +205,41 @@ void test('a write repeated with its key is done once, over REST or tRPC', async
   assert.ok(both.every(r => r.status === 200 || refused(r).code === 'in_progress'), JSON.stringify(both));
   assert.equal((await entries()).length, 3);
 
+  // Saved meals and recipes the same.
+  const meal = data(await h.mutate('savedMeals.create', { name: 'Usual', entryIds: [one.entry.id], key: 'm1' })).meal;
+  await h.mutate('savedMeals.create', { name: 'Usual', entryIds: [one.entry.id], key: 'm1' });
+  assert.equal(data(await h.query('savedMeals.list')).items.length, 1);
+  const log = { id: meal.id, date: DAY, mealSlot: 'breakfast', key: 'm2' };
+  assert.deepEqual(data(await h.mutate('savedMeals.log', log)), data(await h.mutate('savedMeals.log', log)));
+  assert.equal((await entries()).length, 4);
+
   // A refused try is not remembered.
   assert.equal((await h.mutate('diary.add', custom('Egg', { mealSlot: 'nope', key: 'k4' }))).status, 400);
   assert.equal(data(await h.mutate('diary.add', custom('Egg', { key: 'k4' }))).entry.name, 'Egg');
+});
+
+void test('settings changed in one batch are all kept', async t => {
+  const h = await startServer(t);
+  await h.ready();
+  const r = await fetch(`${h.api}/api/trpc/food.me.update,food.me.update,food.me.update?batch=1`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', ...h.me },
+    body: JSON.stringify({ 0: { settings: { macroPerKg: { protein: 2 } } }, 1: { settings: { checkIn: { paused: true } } }, 2: { energyUnit: 'kj' } })
+  });
+  assert.equal(r.status, 200);
+  const { user } = data(await h.query('me.get'));
+  assert.deepEqual([user.settings.macroPerKg, user.settings.checkIn, user.energyUnit], [{ protein: 2 }, { paused: true }, 'kj']);
+});
+
+void test('too many online searches: a 429 that says how long to wait, as everywhere in this API', async t => {
+  const h = await startServer(t);
+  await h.ready();
+  let r;
+  // The search is off here, so each try is a refusal; the limit counts them all the same.
+  for (let i = 0; i < 40 && r?.status !== 429; i++) r = await h.mutate('foods.external', { provider: 'off', q: 'skyr' });
+  assert.deepEqual(refused(r), { status: 429, code: 'rate_limited' });
+  assert.ok(r.body.error.data.extra.retryAfter > 0);
+  assert.equal(r.headers.get('retry-after'), String(r.body.error.data.extra.retryAfter));
 });
 
 void test('pausing a supplement leaves its other settings alone, over REST and tRPC', async t => {

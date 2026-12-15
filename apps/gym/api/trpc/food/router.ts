@@ -2,15 +2,17 @@
    call. Each runs one of nutrition's operations (ops.ts), the one its REST route runs, so both
    answer alike; the route is named above each. The owner's only. The export stays REST: it is a file.
 
-   What reads but must not be repeated on its own, or would put a meal in a URL (`describe`), or
-   stores what it finds (`external`), is a mutation, as its REST route is a POST. */
+   What would put a meal in a URL (`describe`), or stores all it finds (`external`), is a mutation, as
+   its REST route is a POST. `barcode` and the NIH search are queries, so their answers can be kept,
+   but they may go online and count against a limit, and a search with `remember` files its words: a
+   client asks for these when the person does, and never refetches them by itself. */
 import { router, sessionProcedure } from '../init.ts'
 import {
   addEntryInput,
   barcodeInput,
   contributionSchema,
   copyInput,
-  createRecipeSchema,
+  createRecipeInput,
   dayInput,
   daysInput,
   decideInput,
@@ -29,7 +31,7 @@ import {
   rangeSchema,
   recipeIdInput,
   savedMealIdInput,
-  savedMealSchema,
+  createSavedMealInput,
   searchDsldInput,
   searchFoodsInput,
   searchSupplementsInput,
@@ -147,7 +149,7 @@ export const foodRouter = router({
     // POST /saved-meals
     create: food
       .meta({ description: 'Saves diary entries as a meal to log again.' })
-      .input(savedMealSchema)
+      .input(createSavedMealInput)
       .mutation(({ ctx, input }) => ctx.food('savedMeals.create', input)),
     // DELETE /saved-meals/{id}
     remove: food
@@ -280,7 +282,7 @@ export const foodRouter = router({
     // POST /recipes
     create: food
       .meta({ description: 'Saves a recipe, and can put it in the diary in place of the foods it was made from.' })
-      .input(createRecipeSchema)
+      .input(createRecipeInput)
       .mutation(({ ctx, input }) => ctx.food('recipes.create', input)),
     // PUT /recipes/{id}
     update: food

@@ -135,7 +135,8 @@ export const logSavedMealSchema = z.object({
   date: day.describe('The day to log it on, YYYY-MM-DD.'),
   mealSlot: z.string().max(32).describe(MEAL)
 })
-export const logSavedMealInput = logSavedMealSchema.extend(savedMealIdInput.shape)
+export const createSavedMealInput = savedMealSchema.extend({ key: retryKey })
+export const logSavedMealInput = logSavedMealSchema.extend(savedMealIdInput.shape).extend({ key: retryKey })
 
 // --------------------------------------------------------------------- foods --
 
@@ -258,6 +259,7 @@ export const createRecipeSchema = recipeSchema.extend({
     .optional()
     .describe('Puts one serving of the new recipe in the diary instead of these entries.')
 })
+export const createRecipeInput = createRecipeSchema.extend({ key: retryKey })
 export const updateRecipeInput = recipeSchema.extend(recipeIdInput.shape)
 export const importRecipeSchema = z.union([
   z.object({ url: z.string().trim().min(8).max(2000).describe('The address of a recipe page.') }),

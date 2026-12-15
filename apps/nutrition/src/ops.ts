@@ -270,6 +270,9 @@ const ROUTE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> 
   'diary.duplicate': (i) => `POST /api/v1/diary/entries/${i.id}/duplicate`,
   'diary.copy': () => 'POST /api/v1/diary/copy',
   'intakes.take': () => 'POST /api/v1/intakes',
+  'savedMeals.create': () => 'POST /api/v1/saved-meals',
+  'savedMeals.log': (i) => `POST /api/v1/saved-meals/${i.id}/log`,
+  'recipes.create': () => 'POST /api/v1/recipes',
 }
 
 /** Runs one operation as the one local user. The host has signed the owner in, and checked the input. */

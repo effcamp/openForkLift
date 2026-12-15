@@ -109,6 +109,14 @@ export const callFood = (async (op: FoodOp, input?: unknown) => {
   } catch (e) {
     const r = api.refusal(e)
     if (!r) throw e
+    // How long to wait goes where every other 429 of this API has it.
+    const wait = r.status === 429 ? (r.details as { retryAfter?: number } | undefined)?.retryAfter : undefined
+    if (wait !== undefined)
+      throw new HttpError(429, r.message, {
+        code: r.code,
+        extra: { retryAfter: wait },
+        headers: { 'Retry-After': String(wait) }
+      })
     throw new HttpError(r.status, r.message, {
       code: r.code,
       ...(r.details === undefined ? {} : { extra: { details: r.details } })

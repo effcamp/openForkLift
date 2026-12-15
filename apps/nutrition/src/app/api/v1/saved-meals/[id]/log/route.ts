@@ -1,10 +1,11 @@
 import { logSavedMealSchema } from '@contract/schemas'
 import { ops } from '@/ops'
 import { withUser, type Params } from '@/server/api'
-import { body, json, route } from '@/server/http'
+import { body, route } from '@/server/http'
+import { once } from '@/server/idempotency'
 
 export const POST = route<Params<{ id: string }>>(async (req, { params }) => {
   const c = await withUser(req)
   const { id } = await params
-  return json(await ops['savedMeals.log'](c, { ...(await body(req, logSavedMealSchema)), id }), { status: 201 })
+  return once(req, c.db, c.user.id, async () => ops['savedMeals.log'](c, { ...(await body(req, logSavedMealSchema)), id }))
 })

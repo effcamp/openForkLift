@@ -157,16 +157,21 @@ export const updateMeSchema = updateMeInput.extend({
 export async function updateMe(db: Db, user: User, input: z.infer<typeof updateMeSchema>): Promise<User> {
   const ids = input.settings?.mealSlots?.map((s) => s.id)
   if (ids && new Set(ids).size !== ids.length) throw new HttpError(400, 'duplicate_slot', 'Meal slot ids must be unique')
-  let settings = input.settings ? { ...user.settings, ...input.settings } : user.settings
-  if (input.locale && input.locale !== user.locale && !input.settings?.mealSlots)
-    settings = { ...settings, mealSlots: localizeSlots(settings.mealSlots, user.locale, input.locale) }
-  const { settings: _s, ...rest } = input
-  const [u] = await db
-    .update(users)
-    .set({ ...rest, settings, updatedAt: new Date() })
-    .where(eq(users.id, user.id))
-    .returning()
-  return u
+  return db.transaction(async (tx) => {
+    // read again under a lock: two changes at once (one tRPC batch) each keep the other's settings
+    const [now] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, user.id)).for('update')
+    const before = now?.settings ?? user.settings
+    let settings = input.settings ? { ...before, ...input.settings } : before
+    if (input.locale && input.locale !== user.locale && !input.settings?.mealSlots)
+      settings = { ...settings, mealSlots: localizeSlots(settings.mealSlots, user.locale, input.locale) }
+    const { settings: _s, ...rest } = input
+    const [u] = await tx
+      .update(users)
+      .set({ ...rest, settings, updatedAt: new Date() })
+      .where(eq(users.id, user.id))
+      .returning()
+    return u
+  })
 }
 
 export async function setTargets(db: Db, userId: string, input: z.infer<typeof targetsSchema>) {
