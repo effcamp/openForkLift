@@ -150,7 +150,7 @@ import { Button, Check, NumberField } from '../components/ui.tsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.ts'
 import { rpeAs } from '../lib/programmes.ts'
-import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
+import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.ts'
 import {
   routineChangesFromEntry,
   updateRoutineFromEntry,
@@ -167,7 +167,7 @@ import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } fr
 import { glyphOf } from '../lib/glyphs.ts'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.ts'
 import { bestSetFor } from '../lib/exercise-history.ts'
-import { bindLiveActions } from '../lib/live-activity.js'
+import { bindLiveActions } from '../lib/live-activity.ts'
 import { bindWidgetActions } from '../lib/widget-logger.js'
 import {
   isWarmupRow,
@@ -235,32 +235,14 @@ import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.ts'
 import { BandChips } from '../components/Bands.tsx'
 import { isoDir } from '../lib/bidi.ts'
-import type { Entry, Exercise, Routine, SetRow, State, Workout } from '../types/model.ts'
+import type { Entry, ExCfg, Exercise, Routine, SetRow, State, Workout } from '../types/model.ts'
 import type { Side } from '../lib/workout-model.ts'
 
-/** An exercise's plan as the session carries it (entry.target). */
-interface Target {
-  tempo?: string
-  incline?: number | null
-  level?: number | null
-  backoffStep?: number
-  min?: number
-  speed?: number
-  sec?: number
-  weight?: number
-  reps?: number
-  subs?: string[]
-  subCfg?: Record<string, unknown>
-  notes?: string
-  [key: string]: unknown
-}
 /** One exercise of the open workout. */
 type LiveEntry = Entry & {
-  target?: Target
   rid?: string
   noProg?: boolean
   occurrenceId?: string
-  planned?: { weight?: number }
 }
 /** The open workout: which exercise is current, and its exercises. */
 type Active = Workout & { cur: number; entries: LiveEntry[] }
@@ -3456,7 +3438,7 @@ function ActiveWorkout() {
           // The sheet may outlive its workout or entry. Never apply its result to whatever later
           // happens to occupy the same index.
           if (!activeEntry || activeEntry.id !== entryId) return
-          const full: { weight?: number; sets?: number; prog?: unknown; [key: string]: unknown } = {
+          const full: ExCfg & { id: string } = {
             ...cfg,
             id: activeEntry.id
           }
@@ -3960,7 +3942,7 @@ function ActiveWorkout() {
       onCancel: () => toggle(idx, i, side, opts)
     })
   }
-  // The Lock Screen's Done (lib/live-activity.js) ticks its set through this same toggle, as if
+  // The Lock Screen's Done (lib/live-activity.ts) ticks its set through this same toggle, as if
   // tapped here (rest timer, high-water mark, the end-of-workout sheet). The time is the tap's: the
   // page may hear of it much later (lib/finish-workout.ts sessionEnd reads the sets' times), and so
   // is the rest's start.
@@ -3978,7 +3960,7 @@ function ActiveWorkout() {
     else liveToggleRef.current(idx, i, null, opts)
   }
   // − and + from a live widget on a plain set: this screen's own setter (cascade, warm-up ramp),
-  // in the exercise's unit; a per-side set is left to lib/live-activity.js applyAdjust.
+  // in the exercise's unit; a per-side set is left to lib/live-activity.ts applyAdjust.
   const liveMoreRef = useRef<LiveMore | null>(null)
   liveMoreRef.current = {
     addSet,

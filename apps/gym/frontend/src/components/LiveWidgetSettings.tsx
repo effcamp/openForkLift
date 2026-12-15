@@ -15,7 +15,7 @@ import { useUI } from '../store/useUI.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { platformNow } from '../lib/platform-now.ts'
 import { ACTIONS } from '../lib/live-layout.ts'
-import * as liveActivityJs from '../lib/live-activity.js'
+import * as liveActivityJs from '../lib/live-activity.ts'
 import { openAppSettings } from '../lib/app-settings.ts'
 import { recordHintsOn as recordHintsOnJs } from '../lib/set-records.ts'
 import {
@@ -39,7 +39,7 @@ import { EFFORT as EFFORT_JS, effortOf as effortOfJs } from '../lib/history.ts'
 import type { State } from '../types/model.ts'
 
 type Os = 'ios' | 'android'
-/** What the phone says about the widget (lib/live-activity.js liveStatus). */
+/** What the phone says about the widget (lib/live-activity.ts liveStatus). */
 interface LiveStatus {
   native: boolean
   supported: boolean
@@ -49,7 +49,7 @@ interface LiveStatus {
 }
 type Notes = Record<string, string | null | undefined>
 
-// Typed views, until these libs are TypeScript. lib/live-activity.js is looked up on each call:
+// Typed views, until these libs are TypeScript. lib/live-activity.ts is looked up on each call:
 // tests mock it with only the calls they need.
 const liveStatus = (): Promise<LiveStatus> => liveActivityJs.liveStatus()
 const tryLive = (live: LiveGlanceData | null, S: State): Promise<boolean> => liveActivityJs.tryLive(live, S)
@@ -245,7 +245,7 @@ export function GlancePreview({
 }
 
 /**
- * What the phone says about itself (lib/live-activity.js liveStatus): null until it answered.
+ * What the phone says about itself (lib/live-activity.ts liveStatus): null until it answered.
  * Asked again whenever the app comes back to the front, since the way to fix a "no" leads out to
  * the system's settings and back.
  */

@@ -5,7 +5,7 @@
 //     works out which samples belong to which set), for every watch that saves to the hub;
 //   - weigh-ins other apps saved there (a smart scale's, Garmin's, Withings', Samsung's...).
 //
-// Pure: lib/health-sync.js reads the hub and hands the records over; this decides what goes into
+// Pure: lib/health-sync.ts reads the hub and hands the records over; this decides what goes into
 // the log. The rules:
 //   - a set that already has a heart rate keeps it (the Apple Watch measured it live);
 //   - a weigh-in read in joins the day's others with its own time (lib/weigh-ins.ts), never
@@ -216,7 +216,7 @@ export function mergeBodyComp(store: Partial<BodyStore> | null | undefined, reco
    `map_entry` record per reading), so it syncs and every device shows it. Each entry is
    { k: kind, t, v, src, _ts }, keyed by the reading's hub id, so two phones reading the same
    reading write the same key. Still read-only and never mixed into the measurements you type in.
-   The phone file's old `body` (mergeBodyComp above) moves into it once (lib/health-sync.js). */
+   The phone file's old `body` (mergeBodyComp above) moves into it once (lib/health-sync.ts). */
 
 /** A reading's key in S.bodyComp: the same on every phone that reads it. */
 export const bodyCompKey = (r: HubRecord | null | undefined): string =>

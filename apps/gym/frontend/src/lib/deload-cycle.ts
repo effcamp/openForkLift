@@ -15,7 +15,7 @@
 //   dismissed  the week a suggestion was waved off, so it does not come back that week
 // One whole setting (lib/sync-merge.ts: the last change wins whole). Every list is capped.
 //
-// WHAT A DELOAD WEEK DOES (lib/session-start.js): every exercise of a routine trains with
+// WHAT A DELOAD WEEK DOES (lib/session-start.ts): every exercise of a routine trains with
 // DELOAD_SET_SHARE of its work sets (at least one), the weight held where it was, and the session
 // stays out of progression, so the lighter week neither raises nor lowers anything. A running
 // programme wins: its own weeks decide, and this schedule waits.

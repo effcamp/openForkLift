@@ -70,7 +70,7 @@ export function bodyKgFor(S: Profile, w: Partial<Pick<Workout, 'bw' | 'start'>> 
  * Estimated active kcal for a finished workout, rounded, or null without a start and end. Cardio
  * with its minutes logged counts those minutes at its own MET (and effort); the rest of the
  * session counts at strength training's MET, or the session's own type when nothing was lifted.
- * `restType` stands in for that type while the workout still runs (kcalSoFar in live-tiles.js):
+ * `restType` stands in for that type while the workout still runs (kcalSoFar in live-tiles.ts):
  * nothing is done yet during the first walk of a session, so its planned type is all there is.
  */
 export function activeKcal(

@@ -9,7 +9,7 @@ import {
 import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.ts'
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
 import { exerciseHistory, bestSetFor } from './exercise-history.ts'
-import { buildPlannedEntry } from './session-start.js'
+import { buildPlannedEntry } from './session-start.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import { EXIDX } from './exercises.ts'
 

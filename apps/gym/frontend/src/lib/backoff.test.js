@@ -2,7 +2,7 @@
 // one step lighter, and the sequence only moves up when every planned set reached its target.
 import { describe, it, expect } from 'vitest'
 import { isBackoff, backoffAt, backoffWeights, applyBackoff } from './backoff.ts'
-import { buildSessionEntries } from './session-start.js'
+import { buildSessionEntries } from './session-start.ts'
 import { readSession, nextPrescription } from './progression.ts'
 import { cascadeWeight } from './history.ts'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'

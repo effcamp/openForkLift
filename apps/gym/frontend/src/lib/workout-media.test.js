@@ -2,10 +2,10 @@
 // stamp), what the sync merge keeps of it, what the history editor does with it, and the places
 // that must never carry it (copy as text, a routine saved from the workout, a plan file).
 import { describe, expect, it } from 'vitest'
-import { addWorkoutMedia, removeWorkoutMedia, restoreWorkoutMedia } from './workout-media.js'
+import { addWorkoutMedia, removeWorkoutMedia, restoreWorkoutMedia } from './workout-media.ts'
 import { WORKOUT_MEDIA_MAX, workoutMediaOf, referencedHashes, referencedFiles, stateMediaRefs } from './media-refs.ts'
 import { mergeStates } from './sync-merge.ts'
-import { editCompletedSession, saveWorkoutEdit } from './session-edit.js'
+import { editCompletedSession, saveWorkoutEdit } from './session-edit.ts'
 import { workoutText } from './workout-text.ts'
 import { saveSessionAsRoutine } from './session-routines.ts'
 

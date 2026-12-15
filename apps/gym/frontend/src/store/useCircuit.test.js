@@ -4,7 +4,7 @@ import { useStore } from './useStore.js'
 import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.js'
 import { useUI } from './useUI.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
-import { buildLiveActivity } from '../lib/live-activity.js'
+import { buildLiveActivity } from '../lib/live-activity.ts'
 import { PREP_SEC } from '../lib/circuit.ts'
 
 const original = useStore.getState()

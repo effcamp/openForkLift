@@ -25,7 +25,7 @@ import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.
 import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '../../frontend/src/lib/onerm.ts'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
-import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
+import { buildSessionEntries, startsFromLast, type SessionPlan as Plan } from '../../frontend/src/lib/session-start.ts'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.ts'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.ts'
 import {
@@ -78,25 +78,6 @@ interface BestSet {
   r: number
   d?: string
 }
-/** A session's opening plan for one exercise (lib/session-start.js buildSessionEntries). */
-interface Plan {
-  kind: string
-  policy: string
-  weight?: number | null
-  reps?: number | null
-  sets?: number | null
-  sec?: number | null
-  rowReps?: unknown
-  why?: [string, ...unknown[]] | null
-  prog?: { week: number; weeks: number; pct?: number | null; rpe?: number | null; deload?: boolean } | null
-}
-
-/** One exercise of a session as the app would open it (lib/session-start.js buildSessionEntries). */
-interface BuiltEntry {
-  plan: Plan
-  sets: SetRow[]
-}
-
 /** One week of a programme (lib/programmes.ts). */
 interface ProgrammeWeek {
   deload?: boolean
@@ -840,7 +821,7 @@ function sourceOf(
   routine: ProfileRoutine | null | undefined
 ) {
   // Progression off (or a deload routine): the session is built from the routine's own target,
-  // exactly as session-start.js does with useTarget — history and the confirmed weight are ignored.
+  // exactly as session-start.ts does with useTarget — history and the confirmed weight are ignored.
   // Except progression off under "start from your last session" (#217): there both the weight and
   // the reps are last time's, when there is a last time. A deload routine keeps its own numbers.
   if (!plan) return 'routine_plan'
@@ -908,16 +889,15 @@ export const previewSession = defineTool({
     }
 
     const unit = S.unit || 'kg'
-    // The same builder the app starts a session with (sheets.jsx beginWorkout → session-start.js):
+    // The same builder the app starts a session with (sheets.jsx beginWorkout → session-start.ts):
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const routine = r
-    // session-start.js is still JavaScript: its entries carry `plan`, which its inferred type misses.
-    const built = withCustomsIndexed(S, () => buildSessionEntries(S, routine)) as unknown as BuiltEntry[]
+    const built = withCustomsIndexed(S, () => buildSessionEntries(S, routine))
     const exercises = (r.ex || []).map((cfg, i) => {
       const ex = exerciseOf(cfg.id, S)
       const mode = modeOf({ ...cfg, id: cfg.id })
-      const { plan, sets: rows } = built[i] as BuiltEntry
+      const { plan, sets: rows } = built[i]!
       const work = rows.filter(s => !isWarmupRow(s))
       const openW = work[0]?.w || 0
       const openR = work[0]?.r || 0

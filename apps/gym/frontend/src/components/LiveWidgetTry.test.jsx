@@ -41,7 +41,7 @@ vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { request
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => mocks.plugin }))
 
 const { default: LiveWidgetSettings, surfacesFor } = await import('./LiveWidgetSettings.tsx')
-const LA = await import('../lib/live-activity.js')
+const LA = await import('../lib/live-activity.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }) }

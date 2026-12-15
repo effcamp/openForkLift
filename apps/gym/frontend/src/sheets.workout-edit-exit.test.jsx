@@ -9,7 +9,7 @@ import { useUI } from './store/useUI.ts'
 import { exitWorkoutEdit, saveWorkoutEdits } from './sheets.jsx'
 import { setNav } from './lib/nav.ts'
 import { EXDB } from './lib/exercises.ts'
-import { editCompletedSession } from './lib/session-edit.js'
+import { editCompletedSession } from './lib/session-edit.ts'
 
 const mounted = []
 const [A] = EXDB.filter(e => e.bp !== 'cardio').slice(0, 1).map(e => e.id)

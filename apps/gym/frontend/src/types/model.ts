@@ -63,6 +63,8 @@ export interface SetRow {
   /** Cardio: minutes, speed, incline and level. */
   min?: number | null
   speed?: number | null
+  /** A cardio set's distance in km, when it was logged by distance (lib/distance.ts). */
+  km?: number | null
   incline?: number | null
   level?: number | null
   /** The set's colour tag, the lifter's own code (lib/set-tags.ts). */
@@ -138,10 +140,16 @@ export interface Workout {
   entries: Entry[]
   /** Volume as Finish stores it. */
   vol?: number
+  /** The exercises it set a personal record on, as judged when it was logged (lib/workout-date.ts). */
+  prs?: string[]
+  /** Its photos and videos (lib/media-refs.ts MediaRef), as stored: read through workoutMediaOf. */
+  media?: unknown[]
   /** A legacy whole-workout flag: every entry kept out of progression. */
   excludeFromProgression?: boolean
   /** The running session is an edit of this logged one (lib/session-edit.ts). */
   editingWorkoutId?: string | null
+  /** The edited record's note, name and body weight when the editor opened (lib/session-edit.ts). */
+  editBase?: Record<string, unknown>
   /** The running session's entry on screen. */
   cur?: number
   [key: string]: unknown
@@ -221,6 +229,8 @@ export interface Routine {
   fav?: boolean
   /** The routine's progression policy for exercises that set none (lib/progression.ts policyFor). */
   prog?: string
+  /** A deload or rehab routine: its sessions stay out of progression (lib/session-start.ts). */
+  excludeFromProgression?: boolean
   [key: string]: unknown
 }
 
@@ -319,6 +329,8 @@ export interface State {
   avatar?: { m?: unknown; preset?: string }
   /** The body figure and sex-specific standards ('female' or 'male'). */
   body?: string
+  /** Body-composition readings from the health hub, by key (lib/health-read.ts addBodyComp). */
+  bodyComp?: Record<string, BodyCompRecord | undefined>
   /** Structural balance: the table shown (lib/structuralBalanceTemplates.ts). */
   balanceTemplate?: string
   /** Structural balance: each role's chosen exercise, keyed "template:role" (lib/structuralBalance.ts). */

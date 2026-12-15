@@ -1222,7 +1222,7 @@ describe('preview_session', () => {
     expect(r.exercises).toEqual([])
   })
 
-  test('with progression off the routine\'s own numbers open, whatever history says (matches session-start.js)', () => {
+  test('with progression off the routine\'s own numbers open, whatever history says (matches session-start.ts)', () => {
     only({ id: '0025', sets: 3, reps: 8, weight: 50 }, {
       prog: 'off',
       exWeights: { '0025': { w: 72.5, d: '2026-07-20' } },

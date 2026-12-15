@@ -18,14 +18,21 @@
 // from two devices, an imported backup) stays on the record for the version or the removal that
 // can. The cap only decides what shows and whether Add still has room.
 import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.ts'
-import { sameWorkout } from './workout-date.js'
+import { sameWorkout } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
+import type { MediaRef } from './media-refs.ts'
+import type { State, Workout } from '../types/model.ts'
 
-const recordOf = (state, w) => (Array.isArray(state?.workouts) ? state.workouts.find(x => x && sameWorkout(x, w)) : null) || null
+type Media = MediaRef | null | undefined
+type Ref = Parameters<typeof sameWorkout>[0]
+type HasWorkouts = Pick<State, 'workouts'> | null | undefined
 
-const rawOf = rec => (Array.isArray(rec.media) ? rec.media : [])
+const recordOf = (state: HasWorkouts, w: Ref): Workout | null =>
+  (Array.isArray(state?.workouts) ? state.workouts.find(x => x && sameWorkout(x, w)) : null) || null
 
-function write(rec, list, now) {
+const rawOf = (rec: Workout): Media[] => (Array.isArray(rec.media) ? (rec.media as Media[]) : [])
+
+function write(rec: Workout, list: Media[], now: number) {
   if (list.length) rec.media = list
   else delete rec.media
   stampWorkout(rec, now)
@@ -37,7 +44,12 @@ function write(rec, list, now) {
  * MediaRef normalizeMediaRef accepts), 'full' (already shows WORKOUT_MEDIA_MAX) or 'dup' (that
  * very file is already on it). Mutates `state` — made for useStore's update().
  */
-export function addWorkoutMedia(state, w, ref, now = Date.now()) {
+export function addWorkoutMedia(
+  state: HasWorkouts,
+  w: Ref,
+  ref: unknown,
+  now: number = Date.now()
+): 'added' | 'gone' | 'invalid' | 'full' | 'dup' {
   const rec = recordOf(state, w)
   if (!rec) return 'gone'
   const m = normalizeMediaRef(ref)
@@ -54,7 +66,7 @@ export function addWorkoutMedia(state, w, ref, now = Date.now()) {
  * anything changed. The file itself is left to the GCs: another device, a stash or an exercise
  * may still refer to it, and the server keeps it for its grace period either way.
  */
-export function removeWorkoutMedia(state, w, hash, now = Date.now()) {
+export function removeWorkoutMedia(state: HasWorkouts, w: Ref, hash: string, now: number = Date.now()): boolean {
   const rec = recordOf(state, w)
   if (!rec) return false
   const raw = rawOf(rec)
@@ -69,14 +81,23 @@ export function removeWorkoutMedia(state, w, hash, now = Date.now()) {
  * that file is on it again already. The cap is not asked: the photo was there a moment ago.
  * Returns whether anything changed.
  */
-export function restoreWorkoutMedia(state, w, ref, index, now = Date.now()) {
+export function restoreWorkoutMedia(
+  state: HasWorkouts,
+  w: Ref,
+  ref: Media,
+  index?: number | null,
+  now: number = Date.now()
+): boolean {
   const rec = recordOf(state, w)
   if (!rec || !ref || !ref.hash) return false
   const raw = rawOf(rec)
   if (raw.some(x => x && x.hash === ref.hash)) return false
   const list = raw.slice()
-  list.splice(Math.max(0, Math.min(Number.isInteger(index) ? index : list.length, list.length)), 0, ref)
+  list.splice(
+    Math.max(0, Math.min(typeof index === 'number' && Number.isInteger(index) ? index : list.length, list.length)),
+    0,
+    ref
+  )
   write(rec, list, now)
   return true
 }
-

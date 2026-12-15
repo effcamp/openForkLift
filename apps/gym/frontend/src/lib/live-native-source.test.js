@@ -59,7 +59,7 @@ describe('a tap answers at once and is not drawn over', () => {
 // the button's code stays open until it has, and the page answers with no timer in between.
 describe('a button only the page can draw waits for its answer', () => {
   it('the page sends that answer directly', () => {
-    const js = read('./live-activity.js')
+    const js = read('./live-activity.ts')
     expect(js).toMatch(/if \(direct\) \{ try \{ sendNow\?\.\(\) \}/)
     // And a tap announced during a drain is not left for a timer either.
     expect(js).toMatch(/addListener\('liveActivityEvent', \(\) => \{ heard = true; drainLiveEvents\(\) \}\)/)

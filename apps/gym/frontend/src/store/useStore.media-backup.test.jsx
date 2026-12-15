@@ -31,7 +31,7 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', i
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 
 import { DEF, useStore } from './useStore.js'
-import { addWorkoutMedia, removeWorkoutMedia } from '../lib/workout-media.js'
+import { addWorkoutMedia, removeWorkoutMedia } from '../lib/workout-media.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const sleep = ms => new Promise(r => setTimeout(r, ms))

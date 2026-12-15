@@ -9,7 +9,7 @@ vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const G = await import('./live-glance.ts')
 const LL = await import('./live-layout.ts')
-const LA = await import('./live-activity.js')
+const LA = await import('./live-activity.ts')
 const SM = await import('./live-samples.js')
 
 const NOW = 1_800_000_000_000

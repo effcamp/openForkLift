@@ -1,6 +1,6 @@
 // Log a past workout → "Type it out instead": a session written the way it sits in a notes app,
 // one exercise per line ("Bench press 60x8, 60x8, 62.5x6"). lib/typed-workout.js reads the lines,
-// lib/log-workout.js files the workout (the MCP log_workout path), so a typed session gets its
+// lib/log-workout.ts files the workout (the MCP log_workout path), so a typed session gets its
 // limits, PR badges, duplicate check and backfill like any other. Each line shows the exercise and
 // sets it was read as while you type; a line that cannot be read says why, a tap on a line picks
 // another exercise for that name, and nothing is saved until every line reads.
@@ -17,8 +17,8 @@ import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { nameKey } from '../lib/exercise-match.ts'
 import { readTypedWorkout, typedWorkoutInput as typedWorkoutInputJs, TYPED_MAX_CHARS } from '../lib/typed-workout.js'
-import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '../lib/log-workout.js'
-import { MAX_DURATION_MIN, endsInFuture } from '../lib/workout-date.js'
+import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '../lib/log-workout.ts'
+import { MAX_DURATION_MIN, endsInFuture } from '../lib/workout-date.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import DateField from './DateField.tsx'
 import { Button, Row, Stepper } from './ui.tsx'

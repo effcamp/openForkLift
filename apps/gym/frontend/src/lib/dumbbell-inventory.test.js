@@ -6,7 +6,7 @@ import {
   ownedUp, ownedDown, ownedFloor, stepOwned, ownedDeload, ownedAround, withDbLoad,
 } from './dumbbells.ts'
 import { nextPrescription, selectDeloadCandidate } from './progression.ts'
-import { buildPlannedEntry } from './session-start.js'
+import { buildPlannedEntry } from './session-start.ts'
 import { dropGrid } from './plates.ts'
 import { nextDropWeight } from './workout-model.ts'
 import { mergeStates } from './sync-merge.ts'

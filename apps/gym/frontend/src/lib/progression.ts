@@ -731,7 +731,7 @@ export function densityRestOf(
  * always answer "why this number?". A field the policy has no opinion on comes back
  * undefined and the caller keeps whatever the plan said — for reps, unless the profile starts
  * planned sessions from the last session, in which case the rows keep last time's (see
- * startsFromLast in session-start.js).
+ * startsFromLast in session-start.ts).
  */
 export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routine?: RoutineRef): Prescription {
   // An exercise kept per gym (#988, lib/gym-split.ts) progresses from this gym's (or brand's)
@@ -1444,7 +1444,8 @@ function undulatingPrescription(
 export function applyPrescription(
   sets: SetRow[],
   p: Maybe<Partial<Prescription>>,
-  step: number = 2.5,
+  /** The warm-up ramp's step: a load step, or the dumbbells owned (rerampWarmups). */
+  step: Parameters<typeof rerampWarmups>[1] = 2.5,
   floor: number = 0,
   assisted: boolean = false
 ): SetRow[] {

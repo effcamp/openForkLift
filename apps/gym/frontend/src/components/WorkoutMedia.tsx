@@ -3,7 +3,7 @@
 //
 // The same machinery as a custom exercise's picture, on purpose: a pick runs through the same
 // ingest and lands in the same local store as pending (useMediaPicker), the list is written to
-// the saved workout through lib/workout-media.js (stamped, so the sync keeps the version edited
+// the saved workout through lib/workout-media.ts (stamped, so the sync keeps the version edited
 // last), the same sync uploads it and counts it as owed until the server has it, and thumbnails
 // and the viewer show from the local store exactly as CustomMedia does — posters only in the
 // grid, a main file only once it is opened (or made local by the sync), nothing ever loaded from
@@ -14,17 +14,14 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { workoutMediaOf, WORKOUT_MEDIA_MAX } from '../lib/media-refs.ts'
-import { addWorkoutMedia, removeWorkoutMedia } from '../lib/workout-media.js'
-import { sameWorkout as sameWorkoutJs } from '../lib/workout-date.js'
+import { addWorkoutMedia, removeWorkoutMedia } from '../lib/workout-media.ts'
+import { sameWorkout } from '../lib/workout-date.ts'
 import { syncMedia } from '../lib/media-sync.ts'
 import { useMediaPicker } from './CustomMediaField.tsx'
 import { CustomThumb, MediaView } from './CustomMedia.tsx'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 import type { State, Workout } from '../types/model.ts'
-
-// A typed view, until lib/workout-date.js is TypeScript.
-const sameWorkout = sameWorkoutJs as (a: Workout, b: Workout) => boolean
 
 /** The server's /api/config, as far as this reads it. */
 interface ServerConfig {

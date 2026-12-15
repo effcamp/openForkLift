@@ -19,8 +19,8 @@ vi.mock('@capacitor/local-notifications', () => ({
     requestPermissions: async () => { h.requests++; h.display = h.after; return { display: h.after } },
   },
 }))
-// Apple Health (iPhone only): lib/health-sync.js is played here; its own tests cover the writing.
-vi.mock('../lib/health-sync.js', () => ({
+// Apple Health (iPhone only): lib/health-sync.ts is played here; its own tests cover the writing.
+vi.mock('../lib/health-sync.ts', () => ({
   healthStatus: async () => h.health,
   loadHealth: async () => ({ on: h.healthOn, written: {} }),
   enableHealth: async S => { h.enable.push(S); h.healthOn = true; return { ok: true } },

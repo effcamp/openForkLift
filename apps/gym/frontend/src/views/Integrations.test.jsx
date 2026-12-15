@@ -35,7 +35,7 @@ vi.mock('../lib/api.ts', () => ({
 }))
 vi.mock('../lib/mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
-vi.mock('../lib/health-sync.js', () => ({
+vi.mock('../lib/health-sync.ts', () => ({
   healthStatus: () => Promise.resolve(mocks.health ? { status: mocks.health.status, platform: mocks.health.platform } : { status: 'unsupported' }),
   loadHealth: () => Promise.resolve(mocks.health || {}),
   onHealthChange: () => () => {},

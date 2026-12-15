@@ -19,7 +19,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {}, stop
 // no extra tab listens on the window; vi.resetModules() in openTab keeps the transforms.
 await Promise.all([
   import('../lib/exercises.ts'), import('../lib/mobile.ts'), import('../lib/sync-merge.ts'), import('../lib/media-store.ts'),
-  import('../lib/remote.ts'), import('../lib/health-sync.js'), import('../lib/i18n.ts'),
+  import('../lib/remote.ts'), import('../lib/health-sync.ts'), import('../lib/i18n.ts'),
 ])
 
 const clone = v => JSON.parse(JSON.stringify(v))

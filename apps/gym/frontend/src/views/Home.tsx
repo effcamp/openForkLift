@@ -15,7 +15,7 @@ import {
 } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.tsx'
 import { daySessionsStatus } from '../lib/day-sessions.ts'
-import { deriveSessionName } from '../lib/session-merge.js'
+import { deriveSessionName } from '../lib/session-merge.ts'
 import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import CardHead from '../components/CardHead.tsx'
@@ -65,7 +65,7 @@ export default function Home() {
   // A fulfilled pin (a coach session pinned to today and since done) reads as no override.
   const todayOvr =
     S.dayPlan[todayISO()] !== undefined && pinState(S, S.dayPlan[todayISO()], todayISO(), todayISO()) !== 'done'
-  // An open editor on a saved workout (lib/session-edit.js) holds S.active too, but it is not a
+  // An open editor on a saved workout (lib/session-edit.ts) holds S.active too, but it is not a
   // session in progress: the row takes you back to it as an edit, the way the tab bar does.
   const editingSaved = !!S.active?.editingWorkoutId
   const bw = lastBW(S)

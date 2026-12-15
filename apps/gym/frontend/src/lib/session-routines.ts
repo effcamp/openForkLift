@@ -155,7 +155,7 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
     if (isPerSide(cfg) && row == null) cfg.reps = evenTotal(cfg.reps) ?? cfg.reps
   }
 
-  // A planned entry says what its routine asked for (`planned`, session-start.js), and the plan
+  // A planned entry says what its routine asked for (`planned`, session-start.ts), and the plan
   // owns a planned session's sets and reps. Today's target is the prescription and the rows are
   // what was done with it: a double-progression aim inside the range, a set the bodyweight
   // ceiling added, a bonus set, or reps carried over from last time. Copied as the new plan,

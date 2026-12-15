@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { glanceOf } from '../lib/live-glance.ts'
-import { buildLiveActivity } from '../lib/live-activity.js'
+import { buildLiveActivity } from '../lib/live-activity.ts'
 import { GlanceStrip, stripContent } from './LiveGlance.tsx'
 
 export { hideBroken } from './LiveGlance.tsx'
@@ -27,7 +27,7 @@ export default function LiveCard() {
   } catch {
     payload = null
   }
-  if (!stripContent(payload)) return null
+  if (!payload || !stripContent(payload)) return null
   return (
     <section className="card gl-card" aria-label={t('Live widget')}>
       <GlanceStrip live={payload} />

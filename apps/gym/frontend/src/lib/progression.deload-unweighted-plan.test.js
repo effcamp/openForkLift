@@ -5,7 +5,7 @@
 // the app does it (session-merge → finish-workout), deloads on the third miss in a row and keeps
 // backing off while the misses go on. Kept as a guard so none of those settings ever stops it.
 import { describe, it, expect } from 'vitest'
-import { buildCombinedEntries } from './session-merge.js'
+import { buildCombinedEntries } from './session-merge.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { isWarmupRow } from './workout-model.ts'
 

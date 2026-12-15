@@ -11,7 +11,7 @@
 //   readTypedWorkout(text)        the lines: a name, the sets, the words left over, what was unread
 //   matchTypedName(S, name)       the exercise a typed name stands for
 //   typedWorkoutInput(S, lines)   one row per line (exercise, sets, or the reason it cannot be
-//                                 saved) and the description lib/log-workout.js turns into the
+//                                 saved) and the description lib/log-workout.ts turns into the
 //                                 workout, the same path as the MCP log_workout tool, so limits,
 //                                 PR badges, duplicates and backfill behave the same.
 //
@@ -19,7 +19,7 @@
 // through the library search, which knows the translated names and your own other names.
 import { allExercises, searchExercises, everydayScore, isCardio, isHold, EXIDX, canonicalExId } from './exercises.ts'
 import { exerciseCandidates, aliasMatches, nameKey } from './exercise-match.ts'
-import { LOG_LIMITS } from './log-workout.js'
+import { LOG_LIMITS } from './log-workout.ts'
 import { speedUnitOf, KMH_PER_MPH } from './speed.ts'
 
 export const TYPED_MAX_CHARS = 4000

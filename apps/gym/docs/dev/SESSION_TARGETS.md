@@ -2,7 +2,7 @@
 
 The exact rows for one scheduled workout, written into the synced profile by a coach or an
 outside planner, without touching the routine or its progression. Code:
-`frontend/src/lib/session-targets.ts` (applied in `lib/session-start.js buildSessionEntries`).
+`frontend/src/lib/session-targets.ts` (applied in `lib/session-start.ts buildSessionEntries`).
 
 ## Shape
 

@@ -7,7 +7,7 @@
 //   leftoversBefore(S, today, ids)   the same, minus the routines `ids` (the session about to
 //                           start) already holds: those exercises come with it anyway
 //   leadEntries(S, lead)    the session entries for them, built like Start builds a routine's
-import { buildCombinedEntries } from './session-merge.js'
+import { buildCombinedEntries } from './session-merge.ts'
 import { canonicalExId } from './exercises.ts'
 
 // An offer older than this is a different week's plan, not a session to finish.

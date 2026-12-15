@@ -22,7 +22,7 @@
 // whole weeks it was paused). Past the last week the programme is done: its targets stop, the
 // schedule stays until you choose to run it again or go back to your plan.
 //
-// TARGETS WIN WHILE IT RUNS. session-start.js asks programmeSlot for every planned exercise of a
+// TARGETS WIN WHILE IT RUNS. session-start.ts asks programmeSlot for every planned exercise of a
 // routine the programme schedules. A %1RM resolves against the exercise's best estimated 1RM
 // (onerm.ts best1RM, the profile's formula), snapped to the exercise's own step or to the weights
 // you own (dumbbells, a machine's stack): that weight replaces whatever the progression policy or

@@ -5,7 +5,7 @@ import {
   viewRow, storedRow, viewEntry, storedEntry, storedBar,
 } from './ex-unit.ts'
 import { convertStateUnit, convertExact, convertStep } from './units.ts'
-import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
+import { buildPlannedEntry, buildSessionEntry } from './session-start.ts'
 import { inventoryFor, baseWeightFor, rowLoad } from './plates.ts'
 import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
 import { weightIncrement, stepWeight } from './progression.ts'

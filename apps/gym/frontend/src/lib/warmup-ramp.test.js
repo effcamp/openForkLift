@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { autoRungs, rungRows, warmupSource, warmupBlock, isCompoundEx, ownRowsFromSession, cleanOwnRow, ownRowsOf, withWarmupBlock, warmupAutoOf, rampOf } from './warmup-ramp.ts'
 import { snapDown, rungWeight } from './warmup-snap.ts'
 import { liveReramp, rerampWarmups } from './history.ts'
-import { buildPlannedEntry, buildSessionEntries, buildSessionEntry } from './session-start.js'
+import { buildPlannedEntry, buildSessionEntries, buildSessionEntry } from './session-start.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.ts'
 

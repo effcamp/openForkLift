@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The running workout's notification for the page (lib/live-activity.js), under the iPhone's plugin
+ * The running workout's notification for the page (lib/live-activity.ts), under the iPhone's plugin
  * name so the page side is one: update / end / drain / ack, and "liveActivityEvent" when a button
  * queued a tap. The card itself is WorkoutNotification; its buttons are WorkoutCardReceiver.
  *

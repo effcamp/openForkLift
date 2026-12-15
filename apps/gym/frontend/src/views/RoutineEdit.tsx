@@ -900,7 +900,7 @@ export default function RoutineEdit() {
           routine's own targets move, and "No automatic progression" keeps them where they are.
           This switch decides whether the routine's workouts count at all: a deload routine's
           sessions open at its own numbers and are never the baseline the next regular session
-          progresses from (session-start.js, history.ts entryExcluded). */}
+          progresses from (session-start.ts, history.ts entryExcluded). */}
         <Row
           icon="chartLineSlash"
           iconTint="var(--orange)"

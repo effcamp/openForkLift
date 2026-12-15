@@ -23,7 +23,7 @@ import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { useListReorder as useListReorderJs, moved as movedJs } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
 import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.ts'
-import { deriveSessionName } from '../lib/session-merge.js'
+import { deriveSessionName } from '../lib/session-merge.ts'
 import { programmeChip } from '../lib/programmes.ts'
 import { markUndone, undoMarks } from '../lib/sync-merge.ts'
 import {

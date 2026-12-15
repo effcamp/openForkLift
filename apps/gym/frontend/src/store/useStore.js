@@ -8,7 +8,7 @@ import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
 import { rememberDefaultLang } from '../lib/default-lang.ts'
 import { stateJson } from '../lib/state-json.ts'
 import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.ts'
-import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
+import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.ts'
 import { refillIfComplete } from '../lib/rotation.ts'
 import { liftLegacy } from '../lib/sync-legacy.ts'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.ts'
@@ -18,7 +18,7 @@ import { keptHashes } from '../lib/media-refs.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.ts'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.ts'
 import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
-import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
+import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.ts'
 import { appBase } from '../lib/app-base.ts'
 import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.ts'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
@@ -236,7 +236,7 @@ export const DEF = {
   // That is a choice, not a fault, so its × hides it for good; a real problem still shows the bar.
   // Defaults on; an older profile without the key reads as on (`!== false`).
   connLocal: true,
-  // Where a planned session's reps come from (Settings → During a workout, lib/session-start.js):
+  // Where a planned session's reps come from (Settings → During a workout, lib/session-start.ts):
   // 'plan' opens at the routine's own sets × reps and lets history and progression decide the
   // weight; 'last' carries the reps over from the last session, the way it always worked before,
   // and the weight too for an exercise with progression off (nothing else decides it).
@@ -1676,7 +1676,7 @@ export const useStore = create((set, get) => {
         backupTm = setTimeout(() => { backupTm = null; get().autoBackupNow() }, AUTO_BACKUP_SOON_MS)
       }
     },
-    // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:
+    // An edit of a saved workout (lib/session-edit.ts) is saved or dropped like any other change:
     // the store's own sync takes it to the server, and a conflict on the way is settled by
     // mergeStates like one between two devices. A save that cannot happen throws before anything
     // is written, and the editor stays open with the edits.

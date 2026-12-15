@@ -71,7 +71,7 @@ export const DEFAULTS: Readonly<Glance> = Object.freeze({
   kinds: Object.freeze({})
 })
 
-// What "Customise" offers per kind: the details (keys of lib/live-tiles.js setValues) and the
+// What "Customise" offers per kind: the details (keys of lib/live-tiles.ts setValues) and the
 // buttons a set of that kind can use. Log set is always there and is not a choice.
 export const KIND_DETAILS: Record<GlanceKind, string[]> = {
   lift: ['effort', 'record', 'partner', 'equip', 'notes'],
@@ -310,7 +310,7 @@ const FIELD: Partial<Record<string, 'w' | 'r' | 'e'>> = { wDown: 'w', wUp: 'w', 
 
 /** A text value of the payload: a weight, reps, a record line. */
 type Txt = string | number
-/** The set in the activity's payload (lib/live-activity.js), as far as the views read it. */
+/** The set in the activity's payload (lib/live-activity.ts), as far as the views read it. */
 export interface GlanceSet {
   exName?: string
   setLine?: string
@@ -334,7 +334,7 @@ export interface GlanceSet {
 }
 /** The activity's attributes and state, as glanceView reads them. */
 export interface GlanceAttributes {
-  start?: number
+  start?: number | null
   labels?: Partial<Record<string, string>>
 }
 export interface GlanceState {
@@ -345,7 +345,7 @@ export interface GlanceState {
   holdLeft?: number | null
   restEndsAt?: number | null
   holdEndsAt?: number | null
-  holdKind?: string
+  holdKind?: string | null
   paused?: boolean
   auto?: boolean
   total?: number
@@ -410,7 +410,7 @@ export function shortOf(set: Maybe<GlanceSet>): string {
 
 /**
  * What a surface ('lock', 'island', 'android', 'app') draws from the activity's state (the very
- * payload lib/live-activity.js sends), the same rules the Swift and Java views follow, so the
+ * payload lib/live-activity.ts sends), the same rules the Swift and Java views follow, so the
  * preview in Settings is the real thing:
  *
  *   phase    work | hold | rest | switch | done

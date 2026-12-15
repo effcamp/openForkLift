@@ -1,12 +1,12 @@
 // Programmes (#159): the model, the run (start, weeks, pause, end, repeat) and the targets a
-// session opens with (session-start.js).
+// session opens with (session-start.ts).
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'
 import {
   normalizeProgramme, programmesOf, newProgramme, saveProgramme, deleteProgramme, resizeWeeks, stepWeek,
   programmeStatus, startProgramme, pauseProgramme, resumeProgramme, endProgramme, repeatProgramme,
   programmeSlot, pctWeight, programmeRoutineIds, MAX_WEEKS, rpeAs, cleanWeek,
 } from './programmes.ts'
-import { buildSessionEntries } from './session-start.js'
+import { buildSessionEntries } from './session-start.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { queueOf } from './queue.ts'
@@ -253,7 +253,7 @@ const CLOCKS = [
 ]
 const daysBefore = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-('a session in a running programme (session-start.js), %s', (_, clock) => {
+('a session in a running programme (session-start.ts), %s', (_, clock) => {
   const routine = (s, id) => s.routines.find(r => r.id === id)
   const withHistory = () => {
     const s = state({ workouts: [logged('2026-01-05', BENCH, 100, 5, 'A'), logged('2026-01-05', SQUAT, 120, 5, 'B')] })

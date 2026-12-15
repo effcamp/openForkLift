@@ -1,12 +1,12 @@
 // Vitals from the phone's health store (v1.4.5, gm-insights): last night's sleep, the resting heart
 // rate, the heart rate variability and the steps, a day at a time. Read-only and on this phone only:
-// lib/health-sync.js reads them behind their own switch (Settings → Integrations → Health Connect or
+// lib/health-sync.ts reads them behind their own switch (Settings → Integrations → Health Connect or
 // Apple Health) and keeps them in the phone's health file, never in the log, so they do not sync,
 // do not ride in a backup and never reach a server. The Daily form card in Stats shows them, the
 // check-in fills its sleep from them, and the insights (lib/form-insights.js) compare them with
 // how the workouts went.
 //
-// The native side hands over what the store has from local midnight of `from` on (lib/health-sync.js):
+// The native side hands over what the store has from local midnight of `from` on (lib/health-sync.ts):
 //
 //   { sleep: [{ s, e, a }],   asleep (a: 0), awake inside a session (a: 1), or only "in bed" (a: 2)
 //     rhr:   [{ t, v }],      resting heart rate, bpm

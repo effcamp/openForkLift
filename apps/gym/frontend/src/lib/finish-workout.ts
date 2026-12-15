@@ -178,7 +178,7 @@ export function buildCompletedWorkout(
         // shape it always was. Without this the whitelist drops both at finish.
         ...(entry.rid ? { rid: entry.rid } : {}),
         ...(entry.noProg === true ? { noProg: true } : {}),
-        // What the routine asked for when the session was built (session-start.js), next to the
+        // What the routine asked for when the session was built (session-start.ts), next to the
         // target the prescription moved — how the next session tells an edited plan (#275).
         ...(entry.planned ? { planned: entry.planned } : {}),
         // The superset the exercise was done in, so the history can show the pairing. Without it

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import { api, beacon } from '../lib/api.ts'
 import { nextPrescription } from '../lib/progression.ts'
-import { buildCombinedEntries } from '../lib/session-merge.js'
+import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
@@ -87,8 +87,8 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-// The Live Activity's Done (lib/live-activity.js): the handler the workout screen binds.
-vi.mock('../lib/live-activity.js', () => ({ bindLiveActions: h => { mocks.live = h; return () => { if (mocks.live === h) mocks.live = null } } }))
+// The Live Activity's Done (lib/live-activity.ts): the handler the workout screen binds.
+vi.mock('../lib/live-activity.ts', () => ({ bindLiveActions: h => { mocks.live = h; return () => { if (mocks.live === h) mocks.live = null } } }))
 vi.mock('../sheets.jsx', () => ({
   startFlow: vi.fn(),
   exercisePicker: mocks.exercisePicker,

@@ -2,7 +2,7 @@
 // Settings > Workout > Live widget after its rework (1.4.5), from two sides the page's own tests
 // do not take: a profile saved before the rework comes up as it was saved (v2 as stored, v1 through
 // its migration, a kind's own picks as "Own setup" on), and every control of the page reaches the
-// thing it claims to change: the payload the phone draws (lib/live-activity.js buildLiveActivity,
+// thing it claims to change: the payload the phone draws (lib/live-activity.ts buildLiveActivity,
 // through the samples), or the strip on the workout screen for the one switch that is the app's.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
