@@ -384,6 +384,7 @@ export default {
   'Goal removed': 'Objectif supprimé',
   'Remove goal': "Supprimer l'objectif",
   'Body weight': 'Poids corporel',
+  'Body weight and body fat': 'Poids corporel et masse grasse',
   'reached!': 'atteint !',
   '{0} to gain': '{0} à prendre',
   '{0} to lose': '{0} à perdre',

@@ -3177,12 +3177,12 @@ describe('the workout screen chrome (v1.3.11)', () => {
   })
 
   it('looks the exercise up on Google from its card, in the browser (#163)', async () => {
-    await mount([exercise('plain-bench', [false])])
+    await mount([exercise('0025', [false])])
     const open = window.open = vi.fn()
     await click(container.querySelector('button[aria-label="Search the web"]'))
     expect(open).toHaveBeenCalledTimes(1)
     const [url, target, features] = open.mock.calls[0]
-    expect(url).toMatch(/^https:\/\/www\.google\.com\/search\?q=\S+%20exercise%20form$/)
+    expect(url).toMatch(/^https:\/\/www\.google\.com\/search\?q=barbell%20bench%20press%20exercise%20form$/)
     expect([target, features]).toEqual(['_blank', 'noopener,noreferrer'])
   })
 })

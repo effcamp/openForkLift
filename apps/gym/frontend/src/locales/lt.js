@@ -402,6 +402,7 @@ export default {
   "Goal removed": "Tikslas pašalintas",
   "Remove goal": "Pašalinti tikslą",
   "Body weight": "Kūno svoris",
+  "Body weight and body fat": "Kūno svoris ir kūno riebalai",
   "reached!": "pasiektas!",
   "{0} to gain": "Liko priaugti {0}",
   "{0} to lose": "Liko numesti {0}",

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
-import { useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
+import { useMeasurements, useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '../lib/history.ts'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
 import { t, tn, dateLocale } from '../lib/i18n.ts'
@@ -32,6 +32,7 @@ import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '../lib/day-notes.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
+import { bodyFatBeside } from '../lib/body-fat.ts'
 import WeightRate from '../components/WeightRate.tsx'
 import { programmeChip } from '../lib/programmes.ts'
 import { DeloadCard } from '../components/DeloadCard.tsx'
@@ -46,6 +47,7 @@ interface WeighIn {
   d: string
   w: number
   t?: number
+  ins?: unknown
 }
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
@@ -71,6 +73,7 @@ export default function Home() {
   const editingSaved = !!S.active?.editingWorkoutId
   const bw = lastBW(S)
   const weighIns = useWeighIns()
+  const measurements = useMeasurements()
   const workouts = useWorkouts()
   const routines = useRoutines()
   const prevBW = weighIns.length > 1 ? weighIns[weighIns.length - 2] : null
@@ -146,7 +149,8 @@ export default function Home() {
   const { done: doneThisWeek, planned: plannedPerWeek } = tally
   const left = workoutsLeft(S, todayISO())
   const on = (id: string) => isOn(S, id)
-  const bwPoints = (weighIns as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
+  const bwPoints = (weighIns as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ins: b.ins }))
+  const fatPoints = bodyFatBeside(bwPoints, measurements, S.bodyComp)
 
   // today's session shown right under the week strip
   // Once today is done, a tap opens what you did (Discord), and a second session is one more
@@ -516,7 +520,12 @@ export default function Home() {
                         h={130}
                         unit={S.unit}
                         goal={S.targetW}
-                        ariaLabel={t('Body weight')}
+                        right={
+                          fatPoints.length
+                            ? { points: fatPoints, color: 'var(--fat-line)', unit: '%', label: t('Body fat') }
+                            : null
+                        }
+                        ariaLabel={fatPoints.length ? t('Body weight and body fat') : t('Body weight')}
                       />
                     </div>
                     {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}

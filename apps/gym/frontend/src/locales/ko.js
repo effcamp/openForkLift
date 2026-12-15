@@ -384,6 +384,7 @@ export default {
   'Goal removed': '목표 삭제됨',
   'Remove goal': '목표 삭제',
   'Body weight': '체중',
+  'Body weight and body fat': '체중과 체지방률',
   'reached!': '달성!',
   '{0} to gain': '{0} 증량 남음',
   '{0} to lose': '{0} 감량 남음',

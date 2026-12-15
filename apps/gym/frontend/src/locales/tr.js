@@ -384,6 +384,7 @@ export default {
   'Goal removed': 'Hedef kaldırıldı',
   'Remove goal': 'Hedefi kaldır',
   'Body weight': 'Vücut ağırlığı',
+  'Body weight and body fat': 'Vücut ağırlığı ve vücut yağı',
   'reached!': 'ulaşıldı!',
   '{0} to gain': 'alınacak {0}',
   '{0} to lose': 'verilecek {0}',
