@@ -408,8 +408,7 @@
    "typescript(no-floating-promises)": 1
   },
   "apps/gym/frontend/src/components/LiveGlance.tsx": {
-   "jsx-a11y(prefer-tag-over-role)": 3,
-   "react(purity)": 3
+   "react(purity)": 1
   },
   "apps/gym/frontend/src/components/LiveWidgetSaved.test.jsx": {
    "eslint(no-unused-vars)": 4,
@@ -1032,18 +1031,17 @@
   },
   "apps/gym/frontend/src/lib/live-activity.ts": {
    "promise(always-return)": 1,
-   "typescript(no-base-to-string)": 2,
-   "typescript(no-non-null-assertion)": 21,
-   "typescript(no-unnecessary-type-conversion)": 9,
-   "typescript(prefer-nullish-coalescing)": 15,
-   "typescript(prefer-optional-chain)": 13,
+   "typescript(no-base-to-string)": 1,
+   "typescript(no-non-null-assertion)": 18,
+   "typescript(no-unnecessary-type-conversion)": 6,
+   "typescript(prefer-nullish-coalescing)": 13,
+   "typescript(prefer-optional-chain)": 12,
    "unicorn(no-useless-fallback-in-spread)": 2,
    "unicorn(no-useless-spread)": 1,
-   "unicorn(prefer-string-starts-ends-with)": 2
+   "unicorn(prefer-string-starts-ends-with)": 1
   },
   "apps/gym/frontend/src/lib/live-adjust.ts": {
    "typescript(prefer-nullish-coalescing)": 1,
-   "typescript(prefer-optional-chain)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/lib/live-glance.test.js": {
@@ -1052,17 +1050,14 @@
    "vitest(valid-title)": 1
   },
   "apps/gym/frontend/src/lib/live-glance.ts": {
-   "typescript(prefer-nullish-coalescing)": 16
+   "typescript(prefer-nullish-coalescing)": 13
   },
   "apps/gym/frontend/src/lib/live-notes.ts": {
-   "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/lib/live-samples.ts": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-non-null-assertion)": 3,
-   "typescript(prefer-nullish-coalescing)": 4,
-   "unicorn(no-useless-fallback-in-spread)": 1
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/lib/live-tiles.ts": {
    "eslint(no-control-regex)": 1,

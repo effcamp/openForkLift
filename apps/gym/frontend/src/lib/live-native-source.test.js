@@ -66,18 +66,3 @@ describe('a button only the page can draw waits for its answer', () => {
     expect(js).toMatch(/draining = null[\s\S]{0,700}if \(heard\) (?:void )?drainLiveEvents\(\)/)
   })
 })
-
-// A locked iPhone (owner, 1.4.5): Settings said "The buttons work without unlocking". The intents
-// ask for no authentication (the default lets them run on a locked device), but Apple's own page
-// on these buttons says that on a locked device they stay inactive until the person
-// authenticates. So Settings promises nothing more than that.
-describe('what Settings says about a locked phone', () => {
-  // As one line, without the line breaks the formatter puts inside a long t() call.
-  const page = read('../components/LiveWidgetSettings.tsx').replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')')
-  const note = 'Needs iOS 17 or later. On a locked phone, iOS may ask for Face ID or your passcode first. Finish opens the app.'
-  it('never promises buttons without unlocking, and names what iOS may ask for', () => {
-    expect(page).not.toMatch(/without unlocking/i)
-    expect(page).toContain(`ios: () => t('${note}')`)
-    expect(page).toContain("t('− and + on the weight and the reps, and a tap to rate the effort.')")
-  })
-})

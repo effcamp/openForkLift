@@ -1,12 +1,10 @@
 // The moments Settings > Workout > Live widget previews: a strength set, its rest, the rest before
 // a new exercise, a timed hold, cardio, a carry, a band exercise, a superset and the end. Each is a
-// small workout of real catalogue exercises run through the very payload the Lock Screen gets
+// small workout of real catalogue exercises run through the very payload the phone gets
 // (lib/live-activity.ts buildLiveActivity), so names, units and the profile's own choices come out
 // the way they will on the phone. "Your workout" leads when one is running.
-import { t, tn } from './i18n.ts'
-import { buildLiveActivity, LIVE_BUDGET } from './live-activity.ts'
-import { glanceOf, detailsFor } from './live-glance.ts'
-import { recordHintsOn } from './set-records.ts'
+import { t } from './i18n.ts'
+import { buildLiveActivity } from './live-activity.ts'
 import { starterBands, bandsOf } from './bands.ts'
 import type { LiveHold, LiveActivity } from './live-activity.ts'
 import type { Glance } from './live-glance.ts'
@@ -62,7 +60,6 @@ interface Sample {
 }
 
 function workout(id: string, now: number): Sample {
-  const start = now - 26 * MIN
   const bench = (n: number): Entry => ({
     id: '0025',
     target: { mode: 'reps', reps: 8, weight: 80 },
@@ -200,29 +197,6 @@ export function sampleLive(
     PS.active!.entries = PS.active!.entries.map(e => ({ ...e, sets: e.sets.map(x => ({ ...x, bands: [first] })) }))
   }
   const live = buildLiveActivity(PS, w.timer || null, w.hold || {}, { now, live: w.hr ? { bpm: w.hr } : null })
-  // A record hint needs a history to be close to: a profile without one on this exercise (a new
-  // one, most of all) had "Record hints" on and no line to show for it, here and in "Try it". The
-  // sample then carries the line the switch describes, where the real payload would carry one.
-  const cur = live?.state?.cur
-  const kind = cur?.kd || 'lift'
-  if (
-    cur &&
-    (kind === 'lift' || kind === 'band') &&
-    !cur.tv?.pr &&
-    recordHintsOn(base) &&
-    detailsFor(glanceOf(base), kind).includes('record')
-  ) {
-    const before = cur.tv
-    cur.tv = {
-      ...(cur.tv || {}),
-      pr: tn('{0} more rep for a record at this weight', '{0} more reps for a record at this weight', 2)
-    }
-    // Never past ActivityKit's room (a superset with everything on is nearly there already).
-    if (new TextEncoder().encode(JSON.stringify(live)).length > LIVE_BUDGET) {
-      if (before) cur.tv = before
-      else delete cur.tv
-    }
-  }
   return live
 }
 
