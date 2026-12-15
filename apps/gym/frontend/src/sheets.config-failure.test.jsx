@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, setsLine } from './sheets.jsx'
+import { exConfigSheet, setsLine } from './sheets.tsx'
 import { bindUI } from './components/ui.tsx'
 
 // Sets to failure: "Last set to failure" on the exercise's settings, written only when on.

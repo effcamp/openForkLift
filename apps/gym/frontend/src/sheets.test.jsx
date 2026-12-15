@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, menuSheet } from './sheets.jsx'
+import { exConfigSheet, menuSheet } from './sheets.tsx'
 
 const ex = EXDB.find(e => e.id === '0009')
 const mounted = []

@@ -4,15 +4,10 @@
 import { bestWeightForEntry } from './history.ts'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { mergeWorkoutMedia, stampWorkout } from './sync-merge.ts'
-import type { Entry, State, Workout } from '../types/model.ts'
+import type { Backfill, Entry, State, Workout } from '../types/model.ts'
 
-/** A session being logged after the fact (the running session's `backfill`). */
-export interface Backfill {
-  durationMin?: number
-  /** The logged workout this one replaces, when it is an edit. */
-  replaceId?: string | null
-}
-type Active = Workout & { backfill?: Backfill | null }
+export type { Backfill }
+type Active = Workout
 
 export const workoutsOn = (S: Pick<State, 'workouts'>, iso: string): Workout[] =>
   (S.workouts || []).filter(w => w.d === iso)

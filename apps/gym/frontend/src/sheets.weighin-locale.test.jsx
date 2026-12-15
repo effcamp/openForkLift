@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
-import { bwSheet } from './sheets.jsx'
+import { bwSheet } from './sheets.tsx'
 
 const mounted = []
 const type = (el, value) => {

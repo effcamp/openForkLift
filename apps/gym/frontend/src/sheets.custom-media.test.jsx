@@ -17,7 +17,7 @@ import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from './lib/media-store.ts'
-import { customExSheet } from './sheets.jsx'
+import { customExSheet } from './sheets.tsx'
 
 bindUI(useUI)
 

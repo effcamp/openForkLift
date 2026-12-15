@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { EXIDX } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet } from './sheets.jsx'
+import { exConfigSheet } from './sheets.tsx'
 
 const mounted = []
 function open(settings, existing) {

@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/scan.ts', () => ({ scanCode: vi.fn(), importCodeFromImage: vi.fn(), webScanner: vi.fn(async () => true) }))
 vi.mock('../components/CameraScan.tsx', () => ({ default: () => null }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: vi.fn() }))
+vi.mock('../sheets.tsx', () => ({ confirmSheet: vi.fn() }))
 
 import { moveGymCard } from './CheckIn.tsx'
 

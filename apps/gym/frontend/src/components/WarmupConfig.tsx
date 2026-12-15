@@ -20,22 +20,12 @@ import {
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { isAssisted } from '../lib/exercises.ts'
 import { isoRun } from '../lib/bidi.ts'
-import type { Exercise, RoutineSlot, SetRow, State } from '../types/model.ts'
+import type { ExCfg, Exercise, SetRow, State, WarmupRow } from '../types/model.ts'
 
-/** One warm-up row of your own: the bar (wb) or a share of the work weight (wp), for r reps. */
-export interface WarmupRow {
-  wb?: boolean
-  wp?: number
-  r: number
-}
+export type { WarmupRow }
 
 /** A plan slot's settings, with the warm-up keys this edits. */
-export type WarmupSlot = Partial<RoutineSlot> & {
-  warmup?: string
-  warmupRows?: WarmupRow[]
-  warmupSets?: number
-  weight?: number | string
-}
+export type WarmupSlot = ExCfg
 
 // Typed views of lib/warmup-ramp.ts, until it is TypeScript.
 const warmupBlock = warmupBlockJs as unknown as (

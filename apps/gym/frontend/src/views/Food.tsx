@@ -30,7 +30,7 @@ import {
   measureText
 } from '../lib/food-labels.ts'
 import { dayNoteOf } from '../lib/day-notes.ts'
-import { DayNoteRow, confirmSheet } from '../sheets.jsx'
+import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'

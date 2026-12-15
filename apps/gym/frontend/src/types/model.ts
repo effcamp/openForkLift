@@ -41,6 +41,8 @@ export interface SetRow {
   /** Metres, for carries and sleds. */
   m?: number | null
   done?: boolean
+  /** When it was ticked (lib/exercise-time.ts reads the gaps). */
+  at?: Millis
   phase?: SetPhase | string
   /** Legacy warm-up flag, read only when `phase` is missing. */
   warmup?: boolean
@@ -66,7 +68,7 @@ export interface SetRow {
   /** A cardio set's distance in km, when it was logged by distance (lib/distance.ts). */
   km?: number | null
   incline?: number | null
-  level?: number | null
+  level?: number
   /** The set's colour tag, the lifter's own code (lib/set-tags.ts). */
   tag?: string
   /** A timed per-side hold's limb: plain rows tagged L or R (lib/history.ts buildSets). */
@@ -89,6 +91,8 @@ export interface SetRow {
 export interface Entry {
   id: string
   sets: SetRow[]
+  /** The name it was logged under, for an exercise not in the catalogue (an import, a deleted custom one). */
+  n?: string
   note?: string
   /** The note is about next time: shown again when the exercise comes up (lib/history.ts pinnedNoteFor). */
   notePin?: boolean
@@ -106,6 +110,8 @@ export interface Entry {
   noProg?: boolean
   /** A legacy record's top weight, from before every row carried its load. */
   topW?: number | null
+  /** The coach's or planner's rows it was built from, as stored (lib/session-targets.ts). */
+  sessionTarget?: unknown
   [key: string]: unknown
 }
 
@@ -152,13 +158,20 @@ export interface Workout {
   editBase?: Record<string, unknown>
   /** The running session's entry on screen. */
   cur?: number
-  /** A past workout logged on the workout screen: no rest timers. */
-  backfill?: boolean
+  /** A past workout logged on the workout screen: no rest timers (lib/backfill.ts). */
+  backfill?: Backfill | null
   /** When the running workout was paused (missing while it runs). */
   pausedAt?: Millis
   /** The gym the session is at (lib/gym-inventory.ts). */
   gym?: { id?: string; name?: string } | null
   [key: string]: unknown
+}
+
+/** One warm-up row of your own: the bar (wb) or a share of the work weight (wp), for r reps. */
+export interface WarmupRow {
+  wb?: boolean
+  wp?: number
+  r: number
 }
 
 /** A planned exercise's settings, as a routine slot, a session's target, or a freestyle config. */
@@ -179,7 +192,7 @@ export interface ExCfg {
   min?: number
   speed?: number
   incline?: number | null
-  level?: number
+  level?: number | null
   /** Per side, and no load of its own (lib/history.ts isPerSide, isBw). */
   side?: boolean
   bodyweight?: boolean
@@ -188,7 +201,7 @@ export interface ExCfg {
   warmupSets?: number
   /** How it warms up: 'auto', 'own' (its own block, `warmupRows`) or 'none' (lib/warmup-ramp.ts). */
   warmup?: string
-  warmupRows?: unknown[]
+  warmupRows?: WarmupRow[]
   /** No rest timer after its sets (lib/supersetFlow.ts ownExerciseRest). */
   restOff?: boolean
   /** Backup exercises for the slot, and each one's own settings (lib/routines.ts). */
@@ -198,7 +211,10 @@ export interface ExCfg {
   prog?: string | null
   bands?: unknown
   intensifier?: Intensifier | null
-  pyramid?: unknown[]
+  /** Reps per set, or 'max' for as many as you can (lib/pyramid.ts PyramidStep). */
+  pyramid?: (number | 'max')[]
+  /** The list kept while the pyramid toggle is off, until Save (sheets.tsx ExConfig). */
+  pyramidDraft?: (number | 'max')[]
   dbLoad?: DbLoad | null
   lastToFailure?: boolean
   sg?: string
@@ -216,6 +232,20 @@ export interface ExCfg {
   rowReps?: number[]
   dup?: number
   backoffStep?: number
+  /** Back-off sets: each set one step lighter than the one before (lib/backoff.ts). */
+  backoff?: boolean
+  /** Rests of their own: into the next exercise, after a warm-up, between the sides (lib/supersetFlow.ts). */
+  nextRestSec?: number
+  nextRestOff?: boolean
+  warmupRestSec?: number
+  warmupRestOff?: boolean
+  sideRestSec?: number
+  sideRestOff?: boolean
+  /** A hold that starts by itself, this exercise's own say (lib/auto-holds.ts). */
+  autoHold?: boolean
+  /** A pyramid's rest and weight per set (lib/pyramid.ts). */
+  pyramidRest?: number[]
+  pyramidWeight?: number[]
   [key: string]: unknown
 }
 
@@ -252,6 +282,8 @@ export interface State {
   routines: Routine[]
   /** Weekday plan: which routines each weekday holds. */
   week?: Record<string, string[] | string | undefined>
+  /** Weekdays (0 to 6) trained one routine at a time, `true` when apart (lib/day-sessions.ts). */
+  weekApart?: Record<string, unknown>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
   /** The running session, if any. */
@@ -304,6 +336,8 @@ export interface State {
   ladders?: unknown
   /** The saved rotation (lib/rotation.ts); the live pass is S.queue (lib/queue.ts). */
   rotation?: Rotation | null
+  /** The live pass of a coach week or your rotation, as stored: read it through lib/queue.ts queueOf. */
+  queue?: Queue | null
   /** Holds Rotation selected before it has a queue (lib/rotation.ts scheduleModeOf). */
   scheduleMode?: string | null
   /** Training programmes by id, as stored (lib/programmes.ts normalizeProgramme reads them). */
@@ -447,9 +481,14 @@ export interface Exercise {
   sm?: string[]
   /** Catalogue category (strength, stretching, …; lib/exercises.ts CATEGORIES). */
   cat?: string
-  /** The other figure's drawing of the same exercise: female (`fv`) or male (`mv`). */
+  /**
+   * The other figure's drawing of the same exercise: female (`fv`) or male (`mv`). On a custom
+   * exercise `mv` is instead the muscle model it was saved under (lib/muscles.ts MUSCLE_MODEL).
+   */
   fv?: string
-  mv?: string
+  mv?: string | number
+  /** Your own kit a custom exercise needs (lib/equipment.ts kitOf). */
+  kit?: string[]
   /** Only ever held (a plank), or measured in metres (a carry): set to 1 in the catalogue. */
   hd?: number
   ds?: number
@@ -515,4 +554,22 @@ export interface MeasurementEntry {
   note?: string
   other: OtherReading[]
   [key: string]: unknown
+}
+
+/** S.queue as stored (lib/queue.ts, see its header). */
+export interface Queue {
+  ids: string[]
+  since?: number
+  startsOn?: string
+  label?: string
+  strict?: boolean
+  rotationId?: string
+  [key: string]: unknown
+}
+
+/** A session being logged after the fact (the running session's `backfill`, lib/backfill.ts). */
+export interface Backfill {
+  durationMin?: number
+  /** The logged workout this one replaces, when it is an edit. */
+  replaceId?: string | null
 }

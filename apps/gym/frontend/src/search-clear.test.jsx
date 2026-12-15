@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exercisePicker } from './sheets.jsx'
+import { exercisePicker } from './sheets.tsx'
 import Library from './views/Library.tsx'
 import { EXDB } from './lib/exercises.ts'
 

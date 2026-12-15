@@ -5,7 +5,7 @@
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
-import { menuSheet, confirmSheet } from '../sheets.jsx'
+import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { syncMedia } from '../lib/media-sync.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
 import type { readBackupFile } from '../lib/backup-media.ts'

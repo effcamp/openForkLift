@@ -8,13 +8,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-vi.mock('../sheets.jsx', () => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn() }))
+vi.mock('../sheets.tsx', () => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn() }))
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
-import { exercisePicker, exConfigSheet } from '../sheets.jsx'
+import { exercisePicker, exConfigSheet } from '../sheets.tsx'
 import { EXIDX } from '../lib/exercises.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

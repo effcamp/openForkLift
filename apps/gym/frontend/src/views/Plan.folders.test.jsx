@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.ts'
 import Plan from './Plan.tsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   dayAssignSheet: vi.fn(), confirmSheet: vi.fn(), menuSheet: vi.fn(),
 }))
 

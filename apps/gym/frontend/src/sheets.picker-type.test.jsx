@@ -9,7 +9,7 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { EXDB } from './lib/exercises.ts'
 import { exerciseNameText } from './lib/format.ts'
-import { exercisePicker } from './sheets.jsx'
+import { exercisePicker } from './sheets.tsx'
 
 const mounted = []
 

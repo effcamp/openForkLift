@@ -19,7 +19,7 @@ import {
   type HealthLink,
   type Pill as PillStatus
 } from '../lib/integrations.ts'
-import { menuSheet } from '../sheets.jsx'
+import { menuSheet } from '../sheets.tsx'
 import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'

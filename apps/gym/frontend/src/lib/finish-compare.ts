@@ -10,14 +10,14 @@ import type { Entry, ExCfg, SetRow, State, Workout } from '../types/model.ts'
 
 type MaybeEntry = Pick<Entry, 'sets'> | null | undefined
 /** One lifted set as the summary shows it. */
-export interface WorkSet {
+export type WorkSet = {
   w: number
   r: number
   f?: true
   bands?: string[]
 }
 /** One timed hold as the summary shows it. */
-export interface HoldSet {
+export type HoldSet = {
   sec: number
   w: number
   side?: 'L' | 'R'

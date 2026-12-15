@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { WorkoutRow, workoutDetailSheet } from './sheets.jsx'
+import { WorkoutRow, workoutDetailSheet } from './sheets.tsx'
 
 const mounted = []
 const render = el => {

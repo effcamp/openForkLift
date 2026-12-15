@@ -1746,7 +1746,7 @@ export default {
   '{0} %': '{0} %',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': 'চেকসাম পাওয়া যায়নি, তাই ইনস্টল করা হচ্ছে না',
-  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'পরের: {0}, আজ',
   'Next: {0}': 'পরের: {0}',
   'Next week starts {0}': 'পরের সপ্তাহ শুরু {0}',

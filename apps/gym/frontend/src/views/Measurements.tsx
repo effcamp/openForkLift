@@ -41,7 +41,7 @@ import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import HealthBodyCard from '../components/HealthBodyCard.tsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import type { BodyCompRecord, State } from '../types/model.ts'
 
 /** The profile, with the measurement fields these screens read and write. */

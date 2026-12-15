@@ -10,7 +10,7 @@ import { EXDB, EXIDX } from './lib/exercises.ts'
 import { modeOf } from './lib/history.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet } from './sheets.jsx'
+import { exConfigSheet } from './sheets.tsx'
 
 const HIGH_KNEES = '3556'
 const mounted = []

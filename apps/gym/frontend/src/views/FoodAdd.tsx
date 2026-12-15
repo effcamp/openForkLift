@@ -15,7 +15,7 @@ import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { proteinPer100kcal, tidySearches, withOwnServings } from '../lib/food-shortcuts.ts'
 import { shortNames } from '../lib/food-copy.ts'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import { energyNum, energyText, foodsCount, mealLabel } from '../lib/food-labels.ts'
 import {
   externalSearch,

@@ -49,7 +49,7 @@ vi.mock('../lib/push.ts', () => ({
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
 vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(),
 }))

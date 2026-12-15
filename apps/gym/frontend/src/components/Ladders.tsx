@@ -14,7 +14,7 @@ import {
   NAME_MAX
 } from '../lib/ladders.ts'
 import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.ts'
-import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
+import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.tsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.ts'
 import Icon from './Icon.tsx'

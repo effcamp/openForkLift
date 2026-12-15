@@ -16,7 +16,7 @@ import {
   pickedExerciseConfig
 } from '../lib/history.ts'
 import { Thumb } from '../components/Media.tsx'
-import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet } from '../sheets.jsx'
+import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, type GroupMeta } from '../sheets.tsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.ts'
 import {
   circuitOf,
@@ -24,8 +24,7 @@ import {
   roundsPerStation,
   defaultCircuit,
   rememberRegular,
-  restoreRegular,
-  type CircuitCfg
+  restoreRegular
 } from '../lib/circuit.ts'
 import { circuitLine, modeName, MODE_HINT as MODE_HINT_JS } from '../lib/circuit-copy.ts'
 import { fmtRest } from '../lib/duration.ts'
@@ -65,12 +64,6 @@ type Slot = RoutineSlot & {
   subs?: string[]
 }
 
-/** What a group's settings sheet edits: its name, its rest and its clock. */
-interface GroupMeta {
-  name?: string
-  rest?: number
-  circuit?: CircuitCfg | null
-}
 /** One unit's place while a row is held: its rows, and where it sits in the list. */
 interface UnitBox {
   unit: number[]
@@ -638,7 +631,7 @@ export default function RoutineEdit() {
       if (done) toast(t('Replaced with “{0}”', exerciseNameText(ex)))
     }
     const picker = exercisePicker(
-      (ex: Exercise, quick: boolean) => {
+      (ex: Exercise, quick?: boolean) => {
         // The slot and the history as they are now, not as this render saw them: a sync can land
         // while the picker is open, and the new exercise's weight comes from its own sessions.
         const live = useStore.getState().S
@@ -689,7 +682,7 @@ export default function RoutineEdit() {
     })
 
   const addExercise = () =>
-    exercisePicker((ex: Exercise, quick: boolean) => {
+    exercisePicker((ex: Exercise, quick?: boolean) => {
       if (quick) {
         edit(x => x.push({ id: ex.id, ...pickedExerciseConfig(ex.id, undefined, useStore.getState().S) }))
         toast(t('“{0}” added to {1}', exerciseNameText(ex), r.name))

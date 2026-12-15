@@ -4021,7 +4021,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .measure-bp .bp-slash{color:var(--label-3);font-size:var(--fs-title3)}
 .measure-note{margin-top:10px}
 .measure-history .measure-note-line{margin-top:6px;font-size:var(--fs-footnote);color:var(--label-2);white-space:pre-wrap;overflow-wrap:anywhere}
-/* A day's recovery sessions in the day sheet (sheets.jsx DayOverride), stacked like a list. */
+/* A day's recovery sessions in the day sheet (sheets.tsx DayOverride), stacked like a list. */
 .day-recov{display:flex;flex-direction:column;gap:8px}
 /* ---- The circuit player (components/CircuitPlayer.jsx): one clock, the whole screen ----
    Flat ground, the phase in one colour (work: the accent, rest: blue, get ready: orange), the
@@ -4155,7 +4155,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Settings → Look & Home → Motion: Less (lib/display-prefs.js), the app's own Reduce Motion. */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 
-/* A workout that ended by itself (sheets.jsx AutoEndedNote): on the summary and in History. */
+/* A workout that ended by itself (sheets.tsx AutoEndedNote): on the summary and in History. */
 .auto-ended{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:start;background:var(--surface);border-radius:var(--r-card);padding:10px 12px;margin:4px 0 12px}
 .auto-ended-i{flex:none;font-size:var(--fs-title3);color:var(--label-2)}
 .auto-ended-m{flex:1 1 12rem;min-width:0}

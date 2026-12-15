@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet } from './sheets.jsx'
+import { exConfigSheet } from './sheets.tsx'
 import { exLine } from './lib/history.ts'
 
 // Back-off sets (lib/backoff.ts): a switch under the progression Step, saved as `backoff: true`.

@@ -6,13 +6,13 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
-import { workoutDetailSheet } from '../sheets.jsx'
+import { workoutDetailSheet } from '../sheets.tsx'
 import { startOrPreview } from '../components/StartSheets.tsx'
 import { todayISO } from '../lib/format.ts'
 import Home from './Home.tsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
   calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(), workoutDetailSheet: vi.fn(),
 }))

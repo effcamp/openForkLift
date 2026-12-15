@@ -11,14 +11,14 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { todayISO } from './lib/format.ts'
-import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.jsx'
+import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.tsx'
 import Library from './views/Library.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import Home from './views/Home.tsx'
 
 const { navSpy } = vi.hoisted(() => ({ navSpy: vi.fn() }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => navSpy, useLocation: () => ({ pathname: '/', state: null, search: '' }), useSearchParams: () => [new URLSearchParams()] }))
-vi.mock('./sheets.jsx', async orig => ({ ...(await orig()), calendarSheet: vi.fn() }))
+vi.mock('./sheets.tsx', async orig => ({ ...(await orig()), calendarSheet: vi.fn() }))
 
 const BENCH = '0025'
 const INTERACTIVE = 'button, a[href], input, select, textarea, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [tabindex]:not([tabindex="-1"])'

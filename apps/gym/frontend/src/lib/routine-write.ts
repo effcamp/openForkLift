@@ -86,7 +86,7 @@ export const WEEKDAYS: readonly string[] = [
 ]
 
 // The rules whose reps climb a range (`repsMin` .. `reps`), the ones the editor shows "Reps from"
-// and "Reps up to" for (sheets.jsx climbsRange).
+// and "Reps up to" for (sheets.tsx climbsRange).
 export const RANGE_POLICIES: readonly string[] = ['double', 'steady', 'triple']
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
 // follows its routine, the routine follows the profile).

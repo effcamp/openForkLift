@@ -46,7 +46,7 @@ vi.mock('../lib/api.ts', () => ({
   passwordLogin: (...a) => mocks.passwordLogin(...a),
   passwordRegister: (...a) => mocks.passwordRegister(...a),
 }))
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: o => mocks.confirms.push(o) }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: o => mocks.confirms.push(o) }))
 
 const fail = (status, data) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
 

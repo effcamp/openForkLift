@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { EXDB } from './lib/exercises.ts'
-import { exercisePicker, swapActiveWorkoutExercise } from './sheets.jsx'
+import { exercisePicker, swapActiveWorkoutExercise } from './sheets.tsx'
 import { bindUI } from './components/ui.tsx'
 import { sameMuscleFirst } from './lib/similar-exercises.ts'
 

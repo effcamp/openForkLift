@@ -9,7 +9,7 @@ import { t } from '../lib/i18n.ts'
 import { dateLocale } from '../lib/i18n-core.ts'
 import { fmtAgo } from '../lib/format.ts'
 import * as apiJs from '../lib/api.ts'
-import { askAddDeviceData, confirmSheet } from '../sheets.jsx'
+import { askAddDeviceData, confirmSheet } from '../sheets.tsx'
 import { Row, Button } from './ui.tsx'
 
 /** The signed-in owner, as the sign-in routes answer it. */

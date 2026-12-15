@@ -275,7 +275,7 @@ describe('LineChart accessible name', () => {
 
 // Every chart on screen has to carry a name; a new call site that forgets one is what this stops.
 // Walked from the tree rather than a list of files, so a chart added in a new file cannot slip in
-// unnamed the way four view files here did (sheets.jsx and five Stats branches were among them).
+// unnamed the way four view files here did (sheets.tsx and five Stats branches were among them).
 describe('every LineChart call site names its chart', () => {
   const jsx = (dir) => readdirSync(resolve(process.cwd(), 'src', dir), { withFileTypes: true }).flatMap(d => {
     const name = dir ? dir + '/' + d.name : d.name

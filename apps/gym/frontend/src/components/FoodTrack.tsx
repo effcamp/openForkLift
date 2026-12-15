@@ -1,7 +1,7 @@
 // Track: one button on the Food tab for everything that can be logged (FEATURES.md §8, nutrition's
 // AddSheet, rebuilt): a food into the meal the hour suggests, a barcode, a quick entry, a meal
 // described in words, a drink or a supplement. Each opens the screen or sheet that already does it.
-import { menuSheet } from '../sheets.jsx'
+import { menuSheet } from '../sheets.tsx'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'

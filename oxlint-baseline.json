@@ -548,6 +548,7 @@
   "apps/gym/frontend/src/components/PasswordAuth.tsx": {
    "react(exhaustive-effect-dependencies)": 3,
    "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-misused-promises)": 1,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/QueueRow.tsx": {
@@ -590,6 +591,7 @@
   "apps/gym/frontend/src/components/ServerSync.tsx": {
    "promise(always-return)": 1,
    "react(exhaustive-effect-dependencies)": 1,
+   "typescript(no-misused-promises)": 2,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/StartSheets.test.jsx": {
@@ -654,7 +656,8 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/components/backup-restore.ts": {
-   "typescript(no-floating-promises)": 1
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 3
   },
   "apps/gym/frontend/src/components/ui.row-vlong.test.jsx": {
    "typescript(no-floating-promises)": 2
@@ -1446,7 +1449,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/lib/rest-next.ts": {
-   "typescript(no-base-to-string)": 1,
    "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -1848,29 +1850,6 @@
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 1
   },
-  "apps/gym/frontend/src/sheets.jsx": {
-   "eslint(no-unused-expressions)": 9,
-   "eslint(no-unused-vars)": 45,
-   "jsx-a11y(no-autofocus)": 3,
-   "jsx-a11y(prefer-tag-over-role)": 5,
-   "react(exhaustive-effect-dependencies)": 8,
-   "react(hooks)": 2,
-   "react(memo-dependencies)": 5,
-   "react(purity)": 2,
-   "react(refs)": 4,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 13,
-   "typescript(no-base-to-string)": 6,
-   "typescript(no-dynamic-delete)": 7,
-   "typescript(no-floating-promises)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 24,
-   "typescript(prefer-optional-chain)": 17,
-   "typescript(require-array-sort-compare)": 1,
-   "typescript(restrict-plus-operands)": 6,
-   "unicorn(no-useless-fallback-in-spread)": 3,
-   "unicorn(no-useless-spread)": 1
-  },
   "apps/gym/frontend/src/sheets.library-qa.test.jsx": {
    "typescript(no-floating-promises)": 1
   },
@@ -1914,6 +1893,33 @@
   },
   "apps/gym/frontend/src/sheets.swap.test.jsx": {
    "typescript(no-floating-promises)": 5
+  },
+  "apps/gym/frontend/src/sheets.tsx": {
+   "eslint(no-unused-expressions)": 9,
+   "eslint(no-unused-vars)": 26,
+   "jsx-a11y(no-autofocus)": 3,
+   "jsx-a11y(prefer-tag-over-role)": 5,
+   "react(exhaustive-effect-dependencies)": 8,
+   "react(hooks)": 2,
+   "react(memo-dependencies)": 5,
+   "react(purity)": 2,
+   "react(refs)": 4,
+   "react(set-state-in-effect)": 1,
+   "react-hooks(exhaustive-deps)": 14,
+   "typescript(no-base-to-string)": 2,
+   "typescript(no-dynamic-delete)": 7,
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-non-null-assertion)": 145,
+   "typescript(no-unnecessary-type-conversion)": 6,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(prefer-nullish-coalescing)": 58,
+   "typescript(prefer-optional-chain)": 15,
+   "typescript(require-array-sort-compare)": 1,
+   "typescript(restrict-plus-operands)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 3,
+   "unicorn(no-useless-spread)": 1,
+   "unknown": 1
   },
   "apps/gym/frontend/src/sheets.weighin-locale.test.jsx": {
    "typescript(no-floating-promises)": 2
@@ -2032,7 +2038,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "promise(always-return)": 3,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 4,
+   "typescript(no-misused-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/views/Assistants.test.jsx": {
@@ -2047,7 +2053,7 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 4,
-   "typescript(no-misused-promises)": 4,
+   "typescript(no-misused-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/views/CheckIn.test.jsx": {
@@ -2089,7 +2095,7 @@
    "react-hooks(exhaustive-deps)": 4,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 5,
-   "typescript(no-misused-promises)": 7
+   "typescript(no-misused-promises)": 8
   },
   "apps/gym/frontend/src/views/FoodBarcode.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -2217,7 +2223,7 @@
    "promise(always-return)": 1,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 4,
+   "typescript(no-misused-promises)": 6,
    "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -2304,7 +2310,7 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 6,
+   "typescript(no-misused-promises)": 7,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 2
   },
@@ -2345,7 +2351,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(purity)": 1,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 5,
+   "typescript(no-misused-promises)": 6,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
    "unicorn(no-useless-fallback-in-spread)": 1
@@ -2366,7 +2372,7 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 3,
+   "typescript(no-misused-promises)": 4,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 2
   },
@@ -2465,7 +2471,7 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 2,
    "typescript(no-floating-promises)": 11,
-   "typescript(no-misused-promises)": 24,
+   "typescript(no-misused-promises)": 32,
    "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 8,
    "typescript(no-unsafe-argument)": 1,
@@ -2539,7 +2545,7 @@
    "react-hooks(exhaustive-deps)": 7,
    "typescript(consistent-return)": 2,
    "typescript(no-misused-promises)": 8,
-   "typescript(no-non-null-assertion)": 19,
+   "typescript(no-non-null-assertion)": 21,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 4,
    "typescript(no-unsafe-assignment)": 1,
@@ -2563,7 +2569,7 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 2,
+   "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 2,
    "typescript(prefer-optional-chain)": 1
@@ -2682,7 +2688,7 @@
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 95,
+   "typescript(no-non-null-assertion)": 97,
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 5,
    "typescript(no-unsafe-call)": 4,

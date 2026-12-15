@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { startFlow } from './sheets.jsx'
+import { startFlow } from './sheets.tsx'
 import { isWarmupRow } from './lib/workout-model.ts'
 
 const BENCH = '0025'

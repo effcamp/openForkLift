@@ -12,7 +12,7 @@ import {
   bwDeltaColor,
   weighInsSheet,
   workoutDetailSheet
-} from '../sheets.jsx'
+} from '../sheets.tsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.tsx'
 import { daySessionsStatus } from '../lib/day-sessions.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'

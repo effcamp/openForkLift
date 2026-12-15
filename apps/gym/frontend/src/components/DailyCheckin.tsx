@@ -1,6 +1,6 @@
 // The daily-form check-in before a workout (lib/daily-form.ts): four quick 1-to-5 answers, all
 // optional, then Start. On a rough day it offers to go lighter, never picks it for you. Opened by
-// sheets.jsx startFlow; switched in Settings → Workout → Before and during.
+// sheets.tsx startFlow; switched in Settings → Workout → Before and during.
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.ts'
 import { Button, Segmented } from './ui.tsx'
@@ -65,7 +65,7 @@ export default function DailyCheckin({
   onSkip
 }: {
   lighter?: readonly Lighter[]
-  sleep?: Promise<{ hours: number; platform: string } | null> | null
+  sleep?: Promise<{ hours: number | null; platform: string | null } | null> | null
   onDone: (r: { form: DailyForm; lighter: Lighter | null }) => void
   onSkip: () => void
 }) {
@@ -78,7 +78,7 @@ export default function DailyCheckin({
     let gone = false
     sleep
       .then(r => {
-        if (!gone && r && r.hours > 0) {
+        if (!gone && r?.hours != null && r.hours > 0) {
           setHours(r.hours)
           setSource(r.platform)
         }

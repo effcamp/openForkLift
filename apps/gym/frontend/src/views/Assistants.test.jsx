@@ -33,7 +33,7 @@ vi.mock('../lib/api.ts', () => ({
   remoteAuth: () => null,
 }))
 vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
+vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
 const { default: Assistants } = await import('./Assistants.tsx')
 const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.ts')

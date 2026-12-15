@@ -22,7 +22,7 @@ import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { said } from '../lib/a11y-name.ts'
 import { Thumb } from '../components/Media.tsx'
-import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
+import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import ExerciseViewToggle from '../components/ExerciseViewToggle.tsx'
 import GymHiddenLine from '../components/GymHiddenLine.tsx'
@@ -299,7 +299,15 @@ export default function Library() {
         <div
           className="item ex-new"
           data-tour="lib-new"
-          {...tappable(() => customExSheet(null, (ex: Exercise) => exerciseDetailSheet(ex), q.trim()))}
+          {...tappable(() =>
+            customExSheet(
+              null,
+              ex => {
+                if (ex) exerciseDetailSheet(ex)
+              },
+              q.trim()
+            )
+          )}
         >
           <div className="thumb thumb-x">
             <Icon name="plusCircle" />

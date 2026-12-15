@@ -27,7 +27,7 @@ vi.mock('../store/useUI.ts', () => {
 vi.mock('../lib/media-sync.ts', () => ({ syncMedia: (...a) => mocks.syncMedia(...a) }))
 vi.mock('../lib/mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/api.ts', () => ({ passwordLogin: vi.fn(), api: vi.fn() }))
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
 vi.mock('../views/MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 
 const { OwedSheet } = await import('./ServerSync.tsx')

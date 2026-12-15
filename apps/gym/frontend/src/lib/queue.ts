@@ -55,18 +55,9 @@
 import { todayISO, weekKey, weekStartOf } from './format.ts'
 import { dayOf, isInstant } from './time.ts'
 import { textOf } from './text.ts'
-import type { State, Workout } from '../types/model.ts'
+import type { Queue, State, Workout } from '../types/model.ts'
 
-/** S.queue as stored (see the header). */
-export interface Queue {
-  ids: string[]
-  since?: number
-  startsOn?: string
-  label?: string
-  strict?: boolean
-  rotationId?: string
-  [key: string]: unknown
-}
+export type { Queue }
 /** A queue as queueOf reads it: deduplicated, with a start day. */
 export interface LiveQueue extends Queue {
   startsOn: string

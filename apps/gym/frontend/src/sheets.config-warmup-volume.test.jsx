@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet } from './sheets.jsx'
+import { exConfigSheet } from './sheets.tsx'
 
 // The warm-up line under "Warm-up sets" promised they stay out of volume, which stopped being true
 // for a profile with Settings > Units > "Count warm-ups in volume" (#719) switched on.

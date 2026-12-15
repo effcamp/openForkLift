@@ -12,7 +12,7 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
-import { customExSheet } from './sheets.jsx'
+import { customExSheet } from './sheets.tsx'
 
 bindUI(useUI)   // the multi-select rows open their sheet through the shared controls
 

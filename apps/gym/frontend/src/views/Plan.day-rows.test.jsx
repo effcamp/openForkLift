@@ -7,7 +7,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Plan from './Plan.tsx'
-import { dayAssignSheet } from '../sheets.jsx'
+import { dayAssignSheet } from '../sheets.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -31,7 +31,7 @@ vi.mock('../store/useStore.ts', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   dayAssignSheet: vi.fn(), menuSheet: vi.fn(), confirmSheet: vi.fn(),
 }))
 

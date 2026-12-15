@@ -144,7 +144,7 @@ const programmeHas = (p: unknown, id: string): boolean =>
  * What a merge of `fromId` into `toId` would move, for the confirm sheet: counts of workouts,
  * logged sets, routines and programmes, and whether a note or aliases come along.
  */
-export function mergePreview(SIn: Profile, fromId: string, toId: string): MergePreview {
+export function mergePreview(SIn: Profile, fromId: string, toId: string | null): MergePreview {
   const S = draftOf(SIn)
   const workouts = list<RawWorkout | null>(S?.workouts).filter((w): w is RawWorkout => entryHas(w, fromId))
   const sets = workouts.reduce(

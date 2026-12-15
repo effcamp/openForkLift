@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { logPastWorkoutSheet, typedWorkoutSheet } from '../sheets.jsx'
+import { logPastWorkoutSheet, typedWorkoutSheet } from '../sheets.tsx'
 import { TypedWorkout, typedSetsText } from './TypedWorkoutSheet.tsx'
 
 const mounted = []

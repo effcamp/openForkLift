@@ -48,7 +48,7 @@ vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
 vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   confirmSheet: (...a) => mocks.confirmSheet(...a),
   equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(),
 }))

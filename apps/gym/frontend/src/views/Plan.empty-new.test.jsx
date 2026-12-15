@@ -24,7 +24,7 @@ vi.mock('../store/useStore.ts', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.nav(...a) }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('../sheets.jsx', () => ({ dayAssignSheet: vi.fn() }))
+vi.mock('../sheets.tsx', () => ({ dayAssignSheet: vi.fn() }))
 
 let host, root
 beforeEach(() => {

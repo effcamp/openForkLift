@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { finishWorkout, finishWorkoutSheet } from './sheets.jsx'
+import { finishWorkout, finishWorkoutSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises-data.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))

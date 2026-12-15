@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { dayOverrideSheet } from './sheets.jsx'
+import { dayOverrideSheet } from './sheets.tsx'
 import { todayISO, isoOf, fmtDate, exCount } from './lib/format.ts'
 
 const routines = [

@@ -1687,7 +1687,7 @@ export default {
   '{0} %': '%{0}',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': 'Sağlama toplamı yok, bu yüzden yüklenmiyor',
-  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'Sıradaki: {0}, bugün',
   'Next: {0}': 'Sıradaki: {0}',
   'Next week starts {0}': 'Gelecek hafta {0} başlıyor',

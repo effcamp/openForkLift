@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { useCircuit } from './store/useCircuit.ts'
-import { finishWorkoutNow } from './sheets.jsx'
+import { finishWorkoutNow } from './sheets.tsx'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 

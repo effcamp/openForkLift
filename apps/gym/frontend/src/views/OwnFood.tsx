@@ -22,7 +22,7 @@ import { createFood, deleteFood, duplicatesOf, getFood, markDuplicate, updateFoo
 import { energyText, energyUnitLabel, macroLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
 import type { Food } from '../types/food.ts'

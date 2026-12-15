@@ -22,7 +22,7 @@ import {
   type Ingredient
 } from '../lib/recipe.ts'
 import { createRecipe, deleteRecipe, getRecipe, importRecipe, updateRecipe } from '../lib/food-library-api.ts'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import { foodPickerSheet } from '../components/FoodPickerSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Section, TextArea, TextField } from '../components/ui.tsx'

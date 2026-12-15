@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { EXIDX } from './lib/exercises.ts'
 import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, exerciseDetailSheet } from './sheets.jsx'
+import { exConfigSheet, exerciseDetailSheet } from './sheets.tsx'
 import { withDbLoad } from './lib/dumbbells.ts'
 
 const BENCH = EXIDX['0289']   // dumbbell bench press

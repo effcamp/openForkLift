@@ -16,7 +16,7 @@ import {
 } from '../lib/api-tokens.ts'
 import type { ApiToken, TokenList, TokenScopes } from '../lib/api-tokens.ts'
 import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx'
 
 /* Settings → Integrations → API tokens (docs/API_TOKENS.md): a token per program (an AI assistant

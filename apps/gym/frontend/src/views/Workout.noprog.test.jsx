@@ -13,7 +13,7 @@ import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { nextPrescription } from '../lib/progression.ts'
 import { lastEntryFor } from '../lib/history.ts'
 import { buildSessionEntries } from '../lib/session-start.ts'
-import { swapActiveWorkoutExercise } from '../sheets.jsx'
+import { swapActiveWorkoutExercise } from '../sheets.tsx'
 import { EXDB } from '../lib/exercises.ts'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))

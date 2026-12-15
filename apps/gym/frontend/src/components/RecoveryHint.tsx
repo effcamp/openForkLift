@@ -9,7 +9,7 @@ import { fatigueOf, LB_TO_KG } from '../lib/recovery.ts'
 import { recoveryHint, hintText, type RecoveryHint as RecoveryHintData } from '../lib/recovery-hint.ts'
 import { useUI } from '../store/useUI.ts'
 import { lastBW } from '../lib/history.ts'
-import { dayOverrideSheet } from '../sheets.jsx'
+import { dayOverrideSheet } from '../sheets.tsx'
 import { activityStimuli } from '../lib/activities.ts'
 import type { State } from '../types/model.ts'
 
