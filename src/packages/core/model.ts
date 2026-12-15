@@ -289,6 +289,8 @@ export interface State {
   dayPlan?: Record<ISODate, string>
   /** The running session, if any. */
   active?: Workout | null
+  /** Water tracking on Food and Home (Settings → Food); false hides it, the drinks stay. */
+  showWater?: boolean
   /** The week and month recap card (Settings → Look & Home); false switches it off. */
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
