@@ -486,6 +486,6 @@ test('an upload or a missing-check meant for another account is refused with 409
 
 test('the account header is allowed across origins, for a paired phone', async t => {
   const h = await start(t);
-  const r = await fetch(`${h.api}/api/media/missing`, { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'x-forklift-account' } });
+  const r = await fetch(`${h.api}/api/media/missing`, { method: 'OPTIONS', headers: { Origin: 'https://localhost', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'x-forklift-account' } });
   assert.match(r.headers.get('access-control-allow-headers') || '', /X-ForkLift-Account/);
 });

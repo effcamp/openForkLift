@@ -26,7 +26,7 @@
 //
 // No animations, ever (Gym visual licence). Android only, apart from the in-app card.
 import { readStored, strings } from './stored.ts'
-import { MOBILE, nativePlatform } from './mobile.ts'
+import { isAndroid } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum } from './format.ts'
@@ -845,7 +845,7 @@ let pluginP: Promise<{ LiveActivity: LivePlugin } | null> | null = null
 const livePlugin = () =>
   pluginP ||
   (pluginP = (async () => {
-    if (!MOBILE || (await nativePlatform()) !== 'android') return null
+    if (!(await isAndroid())) return null
     const { registerPlugin } = await import('@capacitor/core')
     return { LiveActivity: registerPlugin<LivePlugin>('LiveActivity') }
   })().catch(() => null))
@@ -868,7 +868,7 @@ let sendNow: (() => void) | null = null
 // the queue before the tap was in it, and nothing else would look again before the next send's
 // timer, which a hidden page may never run: one more drain follows it (drainLiveEvents).
 let heard = false
-// As in lib/watch-sync.js: nothing is applied, acknowledged or sent before the store has its copy
+// Nothing is applied, acknowledged or sent before the store has its copy
 // back (boot's finishBoot), so a tap is never dropped against an empty, not yet restored state.
 const storeReady = () => getStateRef?.()?.ready !== false
 

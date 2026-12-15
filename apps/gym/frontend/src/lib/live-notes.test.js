@@ -4,7 +4,7 @@
 // from the real view of the sample moments as the notification draws them.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'android' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => true }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const N = await import('./live-notes.ts')

@@ -6,14 +6,8 @@
 // data directory, never in S, so it does not sync to a server, ride in a backup, or switch on a
 // second phone. Off until the user turns it on; nothing is asked of Health Connect before that.
 //
-// The iPhone app does the same with Apple Health (AppleHealthPlugin.swift): the same calls, the
-// same records, the same file. There it also asks to read the heart rate and the body weight, for
-// the Apple Watch app (its workout session shows the heart rate per set), and tells the watch
-// whether it is on (setEnabled: the App Group's "healthEnabled", which the watch link passes on).
-//
 // Since v1.4.3 it can also read two things back (#544, #127), each behind a switch of its own and
-// off by default: the heart rate during a finished workout (for any watch that saves to the hub,
-// not just the Apple Watch), and weigh-ins other apps saved there. Only while the app is open, only
+// off by default: the heart rate during a finished workout (for any watch that saves to the hub), and weigh-ins other apps saved there. Only while the app is open, only
 // the workouts of the last day and the weigh-ins since the last read (30 days the first time), so
 // no background or history permission is asked for. What it decides is in lib/health-read.ts.
 //
@@ -22,7 +16,7 @@ import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRec
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
 import { isoOf } from './format.ts'
-import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.ts'
+import { MOBILE, isAndroid, readJsonFile, writeJsonFile } from './mobile.ts'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.ts'
 import { isOn } from './modules.ts'
 import { exerciseNameFor } from './i18n.ts'
@@ -82,25 +76,22 @@ interface PermissionAnswer {
 }
 /** A thrown plugin error carries a code. */
 type CodedError = Maybe<{ code?: unknown }>
-/** HealthConnectPlugin.java and AppleHealthPlugin.swift, as this file calls them. */
+/** HealthConnectPlugin.java, as this file calls it. */
 interface HealthPlugin {
   status(): Promise<HubStatus>
-  setEnabled(o: { on: boolean }): Promise<void>
-  allowBirthDate(): Promise<void>
   openSettings(): Promise<void>
   requestPermissions(o?: { read: string[]; write: string[] }): Promise<PermissionAnswer>
   write(o: {
     sessions: SessionRecord[]
     weights: SessionRecord[]
   }): Promise<{ skipped?: unknown; failed?: unknown } | null>
-  remove(o: { sessions: string[]; weights: string[] }): Promise<{ left?: unknown } | null>
+  remove(o: { sessions: string[]; weights: string[] }): Promise<unknown>
   readHeartRate(o: { from: number; to: number }): Promise<{ samples?: unknown } | null>
   readWeights(o: { since: number }): Promise<{ records?: unknown } | null>
   readBody(o: { since: number }): Promise<{ records?: unknown } | null>
   readVitals(o: { from: string }): Promise<VitalsRead | null>
   readWorkouts(o: { since: number }): Promise<{ records?: unknown } | null>
 }
-type Platform = 'android' | 'ios'
 
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
@@ -129,21 +120,14 @@ const OFF: HealthFile = {
 
 // Wrapped in an object, as in rest-alert.ts: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
-let pluginP: Promise<{ HC: HealthPlugin; platform: Platform } | null> | null = null
+let pluginP: Promise<{ HC: HealthPlugin } | null> | null = null
 const plugin = () =>
   pluginP ||
   (pluginP = (async () => {
-    const platform = await nativePlatform()
-    if (!platform) return null
+    if (!(await isAndroid())) return null
     const { registerPlugin } = await import('@capacitor/core')
-    return { HC: registerPlugin<HealthPlugin>(platform === 'ios' ? 'AppleHealth' : 'HealthConnect'), platform }
+    return { HC: registerPlugin<HealthPlugin>('HealthConnect') }
   })().catch(() => null))
-
-// iPhone: the switch as the watch reads it. Android has no watch to tell.
-async function mirrorOn(on: unknown) {
-  const p = await plugin().catch(() => null)
-  if (p?.platform === 'ios') await p.HC.setEnabled({ on: !!on }).catch(() => {})
-}
 
 // The file's content, read once and then kept here: a save while it is off (the usual case) must
 // not cost a file read, and every change to it goes through saveHealth anyway.
@@ -172,25 +156,19 @@ const saveHealth = (h: HealthFile) => {
   return writeJsonFile(HEALTH_FILE, h)
 }
 
-/** What the hub says about itself, and which platform's it is. */
-export type HealthStatus = Partial<HubStatus> & { status: string; granted?: boolean; platform: Platform | null }
+/** What the hub says about itself. */
+export type HealthStatus = HubStatus
 
-/** { status: 'available' | 'update' | 'missing' | 'unsupported', granted, platform } */
+/** { status: 'available' | 'update' | 'missing' | 'unsupported', granted } */
 export async function healthStatus(): Promise<HealthStatus> {
-  if (!MOBILE) return { status: 'unsupported', granted: false, platform: null }
+  if (!MOBILE) return { status: 'unsupported', granted: false }
   try {
     const p = await plugin()
-    if (!p) return { status: 'unsupported', granted: false, platform: null }
-    return { ...(await p.HC.status()), platform: p.platform }
+    if (!p) return { status: 'unsupported', granted: false }
+    return await p.HC.status()
   } catch {
-    return { status: 'unsupported', granted: false, platform: null }
+    return { status: 'unsupported', granted: false }
   }
-}
-
-/** iPhone: asks Apple Health for the birth date the watch's Zones page needs (or opens Health once answered). */
-export async function allowBirthDate() {
-  const p = await plugin()
-  if (p?.platform === 'ios') await p.HC.allowBirthDate()
 }
 
 /** Health Connect's own screen for what apps wrote, or its store page where it is missing. */
@@ -274,9 +252,8 @@ async function syncOnce(S: State, h: HealthFile): Promise<HealthFile> {
   if (!p) return h
   const allowed = await kcalAllowed(p, h)
   h = allowed.h
-  // Segments (the sets, #816) only for Health Connect. Adding them rewrites each workout once.
   const plan = planSync(
-    healthRecords(S, { nameOf, speedUnit: speedUnitOf(S), kcal: allowed.kcal, segments: p.platform === 'android' }),
+    healthRecords(S, { nameOf, speedUnit: speedUnitOf(S), kcal: allowed.kcal, segments: true }),
     h.written,
     goneIds(S)
   )
@@ -311,15 +288,8 @@ async function syncOnce(S: State, h: HealthFile): Promise<HealthFile> {
       out.written = { ...kept, ...plan.written }
     }
     // planSync always fills it in.
-    let written: Record<string, Written | undefined> = plan.written!
-    if (plan.remove.sessions.length || plan.remove.weights.length) {
-      // Apple Health answers what it could not take out (`left`: one the watch saved that the
-      // phone may not delete): kept as written, so the next sync tries again.
-      const res = await p.HC.remove(plan.remove)
-      const left = Array.isArray(res?.left) ? (res.left as string[]) : []
-      if (left.length)
-        written = { ...written, ...Object.fromEntries(left.filter(id => h.written[id]).map(id => [id, h.written[id]])) }
-    }
+    const written: Record<string, Written | undefined> = plan.written!
+    if (plan.remove.sessions.length || plan.remove.weights.length) await p.HC.remove(plan.remove)
     out = { ...out, written, at: Date.now(), error: null }
   } catch (err) {
     const e = err as CodedError
@@ -347,7 +317,6 @@ export async function enableHealth(
   const h = await loadHealth()
   // The default ask includes active energy (optional: refusing it keeps the rest on).
   await saveHealth({ ...h, on: true, error: null, kcalAsked: true })
-  await mirrorOn(true)
   const after = await syncHealth(S)
   return { ok: !after?.error, reason: after?.error || null, health: after }
 }
@@ -370,7 +339,6 @@ export async function disableHealth({ removeWritten = false }: { removeWritten?:
   }
   const out = { ...h, on: false, error: null, written: removeWritten ? {} : h.written }
   await saveHealth(out)
-  await mirrorOn(false)
   told(out)
   return out
 }
@@ -396,8 +364,7 @@ export function initHealthSync(getState: GetState, apply: Apply | null = null): 
   setTimeout(
     () =>
       void loadHealth()
-        .then(h => {
-          void mirrorOn(h.on)
+        .then(() => {
           readHealth(getState, { force: true }).catch(() => {})
           return syncHealth(getState())
         })
@@ -425,7 +392,8 @@ export const WEIGHT_HISTORY_MS = 365 * 24 * 3600e3
 const WEIGHT_MARGIN_MS = 2 * 24 * 3600e3
 const SEEN_KEEP_MS = 60 * 24 * 3600e3
 
-const srcOf = (platform: Platform) => (platform === 'ios' ? 'ah' : 'hc')
+// What a reading brought in here says about where it came from (a profile may hold 'ah', Apple Health).
+const src = 'hc'
 
 // The store's update, given at launch (initHealthSync): a read result goes into the log the way any
 // other change does, so it is saved, stamped and synced.
@@ -436,7 +404,7 @@ let lastBodyRead = 0
 let lastVitalsRead = 0
 let lastSportRead = 0
 
-// The hub's names for what the body-composition switch reads; Apple Health has the first two.
+// The hub's names for what the body-composition switch reads.
 export const BODY_READS = ['bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr']
 // Vitals (v1.4.5, lib/vitals.ts): sleep, resting heart rate, heart rate variability and steps, one
 // switch for the four, each its own permission in the store's dialog.
@@ -480,8 +448,8 @@ export async function enableRead(
           : kind === 'sport'
             ? 'exercise'
             : 'weight'
-  // The history permission only where Health Connect has it (status says so); Apple Health has none.
-  const history = kind === 'weight' && p.platform !== 'ios' && st.history === true
+  // The history permission only where this Health Connect has it (status says so).
+  const history = kind === 'weight' && st.history === true
   const read =
     kind === 'body'
       ? BODY_READS
@@ -493,9 +461,7 @@ export async function enableRead(
             ? [perm, 'history']
             : [perm]
   const res = await p.HC.requestPermissions({ read, write: [] }).catch(() => null)
-  // Apple Health never says whether reading was allowed (that it was refused is itself private):
-  // `read` is then missing, and a refusal just reads nothing. Body composition: any one of them.
-  const ok = res && (res.read ? res.read[perm] !== false : true)
+  const ok = res && res.read?.[perm] !== false // body composition: any one of them
   if (!ok) return { ok: false, reason: 'denied' }
   const h = await loadHealth()
   const out: HealthFile = { ...h, [readKey(kind)]: true, readError: null }
@@ -544,7 +510,6 @@ async function readOnce(
 ): Promise<HealthFile | null> {
   const p = await plugin()
   if (!p) return cached
-  const src = srcOf(p.platform)
   const every = force ? RESUME_EVERY_MS : READ_EVERY_MS
   const was = await loadHealth()
   const h: HealthFile = { ...was }

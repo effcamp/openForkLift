@@ -36,10 +36,8 @@ vi.mock('@capacitor/core', () => ({
     remove: async arg => {
       h.calls.push(['remove', arg])
       if (h.removeFail) throw Object.assign(new Error('refused'), { code: h.removeFail })
-      return h.left ? { left: h.left } : undefined
     },
     openSettings: async () => {},
-    setEnabled: async ({ on }) => { h.calls.push(['setEnabled', on]) },
   }),
 }))
 
@@ -54,7 +52,7 @@ const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
 let hs
 beforeEach(async () => {
   vi.resetModules()
-  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.left = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
+  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
   hs = await import('./health-sync.ts')
 })
 
@@ -136,7 +134,7 @@ describe('keeping in step', () => {
   })
 })
 
-// The owner, TestFlight: a workout or a weigh-in deleted in openGym goes from Apple Health too,
+// The owner, TestFlight: a workout or a weigh-in deleted in openGym goes from the health store too,
 // wherever the deletion was made, and nothing else ever does.
 describe('deleting in ForkLift', () => {
   const bw = (d, w) => ({ d: `2026-09-${d}`, w, t: at(d, 7) })
@@ -195,7 +193,7 @@ describe('deleting in ForkLift', () => {
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [] }])
   })
 
-  it('a refused removal is tried again on the next sync, and one Apple Health kept is not forgotten', async () => {
+  it('a refused removal is tried again on the next sync', async () => {
     await hs.enableHealth(state([workout('w1', 17), workout('w2', 18)]))
     const gone = { ...state([]), deleted: { workouts: { w1: at(21, 9), w2: at(21, 9) } } }
     h.removeFail = 'permission'
@@ -203,16 +201,10 @@ describe('deleting in ForkLift', () => {
     expect(file().error).toBe('permission')
     expect(Object.keys(file().written).sort()).toEqual(['opengym-w-w1', 'opengym-w-w2'])
     h.removeFail = null
-    h.left = ['opengym-w-w2']                                   // say the watch's copy stayed
     h.calls = []
     await hs.syncHealth(gone)
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1', 'opengym-w-w2'], weights: [] }])
-    expect(Object.keys(file().written)).toEqual(['opengym-w-w2'])
     expect(file().error).toBeNull()
-    h.left = null
-    h.calls = []
-    await hs.syncHealth(gone)
-    expect(removes()).toEqual([{ sessions: ['opengym-w-w2'], weights: [] }])
     expect(file().written).toEqual({})
   })
 })
@@ -232,40 +224,6 @@ describe('turning it off', () => {
     await hs.disableHealth({ removeWritten: true })
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [] }])
     expect(file()).toMatchObject({ on: false, written: {} })
-  })
-})
-
-// The iPhone app: the same switch, the same records and file, through Apple Health
-// (AppleHealthPlugin.swift), which also tells the Apple Watch app whether it is on.
-describe('on the iPhone', () => {
-  beforeEach(async () => {
-    vi.resetModules()
-    h.platform = 'ios'
-    hs = await import('./health-sync.ts')
-  })
-  it('talks to Apple Health and says which one it is', async () => {
-    expect(await hs.healthStatus()).toMatchObject({ status: 'available', platform: 'ios' })
-    expect(h.plugins).toEqual(['AppleHealth'])
-  })
-  it('writes the same records, and tells the watch when it goes on and off', async () => {
-    await hs.enableHealth(state([workout('w1', 17)]))
-    expect(writes()[0].sessions.map(r => r.id)).toEqual(['opengym-w-w1'])
-    expect(h.calls.filter(c => c[0] === 'setEnabled')).toEqual([['setEnabled', true]])
-    await hs.disableHealth({ removeWritten: false })
-    expect(h.calls.filter(c => c[0] === 'setEnabled')).toEqual([['setEnabled', true], ['setEnabled', false]])
-  })
-  it('tells the watch nothing when asking was refused', async () => {
-    h.grant = false
-    expect(await hs.enableHealth(state([]))).toMatchObject({ ok: false, reason: 'denied' })
-    expect(h.calls.filter(c => c[0] === 'setEnabled')).toEqual([])
-  })
-  it('Android has no watch to tell', async () => {
-    vi.resetModules()
-    h.platform = 'android'
-    hs = await import('./health-sync.ts')
-    await hs.enableHealth(state([workout('w1', 17)]))
-    expect(h.calls.filter(c => c[0] === 'setEnabled')).toEqual([])
-    expect((await hs.healthStatus()).platform).toBe('android')
   })
 })
 
@@ -298,21 +256,17 @@ describe('active energy', () => {
 // not tried again at every sync and every launch.
 describe('records the stores refuse', () => {
   const on = () => { h.status = { status: 'available', granted: true, calories: true }; h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, kcalAsked: true })) }
-  it('a workout left open for more than a day goes without calories, the same on both phones', async () => {
-    for (const platform of ['ios', 'android']) {
-      vi.resetModules(); h.calls = []; h.files.clear(); h.platform = platform
-      hs = await import('./health-sync.ts')
-      on()
-      await hs.loadHealth()
-      const forgotten = { ...workout('w1', 17), end: at(18, 20) }
-      await hs.syncHealth(state([forgotten, workout('w2', 18)]))
-      const sent = writes()[0].sessions
-      expect(sent.map(s => s.id)).toEqual(['opengym-w-w1', 'opengym-w-w2'])
-      expect(sent[0]).not.toHaveProperty('kcal')
-      expect(sent[0]).not.toHaveProperty('segments')
-      expect(sent[0].end - sent[0].start).toBe(26 * 3600e3)
-      expect(sent[1].kcal).toBeGreaterThan(0)
-    }
+  it('a workout left open for more than a day goes without calories', async () => {
+    on()
+    await hs.loadHealth()
+    const forgotten = { ...workout('w1', 17), end: at(18, 20) }
+    await hs.syncHealth(state([forgotten, workout('w2', 18)]))
+    const sent = writes()[0].sessions
+    expect(sent.map(s => s.id)).toEqual(['opengym-w-w1', 'opengym-w-w2'])
+    expect(sent[0]).not.toHaveProperty('kcal')
+    expect(sent[0]).not.toHaveProperty('segments')
+    expect(sent[0].end - sent[0].start).toBe(26 * 3600e3)
+    expect(sent[1].kcal).toBeGreaterThan(0)
   })
   it('one the native side skipped or the store refused is kept as written, and not sent again', async () => {
     on()

@@ -1,5 +1,5 @@
 // Settings → Integrations (v1.4.4): which cards the directory shows on this device, and what each
-// one says. Pure, so the rules ("Apple Health lives in the phone app") are tested here and the
+// one says. Pure, so the rules ("Health Connect lives in the phone app") are tested here and the
 // page only draws them.
 //
 // The directory is meant to stay short: a card shows only where it can do something or where
@@ -7,7 +7,7 @@
 //
 // Names of services are names. Everything else is a string for t().
 
-export type CardId = 'apple-health' | 'health-connect' | 'csv' | 'mcp'
+export type CardId = 'health-connect' | 'csv' | 'mcp'
 export interface Card {
   id: CardId
   cat: string
@@ -38,7 +38,6 @@ export interface HealthLink {
 }
 export interface CardContext {
   mobile?: boolean
-  platform?: 'ios' | 'android' | null
   user?: unknown
   demo?: boolean
   admin?: boolean
@@ -55,19 +54,6 @@ export const CATEGORIES: { id: string; title: string }[] = [
 
 // `syncs`: the lines of "What it does" in the detail sheet.
 export const CARDS: Card[] = [
-  {
-    id: 'apple-health',
-    cat: 'health',
-    name: 'Apple Health',
-    icon: 'heart',
-    tint: 'var(--red)',
-    desc: 'Workouts and weigh-ins out, heart rate and scale readings in.',
-    syncs: [
-      'Finished workouts and weigh-ins go to Apple Health.',
-      'Heart rate from your watch fills in each set.',
-      'Weigh-ins from your smart scale land here.'
-    ]
-  },
   {
     id: 'health-connect',
     cat: 'health',
@@ -137,19 +123,14 @@ const healthTrouble = (h: HealthLink | null | undefined): boolean =>
 
 /**
  * What a card shows here, or null when it does not show at all.
- * ctx: { mobile, platform ('ios' | 'android' | null), user, demo, admin,
+ * ctx: { mobile, user, demo, admin,
  *        health: { status, on, readHr, readWeight, error, readError } | null  (this phone's store)
  *        tokens: whether the server has scoped tokens }
  * Answers { status: key of PILL | null, action: 'connect' | 'manage' | 'export' | 'open' | null }.
  */
 export function cardState(id: string, ctx: CardContext): CardState | null {
-  const phone = ctx.mobile ? ctx.platform : null
   switch (id) {
-    case 'apple-health':
     case 'health-connect': {
-      const mine = id === 'apple-health' ? 'ios' : 'android'
-      // The other platform's store is no use here: not shown at all on a phone.
-      if (ctx.mobile && phone && phone !== mine) return null
       if (!ctx.mobile) return { status: 'device', action: null }
       const h = ctx.health
       if (!h || h.status === 'unsupported') return { status: 'device', action: null }
@@ -169,7 +150,6 @@ export function cardState(id: string, ctx: CardContext): CardState | null {
 
 // The area (lib/modules.ts) a card belongs to: in a build without it, the card is not in the directory.
 export const CARD_MODULE: Record<string, string> = {
-  'apple-health': 'health',
   'health-connect': 'health',
   mcp: 'integrations'
 }

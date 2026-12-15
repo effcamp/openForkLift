@@ -1,9 +1,8 @@
-// Active energy for a workout logged on the phone (#724, D#917). Apple Health and Health Connect
-// show a workout without calories as 0 kcal, and nothing on the phone measures them, so openGym
-// writes an estimate: MET of what was done × body weight × time. The Apple Watch app measures its
-// own and saves those instead (WorkoutManager.swift); this is only for the phone's copy.
+// Active energy for a workout logged on the phone (#724, D#917). Health Connect shows
+// a workout without calories as 0 kcal, and nothing on the phone measures them, so openGym writes
+// an estimate: MET of what was done × body weight × time.
 //
-// Active energy leaves out what the body burns at rest anyway (Apple Health adds that as resting
+// Active energy leaves out what the body burns at rest anyway (the store counts that as resting
 // energy on its own), so each MET counts minus the 1 MET of sitting still.
 import { exerciseType, sessionType } from './health-connect.ts'
 import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.ts'
@@ -107,8 +106,8 @@ export function activeKcal(
 }
 
 /**
- * The estimate a finished workout's detail shows (#1368): the same number written to Apple Health
- * and Health Connect, so the app and the health store agree, with the body weight it was worked
+ * The estimate a finished workout's detail shows (#1368): the same number written to
+ * Health Connect, so the app and the health store agree, with the body weight it was worked
  * out with (`kg`, and `weight` in the profile's unit, rounded) so the screen can say which.
  * `fromWorkout` is true when that is the workout's own body weight. Null when there is nothing to show: no start and
  * end (imported history), or nothing done.

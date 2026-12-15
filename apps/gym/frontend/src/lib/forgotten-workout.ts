@@ -1,9 +1,7 @@
 // Settings → Workout → Forgotten workouts (1.4.5): a workout left running after the gym.
 //
-// One decision, made here and followed by every screen that can ask: the phone (an in-app card and
-// a local notification with Keep going / Finish), the Apple Watch (WatchCore Idle) and Wear OS
-// (WatchLogic.kt Idle), which get the choices below in their snapshot (lib/watch-sync.js,
-// settings.forgotten) and the gym leave as workout.leftGymAt.
+// One decision, made here and followed by every screen that can ask: an in-app card and a local
+// notification with Keep going / Finish.
 //
 //   quiet for `askMin` minutes   "Still training?"  Keep going / Finish
 //   left the gym (geofence)      "Looks like you left the gym"  Finish now / Keep going / Discard,

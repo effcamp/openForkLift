@@ -163,7 +163,7 @@ Visit `https://gym.example.com`, create your profile, and add it to your home sc
 
 The browser app is served from your domain, so it never makes a cross-origin request. The
 [phone app](MOBILE.md#connecting-the-app-to-your-own-server) does: its WebView runs at
-`https://localhost` (Android) or `capacitor://localhost` (iOS), and the browser engine asks your
+`https://localhost`, and the browser engine asks your
 server first (a CORS preflight, `OPTIONS`) before every request with a JSON body or a token.
 **openGym answers that preflight itself**: it allows the requesting origin, the methods
 `GET, POST, PUT, DELETE, OPTIONS` and the headers `Content-Type, Authorization` — so the proxy only
@@ -183,7 +183,7 @@ looks like this:
 The signature is status `200` with backend `"-"` and `0ms`: the router matched, but no service
 was asked and no time was spent. When openGym answers it, you see `204`, the openGym service
 name and a few milliseconds. If the middleware has to stay (it is shared with other routes), add
-`https://localhost` and `capacitor://localhost` to the allowed origins, the methods and headers
+`https://localhost` to the allowed origins, the methods and headers
 above to its lists, and don't set allow-credentials (the app authenticates with a bearer token,
 never a cookie).
 

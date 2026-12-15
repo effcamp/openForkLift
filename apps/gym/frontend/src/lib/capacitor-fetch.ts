@@ -47,10 +47,6 @@ export async function nativeFetch(url: string, init: RequestInit = {}): Promise<
   }
 
   const readTimeout = 40 * 60000
-  // Capacitor iOS maps connectTimeout to URLRequest.timeoutInterval and ignores readTimeout
-  // whenever both are present. Give that single timer the full transport budget; Android keeps
-  // the two phases separate and can still fail a dead connection quickly.
-  const connectTimeout = cap.Capacitor.getPlatform() === 'ios' ? readTimeout : 30000
   const request = cap.CapacitorHttp.request({
     url,
     method: init.method || 'GET',
@@ -60,7 +56,8 @@ export async function nativeFetch(url: string, init: RequestInit = {}): Promise<
     // and coach-local.js derives it from the provider. This only has to be longer than any
     // job may legitimately run, so a local model on a laptop is never cut off by the transport.
     responseType: 'text',
-    connectTimeout,
+    // A dead connection fails quickly, whatever the answer may take.
+    connectTimeout: 30000,
     readTimeout
   })
   const res = init.signal ? await Promise.race([request, abortOf(init.signal)]) : await request

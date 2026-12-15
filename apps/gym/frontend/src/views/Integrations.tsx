@@ -6,12 +6,10 @@ import { t } from '../lib/i18n.ts'
 import { DEMO } from '../lib/demo.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { fmtAgo } from '../lib/format.ts'
-import { platformNow } from '../lib/platform-now.ts'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.ts'
 import {
   directory,
   cardState,
-  CARD,
   PILL,
   WORKS_WITH,
   type Card as IntegrationCard,
@@ -28,7 +26,7 @@ import { tokensOn } from '../lib/api-tokens.ts'
 
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
-   Apple Health and Health Connect keep their switches on their own page, the imports and the CSV
+   Health Connect keeps its switches on its own page, the imports and the CSV
    export open the sheets Data & backup has always opened. lib/integrations.ts decides which card
    shows where; this file only draws them. Webhooks, Strava and the calendar feed were removed
    (security cleanup): nothing here asks the server to call out on its own. */
@@ -37,9 +35,8 @@ export const MCP_DOCS = 'https://github.com/effcamp/openForkLift/blob/main/apps/
 
 /** A card as the directory lists it: the card and its state here. */
 type ShownCard = IntegrationCard & { state: CardState }
-type Platform = 'ios' | 'android' | null
-/** The phone's health link, and which platform answered. */
-type Health = HealthLink & { at?: number | null; platform?: Platform }
+/** The phone's health link. */
+type Health = HealthLink & { at?: number | null }
 type Toast = (text: string) => void
 
 const sheet = (render: (close: () => void) => ReactNode) => useUI.getState().openSheet(render)
@@ -57,12 +54,9 @@ function useHealth() {
   useEffect(() => {
     if (!MOBILE) return
     let gone = false
-    Promise.all([
-      healthStatus() as Promise<{ status?: string; platform?: Platform } | null>,
-      loadHealth() as Promise<Health>
-    ])
+    Promise.all([healthStatus(), loadHealth() as Promise<Health>])
       .then(([s, f]) => {
-        if (!gone) setH({ ...f, status: s?.status, platform: s?.platform })
+        if (!gone) setH({ ...f, status: s?.status })
       })
       .catch(() => {})
     const off = onHealthChange((f: Health) => {
@@ -138,19 +132,17 @@ function Card({ card, onOpen, onAction }: { card: ShownCard; onOpen: () => void;
   )
 }
 
-export default function IntegrationsPage({ android = false, ios = false }: { android?: boolean; ios?: boolean }) {
+export default function IntegrationsPage() {
   const nav = useNavigate()
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const toast = useUI(s => s.toast)
   const health = useHealth()
-  const platform: Platform = MOBILE ? (ios ? 'ios' : android ? 'android' : health?.platform || platformNow()) : null
   const S = useStore(s => s.S)
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
   const ctx = {
     tokens,
     mobile: MOBILE,
-    platform,
     user,
     demo: DEMO,
     admin: !!user?.admin,
@@ -162,13 +154,8 @@ export default function IntegrationsPage({ android = false, ios = false }: { and
   const act = (card: ShownCard) => {
     const { status } = card.state
     switch (card.id) {
-      case 'apple-health':
       case 'health-connect':
-        if (status === 'device')
-          return infoSheet(
-            card,
-            t('This one lives in the ForkLift phone app: Apple Health on iPhone, Health Connect on Android.')
-          )
+        if (status === 'device') return infoSheet(card, t('This one lives in the ForkLift phone app.'))
         return nav('/settings/' + card.id)
       case 'csv':
         return csvExportSheet()
@@ -186,9 +173,9 @@ export default function IntegrationsPage({ android = false, ios = false }: { and
     }
   }
   const open = (card: ShownCard) => {
-    // The health stores have more to say than a card holds.
+    // Health Connect has more to say than a card holds.
     if (card.state.status === 'device' || card.state.status === 'server') return act(card)
-    if (card.id === 'apple-health' || card.id === 'health-connect') {
+    if (card.id === 'health-connect') {
       return detailSheet(card, {
         act: () => act(card),
         health,
@@ -211,7 +198,7 @@ export default function IntegrationsPage({ android = false, ios = false }: { and
               <Card key={card.id} card={card} onOpen={() => void open(card)} onAction={() => void act(card)} />
             ))}
           </Section>
-          {cat.id === 'health' && <WorksWith platform={platform} nav={nav} />}
+          {cat.id === 'health' && <WorksWith nav={nav} />}
         </div>
       ))}
       {tokens && (
@@ -255,22 +242,19 @@ async function offAll(removeWritten: boolean, toast: Toast) {
 
 /* ---------------- "works with" ---------------- */
 
-function WorksWith({ platform, nav }: { platform: Platform; nav: NavigateFunction }) {
-  const store = platform === 'ios' ? 'Apple Health' : platform === 'android' ? 'Health Connect' : null
+function WorksWith({ nav }: { nav: NavigateFunction }) {
   return (
     <Section
       title={t('Works with')}
       footer={
-        store
-          ? t('No extra connection needed: they write to {0}, and ForkLift reads from there.', store)
-          : t(
-              'No extra connection needed: they write to Apple Health or Health Connect, and the ForkLift phone app reads from there.'
-            )
+        MOBILE
+          ? t('No extra connection needed: they write to Health Connect, and ForkLift reads from there.')
+          : t('No extra connection needed: they write to Health Connect, and the ForkLift phone app reads from there.')
       }
     >
       <div className="intg-chips">
         {WORKS_WITH.map(w => (
-          <button key={w.name} className="btn xs intg-chip" onClick={() => worksWithSheet(w, platform, nav)}>
+          <button key={w.name} className="btn xs intg-chip" onClick={() => worksWithSheet(w, nav)}>
             <Icon name={w.glyph} />
             <span translate="no">{w.name}</span>
           </button>
@@ -286,8 +270,7 @@ const READS: Record<string, string> = {
   both: 'Heart rate during your workouts, and your weigh-ins'
 }
 
-function worksWithSheet(w: (typeof WORKS_WITH)[number], platform: Platform, nav: NavigateFunction) {
-  const store = platform === 'ios' ? 'apple-health' : platform === 'android' ? 'health-connect' : null
+function worksWithSheet(w: (typeof WORKS_WITH)[number], nav: NavigateFunction) {
   sheet(close => (
     <>
       <SheetHead icon={w.glyph} title={w.name} />
@@ -296,10 +279,7 @@ function worksWithSheet(w: (typeof WORKS_WITH)[number], platform: Platform, nav:
       <Section className="intg-facts">
         <Row
           title={t('How it gets here')}
-          subtitle={t(
-            '{0} saves to Apple Health on iPhone or Health Connect on Android. ForkLift reads from there.',
-            w.name
-          )}
+          subtitle={t('{0} saves to Health Connect on your phone. ForkLift reads from there.', w.name)}
         />
         <Row title={t('What ForkLift reads')} subtitle={t(READS[w.reads] ?? '')} />
         <Row
@@ -307,15 +287,15 @@ function worksWithSheet(w: (typeof WORKS_WITH)[number], platform: Platform, nav:
           subtitle={t('Workouts logged in ForkLift go to the health store, not back into {0} itself.', w.name)}
         />
       </Section>
-      {store ? (
+      {MOBILE ? (
         <Button
           variant="primary"
           onClick={() => {
             close()
-            nav('/settings/' + store)
+            nav('/settings/health-connect')
           }}
         >
-          {t('Set up {0}', CARD[store]?.name)}
+          {t('Set up Health Connect')}
         </Button>
       ) : (
         <p className="intg-note">{t('Install the ForkLift app on your phone to use this.')}</p>

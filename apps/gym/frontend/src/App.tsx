@@ -9,7 +9,7 @@ import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from './lib/format.ts'
 import { accentValue, applyAccent } from './lib/accent.ts'
 import { t } from './lib/i18n.ts'
-import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.ts'
+import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
 import { setKnownBands } from './lib/bands.ts'
 import { buzzAsAlarm } from './lib/rest-alert.ts'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
@@ -35,7 +35,7 @@ import { useQuiet } from './lib/wakelock-quiet.ts'
 import { installViewportGuard } from './lib/viewport-guard.ts'
 import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.ts'
-import { MOBILE, nativePlatform } from './lib/mobile.ts'
+import { MOBILE } from './lib/mobile.ts'
 import { isOn } from './lib/modules.ts'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
@@ -176,17 +176,10 @@ function Shell() {
     syncPrefs(useStore.getState().S, useStore.getState().update)
   }, [S.prefs])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the
-  // native side as an alarm (#375). buzzAsAlarm answers false off Android, so iOS buzzes as before.
+  // native side as an alarm (#375). buzzAsAlarm answers false off Android.
   useEffect(() => {
     setAlarmBuzzer(MOBILE && S.vibrate !== false && S.vibrateOnSilent ? buzzAsAlarm : null)
   }, [S.vibrate, S.vibrateOnSilent])
-  // iPhone app: the page cannot buzz (no navigator.vibrate), its native side can.
-  useEffect(() => {
-    if (MOBILE)
-      nativePlatform().then(p => {
-        if (p === 'ios') setNativeBuzzer(buzzAsAlarm)
-      })
-  }, [])
   // A circuit's clock that was running before a reload carries on from where it is now.
   useEffect(() => {
     if (!ready) return
@@ -585,8 +578,8 @@ export default function App() {
       openPrompt: openForgottenPrompt(useUI)
     })
   }, [ready])
-  // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.ts, iPhone and Android) and
-  // the workout's Live Activity (lib/live-activity.ts, iPhone). Nothing at all on the web.
+  // Phone app: the Home Screen widgets (lib/widgets.ts) and the running workout's notification
+  // (lib/live-activity.ts). Nothing at all on the web.
   useEffect(() => {
     if (!MOBILE) return
     const stops: (() => void)[] = [],

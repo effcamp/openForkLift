@@ -24,7 +24,7 @@ export async function withoutAlarmPrompt<N extends { isExactNotification?: boole
   try {
     exact = (await L.checkExactNotificationSetting?.())?.exact_alarm === 'granted'
   } catch {
-    /* iOS, the web: not a thing there */
+    /* the web: not a thing there */
   }
   for (const n of notifications) n.isExactNotification = exact
   return notifications

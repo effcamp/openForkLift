@@ -2,8 +2,7 @@
 //   'sideload' the APK built from this repository: whoever installed it updates it
 //   'play'     Google Play, which updates it
 //   'fdroid'   F-Droid, which builds it from source and updates it. Nothing from Google Play
-//              services in it: no Wear OS link, and the check-in scanner is the browser's
-//   'appstore' the iPhone app, updated by the App Store
+//              services in it: the check-in scanner is the browser's
 //   'web'      the browser, updated with its server
 // Android says which build it is (ChannelPlugin.java, the build flavour). An APK from before the
 // plugin existed is a sideloaded one: the Play build never shipped without it.
@@ -11,7 +10,7 @@ import { MOBILE } from './mobile.ts'
 
 const NATIVE = new Set(['play', 'fdroid'])
 
-/** Where this build came from: 'play', 'fdroid', 'sideload', 'appstore' or 'web'. */
+/** Where this build came from: 'play', 'fdroid', 'sideload' or 'web'. */
 interface ChannelInfo {
   channel: string
   httpsOnly?: boolean
@@ -23,9 +22,7 @@ function channelInfo(): Promise<ChannelInfo> {
     (infoP = (async () => {
       if (!MOBILE) return { channel: 'web', httpsOnly: false }
       const { Capacitor, registerPlugin } = await import('@capacitor/core')
-      const platform = Capacitor.getPlatform()
-      if (platform === 'ios') return { channel: 'appstore' }
-      if (platform !== 'android') return { channel: 'web' }
+      if (Capacitor.getPlatform() !== 'android') return { channel: 'web' }
       try {
         const r = await registerPlugin<{ get(): Promise<{ channel?: string; debug?: boolean } | null> }>(
           'Channel'

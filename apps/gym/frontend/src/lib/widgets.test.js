@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The iPhone widgets' snapshot (lib/widgets.ts): what the page hands the widget extension through
-// the App Group. The shape is what ios/App/OpenGymWidgets/WidgetSnapshot.swift decodes, so a field
+// The widgets' snapshot (lib/widgets.ts): what the page hands the Android widgets
+// (OpenGymWidgetProvider.java). The shape is what they read, so a field
 // renamed here is a widget gone blank there. Text only, nothing from the exercise media.
-const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 'ios' } })
-vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => h.platform }))
+const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 'android' } })
+vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => h.platform === 'android' }))
 
 const { buildWidgetSnapshot, startWidgetSync, _setWidgetPluginForTest, _resetWidgets, WIDGET_DAYS } = await import('./widgets.ts')
 
@@ -158,7 +158,7 @@ describe('startWidgetSync', () => {
     stop()
   })
 
-  it('writes on Android too, and nothing on any other platform', async () => {
+  it('writes on Android, and nothing on any other platform', async () => {
     for (const [platform, n] of [['android', 1], ['web', 0]]) {
       _resetWidgets()
       writes = []
@@ -169,7 +169,7 @@ describe('startWidgetSync', () => {
       expect(writes, platform).toHaveLength(n)
       stop()
     }
-    h.platform = 'ios'
+    h.platform = 'android'
   })
 
   it('debounces a burst of changes into one write', async () => {

@@ -4,7 +4,7 @@
 //
 // S.active.pausedAt is when it was paused (ms), so a reload, another device and the watch all see
 // it paused. Resuming moves `start` on by the time paused, so everything that reads the workout's
-// length from start and end (the header clock, the saved duration, Apple Health, the watch) counts
+// length from start and end (the header clock, the saved duration, Health Connect) counts
 // time trained, not time on the clock; `pausedMs` adds up the pauses, for the record. Finishing
 // while paused ends the workout at the pause. `pauses` keeps each pause's span ({ from, to }) for
 // the live session only: the sets keep their real tick times, so the session's end

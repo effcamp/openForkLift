@@ -5,9 +5,8 @@
 // no gesture: a tab root, the workout screen, anything behind an open sheet. So it can never
 // leave the app or go somewhere the screen does not offer.
 //
-// Only on iOS and only where nothing else does it: the iPhone/iPad app (Capacitor, whose web
-// view has no back gesture of its own) and the home-screen web app (standalone, where Safari's
-// edge swipe is gone). Android has its system back (lib/back.ts), a Safari tab has its own.
+// Only on iOS and only where nothing else does it: the home-screen web app (standalone, where
+// Safari's edge swipe is gone). The Android app has its system back (lib/back.ts), a Safari tab has its own.
 //
 // Only from the edge (EDGE_PX), so the swipe cards, the set rows, the chip strips and the sliders
 // keep every touch that starts anywhere else. A touch that does start at the edge is claimed
@@ -17,7 +16,7 @@
 // The page follows the finger over a dimmed backdrop (the previous page is not rendered, so
 // the backdrop stands in for it); past a third of the width, or flicked, it goes; otherwise it
 // springs back. With reduced motion nothing moves: the same decision, then just the navigation.
-import { MOBILE, nativePlatform } from './mobile.ts'
+import { MOBILE } from './mobile.ts'
 
 export const EDGE_PX = 20 // how close to the edge a back swipe must start
 export const SLOP_PX = 10 // movement before the gesture decides sideways or not
@@ -51,17 +50,14 @@ interface Gesture {
 /** Whether this build and device get the gesture at all. */
 export function edgeSwipeEnabled({
   mobile,
-  platform,
   ios,
   standalone
 }: {
   mobile: boolean
-  platform?: string | null
   ios?: boolean
   standalone?: boolean
 }): boolean {
-  if (mobile) return platform === 'ios'
-  return !!ios && !!standalone
+  return !mobile && !!ios && !!standalone
 }
 
 /** Whether a touch at clientX starts in the back edge. */
@@ -134,11 +130,7 @@ export function installEdgeSwipeBack(
     } catch {
       /* not standalone */
     }
-    if (MOBILE)
-      void nativePlatform().then(p => {
-        enabled = edgeSwipeEnabled({ mobile: true, platform: p })
-      })
-    else enabled = edgeSwipeEnabled({ mobile: false, ios, standalone })
+    enabled = edgeSwipeEnabled({ mobile: MOBILE, ios, standalone })
   }
 
   let g: Gesture | null = null

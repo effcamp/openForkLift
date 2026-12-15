@@ -4,7 +4,7 @@
 // What every printout gets from here:
 //  - the openGym logo top left, the title, a line of facts, and who it is for and when;
 //  - page numbers in the bottom margin (CSS @page margin boxes: Chrome, Android's
-//    WebView, desktop Chrome/Edge; the iOS app draws the same line natively, PrintPlugin.swift).
+//    WebView, desktop Chrome/Edge).
 //    Desktop Firefox (checked with 158) and Safari drop margin boxes, so there the line is left
 //    out on purpose: nothing else changes, and their own "Headers and footers" print option (on
 //    by default in Firefox) adds "Page 1 of 3". Our own running footer would have to be a fixed
@@ -15,7 +15,7 @@
 //  - the page-break rules: anything marked .keep stays on one page, a heading is printed inside
 //    the same .keep as the first block under it so it can never be left alone at a page bottom,
 //    and long tables repeat their header row on the next page. All of it in plain block layout,
-//    because WebKit (the iPhone's print path) does not split flex or grid containers cleanly.
+//    because WebKit does not split flex or grid containers cleanly.
 //
 // The `probe` option adds invisible marks at the top and bottom of every .keep block (and on
 // headings), which scripts/pdf/check-pdf.py reads back out of a rendered PDF to prove no block
@@ -209,16 +209,15 @@ export function paperFor(locale: string | null | undefined): 'letter' | 'a4' {
   return region && LETTER.has(region) ? 'letter' : 'a4'
 }
 
-/** What the phone's print sheet needs besides the page: the paper it starts on and the footer
- * the iOS plugin draws (lib/mobile.ts printHtml). */
-export function printOptions(): { paper: 'letter' | 'a4'; footer: { left: string; page: string } } {
+/** What the phone's print sheet needs besides the page: the paper it starts on. */
+export function printOptions(): { paper: 'letter' | 'a4' } {
   let locale = ''
   try {
     locale = navigator.language || ''
   } catch {
     /* */
   }
-  return { paper: paperFor(locale), footer: { left: '', page: t('Page {0} of {1}') } }
+  return { paper: paperFor(locale) }
 }
 
 // The web: a hidden iframe and the browser's own print dialog (→ Save as PDF), so we never

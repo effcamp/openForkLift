@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // and the taps that come back. A tap is applied once, by its id: through the workout screen's own
 // tick when it is open, straight into the stored workout when it is not, and only then acked.
 const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 'android' } })
-vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => h.platform }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => h.platform === 'android' }))
 
 const W = await import('./widget-logger.ts')
 const CURL = '0294'      // dumbbell biceps curl

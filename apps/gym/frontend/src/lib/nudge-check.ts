@@ -2,15 +2,12 @@
 // syncReminder). Both are local notifications, worked out from this phone's copy of the profile:
 // a workout logged on the web or on another phone, with this one left in a pocket, used to be
 // followed at 20:00 by "you missed it". So a paired phone also hands the native NudgeCheck plugin
-// (ios/App/App/NudgeCheckPlugin.swift: BGAppRefreshTask; android/.../NudgeCheckPlugin.java:
-// JobScheduler) the days it has something scheduled for. Shortly before each one fires, the
+// (android/.../NudgeCheckPlugin.java: JobScheduler) the days it has something scheduled for. Shortly before each one fires, the
 // plugin asks the server how that day stands (GET /api/nudge-check, a few bytes) and takes back
 // what no longer applies. Offline, the server down, an answer it cannot read: nothing changes.
 // When the app comes back to the foreground it resyncs from the full state as before.
 //
-// iOS decides when a background refresh actually runs (how much the app is used, battery, Low
-// Power Mode), so there the check is a good chance, not a promise; Android runs it in the window
-// asked for unless the phone is in deep sleep. See docs/MOBILE.md.
+// Android runs the check in the window asked for unless the phone is in deep sleep. See docs/MOBILE.md.
 import { MOBILE } from './mobile.ts'
 import { dayOf } from './time.ts'
 import { remoteAuth } from './api.ts'
