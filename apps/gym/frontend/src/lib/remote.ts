@@ -16,7 +16,7 @@ import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOC
 import { loadRemoteFile, saveRemoteFile } from './mobile.ts'
 import { clearCfAccess } from './cf-access.ts'
 import { httpsOnlyBuild } from './channel.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 
 /** The pairing file (lib/mobile.ts loadRemoteFile): the server, the account, and the token when the secure store would not hold it. */
 export interface Pairing {

@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout, { removeActiveExercise } from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { LANGS, DERIVED_LOCALES } from '../lib/i18n-core.ts'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -193,31 +192,6 @@ describe('active-session exercise removal', () => {
   it('hides the remove control for an empty freestyle session', () => {
     renderWorkout([])
     expect(removeButton()).toBeUndefined()
-  })
-})
-
-describe('remove-exercise locale coverage', () => {
-  const required = [
-    'Remove {0}?',
-    'The sets you logged for this exercise in this session will be lost.',
-    'This removes the exercise from your current session.',
-    'Remove',
-    'Which exercise in this superset do you want to remove?'
-  ]
-  const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
-  // Every non-English language has its own pack (English is the source, so it has none),
-  // except a derived locale such as de-CH, which transforms its base language's pack at load
-  // time — computed from LANGS rather than hardcoded so adding a language doesn't silently
-  // understate this test's own coverage.
-  const nonEnglishLangCount = Object.keys(LANGS)
-    .filter(code => code !== 'en' && !DERIVED_LOCALES[code]).length
-
-  it('defines every new prompt in every non-English locale pack', () => {
-    expect(Object.keys(packs)).toHaveLength(nonEnglishLangCount)
-    expect(Object.keys(packs).some(p => p.endsWith('/ar.js'))).toBe(true)
-    Object.entries(packs).forEach(([path, pack]) => {
-      required.forEach(key => expect(pack, `${path} is missing ${key}`).toHaveProperty(key))
-    })
   })
 })
 

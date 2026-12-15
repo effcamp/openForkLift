@@ -1,6 +1,6 @@
 // The ForkLift logo: the mark (the app icon's forklift pressing a barbell, src/lib/brand-glyph.ts,
 // drawn from resources/icon.svg) and the lockup (mark, then "Fork" plus "Lift" in brand green).
-// Brand colours, not the accent: the accent is the user's, the logo is not. Never mirrored in RTL.
+// Brand colours, not the accent: the accent is the user's, the logo is not.
 import { useId } from 'react'
 import type { CSSProperties, ElementType } from 'react'
 import type { GlyphShape } from '../lib/brand-glyph.ts'

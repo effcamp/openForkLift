@@ -39,13 +39,10 @@ const CONTROL =
  * pressed (Chrome, Firefox), and a USB button that sends Space must not press "Next" again just
  * because the mouse was the last thing to use it — so without Tab, Space and Enter tick.
  * Modifier combinations are left alone: they are the browser's and the system's shortcuts.
- *
- * `rtl` mirrors the arrows: in a right-to-left language the exercises run from right to left like
- * the text, and the next card comes in from the left (components/SwipeCards.jsx), so ← is next.
  */
 export function workoutKeyAction(
   event: KeyLike | null | undefined,
-  { tabbed = false, rtl = false }: { tabbed?: boolean; rtl?: boolean } = {}
+  { tabbed = false }: { tabbed?: boolean } = {}
 ): KeyAction | null {
   if (!event || event.defaultPrevented || event.repeat || event.isComposing) return null
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null
@@ -61,9 +58,9 @@ export function workoutKeyAction(
     case 'Enter':
       return tabbed && within(CONTROL) ? null : 'tick'
     case 'ArrowLeft':
-      return rtl ? 'next' : 'prev'
+      return 'prev'
     case 'ArrowRight':
-      return rtl ? 'prev' : 'next'
+      return 'next'
     default:
       return null
   }

@@ -351,7 +351,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Modules (switch areas on/off) | Hide whole feature areas | `lib/modules.ts`, `docs/MODULES.md` | cut | Single user: don't build what you don't want. Removed in #67: every area is on; `lib/modules.ts` keeps only what a build lacks (Offline: Integrations) |
-| i18n | 26 languages (gym), 9 (nutrition) | `gym/frontend/src/locales/`, `nut/src/…` | rewrite | Decided 2026-12-13: English only, strings kept in a catalogue |
+| i18n | 26 languages (gym), 9 (nutrition) | `gym/frontend/src/locales/`, `nut/src/…` | rewrite | Decided 2026-12-13: English only. Landed with #215: no packs, `t('…')` shows the string it is given and `frontend/scripts/source-strings.mjs` lists them all |
 | Units | kg/lb, cm/in, kcal/kJ, metric/imperial | `lib/units.ts`; nutrition settings | keep | Needed whichever you use. Food: kcal/kJ and metric/imperial in Settings → Food (#109) |
 | Tour, tutorials, What's new, getting-started card | Onboarding | `components/Tour.jsx`, `components/WhatsNew.jsx`; `nut/(onboard)/welcome` | cut | Single user. Gym tour, tutorials and What's new removed in #64; nutrition's welcome goes with Wave 3. Nutrition's welcome deleted with its app in #110 |
 | Demo mode / demo seed | Example data | `lib/demo.ts`, `lib/demoSeed.ts`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only. Nutrition's `scripts/demo.ts` went with its app in #110 |

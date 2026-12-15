@@ -242,7 +242,6 @@ import { tempoSheet, tempoGuideSheet, TempoTag } from '../components/Tempo.tsx'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.ts'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.ts'
 import { BandChips } from '../components/Bands.tsx'
-import { isoDir } from '../lib/bidi.ts'
 import type { Entry, ExCfg, Exercise, Routine, SetRow, State, Workout } from '../types/model.ts'
 import type { Side } from '../lib/workout-model.ts'
 
@@ -842,9 +841,6 @@ function ExerciseBlock({
         })
       }
     >
-      {/* Each set on its own left-to-right island. In Arabic the first one followed the label's
-        direction and read 8×60, while those after a Latin "RIR" read 60×8. A set that carries
-        words of a right-to-left script keeps its own direction, still isolated (lib/bidi.js). */}
       <span>
         {ref ? (
           <>
@@ -856,7 +852,7 @@ function ExerciseBlock({
             {refSets.map((l: string, i: number) => (
               <Fragment key={i}>
                 {i ? ', ' : ''}
-                <bdi dir={isoDir(l)}>{l}</bdi>
+                {l}
               </Fragment>
             ))}
           </>
@@ -1790,7 +1786,7 @@ function ExerciseBlock({
         {trendMark(i)}
       </button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
-          Right are as wide as the longer of the two in every language and the inputs
+          Right are as wide as the longer of the two and the inputs
           after them line up (#322). */}
       {sideTagOf(s) && (
         <span className="tag acc nocap sidepill" data-l={t('Left')} data-r={t('Right')}>
@@ -4187,7 +4183,7 @@ function ActiveWorkout() {
   onKey.current = (event: KeyboardEvent) => {
     // A sheet on top owns the keyboard (Escape closes it, Enter confirms in it).
     if (useUI.getState().sheets.length) return false
-    const action = workoutKeyAction(event, { tabbed: tabbed.current, rtl: document.documentElement.dir === 'rtl' })
+    const action = workoutKeyAction(event, { tabbed: tabbed.current })
     if (!action) return false
     event.preventDefault()
     if (action !== 'tick') {

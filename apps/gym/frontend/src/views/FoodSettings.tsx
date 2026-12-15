@@ -193,7 +193,7 @@ export default function FoodSettings() {
     <>
       <Meals key={JSON.stringify(user.settings.mealSlots ?? [])} saved={user.settings.mealSlots ?? []} />
 
-      <Section title={t('Units')} footer={t('Body weight follows the weight unit in Units & language.')}>
+      <Section title={t('Units')} footer={t('Body weight follows the weight unit in Settings, Units.')}>
         <Row icon="flame" iconTint="var(--orange)" title={t('Energy')}>
           <Segmented<EnergyUnit>
             options={[

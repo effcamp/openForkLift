@@ -3,7 +3,7 @@
 // touch starting anywhere but the edge still reaches the swipe rows, cards, chips and sliders.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  EDGE_PX, COMMIT_FRACTION, edgeSwipeEnabled, startsAtEdge, progressOf, lockOf, releaseOf,
+  EDGE_PX, COMMIT_FRACTION, edgeSwipeEnabled, startsAtEdge, lockOf, releaseOf,
   backTarget, installEdgeSwipeBack, BACK_PREVIEW_EVENT,
 } from './edge-swipe-back.ts'
 
@@ -18,14 +18,10 @@ describe('where it is on', () => {
 })
 
 describe('the decisions', () => {
-  it('starts only within the edge, the right one in RTL', () => {
-    expect(startsAtEdge(0, 390)).toBe(true)
-    expect(startsAtEdge(EDGE_PX, 390)).toBe(true)
-    expect(startsAtEdge(EDGE_PX + 1, 390)).toBe(false)
-    expect(startsAtEdge(5, 390, true)).toBe(false)
-    expect(startsAtEdge(390 - 5, 390, true)).toBe(true)
-    expect(progressOf(380, 300, true)).toBe(80)
-    expect(progressOf(5, 85)).toBe(80)
+  it('starts only within the edge', () => {
+    expect(startsAtEdge(0)).toBe(true)
+    expect(startsAtEdge(EDGE_PX)).toBe(true)
+    expect(startsAtEdge(EDGE_PX + 1)).toBe(false)
   })
   it('locks sideways towards back, gives a scroll or a wrong-way swipe away, waits inside the slop', () => {
     expect(lockOf(4, 3)).toBeNull()
@@ -145,20 +141,6 @@ describe('the gesture', () => {
     expect(tm()).toBe(false)
   })
 
-  it('right to left: from the right edge, swiping left', () => {
-    page(); document.documentElement.dir = 'rtl'
-    stop = installEdgeSwipeBack(window, { enabled: true })
-    swipe(row, [6, 60, 300])                             // the left edge means nothing in RTL
-    expect(rowDown).toHaveBeenCalledTimes(1)
-    row.dispatchEvent(ptr('pointerdown', W - 5))
-    row.dispatchEvent(ptr('pointermove', W - 40))
-    row.dispatchEvent(ptr('pointermove', W - 200))
-    expect(document.getElementById('app').style.transform).toBe('translateX(-195px)')
-    row.dispatchEvent(ptr('pointerup', W - 200))
-    vi.advanceTimersByTime(400)
-    expect(back.onclick).toHaveBeenCalledTimes(1)
-  })
-
   it('with reduced motion nothing moves: the same decision, then straight back', () => {
     page(); window.matchMedia = vi.fn(q => ({ matches: /reduce/.test(q) }))
     stop = installEdgeSwipeBack(window, { enabled: true })
@@ -271,15 +253,6 @@ describe('the page underneath', () => {
     row.dispatchEvent(ptr('pointerdown', 6))
     row.dispatchEvent(ptr('pointerup', 6))
     expect(events).toEqual([{ path: '/plan' }, { path: null }])
-  })
-
-  it('right to left: it slides in from the right', () => {
-    stack(); document.documentElement.dir = 'rtl'
-    stop = installEdgeSwipeBack(window, { enabled: true })
-    row.dispatchEvent(ptr('pointerdown', W - 6))
-    row.dispatchEvent(ptr('pointermove', W - 30))
-    row.dispatchEvent(ptr('pointermove', W - 6 - W / 2))
-    expect(document.querySelector('.page.under').style.transform).toBe(`translateX(${0.3 * 0.5 * W}px)`)
   })
 
   it('with reduced motion it is never asked for: nothing slides, the page just goes back', () => {

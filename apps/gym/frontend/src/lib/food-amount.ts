@@ -4,7 +4,7 @@
 // The server works the entry out again on its own when it is logged; this is only the preview.
 // With imperial amounts (Settings → Food, lib/food-prefs.ts) ounces, cups and spoons come first and
 // a new food starts at 3.5 oz or 8 fl oz; the server takes every one of these units.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { foodPrefs } from './food-prefs.ts'
 import type { NutrientMap, NutritionBasis, Food, EntrySnapshot } from '../types/food.ts'
 

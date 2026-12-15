@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { matchExercise, normalizeStr, byCategory, byCategories, byEquipment, togglePick } from './exercises.ts'
-import { _setLangState } from './i18n-core.ts'
 
 describe('normalizeStr', () => {
   it('handles null, undefined and empty strings', () => {
@@ -82,42 +81,6 @@ describe('matchExercise', () => {
     expect(matchExercise(customEx, 'panturrilha elevacao')).toBe(true)
     expect(matchExercise(customEx, 'ELEVACAO PE')).toBe(true)
   })
-
-  it('matches translated UI terms when a language is active', () => {
-    _setLangState('pt', {
-      chest: 'peito',
-      barbell: 'barra',
-      dumbbell: 'halteres',
-      shoulders: 'ombros'
-    }, null)
-
-    // "peito" is the translated bp, "barra" is the translated eq
-    expect(matchExercise(benchPress, 'peito')).toBe(true)
-    expect(matchExercise(benchPress, 'barra')).toBe(true)
-    expect(matchExercise(benchPress, 'peito barra bench')).toBe(true)
-    expect(matchExercise(lateralRaise, 'halteres ombros')).toBe(true)
-  })
-
-  // The pt-BR exercise-name pack (!16) renames the catalogue in the UI. Searching has to reach
-  // that name as well as the canonical English one, or the library goes dark for pt-BR profiles
-  // the moment they type what they see on screen.
-  it('matches the localized exercise name as well as the English one', () => {
-    _setLangState('pt-BR', {}, null, { '0025': 'supino reto com barra' })
-
-    expect(matchExercise(benchPress, 'supino')).toBe(true)
-    expect(matchExercise(benchPress, 'supino barra')).toBe(true)
-    expect(matchExercise(benchPress, 'bench press')).toBe(true)   // English still reaches it
-    expect(matchExercise(lateralRaise, 'supino')).toBe(false)     // untranslated entry unaffected
-  })
-
-  it('rebuilds the cached haystack when the language changes', () => {
-    _setLangState('pt-BR', {}, null, { '0025': 'supino reto com barra' })
-    expect(matchExercise(benchPress, 'supino')).toBe(true)
-
-    _setLangState('en', null, null, null)
-    expect(matchExercise(benchPress, 'supino')).toBe(false)
-    expect(matchExercise(benchPress, 'bench')).toBe(true)
-  })
 })
 
 // Four sled press names came in from the dataset with the degree sign's UTF-8 bytes read as
@@ -175,32 +138,4 @@ describe('byCategories and byEquipment', () => {
     expect(togglePick(['cable', 'band'], 'cable')).toEqual(['band'])
   })
   function equipmentOrder(l) { return [...new Set(l.map(e => e.eq))].sort() }
-})
-
-// European Portuguese and Swedish names (v1.4.4): what a lifter in Lisbon or Gothenburg types
-// finds the exercise on screen, with or without the accents, and the English still works.
-describe('search with the pt and sv exercise-name packs', async () => {
-  const { EXDB } = await import('./exercises-data.js')
-  const { searchExercises } = await import('./exercises.ts')
-  const pt = (await import('../exercise-names/pt.js')).default
-  const sv = (await import('../exercise-names/sv.js')).default
-  const ids = (q) => searchExercises(EXDB, q).map(e => e.id)
-
-  it.each([
-    ['pt', 'supino com barra', '0025'],
-    ['pt', 'peso morto barra', '0032'],
-    ['pt', 'gemeos sentado', '0088'],
-    ['sv', 'bänkpress skivstång', '0025'],
-    ['sv', 'marklyft', '0032'],
-    ['sv', 'bankpress', '0025'],
-    ['sv', 'sittande vadpress', '0088'],
-  ])('%s: "%s" finds the exercise', (lang, query, id) => {
-    _setLangState(lang, {}, null, { pt, sv }[lang])
-    try {
-      expect(ids(query)).toContain(id)
-      expect(ids('bench press')).toContain('0025')
-    } finally {
-      _setLangState('en', null, null, null)
-    }
-  })
 })

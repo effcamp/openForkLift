@@ -5,21 +5,16 @@
 // to button hears the same word five times. So the name carries what the button acts on, and the
 // visible text stays as it is: the name goes into aria-label only.
 //
-// Two shapes, to keep the locale packs small:
+// Two shapes:
 //   - a sentence that already exists, with the thing in it: t('Remove {0}', said(name)),
 //     t('Move {0} up', said(name)), t('Delete {0}', said(name)).
 //   - everything else: nameIn(thing, label), "Barbell Curl: More", "Set 2: Weight (kg)". The
-//     thing comes first, so swiping down a list the difference is heard at once, and no language
-//     has to bend a control's label into a sentence (cases, word order).
-//
-// In Arabic and Persian the inserted name is its own isolated run (lib/bidi.ts), so a Latin
-// exercise name or "80 kg" does not turn the words around it; elsewhere it goes in untouched.
-import { t } from './i18n-core.ts'
-import { isoRun } from './bidi.ts'
+//     thing comes first, so swiping down a list the difference is heard at once.
+import { t } from './i18n.ts'
 import { textOf } from './text.ts'
 
-/** A name as it goes into a template's placeholder: isolated in a right-to-left language. */
-export const said = (name: unknown): string => isoRun(name == null ? '' : textOf(name))
+/** A name as it goes into a template's placeholder. */
+export const said = (name: unknown): string => (name == null ? '' : textOf(name))
 
 /** `label` for one thing in a list: "Set 2: Weight (kg)". Without one of the two, the other. */
 export const nameIn = (thing: unknown, label: string | null | undefined): string => {

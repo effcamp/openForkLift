@@ -28,7 +28,6 @@ import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipm
 import { effortOf, warmupEffortOn } from '../lib/history.ts'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
-import { languageOptions } from '../components/LanguageChip.tsx'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
 import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.ts'
@@ -46,9 +45,8 @@ import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { api, IS_ANDROID } from '../lib/api.ts'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
-import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.ts'
+import { t, tn, dateLocale } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import { effectiveLang } from '../lib/default-lang.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.ts'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
@@ -163,7 +161,7 @@ export function SettingsRoute() {
 const foodPreview = (p: { energyUnit?: string; unitSystem?: string }) =>
   (p.energyUnit === 'kj' ? 'kJ' : t('kcal')) + ' · ' + (p.unitSystem === 'imperial' ? 'oz' : 'g')
 
-// "Mon" / "Sun" in the app's language, for the Plan & schedule row's preview.
+// "Mon" / "Sun", for the Plan & schedule row's preview.
 const shortWeekday = (day: number) => {
   try {
     return new Intl.DateTimeFormat(dateLocale(), { weekday: 'short' }).format(new Date(2024, 0, day === 0 ? 7 : 1))
@@ -193,9 +191,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
   const config = useStore(s => s.config)
   // One profile per server: creating it is offered only while the server has none.
   const signupOpen = config?.signup_open === true
-  // What the app is showing, which for a profile that never picked a language is worked out on
-  // this device rather than stored (#303).
-  const lang = effectiveLang(S, config)
   const {
     update,
     importConflict,
@@ -472,7 +467,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
     recordHints: recordHintsOn(S),
     effortScale: effortOf(S) !== 'none',
     profiles: (S.equipProfiles || []).length > 0,
-    nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
     pushOK: !MOBILE && pushSupported(),
     reminderOn: !!reminderOf(S)?.on,
     nudge: !!reminderOf(S)?.nudge,
@@ -506,7 +500,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
         .join(' · ') || t('Silent'),
     reminders: () => (reminderOf(S)?.on ? reminderOf(S)?.time || DEF.reminder?.time || '' : t('Off')),
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
-    units: () => (S.unit || 'kg') + ' · ' + ((LANGS as Record<string, string | undefined>)[lang] || lang),
+    units: () => S.unit || 'kg',
     equipment: () =>
       S.equipFilterOn && activeProfile ? (activeProfile.name ?? '') : activeEquipment(S)?.name || t('Everything'),
     look: () => themeLabel,
@@ -1479,56 +1473,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
 
     units: () => (
       <>
-        <Section>
-          <SelectRow
-            icon="globe"
-            iconTint="var(--blue)"
-            title={t('Language')}
-            value={lang}
-            onChange={v =>
-              update((s: State) => {
-                s.lang = v
-                s.langAuto = false
-              })
-            }
-            options={languageOptions()}
-          />
-          {ctx.nameLang && (
-            <>
-              <Row
-                icon="globe"
-                iconTint="var(--purple)"
-                title={t('English exercise names')}
-                subtitle={t('Show the English name in parentheses next to the translated one.')}
-              >
-                <Switch
-                  checked={S.enParens?.[baseLang(lang)] ?? true}
-                  disabled={S.enOnly?.[baseLang(lang)] === true}
-                  onChange={v =>
-                    update((s: State) => {
-                      s.enParens = { ...s.enParens, [baseLang(lang)]: v }
-                    })
-                  }
-                />
-              </Row>
-              <Row
-                icon="globe"
-                iconTint="var(--purple)"
-                title={t('English names only')}
-                subtitle={t('Replace the translated names with the original English ones.')}
-              >
-                <Switch
-                  checked={S.enOnly?.[baseLang(lang)] === true}
-                  onChange={v =>
-                    update((s: State) => {
-                      s.enOnly = { ...s.enOnly, [baseLang(lang)]: v }
-                    })
-                  }
-                />
-              </Row>
-            </>
-          )}
-        </Section>
         <Section footer={t('Switching the unit offers to convert every stored weight.')}>
           <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
             <Segmented
@@ -2058,10 +2002,10 @@ export default function Settings({ page = null }: { page?: string | null }) {
             <span>{t('Source code')}</span>
           </a>
           <br />
-          {/* Upstream credit (AGPL attribution, NOTICE.md): the project names are not translated. */}
+          {/* Upstream credit (AGPL attribution, NOTICE.md): the project names as they are. */}
           Based on openGym and openNutrition by Duarte Santos.
           <br />
-          {/* Attribution the media licence asks for word for word (agreement §8c), so it is not translated.
+          {/* Attribution the media licence asks for word for word (agreement §8c).
             The spans keep each link's words above its neighbours' 44 px tap targets (index.css). */}
           Exercise media © Aliaksandr Makatserchyk,{' '}
           <a href="https://gymvisual.com/" target="_blank" rel="noopener">

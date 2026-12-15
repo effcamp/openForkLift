@@ -23,7 +23,7 @@
 //
 // Nothing here bundles a PDF library: the browser's print dialog or the phone's print sheet
 // renders the PDF.
-import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.ts'
+import { t, dateLocale } from './i18n.ts'
 import { MOBILE, printHtml } from './mobile.ts'
 import { todayISO } from './format.ts'
 
@@ -67,8 +67,8 @@ export const LOGO_SVG =
   '<rect x="131" y="169" width="47" height="174"/><rect x="334" y="169" width="47" height="174"/>' +
   '<rect x="396" y="199" width="36" height="114"/></g></svg>'
 
-// "Page {0} of {1}" in the reader's language, as the content of an @page margin box: the text
-// around the two numbers comes from the translation, the numbers from CSS counters.
+// "Page {0} of {1}" as the content of an @page margin box: the text
+// around the two numbers comes from t(), the numbers from CSS counters.
 export function pageNumberContent(): string {
   const parts = t('Page {0} of {1}').split(/(\{0\}|\{1\})/)
   return parts
@@ -77,7 +77,7 @@ export function pageNumberContent(): string {
     .join(' ')
 }
 
-// A day as people write it on paper, in the reader's language: "15 Oct 2026".
+// A day as people write it on paper: "15 Oct 2026".
 export function paperDate(iso: string | null | undefined): string {
   if (!iso) return ''
   const d = new Date(iso + 'T12:00:00')
@@ -146,7 +146,6 @@ export const PRINT_CSS = `
   .end { margin-top: 18pt; padding-top: 7pt; border-top: 1px solid var(--rule); color: var(--faint); font-size: 7.5pt; text-align: center; }
   .end .credit { margin-top: 3pt; font-size: 7pt; }
 
-  [dir="rtl"] .facts .dot { display: inline-block; }
 `
 
 /**
@@ -179,11 +178,10 @@ export function printShell({
   css = '',
   credit = ''
 }: ShellParts): string {
-  const lang = getLang()
   const made = paperDate(date || todayISO())
   const meta = [owner ? `<b>${esc(owner)}</b>` : '', esc(made)].filter(Boolean).join('<br>')
   const factLine = facts.filter(Boolean).map(esc).join('<span class="dot">·</span>')
-  return `<!doctype html><html lang="${esc(lang)}" dir="${RTL_LANGS.has(lang) ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <style>${PRINT_CSS}
@@ -197,7 +195,7 @@ ${css}</style></head>
     ${factLine ? `<div class="facts">${factLine}</div>` : ''}
   </header>
   ${body}
-  <div class="end keep">${esc(t('Made with ForkLift'))}${credit ? `<div class="credit" lang="en" dir="ltr">${esc(credit)}</div>` : ''}</div>
+  <div class="end keep">${esc(t('Made with ForkLift'))}${credit ? `<div class="credit">${esc(credit)}</div>` : ''}</div>
 </div></body></html>`
 }
 

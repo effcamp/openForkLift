@@ -19,8 +19,8 @@ import org.json.JSONObject;
 /**
  * "What to show": opens when an openGym widget is placed, and again from its long-press menu on
  * Android 12 and later. Two lists, the widget's thing and, for the wide widget, the one beside it.
- * The words are the app's (the snapshot carries them in the app's language), English before the
- * app ever wrote one. Backing out leaves the widget unplaced, as Android expects.
+ * The words are the app's (the snapshot carries them), or the ones
+ * below before the app ever wrote one. Backing out leaves the widget unplaced, as Android expects.
  */
 public class OpenGymWidgetConfigure extends Activity {
     private int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;

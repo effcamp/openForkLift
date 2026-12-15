@@ -6,7 +6,7 @@ import { setLabel, sessionSections, workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
-import { t, exerciseNameClass } from './i18n-core.ts'
+import { t, exerciseNameClass } from './i18n.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 import type { Entry, SetRow, State, Workout } from '../types/model.ts'
 
@@ -44,8 +44,7 @@ export function workoutText(
     const entry = state ? viewEntry(state, stored) : stored
     const sets = (entry.sets || []).filter((s: SetRow) => hasCompletedWork(s) && !isWarmupRow(s))
     if (!sets.length) return null
-    // Title case the way the screen shows it (exerciseNameClass): an English name gets it, a
-    // translated one keeps its own casing, which German's capitalised nouns depend on.
+    // Title case the way the screen shows it (exerciseNameClass).
     const name = nameOf(entry)
     // The unit goes next to each weight, so a pasted "60×8" is not left guessing which is which:
     // the exercise's own when it is pinned to one (#657), else the profile's.

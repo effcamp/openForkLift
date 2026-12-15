@@ -67,7 +67,7 @@ export const isPlain = (d: DrinkKind): boolean => d.id === 'water' || d.id === '
 /** Alcohol does not count toward the water goal. */
 export const isAlcoholic = (d: DrinkKind): boolean => (d.per100.alcohol ?? 0) > 0
 
-/** The diary entry for `ml` of a preset drink, in the Drinks slot. `name` is in the app's language. */
+/** The diary entry for `ml` of a preset drink, in the Drinks slot. `name` is. */
 export function drinkEntry(d: DrinkKind, ml: number, date: string, name: string, attribution: string): NewEntry {
   return {
     date,

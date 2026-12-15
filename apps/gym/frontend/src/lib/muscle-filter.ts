@@ -6,8 +6,7 @@
 // with AND by default ("works the quads and the hamstrings", #885) or OR.
 import { MUSCLES } from './muscles.ts'
 
-/** The groups, head to toe, with the muscles each opens into. `name` is the i18n key: 'Back muscles',
- *  never plain 'Back', which every pack translates as the way back ("Zurück", "Назад"). */
+/** The groups, head to toe, with the muscles each opens into. */
 export interface MuscleGroup {
   id: string
   name: string

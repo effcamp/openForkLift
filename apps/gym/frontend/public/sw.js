@@ -165,7 +165,7 @@ self.addEventListener('fetch', e => {
   // never getting a chance to run (issue #274). So a request the network has not answered within
   // NET_WAIT_MS is answered from the cache, when the cache has it. Nothing is aborted: an abort
   // that fires once the headers are in errors the body the page is still reading, and on a slow
-  // connection a locale pack or a chunk that was on its way failed outright, every start again,
+  // connection a chunk that was on its way failed outright, every start again,
   // since a body that never finishes is never cached either (and AbortSignal.timeout, which the
   // abort used, does not exist before iOS 16: the handler threw before it answered at all, the
   // cache fallback with it). A request the cache cannot answer keeps waiting for the network, as

@@ -52,7 +52,7 @@ describe('no system emoji in the app\'s UI', () => {
   const files = (dir, out = []) => {
     for (const n of readdirSync(dir)) {
       const p = join(dir, n)
-      if (statSync(p).isDirectory()) { if (!['locales', 'exercise-names', 'exercise-desc', 'instr', 'fixtures'].includes(n)) files(p, out) } else if (/\.jsx$/.test(n) && !/\.test\./.test(n)) out.push(p)
+      if (statSync(p).isDirectory()) { if (!['exercise-desc', 'instr', 'fixtures'].includes(n)) files(p, out) } else if (/\.jsx$/.test(n) && !/\.test\./.test(n)) out.push(p)
     }
     return out
   }

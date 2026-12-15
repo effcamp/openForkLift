@@ -8,7 +8,7 @@ import { doneUnits, workoutDuration } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { cardioWeekTotals } from './cardio-goals.ts'
 import { todayISO, fmtNum } from './format.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import type { State } from '../types/model.ts'
 
 type Profile = Partial<State> | null | undefined
@@ -30,7 +30,7 @@ export function lifetimeTotals(S: Profile): { workouts: number; sets: number; ho
 }
 
 // Things of a known weight, heaviest first, in kg: the line names the first one the total
-// reaches. Written without plurals ("12×"), so every language reads it the same way.
+// reaches. Written without plurals ("12×").
 export const LIKENESS: { kg: number; line: (n: number) => string }[] = [
   {
     kg: 150000,

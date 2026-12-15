@@ -19,8 +19,8 @@
 //           the plan and the log, so the server and the phone agree without syncing anything.
 //
 // Copy: three tones, one title and four lines each. The line is chosen by the date, so a day
-// always gets the same one and consecutive days rotate. Keys are the English source strings;
-// api/nudge-copy.js carries the server's copy of their translations (a test keeps the two equal).
+// always gets the same one and consecutive days rotate.
+// api/nudge-copy.ts carries the server's copy of them (a test keeps the two equal).
 import { isoOf } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
 import { queueLiveOn } from './queue.ts'

@@ -17,7 +17,6 @@
 // The page follows the finger over a dimmed backdrop (the previous page is not rendered, so
 // the backdrop stands in for it); past a third of the width, or flicked, it goes; otherwise it
 // springs back. With reduced motion nothing moves: the same decision, then just the navigation.
-// Right-to-left languages mirror all of it: the right edge, swiping left.
 import { MOBILE, nativePlatform } from './mobile.ts'
 
 export const EDGE_PX = 20 // how close to the edge a back swipe must start
@@ -38,7 +37,6 @@ interface Gesture {
   lastX: number
   lastT: number
   vx: number
-  rtl: boolean
   width: number
   target: HTMLElement
   path: string | null
@@ -66,13 +64,10 @@ export function edgeSwipeEnabled({
   return !!ios && !!standalone
 }
 
-/** Whether a touch at clientX starts in the back edge (the right one in RTL). */
-export function startsAtEdge(x: number, width: number, rtl = false, edge: number = EDGE_PX): boolean {
-  return rtl ? x >= width - edge : x <= edge
+/** Whether a touch at clientX starts in the back edge. */
+export function startsAtEdge(x: number, edge: number = EDGE_PX): boolean {
+  return x <= edge
 }
-
-/** The distance travelled towards "back": positive to the right, or to the left in RTL. */
-export const progressOf = (x0: number, x: number, rtl = false): number => (rtl ? x0 - x : x - x0)
 
 /**
  * Sideways or not, once the finger has moved past the slop: 'go' for a back swipe, 'abort' for
@@ -112,7 +107,6 @@ const reducedMotion = (win: Window): boolean => {
     return false
   }
 }
-const isRtl = (doc: Document): boolean => (doc.documentElement.dir || '').toLowerCase() === 'rtl'
 
 /* ---------- the gesture ---------- */
 
@@ -162,15 +156,14 @@ export function installEdgeSwipeBack(
   const paint = (dx: number, ms = 0): void => {
     if (!g || !g.page) return
     const p = Math.min(1, Math.max(0, dx) / g.width)
-    const dir = g.rtl ? -1 : 1
     const tr = (prop: string): string => (ms ? `${prop} ${ms}ms cubic-bezier(.32,.72,0,1)` : 'none')
     g.page.style.transition = tr('transform')
-    g.page.style.transform = p ? `translateX(${p * g.width * dir}px)` : ''
+    g.page.style.transform = p ? `translateX(${p * g.width}px)` : ''
     const under = underlay()
     if (under) {
       under.style.visibility = 'visible'
       under.style.transition = tr('transform')
-      under.style.transform = `translateX(${-PARALLAX * (1 - p) * g.width * dir}px)`
+      under.style.transform = `translateX(${-PARALLAX * (1 - p) * g.width}px)`
     }
     if (g.shade) {
       g.shade.style.transition = ms ? `opacity ${ms}ms linear` : 'none'
@@ -224,9 +217,8 @@ export function installEdgeSwipeBack(
 
   const onDown = (e: PointerEvent): void => {
     if (!enabled || g || (e.pointerType && e.pointerType !== 'touch' && e.pointerType !== 'pen')) return
-    const rtl = isRtl(doc)
     const width = win.innerWidth || doc.documentElement.clientWidth
-    if (!startsAtEdge(e.clientX, width, rtl)) return
+    if (!startsAtEdge(e.clientX)) return
     const target = backTarget(doc)
     if (!target) return
     // Claimed: nothing under the edge (a set row, a card) starts its own swipe from this touch.
@@ -241,7 +233,6 @@ export function installEdgeSwipeBack(
       lastX: e.clientX,
       lastT: e.timeStamp || Date.now(),
       vx: 0,
-      rtl,
       width,
       target,
       path,
@@ -252,10 +243,10 @@ export function installEdgeSwipeBack(
   const onMove = (e: PointerEvent): void => {
     if (!g || e.pointerId !== g.id) return
     e.stopPropagation()
-    const dx = progressOf(g.x0, e.clientX, g.rtl)
+    const dx = e.clientX - g.x0
     const now = e.timeStamp || Date.now()
     const dt = now - g.lastT
-    if (dt > 0) g.vx = progressOf(g.lastX, e.clientX, g.rtl) / dt
+    if (dt > 0) g.vx = (e.clientX - g.lastX) / dt
     g.lastX = e.clientX
     g.lastT = now
     if (!g.lock) {
@@ -280,7 +271,7 @@ export function installEdgeSwipeBack(
       endVisual(done)
       return
     }
-    const dx = progressOf(done.x0, e.clientX, done.rtl)
+    const dx = e.clientX - done.x0
     const go = releaseOf({ dx, width: done.width, vx: done.vx }) === 'back' && e.type !== 'pointercancel'
     if (!done.page) {
       if (go) landed(done)

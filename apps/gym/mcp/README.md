@@ -166,10 +166,8 @@ and calls the same functions the React UI does (`history.ts`, `onerm.ts`, `muscl
 `exercises.js`). The numbers it returns match what the Stats screen shows, because they are
 the same code.
 
-The one lib file that wasn't Node-safe was `i18n.js` (Vite's `import.meta.glob` at module
-top level) — split into `i18n-core.js` (pure, Node-safe) + `i18n.js` (Vite/React bits,
-re-exports from core). `exercises.js` got a one-line `import.meta.env || {}` guard. No new
-dependencies landed in `frontend/`, no public exports changed.
+`scripts/check-node-loadable.mjs` checks that those files still load in plain Node: no Vite-only
+import, no React.
 
 ## Design constraints honoured
 

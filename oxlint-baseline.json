@@ -191,16 +191,6 @@
   "apps/gym/frontend/scripts/check-bundle-syntax.mjs": {
    "typescript(no-deprecated)": 1
   },
-  "apps/gym/frontend/scripts/check-locales.mjs": {
-   "typescript(no-implied-eval)": 1
-  },
-  "apps/gym/frontend/scripts/check-native-localizations.mjs": {
-   "typescript(consistent-return)": 1
-  },
-  "apps/gym/frontend/scripts/check-source-strings.mjs": {
-   "typescript(require-array-sort-compare)": 2,
-   "unicorn(prefer-string-starts-ends-with)": 1
-  },
   "apps/gym/frontend/scripts/pdf/chrome-pdf.mjs": {
    "eslint(no-unused-expressions)": 1,
    "unicorn(prefer-add-event-listener)": 3
@@ -228,12 +218,12 @@
   "apps/gym/frontend/src/App.tsx": {
    "eslint(no-unused-vars)": 1,
    "promise(always-return)": 3,
-   "react(exhaustive-effect-dependencies)": 6,
+   "react(exhaustive-effect-dependencies)": 5,
    "react(refs)": 5,
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 2,
    "typescript(consistent-return)": 6,
-   "typescript(no-floating-promises)": 7,
+   "typescript(no-floating-promises)": 6,
    "typescript(no-misused-promises)": 1,
    "typescript(no-unsafe-enum-comparison)": 1,
    "typescript(prefer-nullish-coalescing)": 2
@@ -408,9 +398,6 @@
   "apps/gym/frontend/src/components/Ladders.tsx": {
    "react(hooks)": 2
   },
-  "apps/gym/frontend/src/components/LanguageChip.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
   "apps/gym/frontend/src/components/LineChart.test.jsx": {
    "typescript(no-floating-promises)": 16,
    "typescript(prefer-nullish-coalescing)": 1
@@ -485,9 +472,6 @@
   },
   "apps/gym/frontend/src/components/NewExDefaultsSheet.test.jsx": {
    "typescript(no-floating-promises)": 3
-  },
-  "apps/gym/frontend/src/components/NumberField.locale.test.jsx": {
-   "typescript(no-floating-promises)": 9
   },
   "apps/gym/frontend/src/components/PageLayout.test.jsx": {
    "typescript(no-floating-promises)": 13
@@ -609,7 +593,7 @@
    "typescript(no-floating-promises)": 2
   },
   "apps/gym/frontend/src/components/ui.test.jsx": {
-   "typescript(no-floating-promises)": 42
+   "typescript(no-floating-promises)": 37
   },
   "apps/gym/frontend/src/components/useDeviceLink.test.jsx": {
    "react(globals)": 1,
@@ -768,9 +752,6 @@
    "typescript(no-dynamic-delete)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "apps/gym/frontend/src/lib/default-lang.ts": {
-   "typescript(prefer-optional-chain)": 3
-  },
   "apps/gym/frontend/src/lib/deload-cycle.ts": {
    "typescript(no-unnecessary-boolean-literal-compare)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
@@ -867,12 +848,6 @@
   "apps/gym/frontend/src/lib/exercise-muscle-batch-2.test.js": {
    "vitest(expect-expect)": 11
   },
-  "apps/gym/frontend/src/lib/exercise-names.test.js": {
-   "eslint(no-useless-escape)": 12,
-   "vitest(expect-expect)": 3,
-   "vitest(no-conditional-expect)": 4,
-   "vitest(no-conditional-tests)": 6
-  },
   "apps/gym/frontend/src/lib/exercise-time.ts": {
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(prefer-nullish-coalescing)": 1
@@ -882,7 +857,7 @@
   },
   "apps/gym/frontend/src/lib/exercises.ts": {
    "typescript(no-dynamic-delete)": 1,
-   "typescript(prefer-optional-chain)": 3
+   "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/lib/exif-date.test.js": {
    "typescript(no-misused-spread)": 2,
@@ -1050,16 +1025,6 @@
    "typescript(prefer-optional-chain)": 16,
    "vitest(no-commented-out-tests)": 1
   },
-  "apps/gym/frontend/src/lib/i18n-core.test.js": {
-   "vitest(no-conditional-expect)": 1
-  },
-  "apps/gym/frontend/src/lib/i18n-core.ts": {
-   "typescript(prefer-optional-chain)": 3
-  },
-  "apps/gym/frontend/src/lib/i18n-plural.test.js": {
-   "typescript(no-base-to-string)": 2,
-   "typescript(restrict-template-expressions)": 2
-  },
   "apps/gym/frontend/src/lib/journal.ts": {
    "typescript(no-base-to-string)": 3,
    "typescript(no-unnecessary-type-conversion)": 3,
@@ -1118,19 +1083,6 @@
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 5,
    "unicorn(no-useless-fallback-in-spread)": 2
-  },
-  "apps/gym/frontend/src/lib/locale-coverage.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
-  "apps/gym/frontend/src/lib/locale-fa.test.js": {
-   "vitest(expect-expect)": 1,
-   "vitest(no-conditional-expect)": 4
-  },
-  "apps/gym/frontend/src/lib/locale-id.test.js": {
-   "typescript(no-unnecessary-type-conversion)": 1
-  },
-  "apps/gym/frontend/src/lib/locale-sv.test.js": {
-   "typescript(no-unnecessary-type-conversion)": 1
   },
   "apps/gym/frontend/src/lib/log-workout.ts": {
    "typescript(no-base-to-string)": 2,
@@ -1300,9 +1252,6 @@
    "typescript(no-unsafe-return)": 1,
    "typescript(prefer-nullish-coalescing)": 13,
    "typescript(prefer-optional-chain)": 14
-  },
-  "apps/gym/frontend/src/lib/pt-br-instructions.test.js": {
-   "vitest(no-conditional-expect)": 1
   },
   "apps/gym/frontend/src/lib/pyramid.test.js": {
    "eslint(no-unused-vars)": 1
@@ -1576,8 +1525,7 @@
    "react(refs)": 1,
    "react(set-state-in-effect)": 1,
    "typescript(consistent-return)": 1,
-   "typescript(no-meaningless-void-operator)": 1,
-   "typescript(prefer-optional-chain)": 1
+   "typescript(no-meaningless-void-operator)": 1
   },
   "apps/gym/frontend/src/lib/user-sounds.ts": {
    "typescript(no-dynamic-delete)": 1
@@ -1828,9 +1776,6 @@
    "unicorn(no-useless-spread)": 1,
    "unknown": 1
   },
-  "apps/gym/frontend/src/sheets.weighin-locale.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
   "apps/gym/frontend/src/sheets.weighin-times.test.jsx": {
    "typescript(unbound-method)": 1
   },
@@ -2054,7 +1999,7 @@
    "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/views/Home.queue.test.jsx": {
-   "typescript(no-floating-promises)": 35
+   "typescript(no-floating-promises)": 34
   },
   "apps/gym/frontend/src/views/Home.startdoor.test.jsx": {
    "typescript(no-floating-promises)": 7
@@ -2363,9 +2308,6 @@
   "apps/gym/frontend/src/views/Stats.more-links.test.jsx": {
    "typescript(no-floating-promises)": 4
   },
-  "apps/gym/frontend/src/views/Stats.perSet-lang.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
   "apps/gym/frontend/src/views/Stats.recovery.test.jsx": {
    "eslint(no-unused-vars)": 1,
    "typescript(unbound-method)": 1
@@ -2388,11 +2330,11 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 3,
    "react(immutability)": 1,
-   "react(memo-dependencies)": 6,
-   "react(preserve-manual-memoization)": 15,
+   "react(memo-dependencies)": 4,
+   "react(preserve-manual-memoization)": 20,
    "react(purity)": 1,
    "react(use-memo)": 1,
-   "react-hooks(exhaustive-deps)": 7,
+   "react-hooks(exhaustive-deps)": 5,
    "typescript(consistent-return)": 2,
    "typescript(no-misused-promises)": 8,
    "typescript(no-non-null-assertion)": 21,
@@ -2505,9 +2447,8 @@
    "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/views/Workout.swipe.test.jsx": {
-   "typescript(no-floating-promises)": 29,
-   "typescript(unbound-method)": 1,
-   "vitest(no-conditional-expect)": 1
+   "typescript(no-floating-promises)": 28,
+   "typescript(unbound-method)": 1
   },
   "apps/gym/frontend/src/views/Workout.tempo.test.jsx": {
    "eslint(no-unused-vars)": 1,
@@ -2545,7 +2486,6 @@
    "typescript(no-floating-promises)": 8
   },
   "apps/gym/frontend/src/views/settings-pages.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 39
   },
   "apps/gym/frontend/src/views/stats-pick.test-util.js": {
@@ -2587,9 +2527,6 @@
    "eslint(no-unused-vars)": 1,
    "typescript(require-array-sort-compare)": 2
   },
-  "apps/gym/scripts/catalogue/i18n-parity.test.mjs": {
-   "typescript(no-floating-promises)": 1
-  },
   "apps/gym/scripts/ci/release-assets-check.mjs": {
    "unicorn(prefer-string-starts-ends-with)": 1
   },
@@ -2598,9 +2535,6 @@
   },
   "apps/gym/scripts/ci/test-report.mjs": {
    "typescript(prefer-optional-chain)": 2
-  },
-  "apps/gym/scripts/de-name-rules.mjs": {
-   "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/nutrition/scripts/import/lib.ts": {
    "typescript(no-unnecessary-type-arguments)": 1,

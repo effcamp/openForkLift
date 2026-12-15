@@ -1,7 +1,7 @@
 /* The code the app splits off and loads on demand (the photo and video ingest, the QR reader, the
  * local Coach) was cached only once the page had needed it with a network. The first photo added
  * offline after an update had no ingest to run. The build now lists those chunks into sw.js and
- * the install fetches them, best effort, leaving the big language packs to load as they always did. */
+ * the install fetches them, best effort. */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
@@ -55,22 +55,17 @@ describe('the worker keeps the on-demand code too', () => {
     expect(asked).toEqual(['index.html', './assets/index-new.js'])
   })
 
-  it('the build lists code and styles, not the language packs (but the English steps)', () => {
+  it('the build lists all code and styles, the exercise steps and descriptions included', () => {
     const chunk = (...moduleIds) => ({ type: 'chunk', moduleIds })
     const bundle = {
       'assets/index-a.js': chunk('/app/frontend/src/main.ts'),
       'assets/media-ingest-b.js': chunk('/app/frontend/src/lib/media-ingest.js'),
-      'assets/de-c.js': chunk('/app/frontend/src/locales/de.js'),
-      'assets/de-d.js': chunk('/app/frontend/src/instr/de.js'),
-      'assets/ru-e.js': chunk('/app/frontend/src/exercise-names/ru.js'),
       'assets/index-f.css': { type: 'asset' },
       'icon-512.png': { type: 'asset' },
-      // the English steps and descriptions every language falls back to: offline as well
       'assets/en-g.js': chunk('/app/frontend/src/instr/en.js'),
       'assets/en-h.js': chunk('/app/frontend/src/exercise-desc/en.js'),
-      'assets/de-i.js': chunk('/app/frontend/src/exercise-desc/de.js'),
     }
-    expect(lazyAssets(bundle)).toEqual(['./assets/de-i.js', './assets/en-g.js', './assets/en-h.js', './assets/index-a.js', './assets/index-f.css', './assets/media-ingest-b.js'])
+    expect(lazyAssets(bundle)).toEqual(['./assets/en-g.js', './assets/en-h.js', './assets/index-a.js', './assets/index-f.css', './assets/media-ingest-b.js'])
   })
 
   it('the build stamps the worker with both', () => {

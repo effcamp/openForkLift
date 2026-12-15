@@ -198,8 +198,7 @@ export function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?
     if (removed && at >= list.length - 1) setI(Math.max(0, at - 1))
   }
   // Tab stays inside the viewer (it covers the whole screen, and the page behind is not there to
-  // reach); left and right step through the list — mirrored where the language reads right to
-  // left, as the arrows on screen are. A video's own controls keep the arrows while focused.
+  // reach); left and right step through the list. A video's own controls keep the arrows while focused.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Tab') {
       const items = Array.from(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
@@ -219,9 +218,8 @@ export function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?
     if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || list.length < 2 || asking) return
     const tag = (e.target as HTMLElement | null)?.tagName
     if (tag === 'VIDEO' || tag === 'INPUT') return
-    const rtl = document.documentElement.dir === 'rtl'
     e.preventDefault()
-    go((e.key === 'ArrowRight') !== rtl ? 1 : -1)
+    go(e.key === 'ArrowRight' ? 1 : -1)
   }
   return (
     <div

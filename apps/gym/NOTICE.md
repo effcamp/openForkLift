@@ -102,11 +102,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Brazilian Portuguese exercise instructions and names (now in `catalogue/i18n/pt-BR.json`) are original translations of that
+openGym's Brazilian Portuguese exercise instructions and names are original translations of that
 English source produced with OpenAI Codex and Anthropic Claude Code
 language-model assistance. They are not copied from a separate Portuguese
-dataset. Their review status and translation policy are documented alongside
-the source files.
+dataset. ForkLift is English only and no longer ships them (they are in its git history).
 
 ## Gym check-in QR codes and barcodes
 

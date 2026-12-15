@@ -18,7 +18,7 @@ root `pnpm dev:gym*` / `pnpm compose:gym` scripts so the env files and your work
 # frontend (apps/gym/frontend): inner loop first, full run once before you push
 pnpm test:changed                     # or test:related <files>, test:watch
 pnpm exec vitest run src/lib/x.test.js -t "name"
-pnpm test                             # whole suite (3 to 4 min) + native-localization check
+pnpm test                             # whole suite (about 2 min)
 pnpm test:tz [files]                  # the same in UTC, America/Halifax and Australia/Lord_Howe
 pnpm typecheck                        # tsc over the .ts/.tsx files
 pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.md
@@ -27,9 +27,9 @@ pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.m
 cd apps/gym/api && pnpm test          # node --test
 cd apps/gym/mcp && pnpm test
 
-# when you touch strings or the catalogue (from apps/gym; the Release workflow runs only the catalogue check)
-node frontend/scripts/check-locales.mjs && node frontend/scripts/check-source-strings.mjs --strict
-node scripts/catalogue/build.mjs --check
+# from apps/gym
+node scripts/catalogue/build.mjs --check       # when you touch the catalogue (the Release workflow runs it too)
+node frontend/scripts/source-strings.mjs      # every string the app shows; --files says where
 ```
 
 Lint and format from the repo root (root docs/LINTING.md): `pnpm lint` (Oxlint, against its
@@ -49,7 +49,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   hand-copied; change both sides together: `lib/nudge.ts` and `api/nudge.ts`, `lib/queue.ts` and
   `api/queue.ts` (mirrored test cases only), and the workout card's buttons in
   `android/.../WorkoutCard.java` and `lib/live-glance.ts`.
-- **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
+- **Generated files.** `lib/exercises-data.js`, `instr/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
 - **API routes.** `api/server.ts` dispatches through a `routes` object keyed `'METHOD /path'`; a new
   route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them). The same
@@ -102,8 +102,9 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   each in `apps/nutrition/src/ops.ts`, run by its REST handler and by its `food.*` procedure; what it
   takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`, `ops.ts`), and nutrition
   does not compile when the two differ.
-- **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
-  `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
+- **English only** (#215). A string is written where it is used, in `t('…')` (`tn()` for a count), and shown as
+  it stands; there is no pack to add it to. Dates and numbers are en-GB (`dateLocale()` in `lib/i18n.ts`).
+  A profile from before may still hold `lang`, `langAuto`, `enParens` or `enOnly`: nothing reads them.
 - **Dependencies stay few.** The frontend is React, Router, Zustand, tRPC, TanStack Query and Zod Mini plus Capacitor plugins; the
   API has web-push, `@trpc/server` and Zod. A new dependency needs a good reason; raise it before adding one.
 - **TypeScript step by step.** New files are `.ts`/`.tsx` (strict); imports carry the real extension

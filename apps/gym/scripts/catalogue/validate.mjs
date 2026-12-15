@@ -11,11 +11,11 @@ import { fileURLToPath } from 'node:url'
 
 const list = s => s.split(',').map(x => x.trim()).filter(Boolean)
 
-// The words the app filters, maps and translates. A new value needs app support first (a muscle
-// the body map can draw, an equipment chip with a translation), so it is added here on purpose.
+// The words the app filters and maps. A new value needs app support first (a muscle
+// the body map can draw, an equipment chip), so it is added here on purpose.
 export const BODY_PARTS = list('back, cardio, chest, lower arms, lower legs, neck, shoulders, upper arms, upper legs, waist, full body')
 export const EQUIPMENT = list('body weight, dumbbell, cable, barbell, leverage machine, band, smith machine, kettlebell, weighted, stability ball, ez barbell, assisted, sled machine, medicine ball, rope, roller, massage ball, resistance band, bosu ball, olympic barbell, wheel roller, upper body ergometer, skierg machine, hammer, stationary bike, tire, trap bar, elliptical machine, stepmill machine, suspension trainer, sandbag, landmine, weight plate, clubbell, macebell')
-// The shoulder names its head since 1.4.5 (#638, split-delts.mjs); plain "delts" and "shoulders"
+// The shoulder names its head since 1.4.5 (#638); plain "delts" and "shoulders"
 // still read as the whole shoulder, for an exercise whose head nobody has decided yet.
 export const TARGETS = list('abs, pectorals, biceps, glutes, front delts, side delts, rear delts, delts, triceps, upper back, lats, calves, quads, forearms, cardiovascular system, hamstrings, spine, traps, adductors, serratus anterior, abductors, levator scapulae, obliques, hip flexors, shins')
 export const SECONDARY = list('front delts, side delts, rear delts, shoulders, deltoids, rear deltoids, rotator cuff, chest, upper chest, triceps, biceps, brachialis, forearms, wrists, wrist flexors, wrist extensors, grip muscles, back, upper back, lats, latissimus dorsi, rhomboids, trapezius, traps, lower back, core, abdominals, obliques, lower abs, hip flexors, glutes, quadriceps, hamstrings, adductors, inner thighs, groin, calves, soleus, shins, ankles, ankle stabilizers, feet, hands, sternocleidomastoid')
@@ -33,9 +33,7 @@ export const NEEDS = list('bench, pull-up bar')
 // The app's cards (frontend/src/lib/machine-kinds.ts) hold the same list, a test compares them.
 export const MACHINE_EQUIPMENT = list('leverage machine, sled machine, smith machine, assisted')
 export const MACHINE_KINDS = list('leg-press, hack-squat, squat-machine, belt-squat, leg-extension, leg-curl, calf-raise, hip-thrust, hip-abduction, glute-machine, chest-press, pec-deck, shoulder-press, lateral-raise, triceps-machine, lat-pulldown, seated-row, t-bar-row, biceps-curl, back-extension, smith, assisted-pullup, ab-machine, push-sled, cardio, pilates, other, none')
-export const LANGS = list('ar, bn, cs, da, de, es, fa, fr, hi, hu, it, ja, ko, pl, pt, pt-BR, ru, sv, th, tr, uk, zh, zh-TW')
 const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'hold', 'assisted', 'track', 'needs', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']
-const I18N_KEYS = ['name', 'description', 'instructions']
 
 export function validateCatalogue(dir) {
   const problems = []
@@ -105,25 +103,7 @@ export function validateCatalogue(dir) {
     else seen.set(e.name, e.id)
   }
 
-  const i18n = {}
-  const i18nDir = path.join(dir, 'i18n')
-  for (const f of fs.readdirSync(i18nDir).filter(f => f.endsWith('.json')).sort()) {
-    const lang = f.slice(0, -5)
-    const file = 'catalogue/i18n/' + f
-    if (!LANGS.includes(lang)) { say(file, `unknown language, expected one of: ${LANGS.join(', ')}`); continue }
-    let rows
-    try { rows = JSON.parse(fs.readFileSync(path.join(i18nDir, f), 'utf8')) } catch (err) { say(file, 'not valid JSON: ' + err.message); continue }
-    for (const [id, r] of Object.entries(rows)) {
-      const ex = ids.get(id)
-      if (!ex || ex.variantOf) { say(file, `"${id}" is not an exercise id`); continue }
-      for (const k of Object.keys(r)) if (!I18N_KEYS.includes(k)) say(file, `"${id}": unknown field "${k}" (use ${I18N_KEYS.join(', ')})`)
-      if (r.name != null && !isText(r.name)) say(file, `"${id}".name must be text`)
-      if (r.description != null && typeof r.description !== 'string') say(file, `"${id}".description must be text`)
-      if (r.instructions != null && (!Array.isArray(r.instructions) || r.instructions.some(s => !isText(s)))) say(file, `"${id}".instructions must be a list of steps`)
-    }
-    i18n[lang] = rows
-  }
-  return { exercises, i18n, problems }
+  return { exercises, problems }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -26,7 +26,6 @@ import { isWarmupRow } from '../lib/workout-model.ts'
 import { rungWeight, snapDown } from '../lib/warmup-snap.ts'
 import { defaultIncrement, isAssisted } from '../lib/exercises.ts'
 import { isMainLift } from '../lib/lift-kind.ts'
-import { isoRun } from '../lib/bidi.ts'
 import type { OwnRow } from '../lib/warmup-ramp.ts'
 import type { ExCfg, Exercise, State, WarmupRow } from '../types/model.ts'
 
@@ -62,7 +61,7 @@ function previewLine(st: State, cfg: WarmupSlot, work: number, unit: string) {
   if (!rows.length) return t('Nothing at {0} {1}: that one starts cold.', fmtNum(work), unit)
   return rows
     .filter(isWarmupRow)
-    .map(r => isoRun(fmtNum(r.w) + ' × ' + (r.sides ? r.sides.L.r : r.r)))
+    .map(r => fmtNum(r.w) + ' × ' + (r.sides ? r.sides.L.r : r.r))
     .join(' · ')
 }
 

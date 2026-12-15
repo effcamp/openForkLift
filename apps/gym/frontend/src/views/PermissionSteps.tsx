@@ -10,7 +10,7 @@ import { pendingSteps, markStepSeen, type PermStep } from '../lib/onboarding-per
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
 
-// What each step says. Literal t() calls, so check-source-strings sees them; a new step adds its
+// What each step says. A new step adds its
 // own entry here and its check/request in onboarding-perms.ts.
 interface StepCopy {
   icon: string

@@ -1,5 +1,5 @@
 import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
-import { dateLocale } from './i18n-core.ts'
+import { dateLocale } from './i18n.ts'
 
 export type FatigueState = 'ready' | 'recovering' | 'fatigued'
 /** A tired muscle's way back (recoveryEtas). */
@@ -52,8 +52,8 @@ export function fatigueRecoveryMs(
 }
 
 /**
- * Localised "in N hours/days" for a recovery duration, via the platform's own
- * plural rules (Intl.RelativeTimeFormat) so no locale pack carries the words.
+ * "in N hours/days" for a recovery duration, in the platform's own
+ * words (Intl.RelativeTimeFormat).
  *
  * `ms` is null when already recovered, and so is the result.
  */
@@ -93,7 +93,7 @@ export function recoveryEtas(fatigue: Readonly<Record<string, number>> | null | 
 
 /**
  * "~18 h" or "~3 d": a recovery duration short and approximate, in the platform's own unit words
- * (Intl.NumberFormat unit style) so no locale pack carries them. Hours up to two days, then days.
+ * (Intl.NumberFormat unit style). Hours up to two days, then days.
  */
 export function fmtRecoveryShort(ms: number | null | undefined): string | null {
   if (ms == null || !(ms >= 0)) return null

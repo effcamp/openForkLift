@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { LANGS, DERIVED_LOCALES } from './lib/i18n-core.ts'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -141,28 +140,6 @@ describe('swapping an exercise kept out of progression', () => {
     expect(entries.map(e => e.id)).toEqual([ids[0], ids[2]])
     expect(entries[1]).toMatchObject({ rid: 'rehab', noProg: true })
     expect(entries[1].plan.kind).toBe('off')
-  })
-})
-
-describe('active exercise swap locale coverage', () => {
-  const required = [
-    'Swap exercise',
-    'Swap exercise?',
-    'Logged sets stay with the original exercise. Choose where the replacement belongs.',
-    'Keep replacement in this group',
-    'Insert after this group',
-    'Logged sets stay with the original exercise. The replacement will be inserted afterward.'
-  ]
-  const packs = import.meta.glob('./locales/*.js', { eager: true, import: 'default' })
-
-  it('defines every new prompt in all twelve locale packs', () => {
-    // Minus English (the source language) and minus any derived locale, which transforms its
-    // base language's pack at load time instead of shipping one.
-    const packed = Object.keys(LANGS).filter(code => code !== 'en' && !DERIVED_LOCALES[code])
-    expect(Object.keys(packs)).toHaveLength(packed.length)
-    Object.entries(packs).forEach(([path, pack]) => {
-      required.forEach(key => expect(pack, `${path} is missing ${key}`).toHaveProperty(key))
-    })
   })
 })
 
