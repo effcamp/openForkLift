@@ -116,6 +116,25 @@ describe('checkProfile', () => {
     ])
   })
 
+  it('mends inside a value that may have more than one shape', () => {
+    const r = checkProfile({ exWeights: { a: { w: '65' } }, week: { 1: ['r1', null], 2: 'r2' } })
+    expect(r.state).toEqual({ exWeights: { a: { w: 65 } }, week: { 1: ['r1'], 2: 'r2' } })
+  })
+
+  it('names the rows that a row left out renames', () => {
+    const r = checkProfile({
+      bodyweight: [
+        { d: '2026-11-01', w: 'x' },
+        { d: '2026-11-01', w: 80 }
+      ]
+    })
+    expect(r.broken.map(b => [b.key, b.lost])).toEqual([
+      ['weigh_in:2026-11-01', true],
+      ['weigh_in:2026-11-01#2', false],
+      ['weigh_in:2026-11-01', false]
+    ])
+  })
+
   it('a null where a list belongs is an empty list, with nothing to set aside', () => {
     const r = checkProfile({ ...good(), workouts: null })
     expect(r.state.workouts).toEqual([])

@@ -1,13 +1,14 @@
 /* What could not be read when it was loaded (lib/saved-data.ts), kept as it was until the person
    saves it as a file or removes it (Settings, components/SetAside.tsx), so that going on without a
    broken piece never loses it without a word. It stays on this device: never synced, never read
-   back into the profile.
+   back into the profile. A sign-out leaves it, as it leaves the copies kept aside (the store's
+   keepAside): it may be the only one there is. It is listed again for the same account only.
 
    Pieces (a workout, a setting) go in one list. A saved copy that is not JSON at all goes under a
    key of its own as the plain text it was: as JSON in the list it would grow by its escapes, and
    near the storage limit no longer fit where it came from. */
 import * as z from 'zod/mini'
-import { readStored } from './stored.ts'
+import { readStored, strings } from './stored.ts'
 import { hashOf } from './record-sync.ts'
 import type { Broken } from './saved-data.ts'
 
@@ -27,10 +28,16 @@ const KEY = 'gym_set_aside'
 const TEXT = 'gym_unread_copy:' // + when it was set aside, then whose: gym_unread_copy:1765771200000:u1
 const pieces = z.array(z.looseObject({ at: z.number(), owner: z.string(), key: z.string() }))
 
+// What the person removed, by owner, key and hash: the server may still have it, and it is not news
+// each time the app starts.
+const REMOVED = 'gym_set_aside_removed'
+const REMOVED_MAX = 500
+const removed = () => readStored(strings, REMOVED) ?? []
+const nameOf = (owner: string, key: string, data: unknown) => owner + ' ' + hashOf(data) + ' ' + key
+
 // What storage would not take, for as long as the app is open.
 let unsaved: SetAside[] = []
 const stored = () => (readStored(pieces, KEY) as SetAside[] | null) ?? []
-const same = (a: SetAside, key: string, data: unknown) => a.key === key && hashOf(a.data) === hashOf(data)
 
 const save = (list: SetAside[]): boolean => {
   try {
@@ -44,18 +51,21 @@ const save = (list: SetAside[]): boolean => {
 
 /** Keeps the pieces that lost something. Answers how many were not kept already. */
 export function setAside(broken: Broken[], from: Source, owner: string): number {
-  const had = [...stored(), ...unsaved]
+  if (!broken.some(b => b.lost)) return 0
+  const had = new Set([...[...stored(), ...unsaved].map(x => nameOf(x.owner, x.key, x.data)), ...removed()])
   const fresh = broken
-    .filter(b => b.lost && !had.some(h => same(h, b.key, b.data)))
+    .filter(b => b.lost && !had.has(nameOf(owner, b.key, b.data)))
     .map(b => ({ at: Date.now(), owner, from, key: b.key, why: b.why, data: b.data }))
   if (!fresh.length) return 0
   unsaved = [...unsaved, ...fresh]
   saveUnsaved()
   return fresh.length
 }
-/** Tries again what storage refused: after a smaller copy was written, there may be room. */
-export function saveUnsaved(): void {
+/** Tries again what storage refused: after a smaller copy was written, there may be room. True when
+    nothing is left that only this run of the app holds. */
+export function saveUnsaved(): boolean {
   if (unsaved.length && save([...stored(), ...unsaved])) unsaved = []
+  return !unsaved.length
 }
 
 /** Keeps a whole copy that is not JSON, as text. `from`: the key it is under, whose room it takes. */
@@ -105,10 +115,12 @@ export function listSetAside(owner: string): { pieces: SetAside[]; copies: strin
 }
 /** Removes all of it, for `owner`. */
 export function dropSetAside(owner: string): void {
+  const gone = listSetAside(owner).pieces.map(x => nameOf(x.owner, x.key, x.data))
   unsaved = unsaved.filter(x => x.owner !== owner)
   save(stored().filter(x => x.owner !== owner))
   try {
     for (const k of textKeys(owner)) localStorage.removeItem(k)
+    if (gone.length) localStorage.setItem(REMOVED, JSON.stringify([...removed(), ...gone].slice(-REMOVED_MAX)))
   } catch {
     /* storage blocked */
   }

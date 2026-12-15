@@ -173,6 +173,9 @@ export function applyResults(
 ): { S: Doc; known: Known; changed: boolean } {
   const next: Known = { ...known }
   const patches: RecordPatch[] = []
+  // Sent before this copy lost it to a mending: still not here, so still no deletion.
+  let here: Map<string, Local> | null = null
+  const missing = (key: string) => !!known[key]?.unread && !(here ??= localRecords(S, known)).has(key)
   sent.forEach((c, i) => {
     const r = results[i]
     if (!r || r.opId !== c.opId) return
@@ -180,7 +183,13 @@ export function applyResults(
     if (r.status === 'ok' || r.status === 'invalid') {
       // Invalid: the server will never take it, so it is not sent again until it changes.
       if (c.deleted) delete next[key]
-      else next[key] = { v: r.status === 'ok' ? r.version : known[key]?.v || 0, h: hashOf(c.data), o: c.ord ?? null }
+      else
+        next[key] = {
+          v: r.status === 'ok' ? r.version : known[key]?.v || 0,
+          h: hashOf(c.data),
+          o: c.ord ?? null,
+          ...(missing(key) ? { unread: true } : {})
+        }
       return
     }
     const rec = r.record
@@ -261,24 +270,58 @@ export function fromRecords(records: SyncedRecord[]): { S: Doc | null; known: Kn
   }
 }
 
+/** What a batch on its way to the server (`inflight`) still holds of the records that mending lost
+    something of: the last good edit of them, to put back in the copy. Otherwise a pull would bring
+    the server's older one here, and that would then go out over the edit. */
+export const sentBeforeMending = (broken: Broken[], inflight: Change[] | null | undefined): Change[] =>
+  (inflight ?? []).filter(c => {
+    const key = keyOf(c.kind, c.id)
+    return !c.deleted && broken.some(b => (b.lost || b.gone) && (b.whole ? key.startsWith(b.key) : key === b.key))
+  })
+
+/** The copy with the records of `changes` in it. */
+export const patchRecords = (S: Doc, changes: Change[], known: Known): Doc => patchProfile(S, changes, ordOf(known))
+
 /** `known` after this copy was mended on load (lib/saved-data.ts checkProfile; `S` is the copy as it
     is now). Mending is not an edit: it sends nothing, and what was left out is not deleted on the
     server. The caller then pulls from the start, which puts the server's own record in its place.
     An edit not sent yet still goes out when mending lost nothing of the record. When it did, the
     edit cannot be told from the damage, and sending it could cost the server a good copy: the
-    server's comes back, and the original stays set aside. */
-export function knownAfterMending(S: Doc, known: Known, broken: Broken[]): Known {
+    server's comes back, and the original stays set aside. `restored`: the keys sentBeforeMending put
+    back, which stay edits on their way. */
+export function knownAfterMending(
+  S: Doc,
+  known: Known,
+  broken: Broken[],
+  inflight?: Change[] | null,
+  restored?: Set<string>
+): Known {
   const local = localRecords(S, known)
   const next: Known = { ...known }
   for (const b of broken)
     for (const key of b.whole ? Object.keys(known).filter(k => k.startsWith(b.key)) : [b.key]) {
-      const k = known[key]
+      if (restored?.has(key)) continue
+      // On its way to the server for the first time: once taken there, it is not to be missed here.
+      const sent = inflight?.find(c => !c.deleted && keyOf(c.kind, c.id) === key)
+      const k = known[key] ?? (sent && { v: 0, h: hashOf(sent.data), o: sent.ord ?? null })
       if (!k) continue
       const l = local.get(key)
       if (!l) next[key] = { ...k, unread: true }
-      else if (b.lost || hashOf(b.data) === k.h) next[key] = { ...k, h: l.h }
+      else if (known[key] && (b.lost || b.gone || hashOf(b.data) === k.h)) next[key] = { v: k.v, h: l.h, o: k.o }
     }
   return next
+}
+/** `known` after a copy was made of the server's with some records left out as unreadable: where it
+    has something of its own in their place (a setting's default), that is no edit to send. */
+export function knownBesideUnread(S: Doc, known: Known): Known {
+  if (!Object.values(known).some(k => k.unread)) return known
+  const local = localRecords(S, known)
+  return Object.fromEntries(
+    Object.entries(known).map(([key, k]) => {
+      const l = k.unread ? local.get(key) : undefined
+      return [key, l ? { v: k.v, h: l.h, o: k.o } : k]
+    })
+  )
 }
 /** `known` for a copy that is to replace the server's: what could not be read goes too. */
 export const knownForReplace = (known: Known): Known =>

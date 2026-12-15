@@ -251,6 +251,16 @@ interface Mended {
   why: string
 }
 
+/* A union reports one problem, at its own place, with each branch's problems inside. The branch meant
+   is the one that took the value itself and only found something wrong further in. */
+type Issue = z.core.$ZodIssue
+const inside = (issues: readonly Issue[]): Issue[] =>
+  issues.flatMap(i => {
+    if (i.code !== 'invalid_union') return [i]
+    const meant = i.errors.find(e => e.length > 0 && e.every(x => x.path.length > 0))
+    return meant ? inside(meant).map(x => ({ ...x, path: [...i.path, ...x.path] })) : [i]
+  })
+
 const at = (v: unknown, path: Path): unknown => path.reduce<unknown>((o, k) => (o as Obj | null)?.[k as string], v)
 const asNumber = (v: unknown) => (typeof v === 'string' && v.trim() ? Number(v) : NaN)
 
@@ -259,14 +269,14 @@ function mend(schema: Schema, value: unknown): Mended {
   let found = z.safeParse(schema, value)
   const out: Mended = { value, changed: false, lost: false, gone: false, why: '' }
   if (found.success) return out
-  const first = found.error.issues[0]
+  const first = inside(found.error.issues)[0]
   if (first)
     out.why = (first.path.join('.') || 'value') + ': ' + (first.code === 'invalid_type' ? first.expected : first.code)
   out.changed = true
   let v = structuredClone(value)
   while (!found.success) {
     // Rows taken out of a list move the ones after them, so the last problem goes first.
-    for (const issue of [...found.error.issues].reverse()) {
+    for (const issue of inside(found.error.issues).reverse()) {
       let path: Path = issue.path
       const bad = at(v, path)
       const n = issue.code === 'invalid_type' && issue.expected === 'number' ? asNumber(bad) : NaN
@@ -352,7 +362,17 @@ export function checkProfile<S extends object>(doc: S): { state: S; broken: Brok
         if (m.changed)
           broken.push({ key: prefix + (ids[i] ?? ''), data: value[i], why: m.why, lost: m.lost, gone: m.gone })
       })
-      out[field] = all.filter(m => !m.gone).map(m => m.value)
+      const left = all.flatMap((m, i) => (m.gone ? [] : [{ value: m.value, id: ids[i] ?? '' }]))
+      const list = left.map(x => x.value)
+      out[field] = list
+      // Some rows are named by their place, or by how many came before of the same day (listIds). One
+      // left out gives those after it another name: as far as the sync goes, both names are mended.
+      listIds(list).forEach((now, i) => {
+        const was = left[i]
+        if (!was || was.id === now) return
+        for (const name of [was.id, now])
+          broken.push({ key: prefix + name, data: was.value, why: 'renamed', lost: false, gone: true })
+      })
       continue
     }
     const schema = MAP_VALUES[field] ?? stamped

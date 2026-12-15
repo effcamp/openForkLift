@@ -6591,6 +6591,7 @@ export default {
   "Data that could not be read": "Data that could not be read",
   "Left out of the app and kept on this device as it was.": "Left out of the app and kept on this device as it was.",
   "Save as a file": "Save as a file",
+  "Some saved data could not be read, and there is no room to keep it. Save it now in Settings, Data & backup.": "Some saved data could not be read, and there is no room to keep it. Save it now in Settings, Data & backup.",
   "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.": "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.",
   "Disconnected. Connect again to keep using ForkLift.": "Disconnected. Connect again to keep using ForkLift.",
   "Not connected to a server": "Not connected to a server",

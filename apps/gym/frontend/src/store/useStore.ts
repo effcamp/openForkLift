@@ -48,8 +48,11 @@ import {
   countPending,
   fromRecords,
   knownAfterMending,
+  knownBesideUnread,
   knownForReplace,
-  pendingChanges
+  patchRecords,
+  pendingChanges,
+  sentBeforeMending
 } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.ts'
 import { appBase } from '../lib/app-base.ts'
@@ -666,8 +669,7 @@ function loadState(): State {
   const s = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
   if (!state.lang) s.lang = detectedLang()
   if (broken.length) asideAtStart += setAside(broken, 'device', ownerNow())
-  mendRecords(s, broken)
-  return s
+  return mendRecords(s, broken)
 }
 // With no copy to go by, what the server was known to hold says nothing about this one: compared
 // with an empty copy, every record of it would go out as a deletion. Without it the next sync is a
@@ -687,22 +689,34 @@ function forgetRecords() {
 // first: stopped in between, the next start mends the same copy again and deletes nothing. The
 // whole profile is pulled once, so that a record the server has in order comes back from there; and
 // on every start while there is one this app could not read, since an update may have learned to.
-function mendRecords(S: State, broken: Broken[]) {
+function mendRecords(mended: State, broken: Broken[]): State {
+  let S = mended
   try {
     const held = localStorage.getItem(RECORDS_KEY)
     const r = parseAs(recsShape, held) as Recs | null
     if (held && !r) forgetRecords()
     else if (r && r.owner === ownerNow() && (broken.length || Object.values(r.known).some(k => k.unread))) {
-      const known = broken.length ? knownAfterMending(S, r.known, broken) : r.known
+      const sent = sentBeforeMending(broken, r.inflight).filter(
+        c =>
+          !checkRecords([{ kind: c.kind, id: c.id, ord: null, data: c.data, deleted: false, version: 0, seq: 0 }])
+            .broken.length
+      )
+      if (sent.length) S = asState(patchRecords(S, sent, r.known))
+      const restored = new Set(sent.map(c => c.kind + ':' + c.id))
+      const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
       localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...r, known, cursor: 0 }))
     }
     if (broken.length) {
+      const was = localStorage.getItem(KEY)
       localStorage.setItem(KEY, stateJson(S))
-      saveUnsaved() // a smaller copy may have made the room
+      // A smaller copy may have made the room. If not, the copy as it was is the only place the
+      // originals are kept: it stays there until the next change is saved (tellSetAside says so).
+      if (!saveUnsaved() && was) localStorage.setItem(KEY, was)
     }
   } catch {
     /* storage refused: the copy in memory is the mended one, and the next save tries again */
   }
+  return S
 }
 
 // Whether a copy holds anything of its own worth keeping over another: workouts, routines,
@@ -814,7 +828,15 @@ export const useStore = create<StoreState>()((set, get) => {
     set({ asideRev: get().asideRev + 1 })
     import('./useUI.ts')
       .then(({ useUI }) =>
-        useUI.getState().toast(t('Some saved data could not be read. The original is kept in Settings, Data & backup.'))
+        useUI
+          .getState()
+          .toast(
+            saveUnsaved()
+              ? t('Some saved data could not be read. The original is kept in Settings, Data & backup.')
+              : t(
+                  'Some saved data could not be read, and there is no room to keep it. Save it now in Settings, Data & backup.'
+                )
+          )
       )
       .catch(() => {})
   }
@@ -2111,14 +2133,13 @@ export const useStore = create<StoreState>()((set, get) => {
     const S = get().S
     let merged = S
     // Every key read from `all` above.
-    for (const k of keys) {
-      const kept = readable(all[k]!.state, 'kept')
-      merged = all[k]!.adopt ? mergeStates(merged, kept, { prefer: 'a' }) : mergeStates(merged, kept)
-    }
+    const kept = keys.map(k => ({ state: readable(all[k]!.state, 'kept'), adopt: all[k]!.adopt }))
+    for (const k of kept)
+      merged = k.adopt ? mergeStates(merged, k.state, { prefer: 'a' }) : mergeStates(merged, k.state)
     merged = asState(Object.assign(clone(DEF), merged))
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
-    merged.active = S.active || keys.map(k => carryActive(all[k]!.state, merged)).find(Boolean) || null
+    merged.active = S.active || kept.map(k => carryActive(k.state, merged)).find(Boolean) || null
     persist(merged, false)
     markOwed(true)
     if (MOBILE) await nativePersist(true) // the durable copy holds it before the stash goes
@@ -2224,6 +2245,13 @@ export const useStore = create<StoreState>()((set, get) => {
         /* the first read */
       }
     }
+    // A setting the server holds and this app could not read has its default here, which is not to
+    // go over it.
+    const besideUnread = () => {
+      const r = loadRecs()
+      r.known = knownBesideUnread(get().S, r.known)
+      saveRecs()
+    }
     const takeServer = () => {
       const copy = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
       copy.active = carryActive(get().S, copy)
@@ -2233,6 +2261,7 @@ export const useStore = create<StoreState>()((set, get) => {
         persist(copy, false, false)
         markOwed(false)
       }
+      besideUnread()
       confirmed(get().S)
     }
     const S0 = get().S
@@ -2277,6 +2306,7 @@ export const useStore = create<StoreState>()((set, get) => {
         return { adopted: true, added: false, merged: false }
       }
       mergeInto(S, state, rev)
+      besideUnread()
       await get().pushState()
       if (gone()) return STALE
       await applyStash()
@@ -2304,6 +2334,7 @@ export const useStore = create<StoreState>()((set, get) => {
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
+      besideUnread()
       await get().pushState()
       if (gone()) return STALE
       await applyStash()
@@ -2320,6 +2351,7 @@ export const useStore = create<StoreState>()((set, get) => {
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
+      besideUnread()
       await get().pushState()
       if (gone()) return STALE
     }
@@ -2369,11 +2401,13 @@ export const useStore = create<StoreState>()((set, get) => {
   // quotes, so the pull merges it with the server's copy (its first-sync path): the file can
   // still hold a copy the server has since moved past, and a merge brings back at most what was
   // deleted meanwhile, where a push with a matching baseRev dropped the other side's work.
-  const unreadFile = (text: string) => {
-    if (setAsideText(text, ownerNow())) tellSetAside(1)
+  // The paired account's, also when the owner's name went along with the WebView's storage.
+  const unreadFile = (owner: string) => (text: string) => {
+    if (setAsideText(text, owner)) tellSetAside(1)
   }
   const restoreFromMirror = async (remote: Pairing | null | undefined) => {
-    const saved = (await nativeLoad(unreadFile)) as Partial<State> | null
+    const paired = (remote?.user as User | null | undefined)?.id
+    const saved = (await nativeLoad(unreadFile(paired || ownerNow()))) as Partial<State> | null
     if (!saved || (saved._ts || 0) <= (get().S._ts || 0)) return
     const of = (await readJsonFile(MIRROR_OWNER_FILE)) as { owner?: string | null; ts?: number } | null
     const who = (remote?.user as User | null | undefined)?.id || null
@@ -3186,7 +3220,7 @@ export const useStore = create<StoreState>()((set, get) => {
           finishBoot()
           return
         }
-        const saved = (await nativeLoad(unreadFile)) as Partial<State> | null
+        const saved = (await nativeLoad(unreadFile(ownerNow()))) as Partial<State> | null
         const S = get().S
         if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
           persist(asState(sanitizeAccent(Object.assign(clone(DEF), readable(saved, 'file')))), false, false)

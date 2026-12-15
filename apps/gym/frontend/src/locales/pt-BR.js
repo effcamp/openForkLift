@@ -4341,4 +4341,5 @@ export default { ...pt, ...PT_BR_OVERRIDES,
   "Data that could not be read": "Data that could not be read",
   "Left out of the app and kept on this device as it was.": "Left out of the app and kept on this device as it was.",
   "Save as a file": "Save as a file",
+  "Some saved data could not be read, and there is no room to keep it. Save it now in Settings, Data & backup.": "Some saved data could not be read, and there is no room to keep it. Save it now in Settings, Data & backup.",
 }

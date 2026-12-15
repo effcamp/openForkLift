@@ -23,7 +23,7 @@ const ME = 'user-1'
 
 let api, server, useStore
 /** The server in step with `synced`, this device's storage holding `saved`, and the app started on it. */
-async function start(saved, { synced = null, known = synced } = {}) {
+async function start(saved, { synced = null, known = synced, inflight = null, owner = ME, before } = {}) {
   vi.resetModules()
   api = (await import('../lib/api.ts')).api
   const { recordServer } = await import('./record-server.test-helper.js')
@@ -31,9 +31,13 @@ async function start(saved, { synced = null, known = synced } = {}) {
     const { DEF } = await import('./useStore.ts')
     server = recordServer(api, { ...clone(DEF), ...known })
     localStorage.clear()
-    localStorage.setItem('gym_user', JSON.stringify({ id: ME, name: 'F' }))
-    localStorage.setItem('gym_owner', ME)
-    server.markInStep(ME)
+    if (owner === ME) {
+      localStorage.setItem('gym_user', JSON.stringify({ id: ME, name: 'F' }))
+      localStorage.setItem('gym_owner', ME)
+      server.markInStep(ME)
+      if (inflight) localStorage.setItem('gym_records', JSON.stringify({ ...JSON.parse(localStorage.getItem('gym_records')), inflight }))
+    }
+    before?.()
     if (known !== synced) server.write({ ...clone(DEF), ...synced })
     vi.resetModules()
     const answer = api.getMockImplementation()
@@ -87,6 +91,79 @@ describe('a saved copy with broken pieces', () => {
     await start({ ...clone(DEF), ...PROFILE(), workouts: [p.workouts[0], edited, p.workouts[2]] }, { synced: p })
     expect(server.sent().map(c => [c.id, c.deleted ?? false])).toEqual([['w2', false]])
     expect(server.doc().workouts[1]).toMatchObject({ name: 'Heavy', bw: 80 })
+  })
+})
+
+describe('a broken piece and the sync around it', () => {
+  it('a batch that was on its way with the record does not end in its deletion', async () => {
+    const { DEF } = await import('./useStore.ts')
+    const p = PROFILE()
+    const inflight = [
+      { opId: 'a', kind: 'workout', id: 'w2', baseVersion: 1, at: Date.now(), ord: 1, data: { ...p.workouts[1], name: 'Edited' } },
+      { opId: 'b', kind: 'workout', id: 'w4', baseVersion: 0, at: Date.now(), ord: 3, data: workout('w4', '2026-12-04') },
+    ]
+    await start({ ...clone(DEF), ...p, workouts: [p.workouts[0], { id: 'w2' }, p.workouts[2], { id: 'w4' }] }, { synced: p, inflight })
+    await useStore.getState().pushState()
+    await useStore.getState().pullState()
+    expect(server.sent().filter(c => c.deleted)).toEqual([])
+    expect(ids(server.doc())).toEqual(['w1', 'w2', 'w3', 'w4'])
+    expect(useStore.getState().S.workouts.map(w => [w.id, w.name])).toEqual([['w1', undefined], ['w2', 'Edited'], ['w3', undefined], ['w4', undefined]])
+  })
+
+  it('a row left out does not cost the next one of the same day its record', async () => {
+    const { DEF } = await import('./useStore.ts')
+    const bodyweight = [{ d: '2026-12-01', w: 80 }, { d: '2026-12-01', w: 81 }]
+    await start({ ...clone(DEF), ...PROFILE(), bodyweight: [{ d: '2026-12-01', w: 'x' }, bodyweight[1]] }, { synced: { ...PROFILE(), bodyweight } })
+    expect(server.sent()).toEqual([])
+    expect(useStore.getState().S.bodyweight).toEqual(bodyweight)
+  })
+
+  it('a sign-in does not write the default over a setting it could not read', async () => {
+    await start(undefined, { synced: { ...PROFILE(), restSec: { work: 120 } }, owner: 'nobody' })
+    useStore.setState({ user: { id: ME } })
+    await useStore.getState().adoptProfile(async () => true)
+    await useStore.getState().pushState()
+    expect(useStore.getState().S.restSec).toBe(90)
+    expect(server.doc().restSec).toEqual({ work: 120 })
+    useStore.getState().update(S => { S.restSec = 45 })
+    await useStore.getState().pushState()
+    expect(server.doc().restSec).toBe(45)
+  })
+
+  it('a running workout in a kept copy is mended too', async () => {
+    const { DEF } = await import('./useStore.ts')
+    const active = { id: 'a1', d: '2026-12-05', entries: [null, { id: '0025', sets: [] }] }
+    localStorage.clear()
+    const kept = { ...clone(DEF), workouts: [], active }
+    await start({ ...clone(DEF), ...PROFILE() }, { synced: PROFILE(), before: () => localStorage.setItem('gym_stash', JSON.stringify({ ['|' + ME]: { server: null, uid: ME, name: 'F', at: 1, state: kept } })) })
+    await useStore.getState().adoptProfile(async () => true)
+    expect(useStore.getState().S.active.entries).toEqual([{ id: '0025', sets: [] }])
+  })
+})
+
+describe('what was removed in Settings', () => {
+  it('does not come back while the server still has it, and is per account', async () => {
+    const { setAside, listSetAside, dropSetAside } = await import('../lib/set-aside.ts')
+    const broken = [{ key: 'setting:restSec', data: {}, why: '', lost: true, gone: true }]
+    expect(setAside(broken, 'server', 'a')).toBe(1)
+    expect(setAside(broken, 'server', 'b')).toBe(1)
+    dropSetAside('a')
+    expect(setAside(broken, 'server', 'a')).toBe(0)
+    expect([listSetAside('a').pieces.length, listSetAside('b').pieces.length]).toEqual([0, 1])
+  })
+  it('a full storage keeps the old copy, which still holds the original', async () => {
+    const saved = JSON.stringify({ ...PROFILE(), workouts: [...PROFILE().workouts, { id: 'w9' }] })
+    localStorage.setItem('gym_state_v1', saved)
+    const real = localStorage.setItem.bind(localStorage)
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (k === 'gym_set_aside') throw new DOMException('full', 'QuotaExceededError')
+      real(k, v)
+    })
+    const S = await start()
+    expect(ids(S)).toEqual(['w1', 'w2', 'w3'])
+    expect(localStorage.getItem('gym_state_v1')).toBe(saved)
+    expect(aside().pieces.length).toBe(1)
+    full.mockRestore()
   })
 })
 
