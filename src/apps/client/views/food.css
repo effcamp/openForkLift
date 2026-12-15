@@ -115,8 +115,9 @@
 .food-water .pbar i{background:var(--blue)}
 .food-water-t{display:inline-flex;align-items:center;gap:6px;color:var(--label)}
 .food-water-t svg{width:18px;height:18px}
-.food-water .food-actions{margin:10px 0 0}
-.food-water .food-actions .btn{flex:1 1 auto;white-space:nowrap}
+/* the three drinks share one row on a 360 px phone; larger text or longer units take a second one */
+.food-water .food-actions{margin:10px 0 0;flex-wrap:wrap}
+.food-water .food-actions .btn{flex:1 1 auto;white-space:nowrap;padding-inline:8px}
 .food-drink-macros{grid-template-columns:repeat(3,1fr)}
 .food-supps{margin-top:22px}
 .food-supp-empty{width:100%;margin-top:18px;gap:12px;text-align:start}
