@@ -7,9 +7,11 @@
 #   3. images  builds every service image, checks it holds no env files or keys, pushes it to
 #              GHCR as :X.Y.Z.
 #      apk     builds the sideloaded Android APK (scripts/release-apk.sh), signed with the ANDROID_*
-#              secrets, versionName X.Y.Z and versionCode from plan; runs beside images.
+#              secrets, versionName X.Y.Z and versionCode from plan; runs beside images. When nothing in
+#              the app changed since the last release there is no new APK: android.json, which tells
+#              phones which app goes with this server, then points at the last one.
 #   4. publish merges `main` into `release` with a merge commit, tags it vX.Y.Z, pushes both, creates
-#              the GitHub Release with the APK attached, then moves every image's :stable tag to X.Y.Z.
+#              the GitHub Release with android.json and the APK attached, then moves every image's :stable tag to X.Y.Z.
 # A red step stops the run: `release`, the tag, the GitHub Release and :stable only change once
 # everything before them passed. Images already pushed as :X.Y.Z are harmless; the next run reuses
 # the same number and overwrites them.
@@ -222,8 +224,28 @@ jobs:
           "$sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
       - run: pnpm install --frozen-lockfile
 
+      # android.json of the last release says which code its app was built from (scripts/app-release.mjs).
+      - name: Did the app change since the last release?
+        id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ needs.plan.outputs.previous }}
+        run: |
+          out="$RUNNER_TEMP/apk"; mkdir -p "$out"
+          source=$(node scripts/app-release.mjs source)
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          [ -z "$PREVIOUS" ] || gh release download "$PREVIOUS" --pattern android.json --dir "$RUNNER_TEMP/previous" || echo "No android.json on $PREVIOUS."
+          if node scripts/app-release.mjs same "$RUNNER_TEMP/previous/android.json" "$source"; then
+            cp "$RUNNER_TEMP/previous/android.json" "$out/"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The app is the same as in $PREVIOUS: no new APK. Phones stay on $(jq -r .version "$out/android.json")." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # The keystore goes to a temporary file outside the checkout and is gone with the runner.
       - name: Signing key
+        if: steps.app.outputs.changed == 'true'
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -233,6 +255,7 @@ jobs:
 
       - name: Build, check and sign
         id: apk
+        if: steps.app.outputs.changed == 'true'
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -240,12 +263,21 @@ jobs:
         run: scripts/release-apk.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}" "$RUNNER_TEMP/apk"
 
       - name: A real release is signed
-        if: needs.plan.outputs.test == 'false' && steps.apk.outputs.signed != 'true'
+        if: needs.plan.outputs.test == 'false' && steps.app.outputs.changed == 'true' && steps.apk.outputs.signed != 'true'
         run: |
           echo "::error::The APK is unsigned; a real release needs the ANDROID_* secrets."
           exit 1
 
+      - name: android.json for the new APK
+        if: steps.app.outputs.changed == 'true'
+        run: |
+          node scripts/app-release.mjs info --apk "${{ steps.apk.outputs.apk }}" \
+            --version "${{ needs.plan.outputs.version }}" --code "${{ needs.plan.outputs.version_code }}" \
+            --url "${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.plan.outputs.tag }}" \
+            --source "${{ steps.app.outputs.source }}" > "$RUNNER_TEMP/apk/android.json"
+
       - name: Summary
+        if: steps.app.outputs.changed == 'true'
         run: |
           {
             echo "APK \`${{ steps.apk.outputs.name }}\`, versionName ${{ needs.plan.outputs.version }}, versionCode ${{ needs.plan.outputs.version_code }}."
@@ -307,7 +339,7 @@ jobs:
         run: |
           flags=(--title "$TAG" --notes-file release-notes.md --verify-tag)
           if [ "${{ needs.plan.outputs.test }}" != false ]; then flags+=(--prerelease); else flags+=(--latest); fi
-          gh release create "$TAG" "${flags[@]}" apk/*.apk apk/*.apk.sha256
+          gh release create "$TAG" "${flags[@]}" apk/*
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: needs.plan.outputs.test == 'false'
@@ -329,7 +361,7 @@ jobs:
       - name: Summary
         run: |
           {
-            echo "Published [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG), with $(cd apk && ls ./*.apk | sed 's|^\./||')."
+            echo "Published [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG), for phones with the app $(jq -r .version apk/android.json)."
             for image in gym-api gym-web gym-mcp; do
               echo "- \`${IMAGE_PREFIX}${image}:${VERSION}\`"
             done
