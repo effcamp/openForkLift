@@ -25,6 +25,7 @@ import { isOn } from './modules.ts'
 import { modeOf, isBw, isPerSide } from './history.ts'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { exerciseOf, isAssisted } from './exercises.ts'
+import { isMainLift } from './lift-kind.ts'
 import { rungWeight, type Grid as SnapGrid } from './warmup-snap.ts'
 import { isoRun } from './bidi.ts'
 import type { ExCfg, SetRow, State } from '../types/model.ts'
@@ -60,23 +61,6 @@ export const warmupAutoOf = (S: Maybe<State>): WarmupAuto =>
 export const warmupModeOf = (cfg: Maybe<WarmCfg>): WarmupMode | null => {
   const m = cfg?.warmup
   return m === 'auto' || m === 'own' || m === 'none' ? m : null
-}
-
-// Lifts that move several joints under load. Read off the name, because the catalogue has no
-// such field; the isolation words win, so a "leg extension" or a "calf press" is not a squat.
-const COMPOUND =
-  /squat|deadlift|\bpress\b|\brow\b|rowing|pull-?up|chin-?up|\bdips?\b|lunge|clean|snatch|jerk|thrust|good ?morning|step-?up|push-?up|leg press|hack|rack pull|pulldown|pull-down|swing|carry|floor press|landmine/i
-const ISOLATION =
-  /curl|extension|raise|\bfly\b|flye|kickback|shrug|calf|crunch|pullover|pushdown|push-down|face pull|wrist|adduct|abduct|lateral|stretch|twist|\bsit-?up/i
-const SOFT_CATS = new Set(['stretching', 'mobility', 'yoga', 'pilates', 'cardio', 'rehab'])
-
-/** Whether an exercise is a compound lift, for "Auto for compounds". */
-export function isCompoundEx(idOrCfg: Maybe<string | ExCfg>): boolean {
-  const ex = exerciseOf(typeof idOrCfg === 'string' ? idOrCfg : idOrCfg?.id)
-  if (!ex) return false
-  if (SOFT_CATS.has(ex.cat ?? '') || ex.bp === 'cardio') return false
-  const n = String(ex.n || '')
-  return COMPOUND.test(n) && !ISOLATION.test(n)
 }
 
 const clampInt = (v: unknown, lo: number, hi: number): number | null => {
@@ -134,7 +118,7 @@ export function warmupSource(S: Maybe<State>, cfg: Maybe<WarmCfg>): WarmupSource
   if ((Math.round(Number(cfg?.warmupSets)) || 0) > 0) return { kind: 'count' }
   if (mode !== 'reps') return { kind: 'none' }
   const setting = warmupAutoOf(S)
-  if (setting === 'all' || (setting === 'compounds' && isCompoundEx(cfg))) return autoSource(S, cfg)
+  if (setting === 'all' || (setting === 'compounds' && isMainLift(S, cfg))) return autoSource(S, cfg)
   return { kind: 'none' }
 }
 
@@ -277,7 +261,7 @@ export function warmupBlock(
   // A dip belt or a vest ("weighted" equipment) adds load to the body, so it warms up like a
   // loaded bodyweight lift: the body alone first.
   const bw = isBw(cfg) || exerciseOf(cfg?.id)?.eq === 'weighted'
-  const rungs = autoRungs({ work, kg, bar: floor, compound: isCompoundEx(cfg), bw, assisted: isAssisted(cfg) })
+  const rungs = autoRungs({ work, kg, bar: floor, compound: isMainLift(S, cfg), bw, assisted: isAssisted(cfg) })
   return rungRows(rungs, { work, grid, floor, perSide })
 }
 

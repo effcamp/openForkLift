@@ -2617,6 +2617,13 @@ export default {
   'Pick a time': 'Idő választása',
   'Rest between sides': 'Pihenő az oldalak között',
   'Rest between warm-ups': 'Pihenő a bemelegítő sorozatok között',
+  'Rest after compound lifts': 'Pihenő az összetett gyakorlatok után',
+  'Rest after accessories': 'Pihenő a kiegészítő gyakorlatok után',
+  'Half the work sets': 'A munkasorozatok pihenőjének fele',
+  'Type of lift': 'Gyakorlat típusa',
+  'Main lift': 'Fő gyakorlat',
+  'Accessory': 'Kiegészítő gyakorlat',
+  'Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.': 'A fő gyakorlatok hosszabb pihenőt és az összetett gyakorlatok automatikus bemelegítését kapják. Erre a gyakorlatra mindenhol érvényes.',
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'A bemelegítés könnyű, így kevesebb pihenő is elég, vagy semmi. Az utolsó így is megkapja a teljes pihenőt az első munkasorozat előtt.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Fotók hozzáadása',

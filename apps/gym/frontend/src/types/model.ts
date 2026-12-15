@@ -348,8 +348,11 @@ export interface State {
   lastFrom?: string
   /** The progression rule for a reps exercise whose routine sets none (lib/progression.ts profileRule). */
   progDefault?: string
-  /** The default rest between sets, in seconds. */
+  /** The default rest between sets, in seconds: accessories', and main lifts' (lib/rest-defaults.ts). */
   restSec?: number
+  compoundRestSec?: number
+  /** Main lift or accessory, your own say per exercise, stamped (lib/lift-kind.ts). */
+  liftKind?: Record<string, { kind?: string | null; _ts?: number } | undefined>
   /** Home's recovery tips (lib/recovery-hint.ts): false switches them off; the day the card was put away. */
   recoveryHint?: boolean
   recoveryHintDay?: string | null
@@ -396,7 +399,7 @@ export interface State {
   measurementEnabled?: string[] | null
   /** The length unit for measurements, when it differs from the weight unit's. */
   measureUnit?: string | null
-  /** Rest after a warm-up set and before the next exercise, when set apart from the work sets' rest. */
+  /** Rest after a warm-up set (lib/rest-defaults.ts warmupRestChoice) and before the next exercise, when picked. */
   warmupRestSec?: number
   nextRestSec?: number
   /** Display preferences (motion, text size) the devices share (lib/device-prefs-sync.ts). */

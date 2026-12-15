@@ -60,6 +60,8 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCoun
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.ts'
+import { RestRows, restSummary } from '../components/RestRows.tsx'
+import { WARMUP_REST_LIKE_WORK, warmupRestChoice } from '../lib/rest-defaults.ts'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.ts'
 import {
   confirmSheet,
@@ -486,7 +488,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview: Record<string, (() => string) | undefined> = {
-    workout: () => ((S.restSec ?? 0) > 0 ? t('{0} rest', fmtRest(S.restSec ?? 0)) : t('No rest timer')),
+    workout: () => restSummary(S),
     alerts: () =>
       [
         S.sound ? t('Sound') : null,
@@ -524,28 +526,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
   }
 
   /* ---------------- the pages ---------------- */
-  const restRow = (
-    <Row
-      icon="timer"
-      iconTint="var(--orange)"
-      title={t('Rest timer')}
-      value={fmtRest(S.restSec)}
-      accessory="chevron"
-      onClick={() =>
-        durationSheet({
-          title: t('Rest timer'),
-          value: S.restSec ?? 0,
-          max: REST_MAX,
-          off: t('Off'),
-          footer: t('Scroll to 0:00 to turn the rest timer off.'),
-          onDone: v =>
-            update((s: State) => {
-              s.restSec = v
-            })
-        })
-      }
-    />
-  )
   // Default for a rest-pause burst added live on a plain set. A planned exercise's own "Rest (s)"
   // (in its drop set / burst config) overrides it, the same way the main rest timer is the
   // fallback for an exercise without a rest of its own. On the wheel too, 5 s to 5 min: the
@@ -574,8 +554,8 @@ export default function Settings({ page = null }: { page?: string | null }) {
   )
 
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
-  // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.ts warmupRestSecFor).
-  const warmAll = typeof S.warmupRestSec === 'number' ? S.warmupRestSec : null
+  // warm-up rest"). Absent is half the work sets' rest (lib/rest-defaults.ts warmupRestChoice).
+  const warmAll = warmupRestChoice(S.warmupRestSec)
   const setWarm = (v: number | null) =>
     update((s: State) => {
       if (v === null) delete s.warmupRestSec
@@ -588,21 +568,35 @@ export default function Settings({ page = null }: { page?: string | null }) {
       title={t('Rest between warm-ups')}
       accessory="chevron"
       subtitle={t('The last warm-up still gets the full rest before your first work set.')}
-      value={warmAll === null ? t('Like the work sets') : warmAll > 0 ? fmtRest(warmAll) : t('No timer')}
+      value={
+        warmAll === 'half'
+          ? t('Half the work sets')
+          : warmAll === 'work'
+            ? t('Like the work sets')
+            : warmAll > 0
+              ? fmtRest(warmAll)
+              : t('No timer')
+      }
       onClick={() =>
         menuSheet({
           title: t('Rest between warm-ups'),
           items: [
-            { icon: 'timer', label: t('Like the work sets'), on: warmAll === null, onClick: () => setWarm(null) },
+            { icon: 'timer', label: t('Half the work sets'), on: warmAll === 'half', onClick: () => setWarm(null) },
+            {
+              icon: 'timer',
+              label: t('Like the work sets'),
+              on: warmAll === 'work',
+              onClick: () => setWarm(WARMUP_REST_LIKE_WORK)
+            },
             { icon: 'pause', label: t('No timer'), on: warmAll === 0, onClick: () => setWarm(0) },
             {
               icon: 'clock',
               label: t('Pick a time'),
-              on: warmAll !== null && warmAll > 0,
+              on: typeof warmAll === 'number' && warmAll > 0,
               onClick: () =>
                 durationSheet({
                   title: t('Rest between warm-ups'),
-                  value: warmAll !== null && warmAll > 0 ? warmAll : 30,
+                  value: typeof warmAll === 'number' && warmAll > 0 ? warmAll : 30,
                   max: REST_MAX,
                   off: t('No timer'),
                   onDone: v => setWarm(v > 0 ? v : 0)
@@ -707,7 +701,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           title={t('Rest')}
           footer={t('Each exercise can have its own rest too. Set it in the exercise settings of a routine.')}
         >
-          {restRow}
+          <RestRows />
           {warmupRestRow}
           {nextRestRow}
           {restPauseRow}

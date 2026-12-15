@@ -338,6 +338,7 @@ const gainedWorkoutMedia = (prev: State, next: State) => {
 /** The settings every loaded copy starts from: a saved copy goes over it (Object.assign). */
 export const DEF = {
   unit: 'kg',
+  // Accessories. Main lifts follow lib/rest-defaults.ts compoundRest until `compoundRestSec` is set.
   restSec: 90,
   restPauseSec: 15,
   sound: true,
@@ -483,6 +484,9 @@ export const DEF = {
   // (lib/ex-unit.ts, issue #657). Shown and typed in that unit, still stored in the profile's.
   // Absent or null = the profile's unit. Stamped like dbLoad.
   exUnit: {},
+  // Main lift or accessory, keyed by exercise id: { kind: 'main' | 'accessory' | null, _ts }
+  // (lib/lift-kind.ts). Absent or null = its name decides. Stamped like dbLoad.
+  liftKind: {},
   // Gym check-in cards (see views/CheckIn.tsx). Each is a membership
   // code shown as a QR/barcode at the gym's turnstile — added by typing it, importing a photo
   // of the card, or scanning it. We only ever keep the code's VALUE, never a photo: the image

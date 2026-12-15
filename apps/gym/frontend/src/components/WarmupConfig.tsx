@@ -10,7 +10,6 @@ import {
   warmupAutoOf,
   warmupModeOf,
   warmupBlock,
-  isCompoundEx,
   ownRowsOf,
   autoRungs,
   rampOf,
@@ -19,6 +18,7 @@ import {
 } from '../lib/warmup-ramp.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { isAssisted } from '../lib/exercises.ts'
+import { isMainLift } from '../lib/lift-kind.ts'
 import { isoRun } from '../lib/bidi.ts'
 import type { ExCfg, Exercise, State, WarmupRow } from '../types/model.ts'
 
@@ -72,7 +72,7 @@ export default function WarmupConfig({ st, ex, c, setC }: WarmupConfigProps) {
   const floor = barFloor(st, ex.id)
   const bw = isBw(cfg)
   const setting = warmupAutoOf(st)
-  const followsAuto = setting === 'all' || (setting === 'compounds' && isCompoundEx(ex.id))
+  const followsAuto = setting === 'all' || (setting === 'compounds' && isMainLift(st, ex.id))
   const defaultLabel = followsAuto ? t('Default (auto)') : t('Default (none)')
   // The work weight the preview is built on: the slot's own, else the confirmed working weight.
   const work = Number(c.weight) > 0 ? Number(c.weight) : Number(st.exWeights?.[ex.id]?.w) || 0
@@ -85,7 +85,7 @@ export default function WarmupConfig({ st, ex, c, setC }: WarmupConfigProps) {
     // The ramp's bar row only where there is a bar: the body alone on a bodyweight lift, else left out.
     const own = ramp.flatMap(r => (!r.wb || floor > 0 ? [r] : bw ? [{ wp: 0, r: r.r }] : []))
     if (own.length) return own
-    const rungs = autoRungs({ work: work || 100, kg: kg || 100, bar: floor, compound: isCompoundEx(ex.id), bw })
+    const rungs = autoRungs({ work: work || 100, kg: kg || 100, bar: floor, compound: isMainLift(st, ex.id), bw })
     return (rungs.length ? rungs : [{ wp: 50, r: 10 }]).slice(0, MAX_OWN_WARMUPS)
   }
   const pick = (v: string) => setC(x => withWarmupChoice(x, v, seed()))

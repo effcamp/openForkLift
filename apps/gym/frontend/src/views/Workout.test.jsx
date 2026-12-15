@@ -1909,7 +1909,7 @@ describe('workout view header menu', () => {
       'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Collapse completed exercises', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
     expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
-    expect(item(menu, 'Workout settings').sub).toBe('1:30 rest · Silent')
+    expect(item(menu, 'Workout settings').sub).toBe('3:00 / 1:30 rest · Silent')
     expect(item(menu, 'Don’t count for progression')).toMatchObject({ sub: 'Every exercise in this workout', on: false })
     expect(item(menu, 'Collapse completed exercises').on).toBe(false)
 

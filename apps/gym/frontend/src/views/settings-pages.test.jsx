@@ -89,7 +89,7 @@ describe('the root', () => {
     // #1105: what you change each week, then what you set once, then connections (option C)
     expect(titles()).toEqual(['Guest', 'Workout', 'Timer alerts', 'Plan & schedule', 'Units & language', 'Equipment', 'Look & Home', 'Integrations', 'Use your subscription', 'Data & backup', 'About & updates'])
     expect([...host.querySelectorAll('.sect-t')].map(h => h.textContent)).toEqual(['Training', 'Set once', 'Connections'])
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:30 rest')
+    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('3:00 / 1:30 rest')
     expect(rowTitled('Timer alerts').querySelector('.lrow-v').textContent).toBe('Sound · Vibrate')
     expect(rowTitled('Plan & schedule').querySelector('.lrow-v').textContent).toMatch(/^Fixed Week · Mon/)
     expect(rowTitled('Units & language').querySelector('.lrow-v').textContent).toBe('kg · English')
@@ -120,7 +120,7 @@ describe('the root', () => {
   it('previews a rest that was never on the old list, and no timer at all', () => {
     mocks.S.restSec = 105
     mount()
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:45 rest')
+    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('3:00 / 1:45 rest')
     mocks.S.restSec = 0
     mount()
     expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('No rest timer')
@@ -154,7 +154,7 @@ describe('the pages', () => {
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
-    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp',
+    expect(titles()).toEqual(['Automatic warm-ups', 'Rest after compound lifts', 'Rest after accessories', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp',
       'Collapse completed exercises', 'Start button', 'Preview before starting', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
@@ -248,27 +248,39 @@ describe('the rest wheels', () => {
     act(() => r.render(sheet(close)))
     return { h, r, close }
   }
-  it('Rest timer opens the wheel and stores any value as seconds in restSec', () => {
+  it('Rest after accessories opens the wheel and stores any value as seconds in restSec', () => {
     mount('workout')
-    expect(rowTitled('Rest timer').querySelector('.lrow-v').textContent).toBe('1:30')
-    act(() => rowTitled('Rest timer').click())
+    expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('1:30')
+    act(() => rowTitled('Rest after accessories').click())
     const { h, r } = doneIn(mocks.sheets.at(-1))
-    expect(h.querySelector('h3').textContent).toBe('Rest timer')
+    expect(h.querySelector('h3').textContent).toBe('Rest after accessories')
     const [min, sec] = h.querySelectorAll('[role="spinbutton"]')
     expect(min.getAttribute('aria-valuemax')).toBe('15')
     act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true })) })
     act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restSec).toBe(101)
+    expect('compoundRestSec' in mocks.S).toBe(false)
     act(() => r.unmount()); h.remove()
     mount('workout')
-    expect(rowTitled('Rest timer').querySelector('.lrow-v').textContent).toBe('1:41')
+    expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('1:41')
+  })
+
+  it('switching the accessories’ timer off leaves the compounds’ rest where it was', () => {
+    void mount('workout')
+    void act(() => rowTitled('Rest after accessories').click())
+    const { h, r } = doneIn(mocks.sheets.at(-1))
+    for (const w of h.querySelectorAll('[role="spinbutton"]'))
+      act(() => { w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
+    act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
+    expect(mocks.S).toMatchObject({ restSec: 0, compoundRestSec: 180 })
+    act(() => r.unmount()); h.remove()
   })
 
   it('0:00 is the timer off', () => {
     mocks.S.restSec = 0
     mount('workout')
-    expect(rowTitled('Rest timer').querySelector('.lrow-v').textContent).toBe('Off')
+    expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('Off')
   })
 
   it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', () => {

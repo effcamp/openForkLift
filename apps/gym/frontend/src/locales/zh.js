@@ -2614,6 +2614,13 @@ export default {
   'Pick a time': '选择时长',
   'Rest between sides': '两侧之间的休息',
   'Rest between warm-ups': '热身组之间的休息',
+  'Rest after compound lifts': '复合动作后的休息',
+  'Rest after accessories': '辅助动作后的休息',
+  'Half the work sets': '正式组的一半',
+  'Type of lift': '动作类型',
+  'Main lift': '主项',
+  'Accessory': '辅助动作',
+  'Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.': '主项休息更长，并使用复合动作的自动热身。对这个动作在所有地方生效。',
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': '热身组较轻，可以少休息或不休息。最后一个热身组在第一个正式组前仍会得到完整的休息。',
   // --- progress photos for any day (#557) ---
   'Add photos': '添加照片',

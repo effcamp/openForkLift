@@ -2614,6 +2614,13 @@ export default {
   'Pick a time': '시간 고르기',
   'Rest between sides': '좌우 사이 휴식',
   'Rest between warm-ups': '워밍업 세트 사이 휴식',
+  'Rest after compound lifts': '복합 운동 후 휴식',
+  'Rest after accessories': '보조 운동 후 휴식',
+  'Half the work sets': '본 세트의 절반',
+  'Type of lift': '운동 유형',
+  'Main lift': '메인 운동',
+  'Accessory': '보조 운동',
+  'Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.': '메인 운동은 휴식이 더 길고 복합 운동용 자동 워밍업이 붙습니다. 이 운동이 쓰이는 모든 곳에 적용됩니다.',
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': '워밍업은 가벼우니 짧게 쉬거나 안 쉬어도 돼요. 마지막 워밍업 뒤에는 첫 본 세트 전에 원래 휴식을 다 줘요.',
   // --- progress photos for any day (#557) ---
   'Add photos': '사진 추가',

@@ -2614,6 +2614,13 @@ export default {
   'Pick a time': 'Wybierz czas',
   'Rest between sides': 'Przerwa między stronami',
   'Rest between warm-ups': 'Przerwa między seriami rozgrzewkowymi',
+  'Rest after compound lifts': 'Przerwa po ćwiczeniach złożonych',
+  'Rest after accessories': 'Przerwa po ćwiczeniach dodatkowych',
+  'Half the work sets': 'Połowa przerwy serii roboczych',
+  'Type of lift': 'Rodzaj ćwiczenia',
+  'Main lift': 'Główny bój',
+  'Accessory': 'Ćwiczenie dodatkowe',
+  'Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.': 'Główne boje mają dłuższą przerwę i dostają automatyczną rozgrzewkę dla ćwiczeń złożonych. Dotyczy tego ćwiczenia wszędzie.',
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Rozgrzewka jest lekka, więc może mieć krótszą przerwę albo żadną. Ostatnia i tak dostaje pełną przerwę przed pierwszą serią roboczą.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Dodaj zdjęcia',

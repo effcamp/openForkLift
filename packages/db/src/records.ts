@@ -63,6 +63,7 @@ export const ENTRY_MAPS = [
   'dumbbells',
   'stackWeights',
   'exUnit',
+  'liftKind',
   'dayPhotos',
   'exMerged',
   'exGym',
