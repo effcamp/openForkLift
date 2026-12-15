@@ -1,19 +1,25 @@
 // A food of your own, as a form and as what the server takes (nutrition's contribute page and
 // contributionSchema, apps/nutrition src/modules/foods/service.ts). Typed as the label prints it:
 // per 100 g or 100 ml, or per serving, which is turned into per 100 on save. A field left empty
-// stays unknown, never zero. Labels state salt; the catalogue keeps sodium in mg (salt / 2.5).
+// stays unknown, never zero. Canadian and US labels state sodium in mg, as the catalogue keeps it
+// (a European label's salt in g is sodium × 2.5).
 import type { Food, OwnFoodBody } from '../types/food.ts'
 
-/** The label's lines, in the order a label prints them. */
+/** The label's lines, in the order a Canadian or US label prints them. */
 export const LABEL_FIELDS = [
   { key: 'energy', unit: 'kcal' },
   { key: 'fat', unit: 'g' },
   { key: 'saturated_fat', unit: 'g' },
+  { key: 'trans_fat', unit: 'g' },
   { key: 'carbohydrate', unit: 'g' },
-  { key: 'sugars', unit: 'g' },
   { key: 'fibre', unit: 'g' },
+  { key: 'sugars', unit: 'g' },
   { key: 'protein', unit: 'g' },
-  { key: 'salt', unit: 'g' }
+  { key: 'cholesterol', unit: 'mg' },
+  { key: 'sodium', unit: 'mg' },
+  { key: 'potassium', unit: 'mg' },
+  { key: 'calcium', unit: 'mg' },
+  { key: 'iron', unit: 'mg' }
 ] as const
 
 export type LabelKey = (typeof LABEL_FIELDS)[number]['key']
@@ -54,12 +60,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 export function formFromFood(f: Food): OwnFoodForm {
   const values: OwnFoodForm['values'] = {}
   for (const { key } of LABEL_FIELDS) {
-    const n =
-      key === 'salt'
-        ? typeof f.nutrients.sodium === 'number'
-          ? (f.nutrients.sodium / 1000) * 2.5
-          : undefined
-        : f.nutrients[key]
+    const n = f.nutrients[key]
     values[key] = typeof n === 'number' ? round2(n) : null
   }
   const s = f.servings?.find(x => x.unit !== 'serving')
@@ -92,9 +93,7 @@ export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
   for (const { key } of LABEL_FIELDS) {
     const raw = f.values[key]
     if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) continue
-    const v = raw * k
-    if (key === 'salt') nutrients.sodium = (v / 2.5) * 1000
-    else nutrients[key] = v
+    nutrients[key] = raw * k
   }
   const size = f.servingSize && f.servingSize > 0 ? f.servingSize : null
   return {

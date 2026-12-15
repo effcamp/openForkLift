@@ -121,7 +121,6 @@ function defaultsShape(): State {
     unit: 'kg',
     restSec: 90,
     sound: true,
-    lang: 'en',
     theme: 'dark',
     accent: 'lime',
     body: 'male',

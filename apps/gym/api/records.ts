@@ -114,8 +114,8 @@ let started = false
 export const recordsStarted = (): boolean => started && !!state.db
 
 /* The owner's profile as the records hold it (packages/db joinProfile), for the server's own
- * readers that cannot wait on the database: the reminder tick, the nudge check, the language of a
- * push, the media store. `cursor` is the place in the change sequence it was read up to. Null until
+ * readers that cannot wait on the database: the reminder tick, the nudge check, the
+ * media store. `cursor` is the place in the change sequence it was read up to. Null until
  * the first read. Brought up to date after every write of records (refreshProfile), and only this
  * server writes them: with the records written since the cursor, so a set logged does not read the
  * whole history again, and read whole every ten minutes all the same, in case a write took its
