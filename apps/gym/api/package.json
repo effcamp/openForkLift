@@ -12,7 +12,9 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "web-push": "^4.0.0"
+    "@trpc/server": "^11.36.7",
+    "web-push": "^4.0.0",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@forklift/test-postgres": "workspace:*",

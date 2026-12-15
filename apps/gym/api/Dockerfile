@@ -67,7 +67,8 @@ ENV NUTRITION_MIGRATIONS=/opt/forklift-nutrition/drizzle NUTRITION_SEED=/opt/for
 # Every module server.ts imports from the api root has to be named here (TypeScript too: Node strips
 # the types as it loads them, outside node_modules only, which /app is): the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.ts push-messages.ts nudge.ts nudge-copy.ts checkin-reminder.ts checkin-copy.ts verify-error.ts password.ts sessions.ts rate-limit.ts media.ts queue.ts durable.ts admin-socket.ts recover.js recover.ts net-guard.ts share-log.ts tokens.ts oauth.ts records.ts nutrition.ts zone.ts ./
+COPY server.ts http-error.ts push-messages.ts nudge.ts nudge-copy.ts checkin-reminder.ts checkin-copy.ts verify-error.ts password.ts sessions.ts rate-limit.ts media.ts queue.ts durable.ts admin-socket.ts recover.js recover.ts net-guard.ts share-log.ts tokens.ts oauth.ts records.ts nutrition.ts zone.ts ./
+COPY trpc ./trpc/
 # Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts
 # the data folder; on the host it must be writable by uid 1000 (server.ts says so and stops if not).
 RUN mkdir -p /data && chown node:node /data

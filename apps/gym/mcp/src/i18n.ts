@@ -28,6 +28,7 @@ const EN: Record<string, Entry> = {
     'Show which muscles the user has trained in a period, ranked by "effective sets" (volume in kg is intentionally not used — 100 kg leg press vs 12 kg lateral raise say nothing about which muscle worked harder). Reports worked muscles with a 0-4 relative level (1 = some work, 4 = most worked) and the muscles trained zero times in that period — useful for "what am I neglecting?" questions. Give `period` for a window ending today, or `from` and/or `to` for any dates, e.g. last month or the week before a deload.',
   tool_preview_session:
     "Preview the session a routine will actually open with — the numbers the user will see after the progression policy and their training history have overridden the routine's own targets. This is NOT the same as get_routine: a routine storing \"squat 3x8 @ 60kg\" can open at 75kg because the policy progressed or deloaded from that routine's last logged session. The reps are the routine's own unless a policy that moves reps moved them, or the profile starts planned sessions from the last session (starts_from). Always call this (not get_routine) before telling someone what weight they are about to lift, or before judging whether an edit to a routine had any effect. Returns, per exercise, the planned target, the policy's decision and its stated reason, the opening set rows, and where each number came from. Defaults to today's scheduled routine.",
+  arg_routine_id: 'The id from list_routines.',
   arg_from_workouts: 'Inclusive start date YYYY-MM-DD. Defaults to no lower bound (list most recent).',
   arg_from_bodyweight: 'Inclusive start date YYYY-MM-DD.',
   arg_to: 'Inclusive end date YYYY-MM-DD. Defaults to today.',
@@ -108,6 +109,7 @@ const IT: Record<string, Entry> = {
     'Mostra i muscoli allenati nel periodo, ordinati per serie efficaci. Il volume in kg non viene usato per confrontare il lavoro muscolare. Il livello relativo va da 0 a 4: 1 indica un po’ di lavoro, 4 il maggior lavoro. Include anche i muscoli mai allenati nel periodo. Usa `period` per un intervallo che finisce oggi, oppure `from` e/o `to` per date qualsiasi.',
   tool_preview_session:
     'Prevede i valori con cui si aprirà una sessione, dopo gli effetti della progressione e dello storico di allenamento. È diverso da get_routine, che mostra i valori salvati nella scheda. Per ogni esercizio riporta obiettivo, decisione della progressione, serie iniziali e origine dei valori. Se non specifichi una scheda, usa quella prevista per oggi.',
+  arg_routine_id: "L'id restituito da list_routines.",
   arg_from_workouts: 'Data iniziale inclusiva nel formato YYYY-MM-DD. Se omessa, non applica un limite iniziale.',
   arg_from_bodyweight: 'Data iniziale inclusiva nel formato YYYY-MM-DD.',
   arg_to: 'Data finale inclusiva nel formato YYYY-MM-DD. Se omessa, usa oggi.',

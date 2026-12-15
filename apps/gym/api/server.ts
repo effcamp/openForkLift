@@ -17,6 +17,8 @@ import {
   checkinPush
 } from './checkin-reminder.ts'
 import { originHint } from './verify-error.ts'
+import { HttpError } from './http-error.ts'
+import { handleTrpc } from './trpc/handler.ts'
 import {
   hashPassword,
   verifyPassword,
@@ -877,6 +879,11 @@ function bearerAuthenticates(req: ReqInfo): boolean {
 function csrfOk(req: Req, key: string): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true
   if (CSRF_EXEMPT.has(key)) return true
+  // The scoped token's tRPC calls, like PUT /api/token/data: the token in the Authorization header is
+  // the only credential they read, and no browser attaches one. Only a request that calls nothing else.
+  // Read as it was sent: tRPC decodes the path before it splits the batch, so an encoded comma
+  // (`tokenData.put%2Cauth.logoutAll`) hides a second call, and any encoding keeps the check on.
+  if (key === 'POST /api/trpc/{path}' && /^tokenData\.\w+(,tokenData\.\w+)*$/.test(trpcPath(req.url))) return true
   // The paired mobile app authenticates with a Bearer token. A browser never attaches one on its
   // own, so there is no ambient authority for a hostile page to borrow and no origin to check.
   // That holds only when the Bearer is the credential that acts, so it has to authenticate by
@@ -917,17 +924,10 @@ function json(res: Res, code: number, obj: unknown, extraHeaders?: Record<string
   if (saving) void saving.then(send, send)
   else send()
 }
-// A request the caller got wrong. The catch-all at the bottom answers it with this status and
-// message and does not log it: three of the routes below are reachable without a session, and a
-// stack trace per malformed body would let anyone fill the container log with noise that looks
-// like a crash. Anything else that escapes a handler is still a real 500 and still logged.
-class HttpError extends Error {
-  status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
+// A request the caller got wrong (http-error.ts). The catch-all at the bottom answers it with its
+// status, message and code and does not log it: several routes are reachable without a session,
+// and a stack trace per malformed body would let anyone fill the container log with noise that
+// looks like a crash. Anything else that escapes a handler is still a real 500 and still logged.
 // `gzip`: the route takes a body sent with Content-Encoding: gzip (the sync push,
 // #1489). The wire cap above still holds, and so does the same cap on what the body unzips to:
 // a few KB that would grow past MAX_BODY stop unzipping right there (maxOutputLength) and are a
@@ -950,24 +950,14 @@ async function nutritionRoute(req: Req, res: Res): Promise<void> {
   if (!(await serveNutrition(req, res, new URL(req.url ?? '', 'http://x'), true)))
     json(res, 404, { error: 'not found' })
 }
-async function syncGate(req: Req, res: Res) {
-  const user = readSession(req)
-  if (!user) {
-    json(res, 401, { error: 'not signed in' })
-    return null
-  }
-  if (!isOwner(user)) {
-    json(res, 403, { error: 'only the owner has records' })
-    return null
-  }
+// Throws the 403 or 503 a sync route answers; the caller has already found the session.
+function syncGate(user: User) {
+  if (!isOwner(user)) throw new HttpError(403, 'only the owner has records')
   const r = recordsOpen() ? recordStore() : null
-  if (!r) {
-    json(res, 503, {
-      error: recordsOn() ? 'records not ready' : 'records off',
+  if (!r)
+    throw new HttpError(503, recordsOn() ? 'records not ready' : 'records off', {
       code: recordsOn() ? 'records-not-ready' : 'records-off'
     })
-    return null
-  }
   return { ...r, user }
 }
 function readBody(req: Req, { gzip = false } = {}): Promise<Body> {
@@ -1406,13 +1396,15 @@ function limitAddress(req: ReqInfo): string {
   return /^\d{1,3}(\.\d{1,3}){3}$/.test(raw) ? raw : 'unknown'
 }
 function tooMany(res: Res, secs: number): void {
-  json(
-    res,
-    429,
-    { error: 'too many attempts, try again later', code: 'locked', retryAfter: secs },
-    { 'Retry-After': String(secs) }
-  )
+  const e = tooManyError(secs)
+  json(res, 429, e.body(), e.headers)
 }
+const tooManyError = (secs: number, what = 'attempts') =>
+  new HttpError(429, `too many ${what}, try again later`, {
+    code: 'locked',
+    extra: { retryAfter: secs },
+    headers: { 'Retry-After': String(secs) }
+  })
 // A failure on a route anyone can call without a session (password sign-in and sign-up)
 // is audited like any other, but only the first few per address and event a minute, and only so
 // many from everybody together. The log keeps the newest AUDIT_MAX rows, so without this a few
@@ -1485,9 +1477,9 @@ function noteTokenRead(t: TokenAuth): void {
     }
   }
 }
-// The token a request carries, and its profile, or null after answering 401 (or 429). Only the
+// The token a request carries, and its profile; throws the 401 (or 429) otherwise. Only the
 // token routes ask this: a token is never a session.
-function tokenAuth(req: Req, res: Res): TokenAuth | null {
+function tokenAuth(req: ReqInfo): TokenAuth {
   const auth = req.headers.authorization || ''
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
   const found = tok.startsWith(TOKEN_PREFIX)
@@ -1499,34 +1491,25 @@ function tokenAuth(req: Req, res: Res): TokenAuth | null {
   const user = row && db.users.find(u => u.id === row.userId)
   if (!row || !user) {
     auditFail(req, 'auth.token.fail', { ok: false, msg: tok ? 'token-invalid' : 'no-token' })
-    json(
-      res,
-      401,
-      { error: 'token not accepted', code: 'token-invalid' },
-      { 'WWW-Authenticate': 'Bearer error="invalid_token"' }
-    )
-    return null
+    throw new HttpError(401, 'token not accepted', {
+      code: 'token-invalid',
+      headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' }
+    })
   }
   // Every request spends the per-minute budget, a write too (its own hourly one comes on top,
   // once it would change something).
   const wait = TOKEN_READS.take(row.id)
-  if (wait) {
-    tooMany(res, wait)
-    return null
-  }
+  if (wait) throw tooManyError(wait)
   if (touchToken(row)) void saveDb()
   return { row, user }
 }
 
 // The profile a token reads and writes, read from the records as it is now, and the cursor it was
-// read at (the token's revision), or null after answering 503 while the records are not ready.
+// read at (the token's revision); throws the 503 while the records are not ready.
 // A profile with no records yet, or a token that is not the owner's, has none.
-async function tokenProfile(t: TokenAuth, res: Res) {
+async function tokenProfile(t: TokenAuth) {
   const r = recordsOpen() ? recordStore() : null
-  if (!r) {
-    json(res, 503, { error: 'records not ready', code: 'records-not-ready' })
-    return null
-  }
+  if (!r) throw new HttpError(503, 'records not ready', { code: 'records-not-ready' })
   if (t.user?.id !== ownerId()) return { r, S: null, rev: 0 }
   const rev = await r.mod.currentCursor(r.db)
   const S = rev && (await r.mod.hasProfile(r.db)) ? await r.mod.loadProfile(r.db) : null
@@ -1736,11 +1719,7 @@ const passwordRoutes: Record<string, Route> = {
   'POST /api/register/device': (req, res) => register(req, res, true),
 
   // What Settings shows about the password.
-  'GET /api/account/password': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    json(res, 200, { set: hasPassword(user), setAt: user.pw?.set || null, name: user.name })
-  },
+  'GET /api/account/password': async (req, res) => json(res, 200, ops.passwordStatus(ops.session(req).user)),
 
   // A new password, with the current one as proof: a session alone may be a cookie someone walked
   // off with. Every other session and device token ends; this one carries on.
@@ -1847,16 +1826,9 @@ setInterval(() => {
   REST_TIMER_SETS.sweep()
 }, 600000).unref()
 type Window = ReturnType<typeof createWindow>
-function pushThrottled(res: Res, win: Window, user: User): boolean {
+function pushThrottle(win: Window, user: User): void {
   const wait = win.take(user.id)
-  if (!wait) return false
-  json(
-    res,
-    429,
-    { error: 'too many requests, try again later', code: 'locked', retryAfter: wait },
-    { 'Retry-After': String(wait) }
-  )
-  return true
+  if (wait) throw tooManyError(wait, 'requests')
 }
 function mediaThrottle(req: ReqInfo, user: User, win: Window): void {
   const wait = win.take(user.id)
@@ -2238,18 +2210,49 @@ function oauthRoutes(): Record<string, Route> {
   }
 }
 
-const routes: Record<string, Route> = {
-  // 503 rather than a flag in a 200: the container healthcheck is `wget --spider`, which reads
-  // the status and nothing else, and an instance that cannot write its data directory is exactly
-  // what "unhealthy" is for. The 200 keeps the shape it had, plus the flag it is now asserting.
-  'GET /api/health': async (req, res) => {
-    if (!dataWritable()) return json(res, 503, { ok: false, writable: false })
-    json(res, 200, { ok: true, users: db.users.length, writable: true })
+/* ---------- what the routes do (REST below, tRPC in trpc/) ---------- */
+// Each operation the app's JSON routes perform, once: the REST routes below read the request
+// (leniently, as they always have) and answer with what these return, and the tRPC procedures
+// (trpc/router.ts) call the same functions with Zod-checked input. A refusal is an HttpError
+// (http-error.ts), which both answer with its status, message and code; a change is in the
+// database before either answers (`settled`, json()).
+type Session = NonNullable<ReturnType<typeof sessionOf>>
+const notSignedIn = () => new HttpError(401, 'not signed in')
+const ops = {
+  /** Resolves once the save in flight, if any, has finished (json() waits the same way). */
+  settled: async (): Promise<void> => {
+    try {
+      await saving
+    } catch {
+      /* a failed save was logged where it failed; the answer goes out either way, as json()'s does */
+    }
+  },
+  /** The session behind a request, or null (sessionOf): the phone's device token or the cookie. */
+  sessionOf: (req: ReqInfo) => sessionOf(req),
+  /** The session behind a request; throws the 401 otherwise. */
+  session(req: ReqInfo): Session {
+    const s = sessionOf(req)
+    if (!s) throw notSignedIn()
+    return s
+  },
+  /** A scoped token (Settings → API tokens); throws the 401 or 429 otherwise. */
+  token(req: ReqInfo): TokenAuth {
+    if (!API_TOKENS) throw new HttpError(404, 'not found')
+    return tokenAuth(req)
+  },
+  /** The Set-Cookie values that end the browser's session cookie. */
+  clearCookie,
+  /** Whether the API can take the session of the owner's gzipped sync push. */
+  gzipFor: (s: Session | null) => !!s && isOwner(s.user),
+
+  health() {
+    return dataWritable()
+      ? { ok: true as const, users: db.users.length, writable: true as const }
+      : { ok: false as const, writable: false as const }
   },
 
-  // Public config the login screen needs before anyone is signed in.
-  'GET /api/config': async (req, res) => {
-    json(res, 200, {
+  config(s: Session | null) {
+    return {
       // One profile per server: sign-up is open only until it exists.
       signup_open: db.users.length === 0,
       // Whether this request came with a session GET /api/me would accept (the same check). The
@@ -2257,26 +2260,25 @@ const routes: Record<string, Route> = {
       // /api/me only to be told 401, which browsers print in the console as an error. With a
       // `false` here the app does not ask. /api/me itself answers 401 as it always did: paired
       // phones, older apps and scripts read that status.
-      signed_in: !!readSession(req),
+      signed_in: !!s,
       // Only when on, so an instance without passwords answers exactly as it did before (#118).
       // Scoped tokens (Settings → API tokens), and whether /mcp is served beside the app: for a
       // signed-in profile only, which is who can make one, so a stranger's answer stays as it was.
-      ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
+      ...(API_TOKENS && s ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // The app syncs records (GET/POST /api/gym/sync); there is no other sync. Always said, for
       // an app from before the document sync went, which asks before it syncs.
-      records: true,
+      records: true as const,
       // Public: the sign-in screen is the first thing that reads it.
       ...(DEFAULT_LANG ? { default_lang: DEFAULT_LANG } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {})
-    })
+    }
   },
+
   // The phone app asks this at every start: a device token DEVICE_ROTATE_DAYS old gets its
   // replacement in `deviceToken`, which the app keeps from then on (sessions.ts rotateDevice).
-  'GET /api/me': async (req, res) => {
-    const s = sessionOf(req)
-    if (!s) return json(res, 401, { error: 'not signed in' })
+  async me(s: Session) {
     let next = s.bearer ? rotateDevice(s.row, { rotateDays: DEVICE_ROTATE_DAYS }) : null
     // Handed over only once the database has the new token's hash: a phone told of a token the
     // server then forgets (a failed save, a restart) would be signed out.
@@ -2285,60 +2287,49 @@ const routes: Record<string, Route> = {
       delete s.row.nat
       next = null
     }
-    json(res, 200, { user: publicUser(s.user), ...(next ? { deviceToken: next } : {}) })
+    return { user: publicUser(s.user), ...(next ? { deviceToken: next } : {}) }
   },
 
   // Ends this session: its row goes, so the token stops working wherever a copy of it is.
-  'POST /api/logout': async (req, res) => {
-    const s = sessionOf(req)
+  logout(req: ReqInfo, s: Session | null) {
     if (s) {
       revokeSession(db, s.user.id, s.row.id)
       void saveDb()
       audit(req, 'auth.logout', { user: s.user, msg: s.row.kind, kind: s.row.kind, label: s.row.label })
     }
-    json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie })
+    return { ok: true as const }
   },
 
   // "Sign out everywhere": every session and device token of the owner goes, this one included,
   // and so does every scoped token and assistant connection (their `sv` stops matching). The
   // password is untouched: signing back in works at once.
-  'POST /api/logout/all': async (req, res) => {
-    const s = sessionOf(req)
-    if (!s) return json(res, 401, { error: 'not signed in' })
+  logoutAll(req: ReqInfo, s: Session) {
     const { user } = s
     endEverySession(user)
     void saveDb()
     audit(req, 'auth.logout.all', { user, kind: s.row.kind, label: s.row.label })
-    json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie })
+    return { ok: true as const }
   },
 
   // Settings → Recent sign-ins: the account's last 20 sign-in events, newest first (noteSignIn).
-  'GET /api/signins': async (req, res) => {
-    const s = sessionOf(req)
-    if (!s) return json(res, 401, { error: 'not signed in' })
+  signins(s: Session) {
     const mine = recentSignIns().filter(r => r.uid === s.user.id)
-    json(res, 200, {
+    return {
       signins: mine
         .slice(-20)
         .reverse()
         .map(({ uid: _uid, ...r }) => r)
-    })
+    }
   },
 
   // Settings → Devices: every browser and phone signed in, and taking one away.
-  'GET /api/sessions': async (req, res) => {
-    const s = sessionOf(req)
-    if (!s) return json(res, 401, { error: 'not signed in' })
-    json(res, 200, { sessions: listSessions(db, s.user.id, s.row.id) })
+  sessions(s: Session) {
+    return { sessions: listSessions(db, s.user.id, s.row.id) }
   },
-  'POST /api/sessions/revoke': async (req, res) => {
-    const s = sessionOf(req)
-    if (!s) return json(res, 401, { error: 'not signed in' })
-    const body = await readBody(req)
-    const id = text(body.id)
-    if (!id) return json(res, 400, { error: 'id required' })
+  revokeSession(req: ReqInfo, s: Session, id: string) {
+    if (!id) throw new HttpError(400, 'id required')
     const gone = db.sessions.find(r => r.userId === s.user.id && r.id === id)
-    if (!revokeSession(db, s.user.id, id)) return json(res, 404, { error: 'no such session' })
+    if (!revokeSession(db, s.user.id, id)) throw new HttpError(404, 'no such session')
     void saveDb()
     audit(req, 'auth.session.revoke', {
       user: s.user,
@@ -2347,144 +2338,120 @@ const routes: Record<string, Route> = {
       label: gone?.label,
       otherDevice: true
     })
-    json(res, 200, { ok: true })
+    return { ok: true as const }
+  },
+
+  // What Settings shows about the password.
+  passwordStatus(user: User) {
+    return { set: hasPassword(user), setAt: user.pw?.set || null, name: user.name }
   },
 
   /* ---------- scoped tokens (tokens.ts, docs/API_TOKENS.md) ---------- */
   // Made and revoked by the profile itself, in Settings, with a session. The token is shown once.
-  // A token never reaches these three: they are session routes, and readSession() does not know
+  // A token never reaches these three: they are session routes, and sessionOf() does not know
   // a token.
-  ...(API_TOKENS
-    ? {
-        'GET /api/tokens': async (req, res) => {
-          const user = readSession(req)
-          if (!user) return json(res, 401, { error: 'not signed in' })
-          json(res, 200, {
-            tokens: listTokens(db, user),
-            categories: TOKEN_CATEGORIES,
-            days: TOKEN_DAYS,
-            defaultDays: DEFAULT_DAYS,
-            mcp: MCP_ON
-          })
-        },
-        'POST /api/tokens': async (req, res) => {
-          const user = readSession(req)
-          if (!user) return json(res, 401, { error: 'not signed in' })
-          const body = await readBody(req)
-          let made
-          try {
-            made = createToken(db, user, { name: text(body.name), scopes: body.scopes, days: body.days })
-          } catch (e) {
-            if (e instanceof ScopeError) return json(res, e.status, { error: e.message, code: e.code })
-            throw e
-          }
-          void saveDb()
-          audit(req, 'auth.token.create', { user, msg: made.row.name })
-          logToken(user.id, 'token.create', made.row)
-          json(res, 200, { token: made.token, tokens: listTokens(db, user), id: made.row.id })
-        },
-        'POST /api/tokens/revoke': async (req, res) => {
-          const user = readSession(req)
-          if (!user) return json(res, 401, { error: 'not signed in' })
-          const body = await readBody(req)
-          const gone = revokeTokens(db, user.id, text(body.id) || null)
-          if (gone.length) {
-            void saveDb()
-            audit(req, 'auth.token.revoke', { user, msg: gone.length === 1 ? gone[0]?.name : `${gone.length} tokens` })
-            for (const r of gone) logToken(user.id, 'token.end', r)
-          }
-          json(res, 200, { ok: true, revoked: gone.length, tokens: listTokens(db, user) })
-        },
+  tokens(user: User) {
+    if (!API_TOKENS) throw new HttpError(404, 'not found')
+    return {
+      tokens: listTokens(db, user),
+      categories: TOKEN_CATEGORIES,
+      days: TOKEN_DAYS,
+      defaultDays: DEFAULT_DAYS,
+      mcp: MCP_ON
+    }
+  },
+  createToken(req: ReqInfo, user: User, input: { name: string; scopes: unknown; days?: unknown }) {
+    if (!API_TOKENS) throw new HttpError(404, 'not found')
+    let made
+    try {
+      made = createToken(db, user, input)
+    } catch (e) {
+      if (e instanceof ScopeError) throw new HttpError(e.status, e.message, { code: e.code })
+      throw e
+    }
+    void saveDb()
+    audit(req, 'auth.token.create', { user, msg: made.row.name })
+    logToken(user.id, 'token.create', made.row)
+    return { token: made.token, tokens: listTokens(db, user), id: made.row.id }
+  },
+  revokeTokens(req: ReqInfo, user: User, id: string | null) {
+    if (!API_TOKENS) throw new HttpError(404, 'not found')
+    const gone = revokeTokens(db, user.id, id)
+    if (gone.length) {
+      void saveDb()
+      audit(req, 'auth.token.revoke', { user, msg: gone.length === 1 ? gone[0]?.name : `${gone.length} tokens` })
+      for (const r of gone) logToken(user.id, 'token.end', r)
+    }
+    return { ok: true as const, revoked: gone.length, tokens: listTokens(db, user) }
+  },
 
-        // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.ts): only with the mcp
-        // container on. What it hands out is an ordinary scoped token, made on the consent screen.
-        ...(MCP_ON ? oauthRoutes() : {}),
-
-        // The token's side. Whose profile, and what it may do.
-        'GET /api/token/me': async (req, res) => {
-          const t = tokenAuth(req, res)
-          if (!t) return
-          json(res, 200, {
-            user: { id: t.user.id, name: t.user.name || '' },
-            token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null }
-          })
-        },
-        // The part of the profile the token may read (tokens.ts scopedState), put back together from
-        // the records, with the revision to write back over: the records' cursor, which moves with
-        // every write of a record.
-        'GET /api/token/data': async (req, res) => {
-          const t = tokenAuth(req, res)
-          if (!t) return
-          const p = await tokenProfile(t, res)
-          if (!p) return
-          noteTokenRead(t)
-          json(res, 200, { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev })
-        },
-        'GET /api/token/data/rev': async (req, res) => {
-          const t = tokenAuth(req, res)
-          if (!t) return
-          const r = recordsOpen() ? recordStore() : null
-          if (!r) return json(res, 503, { error: 'records not ready', code: 'records-not-ready' })
-          json(res, 200, { rev: t.user.id === ownerId() ? await r.mod.currentCursor(r.db) : 0 })
-        },
-        // A write: the keys the token may change, over the exact revision it read (no blind writes,
-        // a 409 carries the current scoped profile). It is written as records: only what differs
-        // from the profile it was made on (packages/db writeDiff), so the rest stays as stored.
-        'PUT /api/token/data': async (req, res) => {
-          const t = tokenAuth(req, res)
-          if (!t) return
-          const body = await readBody(req)
-          const state = objectOf(body.state)
-          if (!state) return json(res, 400, { error: 'state required' })
-          if (!Number.isInteger(body.baseRev))
-            return json(res, 400, { error: 'baseRev required: write over the revision you read', code: 'base-rev' })
-          const p = await tokenProfile(t, res)
-          if (!p) return
-          const cur = p.S
-          if (!cur)
-            return json(res, 409, { error: 'this profile has not synced from a device yet', code: 'not-synced' })
-          if (body.baseRev !== p.rev)
-            return json(res, 409, { error: 'conflict', rev: p.rev, state: scopedState(cur, t.row.scopes) })
-          let merged
-          try {
-            merged = mergeScoped(cur, state, t.row.scopes)
-          } catch (e) {
-            if (e instanceof ScopeError) {
-              auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name })
-              return json(res, e.status, { error: e.message, code: e.code })
-            }
-            throw e
-          }
-          if (!merged.touched.length) return json(res, 200, { ok: true, unchanged: true, rev: p.rev })
-          const next = merged.next
-          const list = (v: unknown) => v == null || Array.isArray(v)
-          if (!list(next.workouts) || !list(next.routines)) return json(res, 400, { error: 'invalid state' })
-          for (const k of ['workouts', 'routines'] as const) if (Array.isArray(next[k])) next[k] = records(next[k])
-          const wait = TOKEN_WRITES.take(t.row.id)
-          if (wait) return tooMany(res, wait)
-          try {
-            await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next))
-          } catch (e) {
-            if (e instanceof RangeError) return json(res, 400, { error: 'invalid state' })
-            throw e
-          }
-          await refreshProfile()
-          audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` })
-          for (const cat of merged.touched) {
-            try {
-              shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat })
-            } catch (e) {
-              console.error('share log', errMessage(e))
-            }
-          }
-          json(res, 200, { ok: true, rev: await p.r.mod.currentCursor(p.r.db) })
-        }
+  // The token's side. Whose profile, and what it may do.
+  tokenMe(t: TokenAuth) {
+    return {
+      user: { id: t.user.id, name: t.user.name || '' },
+      token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null }
+    }
+  },
+  // The part of the profile the token may read (tokens.ts scopedState), put back together from
+  // the records, with the revision to write back over: the records' cursor, which moves with
+  // every write of a record.
+  async tokenData(t: TokenAuth) {
+    const p = await tokenProfile(t)
+    noteTokenRead(t)
+    return { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev }
+  },
+  async tokenRev(t: TokenAuth) {
+    const r = recordsOpen() ? recordStore() : null
+    if (!r) throw new HttpError(503, 'records not ready', { code: 'records-not-ready' })
+    return { rev: t.user.id === ownerId() ? await r.mod.currentCursor(r.db) : 0 }
+  },
+  // A write: the keys the token may change, over the exact revision it read (no blind writes,
+  // a 409 carries the current scoped profile). It is written as records: only what differs
+  // from the profile it was made on (packages/db writeDiff), so the rest stays as stored.
+  async tokenWrite(req: ReqInfo, t: TokenAuth, input: { state: unknown; baseRev: unknown }) {
+    const state = objectOf(input.state)
+    if (!state) throw new HttpError(400, 'state required')
+    if (!Number.isInteger(input.baseRev))
+      throw new HttpError(400, 'baseRev required: write over the revision you read', { code: 'base-rev' })
+    const p = await tokenProfile(t)
+    const cur = p.S
+    if (!cur) throw new HttpError(409, 'this profile has not synced from a device yet', { code: 'not-synced' })
+    if (input.baseRev !== p.rev)
+      throw new HttpError(409, 'conflict', { extra: { rev: p.rev, state: scopedState(cur, t.row.scopes) } })
+    let merged
+    try {
+      merged = mergeScoped(cur, state, t.row.scopes)
+    } catch (e) {
+      if (e instanceof ScopeError) {
+        auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name })
+        throw new HttpError(e.status, e.message, { code: e.code })
       }
-    : {}),
-
-  // One owner, one password: sign-in, sign-up while the server has no owner, the password
-  // change and the sessions list (docs/WAVE2_DESIGN.md).
-  ...passwordRoutes,
+      throw e
+    }
+    if (!merged.touched.length) return { ok: true as const, unchanged: true as const, rev: p.rev }
+    const next = merged.next
+    const list = (v: unknown) => v == null || Array.isArray(v)
+    if (!list(next.workouts) || !list(next.routines)) throw new HttpError(400, 'invalid state')
+    for (const k of ['workouts', 'routines'] as const) if (Array.isArray(next[k])) next[k] = records(next[k])
+    const wait = TOKEN_WRITES.take(t.row.id)
+    if (wait) throw tooManyError(wait)
+    try {
+      await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next))
+    } catch (e) {
+      if (e instanceof RangeError) throw new HttpError(400, 'invalid state')
+      throw e
+    }
+    await refreshProfile()
+    audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` })
+    for (const cat of merged.touched) {
+      try {
+        shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat })
+      } catch (e) {
+        console.error('share log', errMessage(e))
+      }
+    }
+    return { ok: true as const, rev: await p.r.mod.currentCursor(p.r.db) }
+  },
 
   // The phone app's background check before a missed-day nudge or a workout-day reminder it
   // scheduled on itself (frontend lib/nudge-check.ts, the native NudgeCheck plugin): whether the
@@ -2494,12 +2461,9 @@ const routes: Record<string, Route> = {
   // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.ts, would still nudge
   // that day; a plan changed on another device moves it too) and the records' cursor it was read
   // at. Nothing of the workouts themselves.
-  'GET /api/nudge-check': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    const date = new URL(req.url ?? '', 'http://x').searchParams.get('date') || ''
+  nudgeCheck(user: User, date: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) {
-      return json(res, 400, { error: 'date must be YYYY-MM-DD', code: 'date-invalid' })
+      throw new HttpError(400, 'date must be YYYY-MM-DD', { code: 'date-invalid' })
     }
     const doc: Profile = readState(user.id) ?? {}
     const workouts = Array.isArray(doc.workouts) ? doc.workouts : []
@@ -2510,70 +2474,53 @@ const routes: Record<string, Route> = {
     } catch {
       nudge = true
     } // unreadable: keep what the phone planned
-    json(res, 200, { date, done, nudge, rev: (user.id === ownerId() && cachedProfile()?.cursor) || 0 })
+    return { date, done, nudge, rev: (user.id === ownerId() && cachedProfile()?.cursor) || 0 }
   },
 
   // Per-record sync (docs/WAVE3.md): the owner's records in Postgres, one at a time. `since` is
   // the cursor a device last got; the answer is every record written after it, oldest first, in
   // pages (`more`). A device writes with changes, each made on the version it last saw; a change
   // that lost to a later edit comes back `kept`, with the record as the server has it.
-  'GET /api/gym/sync': async (req, res) => {
-    const r = await syncGate(req, res)
-    if (!r) return
-    const q = new URL(req.url ?? '', 'http://x').searchParams
-    const since = Number(q.get('since') || 0)
-    const limit = Number(q.get('limit') || 1000)
+  syncGate: (user: User) => void syncGate(user),
+  async syncPull(user: User, since: number, limit: number) {
+    const r = syncGate(user)
     if (!Number.isSafeInteger(since) || since < 0)
-      return json(res, 400, { error: 'since must be a whole number', code: 'since-invalid' })
+      throw new HttpError(400, 'since must be a whole number', { code: 'since-invalid' })
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000)
-      return json(res, 400, { error: 'limit must be 1 to 5000', code: 'limit-invalid' })
+      throw new HttpError(400, 'limit must be 1 to 5000', { code: 'limit-invalid' })
     // `now`: the server's clock, which each device corrects its own by (lib/record-sync.ts
     // clockOffset), so a phone whose clock is off does not decide a conflict (#92).
-    json(res, 200, { ...(await r.mod.changesSince(r.db, since, limit)), now: Date.now() })
+    return { ...(await r.mod.changesSince(r.db, since, limit)), now: Date.now() }
   },
-  'POST /api/gym/sync': async (req, res) => {
-    const r = await syncGate(req, res)
-    if (!r) return
-    const body = await readBody(req, { gzip: true })
-    const changes = body.changes
+  async syncPush(user: User, changes: unknown) {
+    const r = syncGate(user)
     if (!Array.isArray(changes) || changes.length > 500)
-      return json(res, 400, { error: 'changes must be a list of at most 500', code: 'changes-invalid' })
+      throw new HttpError(400, 'changes must be a list of at most 500', { code: 'changes-invalid' })
     // Each change is checked on its own there (packages/db sync.ts invalidChange).
     const results = await r.mod.applyChanges(r.db, changes as Parameters<typeof r.mod.applyChanges>[1])
     // The server's own readers (reminders, the nudge check) see the change before the device
     // hears it landed.
     if (results.some(x => x.status === 'ok')) await refreshProfile()
-    json(res, 200, { results, cursor: await r.mod.currentCursor(r.db), now: Date.now() })
+    return { results, cursor: await r.mod.currentCursor(r.db), now: Date.now() }
   },
 
-  // Nutrition's route handlers, for the owner (nutrition.ts): one key per method, so the origin
-  // check and the error handling below are the same as for every other route.
-  'GET /api/nutrition/v1/{path}': nutritionRoute,
-  'POST /api/nutrition/v1/{path}': nutritionRoute,
-  'PUT /api/nutrition/v1/{path}': nutritionRoute,
-  'PATCH /api/nutrition/v1/{path}': nutritionRoute,
-  'DELETE /api/nutrition/v1/{path}': nutritionRoute,
+  pushPublicKey: () => ({ key: vapid.publicKey }),
 
-  'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),
-
-  'POST /api/push/subscribe': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    const body = await readBody(req)
-    const sub = objectOf(body.subscription)
+  pushSubscribe(user: User, input: { subscription: unknown; deviceId?: unknown }) {
+    const sub = objectOf(input.subscription)
     const subKeys = objectOf(sub?.keys)
-    if (!sub?.endpoint || !subKeys?.p256dh || !subKeys.auth) return json(res, 400, { error: 'invalid subscription' })
+    if (!sub?.endpoint || !subKeys?.p256dh || !subKeys.auth) throw new HttpError(400, 'invalid subscription')
     const bad = pushEndpointError(sub.endpoint) || pushKeyError(subKeys.p256dh) || pushKeyError(subKeys.auth)
-    if (bad) return json(res, 400, { error: bad })
+    if (bad) throw new HttpError(400, bad)
     const { endpoint } = sub
     const { p256dh, auth } = subKeys
     // Strings already: the two checks above refuse anything else.
     if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof auth !== 'string')
-      return json(res, 400, { error: 'invalid subscription' })
+      throw new HttpError(400, 'invalid subscription')
     // Only the two keys the push protocol needs are kept: `sub` is caller-supplied and would
     // otherwise put arbitrary fields into db.json, which every admin route reads back out.
     const keys = { p256dh, auth }
-    const deviceId = deviceIdOf(body.deviceId)
+    const deviceId = deviceIdOf(input.deviceId)
     // An upsert: the client re-sends its subscription on every boot (lib/push.ts) so a row this
     // instance lost — pruned after a dead send, a rebuilt db.json — comes back without anyone
     // touching Settings. The same endpoint sent again keeps its original `created`.
@@ -2590,7 +2537,7 @@ const routes: Record<string, Route> = {
       crypto.createHash('sha256').update(`${k?.p256dh}\n${k?.auth}`).digest()
     const sameKeys = (k: PushSub['keys'] | undefined) => crypto.timingSafeEqual(keyDigest(k), keyDigest(keys))
     if (db.subs.some(s => s.endpoint === endpoint && s.userId !== user.id && !sameKeys(s.keys))) {
-      return json(res, 409, { error: 'this subscription belongs to another account' })
+      throw new HttpError(409, 'this subscription belongs to another account')
     }
     const prev = db.subs.find(s => s.endpoint === endpoint)
     // No usable id in the request (none, or not a short token) leaves the id the row already
@@ -2613,7 +2560,7 @@ const routes: Record<string, Route> = {
       created: prev?.created || new Date().toISOString()
     })
     void saveDb()
-    json(res, 200, { ok: true })
+    return { ok: true as const }
   },
 
   // Whether this instance still holds the caller's subscription for `endpoint`. The browser's
@@ -2623,68 +2570,52 @@ const routes: Record<string, Route> = {
   // device ids, or one the worker re-sent without its id, sends that device's rest-timer alert
   // to every device of the account (sendPush), and the client re-sends its subscription with its
   // id when this is not its own.
-  'GET /api/push/status': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    const endpoint = new URL(req.url ?? '', 'http://x').searchParams.get('endpoint') || ''
+  pushStatus(user: User, endpoint: string) {
     const row = db.subs.find(s => s.userId === user.id && s.endpoint === endpoint)
-    json(res, 200, row ? { subscribed: true, deviceId: row.deviceId || null } : { subscribed: false })
+    return row ? { subscribed: true as const, deviceId: row.deviceId || null } : { subscribed: false as const }
   },
 
-  'POST /api/push/unsubscribe': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    const body = await readBody(req)
-    db.subs = db.subs.filter(s => !(s.userId === user.id && s.endpoint === body.endpoint))
+  pushUnsubscribe(user: User, endpoint: unknown) {
+    db.subs = db.subs.filter(s => !(s.userId === user.id && s.endpoint === endpoint))
     void saveDb()
-    json(res, 200, { ok: true })
+    return { ok: true as const }
   },
 
-  'POST /api/push/test': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    if (pushThrottled(res, PUSH_TESTS, user)) return
+  async pushTest(user: User) {
+    pushThrottle(PUSH_TESTS, user)
     await sendPush(user.id, testPush(readState(user.id)?.lang))
-    json(res, 200, { ok: true })
+    return { ok: true as const }
   },
 
-  'POST /api/push/rest-timer': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    if (pushThrottled(res, REST_TIMER_SETS, user)) return
-    const body = await readBody(req)
+  /** Throws the 429 once the account has started too many rest timers this minute. */
+  restTimerBudget: (user: User) => pushThrottle(REST_TIMER_SETS, user),
+  restTimer(user: User, input: { seconds: unknown; deviceId?: unknown; next?: unknown }) {
     // Validated before it is clamped: the clamp used to run first, which turned a missing or
     // unusable value into a 1-second push and made the 400 below unreachable. `Number()` only
     // on a number or a string — on an object it can throw.
-    const raw = body.seconds
+    const raw = input.seconds
     const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN
-    if (!(n >= 1)) return json(res, 400, { error: 'seconds required' })
+    if (!(n >= 1)) throw new HttpError(400, 'seconds required')
     const sec = Math.min(3600, Math.round(n))
     scheduleRestTimer(
       user.id,
-      deviceIdOf(body.deviceId),
+      deviceIdOf(input.deviceId),
       sec,
       readState(user.id)?.lang,
-      typeof body.next === 'string' ? body.next : null
+      typeof input.next === 'string' ? input.next : null
     )
-    json(res, 200, { ok: true })
+    return { ok: true as const }
   },
 
-  'POST /api/push/rest-timer/cancel': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    const body = await readBody(req)
-    cancelRestTimer(user.id, deviceIdOf(body.deviceId))
-    json(res, 200, { ok: true })
+  cancelRestTimer(user: User, deviceId: unknown) {
+    cancelRestTimer(user.id, deviceIdOf(deviceId))
+    return { ok: true as const }
   },
 
   // Live-workout heartbeat: client pings while a workout is on screen; { active:false } drops it,
   // except with reason `hidden`, which marks it away (see PRESENCE_HIDDEN_GRACE). `navigated`,
   // `closed`, and no reason at all (older clients), drop it at once.
-  'POST /api/activity': async (req, res) => {
-    const user = readSession(req)
-    if (!user) return json(res, 401, { error: 'not signed in' })
-    const body = await readBody(req)
+  activity(user: User, body: Record<string, unknown>) {
     if (body.active) {
       // a fresh row, which also clears any hidden mark
       presence.set(user.id, {
@@ -2701,13 +2632,164 @@ const routes: Record<string, Route> = {
       const p = presence.get(user.id)
       if (p && p.hiddenAt === undefined) p.hiddenAt = Date.now()
     } else presence.delete(user.id)
-    json(res, 200, { ok: true })
+    return { ok: true as const }
+  }
+}
+/** What the tRPC procedures call (trpc/init.ts Context, trpc/router.ts): the operations above. */
+export type Ops = typeof ops
+
+const query = (req: Req) => new URL(req.url ?? '', 'http://x').searchParams
+const routes: Record<string, Route> = {
+  // 503 rather than a flag in a 200: the container healthcheck is `wget --spider`, which reads
+  // the status and nothing else, and an instance that cannot write its data directory is exactly
+  // what "unhealthy" is for. The 200 keeps the shape it had, plus the flag it is now asserting.
+  'GET /api/health': async (req, res) => {
+    const h = ops.health()
+    json(res, h.ok ? 200 : 503, h)
+  },
+
+  // Public config the login screen needs before anyone is signed in.
+  'GET /api/config': async (req, res) => json(res, 200, ops.config(sessionOf(req))),
+  'GET /api/me': async (req, res) => json(res, 200, await ops.me(ops.session(req))),
+  'POST /api/logout': async (req, res) =>
+    json(res, 200, ops.logout(req, sessionOf(req)), { 'Set-Cookie': clearCookie }),
+  'POST /api/logout/all': async (req, res) =>
+    json(res, 200, ops.logoutAll(req, ops.session(req)), { 'Set-Cookie': clearCookie }),
+  'GET /api/signins': async (req, res) => json(res, 200, ops.signins(ops.session(req))),
+  'GET /api/sessions': async (req, res) => json(res, 200, ops.sessions(ops.session(req))),
+  'POST /api/sessions/revoke': async (req, res) => {
+    const s = ops.session(req)
+    const body = await readBody(req)
+    json(res, 200, ops.revokeSession(req, s, text(body.id)))
+  },
+
+  /* ---------- scoped tokens (tokens.ts, docs/API_TOKENS.md) ---------- */
+  ...(API_TOKENS
+    ? {
+        'GET /api/tokens': async (req, res) => json(res, 200, ops.tokens(ops.session(req).user)),
+        'POST /api/tokens': async (req, res) => {
+          const { user } = ops.session(req)
+          const body = await readBody(req)
+          json(res, 200, ops.createToken(req, user, { name: text(body.name), scopes: body.scopes, days: body.days }))
+        },
+        'POST /api/tokens/revoke': async (req, res) => {
+          const { user } = ops.session(req)
+          const body = await readBody(req)
+          json(res, 200, ops.revokeTokens(req, user, text(body.id) || null))
+        },
+
+        // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.ts): only with the mcp
+        // container on. What it hands out is an ordinary scoped token, made on the consent screen.
+        ...(MCP_ON ? oauthRoutes() : {}),
+
+        'GET /api/token/me': async (req, res) => json(res, 200, ops.tokenMe(ops.token(req))),
+        'GET /api/token/data': async (req, res) => json(res, 200, await ops.tokenData(ops.token(req))),
+        'GET /api/token/data/rev': async (req, res) => json(res, 200, await ops.tokenRev(ops.token(req))),
+        'PUT /api/token/data': async (req, res) => {
+          const t = ops.token(req)
+          const body = await readBody(req)
+          json(res, 200, await ops.tokenWrite(req, t, { state: body.state, baseRev: body.baseRev }))
+        }
+      }
+    : {}),
+
+  // One owner, one password: sign-in, sign-up while the server has no owner, the password
+  // change and the sessions list (docs/WAVE2_DESIGN.md).
+  ...passwordRoutes,
+
+  'GET /api/nudge-check': async (req, res) =>
+    json(res, 200, ops.nudgeCheck(ops.session(req).user, query(req).get('date') || '')),
+
+  'GET /api/gym/sync': async (req, res) => {
+    const q = query(req)
+    const since = Number(q.get('since') || 0)
+    const limit = Number(q.get('limit') || 1000)
+    json(res, 200, await ops.syncPull(ops.session(req).user, since, limit))
+  },
+  'POST /api/gym/sync': async (req, res) => {
+    const { user } = ops.session(req)
+    // The gate before the body: a stranger's gzipped body is never unzipped.
+    ops.syncGate(user)
+    const body = await readBody(req, { gzip: true })
+    json(res, 200, await ops.syncPush(user, body.changes))
+  },
+
+  // Nutrition's route handlers, for the owner (nutrition.ts): one key per method, so the origin
+  // check and the error handling below are the same as for every other route.
+  'GET /api/nutrition/v1/{path}': nutritionRoute,
+  'POST /api/nutrition/v1/{path}': nutritionRoute,
+  'PUT /api/nutrition/v1/{path}': nutritionRoute,
+  'PATCH /api/nutrition/v1/{path}': nutritionRoute,
+  'DELETE /api/nutrition/v1/{path}': nutritionRoute,
+
+  // The same operations as tRPC procedures (trpc/router.ts), beside these routes while the app
+  // moves over. GET for queries, POST for mutations; the origin check below covers the POSTs.
+  'GET /api/trpc/{path}': trpcRoute,
+  'POST /api/trpc/{path}': trpcRoute,
+
+  'GET /api/push/public-key': async (req, res) => json(res, 200, ops.pushPublicKey()),
+  'POST /api/push/subscribe': async (req, res) => {
+    const { user } = ops.session(req)
+    const body = await readBody(req)
+    json(res, 200, ops.pushSubscribe(user, { subscription: body.subscription, deviceId: body.deviceId }))
+  },
+  'GET /api/push/status': async (req, res) =>
+    json(res, 200, ops.pushStatus(ops.session(req).user, query(req).get('endpoint') || '')),
+  'POST /api/push/unsubscribe': async (req, res) => {
+    const { user } = ops.session(req)
+    const body = await readBody(req)
+    json(res, 200, ops.pushUnsubscribe(user, body.endpoint))
+  },
+  'POST /api/push/test': async (req, res) => json(res, 200, await ops.pushTest(ops.session(req).user)),
+  'POST /api/push/rest-timer': async (req, res) => {
+    const { user } = ops.session(req)
+    ops.restTimerBudget(user)
+    const body = await readBody(req)
+    json(res, 200, ops.restTimer(user, { seconds: body.seconds, deviceId: body.deviceId, next: body.next }))
+  },
+  'POST /api/push/rest-timer/cancel': async (req, res) => {
+    const { user } = ops.session(req)
+    const body = await readBody(req)
+    json(res, 200, ops.cancelRestTimer(user, body.deviceId))
+  },
+  'POST /api/activity': async (req, res) => {
+    const { user } = ops.session(req)
+    const body = await readBody(req)
+    json(res, 200, ops.activity(user, body))
   },
 
   /* ---------- photos & videos ---------- */
   // Absent, not refusing, when MEDIA_UPLOADS=0: a 404 is what a server from before the feature
   // answers, and the client already treats that as "this server does not store them".
   ...(MEDIA_ON ? mediaRoutes : {})
+}
+
+// The tRPC endpoint (trpc/handler.ts). The body is read here, with every rule readBody keeps
+// (the size cap, JSON only, a gzipped body only from the owner's session), and handed to tRPC
+// already parsed; a body readBody refuses is answered by tRPC, in its shape. The session is
+// looked up afresh for each procedure of a batch, so a call after a logout in the same batch is
+// signed out.
+async function trpcRoute(req: Req, res: Res): Promise<void> {
+  let bodyError: HttpError | null = null
+  if (req.method === 'POST') {
+    try {
+      const s = sessionOf(req)
+      const gzip = ops.gzipFor(s)
+      // A gzipped body is only for the owner's push: anyone else hears why here, as the REST push
+      // says it, instead of "invalid json" about bytes that were never unpacked.
+      if (!gzip && /gzip/i.test(req.headers['content-encoding'] ?? ''))
+        throw s ? new HttpError(403, 'only the owner has records') : new HttpError(401, 'not signed in')
+      ;(req as Req & { body?: unknown }).body = await readBody(req, { gzip })
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e
+      bodyError = e
+    }
+  }
+  await handleTrpc({ req, res, ops, session: () => sessionOf(req), path: trpcPath(req.url), bodyError })
+}
+// The procedures a /api/trpc request calls: `a.b` or, batched, `a.b,c.d`.
+function trpcPath(url: string | undefined): string {
+  return new URL(url ?? '', 'http://x').pathname.slice('/api/trpc/'.length)
 }
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the
@@ -2792,6 +2874,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
     key = req.method + ' /api/media/{hash}'
     req.mediaHash = mm[1]
   } else if (url.pathname.startsWith(NUTRITION + '/')) key = req.method + ' ' + NUTRITION + '/{path}'
+  else if (url.pathname.startsWith('/api/trpc/')) key = req.method + ' /api/trpc/{path}'
   const handler = routes[key]
   if (!handler) return json(res, 404, { error: 'not found' })
   if (!csrfOk(req, key)) {
@@ -2826,7 +2909,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
       return
     }
     if (e instanceof HttpError) {
-      if (!res.headersSent) json(res, e.status, { error: e.message })
+      if (!res.headersSent) json(res, e.status, e.body(), e.headers)
       return
     }
     // A refused upload or a missing file: the caller's to act on, never a logged 500.
