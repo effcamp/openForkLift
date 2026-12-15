@@ -22,6 +22,7 @@ test('a problem report is sent, and kept for later while offline', async ({ page
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), sheet.getByText('Add a picture').click()])
   await chooser.setFiles({ name: 'shot.png', mimeType: 'image/png', buffer: await page.screenshot() })
   await expect(sheet.getByRole('img', { name: 'The picture' })).toBeVisible()
+  await expect(sheet).toContainText('Goes to your own server and stays there.')
   await sheet.getByText('What else is sent').click()
   await expect(sheet.locator('.problem-details')).toContainText('"Report a problem"')
   await expect(sheet.locator('.problem-details')).toContainText('screen /food/add?q')

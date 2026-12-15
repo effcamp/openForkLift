@@ -47,7 +47,7 @@ vi.mock('@capacitor/core', () => ({
 vi.mock('./channel.ts', () => ({ getChannel: async () => channel.is }))
 vi.mock('./mobile.ts', () => ({ MOBILE: true, onAppActive: (fn: () => void) => (active = fn) }))
 vi.mock('./net-log.ts', () => ({ logRequest: () => true }))
-vi.mock('./trail.ts', () => ({ note: () => {} }))
+vi.mock('./trail.ts', () => ({ note: () => {}, errorText: String }))
 vi.mock('./api.ts', () => ({ api: async () => ({ ok: true, version: net.server }) }))
 vi.mock('./capacitor-fetch.ts', () => ({
   nativeFetch: async (url: string) => {

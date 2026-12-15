@@ -2,9 +2,11 @@
 // the person's own server. Opened from Settings, the error screen, and the offer that comes up when
 // somebody takes a screenshot of the app.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { t } from '@forklift/core/i18n'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { trpc } from '../lib/query.ts'
 import { note } from '../lib/trail.ts'
 import {
   buildReport,
@@ -42,6 +44,7 @@ function ProblemSheet({ moment, close }: { moment: Moment; close: () => void }) 
   const [info, setInfo] = useState<Record<string, string> | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(false)
+  const { data: status } = useQuery(trpc.reports.status.queryOptions())
   const fileRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     void deviceInfo().then(setInfo)
@@ -103,9 +106,18 @@ function ProblemSheet({ moment, close }: { moment: Moment; close: () => void }) 
         </Section>
       )}
       <Section
-        footer={t(
-          'Goes to your own server and stays there. An assistant can read it with a token that may see problem reports.'
-        )}
+        footer={
+          !status
+            ? t(
+                'Goes to your own server. If it files reports on GitHub, anyone can read them there, picture and note included.'
+              )
+            : status.repo
+              ? t(
+                  'Your server makes it an issue in {0} on GitHub. Anyone can read it there, picture and note included.',
+                  status.repo
+                )
+              : t('Goes to your own server and stays there.')
+        }
       >
         <Row
           icon="camera"

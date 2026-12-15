@@ -43,6 +43,7 @@ import { allowPrivateIps, ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
 import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
+import { cleaner, createFiling } from './report-filing.ts'
 import {
   scopedState,
   mergeScoped,
@@ -314,7 +315,19 @@ const shareLog = createShareLog({
   keepDays: config.SHARE_LOG_DAYS
 })
 // Problem reports from the app (docs/PROBLEM_REPORTS.md).
-const reports = createReports({ dir: path.join(DATA, 'reports'), version: config.APP_BUILD })
+const reports = createReports({
+  dir: path.join(DATA, 'reports'),
+  version: config.APP_BUILD,
+  fileReport: config.REPORTS_GITHUB_TOKEN
+    ? createFiling({
+        repo: config.REPORTS_GITHUB_REPO,
+        token: config.REPORTS_GITHUB_TOKEN,
+        clean: cleaner([config.ORIGIN, config.MCP_PUBLIC_URL])
+      })
+    : null
+})
+reports.tick()
+setInterval(() => reports.tick(), 5 * 60_000).unref()
 // Saving to core is asynchronous: one save at a time, the next one covering every change made
 // meanwhile. json() holds a response until the save in flight is done, so a client is never told
 // of a change the database does not have yet. A save that fails stays owed: the next one writes
@@ -2331,6 +2344,11 @@ const ops = {
   sendReport(user: User, report: ReportInput) {
     if (!isOwner(user)) throw new HttpError(403, 'only the owner can send reports')
     return reports.receive(report)
+  },
+  /** The repository reports are published in, or null when they stay here. */
+  reportsStatus(user: User) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner can send reports')
+    return { repo: config.REPORTS_GITHUB_TOKEN ? config.REPORTS_GITHUB_REPO : null, ...reports.status() }
   },
 
   // `version` and `food` are for whatever updates the server (#272): is the new release the one that
