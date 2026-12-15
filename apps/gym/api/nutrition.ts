@@ -9,6 +9,8 @@
 import fs from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { HttpError } from './http-error.ts'
+import type { CallFood, FoodOp } from './trpc/food/ops.ts'
 
 type Handler = (request: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>
 interface Match {
@@ -26,6 +28,10 @@ interface Bundle {
   match(method: string, rest: string): Match | null
   handle(fn: Handler, request: Request, params: Record<string, string>, signedIn: boolean): Promise<Response>
   routes: string[]
+  /** One operation, for the owner, its input already parsed (apps/nutrition/src/ops.ts). */
+  callFood(op: FoodOp, input?: unknown): Promise<unknown>
+  /** What an error an operation threw tells the caller; null for a real fault. */
+  refusal(e: unknown): { status: number; code: string; message: string; details?: unknown } | null
 }
 interface Log {
   log(msg: string): void
@@ -91,6 +97,24 @@ export async function openNutrition({
 }
 
 export const nutritionReady = () => !!api
+
+/* Runs one of nutrition's operations for the owner: what the `food.*` procedures call
+ * (trpc/food/router.ts). A refusal comes out as an HttpError, with nutrition's own code and
+ * details; before the bundle is loaded, the same 503 the REST routes answer. The types are the
+ * contract's (trpc/food/ops.ts), which nutrition's own code is checked against. */
+export const callFood = (async (op: FoodOp, input?: unknown) => {
+  if (!api) throw new HttpError(503, failed || 'the nutrition API is starting', { code: 'nutrition-not-ready' })
+  try {
+    return await api.callFood(op, input)
+  } catch (e) {
+    const r = api.refusal(e)
+    if (!r) throw e
+    throw new HttpError(r.status, r.message, {
+      code: r.code,
+      ...(r.details === undefined ? {} : { extra: { details: r.details } })
+    })
+  }
+}) as CallFood
 
 function readRaw(req: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {

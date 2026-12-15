@@ -1,5 +1,5 @@
 import { rm } from 'node:fs/promises'
-import { cleanPlan, MAX_PLAN } from '@/lib/mealPlan'
+import { cleanPlan } from '@/lib/mealPlan'
 import { offCountryTag } from '@/lib/offCountry'
 import { cleanStats } from '@/lib/statsLayout'
 import path from 'node:path'
@@ -35,6 +35,7 @@ import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { LOCALE_IDS, type Locale } from '@/i18n/locales'
+import { settingsSchema, updateMeInput, type targetsSchema } from '@contract/schemas'
 
 export const DEFAULT_SETTINGS: UserSettings = {
   mealSlots: [
@@ -92,17 +93,13 @@ export async function createUser(db: Db, input: { email: string; displayName: st
 /** a real clock time, 00:00 to 23:59 */
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 
-const mealSlot = z.object({ id: z.string().regex(/^[a-z0-9_-]{1,32}$/), name: z.string().trim().min(1).max(40) })
-
-export const updateMeSchema = z.object({
+/** What the app writes (the contract's settingsSchema), and the settings only older data has. */
+export const updateMeSchema = updateMeInput.extend({
   displayName: z.string().trim().min(1).max(60).optional(),
   locale: z.enum(LOCALE_IDS).optional(),
-  unitSystem: z.enum(['metric', 'imperial']).optional(),
-  energyUnit: z.enum(['kcal', 'kj']).optional(),
   theme: z.enum(['system', 'dark', 'light']).optional(),
-  settings: z
-    .object({
-      mealSlots: z.array(mealSlot).min(1).max(10).optional(),
+  settings: settingsSchema
+    .extend({
       photoRetentionDays: z.number().int().min(0).max(365).optional(),
       aiPhotoConsent: z.boolean().optional(),
       showMicronutrients: z.array(z.string().max(40)).max(20).optional(),
@@ -122,11 +119,7 @@ export const updateMeSchema = z.object({
       logReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
       proteinNudge: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
       weighInReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
-      dayTargets: z.object({ enabled: z.boolean(), source: z.enum(['weekdays', 'gym', 'opengym', 'custom']), weekdays: z.array(z.number().int().min(0).max(6)).max(7).transform((w) => [...new Set(w)]), extraKcal: z.number().int().min(50).max(1000), perDay: z.array(z.number().int().min(-1500).max(1500)).length(7).optional() }).optional(),
-      checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), pctPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional(), taper: z.boolean().optional() }).optional(),
-      dayStartHour: z.number().int().min(0).max(6).optional(),
-      macroPerKg: z.object({ protein: z.number().min(0.5).max(4).optional(), fat: z.number().min(0.3).max(2.5).optional() }).nullable().optional(),
-      /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
+      /** only nutrients that have a reference */
       nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
       seenNews: z.string().max(20).optional(),
       /** Stats cards (#47): order and what is switched off; unknown ids are dropped, null goes back to the default */
@@ -138,11 +131,7 @@ export const updateMeSchema = z.object({
       /** Open Food Facts searches can ask for products sold in this country (ISO code), null = everywhere */
       offCountry: z.string().regex(/^[A-Z]{2}$/).refine((c) => offCountryTag(c) !== null, 'Unknown country').nullable().optional(),
       /** saved meals on certain weekdays, shown on Today until eaten (lib/mealPlan.ts) */
-      mealPlan: z
-        .array(z.object({ id: z.string().regex(/^[a-z0-9]{1,12}$/), mealId: z.uuid(), slot: z.string().regex(/^[a-z0-9_-]{1,32}$/), days: z.array(z.number().int().min(0).max(6)).max(7) }))
-        .max(MAX_PLAN * 2)
-        .transform((p) => cleanPlan(p))
-        .optional(),
+      mealPlan: settingsSchema.shape.mealPlan.unwrap().transform((p) => cleanPlan(p)).optional(),
       /** no push inside this window, in the person's own time zone */
       quietHours: z.object({ enabled: z.boolean(), from: z.string().regex(CLOCK), to: z.string().regex(CLOCK) }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
@@ -160,19 +149,6 @@ export const updateMeSchema = z.object({
         .min(1)
         .max(4)
         .refine((r) => new Set(r.map((x) => x.metric)).size === r.length, 'Each goal can have one ring')
-        .optional(),
-      profile: z
-        .object({
-          goal: z.enum(['lose', 'maintain', 'gain', 'recomp']),
-          pace: z.enum(['easy', 'normal', 'fast']).optional(),
-          sex: z.enum(['male', 'female', 'other']),
-          calcAs: z.enum(['male', 'female']).optional(),
-          birthYear: z.number().int().min(1900).max(2100),
-          heightCm: z.number().min(50).max(260),
-          everyday: z.enum(['sitting', 'mixed', 'active']),
-          trainingDays: z.number().int().min(0).max(7),
-          restingKcal: z.number().min(600).max(5000).optional(),
-        })
         .optional(),
     })
     .optional(),
@@ -192,20 +168,6 @@ export async function updateMe(db: Db, user: User, input: z.infer<typeof updateM
     .returning()
   return u
 }
-
-export const targetsSchema = z.object({
-  effectiveFrom: z.iso.date(),
-  targets: z.object({
-    energy: z.number().min(0).max(20000).optional(),
-    protein: z.number().min(0).max(1000).optional(),
-    carbohydrate: z.number().min(0).max(2000).optional(),
-    fat: z.number().min(0).max(1000).optional(),
-    fibre: z.number().min(0).max(300).optional(),
-    sugars: z.number().min(0).max(1000).optional(),
-    sodium: z.number().min(0).max(20000).optional(),
-    water: z.number().min(0).max(10000).optional(),
-  }),
-})
 
 export async function setTargets(db: Db, userId: string, input: z.infer<typeof targetsSchema>) {
   const [row] = await db

@@ -74,7 +74,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
 - **Nutrition in this API.** `/api/nutrition/v1/*` runs nutrition's own route handlers from a bundle
   (`api/nutrition.ts`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`
-  build it). Change those handlers in `apps/nutrition`, not here.
+  build it). Change those handlers in `apps/nutrition`, not here. What the app calls is one operation
+  each in `apps/nutrition/src/ops.ts`, run by its REST handler and by its `food.*` procedure; what it
+  takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`, `ops.ts`), and nutrition
+  does not compile when the two differ.
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
 - **Dependencies stay few.** The frontend is React, Router and Zustand plus Capacitor plugins; the

@@ -2,7 +2,7 @@
 // ate and how your trend weight moved), what that means for your targets, and a record of what you
 // decided. Nothing changes on its own: the person accepts, edits or skips.
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm'
-import { z } from 'zod'
+import type { z } from 'zod'
 import type { Db } from '@/db'
 import { body, type BodyProfile } from '@/modules/body/source'
 import { checkIns, diaryEntries, type MacroTargets } from '@/db/schema'
@@ -13,6 +13,7 @@ import { HttpError } from '@/server/http'
 import { training as gymTraining } from '../training/source'
 import type { User } from '@/server/session'
 import { setTargets, targetHistory, targetsOn } from '../account/service'
+import type { decideSchema } from '@contract/schemas'
 
 const LOOKBACK = 120 // days of history the estimate walks through
 const DAY = 86_400_000
@@ -155,14 +156,6 @@ export async function checkInState(db: Db, owner: User, today: string) {
     history,
   }
 }
-
-export const decideSchema = z.object({
-  action: z.enum(['accept', 'edit', 'skip']),
-  /** only for "edit": the targets as the person changed them */
-  targets: z
-    .object({ energy: z.number().min(800).max(10000), protein: z.number().min(0).max(1000), carbohydrate: z.number().min(0).max(2000), fat: z.number().min(0).max(1000) })
-    .optional(),
-})
 
 export async function decideCheckIn(db: Db, user: User, today: string, input: z.infer<typeof decideSchema>) {
   const state = await checkInState(db, user, today)

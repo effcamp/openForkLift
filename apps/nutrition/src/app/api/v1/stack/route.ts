@@ -1,14 +1,14 @@
-import { addToStack, listStack, stackSchema } from '@/modules/supplements/service'
+import { stackSchema } from '@contract/schemas'
+import { ops } from '@/ops'
 import { withUser } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
-  const date = new URL(req.url).searchParams.get('date') ?? new Date().toISOString().slice(0, 10)
-  return json({ items: await listStack(db, user, date) })
+  const c = await withUser(req)
+  return json(await ops['stack.list'](c, { date: new URL(req.url).searchParams.get('date') ?? new Date().toISOString().slice(0, 10) }))
 })
 
 export const POST = route(async (req) => {
-  const { db, user } = await withUser(req)
-  return json({ item: await addToStack(db, user, await body(req, stackSchema)) }, { status: 201 })
+  const c = await withUser(req)
+  return json(await ops['stack.add'](c, await body(req, stackSchema)), { status: 201 })
 })

@@ -8,13 +8,9 @@ import { diaryEntries } from '@/db/schema'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { addEntry } from '../diary/service'
-import { insertRecipe, recipeSchema } from './service'
+import { insertRecipe } from './service'
+import type { recipeSchema, replaceSchema } from '@contract/schemas'
 
-export const replaceSchema = z.object({
-  date: z.iso.date(),
-  mealSlot: z.string().min(1).max(32),
-  entryIds: z.array(z.uuid()).min(1).max(60),
-})
 
 export async function recipeReplacingEntries(db: Db, user: User, input: z.infer<typeof recipeSchema>, replace: z.infer<typeof replaceSchema>) {
   return db.transaction(async (txRaw) => {

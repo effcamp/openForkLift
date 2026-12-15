@@ -105,3 +105,25 @@ test('a quick entry of a number off a menu: ≤ 4 taps', async () => {
   ).toBeVisible()
   expect(taps).toBeLessThanOrEqual(4)
 })
+
+// No budget: typing the digits is what a browser has instead of the camera.
+test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
+  const code = '4006381333931'
+  const headers = { Origin: baseURL!, 'Sec-Fetch-Site': 'same-origin' }
+  const made = await page.request.post('/api/nutrition/v1/foods', {
+    headers,
+    data: { name: 'Barcode skyr', barcode: code, basisUnit: 'g', nutrients: { energy: 63, protein: 11 } }
+  })
+  expect([201, 409]).toContain(made.status()) // 409: a reused database has it
+  await page.goto('/#/food/barcode')
+  await page.getByRole('textbox', { name: 'Type the barcode' }).fill('123')
+  await page.getByRole('button', { name: 'Look up', exact: true }).click()
+  await expect(page.getByText('That is not a valid barcode. Check the digits and try again.')).toBeVisible()
+  await page.getByRole('textbox', { name: 'Type the barcode' }).fill(code)
+  await page.getByRole('button', { name: 'Look up', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Barcode skyr' })).toBeVisible()
+  await page.getByRole('button', { name: 'Log', exact: true }).click()
+  await sheet().getByRole('button', { name: 'Log', exact: true }).click()
+  await page.goto('/#/food')
+  await expect(page.getByRole('main').getByText('Barcode skyr').first()).toBeVisible()
+})
