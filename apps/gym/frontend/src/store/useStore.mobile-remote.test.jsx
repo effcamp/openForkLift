@@ -391,10 +391,14 @@ describe('another account paired on a phone that still owes the first', () => {
     const bea = { id: 'u2', name: 'bea' }
     h.server = (path, method, init) => (path === '/api/login/device' ? json(200, { token: 'T2', user: bea }) : srv.handle(path, method, init))
     const prevFetch = globalThis.fetch
-    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) => {
+    const answer = async (url, init = {}) => {
+      if (!String(url).startsWith(OTHER)) return prevFetch(url, init)
+      const path = String(url).slice(OTHER.length)
+      if (path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(OTHER + p, i))
       h.calls.push({ url: String(url), method: (init.method || 'GET').toUpperCase(), auth: init.headers?.Authorization || null })
-      return String(url).startsWith(OTHER) ? h.server(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)
-    })
+      return h.server(path, (init.method || 'GET').toUpperCase(), init)
+    }
+    globalThis.fetch = window.fetch = vi.fn(answer)
     await useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
 
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])          // bea's copy is her server's

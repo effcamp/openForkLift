@@ -34,7 +34,6 @@ beforeEach(async () => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
-  vi.useRealTimers()
 })
 
 describe('the sync over tRPC', () => {
@@ -49,7 +48,7 @@ describe('the sync over tRPC', () => {
     ])
   })
 
-  it('fails with the status the engine reads, and does not try REST after a refusal', async () => {
+  it('fails with the status the engine reads, and asks once', async () => {
     for (const status of [401, 413, 503]) {
       answer = () => json(status, { error: { message: 'no', code: 1, data: { httpStatus: status, appCode: null } } })
       await expect(pushBatch([change])).rejects.toMatchObject({ status, message: 'no' })
@@ -62,24 +61,5 @@ describe('the sync over tRPC', () => {
     const e: unknown = await pullPage(0).catch((x: unknown) => x)
     expect(e).toBeInstanceOf(Error)
     expect((e as { status?: number }).status).toBeUndefined()
-  })
-
-  it('asks a server from before tRPC over REST, and tRPC again after a while', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    answer = path => (path.startsWith('/api/trpc') ? json(404, { error: 'not found' }) : json(200, page))
-    expect(await pullPage(3)).toEqual(page)
-    await pullPage(4)
-    await pushBatch([change])
-    expect(sent.map(s => `${s.method} ${s.path}`)).toEqual([
-      'GET /api/trpc/sync.pull',
-      'GET /api/gym/sync?since=3',
-      'GET /api/gym/sync?since=4',
-      'POST /api/gym/sync'
-    ])
-    vi.setSystemTime(Date.now() + 11 * 60_000)
-    answer = () => json(200, { result: { data: page } })
-    sent = []
-    await pullPage(5)
-    expect(sent.map(s => s.path)).toEqual(['/api/trpc/sync.pull'])
   })
 })

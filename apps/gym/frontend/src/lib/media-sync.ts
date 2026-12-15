@@ -159,9 +159,7 @@ export function createMediaSync(deps: Partial<Deps> = {}) {
   const ticketFor = () => ({ uid: accountOf(), epoch })
   type Ticket = ReturnType<typeof ticketFor>
   const current = (tk: Ticket) => tk.epoch === epoch && tk.uid != null && accountOf() === tk.uid
-  // Still the 0.1.0 name: a 0.1.0 server's CORS allows only that one, and the APK and the server
-  // update apart. The server reads either (api/server.js); switch once 0.1.0 servers are gone.
-  const forAccount = (uid: unknown) => ({ 'X-OpenGym-Account': String(uid) })
+  const forAccount = (uid: unknown) => ({ 'X-ForkLift-Account': String(uid) })
   const Gone = () => Object.assign(new Error('account changed'), { code: 'account-changed' })
   const mismatch = (e: ErrLike) => e?.code === 'account-mismatch' || e?.data?.code === 'account-mismatch'
 

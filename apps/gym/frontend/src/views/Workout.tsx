@@ -90,7 +90,7 @@ import { pinState } from '../lib/queue.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { beacon } from '../lib/api.ts'
-import { orRest, trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
+import { trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
 import {
   insertionIndexAfterCurrentUnit,
@@ -4235,10 +4235,7 @@ function ActiveWorkout() {
     if (!useStore.getState().user || editing || useStore.getState().tourSandbox) return
     let stopped = false
     const send = (input: AppRouterInputs['activity']) => {
-      orRest(trpcClient.activity.mutate(input), '/api/activity', {
-        method: 'POST',
-        body: JSON.stringify(input)
-      }).catch(() => {})
+      trpcClient.activity.mutate(input).catch(() => {})
     }
     const ping = (active: boolean) => {
       const A2 = useStore.getState().S.active

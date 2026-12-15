@@ -6,7 +6,7 @@
 // language picked in Settings since. Copies older than it carry no mark and are left exactly as
 // they are — including every existing profile whose `lang` is the old default.
 //
-// For a marked copy, the instance's DEFAULT_LANG (GET /api/config `default_lang`) comes first,
+// For a marked copy, the instance's DEFAULT_LANG (system.config `default_lang`) comes first,
 // then the first of the browser's languages this app speaks, then English.
 //
 // That answer is worked out where the language is used (effectiveLang) and never written back
@@ -38,7 +38,7 @@ export interface LangState {
   lang?: unknown
   langAuto?: unknown
 }
-/** The server's /api/config, the part read here. */
+/** The server's system.config, the part read here. */
 export interface LangConfig {
   default_lang?: unknown
 }
@@ -53,7 +53,7 @@ export function autoLang(
 }
 
 // The instance's DEFAULT_LANG as last seen on this device, so a boot does not show the browser's
-// language (or the copy's stored one) until /api/config answers and then switch. '' means the
+// language (or the copy's stored one) until system.config answers and then switch. '' means the
 // instance has none; null means this device has not asked yet.
 const CACHE_KEY = 'gym_default_lang'
 export function rememberDefaultLang(config: LangConfig | null | undefined): void {
