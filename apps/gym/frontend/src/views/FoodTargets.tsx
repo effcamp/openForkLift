@@ -313,7 +313,7 @@ const pct = (v: number | null) => (v === null ? '' : `${v} %`)
 /** Training days get more (mostly carbs), rest days a little less; the week stays the same. */
 function DayTargetsSection({ base }: { base: DayTargets | null }) {
   const food = useFood()
-  const S = useStore(s => s.S) as { week?: Record<string, unknown> }
+  const S = useStore(s => s.S)
   const c: DayTargetsConf = { ...DEFAULT_DAY_TARGETS, ...food.user?.settings.dayTargets }
   // the link between the two apps is gone: its days now come from the gym's own records
   const source = c.source === 'opengym' ? 'gym' : c.source

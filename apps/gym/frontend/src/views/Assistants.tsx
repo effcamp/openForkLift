@@ -14,7 +14,15 @@ import { MOBILE } from '../lib/mobile.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.ts'
 import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.ts'
-import * as assistantsJs from '../lib/assistants.ts'
+import {
+  ASSISTANTS,
+  MCP_REMOTE_DOCS,
+  SELF_HOSTING_DOCS,
+  assistantById,
+  connectionOf,
+  connectorsOf,
+  reachability
+} from '../lib/assistants.ts'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'
@@ -22,23 +30,6 @@ import type { ApiToken } from './ApiTokens.tsx'
 
 /** A connector token: one an assistant's sign-in made. */
 type ConnectorToken = ApiToken & { connector: NonNullable<ApiToken['connector']> }
-interface Assistant {
-  id: string
-  name: string
-  tint: string
-  settingsUrl: string
-  limited?: boolean
-  plan: () => string
-  steps: () => string[]
-  tryIt: () => string
-}
-// Typed views, until lib/assistants.ts is TypeScript.
-const { SELF_HOSTING_DOCS, MCP_REMOTE_DOCS } = assistantsJs
-const ASSISTANTS = assistantsJs.ASSISTANTS as Assistant[]
-const assistantById = assistantsJs.assistantById as (id: string | null | undefined) => Assistant | null
-const connectorsOf = assistantsJs.connectorsOf as (tokens: ApiToken[] | null) => ConnectorToken[]
-const connectionOf = assistantsJs.connectionOf as (tokens: ApiToken[] | null, id: string) => ConnectorToken | null
-const reachability = assistantsJs.reachability
 
 const open = (url: string) => window.open(url, '_blank', 'noopener')
 const POLL_MS = 5000

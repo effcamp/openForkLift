@@ -26,10 +26,6 @@ interface SoundChoice {
   name?: string
 }
 
-// lib/reminder-sounds.ts's phone-sound calls, with the uri its defaults hide from the types.
-const previewSound = previewPhoneSound as (uri: string | null) => void
-const pickSound = pickPhoneSound
-
 const TONE_LABEL: Record<string, string | undefined> = {
   chime: 'Chime (louder)',
   classic: 'Classic beeps',
@@ -54,7 +50,7 @@ export function choiceName(_S: State, c: SoundChoice | null): string {
 /** Plays a choice the way the reminder will. */
 function hear(_S: State, c: SoundChoice | null) {
   if (!c || c.tone === 'sys') {
-    previewSound(c?.uri || null)
+    void previewPhoneSound(c?.uri || null)
     return
   }
   if (c.tone === 'none') return
@@ -73,7 +69,7 @@ export function ReminderSoundSheet({ kind, close }: { kind: ReminderKind; close:
   }
   const is = (tone: string | null) => (cur ? cur.tone === tone : tone === null)
   const phone = async () => {
-    const p = await pickSound(cur?.tone === 'sys' ? cur.uri : null)
+    const p = await pickPhoneSound(cur?.tone === 'sys' ? cur.uri : null)
     if (p) set({ tone: 'sys', uri: p.uri, name: p.name })
   }
   const row = (key: string, title: string, tone: string | null, onClick: () => void, subtitle?: string | null) => (

@@ -21,18 +21,7 @@ import type { EquipProfile, Exercise, State } from '../types/model.ts'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
 
-/** One machine card (lib/machine-kinds.ts MACHINE_KINDS). */
-interface MachineKind {
-  id: string
-  group: string
-  icon: string
-  label: () => string
-}
-
-// Typed views, until lib/machine-kinds.ts is TypeScript.
-const KINDS = KIND_BY_ID as Record<string, MachineKind | undefined>
-const COUNT: Record<string, number | undefined> = KIND_COUNT
-const kindName = (kind: string) => KINDS[kind]?.label() ?? kind
+const kindName = (kind: string) => KIND_BY_ID[kind]?.label() ?? kind
 
 interface MachinePickerOpts {
   gymName?: string | null
@@ -130,7 +119,7 @@ function MachinePicker({ gymName, initial, onDone, close }: MachinePickerOpts & 
                     </span>
                     <span className="mk-tx">
                       <span className="mk-n">{k.label()}</span>
-                      <span className="mk-c">{tn('{0} exercise', '{0} exercises', COUNT[k.id] ?? 0)}</span>
+                      <span className="mk-c">{tn('{0} exercise', '{0} exercises', KIND_COUNT[k.id] ?? 0)}</span>
                     </span>
                     <span className="mk-ck" aria-hidden="true">
                       {isOn && <Icon name="check" />}

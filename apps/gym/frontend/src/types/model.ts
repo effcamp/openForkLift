@@ -367,6 +367,10 @@ export interface State {
   barDefaults?: Partial<Record<string, Partial<Record<string, number>>>>
   /** The profile picture (lib/avatar.ts): a photo's MediaRef `m`, or a built-in `preset`. */
   avatar?: { m?: unknown; preset?: string }
+  /** For the strength levels, the body calculators and the food targets: 'male' or 'female', year, cm. */
+  sex?: string
+  birthYear?: number
+  heightCm?: number
   /** The body figure and sex-specific standards ('female' or 'male'). */
   body?: string
   /** Body-composition readings from the health hub, by key (lib/health-read.ts addBodyComp). */

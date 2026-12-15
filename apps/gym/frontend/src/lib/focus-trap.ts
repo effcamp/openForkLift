@@ -34,7 +34,7 @@ export function trapTab(
 }
 
 /** A sheet gives the focus back to what opened it, unless that is a text field (its keyboard would come back up). */
-export function canTakeFocusBack(el: HTMLElement | null | undefined): boolean {
+export function canTakeFocusBack(el: Element | null | undefined): el is HTMLElement {
   if (!el || !el.isConnected || el === el.ownerDocument?.body) return false
-  return !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !el.isContentEditable
+  return !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !(el as HTMLElement).isContentEditable
 }

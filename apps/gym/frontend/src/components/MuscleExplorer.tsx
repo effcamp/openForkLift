@@ -1,22 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { searchWithBrands } from '../lib/brand-search.ts'
-import {
-  BODYPARTS,
-  allExercises as allExercisesJs,
-  byEquipment as byEquipmentJs,
-  togglePick
-} from '../lib/exercises.ts'
+import { BODYPARTS, allExercises, byEquipment, togglePick } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
-import { MUSCLES, MUSCLE_NAME as MUSCLE_NAME_JS, musclesOf as musclesOfJs } from '../lib/muscles.ts'
+import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
 import {
   MUSCLE_GROUPS,
   groupTerm,
   groupOfTerm,
   matchesTerms,
-  toggleTerm as toggleTermJs,
+  toggleTerm,
   shownMuscles,
   termsWeight
 } from '../lib/muscle-filter.ts'
@@ -29,17 +24,7 @@ import ExerciseViewToggle from './ExerciseViewToggle.tsx'
 import { Button, Segmented } from './ui.tsx'
 import { useAutoMore } from '../lib/use-auto-more.ts'
 import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.ts'
-import type { Exercise, State } from '../types/model.ts'
-
-// Typed views, until those lib files are TypeScript.
-const allExercises = allExercisesJs as (S: State) => Exercise[]
-const byEquipment = byEquipmentJs as (
-  list: Exercise[],
-  eqs: string[]
-) => { opts: string[]; on: string[]; list: Exercise[] }
-const musclesOf = musclesOfJs as (e: Exercise) => Record<string, number | undefined>
-const toggleTerm = toggleTermJs as (cur: string[], term: string) => string[]
-const MUSCLE_NAME: Record<string, string | undefined> = MUSCLE_NAME_JS
+import type { Exercise } from '../types/model.ts'
 
 type MuscleGroup = (typeof MUSCLE_GROUPS)[number]
 

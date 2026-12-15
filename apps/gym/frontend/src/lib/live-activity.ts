@@ -69,24 +69,14 @@ import type { Glance } from './live-glance.ts'
 import type { Adjust, AdjustField } from './live-adjust.ts'
 import type { LiveHr, TileValues } from './live-tiles.ts'
 import type { Run } from './circuit.ts'
+import type { StoreApi } from 'zustand'
+import type { StoreState } from '../store/useStore.ts'
+import type { CircuitState } from '../store/useCircuit.ts'
 import type { CountIn, RestTimer, UIState, WorkTimer } from '../store/useUI.ts'
 import type { Entry, SetRow, State, Workout } from '../types/model.ts'
 
 type Maybe<T> = T | null | undefined
-/** The store as the activity reads it (useStore): the profile, and whether it is restored yet. */
-interface StoreState {
-  S: State
-  ready?: boolean
-  tourSandbox?: unknown
-  update?: (fn: (s: State) => void) => void
-  saveNow?: () => unknown
-}
 type GetState = () => Maybe<StoreState>
-/** A zustand store as this file subscribes to it. */
-interface Store<T> {
-  getState(): T
-  subscribe(fn: (s: T, prev: T) => void): () => void
-}
 
 /** One set still to do (upcomingSets), with the rest after it and its superset unit's first entry. */
 export interface UpcomingSet {
@@ -1060,9 +1050,9 @@ export async function startLiveActivitySync({
   useUI,
   useCircuit = null
 }: {
-  useStore: Store<StoreState>
-  useUI: Store<UIState>
-  useCircuit?: Store<{ run?: Run | null }> | null
+  useStore: StoreApi<StoreState>
+  useUI: StoreApi<UIState>
+  useCircuit?: StoreApi<CircuitState> | null
 }): Promise<() => void> {
   const p = await livePlugin()
   if (!p) return () => {}

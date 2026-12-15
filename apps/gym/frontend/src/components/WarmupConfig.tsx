@@ -9,40 +9,23 @@ import { dropGrid } from '../lib/plates.ts'
 import {
   warmupAutoOf,
   warmupModeOf,
-  warmupBlock as warmupBlockJs,
+  warmupBlock,
   isCompoundEx,
-  ownRowsOf as ownRowsOfJs,
-  autoRungs as autoRungsJs,
-  rampOf as rampOfJs,
+  ownRowsOf,
+  autoRungs,
+  rampOf,
   MAX_OWN_WARMUPS,
   OWN_PCT_MAX
 } from '../lib/warmup-ramp.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { isAssisted } from '../lib/exercises.ts'
 import { isoRun } from '../lib/bidi.ts'
-import type { ExCfg, Exercise, SetRow, State, WarmupRow } from '../types/model.ts'
+import type { ExCfg, Exercise, State, WarmupRow } from '../types/model.ts'
 
 export type { WarmupRow }
 
 /** A plan slot's settings, with the warm-up keys this edits. */
 export type WarmupSlot = ExCfg
-
-// Typed views of lib/warmup-ramp.ts, until it is TypeScript.
-const warmupBlock = warmupBlockJs as unknown as (
-  st: State,
-  cfg: WarmupSlot,
-  work: { w: number; r: number }[],
-  opts: { grid: unknown; floor: number; unit: string }
-) => SetRow[] | null
-const ownRowsOf = ownRowsOfJs as (c: WarmupSlot) => WarmupRow[]
-const rampOf = rampOfJs as (st: State) => WarmupRow[]
-const autoRungs = autoRungsJs as (o: {
-  work: number
-  kg: number
-  bar: number
-  compound: boolean
-  bw: boolean
-}) => WarmupRow[]
 
 const LB_KG = 0.45359237
 

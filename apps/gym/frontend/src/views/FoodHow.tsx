@@ -106,7 +106,7 @@ export default function FoodHow() {
         ? '/food/checkin'
         : '/food/targets'
   const food = useFood()
-  const S = useStore(s => s.S) as { sex?: unknown; birthYear?: unknown; heightCm?: unknown }
+  const S = useStore(s => s.S)
   const today = foodToday()
   const year = Number(today.slice(0, 4))
   const [ci, setCi] = useState<CheckInState | null>(null)

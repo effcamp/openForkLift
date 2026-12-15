@@ -17,18 +17,6 @@ import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } f
 import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
 import type { SetRow, State } from '../types/model.ts'
 
-// Typed view, until store/useStore is TypeScript: the parts of the profile store read here.
-interface ProfileStore {
-  S: State
-  user?: unknown
-  tourSandbox?: unknown
-  update: (fn: (s: State) => void, quiet?: boolean) => void
-}
-const store = useStore as unknown as {
-  getState: () => ProfileStore
-  subscribe?: (fn: (s: ProfileStore) => void) => () => void
-}
-
 /** The set a hold or a count-in belongs to: the active entry and the row in it. */
 export interface HoldOwner {
   idx: number
@@ -228,7 +216,7 @@ const autoMustWait = () => {
 // alert the phone in the gym was waiting for, because the server held one timer per account.
 // `next` names the set waiting ("Bench press, 80 kg × 8"), which the push carries as its body.
 const pushRestTimer = (sec: number, next = '') => {
-  if (store.getState().user)
+  if (useStore.getState().user)
     api('/api/push/rest-timer', {
       method: 'POST',
       body: JSON.stringify({ seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) })
@@ -238,13 +226,13 @@ const pushRestTimer = (sec: number, next = '') => {
 // so a set edited during the rest is named as it now stands.
 const nextLine = () => {
   try {
-    return restNextLine(store.getState().S, useUI.getState().timer?.forIdx)
+    return restNextLine(useStore.getState().S, useUI.getState().timer?.forIdx)
   } catch {
     return ''
   }
 }
 const cancelPushRestTimer = () => {
-  if (store.getState().user && !store.getState().tourSandbox)
+  if (useStore.getState().user && !useStore.getState().tourSandbox)
     api('/api/push/rest-timer/cancel', { method: 'POST', body: JSON.stringify({ deviceId: deviceId() }) }).catch(
       () => {}
     )
@@ -257,14 +245,14 @@ const cancelPushRestTimer = () => {
 // it is ten seconds between the two sides of a hold, and the app is in your hand.
 const bookRestEnd = (endsAt: number, totalSec: number, kind: string | undefined) => {
   // The tour's practice workout (useStore enterTourSandbox) rests on screen only.
-  if (store.getState().tourSandbox) return
+  if (useStore.getState().tourSandbox) return
   const switching = kind === 'switch'
   const line = switching ? '' : nextLine()
   if (!MOBILE) {
     if (!switching) pushRestTimer(Math.max(1, Math.round((endsAt - Date.now()) / 1000)), line)
     return
   }
-  const { S } = store.getState()
+  const { S } = useStore.getState()
   // The rest before a hold that starts by itself: its end is the count-in, and the alerts after
   // it (go, hold done, the next ones) are booked with it, for a phone that stays locked.
   const next = autoPeek()
@@ -313,8 +301,8 @@ const autoForecast = (owner: AutoOwner) => {
 // The count-in and the hold of a chain, booked with the phone the same way (no countdown card:
 // that one is the rest's, with the rest's buttons). Only the phone app, and not the tour.
 const bookAutoChain = (start: string, at: number, owner: AutoOwner | null | undefined) => {
-  if (!MOBILE || !owner || store.getState().tourSandbox) return
-  const { S } = store.getState()
+  if (!MOBILE || !owner || useStore.getState().tourSandbox) return
+  const { S } = useStore.getState()
   const chain = chainCues({
     start,
     at,
@@ -433,7 +421,7 @@ const runWork = (set: Set, get: Get) => {
     const seenLive = !document.hidden && pageHiddenAt === null && Date.now() - wk.endsAt < LATE_END_MS
     if (!document.hidden) pageHiddenAt = null
     if (left === wk.left) return
-    const { S: st } = store.getState()
+    const { S: st } = useStore.getState()
     const snd = st.sound,
       endSound = toneFor(st, 'hold') // a timed hold's own slot (lib/user-sounds.ts)
     if (left <= 0) {
@@ -483,7 +471,7 @@ const stopWorkTicking = () => {
 // The set a hold belongs to, while it still is that one: the same exercise at that place in the
 // running workout, not ticked off yet.
 const ownerSet = (o: HoldOwner | null | undefined): SetRow | null => {
-  const e = o ? store.getState().S?.active?.entries?.[o.idx] : undefined
+  const e = o ? useStore.getState().S?.active?.entries?.[o.idx] : undefined
   const st = o && e && e.id === o.id ? e.sets?.[o.i] : null
   return st && !st.done ? st : null
 }
@@ -496,7 +484,7 @@ const ownerDone = (wk: WorkTimer | null | undefined): WorkDone | null => {
   return (elapsed, { abandoned = false } = {}) => {
     if (!ownerSet(owner)) return
     const { idx, i } = owner
-    store.getState().update(s => {
+    useStore.getState().update(s => {
       // ownerSet above found it: the active session, its entry and the row are there.
       const st = s.active?.entries[idx]?.sets[i]
       if (!st) return
@@ -529,7 +517,7 @@ const runRest = (set: Set, get: Get) => {
     const seenLive = !document.hidden && pageHiddenAt === null && Date.now() - tm.endsAt < LATE_END_MS
     if (!document.hidden) pageHiddenAt = null
     if (left === tm.left) return
-    const { S: st } = store.getState()
+    const { S: st } = useStore.getState()
     const snd = st.sound,
       endSound = toneFor(st, 'rest', tm.kind === 'switch' ? null : tm.rk)
     // The rest before a hold that starts by itself: no Ready, no chime, the count-in is next and
@@ -583,7 +571,7 @@ function endTone(enabled: unknown, kind: string | boolean, at = 0) {
     chime(enabled, kind)
     return
   }
-  const onSilent = store.getState().S.soundOnSilent === true
+  const onSilent = useStore.getState().S.soundOnSilent === true
   toneNative(kind === true ? 'classic' : kind, { onSilent, at }).then(ok => {
     if (!ok) chime(enabled, kind)
   })
@@ -605,7 +593,7 @@ export const useUI = create<UIState>()((set, get) => ({
   }, // the workout screen's hooks for holds that run themselves
 
   flashTimer() {
-    if (!store.getState().S.timerFlash) return
+    if (!useStore.getState().S.timerFlash) return
     set(s => ({ timerFlashId: s.timerFlashId + 1 }))
   },
 
@@ -814,7 +802,7 @@ export const useUI = create<UIState>()((set, get) => ({
     if (!tm || tm.ready) {
       get().startRest(
         Math.min(left, REST_MAX),
-        tm ? tm.forIdx : store.getState().S.active?.cur,
+        tm ? tm.forIdx : useStore.getState().S.active?.cur,
         tm ? { forSet: tm.forSet, rest: tm.rk } : {}
       )
       const t = get().timer
@@ -892,7 +880,7 @@ export const useUI = create<UIState>()((set, get) => ({
         total,
         endsAt,
         label,
-        overtime: store.getState().S.timedSetOvertime === true,
+        overtime: useStore.getState().S.timedSetOvertime === true,
         ...(owner ? { owner } : {}),
         ...(auto ? { auto: true } : {})
       }
@@ -1134,7 +1122,7 @@ const runCountIn = (set: Set, get: Get) => {
     const now = Date.now()
     const left = phaseLeft(ci, now)
     if (left === ci.left) return
-    const snd = store.getState().S.sound
+    const snd = useStore.getState().S.sound
     const visible = typeof document === 'undefined' || !document.hidden
     if (left > 0) {
       // The moment this number came up; a tick that is late by more than a moment says nothing.
@@ -1174,7 +1162,7 @@ useUI.subscribe((s, prev) => {
 })
 // A workout finished or discarded mid count-in takes the count-in with it.
 try {
-  store.subscribe?.(st => {
+  useStore.subscribe?.(st => {
     if (!st?.S?.active && useUI.getState().countIn) useUI.getState().stopCountIn()
   })
 } catch {
@@ -1267,7 +1255,7 @@ export function restoreRest(now: number = Date.now()): boolean {
   }
   if (!saved || useUI.getState().timer) return false
   const total = Math.round(Number(saved.total))
-  const ok = store.getState().S?.active && total > 0 && (saved.paused ? saved.left > 0 : saved.endsAt > now)
+  const ok = useStore.getState().S?.active && total > 0 && (saved.paused ? saved.left > 0 : saved.endsAt > now)
   if (!ok) {
     try {
       ss?.removeItem(REST_KEY)
@@ -1298,7 +1286,7 @@ export function restoreRest(now: number = Date.now()): boolean {
 }
 // A practice rest from the tour is never kept for the next start; its end (null) is.
 useUI.subscribe((s, prev) => {
-  if (s.timer !== prev.timer && (!s.timer || !store.getState().tourSandbox)) saveRest(s.timer)
+  if (s.timer !== prev.timer && (!s.timer || !useStore.getState().tourSandbox)) saveRest(s.timer)
 })
 restoreRest()
 
@@ -1382,7 +1370,7 @@ export function restoreWork(now: number = Date.now()): boolean {
 useUI.subscribe((s, prev) => {
   if (
     s.work !== prev.work &&
-    (!s.work || !store.getState().tourSandbox) &&
+    (!s.work || !useStore.getState().tourSandbox) &&
     (!s.work ||
       !prev.work ||
       s.work.owner !== prev.work.owner ||

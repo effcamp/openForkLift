@@ -3,7 +3,7 @@ import { scrollToTop } from '../lib/scroll-top.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { countedS } from '../lib/counted-log.ts'
-import { EXIDX as EXIDX_JS, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
+import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
 import {
   lastBW,
   setLabel,
@@ -55,15 +55,19 @@ import Heatmap from '../components/Heatmap.tsx'
 import Icon from '../components/Icon.tsx'
 import DailyFormCard from '../components/DailyFormCard.tsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
-import {
-  TARGET_MUSCLES as TARGET_MUSCLES_JS,
-  targetOf as targetOfJs,
-  statusOf as statusOfJs
-} from '../lib/muscle-targets.ts'
+import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.ts'
 import { BarRow, StackBar, ChartLegend, type LegendItem, type StackPart } from '../components/StatBars.tsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.tsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.tsx'
-import * as musclesJs from '../lib/muscles.ts'
+import {
+  rankOf,
+  MUSCLES,
+  MUSCLE_NAME,
+  musclesOf,
+  loadOfWorkouts,
+  loadOfWeeklyPlan,
+  muscleBalanceWindow
+} from '../lib/muscles.ts'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.ts'
 import {
@@ -161,13 +165,6 @@ interface MuscleRow {
   plan: number | null
 }
 
-// Typed views, until these libs are TypeScript.
-const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
-const TARGET_MUSCLES = TARGET_MUSCLES_JS
-const targetOf = targetOfJs as (S: State, m: string) => [number, number] | null
-const statusOf = statusOfJs as (v: number, range: [number, number]) => 'below' | 'in' | 'above'
-const { rankOf, MUSCLES, musclesOf, loadOfWorkouts, loadOfWeeklyPlan, muscleBalanceWindow } = musclesJs
-const MUSCLE_NAME: Record<string, string | undefined> = musclesJs.MUSCLE_NAME
 const bodyweightOf = (S: State) => (S.bodyweight || []) as WeighIn[]
 
 // Set 1 to 5 on the per-set chart — system colours, so each line keeps its hue in dark mode.

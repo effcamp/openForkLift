@@ -26,6 +26,8 @@ import { glanceOf, detailsFor, kindOf } from './live-glance.ts'
 import { setValues, clip } from './live-tiles.ts'
 import type { UpcomingSet } from './live-activity.ts'
 import type { Glance } from './live-glance.ts'
+import type { StoreApi } from 'zustand'
+import type { StoreState } from '../store/useStore.ts'
 import type { Entry, ExCfg, State, Workout } from '../types/model.ts'
 export { weightLadder, LADDER }
 
@@ -75,17 +77,6 @@ export interface WidgetEvent {
 /** The workout screen's own tick, while it is open. */
 export interface WidgetHandlers {
   setDone(idx: number, setIdx: number, o: { at?: number | null }): void
-}
-/** The parts of the app store read here. */
-interface StoreState {
-  S?: State | null
-  ready?: boolean
-  update: (fn: (s: State) => void) => unknown
-  saveNow?: () => unknown
-}
-interface StoreLike {
-  getState: () => StoreState
-  subscribe: (fn: (s: StoreState, prev: StoreState) => void) => () => void
 }
 interface WidgetBridge {
   drain(): Promise<{ events?: unknown[] } | null | undefined>
@@ -359,7 +350,7 @@ export function drainWidgetEvents(): Promise<string[]> {
  * copy back, or the native side says a tap came in (Android, while the app runs). Resolves with
  * the stop function.
  */
-export async function startWidgetActions({ useStore }: { useStore: StoreLike }): Promise<() => void> {
+export async function startWidgetActions({ useStore }: { useStore: StoreApi<StoreState> }): Promise<() => void> {
   const p = await plugin()
   if (!p) return () => {}
   getStateRef = () => useStore.getState()

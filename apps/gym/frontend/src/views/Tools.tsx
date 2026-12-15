@@ -8,7 +8,7 @@ import { fmtNum } from '../lib/format.ts'
 import Icon from '../components/Icon.tsx'
 import { Segmented, Stepper, TextField } from '../components/ui.tsx'
 import { exercisePicker } from '../sheets.tsx'
-import { best1RM as best1RMJs, formulaOf } from '../lib/onerm.ts'
+import { best1RM, formulaOf } from '../lib/onerm.ts'
 import { lastBW, modeOf } from '../lib/history.ts'
 import { dropGrid } from '../lib/plates.ts'
 import { currentDbLoad } from '../lib/dumbbells.ts'
@@ -42,8 +42,6 @@ interface Best {
   w: number
   r: number
 }
-// Typed view, until lib/onerm.ts is TypeScript.
-const best1RM = best1RMJs as (S: State, exId: string, formula?: unknown, as?: unknown) => Best | null
 /** A lift with an estimated 1RM: a chip of the % table. */
 interface Lift {
   id: string
@@ -390,9 +388,7 @@ function BodyCard({
   const n = tape.neck ?? neck ?? 0,
     w = tape.waist ?? waist ?? 0,
     hp = tape.hips ?? hips ?? 0
-  const navy = (
-    navyBodyFat as (m: { sex: Sex; heightCm: number; neckCm: number; waistCm: number; hipCm: number }) => number | null
-  )({ sex, heightCm: h, neckCm: n, waistCm: w, hipCm: hp })
+  const navy = navyBodyFat({ sex, heightCm: h, neckCm: n, waistCm: w, hipCm: hp })
   const fat = bf ?? bodyFat ?? navy ?? 0
   const b = bmi(toKg(body), h)
   // No body fat known, no FFMI: at 0 % it would read the whole body weight as lean.

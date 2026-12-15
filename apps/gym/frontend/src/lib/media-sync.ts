@@ -38,26 +38,11 @@ import { t } from './i18n-core.ts'
 import type { ApiError } from './api.ts'
 import type { MediaFile } from './media-refs.ts'
 import type { MediaStore } from './media-store.ts'
-import type { State } from '../types/model.ts'
+import type { StoreApi } from 'zustand'
+import type { StoreState } from '../store/useStore.ts'
 
-/** The parts of the app store (store/useStore) this reads. */
-export interface AppState {
-  S?: Partial<State> | null
-  user?: { id?: unknown } | null
-  config?: MediaConfig | null
-  loadConfig?: () => Promise<MediaConfig | null | undefined>
-  ready?: boolean
-  sync?: { lastSynced?: unknown } | null
-  stashedMediaHashes?: () => Promise<Iterable<string>>
-}
-interface MediaConfig {
-  media?: { sets?: unknown; sounds?: unknown; avatar?: unknown } | null
-  [key: string]: unknown
-}
-export interface AppStore {
-  getState: () => AppState
-  subscribe: (fn: (s: AppState) => void) => () => void
-}
+/** The app store (store/useStore), handed in by start() so tests can give their own. */
+export type AppStore = StoreApi<StoreState>
 /** What fetchToStore checks a download against: the type and size the state says. */
 interface Expect {
   mime?: unknown

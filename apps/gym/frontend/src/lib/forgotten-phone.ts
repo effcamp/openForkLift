@@ -22,7 +22,9 @@ import {
 } from './forgotten-workout.ts'
 import type { ForgottenDecision, ForgottenPrefs } from './forgotten-workout.ts'
 import type { ExactAlarmPlugin } from './exact-alarm.ts'
-import type { State, Workout } from '../types/model.ts'
+import type { StoreApi } from 'zustand'
+import type { StoreState } from '../store/useStore.ts'
+import type { RestTimer, UIState, WorkTimer } from '../store/useUI.ts'
 
 export const ASK_NOTIFICATION_ID = 3100
 export const LEFT_NOTIFICATION_ID = 3001 // posted by the native gym reminder (GymReminder.java, GymReminderPlugin.swift)
@@ -30,26 +32,8 @@ export const ASK_ACTIONS = 'og-forgotten'
 export const LEFT_ACTIONS = 'og-left'
 const CHECK_MS = 30 * 1000
 
-type Active = Workout & { reopenedAt?: unknown }
-interface StoreState {
-  S?: (Omit<State, 'active'> & { active?: Active | null }) | null
-  tourSandbox?: unknown
-}
-/** The parts of a zustand store read here. */
-interface StoreLike<T> {
-  getState: () => T
-  subscribe: (fn: (s: T, prev: T) => void) => () => void
-}
 /** A rest or hold on the clock (useUI's timer and work). */
-interface Run {
-  endsAt?: unknown
-  ready?: unknown
-  paused?: unknown
-}
-interface UIState {
-  timer?: Run | null
-  work?: Run | null
-}
+type Run = RestTimer | WorkTimer
 type ForgottenCopy = ReturnType<typeof forgottenCopy>
 export interface PromptProps {
   state: ForgottenDecision['state']
@@ -97,8 +81,8 @@ interface LeftRead {
   answer?: string
 }
 export interface ForgottenOptions {
-  useStore: StoreLike<StoreState>
-  useUI: StoreLike<UIState>
+  useStore: StoreApi<StoreState>
+  useUI: StoreApi<UIState>
   finish: (opts?: { end?: number | undefined; auto?: 'idle' | 'left' | undefined }) => unknown
   discard?: () => unknown
   openPrompt: (props: PromptProps) => PromptHandle | null | undefined
@@ -291,7 +275,7 @@ export function checkForgotten(now = Date.now()): ForgottenDecision | null {
   // A rest or hold counting is the workout going on: idle counts from its end, so the question (and
   // the phone session's deadline) waits past a long hold. One past its end (overtime): not asked.
   const runs = counting(useUI.getState())
-  const busyUntil = Math.max(0, ...runs.map(r => Number(r.endsAt) || 0))
+  const busyUntil = Math.max(0, ...runs.map(r => r.endsAt || 0))
   const d = decideForgotten({
     A,
     now,

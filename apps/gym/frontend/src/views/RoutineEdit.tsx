@@ -8,13 +8,7 @@ import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { uid, exerciseNameText } from '../lib/format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import {
-  supersetUnits as supersetUnitsJs,
-  moveRoutineEntry as moveRoutineEntryJs,
-  cleanupSg,
-  exLine,
-  pickedExerciseConfig
-} from '../lib/history.ts'
+import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
 import { Thumb } from '../components/Media.tsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, type GroupMeta } from '../sheets.tsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.ts'
@@ -26,7 +20,7 @@ import {
   rememberRegular,
   restoreRegular
 } from '../lib/circuit.ts'
-import { circuitLine, modeName, MODE_HINT as MODE_HINT_JS } from '../lib/circuit-copy.ts'
+import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.ts'
 import { fmtRest } from '../lib/duration.ts'
 import Icon from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
@@ -34,21 +28,12 @@ import { Button, Row, SelectRow, Switch } from '../components/ui.tsx'
 import SwipeRow from '../components/SwipeRow.tsx'
 import { RoutineFolderRow } from '../components/RoutineFolder.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
-import {
-  copyRoutine as copyRoutineJs,
-  deleteRoutine,
-  replaceSlotExercise as replaceSlotExerciseJs
-} from '../lib/routines.ts'
+import { copyRoutine, deleteRoutine, replaceSlotExercise } from '../lib/routines.ts'
 import { markEntryUndone } from '../lib/sync-merge.ts'
 import { speedUnitOf } from '../lib/speed.ts'
-import {
-  POLICIES_FOR,
-  POLICY_NAME as POLICY_NAME_JS,
-  POLICY_DESC as POLICY_DESC_JS,
-  profileRule
-} from '../lib/progression.ts'
+import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
 import BodyMap from '../components/BodyMap.tsx'
-import { loadOfRoutine, rankOf as rankOfJs, MUSCLE_NAME as MUSCLE_NAME_JS } from '../lib/muscles.ts'
+import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.ts'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.ts'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.ts'
 import { vibrate } from '../lib/sound.ts'
@@ -107,17 +92,6 @@ interface DragView {
   room?: number
 }
 type ExUpdate = (ex: Slot[]) => void
-
-// Typed views, until these libs are TypeScript.
-const supersetUnits = supersetUnitsJs as (items: Slot[]) => number[][]
-const moveRoutineEntry = moveRoutineEntryJs as (items: Slot[], index: number, direction: number) => Slot[] | null
-const copyRoutine = copyRoutineJs
-const replaceSlotExercise = replaceSlotExerciseJs as (slot: Slot, exId: string, S: State, routineId: string) => Slot
-const POLICY_NAME: Record<string, string> = POLICY_NAME_JS
-const POLICY_DESC: Record<string, string | undefined> = POLICY_DESC_JS
-const MUSCLE_NAME: Record<string, string | undefined> = MUSCLE_NAME_JS
-const MODE_HINT: Record<string, string | undefined> = MODE_HINT_JS
-const rankOf = rankOfJs
 
 // The same hold and slop as every other list (lib/use-list-reorder.ts): one feel app-wide.
 export const ROUTINE_LONG_PRESS_MS = HOLD_MS
@@ -576,8 +550,8 @@ export function undoRemoveRoutineExercise({
 export default function RoutineEdit() {
   const nav = useNavigate()
   const { id } = useParams()
-  const S = useStore(s => s.S) as State
-  const update = useStore(s => s.update) as (fn: (s: State) => void) => void
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const r = S.routines.find(x => x.id === id)
   // The routine in a draft state; this screen only writes while it exists.

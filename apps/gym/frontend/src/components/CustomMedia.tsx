@@ -20,14 +20,10 @@ import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { mediaOf, cleanUrl, linkKind, type MediaRef } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.ts'
-import { fetchToStore as fetchToStoreJs, mayFetch as mayFetchJs } from '../lib/media-sync.ts'
+import { fetchToStore, mayFetch } from '../lib/media-sync.ts'
 import { prefetchAllowed } from '../lib/media-prefetch.ts'
 import { LOOP_MAX_SEC } from '../lib/media-limits.ts'
 import Icon from './Icon.tsx'
-
-// Typed views, until lib/media-sync.ts is TypeScript.
-const fetchToStore = fetchToStoreJs as (hash: string, expect: unknown, opts: { force: boolean }) => Promise<unknown>
-const mayFetch = mayFetchJs as (hash: string) => boolean
 
 /** What useMediaUrl knows of a file: 'ready' with its URL, else why there is none yet. */
 export type MediaStatus = 'ready' | 'loading' | 'idle' | 'missing' | 'offline' | 'none'
@@ -50,7 +46,10 @@ export function openExternal(url: unknown) {
  * for this device) | 'offline' | 'none' (no file given). load() fetches now, past the backoff —
  * a tap on a tile that failed.
  */
-export function useMediaUrl(file: { hash?: unknown } | null | undefined, { auto = true } = {}) {
+export function useMediaUrl(
+  file: { hash?: unknown; mime?: unknown; size?: unknown } | null | undefined,
+  { auto = true } = {}
+) {
   const hash = file && typeof file.hash === 'string' ? file.hash : null
   const canFetch = useStore(s => !!(s.user && s.config?.media))
   const [state, setState] = useState<MediaUrlState>({ url: null, status: hash ? 'loading' : 'none' })

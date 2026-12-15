@@ -665,11 +665,16 @@ export async function deviceSignIn(
 
 // A browser's sign-in, and the owner made from a browser: both answer with the session cookie.
 const post = (path: string, body: unknown) =>
-  api<{ user?: unknown }>(path, { method: 'POST', body: JSON.stringify(body) })
+  api<{ user: SignedInUser }>(path, { method: 'POST', body: JSON.stringify(body) })
+/** The signed-in owner, as the sign-in routes answer it (a type, so it fits the store's User). */
+export type SignedInUser = {
+  id: string
+  name: string
+}
 /** Signs in with the password; resolves with the signed-in user as the server describes them. */
-export async function passwordLogin(password: string): Promise<unknown> {
+export async function passwordLogin(password: string): Promise<SignedInUser> {
   return (await post('/api/login/password', { password })).user
 }
-export async function passwordRegister(name: string, password: string): Promise<unknown> {
+export async function passwordRegister(name: string, password: string): Promise<SignedInUser> {
   return (await post('/api/register/password', { name, password })).user
 }

@@ -7,7 +7,7 @@ import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import {
-  bandsOf as bandsOfJs,
+  bandsOf,
   cleanBands,
   starterBands,
   newBandId,
@@ -32,8 +32,6 @@ interface Band {
   kg?: number
 }
 
-// A typed view of the reader, until lib/bands.ts is TypeScript.
-const bandsOf = bandsOfJs as (S: { bands?: unknown }) => Band[]
 const bandColor = (c: string) => ({ '--band': c }) as CSSProperties
 
 const KG_PER_LB = 0.45359237

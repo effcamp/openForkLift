@@ -86,7 +86,8 @@ export const ASSISTANTS: Assistant[] = [
     tryIt: () => t('Ask Gemini: “Make me a 3-day routine in ForkLift with what I already train.”')
   }
 ]
-export const assistantById = (id: string): Assistant | null => ASSISTANTS.find(a => a.id === id) ?? null
+export const assistantById = (id: string | null | undefined): Assistant | null =>
+  ASSISTANTS.find(a => a.id === id) ?? null
 
 /** The profile's tokens that an assistant's connector sign-in made, newest use first. */
 export function connectorsOf<T extends TokenLike>(
@@ -100,7 +101,7 @@ export function connectorsOf<T extends TokenLike>(
 export function connectionOf<T extends TokenLike>(
   tokens: readonly (T | null | undefined)[] | null | undefined,
   id: string
-): T | null {
+): (T & { connector: NonNullable<TokenLike['connector']> }) | null {
   const mine = connectorsOf(tokens).filter(tok => tok.connector.assistant === id)
   return mine.find(tok => tok.used) ?? mine[0] ?? null
 }
