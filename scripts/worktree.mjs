@@ -166,11 +166,11 @@ export const INSTALLABLE = {
 }
 
 // Folders a project type-checks against without depending on them: the app's tRPC client and the MCP
-// server take their types from the API's source, and the API's reach packages/db and nutrition.
+// server take their types from the API's source, which reaches packages/db.
 const TYPES_FROM = {
-  'gym-api': ['packages/db', 'apps/nutrition'],
-  'gym-frontend': ['apps/gym/api', 'packages/db', 'apps/nutrition'],
-  'gym-mcp': ['apps/gym/api', 'packages/db', 'apps/nutrition'],
+  'gym-api': ['packages/db'],
+  'gym-frontend': ['apps/gym/api', 'packages/db'],
+  'gym-mcp': ['apps/gym/api', 'packages/db'],
 }
 
 /** `pnpm install` arguments for `--install all` or `--install gym-frontend,nutrition`. */
