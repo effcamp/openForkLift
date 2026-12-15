@@ -65,6 +65,9 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   that stay REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a query's `queryFn`
   on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
   API's source, so `apps/gym/api` must be there to type-check the frontend, not to build it.
+  In food, a write then says what it changed (`diaryChanged`, `libraryChanged`, ... in
+  `lib/food-queries.ts`), and diary writes go through `diary.*` in `store/useFood.ts`, which keeps
+  them when there is no connection. Tests answer calls with `test-utils/trpc.ts` or `food-server.ts`.
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor over
   `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new

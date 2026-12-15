@@ -77,7 +77,7 @@ nutrition's handlers in the one API (`/api/nutrition/v1/*`, the gym's own login)
 PR or a few, ported from nutrition's Next.js pages and components (`apps/nutrition/src/app/(app)`,
 `src/components`) as React, Router and Zustand in strict TypeScript, with its pure rules in
 `src/lib` beside a test. Food state stays out of the profile store: `store/useFood.ts` and
-`lib/food-api.ts`. Body weight, measurements and the day note are the gym's records already
+`lib/food-api.ts` (since replaced by tRPC and TanStack Query: PLAN.md decision 12). Body weight, measurements and the day note are the gym's records already
 (step 2.2): the food screens show the gym's day note and never port nutrition's own. Section
 numbers are FEATURES.md's.
 
