@@ -107,7 +107,7 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
   1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
      the merge's files are exactly `main`'s. Nothing to release → stop.
   2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards.
-     The full suite runs here and not on every PR.
+     The same checks run on every PR (`checks.yml` is the one list).
   3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below).
   4. **publish**: create the merge commit on `release`, tag it `vX.Y.Z`, push both atomically, publish
      the GitHub Release with notes generated from the commits, then move every image's `:stable` to `X.Y.Z`.
@@ -152,7 +152,7 @@ A server learns about a new version from the GitHub Release (feed or notificatio
    Android refuses to update and you have to uninstall (and lose local data).
 3. **An `apk` job in `release.yml`**, beside `images` (done, #74): `scripts/release-apk.sh` builds the web
    app, syncs it, runs `assembleSideloadRelease` with `versionName` = the version and `versionCode` = the
-   plan step's `version_code` (`major*10000 + minor*100 + patch`, so it always rises), checks the signature,
+   plan step's `version_code` (`major*1000000 + minor*1000 + patch`, so it always rises), checks the signature,
    and `publish` attaches `openforklift-<version>.apk` to the GitHub Release (docs/RELEASES.md, *The APK*).
 4. **Obtainium** (see below) watches the repo's Releases and installs the new APK.
 5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
@@ -343,8 +343,9 @@ The repo is meant to be public, and done properly:
 - **Commits**: Conventional Commits (`feat(api): …`, `fix(android): …`); the release's version number and
   notes are generated from them. With squash-merge, the **PR title** is the commit that counts, so it must
   follow the convention too.
-- **CI**: the full checks run in the *Release* workflow, before anything is published, not on every PR
-  (decided 2026-12-13). Locally, run what a change touches (docs/DEV_ENVIRONMENT.md).
+- **CI**: the full checks run on every PR (`pr.yml`) and again in the *Release* workflow, before anything
+  is published (decided 2026-12-15 with continuous deployment, #272; until then only at a release).
+  Locally, run what a change touches (docs/DEV_ENVIRONMENT.md).
 - **Dev environment**: agents work on a dedicated dev machine with full Docker, where they can run
   containers and Testcontainers freely. GitHub is the source of truth, so push branches. The machine's
   own setup is kept outside this repo. Each task gets its own git worktree with its own port block and

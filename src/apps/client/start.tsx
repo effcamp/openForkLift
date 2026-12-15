@@ -21,6 +21,7 @@ import { DEMO } from './lib/demo.ts'
 import { note, startTrail } from './lib/trail.ts'
 import { useUI } from './store/useUI.ts'
 import { applyDisplay } from './lib/display-prefs.ts'
+import { resumeScan } from './lib/label-scan.ts'
 import { startCatalogueUpdates } from './lib/catalogue-update.ts'
 
 // What happens from here on, for a problem report (lib/trail.ts).
@@ -71,6 +72,8 @@ const render = () =>
       </QueryClientProvider>
     </StrictMode>
   )
+// The phone closed the app behind its camera: back to the form the label was photographed for.
+await resumeScan().catch(() => {})
 render()
 
 // The photos and videos of custom exercises, in every build (the phone and the demo included):

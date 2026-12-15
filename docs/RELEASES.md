@@ -25,6 +25,9 @@ What a release publishes:
 | `forklift-gym-api`, `forklift-gym-web`, `forklift-gym-mcp` | `ghcr.io/effcamp/forklift-<name>:X.Y.Z` and `:stable` |
 | Android APK `openforklift-X.Y.Z.apk` (+ `.sha256`), signed ([below](#the-apk)) | attached to the GitHub Release |
 
+The checks are the ones every PR runs: both workflows call `.github/workflows/checks.yml`. On a PR
+(`pr.yml`) the last job, **checks passed**, is the one the ruleset on `main` requires before merging.
+
 ## Test the pipeline
 
 Tick **test release** when running it (any branch). It runs everything, but publishes out of the way:
@@ -38,7 +41,7 @@ versions under each package's *Package settings → Manage versions* (or leave t
 
 `scripts/release-version.mjs` (tests beside it): highest `vX.Y.Z` tag, bumped by the commits since then.
 `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major. It also prints the Android
-`version_code` (`major*10000 + minor*100 + patch`) the APK carries. Try it locally:
+`version_code` (`major*1000000 + minor*1000 + patch`) the APK carries. Try it locally:
 
 ```sh
 node scripts/release-version.mjs --notes /tmp/notes.md   # release=…, version=…, tag=…
