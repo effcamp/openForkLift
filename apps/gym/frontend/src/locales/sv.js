@@ -388,6 +388,7 @@ export default {
   'Goal removed': 'Målet borttaget',
   'Remove goal': 'Ta bort mål',
   'Body weight': 'Kroppsvikt',
+  'Body weight and body fat': 'Kroppsvikt och kroppsfett',
   'reached!': 'uppnått!',
   '{0} to gain': '{0} att gå upp',
   '{0} to lose': '{0} att gå ner',

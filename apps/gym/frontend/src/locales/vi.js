@@ -402,6 +402,7 @@ export default {
   'Goal removed': 'Đã xóa mục tiêu',
   'Remove goal': 'Xóa mục tiêu',
   'Body weight': 'Thể trọng',
+  'Body weight and body fat': 'Thể trọng và tỷ lệ mỡ',
   'reached!': 'đã đạt!',
   '{0} to gain': 'Cần tăng {0}',
   '{0} to lose': 'Cần giảm {0}',
