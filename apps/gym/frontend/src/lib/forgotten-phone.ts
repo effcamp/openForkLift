@@ -13,7 +13,6 @@ import { fmtClock } from './format.ts'
 import { withoutAlarmPrompt } from './exact-alarm.ts'
 import {
   decideForgotten,
-  honestEnd,
   lastSetOf,
   readForgottenPrefs,
   readForgottenState,
@@ -29,7 +28,7 @@ import type { StoreState } from '../store/useStore.ts'
 import type { RestTimer, UIState, WorkTimer } from '../store/useUI.ts'
 
 export const ASK_NOTIFICATION_ID = 3100
-export const LEFT_NOTIFICATION_ID = 3001 // posted by the native gym reminder (GymReminder.java, GymReminderPlugin.swift)
+export const LEFT_NOTIFICATION_ID = 3001 // posted by the native gym reminder (GymReminder.java)
 export const ASK_ACTIONS = 'og-forgotten'
 export const LEFT_ACTIONS = 'og-left'
 const CHECK_MS = 30 * 1000
@@ -75,12 +74,6 @@ interface Notifications extends ExactAlarmPlugin {
     fn: (e: ActionEvent) => void
   ) => Promise<{ remove?: () => unknown }> | { remove?: () => unknown }
 }
-interface SessionDeadline {
-  wid?: string
-  endBy?: number
-  at?: number
-  title?: string
-}
 interface LeftRead {
   at?: unknown
   answer?: string
@@ -92,8 +85,6 @@ export interface ForgottenOptions {
   discard?: () => unknown
   openPrompt: (props: PromptProps) => PromptHandle | null | undefined
   gymOn?: () => boolean
-  noteUse?: (wid: string, at: number) => unknown
-  sessionDeadline?: (d: SessionDeadline) => unknown
   readLeft?: () => Promise<LeftRead | null | undefined> | LeftRead | null | undefined
   onLeft?: (cb: (at: number, answer?: string) => void) => (() => void) | null | undefined
   notifications?: Notifications
@@ -145,8 +136,8 @@ async function registerActions(L: Notifications): Promise<void> {
   try {
     await L.registerActionTypes({
       types: [
-        // Both open the app: a Keep going the page never heard (iOS runs no page for a background
-        // action) would let the workout end by itself after all.
+        // Both open the app: a Keep going the page never heard (nothing runs the page for a
+        // background action) would let the workout end by itself after all.
         {
           id: ASK_ACTIONS,
           actions: [
@@ -170,30 +161,8 @@ async function registerActions(L: Notifications): Promise<void> {
 }
 
 /**
- * The phone's own workout session (HealthKit, AirPods heart rate) ends by itself when the question
- * planned for `at` goes unanswered for the grace, saved as the page's finish would save it. Only
- * while that notification is really planned: a workout nobody was asked about is never ended.
- */
-function endSessionBy(wid?: string | null, at?: number): void {
-  if (!deps?.sessionDeadline) return
-  const S = deps.useStore.getState().S
-  if (!wid || !at || !S?.active || S.active.id !== wid) {
-    deps.sessionDeadline({})
-    return
-  }
-  const endBy = at + readForgottenPrefs().graceMin * 60e3
-  // A minute after the page's own finish (checked every 30 s): an awake page ends it first and still reads its heart rate.
-  deps.sessionDeadline({
-    wid,
-    endBy: endBy + 2 * CHECK_MS,
-    at: honestEnd(S.active, { restSec: lastRest(S), now: endBy }),
-    title: S.active.name
-  })
-}
-
-/**
  * The notification for "Still training?", planned for `at`; or none (`at` 0). Never asks for permission.
- * One at a time, in order: a set and the watch's Finish right after it must not let the set's
+ * One at a time, in order: a set and a Finish right after it must not let the set's
  * schedule land after the finish's cancel (the question then came 45 minutes after the finish).
  */
 function planNotification(wid: string | null, at: number): Promise<void> {
@@ -213,12 +182,10 @@ async function planNow(wid: string | null, at: number): Promise<void> {
     await L.cancel({ notifications: [{ id: ASK_NOTIFICATION_ID }] }) // a failed cancel leaves planned unknown, so the next look tries again
     if (!key) {
       writeForgottenState(wid, { notifyAt: 0 })
-      endSessionBy()
       return
     }
     if ((await L.checkPermissions()).display !== 'granted') {
       writeForgottenState(wid, { notifyAt: 0 })
-      endSessionBy()
       return
     }
     await registerActions(L)
@@ -233,22 +200,18 @@ async function planNow(wid: string | null, at: number): Promise<void> {
         extra: { forgotten: wid }
       }
     ])
-    // Planned for a workout that has ended since (the watch's start, sets and finish read in one go
+    // Planned for a workout that has ended since (the widget's taps read in one go
     // as the page woke): its finish found nothing planned to take back, so this one must not go out.
     if (deps?.useStore.getState().S?.active?.id !== wid) {
       planned = ''
-      endSessionBy()
       return
     }
     await L.schedule({ notifications: list })
     // Went out at `at` unless the workout moves on before: then this is planned again, later.
     writeForgottenState(wid, { notifyAt: at })
-    endSessionBy(wid, at)
   } catch {
-    // Not known what is planned now (the next look tries again): no deadline, so a workout
-    // nobody was asked about is never ended.
+    // Not known what is planned now: the next look tries again.
     planned = null
-    endSessionBy()
   }
 }
 
@@ -330,13 +293,12 @@ function hide(): void {
   shown = null
 }
 
-/** "Keep going", from the card, the notification or a watch (`at`: when it was tapped). */
+/** "Keep going", from the card, or the notification (`at`: when it was tapped). */
 export function keepGoing(at = Date.now()): void {
   const A = deps?.useStore.getState().S?.active
   if (!A) return
   writeForgottenState(A.id, keepGoingPatch(at))
   hide()
-  deps?.noteUse?.(A.id, at)
   checkForgotten()
 }
 
@@ -380,7 +342,7 @@ export function noteLeftGym(at: number, answer = ''): void {
 
 /**
  * Starts looking after forgotten workouts. `opts`: finish(opts?), discard(), openPrompt(props)
- * returning { close }, gymOn() (the gym reminder set up here), noteUse(wid) for the watches,
+ * returning { close }, gymOn() (the gym reminder set up here),
  * readLeft() → the native side's last gym leave { at } or null, onLeft(cb) → stop.
  */
 export function startForgotten({ useStore, useUI, ...rest }: ForgottenOptions): () => void {

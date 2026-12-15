@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // The live widget v2 (lib/live-glance.ts): what each surface shows for each kind of exercise and
 // each moment, the settings and their migration from the v1 builder, the payload's size, and the
 // buttons as events applied once, whichever surface they came from.
-vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'android' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => true }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const G = await import('./live-glance.ts')

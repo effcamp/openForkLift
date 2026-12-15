@@ -5,8 +5,8 @@
 // in twos on a per-side exercise, five seconds on a hold). The widget only moves along those
 // lists, so it never needs to know about plates, units or steps itself.
 //
-// A tap on − or + changes the widget's own copy at once (Android: WidgetLogger.java in a
-// broadcast receiver; iPhone: an App Intent in the widget extension). Log set queues an event,
+// A tap on − or + changes the widget's own copy at once (WidgetLogger.java in a
+// broadcast receiver). Log set queues an event,
 // { id, type: 'setDone', wid, exId, entryIdx, setIdx, w, r, sec, at }, and moves the widget on to
 // the next set. The app applies the queue when it runs (applyWidgetEvents): through the workout
 // screen's own tick when that screen is open (rest timer, PR check), else straight into the
@@ -14,7 +14,7 @@
 //
 // Text only: no exercise animations or pictures (Gym visual licence). Phone app only.
 import { readStored, strings } from './stored.ts'
-import { MOBILE, nativePlatform } from './mobile.ts'
+import { isAndroid } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
@@ -308,9 +308,7 @@ let pluginP: Promise<{ WidgetBridge: WidgetBridge } | null> | null = null
 const plugin = () =>
   pluginP ||
   (pluginP = (async () => {
-    if (!MOBILE) return null
-    const platform = await nativePlatform()
-    if (platform !== 'ios' && platform !== 'android') return null
+    if (!(await isAndroid())) return null
     const { registerPlugin } = await import('@capacitor/core')
     return { WidgetBridge: registerPlugin<WidgetBridge>('WidgetBridge') }
   })().catch(() => null))

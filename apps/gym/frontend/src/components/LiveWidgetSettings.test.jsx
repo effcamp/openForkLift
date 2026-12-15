@@ -26,7 +26,7 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.push(a) }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, nativePlatform: async () => null }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: async () => false }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.tsx')

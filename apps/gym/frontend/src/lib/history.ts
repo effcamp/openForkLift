@@ -1694,9 +1694,9 @@ export function insertWarmupRow(rows: Row[], mode: string, target: Cfg, step: St
 export const canBeWarmup = (row: Maybe<Row>): row is Row =>
   !!row && !isWarmupRow(row) && !isDropSet(row) && !isRestPauseSet(row)
 
-// It is still the same set: its id (what the watches name it by, #1162), when it was ticked and
-// edited, and the heart rate measured on it stay. Without the id a late tick or correction from a
-// watch finds no such row and adds a second one, and the set is saved twice.
+// It is still the same set: its id, when it was ticked and
+// edited, and the heart rate measured on it stay. Without the id a late tick from the
+// widget or the notification finds no such row.
 function keepIdentity(warm: Row, src: Row): void {
   for (const k of ['sid', 'at', 'eat', 'hr', 'restHr']) if (src[k] != null) warm[k] = src[k]
 }

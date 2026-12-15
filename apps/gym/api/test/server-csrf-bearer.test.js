@@ -74,7 +74,7 @@ test('a Bearer header that authenticates nothing does not switch the origin chec
 test('the paired app still gets through from its own origin', async t => {
   const api = await startServer(t);
   // The WebView: its own origin, cross-site by definition, a session token and no cookie.
-  for (const Origin of ['capacitor://localhost', 'https://localhost']) {
+  for (const Origin of ['http://localhost', 'https://localhost']) {
     const phone = { ...evil, Origin, Authorization: `Bearer ${mintSession('u_phone')}` };
     assert.equal((await activity(api, phone)).status, 200, Origin);
     const put = await fetch(`${api}/api/trpc/sync.push`, { method: 'POST', headers: phone, body: JSON.stringify({ changes: [] }) });
@@ -91,7 +91,7 @@ test('a paired phone whose token is dead is told it is signed out, not that its 
     return tokenFor(payload);
   })();
   const r = await fetch(`${api}/api/trpc/sync.push`, {
-    method: 'POST', headers: { ...evil, Origin: 'capacitor://localhost', Authorization: `Bearer ${expired}` },
+    method: 'POST', headers: { ...evil, Origin: 'https://localhost', Authorization: `Bearer ${expired}` },
     body: JSON.stringify({ changes: [] })
   });
   assert.equal(r.status, 401);

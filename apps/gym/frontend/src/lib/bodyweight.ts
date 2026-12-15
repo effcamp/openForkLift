@@ -145,8 +145,7 @@ export function bodyweightAt(
 
 /**
  * A weigh-in logged into the profile's list, the way the check-in before a workout does it: on the
- * day and at the time it was made, beside that day's others (#859), sorted. Used for the Apple
- * Watch's weigh-in (lib/watch-sync.js). `at` is when it was made (ms).
+ * day and at the time it was made, beside that day's others (#859), sorted. `at` is when it was made (ms).
  */
 export function logWeighIn(s: WeighInState, w: unknown, at: number = Date.now()): boolean {
   const n = Math.round(Number(w) * 10) / 10

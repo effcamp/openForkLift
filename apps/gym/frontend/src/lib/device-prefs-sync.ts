@@ -8,7 +8,7 @@
 // start.tsx), and the profile is the one truth across devices: a change here writes both, and a
 // profile that arrives with other values (synced from another device) is applied here.
 // Left on the device on purpose: the Live Activity master switch ("Off on this phone", one
-// phone can have it off while the others keep it), what was read from Health Connect or Apple Health (it never
+// phone can have it off while the others keep it), what was read from Health Connect (it never
 // leaves the phone, privacy page), the server pairing, the animation packs downloaded here.
 import { readDisplay, applyDisplay, type DisplayPrefs } from './display-prefs.ts'
 

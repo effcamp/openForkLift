@@ -143,8 +143,6 @@ export interface UIState {
   shiftRestOwner: (at: number, delta: number) => void
   followNativeRest: (ev: { endsAt: number; left: number; total: number; paused?: boolean }) => void
   backdateRest: (startedAt: number) => void
-  alignRest: (endsAt: number) => void
-  putRest: (tm: RestTimer | null | undefined) => void
   stopRest: () => void
   startWork: (
     sec: number,
@@ -573,8 +571,7 @@ function endTone(enabled: unknown, kind: string | boolean, at = 0) {
     chime(enabled, kind)
     return
   }
-  const onSilent = useStore.getState().S.soundOnSilent === true
-  toneNative(kind === true ? 'classic' : kind, { onSilent, at }).then(ok => {
+  toneNative(kind === true ? 'classic' : kind, { at }).then(ok => {
     if (!ok) chime(enabled, kind)
   })
 }
@@ -788,59 +785,6 @@ export const useUI = create<UIState>()((set, get) => ({
     set({ timer: { ...tm, endsAt } })
     if (endsAt > Date.now()) bookRestEnd(endsAt, tm.total, tm.kind)
     timerTick?.()
-  },
-  // A watch moved the rest (+15 or −15 there, or the rest it started for a set it ticked): the
-  // phone's ends when the watch's does (lib/watch-sync.js applyRestStep). Running or paused, it runs
-  // to `endsAt` from here; with none running (or its Ready), one starts for the exercise on screen.
-  // One that would end now is over.
-  alignRest(endsAt) {
-    const now = Date.now()
-    if (!(endsAt > now + 500)) {
-      get().stopRest()
-      return
-    }
-    const left = Math.max(1, Math.round((endsAt - now) / 1000))
-    const tm = get().timer
-    if (!tm || tm.ready) {
-      get().startRest(
-        Math.min(left, REST_MAX),
-        tm ? tm.forIdx : useStore.getState().S.active?.cur,
-        tm ? { forSet: tm.forSet, rest: tm.rk } : {}
-      )
-      const t = get().timer
-      if (!t) return
-      set({ timer: { ...t, endsAt, left } })
-      bookRestEnd(endsAt, t.total, t.kind)
-      return
-    }
-    const { paused, ...rest } = tm
-    const total = Math.max(tm.total || left, left)
-    pageHiddenAt = document.hidden ? Date.now() : null
-    set({ timer: { ...rest, left, total, endsAt } })
-    bookRestEnd(endsAt, total, tm.kind)
-    runRest(set, get)
-  },
-  // A rest put back as it was (lib/watch-sync.js: a late tick from a watch started one over a rest
-  // changed here since): its own end, its own alarm.
-  putRest(tm) {
-    if (!tm || tm.ready) {
-      get().stopRest()
-      return
-    }
-    stopRestTicking()
-    pageHiddenAt = document.hidden ? Date.now() : null
-    if (tm.paused) {
-      set({ timer: { ...tm } })
-      holdRestAlert(tm.left, tm.total)
-      return
-    }
-    if (!(tm.endsAt > Date.now())) {
-      get().stopRest()
-      return
-    }
-    set({ timer: { ...tm, left: Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000)) } })
-    bookRestEnd(tm.endsAt, tm.total, tm.kind)
-    runRest(set, get)
   },
   stopRest() {
     stopRestTicking()

@@ -22,7 +22,6 @@ const pluginProxy = () => new Proxy({}, {
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => h.platform },
   registerPlugin: () => pluginProxy(),
-  SystemBars: { setStyle: async arg => { h.calls.push(['ios.setStyle', arg]) } },
 }))
 
 beforeEach(() => {
@@ -39,14 +38,6 @@ describe('system bars follow the theme on Android', () => {
     await setSystemBarsLight(true)
     await setSystemBarsLight(false)
     expect(h.calls).toEqual([['setStyle', { light: true }], ['setStyle', { light: false }]])
-  })
-
-  it('on iOS, Capacitor\'s SystemBars sets the status bar style', async () => {
-    h.platform = 'ios'
-    const { setSystemBarsLight } = await import('./system-bars.ts')
-    await setSystemBarsLight(true)
-    await setSystemBarsLight(false)
-    expect(h.calls).toEqual([['ios.setStyle', { style: 'LIGHT' }], ['ios.setStyle', { style: 'DARK' }]])
   })
 
   it('stays quiet in a browser shell', async () => {
@@ -84,8 +75,8 @@ describe('the accent reaches what Android draws itself (#980)', () => {
     expect(h.calls).toEqual([['setAccent', { accent: 'sky' }], ['setAccent', { accent: '#123456' }]])
   })
 
-  it('iOS has nothing to set natively, and an old APK is no error', async () => {
-    h.platform = 'ios'
+  it('a browser shell has nothing to set natively, and an old APK is no error', async () => {
+    h.platform = 'web'
     let m = await import('./system-bars.ts')
     await m.setSystemAccent('sky')
     expect(h.calls).toEqual([])

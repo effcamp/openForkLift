@@ -1,7 +1,7 @@
 // Vitals from the phone's health store (v1.4.5, gm-insights): last night's sleep, the resting heart
 // rate, the heart rate variability and the steps, a day at a time. Read-only and on this phone only:
-// lib/health-sync.ts reads them behind their own switch (Settings → Integrations → Health Connect or
-// Apple Health) and keeps them in the phone's health file, never in the log, so they do not sync,
+// lib/health-sync.ts reads them behind their own switch (Settings → Integrations → Health Connect)
+// and keeps them in the phone's health file, never in the log, so they do not sync,
 // do not ride in a backup and never reach a server. The Daily form card in Stats shows them, the
 // check-in fills its sleep from them, and the insights (lib/form-insights.ts) compare them with
 // how the workouts went.
@@ -10,9 +10,8 @@
 //
 //   { sleep: [{ s, e, a }],   asleep (a: 0), awake inside a session (a: 1), or only "in bed" (a: 2)
 //     rhr:   [{ t, v }],      resting heart rate, bpm
-//     hrv:   [{ t, v }],      ms; Health Connect has RMSSD, Apple Health SDNN (hrvKind says which)
-//     steps: [{ d, n }],      the store's own daily total, which already leaves out double counts
-//     hrvKind: 'rmssd' | 'sdnn' }
+//     hrv:   [{ t, v }],      ms (RMSSD)
+//     steps: [{ d, n }],      the store's own daily total, which already leaves out double counts }
 //
 // Sleep from several sources overlaps (a watch and a phone both track it), so it is merged as a
 // union of time, never summed. A stretch of sleep belongs to the day it ends on, when it ends before
@@ -31,7 +30,6 @@ export interface VitalsRead {
   rhr?: unknown
   hrv?: unknown
   steps?: unknown
-  hrvKind?: unknown
 }
 /** One day's vitals as kept. */
 export interface VitalsDay {
@@ -43,7 +41,6 @@ export interface VitalsDay {
 /** The phone's vitals store. */
 export interface VitalsStore {
   days: Record<string, VitalsDay>
-  hrvKind: 'rmssd' | 'sdnn' | null
 }
 /** One kind's line on the Daily form card. */
 export interface VitalSummary {
@@ -145,7 +142,7 @@ function perDay(list: unknown, [lo, hi]: Span, how: 'last' | 'mean'): Record<str
 }
 
 /**
- * The read `raw` merged into the stored vitals ({ days: { iso: { sleepMin, rhr, hrv, steps } }, hrvKind }),
+ * The read `raw` merged into the stored vitals ({ days: { iso: { sleepMin, rhr, hrv, steps } } }),
  * returning the new store. Only days from `from` on are rewritten (what the read covered whole);
  * older days keep what earlier reads found. Days older than VITALS_KEEP_DAYS before `today` go.
  */
@@ -175,8 +172,7 @@ export function mergeVitals(
   for (const [d, v] of Object.entries(fresh)) days[d] = { ...days[d], ...v }
   const keepFrom = back(today, VITALS_KEEP_DAYS)
   for (const d of Object.keys(days)) if (d < keepFrom) delete days[d]
-  const hrvKind = raw?.hrvKind === 'sdnn' || raw?.hrvKind === 'rmssd' ? raw.hrvKind : (store?.hrvKind ?? null)
-  return { days, hrvKind }
+  return { days }
 }
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length

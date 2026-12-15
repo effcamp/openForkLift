@@ -3,8 +3,7 @@
  *   Library/opengym-media/<hash>.<playExt>   one file per photo, GIF or video
  *   Library/opengym-media/index.json          { hash: { mime, size, putAt, shownAt, pending, rejected } }
  *
- * Directory.Library is iOS's Library folder (kept in device backups, never shown in Files) and
- * Android's files directory. Android's cloud backup is told to leave the folder out
+ * Directory.Library is the app's files directory. Android's cloud backup is told to leave the folder out
  * (res/xml/backup_rules.xml): Auto Backup skips an app's WHOLE backup once it passes 25 MB, and
  * that would take the state mirror down with the videos.
  *

@@ -20,7 +20,6 @@ export interface PageCtx {
   mobile?: boolean
   demo?: boolean
   apiTokens?: boolean
-  ios?: boolean
   android?: boolean
 }
 
@@ -55,8 +54,7 @@ export const PAGES: Partial<Record<string, Page>> = {
     parent: 'integrations',
     mod: 'integrations'
   },
-  // The phone's health store, one page per platform (until 1.4.4 a section of Data & backup).
-  'apple-health': { title: 'Apple Health', icon: 'heart', tint: 'var(--red)', parent: 'integrations', mod: 'health' },
+  // The phone's health store, a page of its own (until 1.4.4 a section of Data & backup).
   'health-connect': {
     title: 'Health Connect',
     icon: 'heart',
@@ -92,8 +90,7 @@ export function pageVisible(page: string, ctx: PageCtx): boolean {
   if (page === 'network') return !!ctx.mobile
   // Signed in to a server that offers scoped tokens (API_TOKENS, on unless switched off).
   if (page === 'api-tokens') return !!ctx.apiTokens && !!ctx.user && !ctx.demo
-  // The health store of the phone this runs on (unknown counts as yes).
-  if (page === 'apple-health') return !!ctx.ios
+  // The health store of the phone app.
   if (page === 'health-connect') return !!ctx.mobile && !!ctx.android
   return Object.hasOwn(PAGES, page)
 }

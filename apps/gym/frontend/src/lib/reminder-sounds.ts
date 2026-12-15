@@ -15,7 +15,6 @@
 // and named on every notification of the kind (lib/mobile.ts syncReminder, lib/gym-reminder.js).
 // It syncs as one settings field; a phone sound picked on one phone means nothing on another, so
 // the other phone falls back to its default (the address does not resolve there).
-// The iPhone keeps its default sound for now: iOS only plays sounds shipped inside the app.
 import { REST_SOUNDS } from './rest-sounds.ts'
 import { t } from './i18n.ts'
 import { textOf } from './text.ts'

@@ -44,7 +44,7 @@ describe('screen orientation (#821)', () => {
   })
 
   it('does nothing off Android, and an APK without the plugin is no error', async () => {
-    globalThis.Capacitor = { getPlatform: () => 'ios' }
+    globalThis.Capacitor = { getPlatform: () => 'web' }
     let m = await import('./orientation.ts')
     await m.applyOrientation('portrait')
     expect(h.calls).toEqual([])

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.ts'
 import { fmtNum, todayISO } from '../lib/format.ts'
-import { MOBILE, nativePlatform } from '../lib/mobile.ts'
+import { MOBILE } from '../lib/mobile.ts'
 import { loadHealth, onHealthChange, type HealthFile } from '../lib/health-sync.ts'
 import { vitalsSummary } from '../lib/vitals.ts'
 import { formDays, formScore, offerCheckin } from '../lib/daily-form.ts'
@@ -92,19 +92,12 @@ export function cachedPerformance(S: State): Performance[] {
 
 export default function DailyFormCard({ S }: { S: State }) {
   const [h, setH] = useState<HealthFile | null>(null)
-  const [platform, setPlatform] = useState<string | null>(null)
   useEffect(() => {
     if (!MOBILE) return undefined
     let gone = false
     loadHealth()
       .then(f => {
         if (!gone) setH(f)
-        return undefined
-      })
-      .catch(() => {})
-    nativePlatform()
-      .then(p => {
-        if (!gone) setPlatform(p)
         return undefined
       })
       .catch(() => {})
@@ -207,7 +200,7 @@ export default function DailyFormCard({ S }: { S: State }) {
             )}
             {vs?.hrv && (
               <Vital
-                label={vitals?.hrvKind === 'sdnn' ? t('HRV (SDNN)') : t('HRV (RMSSD)')}
+                label={t('HRV (RMSSD)')}
                 value={fmtNum(vs.hrv.v)}
                 unit="ms"
                 usual={usual(vs.hrv.usual, v => fmtNum(v))}
@@ -221,11 +214,7 @@ export default function DailyFormCard({ S }: { S: State }) {
               />
             )}
           </div>
-          <div className="small dim dfc-src">
-            {platform === 'ios'
-              ? t('From Apple Health, read-only, on this phone only.')
-              : t('From Health Connect, read-only, on this phone only.')}
-          </div>
+          <div className="small dim dfc-src">{t('From Health Connect, read-only, on this phone only.')}</div>
         </>
       )}
       {shown.length > 0 && (

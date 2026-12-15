@@ -82,12 +82,11 @@ const type = (input, v) => act(() => {
 })
 
 describe('the cards', () => {
-  it('a guest in a browser: the health stores live in the phone app, MCP needs a server, nothing fake to connect', async () => {
+  it('a guest in a browser: Health Connect lives in the phone app, MCP needs a server, nothing fake to connect', async () => {
     await mount()
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Health & devices', 'Works with', 'Training apps', 'AI & API'])
-    expect(pill('apple-health')).toBe('Not available on this device')
     expect(pill('health-connect')).toBe('Not available on this device')
-    expect(action('apple-health')).toBeNull()
+    expect(action('health-connect')).toBeNull()
     expect(pill('mcp')).toBe('Needs your server')
     expect(action('mcp')).toBeNull()
     for (const id of ['webhook', 'strava', 'calendar']) expect(card(id)).toBeNull()
@@ -97,17 +96,16 @@ describe('the cards', () => {
     expect(chips).toEqual(['Garmin', 'COROS', 'Polar', 'Fitbit', 'Samsung Health', 'Oura', 'Withings', 'Renpho'])
     act(() => host.querySelector('.intg-chip').click())
     await showSheet()
-    expect(sheetHost.textContent).toContain('Garmin saves to Apple Health on iPhone or Health Connect on Android.')
+    expect(sheetHost.textContent).toContain('Garmin saves to Health Connect on your phone.')
     expect(sheetHost.textContent).toContain('Install the ForkLift app on your phone to use this.')
     // Screen readers hear the name and the state in one go.
     expect(card('mcp').querySelector('.intg-open').getAttribute('aria-label')).toBe('MCP server, Needs your server')
   })
 
-  it('on Android: Health Connect only, off until set up on its page; imports open their sheets', async () => {
+  it('in the phone app: Health Connect, off until set up on its page; imports open their sheets', async () => {
     mocks.MOBILE = true
-    mocks.health = { status: 'available', platform: 'android', on: false }
-    await mount({ android: true })
-    expect(card('apple-health')).toBeNull()
+    mocks.health = { status: 'available', on: false }
+    await mount()
     expect(pill('health-connect')).toBe('Off')
     act(() => action('health-connect').click())
     expect(mocks.navs).toEqual([['/settings/health-connect']])
@@ -119,16 +117,15 @@ describe('the cards', () => {
     expect(sheetHost.textContent).toContain('Last sync')
   })
 
-  it('on iPhone, connected Apple Health offers Disconnect, which asks what happens to what it wrote', async () => {
+  it('connected, Health Connect offers Disconnect, which asks what happens to what it wrote', async () => {
     mocks.MOBILE = true
-    mocks.health = { status: 'available', platform: 'ios', on: true, at: Date.now() - 60000 }
-    await mount({ ios: true })
-    expect(card('health-connect')).toBeNull()
-    expect(pill('apple-health')).toBe('Connected')
-    act(() => card('apple-health').querySelector('.intg-open').click())
+    mocks.health = { status: 'available', on: true, at: Date.now() - 60000 }
+    await mount()
+    expect(pill('health-connect')).toBe('Connected')
+    act(() => card('health-connect').querySelector('.intg-open').click())
     await showSheet()
     act(() => sheetBtn('Disconnect').click())
-    expect(mocks.menu.title).toBe('Disconnect Apple Health?')
+    expect(mocks.menu.title).toBe('Disconnect Health Connect?')
     expect(mocks.menu.items.map(i => i.label)).toEqual(['Stop, keep what it wrote', 'Stop and remove what it wrote'])
   })
 

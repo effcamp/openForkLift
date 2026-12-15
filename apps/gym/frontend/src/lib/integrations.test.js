@@ -7,7 +7,6 @@ const ids = ctx => directory(ctx).flatMap(c => c.cards.map(x => x.id))
 
 describe('the directory', () => {
   it('a guest in a browser sees the phone-only stores as such, and the MCP server as needing a server', () => {
-    expect(cardState('apple-health', web)).toEqual({ status: 'device', action: null })
     expect(cardState('health-connect', web)).toEqual({ status: 'device', action: null })
     expect(cardState('mcp', web)).toEqual({ status: 'server', action: null })
     expect(directory(web).map(c => c.id)).toEqual(['health', 'training', 'ai'])
@@ -19,23 +18,19 @@ describe('the directory', () => {
   })
 
   it('a phone reading only vitals or sport counts as connected, not off', () => {
-    const android = { ...web, mobile: true, platform: 'android' }
+    const android = { ...web, mobile: true }
     for (const k of ['readBody', 'readVitals', 'readSport']) expect(cardState('health-connect', { ...android, health: { status: 'available', [k]: true } }).status).toBe('connected')
   })
 
-  it('a phone shows its own store only, by what the store says', () => {
-    const android = { ...web, mobile: true, platform: 'android', health: { status: 'available', on: false } }
-    expect(cardState('apple-health', android)).toBeNull()
+  it('the card on a phone goes by what the store says', () => {
+    const android = { ...web, mobile: true, health: { status: 'available', on: false } }
     expect(cardState('health-connect', android)).toEqual({ status: 'off', action: 'connect' })
     expect(cardState('health-connect', { ...android, health: { status: 'available', readHr: true } }).status).toBe('connected')
     expect(cardState('health-connect', { ...android, health: { status: 'available', on: true, error: 'permission' } })).toEqual({ status: 'attention', action: 'manage' })
     expect(cardState('health-connect', { ...android, health: { status: 'missing' } })).toEqual({ status: 'off', action: 'connect' })
     expect(cardState('health-connect', { ...android, health: { status: 'unsupported' } }).status).toBe('device')
-    const ios = { ...web, mobile: true, platform: 'ios', health: { status: 'available', on: true } }
-    expect(cardState('health-connect', ios)).toBeNull()
-    expect(cardState('apple-health', ios).status).toBe('connected')
     // A phone kept local: the MCP server needs a server.
-    expect(cardState('mcp', ios).status).toBe('server')
+    expect(cardState('mcp', android).status).toBe('server')
   })
 
   it('the demo has no server', () => {

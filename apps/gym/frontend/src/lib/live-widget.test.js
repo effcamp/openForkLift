@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // The live widget's payloads and buttons (lib/live-tiles.ts, lib/live-adjust.ts, the v1.4.5 part
 // of lib/live-activity.ts): every text finite and short, the Live Activity inside 4 KB whatever
 // the layout, and every button an event that is applied once, by its id, from any surface.
-vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => true }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const LA = await import('./live-activity.ts')

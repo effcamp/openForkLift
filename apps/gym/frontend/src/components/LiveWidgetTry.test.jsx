@@ -34,7 +34,7 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'android' }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: true, isAndroid: async () => true }))
 vi.mock('../lib/app-settings.ts', () => ({ openAppSettings: async () => { mocks.opened++; return true } }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { requestPermissions: async () => { mocks.permAsked++; if (mocks.perm === 'granted') mocks.status = { ...mocks.status, allowed: true }; return { display: mocks.perm } } } }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => mocks.plugin }))

@@ -2442,8 +2442,8 @@ const ops = {
   // The phone app's background check before a missed-day nudge or a workout-day reminder it
   // scheduled on itself (frontend lib/nudge-check.ts, the native NudgeCheck plugin): whether the
   // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
-  // the whole document, which can be megabytes, because iOS gives a background refresh some
-  // seconds and the phone pays for every byte of it: `done` (a workout dated that day, or a day
+  // the whole document, which can be megabytes, because the phone pays for every byte of a
+  // background check: `done` (a workout dated that day, or a day
   // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.ts, would still nudge
   // that day; a plan changed on another device moves it too) and the records' cursor it was read
   // at. Nothing of the workouts themselves.
@@ -2713,8 +2713,8 @@ function bodyDeadline(req: Req): void {
   req.allowSlowBody = clear
 }
 
-// The Capacitor WebView origins of the Android and iOS app.
-const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http://localhost'])
+// The Capacitor WebView origins of the phone app.
+const APP_ORIGINS = new Set(['https://localhost', 'http://localhost'])
 
 async function onRequest(req: Req, res: Res): Promise<void> {
   bodyDeadline(req)

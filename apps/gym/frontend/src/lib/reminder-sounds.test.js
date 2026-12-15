@@ -59,8 +59,8 @@ describe('reminder sounds', () => {
     expect(await m.pickPhoneSound()).toEqual({ uri: 'content://media/internal/audio/media/7', name: 'Tri-tone' })
   })
 
-  it('does nothing on the iPhone', async () => {
-    h.platform = 'ios'
+  it('does nothing off the Android app', async () => {
+    h.platform = 'web'
     vi.resetModules()
     m = await import('./reminder-sounds.ts')
     expect(await m.reminderSoundsBuilt()).toBe(false)

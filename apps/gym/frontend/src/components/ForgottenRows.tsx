@@ -25,7 +25,7 @@ export default function ForgottenRows({ mobile = true }: { mobile?: boolean }) {
     <Section
       title={t('Forgotten workouts')}
       footer={t(
-        'If nobody answers, it finishes by itself and never throws anything away. The end is your last set plus its rest, so the time stays honest. Reopen it from History for a day. Your watch asks too.'
+        'If nobody answers, it finishes by itself and never throws anything away. The end is your last set plus its rest, so the time stays honest. Reopen it from History for a day.'
       )}
     >
       <SelectRow

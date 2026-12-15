@@ -1032,7 +1032,7 @@ export function lockCues(
 }
 
 /**
- * The run's clock for the Lock Screen, the watch and the phone's notification, which know a rest
+ * The run's clock for the phone's notification, which knows a rest
  * and a hold: `{ kind: 'rest' | 'hold', endsAt, total, left, paused }`, or null (no run, or an open
  * station with nothing to count down). Get ready and rests are a rest; a timed work step (an
  * interval, a timed station) a hold; an open AMRAP station counts down the cap.

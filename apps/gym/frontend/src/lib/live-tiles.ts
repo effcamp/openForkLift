@@ -104,7 +104,7 @@ export function hrZone(bpm: number, S: Maybe<Partial<State>>, now: number = Date
 
 /**
  * A rough running kcal for the session so far: the estimate the finished workout gets
- * (activeKcal, the one written to Apple Health and Health Connect), over the time trained.
+ * (activeKcal, the one written to Health Connect), over the time trained.
  * Until a set is done, the time counts at the type the session is planned as, so an hour's walk
  * reads as walking from the first minute (#1368); from then on, at the type the saved estimate
  * takes, so the two agree. Pauses are already out of `start` (workout-pause.js resumeWorkout), and

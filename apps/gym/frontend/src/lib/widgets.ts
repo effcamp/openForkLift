@@ -1,7 +1,5 @@
-// The phone app's Home Screen and Lock Screen widgets, the page's side. Native: on the iPhone
-// ios/App/App/WidgetBridgePlugin.swift writes what this builds to the App Group, and the widget
-// extension in ios/App/OpenGymWidgets reads it; on Android WidgetBridgePlugin.java keeps it in
-// SharedPreferences and redraws the widgets (OpenGymWidgetProvider.java).
+// The phone app's Home Screen widgets, the page's side. Native: WidgetBridgePlugin.java keeps what
+// this builds in SharedPreferences and redraws the widgets (OpenGymWidgetProvider.java).
 //
 // A widget runs without the app, so the page hands it a small snapshot whenever something it shows
 // changes: the plan for today and the coming week (so the widget can turn the page at midnight on
@@ -17,7 +15,7 @@
 // (lib/widget-logger.ts).
 //
 // Phone app only. Nothing here runs on the web.
-import { MOBILE, nativePlatform } from './mobile.ts'
+import { isAndroid } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t, tn, dateLocale } from './i18n.ts'
 import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.ts'
@@ -330,9 +328,7 @@ let pluginP: Promise<{ WidgetBridge: WidgetBridge } | null> | null = null
 const widgetPlugin = () =>
   pluginP ||
   (pluginP = (async () => {
-    if (!MOBILE) return null
-    const platform = await nativePlatform()
-    if (platform !== 'ios' && platform !== 'android') return null
+    if (!(await isAndroid())) return null
     const { registerPlugin } = await import('@capacitor/core')
     return { WidgetBridge: registerPlugin<WidgetBridge>('WidgetBridge') }
   })().catch(() => null))

@@ -2,7 +2,7 @@
 // not a gym workout: no sets, no volume, no PRs, and they stay out of everything that reads
 // S.workouts. They come from three places:
 //
-//   - the phone's health store (Apple Health / Health Connect, lib/health-sync.ts `sport` read),
+//   - the phone's health store (Health Connect, lib/health-sync.ts `sport` read),
 //     where Strava, Garmin, Apple Workout, Runna and friends save them ('ah' / 'hc');
 //   - an import from another app, which upstream had and ForkLift cut: old data may still say so
 //     ('import');
@@ -258,16 +258,16 @@ export function activityStimuli(
 
 /* ----------------------------------------------------------- from elsewhere ---- */
 
-// The names the native readWorkouts answer with (HealthConnectPlugin.java / AppleHealthPlugin.swift
+// The names the native readWorkouts answer with (HealthConnectPlugin.java
 // sportName): the sports above, plus three that are not activities. 'strength' and 'gym' (an
 // elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where openGym
 // logs them itself; 'walk' would bring every stroll a watch noticed.
 export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
 
-// openGym's own records in the hub, and the watch app's: never read back as activities.
+// openGym's own records in the hub: never read back as activities.
 const OWN_ORIGIN = /^(io\.github\.effcamp\.forklift|ch\.opengym\.app)(\.|$)/
 
-/** Whether a health-store workout record is one openGym (or its watch) wrote itself. */
+/** Whether a health-store workout record is one openGym wrote itself. */
 /** A workout record from the phone's health store. */
 export interface HealthRecord {
   id?: unknown
