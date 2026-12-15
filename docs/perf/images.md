@@ -39,17 +39,23 @@ Local builds with `--no-cache` (cloud container, fast network):
 | MCP | 9.2 s | 6.6 s |
 | web | 21.0 s | 17.5 s |
 
-On GitHub (the Release workflow's *Build* step):
+On GitHub, from test releases (seconds; *Build* step, then the whole image job in brackets):
 
 | Image | 0.5.0 | after #213 | this change |
 |---|---:|---:|---:|
-| API | 46 s | 72 s | GITHUB_API |
-| web | 37 s | 71 s | GITHUB_WEB |
-| MCP | 9 s | 24 s | GITHUB_MCP |
+| API | 46 (71) | 72 (98) | 9 (40) |
+| web | 37 (58) | 71 (93) | 24 (45) |
+| MCP | 9 (37) | 24 (47) | 10 (33) |
 
-## Base image fixes on every release
+The whole Release workflow: 5 min 36 s for 0.5.0, 7 min 17 s after #213, 5 min 6 s now.
 
-Each image's last stage is now named `runtime`, and the Release workflow builds it with
-`no-cache-filters: runtime`. Before, the GitHub Actions cache could hand back the `apk upgrade` layer
-from an earlier release, so a release could ship without alpine's newest fixes until the Node or nginx
-base image itself changed. The install and build stages still come from the cache.
+## No build cache on GitHub
+
+Once the installs took seconds, most of the *Build* step was the GitHub Actions cache: importing the
+cached layers (about 13 s) and exporting them again with `mode=max` (40 s for the API, 74 s for web,
+mostly the web build stage's `node_modules`). A release changes the code, so the layers after the
+install were rebuilt anyway. The images now build with `no-cache: true`, which also means every
+release's `apk upgrade` takes alpine's current fixes: before, the cache could hand back that layer
+from an earlier release until the Node or nginx base image itself changed.
+
+Each image's last stage is now named `runtime` (it was `default` in the API, unnamed elsewhere).
