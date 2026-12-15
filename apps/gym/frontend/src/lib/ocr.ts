@@ -81,7 +81,7 @@ const cross = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - 
 
 /** The outline of a set of points (Andrew's monotone chain). */
 function hull(points: Point[]): Point[] {
-  const ps = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1])
+  const ps = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
   const half = (list: Point[]) => {
     const out: Point[] = []
     for (const p of list) {
@@ -91,7 +91,7 @@ function hull(points: Point[]): Point[] {
     out.pop()
     return out
   }
-  return ps.length < 3 ? ps : [...half(ps), ...half(ps.toReversed())]
+  return ps.length < 3 ? ps : [...half(ps), ...half([...ps].reverse())]
 }
 
 interface Rect {

@@ -213,7 +213,7 @@ function rightOf(b: Placed, all: readonly Placed[], slope: number): Placed[] {
       const y = b.right[1] + dx * slope
       return Math.abs(o.left[1] - y) < Math.max(b.h, o.h) * 0.5
     })
-    .toSorted((p, q) => p.left[0] - q.left[0])
+    .sort((p, q) => p.left[0] - q.left[0])
 }
 
 /** How much the table's lines slope, from its wider boxes. */
@@ -221,7 +221,7 @@ function slopeOf(all: readonly Placed[]): number {
   const s = all
     .filter(b => b.right[0] - b.left[0] > b.h * 4)
     .map(b => (b.right[1] - b.left[1]) / (b.right[0] - b.left[0]))
-    .toSorted((a, b) => a - b)
+    .sort((a, b) => a - b)
   return s[s.length >> 1] ?? 0
 }
 

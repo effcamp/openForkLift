@@ -23,6 +23,12 @@ describe('Android permissions', () => {
     expect(readFileSync(new URL('main/AndroidManifest.xml', src), 'utf8')).toContain('android.permission.CAMERA')
   })
 
+  // Capacitor has the camera app write a photo to the app's Pictures folder; when the file provider
+  // does not cover it, `<input capture>` quietly opens the photo picker instead.
+  it('lets the camera app hand over a photo', () => {
+    expect(readFileSync(new URL('main/res/xml/file_paths.xml', src), 'utf8')).toMatch(/<external-files-path [^>]*path="Pictures\/"/)
+  })
+
   // Android 14+ lists an app in Health Connect, and so lets it ask, only with the
   // VIEW_PERMISSION_USAGE alias in the HEALTH_PERMISSIONS category; 0.1.0 shipped without it.
   it('can be found in Health Connect', () => {

@@ -3,8 +3,11 @@
      lib/mobile.ts writes a backup export just before sharing it. The app shares nothing from
      shared storage, so that is not exposed.
      reminder-sounds/: the sound files of the reminders' notification channels
-     (ReminderSoundPlugin), read by the system's notification sound player and nothing else. -->
+     (ReminderSoundPlugin), read by the system's notification sound player and nothing else.
+     Pictures/: where Capacitor has the camera app write the photo a file input with `capture` asks
+     for (a nutrition label, a progress photo). Without it the input opens the photo picker. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="my_cache_images" path="." />
     <files-path name="reminder_sounds" path="reminder-sounds/" />
+    <external-files-path name="camera" path="Pictures/" />
 </paths>

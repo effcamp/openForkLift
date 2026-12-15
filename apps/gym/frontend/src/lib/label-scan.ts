@@ -1,5 +1,6 @@
 // Photographing a food label and reading it on this device (lib/ocr.worker.ts). The photo comes
 // from the phone's own camera app, or is chosen; it is never stored or sent.
+import { MOBILE } from './mobile.ts'
 import type { LabelReading } from './label-parse.ts'
 import type { Picture } from './ocr.ts'
 import type { WorkerAnswer } from './ocr.worker.ts'
@@ -9,6 +10,25 @@ const PHOTO_MAX = 2400
 /** A reading that takes this long is not coming. */
 const GIVE_UP_MS = 60_000
 
+/**
+ * Deletes what Android's camera app leaves behind. Capacitor has it write to the app's own Pictures
+ * folder, makes that file before the camera opens (so one is there after backing out too) and never
+ * removes it. The app keeps no photos of its own there.
+ */
+async function sweepCamera(): Promise<void> {
+  if (!MOBILE) return
+  try {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem')
+    const directory = Directory.External
+    const { files } = await Filesystem.readdir({ path: 'Pictures', directory })
+    for (const f of files)
+      if (/^JPEG_\d{8}_\d{6}_\d+\.jpg$/.test(f.name))
+        await Filesystem.deleteFile({ path: 'Pictures/' + f.name, directory })
+  } catch {
+    // no such folder yet, or the next photo's sweep gets it
+  }
+}
+
 /** Asks for a photo. Null when the person backed out. Call it from a tap: the browser insists. */
 export function askPhoto(from: 'camera' | 'files'): Promise<File | null> {
   return new Promise(resolve => {
@@ -16,8 +36,19 @@ export function askPhoto(from: 'camera' | 'files'): Promise<File | null> {
     input.type = 'file'
     input.accept = 'image/*'
     if (from === 'camera') input.setAttribute('capture', 'environment')
-    input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true })
-    input.addEventListener('cancel', () => resolve(null), { once: true })
+    const answer = async () => {
+      const f = input.files?.[0]
+      // into memory, because the file itself goes
+      const photo = f ? new File([await f.arrayBuffer()], f.name, { type: f.type }) : null
+      if (from === 'camera') await sweepCamera()
+      return photo
+    }
+    const done = () => {
+      // an unreadable file is no photo
+      void answer().then(resolve, () => resolve(null))
+    }
+    input.addEventListener('change', done, { once: true })
+    input.addEventListener('cancel', done, { once: true })
     input.click()
   })
 }
