@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 const show = (sets: SetRow[], target: Partial<ExCfg> = {}) => {
-  const S = structuredClone(DEF)
+  const S: State = structuredClone(DEF)
   S.active = {
     id: 'a',
     d: '2026-12-15',
