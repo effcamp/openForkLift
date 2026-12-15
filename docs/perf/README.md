@@ -34,7 +34,8 @@ How to read them:
   none (most commits), the report says so. A test release of a branch gives one.
 - Rows that started above the load threshold anyway (the wait ran out) are marked noisy.
 
-Single write-ups: [layout.md](layout.md) (the repo layout), [images.md](images.md) (slimmer service images).
+Single write-ups: [layout.md](layout.md) (the repo layout), [images.md](images.md) (slimmer service images),
+[hidden-exercises.md](hidden-exercises.md) (what hiding exercises costs to sync).
 
 ## Runs
 

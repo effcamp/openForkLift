@@ -11,7 +11,7 @@ export { EXDB }
 /** An exercise by its id, or the exercise itself: most helpers below take either. */
 export type ExRef = string | Exercise | null | undefined
 /** What the profile says about exercises here (S.customEx, S.exMerged). */
-interface ExState {
+export interface ExState {
   customEx?: Exercise[] | null
   exMerged?: unknown
 }

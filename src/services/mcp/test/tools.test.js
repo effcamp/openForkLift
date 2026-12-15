@@ -1491,6 +1491,24 @@ describe('search_exercises (sub-connect-146)', () => {
     expect(toolAllowed('search_exercises', { workouts: 'view', plans: 'off' })).toBe(true)
     expect(toolAllowed('search_exercises', { workouts: 'off', plans: 'off', bodyweight: 'view' })).toBe(false)
   })
+
+  test('leaves hidden exercises out unless asked for them (#226)', async () => {
+    const { searchExercises } = await import('../tools.ts')
+    const bench = searchExercises.handler({ query: 'barbell bench press', limit: 1 }).exercises[0]
+    const yoga = searchExercises.handler({ category: 'yoga', limit: 50 }).total
+    expect(yoga).toBeGreaterThan(0)
+    S = freshState()
+    S.exHidden = { [bench.id]: { hidden: true, _ts: 1 } }
+    S.exHideRules = { 'cat=yoga': { hidden: true, _ts: 1 } }
+    _seedStateForTests(S)
+    const r = searchExercises.handler({ query: 'barbell bench press', limit: 50 })
+    expect(r.exercises.some(e => e.id === bench.id)).toBe(false)
+    expect(r.hidden_matches).toMatch(/^1 hidden/)
+    expect(searchExercises.handler({ category: 'yoga' }).total).toBe(0)
+    const all = searchExercises.handler({ query: 'barbell bench press', limit: 50, include_hidden: true })
+    expect(all.exercises.find(e => e.id === bench.id)?.hidden).toBe(true)
+    expect(searchExercises.handler({ category: 'yoga', include_hidden: true }).total).toBe(yoga)
+  })
 })
 
 /* ---------- muscle_balance: a window of dates (#1099, the idea of @danpetrv's #1099) ---------- */

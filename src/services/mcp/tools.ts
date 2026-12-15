@@ -21,6 +21,7 @@ import {
 } from '@forklift/core/history'
 import { queueView, queueNext, pinState } from '@forklift/core/queue'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '@forklift/core/exercises'
+import { hiddenIds } from '@forklift/core/exercise-hiding'
 import { isWarmupRow, isFailureSet } from '@forklift/core/workout-model'
 import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '@forklift/core/onerm'
 import { loadOfWorkouts, rankOf, levelsOf } from '@forklift/core/muscles'
@@ -1080,19 +1081,26 @@ export const searchExercises = defineTool({
     'Search openGym\'s exercise library (the built-in catalogue plus the user\'s own exercises) by name, muscle or equipment, e.g. "romanian deadlift", "rear delt dumbbell", "pull-up bar".',
     'Returns ids with name, body part, target muscle, equipment and category, best match first.',
     'Use it before create_routine, update_routine or log_workout whenever a name could mean several exercises (there are many curls and presses): pass the id you picked as `exercise`, and the save cannot land on the wrong one.',
-    'Filter with body_part, equipment (as the results spell it: "barbell", "dumbbell", "body weight", "cable", "leverage machine", "band"...) or category to build a plan from what the user owns.'
+    'Filter with body_part, equipment (as the results spell it: "barbell", "dumbbell", "body weight", "cable", "leverage machine", "band"...) or category to build a plan from what the user owns.',
+    'Exercises the user hid in the app (ones they will never do) are left out unless include_hidden is true: do not put a hidden one in a new plan unless the user asks for it by name.'
   ].join(' '),
   schema: {
     query: z.string().max(80).optional().describe('Words to look for. Omit to list by the filters alone.'),
     body_part: z.enum(BODY_PARTS).optional().describe('Only exercises for this body part.'),
     equipment: z.string().max(40).optional().describe('Only exercises with this equipment, e.g. "dumbbell".'),
     category: z.enum(CATEGORIES).optional().describe('Only exercises of this kind.'),
-    limit: z.number().int().min(1).max(50).optional().describe('How many to return, 15 by default.')
+    limit: z.number().int().min(1).max(50).optional().describe('How many to return, 15 by default.'),
+    include_hidden: z
+      .boolean()
+      .optional()
+      .describe('Also return exercises the user hid in the app, marked hidden: true. False by default.')
   },
   handler: p => {
     const S: Partial<ProfileState> = stateOf() ?? {}
     const eq = (p.equipment || '').toLowerCase().trim()
     const scored: [number, Ex][] = []
+    const hidden = hiddenIds(S)
+    let hiddenMatches = 0
     for (const ex of allExercises(S)) {
       if (!ex?.id || !ex.n) continue
       if (p.body_part && ex.bp !== p.body_part) continue
@@ -1105,7 +1113,9 @@ export const searchExercises = defineTool({
         continue
       if (p.category && (ex.cat || 'strength') !== p.category) continue
       const score = p.query ? searchScore(ex, p.query) : 1
-      if (score > 0) scored.push([score, ex])
+      if (score <= 0) continue
+      if (hidden.has(ex.id) && !p.include_hidden) hiddenMatches++
+      else scored.push([score, ex])
     }
     scored.sort((a, b) => b[0] - a[0] || a[1].n.localeCompare(b[1].n))
     const limit = p.limit || 15
@@ -1119,9 +1129,13 @@ export const searchExercises = defineTool({
         equipment: ex.eq || null,
         category: ex.cat || 'strength',
         ...(ex.hd ? { mode: 'time' } : ex.bp === 'cardio' ? { mode: 'cardio' } : {}),
-        ...((S.customEx ?? []).some(c => c && c.id === ex.id) ? { own: true } : {})
+        ...((S.customEx ?? []).some(c => c && c.id === ex.id) ? { own: true } : {}),
+        ...(hidden.has(ex.id) ? { hidden: true } : {})
       })),
-      ...(scored.length > limit ? { more: `${scored.length - limit} more: narrow the query or add a filter` } : {})
+      ...(scored.length > limit ? { more: `${scored.length - limit} more: narrow the query or add a filter` } : {}),
+      ...(hiddenMatches
+        ? { hidden_matches: `${hiddenMatches} hidden by the user; include_hidden: true lists them` }
+        : {})
     }
   }
 })

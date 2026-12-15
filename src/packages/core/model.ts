@@ -301,6 +301,10 @@ export interface State {
   wc?: Partial<Record<string, boolean>>
   /** Your own exercises. */
   customEx?: Exercise[]
+  /** Exercises hidden one by one, or kept shown under a rule: id -> { hidden, _ts } (exercise-hiding.ts). */
+  exHidden?: Record<string, { hidden?: boolean | null; _ts?: number } | null | undefined>
+  /** Whole filters hidden at once ("every yoga exercise"): rule key -> { hidden, _ts } (exercise-hiding.ts). */
+  exHideRules?: Record<string, { hidden?: boolean | null; _ts?: number } | null | undefined>
   /** The confirmed working weight per exercise id. */
   exWeights?: Record<string, { w?: number; [key: string]: unknown } | undefined>
   /** Gyms and the kit each one has. */

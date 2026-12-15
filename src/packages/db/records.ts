@@ -66,6 +66,8 @@ export const ENTRY_MAPS = [
   'liftKind',
   'dayPhotos',
   'exMerged',
+  'exHidden',
+  'exHideRules',
   'exGym',
   'sessionTargets',
   'exMedia',

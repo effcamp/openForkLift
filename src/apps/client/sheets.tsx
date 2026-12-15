@@ -1,4 +1,6 @@
 import { tempoSheet } from './components/Tempo.tsx'
+import { isHidden, visibleExercises } from '@forklift/core/exercise-hiding'
+import { hideExercise, unhideExercise } from './lib/hidden-exercises.ts'
 import { useCircuit } from './store/useCircuit.ts'
 import { CircuitResults } from './components/CircuitCard.tsx'
 import { normalizeTempo, repSec } from './lib/tempo.ts'
@@ -2237,6 +2239,25 @@ function FavButton({ id }: { id: string }) {
   )
 }
 
+// Hide from the lists and pickers (#226), or bring back one that is hidden, which this sheet also
+// opens for from history or a routine. Logging a hidden exercise leaves it hidden.
+function HideButton({ ex }: { ex: Exercise }) {
+  const hidden = useStore(s => isHidden(s.S, ex))
+  if (ex.missing) return null
+  return (
+    <>
+      {hidden && <div className="small dim ex-hidden-note">{t('Hidden from your exercise lists and pickers.')}</div>}
+      <Button
+        icon={hidden ? 'eye' : 'eyeSlash'}
+        style={{ marginTop: 8 }}
+        onClick={() => (hidden ? unhideExercise(ex) : hideExercise(ex))}
+      >
+        {hidden ? t('Unhide') : t('Hide exercise')}
+      </Button>
+    </>
+  )
+}
+
 function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
   useExerciseDetails() // the description and steps arrive in their own chunk the first time a sheet asks
   // The best and last time in the exercise's own weight unit (#657).
@@ -2327,6 +2348,7 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
           {t('History')}
         </Button>
       )}
+      <HideButton ex={ex} />
       {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
       {isCustomEx(ex) && (
         <Button
@@ -3226,11 +3248,12 @@ function ExercisePicker({
   // whichever list that is.
   const likeEx = like ? EXIDX[like] || allExercises(st).find(e => e.id === like) || null : null
   // A muscle nothing else trains gets no chip at all rather than one that lists nothing.
-  const likeTg = swapMuscleOf(likeEx) && sameMuscleFirst(allExercises(st), likeEx).length ? swapMuscleOf(likeEx) : ''
+  const likeTg =
+    swapMuscleOf(likeEx) && sameMuscleFirst(visibleExercises(st), likeEx).length ? swapMuscleOf(likeEx) : ''
   const [bp, setBp] = useState<string>(() => {
     if (!likeTg) return ''
     const prof = activeProfile(st)
-    return sameMuscleFirst(allExercises(st), likeEx).some(e => !prof || exAvailable(st, e)) ? SAME : ''
+    return sameMuscleFirst(visibleExercises(st), likeEx).some(e => !prof || exAvailable(st, e)) ? SAME : ''
   }) // '' = all, '★' = chosen, '☆' = favourites, '≈' = same muscle, else a body part
   const [eq, setEq] = useState<string[]>([]) // [] = any equipment, else any of the picks (Discord)
   const [cat, setCat] = useState<string[]>([]) // [] = any type, likewise
@@ -3248,7 +3271,8 @@ function ExercisePicker({
     catStrip = useRef<HTMLDivElement>(null)
   const onSearchFocus = useSheetKeyboard(searchRef)
   const moreRef = useAutoMore(() => setShown(s => s + 50))
-  const all = allExercises(st).filter(e => e.id !== like)
+  // Hidden exercises (#226) are left out of the picker, its search and its suggestions.
+  const all = visibleExercises(st).filter(e => e.id !== like)
   // The search words, built while the phone is idle before the first letter (review 1.4.6).
   useEffect(() => {
     warmSearch(all)
@@ -4255,7 +4279,7 @@ function BackupsSheet({
   }
   const suggestions =
     subs.length < MAX_BACKUPS
-      ? backupSuggestions(allExercises(live), ex, {
+      ? backupSuggestions(visibleExercises(live), ex, {
           taken: subs,
           available: e => exAvailable(live, e),
           n: Math.min(3, MAX_BACKUPS - subs.length)
