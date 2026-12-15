@@ -11,7 +11,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useUI } from './store/useUI.ts'
-import { effortPickerSheet } from './sheets.jsx'
+import { effortPickerSheet } from './sheets.tsx'
 
 const mounted = []
 

@@ -11,7 +11,7 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import de from './locales/de.js'
-import { exercisePicker, exConfigSheet } from './sheets.jsx'
+import { exercisePicker, exConfigSheet } from './sheets.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 
 const mounted = []

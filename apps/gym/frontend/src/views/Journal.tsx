@@ -33,7 +33,7 @@ import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import DateField from '../components/DateField.tsx'
 import { Button, SearchField, TextField } from '../components/ui.tsx'
-import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.jsx'
+import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.tsx'
 import type { EquipProfile, State, Workout } from '../types/model.ts'
 
 type Note = JournalNote
@@ -137,11 +137,12 @@ function NoteView({ n, close }: { n: Note; close: () => void }) {
     close()
     fn()
   }
+  const { exId, d } = n
   const actions = [
     w && { icon: 'history', label: t('Open the workout'), onClick: go(() => workoutDetailSheet(w)) },
-    n.exId && { icon: 'chartLine', label: t('Exercise history'), onClick: go(() => exerciseHistorySheet(n.exId)) },
+    exId && { icon: 'chartLine', label: t('Exercise history'), onClick: go(() => exerciseHistorySheet(exId)) },
     n.kind === 'body' && { icon: 'ruler', label: t('Open measurements'), onClick: go(() => nav('/measurements')) },
-    n.kind === 'day' && { icon: 'pencil', label: t('Edit'), onClick: go(() => dayNoteSheet(n.d)) },
+    n.kind === 'day' && d && { icon: 'pencil', label: t('Edit'), onClick: go(() => dayNoteSheet(d)) },
     n.kind === 'tip' && {
       icon: 'list',
       label: t('Open the routine'),

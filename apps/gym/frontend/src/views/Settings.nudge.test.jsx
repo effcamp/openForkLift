@@ -50,7 +50,7 @@ vi.mock('../lib/mobile.ts', () => ({
   syncReminder: vi.fn(() => Promise.resolve(true)),
 }))
 vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   loadStarterPlan: vi.fn(), confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(),
 }))

@@ -11,7 +11,7 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
-import { customExSheet, exerciseDetailSheet } from './sheets.jsx'
+import { customExSheet, exerciseDetailSheet } from './sheets.tsx'
 
 bindUI(useUI)
 

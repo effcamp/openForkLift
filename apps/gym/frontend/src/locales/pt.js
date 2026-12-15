@@ -1687,7 +1687,7 @@ export default {
   '{0} %': '{0} %',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': 'Soma de verificação indisponível, por isso não foi instalado',
-  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'A seguir: {0}, hoje',
   'Next: {0}': 'A seguir: {0}',
   'Next week starts {0}': 'A próxima semana começa a {0}',

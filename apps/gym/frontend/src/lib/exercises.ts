@@ -296,8 +296,11 @@ const CLIP_EXT = ENV.VITE_CLIP_EXT === 'webp' ? '.webp' : '.mp4'
 export type Figure = 'female' | 'male'
 export const figureOf = (S: ExState | null | undefined): Figure =>
   S?.exFigure === 'female' || S?.exFigure === 'male' ? S.exFigure : S?.body === 'female' ? 'female' : 'male'
-const drawing = (ex: Exercise, figure?: string | null): string | null =>
-  (figure === 'female' ? ex.fv : figure === 'male' ? ex.mv : null) || null
+// A custom exercise's `mv` is its muscle model's number, not a drawing.
+const drawing = (ex: Exercise, figure?: string | null): string | null => {
+  const v = figure === 'female' ? ex.fv : figure === 'male' ? ex.mv : null
+  return typeof v === 'string' && v ? v : null
+}
 export const imgSrc = (ex: Exercise, figure?: string | null): string => {
   const d = drawing(ex, figure)
   return IMG_BASE + (d ? d + '.webp' : String(ex.img))

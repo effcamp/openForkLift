@@ -68,7 +68,7 @@ import {
   dumbbellInventorySheet,
   barDefaultsSheet,
   menuSheet
-} from '../sheets.jsx'
+} from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { durationSheet } from '../components/DurationWheel.tsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.tsx'

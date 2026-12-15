@@ -56,7 +56,8 @@ import {
   pinnedNoteFor,
   exNoteFor,
   setsRepsOf,
-  sessionVolume
+  sessionVolume,
+  type EffortKind
 } from '../lib/history.ts'
 import {
   cleanNum,
@@ -140,7 +141,7 @@ import {
   finishWorkoutSheet,
   swapActiveWorkoutToBackup,
   setNoteSheet
-} from '../sheets.jsx'
+} from '../sheets.tsx'
 import { afterScrollRestore } from '../components/Modals.tsx'
 import { effortColor } from '../lib/effort.ts'
 import Elapsed from '../components/Elapsed.tsx'
@@ -342,7 +343,7 @@ interface Col {
   dec?: boolean
   opt?: boolean
   /** The effort scale, for the effort column (a picker, not a stepper). */
-  eff?: string
+  eff?: EffortKind
   view?: (v: number) => number
   store?: (v: number) => number | null
   get?: (s: SetRow) => number | undefined
@@ -970,7 +971,7 @@ function ExerciseBlock({
   // not cardio/timed holds, and is opt-in since it adds a third stepper to every row. `opt`
   // because an unlogged effort is not the same as 0 — RIR 0 says the set went to failure.
   const kind = effortOf(S)
-  const eff = (EFFORT as Record<string, { f: string; hd: string } | undefined>)[kind]
+  const eff = kind === 'none' ? undefined : EFFORT[kind]
   // The effort column carries the scale key (`eff`) and its field name; unlike weight/reps it
   // is not a stepper — it opens a colour-coded picker (see effortCell). `f` is s.rir or s.rpe.
   // Cardio's third column is the treadmill's incline (lib/incline.ts), on the exercises that have
@@ -984,7 +985,7 @@ function ExerciseBlock({
       : third === 'level'
         ? { f: 'level', step: 1, dec: false, opt: true, hd: t('Level'), store: clampLevel }
         : null
-  const col3: Col | null = cardio ? inclineCol : mode === 'reps' && eff ? { f: eff.f, eff: kind, hd: t(eff.hd) } : null
+  const col3: Col | null = cardio ? inclineCol : mode === 'reps' && eff ? { f: eff.f, eff: eff.f, hd: t(eff.hd) } : null
   // The effort column walks its own scale — see stepEffort. Weight and reps step up from 0
   // with no ceiling, as they always did.
   const bump = (s: SetRow, i: number, col: Col, dir: number) => {
@@ -1325,7 +1326,7 @@ function ExerciseBlock({
               on: cur === tag.id,
               onClick: () => mutSet(i, (row: SetRow) => withSetTag(row, tag.id))
             })),
-            cur && {
+            !!cur && {
               icon: 'xmark',
               label: t('No tag'),
               onClick: () => mutSet(i, (row: SetRow) => withSetTag(row, null))
@@ -1501,7 +1502,7 @@ function ExerciseBlock({
       const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
       if (fresh && !fresh.done) onToggle(i)
     }
-    const open = () => effortPickerSheet(col.eff, v, pickEffort)
+    const open = () => effortPickerSheet(col.eff!, v, pickEffort)
     if (v == null)
       return (
         <button className="effcell is-empty" aria-label={inSet(s, i, col.hd)} onClick={open}>
@@ -1579,7 +1580,7 @@ function ExerciseBlock({
     const rir = col.eff === 'rpe' ? (v == null ? null : 10 - v) : v
     const color = effortColor(rir)
     const open = () =>
-      effortPickerSheet(col.eff, v, (nv: number | null) => {
+      effortPickerSheet(col.eff!, v, (nv: number | null) => {
         setSide(i, side, col.f, nv)
         const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]?.sides?.[side]
         if (nv != null && fresh && !fresh.done) onToggleSide(i, side)
@@ -3164,7 +3165,7 @@ function ActiveWorkout() {
     })
   // Adds an exercise after the current unit: the button under the session and the ⋯ menu's Add.
   const addExercise = () =>
-    exercisePicker((ex: Exercise, quick: boolean) => {
+    exercisePicker((ex: Exercise, quick?: boolean) => {
       // A freehand add inherits the current unit's routine (its `rid`) so it lands in that
       // routine's block in a combined session and gets a real prescription; a routine-less
       // freestyle session has no `rid` to inherit. It inherits the block's `noProg` too: an
@@ -3437,7 +3438,7 @@ function ActiveWorkout() {
     exConfigSheet(
       exOr(entryId),
       opened,
-      (cfg: { weight?: number; [key: string]: unknown }) => {
+      (cfg: ExCfg) => {
         // Store updates clone the state tree. If this exact object is no longer at the captured
         // index, the list changed while the sheet was open; an id check alone cannot distinguish
         // duplicate occurrences of the same exercise, so fail closed before cloning again.

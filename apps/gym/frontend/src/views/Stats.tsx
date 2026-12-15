@@ -48,7 +48,7 @@ import {
   WorkoutRow,
   bwDeltaColor,
   weighInsSheet
-} from '../sheets.jsx'
+} from '../sheets.tsx'
 import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import WeightRate from '../components/WeightRate.tsx'
 import Heatmap from '../components/Heatmap.tsx'
@@ -1735,7 +1735,7 @@ export default function Stats() {
                       }
                       onDay={iso => {
                         const ws = logged.filter((w: Workout) => workoutDay(w) === iso)
-                        if (ws.length === 1) workoutDetailSheet(ws[0])
+                        if (ws.length === 1) workoutDetailSheet(ws[0]!)
                         else if (ws.length) calendarSheet(iso)
                         else dayOverrideSheet(iso)
                       }}
@@ -2020,7 +2020,7 @@ export default function Stats() {
                           const top = topSetOf(p.sets)
                           const rir = top && effortOn ? rirOf(top) : null
                           return (
-                            <div key={i} className="ex-day" {...tappable(() => exerciseHistorySheet(curEx))}>
+                            <div key={i} className="ex-day" {...tappable(() => exerciseHistorySheet(curEx!))}>
                               <span className="ex-day-d">{fmtDate(p.d, true)}</span>
                               <span className="ex-day-s">
                                 {top ? setLabel(curEx, strip(top), p.target, speedUnit) : ''}

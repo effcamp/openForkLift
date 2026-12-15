@@ -25,7 +25,7 @@ import {
 } from '../lib/supplements.ts'
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
 import * as api from '../lib/supplement-api.ts'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Section, TextField } from '../components/ui.tsx'
 import type { Compound } from '../types/food.ts'

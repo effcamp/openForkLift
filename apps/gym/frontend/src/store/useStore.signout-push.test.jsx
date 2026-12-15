@@ -11,7 +11,7 @@ const calls = []
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(async path => { calls.push(path); return { ok: true } }), setRemoteAuth: vi.fn() }))
 vi.mock('../lib/push.ts', async orig => ({ ...(await orig()), pushSupported: () => true, disablePush: vi.fn(async () => { calls.push('disablePush') }) }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => true }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
 
 import { DEF, useStore } from './useStore.ts'
 import { api } from '../lib/api.ts'

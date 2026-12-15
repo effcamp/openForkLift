@@ -56,7 +56,7 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: (...a) => mocks.confirmSheet(...a) }))
+vi.mock('../sheets.tsx', () => ({ confirmSheet: (...a) => mocks.confirmSheet(...a) }))
 vi.mock('../lib/scan.ts', () => ({
   scanCode: (...a) => mocks.scanCode(...a),
   importCodeFromImage: (...a) => mocks.importCodeFromImage(...a),

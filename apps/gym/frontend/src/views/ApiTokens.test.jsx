@@ -31,7 +31,7 @@ vi.mock('../lib/api.ts', () => ({
   remoteAuth: () => null,
 }))
 vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
+vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
 const { default: ApiTokensPage } = await import('./ApiTokens.tsx')
 const { tokenLine, mcpAddress } = await import('../lib/api-tokens.ts')

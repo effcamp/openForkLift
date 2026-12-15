@@ -17,7 +17,7 @@ import { weightIncrement, defaultIncrement } from './progression.ts'
 import type { Entry, ExCfg, SetRow, State, Workout } from '../types/model.ts'
 
 /** A new session's entry: the exercise, its superset, the frozen setup and unchecked rows. */
-export interface RepeatEntry {
+export interface RepeatEntry extends Entry {
   id: string
   sg?: string
   target: ExCfg

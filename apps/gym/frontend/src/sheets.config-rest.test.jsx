@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB, EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet } from './sheets.jsx'
+import { exConfigSheet } from './sheets.tsx'
 
 // An exercise's own rest: the default, "No timer" (Discord lajawi; a 0:00 used to mean the
 // default, so there was no way to say none) or a time of its own, as for the warm-ups. The wheel

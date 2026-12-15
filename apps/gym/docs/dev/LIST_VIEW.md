@@ -34,7 +34,7 @@ steppers show inline. The lean default keeps them in each exercise's ⋯ menu; t
 - **Per session:** the workout header's **⋮** button opens a `menuSheet` with the four
   layouts; picking one writes `s.active.workoutView`.
 
-`beginWorkout` / `beginBackfill` (`frontend/src/sheets.jsx`) snapshot `S.workoutView` onto
+`beginWorkout` / `beginBackfill` (`frontend/src/sheets.tsx`) snapshot `S.workoutView` onto
 `s.active.workoutView` when the session is created, and the render prefers
 `A.workoutView || S.workoutView`. So the ⋮ menu re-lays-out the running session only, and
 changing the saved default never disturbs a workout already in progress.

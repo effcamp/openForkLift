@@ -10,7 +10,7 @@ const { api, toast, sheetAsk } = vi.hoisted(() => ({ api: vi.fn(), toast: vi.fn(
 vi.mock('../lib/api.ts', () => ({ api }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 // The question an adoption resumed by the store itself asks (resumeAdoption, checkRev, Sync now).
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: (...a) => sheetAsk(...a) }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: (...a) => sheetAsk(...a) }))
 
 // A fresh store per test: what the module keeps outside the state (the sign-in hold, whose copy it
 // last saw) is not reset by setState, and shuffled tests would see another test's leftovers.

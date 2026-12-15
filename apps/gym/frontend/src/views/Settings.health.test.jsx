@@ -63,7 +63,7 @@ vi.mock('../lib/health-sync.ts', () => ({
   allowBirthDate: (...a) => mocks.allowBirthDate(...a),
 }))
 vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   confirmSheet: vi.fn(),
   equipmentProfileSheet: vi.fn(), menuSheet: (...a) => mocks.menuSheet(...a),
 }))

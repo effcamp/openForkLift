@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => false }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => false }))
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { logPastWorkoutSheet } from './sheets.jsx'
+import { logPastWorkoutSheet } from './sheets.tsx'
 import { todayISO } from './lib/format.ts'
 import { pickDate } from './components/DateField.test-util.js'
 

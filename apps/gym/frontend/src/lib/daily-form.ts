@@ -157,7 +157,7 @@ const openWork = (entry: Entry | null | undefined) =>
  * 'load' takes LIGHTER_PCT off every open work set that has a weight; 'sets' drops one open work set
  * from every exercise that has two or more. Exercises with nothing to change are left alone.
  */
-export function lighterChanges(active: Workout | null | undefined, kind: string): AdaptChange[] {
+export function lighterChanges(active: Pick<Workout, 'entries'> | null | undefined, kind: string): AdaptChange[] {
   const out: AdaptChange[] = []
   ;(active?.entries || []).forEach((e, i) => {
     const open = openWork(e)
@@ -195,7 +195,7 @@ export function goLighter(s: State | null | undefined, kind: unknown): number {
 }
 
 /** Whether a session can be made lighter at all in this way (the check-in offers only those that can). */
-export const canGoLighter = (active: Workout | null | undefined, kind: string) =>
+export const canGoLighter = (active: Pick<Workout, 'entries'> | null | undefined, kind: string) =>
   lighterChanges(active, kind).length > 0
 
 /**

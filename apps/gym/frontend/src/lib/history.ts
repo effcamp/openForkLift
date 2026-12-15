@@ -616,7 +616,7 @@ export interface LastEntry {
   sets: Row[]
   target: Cfg | null
   rid?: string
-  planned?: unknown
+  planned?: Cfg | null
   warmups?: Row[]
 }
 

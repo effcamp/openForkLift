@@ -37,7 +37,7 @@ vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) }
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 // The question a resumed adoption asks (useStore resumeAdoption): the sign-in's own sheet.
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: extras => h.ask(extras) }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: extras => h.ask(extras) }))
 
 import { recordServer } from './record-server.test-helper.js'
 

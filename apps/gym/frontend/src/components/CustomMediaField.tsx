@@ -1,5 +1,5 @@
 // The editor's part of a custom exercise's photo, GIF or video, and its link (CustomExForm in
-// sheets.jsx). The row follows #295's picture field (horusglez) — the thumb of the draft, a
+// sheets.tsx). The row follows #295's picture field (horusglez) — the thumb of the draft, a
 // tinted Add/Change and a ghost Remove — and the link field is #246's (Vaibhav159).
 //
 // A picked file is turned into what the state keeps right here (lib/media-ingest.ts: re-encoded

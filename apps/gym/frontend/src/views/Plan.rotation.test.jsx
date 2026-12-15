@@ -25,7 +25,7 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   dayAssignSheet: vi.fn(), menuSheet: vi.fn(), confirmSheet: vi.fn(),
 }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false }))
@@ -33,7 +33,7 @@ vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
 vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.tsx'
-import { menuSheet, confirmSheet } from '../sheets.jsx'
+import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 
 const routines = [

@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, exercisePicker } from './sheets.jsx'
+import { exConfigSheet, exercisePicker } from './sheets.tsx'
 
 const mounted = []
 function renderTop() {

@@ -57,5 +57,5 @@ export const fmtRest = (sec: unknown): string => fmtDuration(sec, { off: t('Off'
 
 /** Where a rest wheel opens (#735): on the rest of its own, else on the one that applies without
  *  it, so the dials show the break you'd actually get instead of sitting at 0:00. */
-export const restWheelValue = (own: number, applies: number): number =>
-  own > 0 ? Math.round(own) : applies > 0 ? Math.round(applies) : 0
+export const restWheelValue = (own: number | undefined, applies: number): number =>
+  own != null && own > 0 ? Math.round(own) : applies > 0 ? Math.round(applies) : 0

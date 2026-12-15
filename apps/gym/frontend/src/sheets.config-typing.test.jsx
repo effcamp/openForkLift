@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet } from './sheets.jsx'
+import { exConfigSheet } from './sheets.tsx'
 
 // The exercise settings' number fields with a floor (a drop-set's drops and weight drop, a
 // rest-pause's reps and rest) or a range (the Epley deload) were clamped on every keystroke, like

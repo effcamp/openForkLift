@@ -8,7 +8,7 @@ import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
+import { finishWorkout, finishWorkoutSheet } from '../sheets.tsx'
 import { menuItemsOf } from '../lib/menu-items.ts'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
@@ -89,7 +89,7 @@ vi.mock('../store/useUI.ts', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 // The Live Activity's Done (lib/live-activity.ts): the handler the workout screen binds.
 vi.mock('../lib/live-activity.ts', () => ({ bindLiveActions: h => { mocks.live = h; return () => { if (mocks.live === h) mocks.live = null } } }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   startFlow: vi.fn(),
   exercisePicker: mocks.exercisePicker,
   exConfigSheet: mocks.exConfigSheet,

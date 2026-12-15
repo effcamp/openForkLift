@@ -4,7 +4,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { finishWorkoutNow } from './sheets.jsx'
+import { finishWorkoutNow } from './sheets.tsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 

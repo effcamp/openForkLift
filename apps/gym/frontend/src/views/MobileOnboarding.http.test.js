@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../store/useStore.ts', () => ({ useStore: () => ({}) }))
 vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({}) } }))
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: () => {} }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: () => {} }))
 vi.mock('../components/Icon.tsx', () => ({ default: () => null }))
 vi.mock('../components/ui.tsx', () => ({ Button: () => null }))
 

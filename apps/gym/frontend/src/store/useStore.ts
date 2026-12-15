@@ -2877,7 +2877,7 @@ export const useStore = create<StoreState>()((set, get) => {
       }
       if (adopting) return adopting
       try {
-        if (typeof ask !== 'function') ask = (await import('../sheets.jsx')).askAddDeviceData
+        if (typeof ask !== 'function') ask = (await import('../sheets.tsx')).askAddDeviceData
         const r = await get().adoptProfile(ask, { alwaysAsk: !!m.alwaysAsk })
         if (r?.stale) return null
         // A phone whose pairing ended here: what connectToServer does after its own adoption.

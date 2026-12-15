@@ -11,7 +11,7 @@ import { viewEntry, exUnitOf } from './ex-unit.ts'
 import type { Entry, SetRow, State, Workout } from '../types/model.ts'
 
 export interface WorkoutTextOpts {
-  unit: string
+  unit: string | undefined
   nameOf: (entry: Entry) => string
   speedUnit?: string | null
   warmups?: boolean

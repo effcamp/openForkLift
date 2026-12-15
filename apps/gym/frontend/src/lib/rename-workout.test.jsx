@@ -4,7 +4,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { renameWorkoutSheet, addRoutineToSessionSheet } from '../sheets.jsx'
+import { renameWorkoutSheet, addRoutineToSessionSheet } from '../sheets.tsx'
 import { buildCompletedWorkout } from './finish-workout.ts'
 
 const mounted = []

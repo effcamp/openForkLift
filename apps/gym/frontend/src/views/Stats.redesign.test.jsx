@@ -22,7 +22,7 @@ vi.mock('../store/useStore.ts', async importOriginal => {
   return { ...actual, useStore }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   bwSheet: vi.fn(), goalSheet: vi.fn(), calendarSheet: vi.fn(), workoutDetailSheet: vi.fn(), dayOverrideSheet: vi.fn(),
   exerciseHistorySheet: (...a) => mocks.history(...a), weighInsSheet: vi.fn(), bwDeltaColor: () => '',
   WorkoutRow: ({ w }) => React.createElement('div', { 'data-workout-row': w.id }),

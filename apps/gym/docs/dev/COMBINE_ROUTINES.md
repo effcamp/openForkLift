@@ -47,7 +47,7 @@ ticket's resolution comment are the migration checklist; the load-bearing groups
 | **S1** `S.week[d]` value | scalar id → `string[]` | 44 sites: 17 new-shape writers, plural-helper conversions, 11 array-tolerant reads, 4 array-tolerant writes (remove-from-list + delete-when-empty). `S.dayPlan` **excluded** — stays scalar. |
 | **S2** `s.active.routineId` | → `routineIds: []` + per-entry `rid` | 24 sites: `beginWorkout` / `beginBackfill` writers, 9 per-entry `rid` reads (swap, progression settings, add-exercise), the 6-site `startFlow` caller cluster. |
 | **S3** `w.routineId` | → `routineIds: []` + `routineId` mirror | 6 sites. Only `WorkoutRow`'s glyph reads it, and the mirror covers that. `buildCompletedWorkout` is the sole writer. Nothing aggregates saved workouts by routine. |
-| **S4** `effectiveRoutineId` / `effectiveRoutine` / `nextTrainingDay` | plural primaries + thin singular wrappers | 10 call sites (2 internal to `history.ts`, 8 across `sheets.jsx`, `mobile.js`, `TabBar.jsx`, `Workout.jsx`, `Home.jsx`). |
+| **S4** `effectiveRoutineId` / `effectiveRoutine` / `nextTrainingDay` | plural primaries + thin singular wrappers | 10 call sites (2 internal to `history.ts`, 8 across `sheets.tsx`, `mobile.js`, `TabBar.jsx`, `Workout.jsx`, `Home.jsx`). |
 
 **Gotchas the implementation must not trip on** (full list in ENG-10): empty-array
 truthiness (`[]` is truthy — writers must `delete` the key, never store `[]`); `=== id`
@@ -59,7 +59,7 @@ comparisons that silently stop matching against an array; `views/Workout.tsx:35`
 ## 2. The merge helper
 
 **New module `frontend/src/lib/session-merge.ts`**, paired with `session-merge.test.js`.
-Imports `buildSessionEntries` from `lib/session-start.ts`; nothing imports it but `sheets.jsx`
+Imports `buildSessionEntries` from `lib/session-start.ts`; nothing imports it but `sheets.tsx`
 and `views/Workout.tsx`, so there is no cycle.
 
 ```js
@@ -153,7 +153,7 @@ scrolling / Next.
 - Day header shows a muted "`N routines`" hint when N ≥ 1.
 
 Writers `delete` the day key when the last routine is removed — never store `[]`. `DayAssign`
-as a full radio sheet is retired for the populated case (`dayAssignSheet` in `sheets.jsx`);
+as a full radio sheet is retired for the populated case (`dayAssignSheet` in `sheets.tsx`);
 the old multi-select day sheet is removed entirely.
 
 **Today card one-tap** (`views/Home.tsx` `onToday`): starts the day's planned session —
@@ -226,7 +226,7 @@ export const effectiveRoutine   = (S, iso) => effectiveRoutines(S, iso)[0] ?? nu
   "what's next" label.
 
 **Call-site conversions** (switch to the plural helper, iterate a list where they rendered
-one): `sheets.jsx` `DayOverride` (`:1508-1524`) and `Calendar` (`:1620-1621`);
+one): `sheets.tsx` `DayOverride` (`:1508-1524`) and `Calendar` (`:1620-1621`);
 `lib/mobile.ts` `buildReminderNotifications` (`:111` — notification body joins names or
 counts); `views/Home.tsx` Today card (`:22`), week-strip dot (`:43`), `next` (`:25`);
 `components/TabBar.jsx:20`; `views/Workout.tsx` `StartChooser` (`:33-35` — replace the
@@ -294,7 +294,7 @@ work on the list it returns. A `noProg` gap at the same weight does not reset a 
 
 **`history.ts` — `lastEntryFor`**: becomes universally `noProg`-aware (skips
 `entryExcluded(w, entry)` entries) for all four call sites (`buildWorkSets`,
-`freestyleConfig`, `sheets.jsx:626` `ExerciseDetail`, `Workout.jsx:111` recap). The
+`freestyleConfig`, `sheets.tsx:626` `ExerciseDetail`, `Workout.jsx:111` recap). The
 `regular`-wrapper hack in `buildWorkSets` (`:335-337`, which rebuilt `S` with excluded
 workouts filtered out) is **retired** — the predicate now lives one level down. Accepted
 consequence: the in-session "Last time …" recap and the Library exercise sheet stop
@@ -417,7 +417,7 @@ scalar**.
     Sites: `views/Workout.tsx:862` (picker), `:870` (`nextPrescription` routine lookup),
     `:878` (splice — stamp `rid`).
   - **Swap → keep the replaced slot's `rid`.** In-place substitution; routine identity
-    unchanged. Sites: `sheets.jsx:955-973` (`swapTo` — resolve routine from
+    unchanged. Sites: `sheets.tsx:955-973` (`swapTo` — resolve routine from
     `entries[index].rid`, stamp `current.rid` onto `replacement`);
     `lib/active-exercise-swap.ts:38-41` (split-insert literal — add
     `...(current.rid ? { rid: current.rid } : {})`, the way `sg` is already preserved).

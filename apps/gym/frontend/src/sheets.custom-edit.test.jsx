@@ -13,7 +13,7 @@ import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { Thumb } from './components/Media.tsx'
-import { customExSheet, exerciseDetailSheet, exConfigSheet } from './sheets.jsx'
+import { customExSheet, exerciseDetailSheet, exConfigSheet } from './sheets.tsx'
 
 bindUI(useUI)
 

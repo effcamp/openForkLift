@@ -1708,7 +1708,7 @@ export default {
   '{0} %': '{0} %',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': 'Kontrollsumma saknas, så installationen görs inte',
-  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'Nästa: {0}, idag',
   'Next: {0}': 'Nästa: {0}',
   'Next week starts {0}': 'Nästa vecka börjar {0}',

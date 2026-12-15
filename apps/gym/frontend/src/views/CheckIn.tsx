@@ -13,7 +13,7 @@ import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.tsx'
 import CameraScan, { type ScannedCode } from '../components/CameraScan.tsx'
 import { Button, TextField, MenuButton } from '../components/ui.tsx'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import type { State } from '../types/model.ts'
 
 /** A saved membership code: the value and its symbology, never a picture. */
@@ -239,7 +239,7 @@ function CardFace({ card, index, count }: { card: GymCard; index: number; count:
 
 /* ------------------------------------------------------------- add/edit sheet -- */
 
-// Opens the add-card sheet. Co-located with the view (not sheets.jsx) because it pulls in the
+// Opens the add-card sheet. Co-located with the view (not sheets.tsx) because it pulls in the
 // scanner paths — keeping it here keeps them out of the shared sheets module.
 export function openAddCard() {
   useUI.getState().openSheet((close: () => void) => <CardSheet close={close} />)

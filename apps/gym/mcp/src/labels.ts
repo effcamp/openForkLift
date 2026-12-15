@@ -14,8 +14,6 @@ export interface Slot extends RoutineSlot {
   min?: number
   speed?: number
   incline?: number | null
-  pyramidRest?: unknown
-  pyramidWeight?: unknown
   repsMax?: number | null
   inc?: number | null
   deloadFactor?: number | null

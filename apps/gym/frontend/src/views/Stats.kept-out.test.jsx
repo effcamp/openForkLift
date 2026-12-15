@@ -10,7 +10,7 @@ import Stats from './Stats.tsx'
 const mocks = vi.hoisted(() => ({ S: null, heat: [] }))
 vi.mock('../store/useStore.ts', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets.jsx', async () => {
+vi.mock('../sheets.tsx', async () => {
   const React = await import('react')
   return {
     bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},

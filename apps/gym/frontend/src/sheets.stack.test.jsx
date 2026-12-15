@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { barWeightSheet } from './sheets.jsx'
+import { barWeightSheet } from './sheets.tsx'
 
 const FLY = '0596'      // lever seated fly
 const SQUAT = '0043'    // barbell
