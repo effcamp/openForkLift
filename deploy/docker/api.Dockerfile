@@ -1,7 +1,7 @@
 # The API image. Built from the repo root, which is its only build context:
 #   docker build -f deploy/docker/api.Dockerfile .
 #
-# The image keeps the repo's folders (/app/apps/gym/api, /app/packages/db): Node runs the TypeScript
+# The image keeps the repo's folders (/app/src/services/api, /app/src/packages/db): Node runs the TypeScript
 # as it is, and it strips types only outside node_modules. A workspace package is a link from
 # node_modules to its own folder, so it has to be a folder here too, not a copy in node_modules as
 # `pnpm deploy` would make it.
@@ -15,22 +15,23 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY scripts/only-pnpm.mjs ./scripts/
 
 FROM pnpm AS deps
-COPY apps/gym/api/package.json ./apps/gym/api/
-COPY packages/db/package.json ./packages/db/
+COPY src/services/api/package.json ./src/services/api/
+COPY src/packages/db/package.json ./src/packages/db/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter 'gym-api...' install --frozen-lockfile --prod --ignore-scripts
+    pnpm --filter '@forklift/api...' install --frozen-lockfile --prod --ignore-scripts
 
-# The nutrition handlers this API serves (apps/gym/api/nutrition.ts): bundled with their
+# The nutrition handlers this API serves (src/services/api/nutrition.ts): bundled with their
 # dependencies into one file, beside a copy of nutrition's migrations, the bundled food catalogue
 # (seeded on first start) and nutrition's one-off jobs (tools/). Build tools stay here.
 FROM pnpm AS nutrition
-COPY apps/nutrition/package.json ./apps/nutrition/
+COPY src/packages/food/package.json ./src/packages/food/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter opennutrition install --frozen-lockfile --ignore-scripts
-COPY apps/nutrition ./apps/nutrition
-# What its operations take, shared with this API's own procedures (apps/nutrition/tsconfig.json, @contract).
-COPY apps/gym/api/trpc/food ./apps/gym/api/trpc/food
-RUN node apps/nutrition/scripts/build-api.mjs --out /out/nutrition
+    pnpm --filter @forklift/food install --frozen-lockfile --ignore-scripts
+COPY src/packages/food ./src/packages/food
+COPY catalogue/foods ./catalogue/foods
+# What its operations take, shared with this API's own procedures (src/packages/food/tsconfig.json, @contract).
+COPY src/services/api/trpc/food ./src/services/api/trpc/food
+RUN node src/packages/food/build.mjs --out /out/nutrition
 
 FROM node:26-alpine AS default
 
@@ -56,17 +57,17 @@ WORKDIR /app
 RUN apk upgrade --no-cache
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/gym/api/node_modules ./apps/gym/api/node_modules
-COPY --from=deps /app/packages/db/node_modules ./packages/db/node_modules
-COPY packages/db ./packages/db
-COPY apps/gym/api ./apps/gym/api
+COPY --from=deps /app/src/services/api/node_modules ./src/services/api/node_modules
+COPY --from=deps /app/src/packages/db/node_modules ./src/packages/db/node_modules
+COPY src/packages/db ./src/packages/db
+COPY src/services/api ./src/services/api
 COPY --from=nutrition /out/nutrition /opt/forklift-nutrition
 ENV FORKLIFT_NUTRITION_API=/opt/forklift-nutrition/api.mjs
 # For nutrition's one-off jobs, e.g. `docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`.
-ENV NUTRITION_MIGRATIONS=/opt/forklift-nutrition/drizzle NUTRITION_SEED=/opt/forklift-nutrition/seed
+ENV NUTRITION_MIGRATIONS=/opt/forklift-nutrition/migrations NUTRITION_SEED=/opt/forklift-nutrition/seed
 
 # Where `node recover.js` (docs/SELF_HOSTING.md) and the server start from.
-WORKDIR /app/apps/gym/api
+WORKDIR /app/src/services/api
 # Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts
 # the data folder; on the host it must be writable by uid 1000 (server.ts says so and stops if not).
 RUN mkdir -p /data && chown node:node /data

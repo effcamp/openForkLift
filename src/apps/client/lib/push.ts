@@ -1,0 +1,178 @@
+// Web Push subscribe/unsubscribe — requires a signed-in profile (subscriptions are stored
+// server-side per user, same as everything else under /api).
+import { trpcClient, type AppRouterInputs } from './trpc.ts'
+
+// start.tsx registers the service worker on https only, so on any other origin there is no
+// worker and `navigator.serviceWorker.ready` never settles — the toggle looked usable and hung.
+const secureOrigin = (): boolean => typeof location === 'undefined' || location.protocol === 'https:'
+export const pushSupported = (): boolean =>
+  'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && secureOrigin()
+
+const urlBase64ToUint8Array = (b64: string): Uint8Array<ArrayBuffer> => {
+  const padded = (b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = atob(padded)
+  return Uint8Array.from(raw, c => c.charCodeAt(0))
+}
+const bytesToUrlBase64 = (buf: ArrayBuffer): string =>
+  btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+
+// One token per browser profile, made up here and never shown: it tells the server which of
+// the account's subscriptions belong to this device, so a rest-timer alert goes to the phone
+// that started the rest and not to every tab of the account. Nothing identifying in it.
+const DEVICE_KEY = 'gym_device'
+// The shape the server keeps, mirrored from deviceIdOf in src/services/api/server.ts: anything else it treats
+// as no id at all. A stored value outside it (set by hand, or left by some other build) went out
+// as it was, so the row kept no id, the boot sync saw that and sent it again, on every boot, and
+// the rest timer's alert went to every device. Such a value is replaced like a missing one.
+const DEVICE_ID_RULE = /^[A-Za-z0-9_-]{8,64}$/
+export function deviceId(): string | undefined {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY)
+    if (!id || !DEVICE_ID_RULE.test(id)) {
+      id = (
+        crypto.randomUUID?.() ||
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+      ).replace(/-/g, '')
+      localStorage.setItem(DEVICE_KEY, id)
+    }
+    return id
+  } catch {
+    return undefined
+  }
+}
+
+// The worker re-registers a subscription the push service rotated (public/sw.js,
+// pushsubscriptionchange), usually with no page open, and it cannot read localStorage. It finds
+// the device id here instead, in a cache of its own that its activate sweep leaves alone. Left
+// every time this browser holds a subscription the server should have, so a browser subscribed
+// before the worker looked for it has it by its next boot.
+const DEVICE_CACHE = 'opengym-device'
+const DEVICE_URL = '/opengym-device-id'
+async function shareDeviceId(): Promise<void> {
+  const id = deviceId()
+  if (!id) return
+  try {
+    await (await caches.open(DEVICE_CACHE)).put(DEVICE_URL, new Response(id))
+  } catch {
+    /* no Cache API: the worker sends none, as before */
+  }
+}
+
+// The worker is registered at boot; on https it is there within a moment, but a promise that
+// never settles must not hang a settings screen or the boot path — give it a bounded wait.
+const readyWorker = (ms: number = 8000): Promise<ServiceWorkerRegistration> =>
+  Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), ms))
+  ])
+
+const post = (sub: PushSubscription): Promise<unknown> =>
+  trpcClient.push.subscribe.mutate({
+    // The DOM's type leaves the endpoint and the two keys optional; a live subscription has them.
+    subscription: sub.toJSON() as AppRouterInputs['push']['subscribe']['subscription'],
+    deviceId: deviceId()
+  })
+
+/* Hands the server this browser's subscription. A 409 means the server has this endpoint filed
+   under another account with keys other than the ones sent, and moves it only for a caller that
+   holds its keys, so sending it again changes nothing. A fresh subscription (a new endpoint and
+   new keys) is this browser's alone, so it is made and sent once more. If that fails too, the
+   fresh one is dropped: a subscription the server does not hold only tells the rest timer that
+   an alert is on its way (useUI's pushArmed) when none is. A retry the server answered is thrown
+   with `refused` set, so Settings shows the switch off with the server's own words. One that
+   never reached it (offline, or the browser would not subscribe) is thrown as it is, and
+   Settings reads the browser's side, which by then holds nothing: off as well. */
+/** A failed request (lib/api.ts ApiError), maybe marked as the server's refusal. */
+type PushError = Error & { status?: number; refused?: boolean }
+async function register(reg: ServiceWorkerRegistration, key: string, sub: PushSubscription): Promise<unknown> {
+  try {
+    return await post(sub)
+  } catch (e) {
+    if ((e as PushError).status !== 409) throw e
+  }
+  try {
+    await sub.unsubscribe().catch(() => {})
+    const fresh = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(key)
+    })
+    try {
+      return await post(fresh)
+    } catch (e) {
+      await fresh.unsubscribe().catch(() => {})
+      throw e
+    }
+  } catch (e) {
+    throw (e as PushError).status ? Object.assign(e as PushError, { refused: true }) : e
+  }
+}
+
+export async function enablePush(): Promise<void> {
+  if (!pushSupported()) throw new Error('Push notifications are not supported in this browser')
+  const perm = await Notification.requestPermission()
+  if (perm !== 'granted') throw new Error('Notifications permission was not granted')
+  const reg = await readyWorker()
+  const { key } = await trpcClient.push.publicKey.query()
+  const subscription = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(key)
+  })
+  await shareDeviceId()
+  await register(reg, key, subscription)
+}
+
+export async function disablePush(): Promise<void> {
+  if (!pushSupported()) return
+  const reg = await readyWorker()
+  const sub = await reg.pushManager.getSubscription()
+  if (!sub) return
+  await sub.unsubscribe()
+  await trpcClient.push.unsubscribe.mutate({ endpoint: sub.endpoint }).catch(() => {})
+}
+
+/* Brings the server's copy of this browser's subscription back in line with the browser's.
+   Called once per signed-in boot and when Settings opens. The browser keeps its subscription
+   through anything that happens on the server — a row pruned after a dead send, a rebuilt
+   db.json, a regenerated VAPID key — and the toggle used to read "on" from the browser's side
+   while nothing was ever going to arrive. Resolves to whether the server now holds it:
+   - no permission or no subscription here → false, nothing to do;
+   - the server already has this endpoint under this browser's device id → true, no write;
+   - the server has it under no device id or another one → sent again with this one, true;
+   - the server lost it → re-registered, true;
+   - the server's key changed → the old subscription is useless; unsubscribe, subscribe against
+     the new key, register, true;
+   - the server has the endpoint under another account → a fresh subscription, sent once more
+     (register above); if that is refused too, it throws with `refused` set.
+   Network failures propagate — the caller decides what "unknown" means for it. */
+export async function syncPushSubscription(): Promise<boolean> {
+  if (!pushSupported() || Notification.permission !== 'granted') return false
+  const reg = await readyWorker()
+  let sub = await reg.pushManager.getSubscription()
+  if (!sub) return false
+  await shareDeviceId()
+  const { key } = await trpcClient.push.publicKey.query()
+  const mine = sub.options?.applicationServerKey
+  if (mine && key && bytesToUrlBase64(mine) !== key.replace(/=+$/, '')) {
+    await sub.unsubscribe().catch(() => {})
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
+    await register(reg, key, sub)
+    return true
+  }
+  // A row the server stores under no device id, or another one, is sent again with this
+  // browser's: the same endpoint and keys, and the server's upsert keeps the row's created date.
+  // Without the id the server cannot tell this browser's rest-timer alert from the account's, and
+  // sends it to every device. Such rows come from before device ids, or from the worker re-sending
+  // a rotated subscription with no id to hand, and the check used to stop at "subscribed".
+  const held = await trpcClient.push.status.query(
+    { endpoint: sub.endpoint },
+    { context: { alone: true } } // an endpoint can be longer than a batch's address may be
+  )
+  const id = deviceId()
+  if (!held.subscribed || (id && held.deviceId !== id)) await register(reg, key, sub)
+  return true
+}
+
+export const sendTestPush = (): Promise<unknown> => trpcClient.push.test.mutate()

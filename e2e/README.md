@@ -4,7 +4,7 @@ End-to-end checks for the app with [Playwright](https://playwright.dev), and rec
 sessions that agents (or people) use to check a change and attach to a PR. The plan is in
 [issue 12](https://github.com/effcamp/openForkLift/issues/12).
 
-For now the app under test is the gym frontend (`apps/gym/frontend`, Vite dev server). It moves to
+For now the app under test is the gym frontend (`src/apps/client`, Vite dev server). It moves to
 `apps/android` with the restructure in PLAN.md.
 
 ## Setup

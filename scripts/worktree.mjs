@@ -25,7 +25,7 @@ export const PORTS = {
   WEB_PORT: 0, //            gym web (nginx) published by apps/gym/docker-compose.yml
   GYM_API__PORT: 2, //       gym api run natively (root scripts pass it to the api as PORT)
   GYM_MCP_PORT: 3, //        gym mcp when run directly
-  GYM_WEB__PORT: 10, //      gym frontend dev server (vite)
+  GYM_WEB__PORT: 10, //      client dev server (vite)
   E2E_PORT: 20, //           app under test in e2e/ (Playwright and the browse recorder)
   POSTGRES_PORT: 30, //      a Postgres published to the host, if a stack needs one
 }
@@ -156,25 +156,24 @@ const run = (cmd, args, opts = {}) => {
 // from pnpm's one content-addressed store, so after the first install a worktree's node_modules is
 // mostly hard links: seconds, and next to no extra disk.
 export const INSTALLABLE = {
-  gym: 'apps/gym',
-  'gym-api': 'apps/gym/api',
-  'gym-frontend': 'apps/gym/frontend',
-  'gym-mcp': 'apps/gym/mcp',
-  nutrition: 'apps/nutrition',
+  client: 'src/apps/client',
+  api: 'src/services/api',
+  mcp: 'src/services/mcp',
+  db: 'src/packages/db',
+  food: 'src/packages/food',
   e2e: 'e2e',
-  'test-postgres': 'packages/test-postgres',
+  'test-postgres': 'src/packages/test-postgres',
 }
 
 // Folders a project type-checks against without depending on them: the app's tRPC client and the MCP
-// server take their types from the API's source, which reaches packages/db. The MCP server's tests run
+// server take their types from the API's source, which reaches src/packages/db. The MCP server's tests run
 // the API itself, food included, against a Postgres of their own.
 const TYPES_FROM = {
-  'gym-api': ['packages/db'],
-  'gym-frontend': ['apps/gym/api', 'packages/db'],
-  'gym-mcp': ['apps/gym/api', 'packages/db', 'apps/nutrition', 'packages/test-postgres'],
+  client: ['src/services/api', 'src/packages/db'],
+  mcp: ['src/services/api', 'src/packages/db', 'src/packages/food', 'src/packages/test-postgres'],
 }
 
-/** `pnpm install` arguments for `--install all` or `--install gym-frontend,nutrition`. */
+/** `pnpm install` arguments for `--install all` or `--install client,food`. */
 export function installArgs(list) {
   const base = ['install', '--frozen-lockfile', '--prefer-offline']
   if (list === 'all') return base

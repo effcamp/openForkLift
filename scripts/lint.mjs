@@ -6,7 +6,7 @@
 // only ever goes down.
 //
 //   pnpm lint                         # whole repo
-//   pnpm lint apps/gym/frontend/src/lib/x.ts   # some files (compared with their baseline only)
+//   pnpm lint src/apps/client/lib/x.ts   # some files (compared with their baseline only)
 //   pnpm lint --prune                 # shrink the baseline to what's left after fixes
 //   pnpm lint --update-baseline       # write today's counts, growth included: say why in the PR
 //

@@ -23,7 +23,7 @@ Every Monday, for each ecosystem:
 | Ecosystem | Where | Grouping |
 | --- | --- | --- |
 | npm (the one pnpm workspace, catalog included) | `/` | one PR for all minor and patch updates; each major alone |
-| Gradle | `apps/gym/frontend/android` | one PR for minor and patch; each major alone |
+| Gradle | `src/apps/android` | one PR for minor and patch; each major alone |
 | Docker base images | `deploy/docker` | one PR for minor and patch; each major alone |
 | Docker Compose images (Postgres only; our own images are ignored) | `apps/gym` | one PR for minor and patch; a Postgres major alone |
 | GitHub Actions (pinned to commit SHAs) | `/` | one PR for minor and patch; each major alone |
@@ -37,7 +37,7 @@ Not covered, so check these by hand when you bump the matching thing:
 
 - Node itself stays on 26 (`.nvmrc`, `engines`); `node` image and `@types/node` majors are ignored
   until we decide to move.
-- `POSTGRES_IMAGE` in `packages/test-postgres/index.ts` should follow the compose file's Postgres.
+- `POSTGRES_IMAGE` in `src/packages/test-postgres/index.ts` should follow the compose file's Postgres.
 - `@aparajita/capacitor-secure-storage` has no Capacitor 9 release; the `overrides` in
   `pnpm-workspace.yaml` point its Capacitor dependencies at 9. Drop them when it ships one.
 

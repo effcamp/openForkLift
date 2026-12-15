@@ -1,0 +1,69 @@
+{
+  "name": "@forklift/client",
+  "private": true,
+  "version": "0.0.0-dev",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:mobile": "VITE_MOBILE=1 vite build && cap sync && node scripts/check-mobile-bundle.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:changed": "vitest run --changed",
+    "test:related": "vitest related --run",
+    "test:tz": "node scripts/test-tz.mjs",
+    "typecheck": "tsc -p .",
+    "bench:records": "vitest run --config vitest.bench.config.ts",
+    "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
+    "pdf:check": "node scripts/pdf/render-samples.mjs --out pdf-samples --paper A4,Letter --check"
+  },
+  "license": "AGPL-3.0-or-later",
+  "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@forklift/db": "workspace:*",
+    "@tanstack/react-query": "^5.108.0",
+    "@trpc/client": "catalog:",
+    "@trpc/server": "catalog:",
+    "@trpc/tanstack-react-query": "catalog:",
+    "jsqr": "^1.4.0",
+    "lean-qr": "^2.7.4",
+    "onnxruntime-web": "1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "temporal-polyfill": "1.0.9",
+    "zod": "catalog:",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@tanstack/react-query-devtools": "^5.108.0",
+    "@types/node": "catalog:",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "catalog:",
+    "fast-check": "^4.11.0",
+    "happy-dom": "catalog:",
+    "lightningcss": "^1.33.0",
+    "linkedom": "^0.18.15",
+    "typescript": "catalog:",
+    "vite": "^8.4.2",
+    "vitest": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
+  }
+}

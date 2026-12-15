@@ -5,8 +5,8 @@
 !pnpm-workspace.yaml
 !pnpm-lock.yaml
 !scripts/only-pnpm.mjs
-!apps
-!packages
+!src
+!catalogue/foods
 !deploy/gateway
 
 # Not needed to build or run
@@ -16,11 +16,8 @@
 **/tests
 **/*.test.*
 **/*.md
-apps/gym/catalogue
-apps/gym/docs
-apps/nutrition/docs
-apps/gym/frontend/android
-apps/gym/frontend/resources
+src/apps/android
+src/apps/client/resources
 
 # Local settings and data never go into an image
 **/.env*

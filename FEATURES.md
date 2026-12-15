@@ -106,7 +106,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `gym/catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.ts` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
+| Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.ts` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
 | Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut (done, #40) | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence. The empty square went in #163: a search button beside the name opens Google in the phone's browser instead |
 | Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.tsx`, `views/Muscles.tsx`, `components/BodyMap.tsx`, `lib/typo-check.ts` | keep | Core |
 | Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.tsx`, `lib/media-ingest.ts`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |

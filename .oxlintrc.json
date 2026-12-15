@@ -14,7 +14,7 @@
   },
   "env": { "browser": true, "node": true, "es2026": true },
   "settings": { "react": { "version": "19.3" } },
-  "ignorePatterns": ["**/dist/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/drizzle/meta/**"],
+  "ignorePatterns": ["**/dist/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/migrations/meta/**"],
   "rules": {
     // Off: the automatic JSX runtime needs no React in scope.
     "react/react-in-jsx-scope": "off",
@@ -65,8 +65,8 @@
   "overrides": [
     {
       // The app runs in a browser. Its type check knows Node's globals all the same, for the API's
-      // files behind the tRPC client's types (apps/gym/frontend/tsconfig.json).
-      "files": ["apps/gym/frontend/src/**/*.ts", "apps/gym/frontend/src/**/*.tsx"],
+      // files behind the tRPC client's types (src/apps/client/tsconfig.json).
+      "files": ["src/apps/client/**/*.ts", "src/apps/client/**/*.tsx"],
       "rules": {
         "eslint/no-restricted-globals": ["error", "process", "Buffer", "global", "require", "module", "__dirname", "__filename", "setImmediate", "clearImmediate"]
       }

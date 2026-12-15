@@ -3,7 +3,7 @@
 #
 #   scripts/release-apk.sh <version> <version_code> <out-dir>
 #
-# Builds the gym web app for the phone, syncs it into the Android project and runs
+# Builds the web app for the phone, syncs it into the Android project and runs
 # assembleSideloadRelease with <version> as versionName and <version_code> as versionCode. When the
 # ANDROID_KEYSTORE_* variables are set (docs/RELEASES.md, "Android signing key") the APK is signed
 # and verified with apksigner; without them it stays unsigned and is named so. Then it checks what
@@ -19,7 +19,8 @@ out=${3:?output folder}
 : "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}"
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-front="$root/apps/gym/frontend"
+front="$root/src/apps/client"
+android="$root/src/apps/android"
 signed=false
 [ -n "${ANDROID_KEYSTORE_FILE:-}" ] && signed=true
 
@@ -33,11 +34,11 @@ echo "::group::Web app for the phone"
 echo "::endgroup::"
 
 echo "::group::assembleSideloadRelease ($version, versionCode $code, signed: $signed)"
-(cd "$front/android" && ./gradlew --no-daemon --stacktrace assembleSideloadRelease \
+(cd "$android" && ./gradlew --no-daemon --stacktrace assembleSideloadRelease \
   -PforkliftVersionName="$version" -PforkliftVersionCode="$code")
 echo "::endgroup::"
 
-dir="$front/android/app/build/outputs/apk/sideload/release"
+dir="$android/app/build/outputs/apk/sideload/release"
 if $signed; then
   apk="$dir/app-sideload-release.apk"
   name="openforklift-$version.apk"

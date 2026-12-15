@@ -88,7 +88,7 @@ The server keeps the profile as records in Postgres, one per workout, routine, s
 (root docs/WAVE3.md). A device sends the records it changed (tRPC `sync.push`), each made on the
 version it last saw, and pulls every record written since its cursor (`sync.pull`). A change made on
 an older version wins only when it was made after the record's last edit. `lib/record-sync.ts` is the
-app's side (what to send), `lib/sync-transport.ts` its two calls, `packages/db` the server's.
+app's side (what to send), `lib/sync-transport.ts` its two calls, `src/packages/db` the server's.
 
 Screens read workouts, routines, weigh-ins and measurements with the hooks of `store/gym-records.ts`:
 TanStack Query over the store, which stays the truth and works offline.

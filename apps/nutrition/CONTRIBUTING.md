@@ -15,7 +15,7 @@ easy to run at home. Contributions that keep it that way are very welcome.
 ## Project layout and running
 
 See [README.md](README.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). In ForkLift this folder is
-only the food backend; the screens are in `apps/gym/frontend`.
+only the food backend; the screens are in `src/apps/client`.
 
 ## Guidelines
 

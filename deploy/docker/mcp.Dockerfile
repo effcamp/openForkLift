@@ -1,10 +1,10 @@
-# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): mcp/src/http.ts on port 3100,
+# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): src/services/mcp/http.ts on port 3100,
 # proxied at /mcp by the web container. Built from the repo root, its only build context:
 #
 #   docker build -f deploy/docker/mcp.Dockerfile .
 #   or through compose:  COMPOSE_PROFILES=mcp docker compose up -d --build
 #
-# The tools run the app's own training helpers (frontend/src/lib) the way the stdio server does, so
+# The tools run the app's own training helpers (src/apps/client/lib) the way the stdio server does, so
 # the image keeps the repo's folders. It holds no data and no secret: no ./data mount, no SECRET.
 # Every request carries a scoped token, and every read and write goes through the api with it.
 FROM node:26-alpine AS pnpm
@@ -17,9 +17,9 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY scripts/only-pnpm.mjs ./scripts/
 
 FROM pnpm AS deps
-COPY apps/gym/mcp/package.json ./apps/gym/mcp/
+COPY src/services/mcp/package.json ./src/services/mcp/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter opengym-mcp install --frozen-lockfile --prod --ignore-scripts
+    pnpm --filter @forklift/mcp install --frozen-lockfile --prod --ignore-scripts
 
 FROM node:26-alpine
 
@@ -40,20 +40,20 @@ RUN apk upgrade --no-cache
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/gym/mcp/node_modules ./apps/gym/mcp/node_modules
+COPY --from=deps /app/src/services/mcp/node_modules ./src/services/mcp/node_modules
 
 # The helpers the tools import, beside their package.json so node reads them as the ES modules
 # they are.
-COPY apps/gym/frontend/package.json ./apps/gym/frontend/
-COPY apps/gym/frontend/src/lib ./apps/gym/frontend/src/lib
-COPY apps/gym/mcp ./apps/gym/mcp
-WORKDIR /app/apps/gym/mcp
+COPY src/apps/client/package.json ./src/apps/client/
+COPY src/apps/client/lib ./src/apps/client/lib
+COPY src/services/mcp ./src/services/mcp
+WORKDIR /app/src/services/mcp
 
 ENV NODE_ENV=production
 ENV MCP_PORT=3100
 EXPOSE 3100
 USER node
-CMD ["node", "src/http.ts"]
+CMD ["node", "http.ts"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --spider -q "http://127.0.0.1:${MCP_PORT}/mcp/health" || exit 1
