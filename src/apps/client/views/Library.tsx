@@ -38,7 +38,8 @@ import {
   unhideEverything,
   unhideExercise,
   unhideList,
-  unhideRule
+  unhideRule,
+  libraryCountText
 } from '../lib/hidden-exercises.ts'
 
 /** The Filters sheet's choices, worked out from the picks it is given. */
@@ -61,7 +62,9 @@ export const ruleLabel = (r: HideRule): string =>
     .map(x => t(x).replace(/^./, c => c.toUpperCase()))
     .join(' · ')
 
-export default function Library() {
+/** The exercise library. `embedded` is Lift's Exercises view (#241): Lift's header holds the
+ *  title and the count, so only the header's buttons are shown here. */
+export default function Library({ embedded = false }: { embedded?: boolean } = {}) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const [q, setQ] = useState('')
@@ -260,10 +263,12 @@ export default function Library() {
 
   return (
     <>
-      <div className="hdr lib-hdr">
-        <div>
-          <h1>{t('Exercises')}</h1>
-        </div>
+      <div className={'hdr lib-hdr' + (embedded ? ' lib-embedded' : '')}>
+        {!embedded && (
+          <div>
+            <h1>{t('Exercises')}</h1>
+          </div>
+        )}
         <div className="row lib-hdr-btns" style={{ gap: 6 }}>
           <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>
             {t('By muscle')}
@@ -273,10 +278,7 @@ export default function Library() {
             {t('Ladders')}
           </Button>
         </div>
-        <div className="sub lib-count">
-          {exCount(hiddenView ? visibleExercises(S).length : pool.length)}
-          {hiddenCount > 0 && ' · ' + t('{0} hidden', fmtNum(hiddenCount))}
-        </div>
+        {!embedded && <div className="sub lib-count">{libraryCountText(S)}</div>}
       </div>
       <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}>
         <div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}>

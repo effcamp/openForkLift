@@ -38,8 +38,7 @@ export const appRouter = router({
   auth: router({
     me: sessionProcedure
       .meta({
-        description:
-          'The signed-in profile, and a paired phone’s replacement device token when its own is due to rotate.'
+        description: 'The signed-in profile.'
       })
       .query(({ ctx }) => ctx.ops.me(ctx.s)),
     logout: publicProcedure.meta({ description: 'Ends this session or device token.' }).mutation(({ ctx }) => {

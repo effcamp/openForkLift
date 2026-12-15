@@ -3,6 +3,7 @@
 
 import {
   applyHidePatch,
+  hiddenIds,
   hidePatch,
   hideRulePatch,
   patchSize,
@@ -10,10 +11,11 @@ import {
   unhideAllPatch,
   unhidePatch,
   unhideRulePatch,
+  visibleExercises,
   type HidePatch,
   type HideRule
 } from '@forklift/core/exercise-hiding'
-import { exerciseNameText } from '@forklift/core/format'
+import { exCount, exerciseNameText, fmtNum } from '@forklift/core/format'
 import { t, tn } from '@forklift/core/i18n'
 import type { Exercise, State } from '@forklift/core/model'
 import { useStore } from '../store/useStore.ts'
@@ -90,4 +92,10 @@ export function unhideRule(key: string, label: string): void {
 export function unhideEverything(): void {
   const S = useStore.getState().S
   commit(unhideAllPatch(S, Date.now()), t('Every exercise is shown again'))
+}
+
+/** The Exercises screen's count: what the lists show, and how many are hidden. */
+export function libraryCountText(S: State): string {
+  const hidden = hiddenIds(S).size
+  return exCount(visibleExercises(S).length) + (hidden ? ' · ' + t('{0} hidden', fmtNum(hidden)) : '')
 }

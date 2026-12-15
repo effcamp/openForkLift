@@ -89,7 +89,6 @@ export const apiShape = {
   SESSION_DAYS: whole({ min: 1 }).default(90),
   SESSION_SAMESITE: oneOf('lax', 'strict').default('lax'),
   DEVICE_IDLE_DAYS: whole().default(180), // 0 = never
-  DEVICE_ROTATE_DAYS: whole().default(30), // 0 = never
 
   AUDIT_LOG: onOff().default(true),
   AUDIT_MAX: whole().default(5000), // 0 = no count cap
@@ -144,7 +143,6 @@ export function readConfig(env: Env = process.env, warn: (message: string) => vo
         BASE_PATH: withoutSlash,
         SESSION_DAYS: atLeast(1, 90),
         DEVICE_IDLE_DAYS: days(180),
-        DEVICE_ROTATE_DAYS: days(30),
         AUDIT_MAX: noCap,
         AUDIT_DAYS: noCap,
         SHARE_LOG_DAYS: noCap,

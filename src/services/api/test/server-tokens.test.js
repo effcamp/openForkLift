@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, queryPath } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, queryPath, authSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -182,7 +182,7 @@ test('revoke and sign out everywhere end a token', async t => {
   // Every session went with it, so the list is read off the disk.
   const db = (await readServerDb(h.dataDir));
   assert.equal((db.apiTokens || []).filter(r => r.userId === 'u_t_1').length, 0);
-  assert.equal(db.sessions.filter(r => r.userId === 'u_t_1').length, 0);
+  assert.equal((await authSessions(h.dataDir)).filter(r => r.user_id === 'u_t_1').length, 0);
 });
 
 test('rate limited per token, and API_TOKENS=off takes the routes away', async t => {

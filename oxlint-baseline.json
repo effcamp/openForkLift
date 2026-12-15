@@ -930,7 +930,7 @@
   },
   "src/apps/client/lib/remote.ts": {
    "typescript(no-base-to-string)": 4,
-   "typescript(prefer-optional-chain)": 3
+   "typescript(prefer-optional-chain)": 2
   },
   "src/apps/client/lib/report-print.ts": {
    "typescript(prefer-nullish-coalescing)": 3
@@ -2716,7 +2716,7 @@
    "typescript(no-floating-promises)": 2
   },
   "src/services/api/test/server-login.test.js": {
-   "typescript(no-floating-promises)": 17,
+   "typescript(no-floating-promises)": 16,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/services/api/test/server-media.test.js": {
@@ -2779,9 +2779,6 @@
   "src/services/api/test/server-url.test.js": {
    "typescript(no-floating-promises)": 1,
    "typescript(restrict-plus-operands)": 1
-  },
-  "src/services/api/test/sessions.test.js": {
-   "typescript(no-floating-promises)": 4
   },
   "src/services/api/test/tokens.test.js": {
    "typescript(no-floating-promises)": 12
