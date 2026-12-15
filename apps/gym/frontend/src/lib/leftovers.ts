@@ -9,6 +9,7 @@
 //   leadEntries(S, lead)    the session entries for them, built like Start builds a routine's
 import { buildCombinedEntries } from './session-merge.ts'
 import { canonicalExId } from './exercises.ts'
+import { daysBetween } from './time.ts'
 import type { ISODate, State, Workout } from '../types/model.ts'
 
 /** The offer: the routines a session didn't finish, and their exercises it didn't get to. */
@@ -23,10 +24,8 @@ type Profile = Partial<State> | null | undefined
 
 // An offer older than this is a different week's plan, not a session to finish.
 export const LEFTOVER_DAYS = 7
-const DAY = 86400000
 const isISO = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
 const keyOf = (w: Workout) => String(w.id ?? `${w.d}|${w.start}`)
-const days = (a: ISODate, b: ISODate) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
 
 /** The most recent saved workout, newest date first, then the later start. */
 function lastWorkout(S: Profile, today: ISODate) {
@@ -40,7 +39,7 @@ function lastWorkout(S: Profile, today: ISODate) {
 
 export function leftoversOf(S: Profile, today: ISODate): Leftovers | null {
   const w = lastWorkout(S, today)
-  if (!w || days(w.d, today) > LEFTOVER_DAYS || S?.leftoverSeen === keyOf(w)) return null
+  if (!w || daysBetween(w.d, today) > LEFTOVER_DAYS || S?.leftoverSeen === keyOf(w)) return null
   const rids = [
     ...new Set(([] as (string | null | undefined)[]).concat(w.routineIds || [], w.routineId || []).filter(Boolean))
   ]
