@@ -1,6 +1,6 @@
 // The live workout widget, v2 (1.4.5): what the running workout shows away from the workout
-// screen (the iPhone's Lock Screen and Dynamic Island, Android's notification, the Home Screen
-// widget's set line, and an optional strip in the app), worked out from the set you are on.
+// screen (Android's notification, the Home Screen widget's set line, and an optional strip in the
+// app), worked out from the set you are on.
 //
 // v1 (lib/live-layout.ts) had people build each surface tile by tile. Nobody wants to do that
 // between sets, and a list built for a bench press says nothing useful during a plank. So the
@@ -87,7 +87,7 @@ export const KIND_BUTTONS: Record<GlanceKind, string[]> = {
   carry: ['wDown', 'wUp', 'next', 'addSet', 'pause']
 }
 // The order buttons are kept in when a surface has less room than the list: Log set first, then
-// a − + pair together, then the rest. iOS draws Log set last (the primary on the right), Android first.
+// a − + pair together, then the rest.
 const PRIORITY = [
   'log',
   'wDown',
@@ -105,8 +105,8 @@ const PRIORITY = [
 ]
 export const byPriority = (list: readonly string[]): string[] =>
   [...new Set(list)].sort((a, b) => PRIORITY.indexOf(a) - PRIORITY.indexOf(b))
-// Buttons each surface has room for (Apple: Lock Screen about 160 pt tall; Android: three actions).
-export const BUTTON_ROOM: Partial<Record<string, number>> = { lock: 4, island: 3, android: 3 }
+// A notification has room for three actions.
+const BUTTON_ROOM = 3
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d)
@@ -236,8 +236,7 @@ export function workButtons(G: Glance, kind: string, { bw = false }: { bw?: bool
     list = []
     // "Weight and reps": both for a loaded lift (until 1.4.5 TestFlight 67 only the weight, so the
     // reps of a barbell set could not be changed anywhere), the reps for a body-weight one, and
-    // the effort button beside them when effort is shown (one tap steps RIR or RPE along). On
-    // iOS a − + pair sits beside its number and costs no button room (glanceView `steps`).
+    // the effort button beside them when effort is shown (one tap steps RIR or RPE along).
     if (G.buttons.adjust) {
       if (kind === 'lift') list.push(...(bw ? ['rDown', 'rUp'] : ['wDown', 'wUp', 'rDown', 'rUp']))
       else if (kind === 'band') list.push('rDown', 'rUp')
@@ -359,10 +358,8 @@ export interface GlanceChip {
   k: string
   t: Txt
 }
-export interface GlanceStep {
-  f: string
-  t: Txt
-}
+/** The notification, or the app itself, which has room for every button. */
+export type GlanceSurface = 'android' | 'app'
 /** What a surface draws. */
 export interface GlanceView {
   phase: GlancePhase
@@ -374,14 +371,9 @@ export interface GlanceView {
   sub: string
   big: string
   chips: GlanceChip[]
-  note: string
   progress: number | null
   buttons: string[]
-  steps: GlanceStep[]
-  logWords: boolean
   paused: boolean
-  /** "3/12": sets done of all, for the island's pill when the set has no short line. */
-  count?: string
 }
 
 /** The set's big line: weight × reps for a plain lift (rewritten in place by − and +), else its own. */
@@ -392,29 +384,20 @@ export function bigOf(set: Maybe<GlanceSet>): string {
   return set.bg || set.target || ''
 }
 
-/** A few letters for the Dynamic Island's pill: "80×8", "45 s", "20 min". */
-export function shortOf(set: Maybe<GlanceSet>): string {
-  if (!set) return ''
-  const tv = set.tv || {}
-  if (!set.kd && !set.sh && tv.weight && tv.reps) return `${String(tv.weight).replace(/\s*[a-z]+$/i, '')}×${tv.reps}`
-  return set.sh || ''
-}
-
 /**
- * What a surface ('lock', 'island', 'android', 'app') draws from the activity's state (the very
- * payload lib/live-activity.ts sends), the same rules the Swift and Java views follow, so the
- * preview in Settings is the real thing:
+ * What a surface draws from the activity's state (the very payload lib/live-activity.ts sends),
+ * the same rules the Java card follows, so the preview in Settings is the real thing:
  *
  *   phase    work | hold | rest | switch | done
  *   clock    { kind: 'rest' | 'hold' | 'countin' | 'elapsed', endsAt?, left?, start? } or null
  *   heading  the word over the clock or over what comes next ("Rest", "Up next", "Next exercise")
- *   title, sub, big, chips [{ k, t }], note (the record line), progress (0..1 or null), buttons
+ *   title, sub, big, chips [{ k, t }], progress (0..1 or null), buttons
  */
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 export function glanceView(
   attributes: Maybe<GlanceAttributes>,
   state: Maybe<GlanceState>,
-  surface: string = 'lock',
+  surface: GlanceSurface = 'android',
   now: number = Date.now()
 ): GlanceView {
   const a = attributes || {}
@@ -437,18 +420,14 @@ export function glanceView(
     sub: '',
     big: '',
     chips: [],
-    note: '',
     progress: null,
     buttons: [],
-    steps: [],
-    logWords: true,
     paused: !!st.paused
   }
   const elapsedOn = !!g.el && finite(a.start) && a.start > 0
   const start = a.start ?? 0
   const total = Math.max(0, Number(st.total) || 0)
   const done = Math.min(total, Math.max(0, Number(st.done) || 0))
-  out.count = `${done}/${total}`
   if (g.lk === 'detailed') out.progress = total ? done / total : 0
   const room = g.lk === 'clean' ? 2 : 4
   const chipsOf = (set: GlanceSet) => {
@@ -479,7 +458,6 @@ export function glanceView(
     out.buttons = [...(st.auto ? ['stopAuto'] : []), 'log']
     // The time since the start under the hold's clock, as during a rest.
     if (elapsedOn) out.since = start
-    out.logWords = out.buttons.length === 1
     return out
   }
   if (phase === 'rest' || phase === 'switch') {
@@ -504,7 +482,6 @@ export function glanceView(
     out.sub = cur.setLine as string
     out.big = bigOf(cur)
     out.chips = chipsOf(cur)
-    if (g.lk === 'detailed' && cur.tv?.pr) out.note = String(cur.tv.pr)
     if (elapsedOn) out.clock = { kind: 'elapsed', start }
     out.buttons = cur.b || ['log']
   }
@@ -515,42 +492,6 @@ export function glanceView(
     if (f) return !!cur.adj?.[f]
     return true
   })
-  // iOS (the Lock Screen and the island) draws a − + pair beside its number, a stepper in place
-  // of the big line, so weight, reps and the effort button all fit: four − + buttons in the row
-  // left no room for anything else and squeezed it (TestFlight 67). Only for a plain lift, whose
-  // big line is just those numbers; Android has no room for steppers and keeps them as actions.
-  if (
-    phase === 'work' &&
-    (surface === 'lock' || surface === 'island') &&
-    !cur.kd &&
-    !cur.bg &&
-    cur.tv?.weight &&
-    cur.tv?.reps
-  ) {
-    const tv = cur.tv
-    for (const [f, down, up] of [
-      ['w', 'wDown', 'wUp'],
-      ['r', 'rDown', 'rUp']
-    ] as const) {
-      const list = cur.adj?.[f]
-      if (!out.buttons.includes(down) || !out.buttons.includes(up) || !list) continue
-      out.steps.push({ f, t: (list.t || [])[list.i] || ((f === 'w' ? tv.weight : tv.reps) as Txt) })
-    }
-    if (out.steps.length === 2) out.buttons = out.buttons.filter(k => !FIELD[k] || k === 'effort')
-    else out.steps = []
-  }
-  out.buttons = byPriority(out.buttons).slice(0, BUTTON_ROOM[surface] ?? Infinity)
-  // Room on the Lock Screen (160 points): with the steppers on, the record line is
-  // the first extra to go, never the numbers or the buttons (all switches on squeezed it).
-  if (out.steps.length) out.note = ''
-  // "Log set" in words only when it is the only button; beside others, the check mark alone.
-  out.logWords = out.buttons.length === 1 && !out.steps.length
+  out.buttons = byPriority(out.buttons).slice(0, surface === 'android' ? BUTTON_ROOM : undefined)
   return out
 }
-
-/**
- * The chips the Dynamic Island's expanded view has room for: two beside up to two buttons, one once
- * a third button is there (WidgetViews.swift GlanceIslandBottom). The Lock Screen draws them all.
- */
-export const islandChips = (view: Maybe<GlanceView>): GlanceChip[] =>
-  (view?.chips || []).slice(0, (view?.buttons?.length || 0) >= 3 ? 1 : 2)

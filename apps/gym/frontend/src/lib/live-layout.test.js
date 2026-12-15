@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as L from './live-layout.ts'
 
-// The live widget's layout (lib/live-layout.ts): one model for every surface, always valid,
-// and each platform's room enforced, with a reason for what does not fit.
-
-const lay = over => L.normalizeLayout({ ...L.PRESETS.default, ...over })
+// The live widget's layout (lib/live-layout.ts): v1's model, read to carry its
+// choices over, always valid.
 
 describe('normalizeLayout', () => {
   it('gives the default for nothing, junk, or a layout from nowhere', () => {
@@ -51,51 +49,6 @@ describe('normalizeLayout', () => {
       const once = L.presetLayout(id)
       expect(L.normalizeLayout(once)).toEqual(once)
     }
-  })
-})
-
-describe('fitSurface', () => {
-  it('has no limit in the app', () => {
-    const f = L.fitSurface('app', L.presetLayout('everything'))
-    expect(f.tiles.every(x => x.fit)).toBe(true)
-    expect(f.actions.every(x => x.fit)).toBe(true)
-  })
-  it('keeps the Lock Screen inside about 160 points and says why the rest is left out', () => {
-    const f = L.fitSurface('lock', L.presetLayout('everything'))
-    const shown = f.tiles.filter(x => x.fit)
-    const out = f.tiles.filter(x => !x.fit)
-    expect(shown.length).toBeGreaterThan(0)
-    expect(out.length).toBeGreaterThan(0)
-    expect(out.every(x => x.why === 'height')).toBe(true)
-    // Once one row does not fit, nothing after it does either: the order is the user's.
-    const firstOut = f.tiles.findIndex(x => !x.fit)
-    expect(f.tiles.slice(firstOut).every(x => !x.fit)).toBe(true)
-    expect(f.actions.filter(x => x.fit).length).toBe(4)
-    expect(f.actions.filter(x => !x.fit).every(x => x.why === 'buttons')).toBe(true)
-  })
-  it('fits the classic card and every preset but Everything whole, on every surface', () => {
-    for (const id of ['default', 'minimal', 'lifter', 'cardio']) {
-      for (const sf of L.SURFACES) {
-        const f = L.fitSurface(sf, L.presetLayout(id))
-        expect([...f.tiles, ...f.actions].filter(x => !x.fit).map(x => x.k), id + ' ' + sf).toEqual([])
-      }
-    }
-  })
-  it('gives the rows back the room the buttons do not take', () => {
-    const tiles = ['ex', 'weight', 'reps', 'effort', 'setOf', 'rest', 'hr', 'time'].map(k => ({ k, s: 'm' }))
-    const withBtn = L.fitSurface('lock', lay({ lock: { t: tiles, a: ['log'] } })).tiles.filter(x => x.fit).length
-    const without = L.fitSurface('lock', lay({ lock: { t: tiles, a: [] } })).tiles.filter(x => x.fit).length
-    expect(without).toBeGreaterThan(withBtn)
-  })
-  it('caps the Dynamic Island, its pill, Android and the widget by count', () => {
-    const e = L.presetLayout('everything')
-    expect(L.fitSurface('island', e).tiles.filter(x => x.fit).length).toBe(4)
-    expect(L.fitSurface('compact', e).tiles.filter(x => x.fit).length).toBe(2)
-    const and = L.fitSurface('android', e)
-    expect(and.tiles.filter(x => x.fit).length).toBe(6)
-    expect(and.actions.filter(x => x.fit).length).toBe(3)
-    expect(and.tiles.filter(x => !x.fit).every(x => x.why === 'count')).toBe(true)
-    expect(L.fitSurface('widget', e).tiles.filter(x => x.fit).length).toBe(3)
   })
 })
 

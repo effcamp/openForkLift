@@ -1,12 +1,12 @@
 // The live widget's − and + buttons (lib/live-layout.ts ACTIONS wDown/wUp, rDown/rUp, effort):
 // what each steps through for the set shown, worked out here with the workout screen's own rules
 // (the exercise's weight step or the profile's, the bells you own, reps in twos on a per-side
-// exercise, the effort scale of the profile). A surface away from the page (the Lock Screen,
-// Android's notification) only walks along these lists, so it never needs plates or units.
+// exercise, the effort scale of the profile). A surface away from the page (Android's
+// notification) only walks along these lists, so it never needs plates or units.
 //
 //   { w: { v, t, i }, r: { v, t, i }, e: { v, t, i } }   v the stored values, t as shown, i the set's
 //
-// For effort, -1 stands for "not rated" (the lists are numbers only, for Swift and Java).
+// For effort, -1 stands for "not rated" (the lists are numbers only, for Java).
 import { fmtNum, cleanNum } from './format.ts'
 import { modeOf, repStep, EFFORT, effortOf } from './history.ts'
 import { weightIncrement, stepWeight } from './progression.ts'
@@ -25,7 +25,7 @@ export type AdjustField = 'w' | 'r' | 'e'
 export type Adjust = Partial<Record<AdjustField, Ladder>>
 
 export const LADDER = 12
-// The Lock Screen gets fewer steps either side: its update has to fit in 4 KB.
+// The notification gets fewer steps either side, to keep its payload small (LIVE_BUDGET).
 export const LIVE_STEPS = 4
 export const NO_EFFORT = -1
 
@@ -121,15 +121,6 @@ export function adjustFor(
     /* a list that cannot be worked out is left out: its buttons do not show */
   }
   return out
-}
-
-/** One step of field `f` from the set's value: the value after it, or null at the end of the list. */
-export function stepped(adj: Adjust | null | undefined, f: AdjustField, dir: number): number | null {
-  const a = adj && adj[f]
-  if (!a || !Array.isArray(a.v) || !a.v.length) return null
-  if (f === 'e') return a.v[(a.i + (dir > 0 ? 1 : a.v.length - 1)) % a.v.length] ?? null
-  const j = a.i + (dir > 0 ? 1 : -1)
-  return j >= 0 && j < a.v.length ? (a.v[j] ?? null) : null
 }
 
 // The numbers the widget logged, onto a set row (each side of a per-side one: half the reps each).

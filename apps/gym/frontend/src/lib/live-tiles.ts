@@ -1,10 +1,10 @@
 // What each tile of the live workout widget says right now (lib/live-layout.ts has which tiles
-// there are), worked out once here for every surface: the workout screen's card, the Lock Screen
-// and Dynamic Island, Android's notification and the Home Screen widget. Plain text, finite and
+// there are), worked out once here for every surface: the workout screen's card,
+// Android's notification and the Home Screen widget. Plain text, finite and
 // short (clip), so nothing a platform draws can be handed a NaN or a page of notes.
 //
-// Set tiles (the weight, the reps, the band...) are about one set, so the Lock Screen can carry
-// them with each set it may move on to; the session's (heart rate, volume, the gym) are about
+// Set tiles (the weight, the reps, the band...) are about one set, so the notification can
+// carry them with each set it may move on to; the session's (heart rate, volume, the gym) are about
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
 import { EXIDX } from './exercises.ts'
@@ -74,8 +74,8 @@ function bandsText(S: Profile, s: SetRow, cfg: Maybe<ExCfg>): string {
 }
 
 /**
- * The heart rate to show: the phone's own live reading (headphones that measure it, through the
- * iPhone's workout session) while it is fresh, else the last set the watch measured. `{ bpm, src }`
+ * The heart rate to show: the phone's own live reading (headphones or a band that measure it) while
+ * it is fresh, else the last set a watch measured. `{ bpm, src }`
  * with src 'live' or 'watch', or null.
  */
 export function heartNow(A: Maybe<Pick<Active, 'entries'>>, live: LiveHr = null): HeartNow | null {
