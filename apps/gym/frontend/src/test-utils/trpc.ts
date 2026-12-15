@@ -59,7 +59,9 @@ const REST: Record<string, { path: string; method?: string }> = {
   'push.publicKey': { path: '/api/push/public-key' },
   'push.status': { path: '/api/push/status' },
   'push.subscribe': post('/api/push/subscribe'),
-  'push.unsubscribe': post('/api/push/unsubscribe')
+  'push.unsubscribe': post('/api/push/unsubscribe'),
+  'sync.pull': { path: '/api/gym/sync' },
+  'sync.push': post('/api/gym/sync')
 }
 /**
  * A trpcFetch for a test whose fake server answers api() by path, as the sync tests' does

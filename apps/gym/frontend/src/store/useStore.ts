@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { api, setRemoteAuth } from '../lib/api.ts'
+import { setRemoteAuth } from '../lib/api.ts'
 import { orRest, trpcClient } from '../lib/trpc.ts'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
@@ -61,6 +61,8 @@ import { registerExerciseAliases } from '../lib/exercise-aliases.ts'
 import { pushSupported, disablePush } from '../lib/push.ts'
 import type { ApiError } from '../lib/api.ts'
 import type { Change, Known, SyncedRecord } from '../lib/record-sync.ts'
+import { pullPage, pushBatch } from '../lib/sync-transport.ts'
+import type { PullAnswer } from '../lib/sync-transport.ts'
 import type { Doc, LocalExtras } from '../lib/sync-merge.ts'
 import type { Pairing } from '../lib/remote.ts'
 import type { State, Workout } from '../types/model.ts'
@@ -1364,11 +1366,10 @@ export const useStore = create<StoreState>()((set, get) => {
     }
   })()
   const serverNow = () => Date.now() + clockSkew
-  /** The sync route's answers: a page of records (GET) or the results of a batch (POST). */
-  type SyncAnswer = { now?: unknown; records?: SyncedRecord[]; cursor: number; more?: boolean; results?: unknown }
-  const syncApi = async (path: string, opts?: RequestInit) => {
+  // One call of the sync (lib/sync-transport.ts), and the server's clock read off its answer.
+  const timed = async <T extends { now?: unknown }>(call: () => Promise<T>): Promise<T> => {
     const sent = Date.now()
-    const res = await api<SyncAnswer>(path, opts)
+    const res = await call()
     const off = clockOffset(res?.now, sent, Date.now())
     if (off !== null) {
       clockSkew = off
@@ -1457,9 +1458,9 @@ export const useStore = create<StoreState>()((set, get) => {
     const adopt = !r.cursor && !Object.keys(r.known).length
     const got: SyncedRecord[] = []
     let since = r.cursor,
-      res: SyncAnswer
+      res: PullAnswer
     do {
-      res = await syncApi(`/api/gym/sync?since=${since}`)
+      res = await timed(() => pullPage(since))
       if (!isCurrent(tok)) return false
       got.push(...(res.records || []))
       since = res.cursor
@@ -1482,9 +1483,9 @@ export const useStore = create<StoreState>()((set, get) => {
   const serverDoc = async (tok: Session): Promise<ServerDoc | null> => {
     const got: SyncedRecord[] = []
     let since = 0,
-      res: SyncAnswer
+      res: PullAnswer
     do {
-      res = await syncApi(`/api/gym/sync?since=${since}`)
+      res = await timed(() => pullPage(since))
       if (!isCurrent(tok)) return null
       got.push(...(res.records || []))
       since = res.cursor
@@ -1524,7 +1525,7 @@ export const useStore = create<StoreState>()((set, get) => {
         if (!batch.length) break
         r.inflight = batch
         saveRecs()
-        const res = await syncApi('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: batch }) })
+        const res = await timed(() => pushBatch(batch))
         if (!isCurrent(tok)) return
         if (!Array.isArray(res?.results) || res.results.length !== batch.length)
           throw new Error('The server did not answer every change.')

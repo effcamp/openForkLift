@@ -1968,7 +1968,7 @@
    "typescript(no-unnecessary-type-assertion)": 2,
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(no-unnecessary-type-parameters)": 1,
-   "typescript(no-unsafe-argument)": 2,
+   "typescript(no-unsafe-argument)": 1,
    "typescript(prefer-nullish-coalescing)": 30,
    "typescript(prefer-optional-chain)": 3,
    "unicorn(no-useless-fallback-in-spread)": 3

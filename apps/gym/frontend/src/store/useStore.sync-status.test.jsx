@@ -225,8 +225,10 @@ describe('the web boot', () => {
 
     it('a browser that has an account asks both in one request', async () => {
       await bootWith({ allow_guest: true, signed_in: true }, () => ({ user: USER }), USER)
-      expect(trpcFetch).toHaveBeenCalledTimes(1)
-      expect(trpcFetch.mock.calls[0][0].split('?')[0]).toBe('/api/trpc/system.config,auth.me')
+      // Apart from the sync that follows, which is always a request of its own.
+      const asked = trpcFetch.mock.calls.map(c => c[0].split('?')[0]).filter(u => !u.includes('/sync.'))
+      expect(asked).toHaveLength(1)
+      expect(asked[0]).toBe('/api/trpc/system.config,auth.me')
       expect(useStore.getState().user).toEqual(USER)
     })
 

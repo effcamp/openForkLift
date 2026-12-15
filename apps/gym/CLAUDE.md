@@ -70,8 +70,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `lib/food-queries.ts`), and diary writes go through `diary.*` in `store/useFood.ts`, which keeps
   them when there is no connection. Tests answer calls with `test-utils/trpc.ts` or `food-server.ts`.
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
-  a device pushes the records it changed and pulls those written since its cursor over
-  `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new
+  a device pushes the records it changed and pulls those written since its cursor, the only sync
+  there is (`/api/data` and the state files are gone). The app's two calls are in
+  `frontend/src/lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures, or
+  `/api/gym/sync` on a server from before tRPC. A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP
