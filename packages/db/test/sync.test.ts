@@ -211,7 +211,7 @@ test('writeDiff writes only what the writer changed, and places a new item betwe
   assert.ok(!((await loadProfile(db)) as { routines: { id: string }[] }).routines.some(r => r.id === 'r9'))
 })
 
-test('a record of every kind can be deleted, and its tombstone reaches the other devices', async () => {
+void test('a record of every kind can be deleted, and its tombstone reaches the other devices', async () => {
   const recs = splitProfile(SAMPLE)
   assert.deepEqual([...new Set(recs.map(r => r.kind))].sort(), KINDS.filter(k => k !== 'equipment_profile').sort())
   const all = [...recs, { kind: 'equipment_profile' as const, id: 'e1', ord: 1, data: { id: 'e1', name: 'Home' } }]
