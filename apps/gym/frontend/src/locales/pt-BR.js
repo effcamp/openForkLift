@@ -2699,6 +2699,7 @@ export const PT_BR_OVERRIDES = {
   "The MCP server runs next to your own ForkLift server and reads your data there.": "O servidor MCP roda ao lado do seu servidor ForkLift e lê seus dados lá.",
   "Only what you switch on talks to anything. The rest stays out of your way.": "Só o que você ligar conversa com alguma coisa. O resto não atrapalha.",
   "Could not reach your server": "Não foi possível falar com seu servidor",
+  'Your server is older than this app. Update the server to use this.': 'Seu servidor é mais antigo que este aplicativo. Atualize o servidor para usar isto.',
   "Tap to try again": "Toque para tentar de novo",
   "Disconnect {0}?": "Desconectar {0}?",
   "ForkLift stops writing and reading. What it already wrote can stay there as your data, or go.": "O ForkLift para de escrever e ler. O que já escreveu pode ficar lá como seus dados, ou sair.",

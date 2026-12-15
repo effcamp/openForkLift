@@ -535,8 +535,6 @@
    "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/components/PasswordAuth.tsx": {
-   "react(exhaustive-effect-dependencies)": 3,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/QueueRow.tsx": {
@@ -2002,8 +2000,7 @@
   },
   "apps/gym/frontend/src/views/ApiTokens.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "promise(always-return)": 3,
-   "typescript(no-floating-promises)": 1,
+   "promise(always-return)": 1,
    "typescript(no-misused-promises)": 4,
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -2014,13 +2011,10 @@
    "jsx-a11y(no-interactive-element-to-noninteractive-role)": 1,
    "jsx-a11y(prefer-tag-over-role)": 4,
    "jsx-a11y(role-supports-aria-props)": 1,
-   "promise(always-return)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
-   "typescript(consistent-return)": 1,
-   "typescript(no-floating-promises)": 4,
-   "typescript(no-misused-promises)": 4,
-   "typescript(prefer-nullish-coalescing)": 3
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/views/CheckIn.test.jsx": {
    "eslint(no-unused-vars)": 1,
@@ -2038,8 +2032,7 @@
    "typescript(no-misused-spread)": 1
   },
   "apps/gym/frontend/src/views/Connect.tsx": {
-   "promise(always-return)": 1,
-   "typescript(no-misused-promises)": 3
+   "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/views/Food.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,

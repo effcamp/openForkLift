@@ -1590,6 +1590,7 @@ export default {
   'Show the body weight card on Home.': 'Показує картку ваги тіла на Головній.',
   'This phone is not connected to a server.': 'Цей телефон не підключено до жодного сервера.',
   'The server did not answer in time.': 'Сервер не відповів вчасно.',
+  'Your server is older than this app. Update the server to use this.': 'Ваш сервер старіший за цей застосунок. Оновіть сервер, щоб цим користуватися.',
   'The server answered with something other than ForkLift data.': 'Сервер відповів чимось, що не є даними ForkLift.',
   'All synced': 'Усе синхронізовано',
   'Waiting to sync': 'Очікує синхронізації',

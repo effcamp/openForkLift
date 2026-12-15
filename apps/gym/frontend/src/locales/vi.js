@@ -1725,6 +1725,7 @@ export default {
   'Back online and synced with the server.': 'Đã có mạng trở lại và đã đồng bộ với máy chủ.',
   'This phone is not connected to a server.': 'Điện thoại này chưa được kết nối với máy chủ.',
   'The server did not answer in time.': 'Máy chủ không phản hồi kịp thời.',
+  'Your server is older than this app. Update the server to use this.': 'Máy chủ của bạn cũ hơn ứng dụng này. Hãy cập nhật máy chủ để dùng tính năng này.',
   'The server answered with something other than ForkLift data.': 'Máy chủ phản hồi dữ liệu không phải của ForkLift.',
   '{0} added ({1})': 'Đã thêm {0} ({1})',
   'already added': 'đã được thêm',

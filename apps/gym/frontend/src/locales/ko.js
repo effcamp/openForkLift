@@ -1716,6 +1716,7 @@ export default {
   'Back online and synced with the server.': '다시 온라인 상태이며 서버와 동기화되었습니다.',
   'This phone is not connected to a server.': '이 휴대폰은 서버에 연결되어 있지 않습니다.',
   'The server did not answer in time.': '서버가 제시간에 응답하지 않았습니다.',
+  'Your server is older than this app. Update the server to use this.': '서버가 이 앱보다 오래된 버전입니다. 이 기능을 사용하려면 서버를 업데이트하세요.',
   'The server answered with something other than ForkLift data.': '서버가 ForkLift 데이터가 아닌 응답을 보냈습니다.',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '{0} 추가됨({1})',

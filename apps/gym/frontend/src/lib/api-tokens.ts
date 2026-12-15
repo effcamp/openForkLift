@@ -1,6 +1,7 @@
-// Settings → API tokens (docs/API_TOKENS.md): the profile's side of /api/tokens, plus the pure
-// helpers the page renders with. The categories mirror api/tokens.js TOKEN_CATEGORIES.
-import { api, appBase, remoteAuth } from './api.ts'
+// Settings → API tokens (docs/API_TOKENS.md): the pure helpers the page renders with (the calls:
+// lib/token-queries.ts). The categories mirror api/tokens.js TOKEN_CATEGORIES.
+import { appBase, remoteAuth } from './api.ts'
+import type { AppRouterInputs, AppRouterOutputs } from './trpc.ts'
 import { t } from './i18n.ts'
 import { fmtDate } from './format.ts'
 import { categoryLabel } from './scope-labels.ts'
@@ -8,51 +9,26 @@ import { dayOf, isInstant } from './time.ts'
 import { textOf } from './text.ts'
 
 /** What a token may do with each kind of data: 'off', 'view' or 'apply'. */
-export type TokenScopes = Record<string, string>
-/** One API token as the server lists it (GET /api/tokens). */
-export interface ApiToken {
-  id: string
-  name: string
-  scopes: TokenScopes
-  hint?: string
-  created?: number
-  used?: number | null
-  exp?: number | null
-  /** Set when an assistant's connector sign-in made the token. */
-  connector?: { assistant?: string; client?: string }
-}
-/** GET /api/tokens, and what creating or revoking one answers. */
-export interface TokenList {
-  tokens: ApiToken[]
-  mcp?: boolean
-  defaultDays?: number
-  token?: string
-}
+export type TokenScopes = AppRouterInputs['tokens']['create']['scopes']
+export type TokenCategory = keyof TokenScopes
+export type TokenLevel = NonNullable<TokenScopes[TokenCategory]>
+/** One API token as the server lists it; `connector` when an assistant's sign-in made it. */
+export type ApiToken = AppRouterOutputs['tokens']['list']['tokens'][number]
 
-export const TOKEN_CATEGORIES = [
+export const TOKEN_CATEGORIES: readonly { id: TokenCategory; max: TokenLevel }[] = [
   { id: 'workouts', max: 'apply' },
   { id: 'plans', max: 'apply' },
   { id: 'bodyweight', max: 'apply' },
   { id: 'measurements', max: 'apply' },
   { id: 'notes', max: 'view' }
 ]
+/** The levels a category can be given. */
+export const levelsOf = (c: { max: TokenLevel }): TokenLevel[] =>
+  c.max === 'apply' ? ['off', 'view', 'apply'] : ['off', 'view']
 export const TOKEN_DAYS = [7, 30, 90, 365, 0]
 
 export const tokensOn = (config: { api_tokens?: unknown } | null | undefined, user: unknown, demo: unknown): boolean =>
   !!config?.api_tokens && !!user && !demo
-export const listTokens = (): Promise<TokenList> => api<TokenList>('/api/tokens')
-export const createToken = ({
-  name,
-  scopes,
-  days
-}: {
-  name: string
-  scopes: TokenScopes
-  days: number
-}): Promise<TokenList> =>
-  api<TokenList>('/api/tokens', { method: 'POST', body: JSON.stringify({ name, scopes, days }) })
-export const revokeToken = (id: string | null | undefined): Promise<TokenList> =>
-  api<TokenList>('/api/tokens/revoke', { method: 'POST', body: JSON.stringify(id ? { id } : {}) })
 
 /** Where the MCP endpoint is: the server's address plus /mcp (a paired phone's server, else the
  *  address this page is served at). */

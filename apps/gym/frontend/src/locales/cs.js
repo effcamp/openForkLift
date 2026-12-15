@@ -1725,6 +1725,7 @@ export default {
   'Back online and synced with the server.': 'Znovu online a synchronizováno se serverem.',
   'This phone is not connected to a server.': 'Tento telefon není připojený k žádnému serveru.',
   'The server did not answer in time.': 'Server neodpověděl včas.',
+  'Your server is older than this app. Update the server to use this.': 'Váš server je starší než tato aplikace. Abyste to mohli používat, aktualizujte server.',
   'The server answered with something other than ForkLift data.': 'Server odpověděl něčím jiným než daty ForkLift.',
   '{0} added ({1})': 'Přidáno: {0} ({1})',
   'already added': 'už přidáno',

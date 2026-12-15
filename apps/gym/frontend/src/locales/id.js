@@ -1771,6 +1771,7 @@ export default {
   "Back online and synced with the server.": "Kembali online dan tersinkronisasi dengan server.",
   "This phone is not connected to a server.": "Ponsel ini tidak terhubung ke server.",
   "The server did not answer in time.": "Server tidak menjawab tepat waktu.",
+  'Your server is older than this app. Update the server to use this.': 'Server Anda lebih lama dari aplikasi ini. Perbarui server untuk menggunakan ini.',
   "The server answered with something other than ForkLift data.": "Server menjawab dengan sesuatu selain data ForkLift.",
   "{0} added ({1})": "{0} ditambahkan ({1})",
   "already added": "sudah ditambahkan",
