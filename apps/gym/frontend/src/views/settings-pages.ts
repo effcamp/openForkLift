@@ -96,5 +96,5 @@ export function pageVisible(page: string, ctx: PageCtx): boolean {
   // The health store of the phone this runs on (unknown counts as yes).
   if (page === 'apple-health') return !!ctx.ios
   if (page === 'health-connect') return !!ctx.mobile && !!ctx.android
-  return page in PAGES
+  return Object.hasOwn(PAGES, page)
 }

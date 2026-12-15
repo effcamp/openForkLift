@@ -2,7 +2,7 @@
 // Moves JavaScript files to TypeScript (apps/gym/docs/dev/TYPESCRIPT.md) and updates whatever
 // names them, across the whole repo: `git mv x.js x.ts` (`.jsx` to `.tsx`, or `--tsx=<file>` for
 // a `.js` file that holds JSX), then every relative import, `vi.mock`, dynamic import and `new URL`
-// that resolves to a moved file, an index.html's root-absolute `/src/main.ts`, the bare file
+// that resolves to a moved file, an index.html's root-absolute `/src/main.jsx`, the bare file
 // names in apps/gym/mcp/scripts/check-node-loadable.mjs, and path mentions in comments and docs (`lib/history.js`) where that path names only one file.
 //
 //   node scripts/ts-rename.mjs apps/gym/frontend/src/lib/format.js apps/gym/frontend/src/lib/onerm.js
@@ -66,7 +66,7 @@ for (const file of tracked) {
     })
   }
   if (file.endsWith('.html')) {
-    // Vite's root-absolute entry: '/src/main.ts' from the folder index.html is in.
+    // Vite's root-absolute entry: '/src/main.jsx' from the folder index.html is in.
     text = text.replace(/(['"])(\/[^'"\n]*?\.jsx?)\1/g, (all, q, spec) => {
       const to = moves.get(posix.normalize(posix.join(dir, spec)))
       return to ? q + spec.replace(/\.jsx?$/, to.slice(to.lastIndexOf('.'))) + q : all

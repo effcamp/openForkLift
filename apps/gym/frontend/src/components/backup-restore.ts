@@ -23,8 +23,14 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
   const backup = read.state as Partial<State>
   const apply = async (mergeWith: ImportConflict | null) => {
     if (read.files.length) {
-      const { storeBackupMedia } = await import('../lib/backup-media.ts')
-      await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
+      // The photos first: when they cannot be kept (storage full), nothing is imported, and it says so.
+      const { storeBackupMedia, backupImportError } = await import('../lib/backup-media.ts')
+      try {
+        await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
+      } catch (e) {
+        toast(backupImportError(e))
+        return
+      }
     }
     importBackup(backup, { mergeWith })
     // The photos it brought are pending here and maybe gone from the server (a reset): sent now,
