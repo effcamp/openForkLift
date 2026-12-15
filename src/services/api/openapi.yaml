@@ -30,11 +30,11 @@ info:
     counted by /64. Counters live in memory and reset on restart.
 
     ### Sessions
-    A session token is 32 random bytes; the server keeps only its SHA-256, with the kind
-    (`browser` or `device`), a label, and when it was made and last used. A browser session
-    lasts `SESSION_DAYS` (default 90) from its last use; a device token ends after
-    `DEVICE_IDLE_DAYS` (default 180) unused, and once it is `DEVICE_ROTATE_DAYS` (default 30) old
-    `auth.me` hands the app its replacement in `deviceToken`. `account.sessions` lists them and
+    Sessions are Better Auth's (`auth.ts`), in `core.auth_session`. A session token is 32 random
+    characters; the server keeps only its SHA-256, with the kind (`browser` or `device`), a label,
+    and when it was made and last used. A browser session lasts `SESSION_DAYS` (default 90) from
+    its last use; a device token ends after `DEVICE_IDLE_DAYS` (default 180) unused.
+    `account.sessions` lists them and
     `account.revokeSession` ends one; `auth.logoutAll` and a password change end them all.
 
     ### CSRF

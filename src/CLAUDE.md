@@ -89,9 +89,11 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   list or map of the profile gets its shape there; a small JSON key of its own in localStorage is read
   with `lib/stored.ts`. Import `zod/mini`, never `zod` or an API schema, in the app: all of Zod is 98 KB gzipped.
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
-  cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
-  (`services/api/sessions.ts`), kept in Postgres `core.sessions` like the rest of the server's state. There
-  are no passkeys, pairing codes or device links any more.
+  cookie, the phone app a device token (`/api/login/device`). Better Auth keeps the password hash
+  and the sessions (`services/api/auth.ts`, tables `core.auth_*`, issue #240), storing only each
+  token's SHA-256; the routes, the throttle and the audit log stay in `server.ts`, and Better Auth's
+  own HTTP endpoints are not served. Each request's session is looked up once (`resolveSession`).
+  There are no passkeys, pairing codes or device links any more.
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
   tests start one per run (`packages/test-postgres/shared.ts`) with a database per server started,
   so Docker must be running; `readServerDb(dataDir)` in `services/api/test/helpers.mjs` reads what a server saved.
