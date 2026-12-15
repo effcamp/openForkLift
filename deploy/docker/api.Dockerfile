@@ -50,8 +50,6 @@ COPY src/packages/env ./src/packages/env
 COPY tsconfig.base.json ./
 RUN node src/packages/food/build.mjs --out /out/nutrition
 
-# `runtime` is never taken from the build cache (the Release workflow's no-cache-filters), so the
-# apk upgrade below runs on every release.
 FROM node:26-alpine AS runtime
 
 ARG VERSION=dev

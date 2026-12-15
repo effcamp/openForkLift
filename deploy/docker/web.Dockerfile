@@ -40,7 +40,6 @@ RUN APP_BUILD="$APP_BUILD" pnpm run build
 # (nginxinc/docker-nginx-unprivileged#428) and stopped pushing to the old name at 1.31.7, so
 # the old name never got 1.31.9 and the fixes in it (https://nginx.org/en/CHANGES). Same image,
 # same Dockerfiles, same uid 101 layout. Dependabot and Renovate do not follow a renamed image.
-# Never taken from the build cache (the Release workflow's no-cache-filters), so apk upgrade runs on every release.
 FROM nginx/nginx-unprivileged:1-alpine AS runtime
 # Same reason as in api.Dockerfile: alpine fixes land faster than the nginx image is rebuilt.
 # The base's last instruction is USER 101, and apk then exits 99 — it cannot open its log as

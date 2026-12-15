@@ -30,7 +30,6 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
  && rm -rf node_modules/.pnpm/@types+* node_modules/.pnpm/undici-types@* \
  && find node_modules/.pnpm -type f \( -name '*.ts' -o -name '*.mts' -o -name '*.cts' -o -name '*.map' \) -delete
 
-# Never taken from the build cache (the Release workflow's no-cache-filters), so apk upgrade runs on every release.
 FROM node:26-alpine AS runtime
 
 ARG VERSION=dev
