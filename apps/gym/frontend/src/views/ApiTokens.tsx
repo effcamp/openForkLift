@@ -1,20 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.ts'
-import {
-  listTokens,
-  createToken,
-  revokeToken,
-  mcpAddress,
-  tokenLine,
-  TOKEN_CATEGORIES,
-  TOKEN_DAYS,
-  endsLabel
-} from '../lib/api-tokens.ts'
-import type { ApiToken, TokenList, TokenScopes } from '../lib/api-tokens.ts'
+import { trpc } from '../lib/query.ts'
+import { useCreateToken, useRevokeToken } from '../lib/token-queries.ts'
+import { mcpAddress, tokenLine, TOKEN_CATEGORIES, TOKEN_DAYS, endsLabel, levelsOf } from '../lib/api-tokens.ts'
+import type { ApiToken, TokenScopes } from '../lib/api-tokens.ts'
 import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx'
@@ -24,7 +18,6 @@ import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx
    server keeps only a hash, so a new token is shown once. */
 
 export const MCP_REMOTE_DOCS = 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md'
-export type { ApiToken, TokenScopes }
 
 export const ICON: Record<string, string | undefined> = {
   workouts: 'dumbbell',
@@ -46,44 +39,14 @@ const errText = (e: unknown) => (e as { message?: string } | null)?.message || t
 export default function ApiTokensPage() {
   const config = useStore(s => s.config)
   const toast = useUI(s => s.toast)
-  const [data, setData] = useState<TokenList | null>(null)
-  const [error, setError] = useState(false)
-  const load = useCallback(
-    () =>
-      listTokens()
-        .then(d => {
-          setData(d)
-          setError(false)
-        })
-        .catch(() => setError(true)),
-    []
-  )
-  useEffect(() => {
-    load()
-  }, [load])
+  const { data, isError, refetch } = useQuery(trpc.tokens.list.queryOptions())
+  const revokeEvery = useRevokeToken()
   const mcp = data?.mcp || !!config?.mcp
   const address = mcpAddress()
   const tokens = data?.tokens || []
 
-  const open = (tok: ApiToken) =>
-    sheet(close => (
-      <TokenDetail
-        tok={tok}
-        close={close}
-        onRevoked={d => {
-          setData(cur => ({ ...cur, tokens: d.tokens }))
-          toast(t('Token revoked'))
-        }}
-      />
-    ))
-  const add = () =>
-    sheet(close => (
-      <NewToken
-        close={close}
-        defaultDays={data?.defaultDays || 90}
-        onMade={d => setData(cur => ({ ...cur, tokens: d.tokens }))}
-      />
-    ))
+  const open = (tok: ApiToken) => sheet(close => <TokenDetail tok={tok} close={close} />)
+  const add = () => sheet(close => <NewToken close={close} defaultDays={data?.defaultDays || 90} />)
   const revokeAll = () =>
     confirmSheet({
       title: t('Revoke all tokens?'),
@@ -91,11 +54,9 @@ export default function ApiTokensPage() {
       confirmText: t('Revoke all'),
       danger: true,
       onConfirm: () =>
-        revokeToken(null)
-          .then(d => {
-            setData(cur => ({ ...cur, tokens: d.tokens }))
-            toast(t('Token revoked'))
-          })
+        revokeEvery
+          .mutateAsync({})
+          .then(() => toast(t('Token revoked')))
           .catch(e => toast(errText(e)))
     })
 
@@ -106,14 +67,14 @@ export default function ApiTokensPage() {
           'A token lets one program, like an AI assistant, see or change only what you tick. Never more than you can, and only your own profile.'
         )}
       </p>
-      {error && (
+      {isError && (
         <Section>
           <Row
             icon="warning"
             iconTint="var(--orange)"
             title={t('Could not reach your server')}
             subtitle={t('Tap to try again')}
-            onClick={load}
+            onClick={() => void refetch()}
           />
         </Section>
       )}
@@ -183,29 +144,16 @@ export default function ApiTokensPage() {
   )
 }
 
-function TokenDetail({
-  tok,
-  close,
-  onRevoked
-}: {
-  tok: ApiToken
-  close: () => void
-  onRevoked: (d: TokenList) => void
-}) {
+function TokenDetail({ tok, close }: { tok: ApiToken; close: () => void }) {
   const toast = useUI(s => s.toast)
-  const [busy, setBusy] = useState(false)
-  const revoke = () => {
-    setBusy(true)
-    revokeToken(tok.id)
-      .then(d => {
+  const { mutateAsync, isPending: busy } = useRevokeToken()
+  const revoke = () =>
+    mutateAsync({ id: tok.id })
+      .then(() => {
         close()
-        onRevoked(d)
+        toast(t('Token revoked'))
       })
-      .catch(e => {
-        setBusy(false)
-        toast(errText(e))
-      })
-  }
+      .catch(e => toast(errText(e)))
   return (
     <>
       <h3>{tok.name}</h3>
@@ -226,15 +174,7 @@ function TokenDetail({
   )
 }
 
-function NewToken({
-  close,
-  defaultDays,
-  onMade
-}: {
-  close: () => void
-  defaultDays: number
-  onMade: (d: TokenList) => void
-}) {
+function NewToken({ close, defaultDays }: { close: () => void; defaultDays: number }) {
   const toast = useUI(s => s.toast)
   const [name, setName] = useState('')
   const [scopes, setScopes] = useState<TokenScopes>({
@@ -245,25 +185,21 @@ function NewToken({
     notes: 'off'
   })
   const [days, setDays] = useState(defaultDays)
-  const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const [token, setToken] = useState<string | null>(null)
+  const { mutateAsync, isPending: busy, data: made } = useCreateToken()
+  const token = made?.token
   const nameRef = useRef<HTMLInputElement>(null)
   const make = async () => {
     if (TOKEN_CATEGORIES.every(c => scopes[c.id] === 'off')) {
       setProblem(t('Pick at least one thing it may see.'))
       return
     }
-    setBusy(true)
     setProblem(null)
     try {
-      const d = await createToken({ name: name.trim() || t('API token'), scopes, days })
-      setToken(d.token ?? null)
-      onMade(d)
+      await mutateAsync({ name: name.trim() || t('API token'), scopes, days })
     } catch (e) {
       setProblem(errText(e))
     }
-    setBusy(false)
   }
   if (token)
     return (
@@ -314,7 +250,6 @@ function NewToken({
         footer={t('See reads. Change directly also writes, over the exact version it read.')}
       >
         {TOKEN_CATEGORIES.map(c => {
-          const opts = c.max === 'apply' ? ['off', 'view', 'apply'] : ['off', 'view']
           return (
             <SelectRow
               key={c.id}
@@ -322,7 +257,7 @@ function NewToken({
               iconTint={TINT[c.id]}
               title={categoryLabel(c.id)}
               value={scopes[c.id] ?? 'off'}
-              options={opts.map(lv => ({ value: lv, label: levelLabel(lv) }))}
+              options={levelsOf(c).map(lv => ({ value: lv, label: levelLabel(lv) }))}
               onChange={v => {
                 setScopes(s => ({ ...s, [c.id]: v }))
                 setProblem(null)

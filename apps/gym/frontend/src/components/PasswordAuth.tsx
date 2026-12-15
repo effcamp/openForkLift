@@ -3,12 +3,15 @@
 // and for the browsers and phones signed in. The rules are the server's (the password block in
 // api/server.js, api/sessions.js); this only words them.
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useStore, hasData } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { dateLocale } from '../lib/i18n-core.ts'
 import { fmtAgo } from '../lib/format.ts'
 import { api, passwordLogin, passwordRegister, type SignedInUser } from '../lib/api.ts'
+import { queryClient, trpc } from '../lib/query.ts'
+import type { AppRouterOutputs } from '../lib/trpc.ts'
 import { askAddDeviceData, confirmSheet } from '../sheets.tsx'
 import { Row, Button } from './ui.tsx'
 
@@ -18,30 +21,11 @@ interface ApiFailure {
   message?: string
   data?: { code?: string; retryAfter?: number } | null
 }
-/** One browser or phone signed in (GET /api/sessions). */
-interface SessionInfo {
-  id: string
-  kind?: string
-  label?: string
-  current?: boolean
-  lastUsed?: number
-  created?: number
-}
-/** One sign-in event (GET /api/signins). */
-export interface SignInEvent {
-  ev: string
-  ts: number
-  ok?: boolean
-  n?: number
-  locked?: boolean
-  kind?: string
-  label?: string
-  ip?: string
-}
-interface PasswordStatus {
-  name?: string
-  setAt?: string | null
-}
+/** One browser or phone signed in. */
+type SessionInfo = AppRouterOutputs['account']['sessions']['sessions'][number]
+/** One sign-in event. */
+export type SignInEvent = AppRouterOutputs['account']['signins']['signins'][number]
+type PasswordStatus = AppRouterOutputs['account']['password']
 
 /** What a refused call carries (lib/api.ts ApiError), read from a catch. */
 const failure = (e: unknown) => e as ApiFailure | null | undefined
@@ -282,38 +266,14 @@ function PasswordRegisterSheet({ close }: { close: () => void }) {
 }
 export const openPasswordRegister = () => ui().openSheet((close: () => void) => <PasswordRegisterSheet close={close} />)
 
-/* Settings' account rows read the server as the screen opens. One that found the server down
-   asks again whenever the store hears from the server, until it gets an answer. A refusal is an
-   answer: asking again would only get the same one. */
-export const notReached = (err: unknown) => {
-  const e = failure(err)
-  return e?.status == null || e.status >= 500
-}
-export function useAgainOnceReached(unreached: boolean, load: () => void) {
-  const reachedAt = useStore(s => s.sync?.lastSynced)
-  useEffect(() => {
-    if (unreached) load()
-  }, [reachedAt])
-}
+// What Settings → Account lists, after a change to who is signed in.
+const refreshAccount = () => queryClient.invalidateQueries(trpc.account.pathFilter())
 
 /* ------------------------------------------------------------------- Settings -------------
    Settings → Account → Password. A change needs the current password, and ends every other
    browser and phone, which the sheet says before anyone taps. */
 export function PasswordRow() {
-  const [st, setSt] = useState<PasswordStatus | null>(null) // GET /api/account/password
-  const [unreached, setUnreached] = useState(false)
-  const load = () =>
-    void api<PasswordStatus>('/api/account/password')
-      .then(r => {
-        setSt(r)
-        setUnreached(false)
-        return undefined
-      })
-      .catch(e => setUnreached(notReached(e)))
-  useEffect(() => {
-    load()
-  }, [])
-  useAgainOnceReached(unreached, load)
+  const { data: st } = useQuery(trpc.account.password.queryOptions())
   if (!st) return null
   return (
     <Row
@@ -322,26 +282,27 @@ export function PasswordRow() {
       title={t('Change password')}
       subtitle={st.setAt ? t('Last changed {0}', fmtAgo(Date.parse(st.setAt))) : null}
       accessory="chevron"
-      onClick={() => ui().openSheet((close: () => void) => <PasswordSheet status={st} close={close} done={load} />)}
+      onClick={() => ui().openSheet((close: () => void) => <PasswordSheet status={st} close={close} />)}
     />
   )
 }
 
-export function PasswordSheet({
-  status,
-  close,
-  done
-}: {
-  status: PasswordStatus
-  close: () => void
-  done: () => void
-}) {
+export function PasswordSheet({ status, close }: { status: PasswordStatus; close: () => void }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [again, setAgain] = useState('')
-  const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const save = async (ev: SyntheticEvent) => {
+  const { mutate, isPending: busy } = useMutation({
+    // REST: the answer sets this session's new cookie.
+    mutationFn: () => api('/api/account/password', { method: 'POST', body: JSON.stringify({ current, next }) }),
+    onSuccess: () => {
+      close()
+      void refreshAccount()
+      toast(t('Password saved. You’re now signed out everywhere else.'))
+    },
+    onError: e => setErr(passwordError(e))
+  })
+  const save = (ev: SyntheticEvent) => {
     ev.preventDefault()
     if (busy) return
     const bad = !current
@@ -355,18 +316,8 @@ export function PasswordSheet({
       setErr(bad)
       return
     }
-    setBusy(true)
     setErr(null)
-    try {
-      await api('/api/account/password', { method: 'POST', body: JSON.stringify({ current, next }) })
-      close()
-      done()
-      toast(t('Password saved. You’re now signed out everywhere else.'))
-    } catch (e) {
-      setErr(passwordError(e))
-    } finally {
-      setBusy(false)
-    }
+    mutate()
   }
   return (
     <>
@@ -374,7 +325,7 @@ export function PasswordSheet({
       <div className="muted small" style={{ marginBottom: 14 }}>
         {t('Saving signs out every other browser and phone. Sign in there again with the new password.')}
       </div>
-      <form onSubmit={e => void save(e)} noValidate>
+      <form onSubmit={save} noValidate>
         {/* Tells a password manager which account the new password belongs to. */}
         <input type="text" name="username" autoComplete="username" value={status.name} readOnly hidden />
         <input
@@ -424,7 +375,7 @@ export function PasswordSheet({
 }
 
 /* Settings → Account → Signed-in devices: every browser and phone with a session or a device
-   token (GET /api/sessions), newest use first, and taking one away. */
+   token, newest use first, and taking one away. */
 export function SessionsRow() {
   return (
     <Row
@@ -438,19 +389,12 @@ export function SessionsRow() {
 }
 
 export function SessionsSheet({ close }: { close: () => void }) {
-  const [list, setList] = useState<SessionInfo[] | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const load = () =>
-    void api<{ sessions?: SessionInfo[] }>('/api/sessions')
-      .then(r => {
-        setList(r.sessions ?? [])
-        setErr(null)
-        return undefined
-      })
-      .catch((e: unknown) => setErr(failure(e)?.message || t('Something went wrong. Try again.')))
-  useEffect(() => {
-    load()
-  }, [])
+  const { data, error } = useQuery(trpc.account.sessions.queryOptions())
+  const { mutateAsync: signOut } = useMutation(
+    trpc.account.revokeSession.mutationOptions({ onSuccess: () => void refreshAccount() })
+  )
+  const list = data?.sessions
+  const err = error && (error.message || t('Something went wrong. Try again.'))
   const revoke = (s: SessionInfo) =>
     confirmSheet({
       title: t('Sign out “{0}”?', s.label || t('Browser')),
@@ -459,9 +403,8 @@ export function SessionsSheet({ close }: { close: () => void }) {
       danger: true,
       onConfirm: async () => {
         try {
-          await api('/api/sessions/revoke', { method: 'POST', body: JSON.stringify({ id: s.id }) })
+          await signOut({ id: s.id })
           toast(t('Signed out'))
-          load()
         } catch (e) {
           toast(failure(e)?.message || t('Something went wrong. Try again.'))
         }
@@ -496,7 +439,7 @@ export function SessionsSheet({ close }: { close: () => void }) {
   )
 }
 
-/* Settings → Account → Recent sign-ins: the account's last 20 sign-in events (GET /api/signins),
+/* Settings → Account → Recent sign-ins: the account's last 20 sign-in events,
    newest first, in this device's time zone. The address shows only when the server records one
    (AUDIT_IP). */
 const SIGNIN_WORDS: Record<string, (() => string) | undefined> = {
@@ -546,13 +489,9 @@ export function SignInsRow() {
 }
 
 export function SignInsSheet({ close }: { close: () => void }) {
-  const [list, setList] = useState<SignInEvent[] | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  useEffect(() => {
-    api<{ signins?: SignInEvent[] }>('/api/signins')
-      .then(r => setList(r.signins ?? []))
-      .catch((e: unknown) => setErr(failure(e)?.message || t('Something went wrong. Try again.')))
-  }, [])
+  const { data, error } = useQuery(trpc.account.signins.queryOptions())
+  const list = data?.signins
+  const err = error && (error.message || t('Something went wrong. Try again.'))
   return (
     <>
       <h3>{t('Recent sign-ins')}</h3>

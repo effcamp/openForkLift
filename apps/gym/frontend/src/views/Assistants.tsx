@@ -5,7 +5,8 @@
 // connected assistants with a way to cut them off. Where no assistant could reach this openGym
 // (a phone on its own, connectors off, an address only the home network knows) it says so plainly
 // and points at running a server.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -13,7 +14,9 @@ import { t } from '../lib/i18n.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.ts'
-import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.ts'
+import { mcpAddress, tokenLine, type ApiToken } from '../lib/api-tokens.ts'
+import { trpc } from '../lib/query.ts'
+import { useRevokeToken } from '../lib/token-queries.ts'
 import {
   ASSISTANTS,
   MCP_REMOTE_DOCS,
@@ -26,7 +29,6 @@ import {
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'
-import type { ApiToken } from './ApiTokens.tsx'
 
 /** A connector token: one an assistant's sign-in made. */
 type ConnectorToken = ApiToken & { connector: NonNullable<ApiToken['connector']> }
@@ -40,10 +42,8 @@ export default function Assistants() {
   const config = useStore(s => s.config)
   const refreshConfig = useStore(s => s.refreshConfig)
   const toast = useUI(s => s.toast)
-  const [tokens, setTokens] = useState<ApiToken[] | null>(null)
   const [pick, setPick] = useState<string | null>(null)
   const [qr, setQr] = useState(false)
-  const [checking, setChecking] = useState(false)
 
   const mcp = !!(user && config?.mcp)
   const address = mcpAddress()
@@ -52,48 +52,30 @@ export default function Assistants() {
   useEffect(() => {
     if (user) refreshConfig?.()
   }, [user])
-  const load = useCallback(
-    () =>
-      listTokens()
-        .then((d: { tokens?: ApiToken[] }) => {
-          setTokens(d.tokens || [])
-          return d.tokens || []
-        })
-        .catch(() => null),
-    []
-  )
-  useEffect(() => {
-    if (mcp) load()
-  }, [mcp, load])
 
   // While a card is open and that assistant has not called yet, look again every few seconds: the
   // consent screen opens in another tab or app, and coming back should already say "Connected".
   const picked = assistantById(pick)
+  const { data, refetch } = useQuery({
+    ...trpc.tokens.list.queryOptions(),
+    enabled: mcp,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: q => (picked && !connectionOf(q.state.data?.tokens ?? [], picked.id)?.used ? POLL_MS : false)
+  })
+  const tokens = data?.tokens ?? null
   const conn = picked && tokens ? connectionOf(tokens, picked.id) : null
-  const waiting = !!(mcp && picked && !conn?.used)
-  useEffect(() => {
-    if (!waiting) return
-    const id = setInterval(() => {
-      if (document.visibilityState === 'visible') load()
-    }, POLL_MS)
-    const back = () => {
-      if (document.visibilityState === 'visible') load()
-    }
-    document.addEventListener('visibilitychange', back)
-    return () => {
-      clearInterval(id)
-      document.removeEventListener('visibilitychange', back)
-    }
-  }, [waiting, load])
+  const disconnect = useRevokeToken()
+  // The button's own press, not the looks in between.
+  const [checking, setChecking] = useState(false)
 
   const copy = async () => {
     if (await copyText(address)) toast(t('Copied'))
   }
   const check = async () => {
     setChecking(true)
-    const list = await load()
+    const { data, isError } = await refetch()
     setChecking(false)
-    const c = list && picked ? connectionOf(list, picked.id) : null
+    const c = !isError && data && picked ? connectionOf(data.tokens, picked.id) : null
     if (!c || !picked) toast(t('Not connected yet. Finish the steps above, then try again.'))
     else if (!c.used)
       toast(t('Signed in, but {0} hasn’t called yet. Ask it something about your training.', picked.name))
@@ -108,11 +90,9 @@ export default function Assistants() {
       confirmText: t('Disconnect'),
       danger: true,
       onConfirm: () =>
-        revokeToken(tok.id)
-          .then((d: { tokens?: ApiToken[] }) => {
-            setTokens(d.tokens || [])
-            toast(t('Disconnected'))
-          })
+        disconnect
+          .mutateAsync({ id: tok.id })
+          .then(() => toast(t('Disconnected')))
           .catch((e: unknown) => toast((e as Error | null)?.message || t('Something went wrong')))
     })
 

@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { queryClient } from '../lib/query.ts'
 import Settings from './Settings.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -33,7 +35,8 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../lib/api.ts', () => ({
+vi.mock('../lib/api.ts', async () => ({
+  trpcFetch: (await import('../test-utils/trpc.js')).fakeTrpcFetch(() => ({})),
   api: vi.fn(() => Promise.resolve({})), webauthnOK: () => true, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
 }))
 vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
@@ -57,7 +60,7 @@ function mount(el) {
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  act(() => root.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>))
   return host
 }
 // The copy only calls the clipboard and a toast, no React state, so a plain tick lets the
@@ -75,7 +78,7 @@ beforeEach(() => {
   writeText = vi.fn(() => Promise.resolve())
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }); queryClient.clear() })
 
 describe('Settings → Account ID', () => {
   it('a signed-in browser shows the id under Account, and a tap copies it', async () => {

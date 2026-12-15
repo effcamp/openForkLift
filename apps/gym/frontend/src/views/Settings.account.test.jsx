@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { queryClient } from '../lib/query.ts'
 import Settings from './Settings.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -14,7 +16,7 @@ const mocks = vi.hoisted(() => {
   // `kept` is one array for good: KeptChangesRows re-asks whenever the function changes, and a
   // fresh [] per answer would re-render it forever.
   const state = { S: null, user: null, sync: null, config: null, sheets: [], kept: [] }
-  state.api = vi.fn(async path => (path === '/api/account/password' ? { set: true, setAt: null, name: 'andi' } : {}))
+  state.api = vi.fn(async () => ({}))
   state.snapshot = () => ({
     S: state.S, user: state.user, sync: state.sync, config: state.config, coachLocal: null,
     update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
@@ -35,7 +37,8 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../lib/api.ts', () => ({
+vi.mock('../lib/api.ts', async () => ({
+  trpcFetch: (await import('../test-utils/trpc.js')).fakeTrpcFetch(path => (path === 'account.password' ? { set: true, setAt: null, name: 'andi' } : {})),
   api: (...a) => mocks.api(...a), IS_ANDROID: false, passwordLogin: vi.fn(), passwordRegister: vi.fn(),
 }))
 vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
@@ -55,10 +58,10 @@ function mount(el) {
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  act(() => root.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>))
   return host
 }
-const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
+const settle = () => act(() => new Promise(r => setTimeout(r, 10)))
 const section = (page, title) => [...page.querySelectorAll('.sect')].find(s => s.querySelector('.sect-t')?.textContent === title)
 const titles = el => [...el.querySelectorAll('.lrow-t')].map(t => t.textContent)
 const rowByTitle = (el, title) => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
@@ -70,7 +73,7 @@ beforeEach(() => {
   mocks.config = { signup_open: false }
   mocks.sheets.length = 0
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }); queryClient.clear() })
 
 describe('Settings → Account with one login', () => {
   it('a signed-in browser: Change password, Signed-in devices, Recent sign-ins, Sign out, Sign out everywhere', async () => {
