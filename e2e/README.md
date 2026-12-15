@@ -49,6 +49,8 @@ So Docker must be running. The API seeds the food catalogue on its first start
 - `tests/food-speed.spec.ts`: how many taps the everyday food logs take from the Food tab (search
   and log ≤ 6, a quick entry ≤ 4, repeat yesterday ≤ 2), ported from nutrition's own speed test.
   Typing is free, every tap counts. A change that adds a tap to one of these fails here.
+- `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
+  reaches the server once, with every set, when the connection is back.
 
 `pnpm browse` and `pnpm app` still run the frontend alone on `E2E_PORT`, for quick checks.
 
