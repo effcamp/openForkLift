@@ -11,6 +11,19 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.14,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.04,
+    "rectus-abdominis": 0.03,
+    "erector-spinae": 0.03
+  },
   "description": "A standing overhead press with the smith bar, starting at shoulder height. It builds the shoulders and triceps.",
   "instructions": [
     "Stand with your feet shoulder-width apart and your knees slightly bent.",
@@ -20,17 +33,5 @@
     "Pause for a moment at the top, then slowly lower the barbell back down to shoulder level.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "front-delts"
-    ],
-    "secondaries": [
-      "chest",
-      "triceps",
-      "trapezius",
-      "serratus",
-      "side-delts"
-    ]
-  },
   "textSource": "exercisedb"
 }

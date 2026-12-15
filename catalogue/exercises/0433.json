@@ -9,6 +9,17 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "pullover",
+  "mechanics": "isolation",
+  "muscles": {
+    "lats": 0.36,
+    "mid-chest": 0.18,
+    "lower-chest": 0.1,
+    "triceps-long": 0.16,
+    "serratus": 0.12,
+    "rectus-abdominis": 0.04,
+    "front-delts": 0.04
+  },
   "needs": [
     "bench"
   ],

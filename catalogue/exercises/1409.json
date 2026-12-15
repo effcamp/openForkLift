@@ -9,6 +9,16 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.5,
+    "glute-med": 0.06,
+    "hamstrings": 0.18,
+    "vasti": 0.1,
+    "adductors": 0.1,
+    "erector-spinae": 0.06
+  },
   "description": "Lie on your back with a barbell across your hips and lift your hips high. It builds the glutes and the back of the thighs.",
   "instructions": [
     "Start by lying flat on your back on the ground with your knees bent and feet flat on the floor.",

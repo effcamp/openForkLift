@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "biceps": 0.4,
+    "brachialis": 0.24,
+    "brachioradialis": 0.24,
+    "forearm-extensors": 0.12
+  },
   "description": "You curl up with palms up, rotate the palms down, and lower slowly. It works the biceps on the way up and the forearms on the way down.",
   "instructions": [
     "Stand up straight with a dumbbell in each hand, palms facing your body.",

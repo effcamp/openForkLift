@@ -9,6 +9,15 @@
     "biceps"
   ],
   "category": "strength",
+  "pattern": "front-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "front-delts": 0.66,
+    "side-delts": 0.1,
+    "upper-chest": 0.12,
+    "upper-traps": 0.06,
+    "serratus": 0.06
+  },
   "description": "Sitting tall, you lift dumbbells to the front to shoulder height. It trains the front of the shoulders.",
   "instructions": [
     "Sit on a bench with your feet flat on the ground and a dumbbell in each hand, resting on your thighs.",

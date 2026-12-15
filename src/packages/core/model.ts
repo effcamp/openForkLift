@@ -482,6 +482,9 @@ export interface Exercise {
   sm?: string[]
   /** Catalogue category (strength, stretching, …; exercises.ts CATEGORIES). */
   cat?: string
+  /** Movement pattern and mechanics, where the catalogue has them (scripts/catalogue/validate.mjs PATTERNS, #251). */
+  pt?: string
+  mc?: 'compound' | 'isolation'
   /** The muscle model a custom exercise was saved under (muscles.ts MUSCLE_MODEL). */
   mv?: string | number
   /** Your own kit a custom exercise needs (lib/equipment.ts kitOf). */

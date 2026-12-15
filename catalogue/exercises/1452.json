@@ -9,6 +9,13 @@
     "obliques"
   ],
   "category": "strength",
+  "pattern": "trunk-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "rectus-abdominis": 0.8,
+    "obliques": 0.16,
+    "hip-flexors": 0.04
+  },
   "description": "A seated machine crunch where you curl your torso toward your hips against resistance. It trains the abs with a controlled, fixed path.",
   "instructions": [
     "Sit on the leverage machine with your back against the pad and your feet flat on the floor.",

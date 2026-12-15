@@ -9,6 +9,19 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.2,
+    "rectus-femoris": 0.02,
+    "glute-max": 0.24,
+    "hamstrings": 0.14,
+    "erector-spinae": 0.16,
+    "adductors": 0.1,
+    "upper-traps": 0.06,
+    "lats": 0.02,
+    "forearm-flexors": 0.06
+  },
   "description": "A deadlift with a dumbbell in each hand. You hinge and stand to work the glutes, hamstrings and back.",
   "instructions": [
     "Stand with your feet shoulder-width apart, toes pointing forward.",
@@ -17,18 +30,6 @@
     "Push through your heels and extend your hips and knees, lifting the dumbbells back up to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal",
-      "hamstring"
-    ],
-    "secondaries": [
-      "lower-back",
-      "quadriceps",
-      "adductors",
-      "calves"
-    ]
-  },
   "femaleVariant": "2484",
   "textSource": "exercisedb"
 }

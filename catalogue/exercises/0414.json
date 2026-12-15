@@ -10,6 +10,18 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.2,
+    "triceps-lateral-medial": 0.18,
+    "triceps-long": 0.05,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.05,
+    "rotator-cuff": 0.02
+  },
   "description": "Standing, you press dumbbells overhead one arm at a time. It builds the shoulders and triceps while the core stays braced.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand at shoulder level with your palms facing forward.",
@@ -18,16 +30,5 @@
     "Repeat with the other arm.",
     "Continue alternating arms for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "front-delts"
-    ],
-    "secondaries": [
-      "triceps",
-      "trapezius",
-      "abs",
-      "side-delts"
-    ]
-  },
   "textSource": "exercisedb"
 }

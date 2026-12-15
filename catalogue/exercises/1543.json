@@ -10,6 +10,17 @@
     "grip muscles"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.42,
+    "glute-max": 0.26,
+    "erector-spinae": 0.18,
+    "adductors": 0.05,
+    "forearm-flexors": 0.05,
+    "lats": 0.02,
+    "upper-traps": 0.02
+  },
   "description": "The classic stiff-legged deadlift, hinging at the hips with nearly straight knees. A great builder for hamstrings, glutes and the lower back.",
   "instructions": [
     "Stand holding a barbell in front of your thighs, feet hip-width apart.",

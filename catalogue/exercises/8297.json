@@ -10,6 +10,17 @@
     "rear delts"
   ],
   "category": "strength",
+  "pattern": "pullover",
+  "mechanics": "isolation",
+  "muscles": {
+    "lats": 0.62,
+    "triceps-long": 0.14,
+    "rear-delts": 0.08,
+    "lower-traps": 0.06,
+    "rectus-abdominis": 0.06,
+    "serratus": 0.04
+  },
+  "emphasis": "The elbows stay locked, so the lats work without the biceps helping.",
   "description": "A straight-arm pulldown using a rope. It isolates the lats with no help from the arms.",
   "instructions": [
     "Set a rope on a high pulley and stand facing it.",

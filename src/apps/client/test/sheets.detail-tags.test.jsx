@@ -13,7 +13,7 @@ describe('the exercise detail tags', () => {
     const tags = tagsOf('0025')
     expect(tags[0]).toMatchObject({ icon: 'kettlebell', label: 'barbell' })
     expect(tags[1]).toMatchObject({ acc: true })
-    expect(labels('0025').filter(x => x === 'chest 56%')).toHaveLength(1)
+    expect(labels('0025').filter(x => x.startsWith('chest'))).toHaveLength(1)
     expect(new Set(labels('0025')).size).toBe(tags.length)
   })
 

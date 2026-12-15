@@ -11,6 +11,16 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.32,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.28,
+    "glute-med": 0.18,
+    "adductors": 0.14,
+    "hamstrings": 0.04
+  },
   "description": "A lunge where you step back and across behind you, like a curtsey. It works the glutes and outer hips from a different angle.",
   "instructions": [
     "Stand tall holding a dumbbell in each hand at your sides.",

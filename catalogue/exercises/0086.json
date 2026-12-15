@@ -10,6 +10,17 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "side-delts": 0.26,
+    "front-delts": 0.3,
+    "rear-delts": 0.04,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "upper-traps": 0.1,
+    "serratus": 0.04
+  },
   "description": "A seated overhead press with the bar lowered behind your head. Works the shoulders and triceps.",
   "instructions": [
     "Sit on a bench with your back straight and feet flat on the ground.",
@@ -19,18 +30,6 @@
     "Lower the barbell back down to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "front-delts"
-    ],
-    "secondaries": [
-      "chest",
-      "triceps",
-      "trapezius",
-      "serratus",
-      "side-delts"
-    ]
-  },
   "femaleVariant": "2603",
   "textSource": "exercisedb"
 }

@@ -8,6 +8,13 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-long": 0.46,
+    "triceps-lateral-medial": 0.54
+  },
+  "emphasis": "All three triceps heads work; the elbows bent above the face load the long head more than a pushdown does.",
   "needs": [
     "bench"
   ],

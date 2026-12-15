@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "brachioradialis": 0.4,
+    "brachialis": 0.3,
+    "biceps": 0.14,
+    "forearm-extensors": 0.16
+  },
   "description": "You curl an EZ bar with an overhand grip. It works the biceps, the muscle under them and the forearms.",
   "instructions": [
     "Stand up straight with your feet shoulder-width apart and hold the ez barbell with an underhand grip.",

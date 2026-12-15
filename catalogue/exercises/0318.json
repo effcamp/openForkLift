@@ -8,6 +8,15 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "biceps": 0.7,
+    "brachialis": 0.16,
+    "brachioradialis": 0.08,
+    "forearm-flexors": 0.06
+  },
+  "emphasis": "With the arms hanging behind the body the biceps long head starts in a stretch.",
   "description": "The incline dumbbell curl. You sit back on an inclined bench and curl up, stretching the biceps at the start.",
   "instructions": [
     "Set an incline bench to a 45-degree angle and sit on it with a dumbbell in each hand, palms facing forward.",

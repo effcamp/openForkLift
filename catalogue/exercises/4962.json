@@ -10,6 +10,17 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.3,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.28,
+    "glute-med": 0.02,
+    "adductors": 0.16,
+    "erector-spinae": 0.12,
+    "hamstrings": 0.08
+  },
   "description": "A squat to a box behind you. It trains the hips and legs while teaching depth control.",
   "instructions": [
     "Place a box behind you and a barbell on your upper back.",

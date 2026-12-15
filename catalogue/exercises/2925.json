@@ -11,6 +11,17 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.36,
+    "rectus-femoris": 0.05,
+    "glute-max": 0.34,
+    "glute-med": 0.1,
+    "adductors": 0.08,
+    "hamstrings": 0.04,
+    "gastrocnemius": 0.03
+  },
   "description": "Stepping up onto a bench with one leg while holding dumbbells. It builds single-leg strength in the quads and glutes.",
   "instructions": [
     "Hold a dumbbell in each hand and stand facing a box or bench.",

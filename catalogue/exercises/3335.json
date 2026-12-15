@@ -10,6 +10,16 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.5,
+    "glute-med": 0.06,
+    "hamstrings": 0.18,
+    "vasti": 0.1,
+    "adductors": 0.1,
+    "erector-spinae": 0.06
+  },
   "description": "A loaded hip bridge that targets your glutes. Resting a dumbbell on your hips adds resistance.",
   "instructions": [
     "Lie on your back with knees bent and feet flat on the floor.",

@@ -9,6 +9,15 @@
     "rotator cuff"
   ],
   "category": "strength",
+  "pattern": "lateral-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "side-delts": 0.72,
+    "front-delts": 0.1,
+    "upper-traps": 0.1,
+    "rear-delts": 0.04,
+    "rotator-cuff": 0.04
+  },
   "description": "A lateral raise done while leaning away from a support for a greater range on the side delt.",
   "instructions": [
     "Hold a support with one hand and lean your body away.",

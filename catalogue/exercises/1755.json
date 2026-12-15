@@ -9,6 +9,17 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "dip",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.44,
+    "triceps-long": 0.12,
+    "lower-chest": 0.22,
+    "front-delts": 0.18,
+    "serratus": 0.02,
+    "rectus-abdominis": 0.02
+  },
+  "emphasis": "An upright torso keeps the triceps as the main mover, with the lower chest and front delts helping.",
   "description": "A weighted dip off a bench or chair with legs extended. Loads the triceps harder than the bodyweight version.",
   "instructions": [
     "Sit on the edge of a bench or chair with your hands gripping the edge next to your hips.",

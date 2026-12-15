@@ -9,6 +9,16 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "lateral-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "side-delts": 0.74,
+    "front-delts": 0.08,
+    "upper-traps": 0.1,
+    "rear-delts": 0.04,
+    "rotator-cuff": 0.04
+  },
+  "emphasis": "The cable keeps tension at the bottom, where a dumbbell raise is easiest.",
   "description": "Standing cable lateral raise: arms lift out to the sides against constant cable tension. It targets the side delts for broader shoulders.",
   "instructions": [
     "Stand with your feet shoulder-width apart and grasp the cable handles with an overhand grip.",

@@ -11,6 +11,15 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.3,
+    "adductors": 0.2,
+    "hamstrings": 0.08
+  },
   "description": "On a 45 degree sled, you press with a wide stance. Works the inner thighs, glutes and quads.",
   "instructions": [
     "Adjust the sled machine to a 45-degree angle.",
@@ -20,16 +29,5 @@
     "Pause for a moment at the end of the movement, then slowly bend your knees to return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves"
-    ]
-  },
   "textSource": "exercisedb"
 }

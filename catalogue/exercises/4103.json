@@ -11,6 +11,14 @@
     "upper back"
   ],
   "category": "strength",
+  "pattern": "shrug",
+  "mechanics": "isolation",
+  "muscles": {
+    "upper-traps": 0.72,
+    "mid-traps": 0.08,
+    "rhomboids": 0.06,
+    "forearm-flexors": 0.14
+  },
   "description": "A shrug done holding a trap bar at your sides, loading the traps with a neutral grip.",
   "instructions": [
     "Stand inside the trap bar and lift it, holding the handles at your sides.",

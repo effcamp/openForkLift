@@ -10,6 +10,17 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "side-delts": 0.26,
+    "front-delts": 0.3,
+    "rear-delts": 0.04,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "upper-traps": 0.1,
+    "serratus": 0.04
+  },
   "description": "A standing barbell press from behind the neck to overhead. It builds the shoulders and triceps and calls for good shoulder mobility.",
   "instructions": [
     "Stand with your feet shoulder-width apart and hold the barbell behind your neck with an overhand grip.",

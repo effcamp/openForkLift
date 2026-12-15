@@ -10,6 +10,18 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.3,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.27,
+    "glute-med": 0.03,
+    "adductors": 0.17,
+    "erector-spinae": 0.12,
+    "hamstrings": 0.07
+  },
+  "emphasis": "The bar sits lower and the torso leans further forward than in a high-bar squat, so the hips and back do more and the quads a little less.",
   "description": "A squat with the bar resting low across the rear delts, which leans you forward a bit more. It loads the glutes, hamstrings and lower back heavily.",
   "instructions": [
     "Stand with your feet shoulder-width apart and the barbell resting on your upper back.",
@@ -18,19 +30,5 @@
     "Pause for a moment, then push through your heels to return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves",
-      "lower-back",
-      "abs",
-      "obliques"
-    ]
-  },
   "textSource": "exercisedb"
 }

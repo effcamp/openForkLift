@@ -9,6 +9,15 @@
     "rotator cuff"
   ],
   "category": "strength",
+  "pattern": "lateral-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "side-delts": 0.72,
+    "front-delts": 0.1,
+    "upper-traps": 0.1,
+    "rear-delts": 0.04,
+    "rotator-cuff": 0.04
+  },
   "description": "Raising dumbbells out to your sides to build the middle part of the shoulders.",
   "instructions": [
     "Stand tall with a dumbbell in each hand at your sides, palms facing in.",

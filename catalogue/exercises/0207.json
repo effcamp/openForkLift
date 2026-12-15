@@ -8,6 +8,13 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-lateral-medial": 0.74,
+    "triceps-long": 0.22,
+    "forearm-flexors": 0.04
+  },
   "description": "A pushdown with an underhand grip on a high pulley. Switching the grip shifts more load onto the triceps' medial head.",
   "instructions": [
     "Attach a straight bar to a high pulley cable machine.",

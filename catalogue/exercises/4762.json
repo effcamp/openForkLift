@@ -10,6 +10,14 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "erector-spinae": 0.34,
+    "glute-max": 0.32,
+    "hamstrings": 0.3,
+    "adductors": 0.04
+  },
   "description": "A hip extension on a glute ham developer. You hinge at the hips with a straight body to work the glutes and hamstrings.",
   "instructions": [
     "Set up on the GHD with your feet planted and hips just past the pad.",

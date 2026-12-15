@@ -35,7 +35,7 @@ describe('leg presses and hack squats do not list the calves (#1034)', () => {
     const map = (await import('@forklift/core/exercise-muscle-map.json')).default
     for (const id of ['0046', '0739', '0743', '0760', '2267', '2951']) {
       expect(EXIDX[id].sm, id).not.toContain('calves')
-      expect(map[id].muscleWeights.calves, id).toBe(0)
+      expect(map[id].muscleWeights.calves ?? 0, id).toBe(0)
     }
   })
 })

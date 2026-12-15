@@ -11,6 +11,21 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.26,
+    "mid-traps": 0.14,
+    "rhomboids": 0.12,
+    "rear-delts": 0.12,
+    "biceps": 0.07,
+    "brachialis": 0.05,
+    "brachioradialis": 0.04,
+    "erector-spinae": 0.12,
+    "hamstrings": 0.03,
+    "glute-max": 0.03,
+    "forearm-flexors": 0.02
+  },
   "description": "A row starting from the rack pins, resetting every rep for strict pulling.",
   "instructions": [
     "Set the bar on pins at knee height.",

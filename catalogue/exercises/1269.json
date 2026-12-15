@@ -9,6 +9,16 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "lower-chest": 0.4,
+    "mid-chest": 0.38,
+    "upper-chest": 0.04,
+    "front-delts": 0.12,
+    "serratus": 0.04,
+    "biceps": 0.02
+  },
   "description": "Standing cable crossovers with the hands crossing in front. It trains the chest.",
   "instructions": [
     "Stand in the middle of a cable machine with your feet shoulder-width apart.",
@@ -17,15 +27,6 @@
     "Pause for a moment, then slowly return to the starting position, keeping your arms extended.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "femaleVariant": "2387",
   "textSource": "exercisedb"
 }

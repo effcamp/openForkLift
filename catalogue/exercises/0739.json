@@ -10,6 +10,15 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.48,
+    "rectus-femoris": 0.06,
+    "glute-max": 0.26,
+    "adductors": 0.14,
+    "hamstrings": 0.06
+  },
   "description": "On a 45 degree sled, you press the platform away with your feet. Works the quads and glutes.",
   "instructions": [
     "Adjust the seat and footplate of the sled machine to a comfortable position.",
@@ -20,23 +29,5 @@
     "Pause for a moment at the top of the movement, then slowly lower the footplate back towards your body by bending your knees.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves"
-    ],
-    "weights": {
-      "quadriceps": 1,
-      "gluteal": 1,
-      "adductors": 1,
-      "hamstring": 0.4,
-      "calves": 0
-    }
-  },
   "textSource": "exercisedb"
 }

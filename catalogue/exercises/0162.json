@@ -9,6 +9,15 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "front-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "front-delts": 0.66,
+    "side-delts": 0.1,
+    "upper-chest": 0.12,
+    "upper-traps": 0.06,
+    "serratus": 0.06
+  },
   "description": "A cable front raise. Works the front delts.",
   "instructions": [
     "Stand with your feet shoulder-width apart and grasp the cable handle with an overhand grip.",

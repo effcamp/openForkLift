@@ -8,6 +8,13 @@
     "obliques"
   ],
   "category": "strength",
+  "pattern": "trunk-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "rectus-abdominis": 0.76,
+    "obliques": 0.2,
+    "serratus": 0.04
+  },
   "description": "A standing cable crunch with a rope held behind the head, curling the torso forward. It strengthens the abs.",
   "instructions": [
     "Attach a rope to a cable machine at chest height.",

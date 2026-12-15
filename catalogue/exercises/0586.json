@@ -9,6 +9,12 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "knee-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "hamstrings": 0.86,
+    "gastrocnemius": 0.14
+  },
   "description": "Lying face down on a machine, you curl your heels toward your glutes. Isolates the hamstrings.",
   "instructions": [
     "Adjust the machine to fit your body and select the desired weight.",
@@ -19,14 +25,6 @@
     "Inhale and slowly lower the lever back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "hamstring"
-    ],
-    "secondaries": [
-      "calves"
-    ]
-  },
   "femaleVariant": "2223",
   "textSource": "exercisedb"
 }

@@ -9,6 +9,18 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.38,
+    "upper-chest": 0.08,
+    "lower-chest": 0.1,
+    "front-delts": 0.2,
+    "triceps-lateral-medial": 0.15,
+    "triceps-long": 0.05,
+    "serratus": 0.02,
+    "rotator-cuff": 0.02
+  },
   "needs": [
     "bench"
   ],

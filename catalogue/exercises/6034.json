@@ -11,6 +11,19 @@
     "grip muscles"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "erector-spinae": 0.22,
+    "upper-traps": 0.16,
+    "glute-max": 0.2,
+    "hamstrings": 0.12,
+    "lats": 0.08,
+    "forearm-flexors": 0.1,
+    "mid-traps": 0.06,
+    "vasti": 0.04,
+    "rhomboids": 0.02
+  },
   "description": "A deadlift with the bar raised on blocks, which shortens the range of motion and lets you lift heavier.",
   "instructions": [
     "Set the bar on blocks or a raised platform.",

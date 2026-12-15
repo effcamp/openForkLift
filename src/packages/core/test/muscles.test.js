@@ -79,30 +79,52 @@ describe('explicit muscle weights', () => {
 
 describe('catalogue secondary muscles', () => {
   it('maps a bench press to chest, triceps and the front delts', () => {
-    expect(musclesOf(EXIDX['0025'])).toMatchObject({
-      chest: 1,
-      triceps: 0.4,
-      'front-delts': 0.4,
-    })
+    const m = musclesOf(EXIDX['0025'])
+    expect(m.chest).toBe(1)
+    expect(m.triceps).toBeGreaterThan(m['front-delts'])
+    expect(m['front-delts']).toBeGreaterThan(0.2)
   })
 
-  it('maps a squat to glutes, quads and hamstrings', () => {
-    expect(musclesOf(EXIDX['0043'])).toMatchObject({
-      gluteal: 1,
-      quadriceps: 1,
-      hamstring: 0.4,
-    })
+  it('maps a squat to quads first, then glutes, adductors and the lower back', () => {
+    const m = musclesOf(EXIDX['0043'])
+    expect(m.quadriceps).toBe(1)
+    expect(m.gluteal).toBeGreaterThan(m.adductors)
+    expect(m['lower-back']).toBeGreaterThan(0)
+    expect(m.hamstring).toBeLessThan(0.2)
   })
 
   it('maps common row variations to the upper back, lats, biceps and rear delts', () => {
     for (const id of ['0027', '0293', '0499', '0861']) {
-      expect(musclesOf(EXIDX[id])).toMatchObject({
-        'upper-back': 1,
-        biceps: 0.4,
-        'rear-delts': 0.4,
-      })
-      expect(musclesOf(EXIDX[id]).lats).toBeGreaterThan(0)
+      const m = musclesOf(EXIDX[id])
+      expect(Math.max(m.lats, m['upper-back'])).toBe(1)
+      expect(m['upper-back']).toBeGreaterThan(0.5)
+      expect(m.biceps).toBeGreaterThan(0.3)
+      expect(m['rear-delts']).toBeGreaterThan(0.2)
     }
+  })
+})
+
+// #251: the catalogue's fine muscles, rolled up onto the map, tell apart exercises that the old
+// words ("quads", "triceps") could not.
+describe('fine muscles with shares (#251)', () => {
+  it('tells a front squat from a back squat', () => {
+    const front = musclesOf(EXIDX['0042']), back = musclesOf(EXIDX['0043'])
+    expect(front).not.toEqual(back)
+    expect(front.gluteal).toBeLessThan(back.gluteal)
+    expect(front['lower-back']).toBeLessThan(back['lower-back'])
+  })
+
+  it('tells dips from a lying triceps extension', () => {
+    const dip = musclesOf(EXIDX['0814']), lying = musclesOf(EXIDX['0061'])
+    expect(lying).toEqual({ triceps: 1 })
+    expect(dip.triceps).toBe(1)
+    expect(dip.chest).toBeGreaterThan(0)
+    expect(dip['front-delts']).toBeGreaterThan(0)
+  })
+
+  it('carries the movement pattern and mechanics on the catalogue row', () => {
+    expect(EXIDX['0043']).toMatchObject({ pt: 'squat', mc: 'compound' })
+    expect(EXIDX['0061']).toMatchObject({ pt: 'elbow-extension', mc: 'isolation' })
   })
 })
 
@@ -339,7 +361,7 @@ describe('muscle balance windows and ranking', () => {
   it('keeps catalogue precedence and deleted-custom snapshot weights', () => {
     const known = { id: '0025', muscleGroups: ['quadriceps'], sets: [{ done: true }] }
     const deleted = { id: 'deleted', muscleSnapshot: { muscleWeights: { chest: 1 } }, sets: [{ done: true }] }
-    expect(loadOfWorkouts([{ entries: [known] }])).toEqual({ chest: 1, triceps: 0.4, 'front-delts': 0.4 })
+    expect(loadOfWorkouts([{ entries: [known] }])).toEqual(musclesOf(EXIDX['0025']))
     expect(loadOfWorkouts([{ entries: [deleted] }])).toEqual({ chest: 1 })
   })
 })

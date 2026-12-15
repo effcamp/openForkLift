@@ -10,6 +10,17 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.32,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.34,
+    "glute-med": 0.08,
+    "adductors": 0.12,
+    "hamstrings": 0.07,
+    "erector-spinae": 0.03
+  },
   "description": "You step back into a lunge while holding dumbbells. It works the glutes and thighs with less knee strain than a forward lunge.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand.",

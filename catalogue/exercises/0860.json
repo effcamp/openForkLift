@@ -8,6 +8,13 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-lateral-medial": 0.56,
+    "triceps-long": 0.4,
+    "rear-delts": 0.04
+  },
   "description": "A cable triceps kickback, hinging forward and extending the forearm back. It isolates the triceps.",
   "instructions": [
     "Stand facing a cable machine with your feet shoulder-width apart.",

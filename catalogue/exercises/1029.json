@@ -11,6 +11,16 @@
     "upper chest"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.38,
+    "upper-chest": 0.08,
+    "lower-chest": 0.1,
+    "front-delts": 0.18,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06
+  },
   "description": "A seated machine press with parallel handles, working the chest with a stable path.",
   "instructions": [
     "Adjust the seat so the handles are at mid-chest height and sit back.",

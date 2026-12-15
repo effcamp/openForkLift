@@ -10,6 +10,13 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "glute-max": 0.44,
+    "hamstrings": 0.3,
+    "erector-spinae": 0.26
+  },
   "description": "Lying on a machine, you swing your legs up behind you. Works the glutes and lower back.",
   "instructions": [
     "Adjust the leverage machine to fit your body and secure your feet in the foot pads.",
@@ -19,15 +26,6 @@
     "Pause for a moment at the top, then slowly lower your legs back down to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal",
-      "hamstring"
-    ],
-    "secondaries": [
-      "lower-back"
-    ]
-  },
   "femaleVariant": "3177",
   "textSource": "exercisedb"
 }

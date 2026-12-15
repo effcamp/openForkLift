@@ -9,6 +9,16 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "lateral-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "side-delts": 0.74,
+    "front-delts": 0.08,
+    "upper-traps": 0.1,
+    "rear-delts": 0.04,
+    "rotator-cuff": 0.04
+  },
+  "emphasis": "The cable keeps tension at the bottom, where a dumbbell raise is easiest.",
   "description": "A one-arm cable lateral raise. You lift the arm out to the side until it is level, targeting the side delt.",
   "instructions": [
     "Stand with your feet shoulder-width apart, facing the cable machine.",

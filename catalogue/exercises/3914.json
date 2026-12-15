@@ -10,6 +10,19 @@
     "trapezius"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "rear-delts": 0.36,
+    "mid-traps": 0.18,
+    "rhomboids": 0.14,
+    "lats": 0.08,
+    "biceps": 0.06,
+    "brachialis": 0.05,
+    "brachioradialis": 0.05,
+    "rotator-cuff": 0.04,
+    "lower-traps": 0.04
+  },
   "description": "A row with wide elbows on the cable machine that targets the rear delts.",
   "instructions": [
     "Set a cable at chest height with a handle or rope.",

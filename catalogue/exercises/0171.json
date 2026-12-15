@@ -9,6 +9,16 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "upper-chest": 0.5,
+    "mid-chest": 0.2,
+    "lower-chest": 0.02,
+    "front-delts": 0.22,
+    "biceps": 0.03,
+    "serratus": 0.03
+  },
   "description": "An incline cable fly. Targets the upper chest.",
   "instructions": [
     "Adjust the cable machine to a low position and attach the handles.",
@@ -18,15 +28,6 @@
     "Pause for a moment at the fully extended position, then slowly return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "femaleVariant": "3050",
   "textSource": "exercisedb"
 }

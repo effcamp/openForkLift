@@ -9,6 +9,14 @@
     "front delts"
   ],
   "category": "calisthenics",
+  "pattern": "dip",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.5,
+    "triceps-long": 0.1,
+    "front-delts": 0.26,
+    "lower-chest": 0.14
+  },
   "description": "A triceps dip using the edge of a bench or chair, lowering the body and pressing back up. It builds the triceps.",
   "instructions": [
     "Sit on the edge of a bench or chair with your hands gripping the edge, fingers pointing forward.",

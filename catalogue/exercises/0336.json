@@ -10,6 +10,17 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.06,
+    "glute-max": 0.28,
+    "glute-med": 0.08,
+    "adductors": 0.12,
+    "hamstrings": 0.05,
+    "erector-spinae": 0.03
+  },
   "description": "A dumbbell lunge stepping forward with each leg in turn. It trains the glutes, quads and hamstrings.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand.",

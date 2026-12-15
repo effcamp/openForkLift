@@ -9,6 +9,20 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.38,
+    "mid-traps": 0.1,
+    "rhomboids": 0.12,
+    "rear-delts": 0.1,
+    "biceps": 0.1,
+    "brachialis": 0.06,
+    "brachioradialis": 0.04,
+    "forearm-flexors": 0.04,
+    "obliques": 0.02,
+    "erector-spinae": 0.04
+  },
   "description": "A one-arm cable row from a hinged position. It trains the back one side at a time and shows up any strength imbalance.",
   "instructions": [
     "Stand facing a cable machine with your feet shoulder-width apart.",
@@ -18,16 +32,5 @@
     "Pause for a moment, then slowly extend your arm back to the starting position.",
     "Repeat for the desired number of repetitions, then switch sides."
   ],
-  "muscleMap": {
-    "primaries": [
-      "lats",
-      "upper-back"
-    ],
-    "secondaries": [
-      "biceps",
-      "rear-delts",
-      "forearm"
-    ]
-  },
   "textSource": "exercisedb"
 }

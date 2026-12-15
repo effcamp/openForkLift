@@ -9,6 +9,15 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "biceps": 0.58,
+    "brachialis": 0.3,
+    "brachioradialis": 0.08,
+    "forearm-flexors": 0.04
+  },
+  "emphasis": "The pad fixes the upper arm in front of the body, so the curl is hardest near the bottom.",
   "description": "With your arms on a preacher pad, you curl the handles up. Isolates the biceps with no swinging.",
   "instructions": [
     "Adjust the seat height and position yourself on the leverage machine.",
@@ -19,13 +28,5 @@
     "Inhale and slowly lower the handles back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "biceps"
-    ],
-    "secondaries": [
-      "forearm"
-    ]
-  },
   "textSource": "exercisedb"
 }

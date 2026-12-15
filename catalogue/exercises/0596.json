@@ -10,6 +10,14 @@
     "trapezius"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "mid-chest": 0.6,
+    "upper-chest": 0.14,
+    "lower-chest": 0.14,
+    "front-delts": 0.12
+  },
   "description": "Seated on a machine, you bring the handles together in front of you with arms nearly straight. Isolates the chest.",
   "instructions": [
     "Adjust the seat height and position yourself on the machine with your back against the pad.",
@@ -19,22 +27,6 @@
     "Inhale and slowly return to the starting position, allowing your chest muscles to stretch.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "front-delts",
-      "biceps",
-      "serratus"
-    ],
-    "weights": {
-      "chest": 1,
-      "front-delts": 0.4,
-      "serratus": 0.4,
-      "biceps": 0
-    }
-  },
   "femaleVariant": "2255",
   "textSource": "exercisedb"
 }

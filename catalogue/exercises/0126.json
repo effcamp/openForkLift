@@ -9,6 +9,11 @@
     "brachialis"
   ],
   "category": "strength",
+  "pattern": "wrist",
+  "mechanics": "isolation",
+  "muscles": {
+    "forearm-flexors": 1
+  },
   "description": "A seated wrist curl with palms up. Builds the forearm flexors.",
   "instructions": [
     "Sit on a bench with your feet flat on the ground and your forearms resting on your thighs, holding a barbell with an underhand grip.",

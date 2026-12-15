@@ -8,6 +8,13 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-long": 0.62,
+    "triceps-lateral-medial": 0.38
+  },
+  "emphasis": "With the arms overhead the long head is stretched, so it does more than in a pushdown.",
   "description": "A triceps extension at a high pulley, with the cable overhead. It targets the long head of the triceps.",
   "instructions": [
     "Attach a rope to a high pulley and stand facing away from the machine.",

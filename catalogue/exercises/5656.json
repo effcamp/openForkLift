@@ -9,6 +9,19 @@
     "upper back"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "rear-delts": 0.4,
+    "mid-traps": 0.16,
+    "rhomboids": 0.1,
+    "lower-traps": 0.06,
+    "rotator-cuff": 0.14,
+    "upper-traps": 0.04,
+    "biceps": 0.04,
+    "brachioradialis": 0.04,
+    "side-delts": 0.02
+  },
   "description": "Face pull with a rope attachment to hit the rear delts.",
   "instructions": [
     "Attach a rope to a high pulley.",

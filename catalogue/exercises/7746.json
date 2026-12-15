@@ -10,6 +10,13 @@
     "core"
   ],
   "category": "calisthenics",
+  "pattern": "knee-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "hamstrings": 0.82,
+    "gastrocnemius": 0.1,
+    "glute-max": 0.08
+  },
   "description": "Kneel with your feet anchored and lower your body forward slowly. It is a demanding hamstring strengthener.",
   "instructions": [
     "Kneel on a pad with your ankles held down firmly.",

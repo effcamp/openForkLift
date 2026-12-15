@@ -9,6 +9,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "biceps": 0.64,
+    "brachialis": 0.26,
+    "brachioradialis": 0.06,
+    "forearm-flexors": 0.04
+  },
   "description": "A curl performed chest-down on an incline bench so the arms hang straight. It removes swing and puts the stress on the biceps.",
   "instructions": [
     "Lie face down on an incline bench with a dumbbell in each hand and your arms hanging straight down.",

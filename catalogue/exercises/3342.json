@@ -10,6 +10,15 @@
     "rotator cuff"
   ],
   "category": "strength",
+  "pattern": "lateral-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "lower-traps": 0.34,
+    "side-delts": 0.26,
+    "rear-delts": 0.2,
+    "mid-traps": 0.1,
+    "rotator-cuff": 0.1
+  },
   "description": "A cable raise that moves your arms into a Y shape, building the shoulders and the muscles that stabilise your shoulder blades.",
   "instructions": [
     "Set the pulleys low and hold a handle in each hand, arms crossed in front.",

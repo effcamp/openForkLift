@@ -9,6 +9,17 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.42,
+    "glute-max": 0.26,
+    "erector-spinae": 0.18,
+    "adductors": 0.05,
+    "forearm-flexors": 0.05,
+    "lats": 0.02,
+    "upper-traps": 0.02
+  },
   "description": "A deadlift with nearly straight legs, which targets the hamstrings.",
   "instructions": [
     "Stand with your feet shoulder-width apart and your toes pointing forward.",
@@ -18,18 +29,6 @@
     "Engage your hamstrings and glutes to lift the barbell back up to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal",
-      "hamstring"
-    ],
-    "secondaries": [
-      "lower-back",
-      "quadriceps",
-      "adductors",
-      "calves"
-    ]
-  },
   "femaleVariant": "3594",
   "textSource": "exercisedb"
 }

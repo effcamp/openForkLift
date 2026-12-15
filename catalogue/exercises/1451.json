@@ -10,6 +10,17 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "dip",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.44,
+    "triceps-long": 0.12,
+    "lower-chest": 0.22,
+    "front-delts": 0.18,
+    "serratus": 0.02,
+    "rectus-abdominis": 0.02
+  },
+  "emphasis": "An upright torso keeps the triceps as the main mover, with the lower chest and front delts helping.",
   "description": "A seated dip on a lever machine that mimics the dip motion with guided support. It targets the triceps and also works the chest and front delts.",
   "instructions": [
     "Adjust the seat height so that your feet are flat on the ground and your knees are at a 90-degree angle.",
@@ -18,18 +29,6 @@
     "Pause for a moment, then push yourself back up to the starting position by straightening your arms.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "triceps"
-    ],
-    "secondaries": [
-      "front-delts",
-      "chest",
-      "upper-back",
-      "trapezius",
-      "biceps"
-    ]
-  },
   "femaleVariant": "2250",
   "textSource": "exercisedb"
 }

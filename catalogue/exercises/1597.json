@@ -11,6 +11,17 @@
     "grip muscles"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.42,
+    "glute-max": 0.26,
+    "erector-spinae": 0.18,
+    "adductors": 0.05,
+    "forearm-flexors": 0.05,
+    "lats": 0.02,
+    "upper-traps": 0.02
+  },
   "description": "A stiff-legged deadlift using the smith machine bar. The fixed path lets you focus on feeling the hamstrings work.",
   "instructions": [
     "Stand close to the smith bar with feet hip-width apart and grip the bar overhand.",

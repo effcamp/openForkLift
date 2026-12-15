@@ -9,6 +9,18 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-chest": 0.36,
+    "mid-chest": 0.14,
+    "lower-chest": 0.02,
+    "front-delts": 0.24,
+    "triceps-lateral-medial": 0.16,
+    "triceps-long": 0.05,
+    "serratus": 0.03
+  },
+  "emphasis": "The incline shifts the chest work toward the upper (clavicular) fibres and brings in more front delt.",
   "description": "Incline bench press with a stop on your chest. It builds upper chest strength without any bounce.",
   "instructions": [
     "Lie on an incline bench and grip the bar slightly wider than shoulders.",

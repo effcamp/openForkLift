@@ -11,6 +11,14 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "knee-flexion",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.66,
+    "gastrocnemius": 0.12,
+    "glute-max": 0.14,
+    "erector-spinae": 0.08
+  },
   "description": "A glute ham raise performed with the arms stretched out in front, making the lift harder. It strongly trains the hamstrings and glutes.",
   "instructions": [
     "Set up on the glute ham bench with your ankles locked in and thighs supported.",

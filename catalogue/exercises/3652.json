@@ -10,6 +10,17 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.34,
+    "glute-max": 0.32,
+    "glute-med": 0.12,
+    "erector-spinae": 0.1,
+    "adductors": 0.06,
+    "forearm-flexors": 0.04,
+    "obliques": 0.02
+  },
   "description": "A Romanian deadlift in a staggered stance using a trap bar for hamstring and glute strength.",
   "instructions": [
     "Stand inside a trap bar with one foot slightly behind.",

@@ -13,6 +13,18 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "carry",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.2,
+    "side-delts": 0.16,
+    "upper-traps": 0.2,
+    "serratus": 0.1,
+    "triceps-lateral-medial": 0.08,
+    "rectus-abdominis": 0.1,
+    "obliques": 0.1,
+    "erector-spinae": 0.06
+  },
   "track": "distance",
   "description": "Walking with a dumbbell held overhead. It builds shoulder stability and a strong, braced trunk.",
   "instructions": [

@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "brachioradialis": 0.4,
+    "brachialis": 0.3,
+    "biceps": 0.14,
+    "forearm-extensors": 0.16
+  },
   "description": "A standing curl with an overhand grip. Trains the biceps, brachialis and forearms.",
   "instructions": [
     "Stand up straight with your feet shoulder-width apart and hold a barbell with an underhand grip, palms facing up.",

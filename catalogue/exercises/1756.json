@@ -9,6 +9,17 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.34,
+    "glute-max": 0.32,
+    "glute-med": 0.12,
+    "erector-spinae": 0.1,
+    "adductors": 0.06,
+    "forearm-flexors": 0.04,
+    "obliques": 0.02
+  },
   "description": "A one-leg hip hinge holding a barbell. Trains the glutes and hamstrings while challenging balance and core stability.",
   "instructions": [
     "Stand with your feet hip-width apart, holding a barbell in front of your thighs with an overhand grip.",
@@ -18,18 +29,6 @@
     "Pause for a moment at the bottom, then engage your glutes and hamstrings to lift your torso back up to the starting position.",
     "Repeat for the desired number of repetitions, then switch sides."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal",
-      "hamstring"
-    ],
-    "secondaries": [
-      "lower-back",
-      "quadriceps",
-      "adductors",
-      "calves"
-    ]
-  },
   "femaleVariant": "2634",
   "textSource": "exercisedb"
 }

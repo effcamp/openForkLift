@@ -9,6 +9,13 @@
     "quadriceps"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "glute-max": 0.7,
+    "glute-med": 0.12,
+    "hamstrings": 0.18
+  },
   "description": "A standing cable hip extension with an ankle cuff. Kicking the leg back squeezes the glutes, one side at a time.",
   "instructions": [
     "Attach a cable to a low pulley and stand facing away from the machine.",
@@ -19,13 +26,5 @@
     "Repeat for the desired number of repetitions.",
     "Switch sides and repeat with the other leg."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal"
-    ],
-    "secondaries": [
-      "hamstring"
-    ]
-  },
   "textSource": "exercisedb"
 }

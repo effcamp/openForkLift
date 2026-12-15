@@ -9,6 +9,11 @@
     "brachialis"
   ],
   "category": "strength",
+  "pattern": "wrist",
+  "mechanics": "isolation",
+  "muscles": {
+    "forearm-flexors": 1
+  },
   "description": "Forearms rest over a bench with palms up, and you curl the dumbbells with your wrists. A direct move for forearm size and grip.",
   "instructions": [
     "Sit on a bench with your forearms resting on the bench and your palms facing up, holding a dumbbell in each hand.",

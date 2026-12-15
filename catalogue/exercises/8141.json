@@ -10,6 +10,16 @@
     "biceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "lower-chest": 0.4,
+    "mid-chest": 0.38,
+    "upper-chest": 0.04,
+    "front-delts": 0.12,
+    "serratus": 0.04,
+    "biceps": 0.02
+  },
   "description": "A standing cable fly where your hands cross in front of the chest. It focuses on squeezing the pecs.",
   "instructions": [
     "Set the pulleys at a high position and grab a handle in each hand.",
