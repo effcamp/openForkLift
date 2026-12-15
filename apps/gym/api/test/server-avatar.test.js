@@ -1,4 +1,4 @@
-/* The profile picture (frontend lib/avatar.js) on a real server.ts: it is an ordinary file of the
+/* The profile picture (frontend lib/avatar.ts) on a real server.ts: it is an ordinary file of the
    profile's media store, named by its hash, with only `avatar.m` in the state. What is under test
    is who can get at it (the account itself, and nobody else: not another user, not an admin, not
    an admin's views of the profile), that the image caps apply to it, that the sweep keeps it while

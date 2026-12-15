@@ -8,7 +8,7 @@
    wiped the week that only the phone had. Here the phone keeps its pairing, its account and its
    data, says the server refuses it, and pairing it again merges what it kept.
 
-   Real modules: store/useStore.js, lib/api.ts, lib/remote.js, lib/mobile.ts. Mocked: the
+   Real modules: store/useStore.js, lib/api.ts, lib/remote.ts, lib/mobile.ts. Mocked: the
    Capacitor plugins (an in-memory Directory.Data), and fetch, which plays the self-hosted server
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -135,7 +135,7 @@ function zombiePhone(local) {
 // debounced mirror write and push are flushed the way a page being hidden flushes them, then
 // they are signed out so no poll of theirs runs later.
 let stores = []
-// The pairing's token, from secure storage (lib/remote.js keeps it out of the file).
+// The pairing's token, from secure storage (lib/remote.ts keeps it out of the file).
 const deviceToken = async () => (await import('../lib/secure-store.ts')).secureGet('forklift.deviceToken')
 
 async function freshStore() {
@@ -163,7 +163,7 @@ describe('boot when the server refuses the pairing token', () => {
     await useStore.getState().boot()
     const st = useStore.getState()
 
-    // The token moved out of the pairing file into secure storage (lib/remote.js).
+    // The token moved out of the pairing file into secure storage (lib/remote.ts).
     expect(readFile('opengym-remote.json')).toEqual({ mode: 'remote', base: BASE, user: USER })
     expect(await deviceToken()).toBe('TOKEN-OLD')
     expect(st.user).toEqual(USER)

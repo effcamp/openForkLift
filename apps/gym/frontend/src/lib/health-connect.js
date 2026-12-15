@@ -9,7 +9,7 @@ import { workoutText } from './workout-text.ts'
 import { modeForEntry, hasCompletedWork } from './workout-model.ts'
 import { isoOf, weightDecimals } from './format.ts'
 import { EXIDX } from './exercises.ts'
-import { activeKcal, bodyKgFor } from './active-energy.js'
+import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { workoutSegments } from './health-segments.ts'
 import { getVersion } from './i18n-core.ts'
 
@@ -147,7 +147,7 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
   // The active calories, only when the hub lets openGym write them: `kg` is then the body weight.
   // A Wear OS watch's (`w.kcal`, #724) are Health Services' total, so the resting burn comes off
   // (1 kcal per kg per hour, the 1 MET the estimate leaves out too); none left, the estimate
-  // (lib/active-energy.js). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
+  // (lib/active-energy.ts). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
   const measured = Math.round(Number(w.kcal) - kg * (end - start) / 3600e3)
   const kcal = !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
   if (Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal

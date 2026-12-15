@@ -11,7 +11,7 @@
 // DateTimeOriginal (0x9003), else DateTimeDigitized (0x9004), else IFD0's own DateTime (0x0132).
 // Anything it cannot read is null, and the person picks the date. It only reads bytes the person
 // chose themselves, and only the date: the photo that is kept is drawn again on a canvas
-// (lib/media-ingest.js), so no location or camera data ever reaches the server.
+// (lib/media-ingest.ts), so no location or camera data ever reaches the server.
 
 // "2026:09:14 07:31:02" as EXIF writes it; some tools write dashes or slashes instead.
 const DATE = /^(\d{4})[:\-/](\d{2})[:\-/](\d{2})/

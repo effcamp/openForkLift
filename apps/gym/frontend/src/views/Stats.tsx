@@ -79,7 +79,7 @@ import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
 import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.ts'
-import { relativeSeries } from '../lib/relative-strength.js'
+import { relativeSeries } from '../lib/relative-strength.ts'
 import {
   hasEffort,
   hasEstimableEffort,

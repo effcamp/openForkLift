@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { mergeExercise, undoMerge, mergePreview, mergeBlocked, mergedInto, mergedAway, applyExerciseMerges } from './exercise-merge.js'
+import { mergeExercise, undoMerge, mergePreview, mergeBlocked, mergedInto, mergedAway, applyExerciseMerges } from './exercise-merge.ts'
 import { mergeStates, stampChange } from './sync-merge.js'
 import { allExercises, EXIDX, registerCustom } from './exercises.ts'
 

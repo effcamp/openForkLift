@@ -310,6 +310,8 @@ export interface State {
   barWeights?: Record<string, number | undefined>
   /** Your own bar weight per bar type, kept per unit (lib/bar.ts). */
   barDefaults?: Partial<Record<string, Partial<Record<string, number>>>>
+  /** The profile picture (lib/avatar.ts): a photo's MediaRef `m`, or a built-in `preset`. */
+  avatar?: { m?: unknown; preset?: string }
   /** The body figure and sex-specific standards ('female' or 'male'). */
   body?: string
   /** Structural balance: the table shown (lib/structuralBalanceTemplates.ts). */

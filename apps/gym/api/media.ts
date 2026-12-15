@@ -455,7 +455,7 @@ export function referencedHashes(input: unknown): Set<string> {
   // Your own photo or video on a built-in exercise (frontend lib/ex-media.js, v1.4.5):
   // exMedia[<exercise id>] = { m, show, _ts }, a removed one only { _ts }.
   if (isObj(state.exMedia)) for (const e of Object.values(state.exMedia)) if (isObj(e) && isObj(e.m)) ref(e.m)
-  // The profile picture (frontend lib/avatar.js): avatar = { m }, a 256 px square.
+  // The profile picture (frontend lib/avatar.ts): avatar = { m }, a 256 px square.
   if (isObj(state.avatar) && isObj(state.avatar.m)) ref(state.avatar.m)
   return out
 }

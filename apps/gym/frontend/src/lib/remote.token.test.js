@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // The device token is kept in the platform's secure storage, not in the pairing file
-// (lib/remote.js). The file keeps it only while the secure store will not hold it.
+// (lib/remote.ts). The file keeps it only while the secure store will not hold it.
 let file = null
 const store = new Map()
 let persists = true
@@ -25,7 +25,7 @@ vi.mock('./api.ts', () => ({
 vi.mock('./cf-access.ts', () => ({ clearCfAccess: async () => {} }))
 vi.mock('./channel.ts', () => ({ httpsOnlyBuild: async () => false }))
 
-const R = await import('./remote.js')
+const R = await import('./remote.ts')
 const KEY = 'forklift.deviceToken'
 
 describe('the device token lives in secure storage', () => {

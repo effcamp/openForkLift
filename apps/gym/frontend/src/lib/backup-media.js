@@ -25,7 +25,7 @@ import { sha256Hex } from './sha256.ts'
 import { mediaStore } from './media-store.ts'
 import { DEFAULT_LIMITS, MB } from './media-limits.ts'
 import { t } from './i18n-core.ts'
-import { sanitizeAvatar } from './avatar.js'
+import { sanitizeAvatar } from './avatar.ts'
 import { withoutFood } from './backup-food.ts'
 
 // The server's default cap for a sound of one's own (api/media.js MEDIA_AUDIO_MAX_MB).
@@ -71,7 +71,7 @@ export function sanitizeCustomMedia(state) {
     const list = workoutMediaOf(w, Infinity)
     if (list.length) w.media = list; else delete w.media
   }
-  // The profile picture (lib/avatar.js): a well-formed image ref or a known preset, else none.
+  // The profile picture (lib/avatar.ts): a well-formed image ref or a known preset, else none.
   sanitizeAvatar(state)
   return state
 }

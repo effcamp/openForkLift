@@ -2,7 +2,7 @@
 // sheets.jsx). The row follows #295's picture field (horusglez) — the thumb of the draft, a
 // tinted Add/Change and a ghost Remove — and the link field is #246's (Vaibhav159).
 //
-// A picked file is turned into what the state keeps right here (lib/media-ingest.js: re-encoded
+// A picked file is turned into what the state keeps right here (lib/media-ingest.ts: re-encoded
 // or scrubbed, hashed, with a poster) and put into the local store as pending before the form is
 // saved. That order is safe: an abandoned draft's files are unreferenced and the local clean-up
 // takes them after an hour; the server marks an upload that nothing references yet and keeps it
@@ -16,18 +16,13 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import type { MediaRef } from '../lib/media-refs.ts'
+import type * as IngestModule from '../lib/media-ingest.ts'
+import type { Ingested } from '../lib/media-ingest.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { limitsFrom, fmtMB } from '../lib/media-limits.ts'
 
-/** What lib/media-ingest.js gives back for a file. */
-interface Ingested {
-  media: MediaRef
-  blobs: { hash: string; blob: Blob; mime: string }[]
-  warnings: string[]
-}
-
-/** A refused file (lib/media-ingest.js MediaError), or a failed write. */
+/** A refused file (lib/media-ingest.ts MediaError), or a failed write. */
 interface MediaError {
   name?: string
   message?: string
@@ -38,9 +33,7 @@ interface MediaError {
 }
 
 // Typed views, until those lib files are TypeScript.
-interface Ingest {
-  ingestMediaFile: (file: File | Blob, limits: unknown) => Promise<Ingested>
-}
+type Ingest = typeof IngestModule
 interface Shrink {
   shouldShrink: (file: File | Blob, limits: unknown) => boolean
   shrinkVideo: (file: File | Blob, opts: { limits: unknown; onProgress: (p: number) => void }) => Promise<Blob | null>
@@ -56,7 +49,7 @@ const noRoom = (e: MediaError | null | undefined) =>
   e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
   /ENOSPC|no space left/i.test(e?.message || '')
 
-/** The sentence for a refused file (MediaError codes from lib/media-ingest.js), or for a device
+/** The sentence for a refused file (MediaError codes from lib/media-ingest.ts), or for a device
  *  that had no room to keep it. */
 export function mediaErrorText(e: MediaError | null | undefined): string {
   if (noRoom(e)) return t('There is no room left on this device for that file.')
@@ -81,7 +74,7 @@ export function mediaErrorText(e: MediaError | null | undefined): string {
 // The ingest is split off and loaded on first use. A failed load is not remembered here, so the
 // next pick (back online) tries again.
 const loadIngest = (): Promise<Ingest> =>
-  (import('../lib/media-ingest.js') as unknown as Promise<Ingest>).catch(() => {
+  import('../lib/media-ingest.ts').catch(() => {
     throw Object.assign(new Error('media ingest did not load'), { code: 'offline' })
   })
 /** A busy picker's button: how far a video's shrinking is (0 to 1), or that a file is being read. */
@@ -95,7 +88,7 @@ const loadShrink = (): Promise<Shrink | null> =>
 /**
  * The picking half of a media field, shared by the custom-exercise editor and a workout's photos
  * and videos (WorkoutMedia.jsx) so both run the very same ingest and store path. pick(file)
- * turns a picked file into what the state keeps (lib/media-ingest.js: re-encoded or scrubbed,
+ * turns a picked file into what the state keeps (lib/media-ingest.ts: re-encoded or scrubbed,
  * hashed, with a poster), puts its files into the local store as pending, and resolves the
  * MediaRef — or null after it toasted why not. `note` is the dim line that says where the files
  * will live; `canAdd` is false where nothing could keep them (a server without media, or a

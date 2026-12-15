@@ -216,7 +216,7 @@ final class HealthWrite {
         }
     }
 
-    /** The estimate from lib/active-energy.js over the session's own time, or null for none. */
+    /** The estimate from lib/active-energy.ts over the session's own time, or null for none. */
     static ActiveCaloriesBurnedRecord calories(JSONObject s, long version, long now) {
         String id = id(s);
         Long startMs = time(s, "start", now), endMs = time(s, "end", now);

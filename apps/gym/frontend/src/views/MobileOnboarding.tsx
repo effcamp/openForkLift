@@ -1,5 +1,5 @@
 // Mobile build only: the phone is not paired with a server yet (first launch, or after
-// Disconnect), so it connects to one. See lib/remote.js for the sign-in this hands off to.
+// Disconnect), so it connects to one. See lib/remote.ts for the sign-in this hands off to.
 import { useState, useRef, useEffect, type CSSProperties, type SyntheticEvent } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -10,11 +10,11 @@ import BrandLogo from '../components/BrandLogo.tsx'
 import LanguageChip from '../components/LanguageChip.tsx'
 import { Button } from '../components/ui.tsx'
 import { askAddDeviceData } from '../sheets.jsx'
-import { normalizeServerUrl } from '../lib/remote.js'
+import { normalizeServerUrl } from '../lib/remote.ts'
 import { loadCfAccess, saveCfAccess } from '../lib/cf-access.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 
-// A plain http:// server works only in a debug APK (a release APK is https only: lib/remote.js
+// A plain http:// server works only in a debug APK (a release APK is https only: lib/remote.ts
 // httpsRequired). There, whatever the app sends, the password and then its token, crosses the
 // network readable. Said once under the field, not in the way: on a home
 // network that is often a fine trade. localhost is the phone itself and needs no warning.

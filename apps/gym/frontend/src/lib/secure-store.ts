@@ -1,7 +1,7 @@
 // Small secrets on the phone: the platform's secure storage (the Keychain on iOS, the
 // Keystore-backed EncryptedSharedPreferences on Android) and nowhere else. Never in S (which syncs
 // and exports), never in localStorage (which the WebView evicts and any page on the same origin can
-// read). Users: lib/cf-access.ts (the Cloudflare Access service token) and lib/remote.js (the
+// read). Users: lib/cf-access.ts (the Cloudflare Access service token) and lib/remote.ts (the
 // device token). Upstream kept the AI Coach's API key and the sister-app link's token here too;
 // both are cut.
 //

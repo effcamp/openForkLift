@@ -3,7 +3,7 @@ import {
   avatarOf, initialOf, setAvatarPhoto, setAvatarPreset, clearAvatar, sanitizeAvatar, AVATAR_PRESETS,
   clampCrop, sourceRect, zoomAround, coverScale, hasImageMetadata, stripImageMetadata, openAvatarImage, renderAvatar,
   AVATAR_EDGE, AVATAR_MAX_BYTES, ZOOM_MAX
-} from './avatar.js'
+} from './avatar.ts'
 import { referencedHashes, uploadableFiles, keptHashes } from './media-refs.ts'
 import { stampEdits, mergeStates } from './sync-merge.js'
 import { exportBackupZip, readBackupFile, storeBackupMedia } from './backup-media.js'

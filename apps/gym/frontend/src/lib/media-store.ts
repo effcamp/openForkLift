@@ -383,7 +383,7 @@ export function createMediaStore(
       return store.pendingNow()
     },
     /** The pending hashes as the index holds them right now — empty before it has loaded. For
-     *  the sign-out check (lib/media-owed.js), which cannot wait. */
+     *  the sign-out check (lib/media-owed.ts), which cannot wait. */
     pendingNow(): Set<string> {
       return new Set([...index.values()].filter(r => r.pending).map(r => r.hash))
     },

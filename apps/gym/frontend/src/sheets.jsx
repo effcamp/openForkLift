@@ -15,7 +15,7 @@ import { machinePickerSheet, NotHereButton } from './components/MachinePicker.ts
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { withDayApart } from './lib/day-sessions.ts'
 import { isoRun } from './lib/bidi.ts'
-import { workoutKcal } from './lib/active-energy.js'
+import { workoutKcal } from './lib/active-energy.ts'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine } from './lib/history.ts'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
@@ -62,12 +62,12 @@ import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, rea
 import { printWorkout } from './lib/report-print.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.ts'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.ts'
-import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.js'
+import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.ts'
 import { setNoteOf, withSetNote, SET_NOTE_MAX } from './lib/set-notes.ts'
 import { setTagOf, setTagName } from './lib/set-tags.ts'
 import { StrengthLevelBlock } from './components/StrengthLevel.tsx'
 import { exerciseHistory } from './lib/exercise-history.ts'
-import { relativeSeries } from './lib/relative-strength.js'
+import { relativeSeries } from './lib/relative-strength.ts'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.ts'
 import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
@@ -1132,7 +1132,7 @@ function ExerciseDetail({ ex, close }) {
       href={'https://github.com/effcamp/openForkLift/issues/new?title=' + encodeURIComponent('Exercise fix: ' + ex.id + ', ' + ex.n)}>
       <Icon name="pencil" /> {t('Suggest a fix for this exercise')}</a>}
     {/* The end of the sheet: what makes this exercise go away. Merge into… (#656,
-        lib/exercise-merge.js) moves its history and plans onto another and then deletes or hides
+        lib/exercise-merge.ts) moves its history and plans onto another and then deletes or hides
         it, so it sits here with Delete, above it, rather than between History and the settings
         (1.4.5 features pass). Delete stays the last row, red and on its own (P6). Both ask. */}
     {canMerge && <div className="sect-b ex-del">
@@ -1478,7 +1478,7 @@ export function deleteCustomEx(ex, afterDelete) {
 }
 
 // Merge into… (#656): pick the exercise this one's history goes to, see what moves, confirm; the
-// toast's Undo puts it all back (lib/exercise-merge.js).
+// toast's Undo puts it all back (lib/exercise-merge.ts).
 export function mergeExerciseFlow(ex, afterMerge) {
   if (S().active?.entries.some(e => e.id === ex.id)) { toast(t('Finish your current workout first')); return }
   const name = exerciseNameText(ex)
@@ -3225,7 +3225,7 @@ function WorkoutDetail({ w, close, again }) {
   const kcal = workoutKcal(st, w)
   return <>
     <h3>{w.name}</h3>
-    {/* The estimated active energy (lib/active-energy.js, #1368): the number Apple Health and Health
+    {/* The estimated active energy (lib/active-energy.ts, #1368): the number Apple Health and Health
         Connect get, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
     <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []), ...(kcal ? [kcal.fromWorkout ? t('≈ {0} kcal', fmtNum(kcal.kcal)) : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))] : [])].join(' · ')}</div>
@@ -3482,7 +3482,7 @@ export function repeatWorkout(w, close) {
   go(null)
 }
 
-// A built session (components/SessionBuilder.tsx, lib/session-builder.js) as a freestyle workout
+// A built session (components/SessionBuilder.tsx, lib/session-builder.ts) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
 export function startBuiltSession(cfgs, name, close) {

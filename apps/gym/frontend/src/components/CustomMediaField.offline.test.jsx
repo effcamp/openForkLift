@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const h = vi.hoisted(() => ({ offline: true, toast: vi.fn() }))
-vi.mock('../lib/media-ingest.js', () => {
+vi.mock('../lib/media-ingest.ts', () => {
   if (h.offline) throw new TypeError('Failed to fetch dynamically imported module')
   return { ingestMediaFile: async () => ({ blobs: [], warnings: [], media: { kind: 'image', hash: 'h' } }) }
 })
