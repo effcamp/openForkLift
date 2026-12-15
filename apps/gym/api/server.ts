@@ -1440,6 +1440,13 @@ function logToken(uid: string, ev: string, row: TokenRow): void {
 // client reads before every tool call.
 const tokenLooks = new Set<string>()
 type TokenAuth = { row: TokenRow; user: User }
+function noteTokenWrite(t: TokenAuth, cat: TokenCategory): void {
+  try {
+    shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat })
+  } catch (e) {
+    console.error('share log', errMessage(e))
+  }
+}
 function noteTokenRead(t: TokenAuth, cats: TokenCategory[]): void {
   const day = new Date().toISOString().slice(0, 10)
   for (const cat of cats) {
@@ -2387,6 +2394,16 @@ const ops = {
     noteTokenRead(t, ['nutrition'])
     return callFood
   },
+  /** A change `write` makes to the food diary for a token: counted, and in both logs once made.
+   *  What it may do, tokenFood has checked. */
+  async tokenFoodWrite<T>(req: ReqInfo, t: TokenAuth, write: () => Promise<T>): Promise<T> {
+    const wait = TOKEN_WRITES.take(t.row.id)
+    if (wait) throw tooManyError(wait)
+    const done = await write()
+    audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: nutrition` })
+    noteTokenWrite(t, 'nutrition')
+    return done
+  },
   async tokenRev(t: TokenAuth) {
     const r = recordsOpen() ? recordStore() : null
     if (!r) throw new HttpError(503, 'records not ready', { code: 'records-not-ready' })
@@ -2430,13 +2447,7 @@ const ops = {
     }
     await refreshProfile()
     audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` })
-    for (const cat of merged.touched) {
-      try {
-        shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat })
-      } catch (e) {
-        console.error('share log', errMessage(e))
-      }
-    }
+    for (const cat of merged.touched) noteTokenWrite(t, cat)
     return { ok: true as const, rev: await p.r.mod.currentCursor(p.r.db) }
   },
 

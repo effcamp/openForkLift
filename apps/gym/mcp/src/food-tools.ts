@@ -1,4 +1,4 @@
-/* The food tools: the diary, its history against the targets, the weekly check-in, vitamins and
+/* The food tools that read (food-write-tools.ts logs): the diary, its history against the targets, the weekly check-in, vitamins and
    minerals, and what there is to log. They read through the api's `tokenFood` procedures
    (api/trpc/token-food.ts), which give a token the food it may see and leave out what belongs to
    other categories. Food is not in the profile the other tools read.
@@ -15,7 +15,7 @@ import { addDays, daysBetween, startOfWeek } from '../../frontend/src/lib/time.t
 import { foodDay } from '../../frontend/src/lib/food-prefs.ts'
 
 type Day = FoodAnswers['day']
-type Entry = Day['meals'][number]['entries'][number]
+export type Entry = Day['meals'][number]['entries'][number]
 type Food = FoodAnswers['search']['items'][number]
 type Nutrients = Entry['nutrients']
 type HistoryRow = FoodAnswers['history']['days'][number]
@@ -27,14 +27,14 @@ const RANGE_MAX_DAYS = 731
 /* ---------- numbers ---------- */
 
 // What the diary's tools name of a food, with the unit in the name. The rest is get_nutrients'.
-const MACROS: Record<string, string> = {
+export const MACROS: Record<string, string> = {
   energy: 'energy_kcal',
   protein: 'protein_g',
   carbohydrate: 'carbs_g',
   fat: 'fat_g',
   fibre: 'fibre_g'
 }
-const DAY_FIELDS: Record<string, string> = {
+export const DAY_FIELDS: Record<string, string> = {
   ...MACROS,
   sugars: 'sugars_g',
   saturated_fat: 'saturated_fat_g',
@@ -59,13 +59,13 @@ function named(n: Partial<Record<string, number>> | null | undefined, fields: Re
   return out
 }
 /** The values of a sum, and the ones that are a lower bound because some foods do not state them. */
-function total(s: { nutrients: Nutrients; flags: Flags }, fields: Record<string, string>) {
+export function total(s: { nutrients: Nutrients; flags: Flags }, fields: Record<string, string>) {
   const incomplete = Object.keys(fields)
     .filter(c => s.flags[c] === 'partial')
     .map(c => fields[c])
   return { ...named(s.nutrients, fields), ...(incomplete.length ? { incomplete } : {}) }
 }
-const targetsView = (t: Day['targets']) => (t ? named(t, TARGET_FIELDS) : null)
+export const targetsView = (t: Day['targets']) => (t ? named(t, TARGET_FIELDS) : null)
 
 /* ---------- foods and entries ---------- */
 
@@ -76,12 +76,14 @@ function portion(amount: number, unit: string, servings: Entry['servings']): str
   const size = s.unit === 'serving' || s.label.includes(`${s.quantity} ${s.unit}`) ? '' : ` (${s.quantity} ${s.unit})`
   return amount === 1 ? s.label + size : `${amount} × ${s.label}${size}`
 }
-const entryView = (e: Entry) => ({
+export const entryView = (e: Entry) => ({
   entry_id: e.id,
   name: e.name,
   ...(e.brand ? { brand: e.brand } : {}),
   portion: portion(e.amount, e.unit, e.servings),
-  ...named(e.nutrients, MACROS)
+  ...named(e.nutrients, MACROS),
+  // The amount or the numbers are a guess.
+  ...(e.estimated ? { estimated: true } : {})
 })
 const PER = { g: '100 g', ml: '100 ml', serving: '1 serving' }
 const foodView = (f: Food) => ({
@@ -99,8 +101,13 @@ const foodView = (f: Food) => ({
 /* ---------- dates ---------- */
 
 const fail = (message: string) => new McpError('EINVAL', message)
-/** Today in the diary: the profile's zone, and the hour the person's food day starts. */
-const foodToday = async () => foodDay(new Date(), (await call('settings')).dayStartHour)
+/** The meals of the day, and today in the diary: the profile's zone, and the hour the person's food
+ *  day starts. */
+export async function settings() {
+  const { dayStartHour, mealSlots } = await call('settings')
+  return { now: foodDay(new Date(), dayStartHour), mealSlots }
+}
+const foodToday = async () => (await settings()).now
 /** The days asked for, `days` back to today when left out. It ends today at the latest: what the
  *  diary holds after that is planned, not eaten. */
 function rangeOf(p: { from?: string | undefined; to?: string | undefined }, days: number, now: string) {
@@ -111,7 +118,7 @@ function rangeOf(p: { from?: string | undefined; to?: string | undefined }, days
   if (daysBetween(from, to) > RANGE_MAX_DAYS) throw fail('the range can be two years at most')
   return { from, to }
 }
-const call = <K extends keyof FoodAnswers>(name: K, input?: Parameters<typeof foodCall<K>>[2]) =>
+export const call = <K extends keyof FoodAnswers>(name: K, input?: Parameters<typeof foodCall<K>>[2]) =>
   foodCall(apiConfig(), name, input)
 
 const dateArg = (what: string) => isoDate().optional().describe(`${what}, YYYY-MM-DD. Today when left out.`)
@@ -360,8 +367,8 @@ export const searchFoods = defineTool({
   },
   handler: async ({ query, mine, sort, limit, page }) => {
     const searching = !!(query || mine || sort)
-    const [settings, library, found] = await Promise.all([
-      call('settings'),
+    const [{ mealSlots }, library, found] = await Promise.all([
+      settings(),
       call('library'),
       searching
         ? call('search', {
@@ -394,7 +401,7 @@ export const searchFoods = defineTool({
         ingredients: r.ingredients.map(i => i.name),
         per_serving: total({ nutrients: r.perServing, flags: r.flags }, MACROS)
       })),
-      meals_of_the_day: settings.mealSlots.map(s => ({ meal_id: s.id, name: s.name }))
+      meals_of_the_day: mealSlots.map(s => ({ meal_id: s.id, name: s.name }))
     }
   }
 })

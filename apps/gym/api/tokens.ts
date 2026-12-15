@@ -69,14 +69,14 @@ export interface TokenOwner {
 const isLevel = (v: unknown): v is TokenLevel => (TOKEN_LEVELS as readonly unknown[]).includes(v)
 // The categories a token can hold, each with the most it can reach. Photos and the derived trainer
 // numbers are not offered: a program has no use for them here. Nutrition is not in the document:
-// it is read through the `tokenFood` procedures (trpc/token-food.ts).
+// it is read and logged through the `tokenFood` procedures (trpc/token-food.ts).
 export const TOKEN_CATEGORIES: readonly { id: TokenCategory; max: TokenLevel }[] = [
   { id: 'workouts', max: 'apply' },
   { id: 'plans', max: 'apply' },
   { id: 'bodyweight', max: 'apply' },
   { id: 'measurements', max: 'apply' },
   { id: 'notes', max: 'view' },
-  { id: 'nutrition', max: 'view' }
+  { id: 'nutrition', max: 'apply' }
 ]
 export const TOKEN_CATEGORY_IDS = TOKEN_CATEGORIES.map(c => c.id)
 export const TOKENS_MAX = 10
