@@ -6,13 +6,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
+import { saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { logWeighIn } from '../lib/bodyweight.ts'
 import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from '../lib/food-body.ts'
 import { PACE_KG_PER_WEEK, bodyOk, suggestTargets, trainingDaysFromLog } from '../lib/food-targets.ts'
-import { setTargets, targetsChanged, useFoodUser } from '../lib/food-queries.ts'
+import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
 import type { DayTargets, Everyday, FoodProfile, Goal, Pace, Sex } from '../types/food.ts'
@@ -137,7 +137,6 @@ export default function FoodSetup() {
         const v = final[k]
         if (v != null) targets[k] = v
       }
-      await setTargets(today, targets)
       const profile: FoodProfile = {
         goal,
         ...(goal === 'lose' || goal === 'gain' ? { pace } : {}),
@@ -149,7 +148,7 @@ export default function FoodSetup() {
         trainingDays,
         ...(resting ? { restingKcal: Math.round(resting) } : {})
       }
-      await patchSettings({ profile })
+      await saveTargets(today, targets, { profile })
       // the body answers are the gym's: one sex, birth year and height, and a new weight is a weigh-in
       const typedNew = weight !== null && (latestKg === null || Math.abs(kgToUnit(latestKg, unit) - weight) >= 0.1)
       useStore.getState().update((s: Record<string, unknown>) => {

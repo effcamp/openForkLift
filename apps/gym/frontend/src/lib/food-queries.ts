@@ -129,7 +129,7 @@ export function libraryChanged(): void {
 
 /** The app's maps of nutrients say undefined for "not known"; such a key is simply not sent. */
 export const knownOnly = (m: object) => m as Record<string, number>
-/** New targets from a day on (that day's are replaced). Follow it with targetsChanged(). */
+/** New targets from a day on (that day's are replaced). Screens save with saveTargets (store/useFood.ts). */
 export const setTargets = (effectiveFrom: string, targets: DayTargets) =>
   trpcClient.food.targets.set.mutate({ effectiveFrom, targets: knownOnly(targets) })
 
@@ -161,9 +161,10 @@ export const deleteRecipe = (id: string) => changing(trpcClient.food.recipes.rem
 /** Names an amount of a food as a portion; the same name again replaces its size. */
 export async function addServing(s: AppRouterInputs['food']['servings']['add']) {
   const { serving } = await trpcClient.food.servings.add.mutate(s)
-  queryClient.setQueryData(food.servings.list.queryKey(), r => ({
-    items: [...(r?.items ?? []).filter(x => x.id !== serving.id), serving]
-  }))
+  const key = food.servings.list.queryKey()
+  if (queryClient.getQueryData(key))
+    queryClient.setQueryData(key, r => r && { items: [...r.items.filter(x => x.id !== serving.id), serving] })
+  else void now({ queryKey: key }) // not read yet: this one is not all of them
   return serving
 }
 export async function removeServing(id: string): Promise<void> {
@@ -186,5 +187,7 @@ export async function setFavourite(f: Food, on: boolean): Promise<void> {
   } catch (e) {
     queryClient.setQueryData(key, before)
     throw e
+  } finally {
+    if (!before) void now({ queryKey: key }) // its first read was stopped above
   }
 }

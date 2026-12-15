@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
+import { patchSettings, saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.ts'
 import { shiftDay } from '../lib/food-day.ts'
@@ -25,7 +25,7 @@ import {
   splitGrams,
   weekBalance
 } from '../lib/food-targets.ts'
-import { setTargets, targetsChanged, targetsQuery, userQuery, useFoodUser } from '../lib/food-queries.ts'
+import { targetsQuery, userQuery, useFoodUser } from '../lib/food-queries.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/ui.tsx'
 import type { DayTargets, DayTargetsConf } from '../types/food.ts'
@@ -98,8 +98,12 @@ function TargetsForm({
     : null
   const initial = valsOf(base)
   const today = foodToday()
-  const [vals, setVals] = useState<Vals>(initial)
-  const [pk, setPk] = useState<{ protein: number; fat: number } | null>(savedPk)
+  // What is saved until something is typed: an answer that comes in later never undoes typing.
+  const [typed, setTyped] = useState<Vals | null>(null)
+  const vals = typed ?? initial
+  const setVals = (change: (v: Vals) => Vals) => setTyped(v => change(v ?? initial))
+  const [pkSet, setPk] = useState<{ protein: number; fat: number } | null | undefined>(undefined)
+  const pk = pkSet === undefined ? savedPk : pkSet
   const [own, setOwn] = useState<{ p: number | null; c: number | null; f: number | null } | null>(null)
   const [from, setFrom] = useState(today)
   const [busy, setBusy] = useState(false)
@@ -146,9 +150,14 @@ function TargetsForm({
     }
     setBusy(true)
     try {
-      await setTargets(from, targets)
-      if (JSON.stringify(pk) !== JSON.stringify(savedPk)) await patchSettings({ macroPerKg: pk })
-      else await targetsChanged()
+      const pkChanged = JSON.stringify(pk) !== JSON.stringify(savedPk)
+      await saveTargets(from, targets, pkChanged ? { macroPerKg: pk } : undefined)
+      // what holds today is on screen again; targets for a later day stay as typed
+      if (from <= today) {
+        setTyped(null)
+        setPk(undefined)
+        setFrom(today)
+      }
       toast(t('Saved'))
     } catch (e) {
       toast((e as Error).message)
@@ -498,7 +507,7 @@ export default function FoodTargets() {
               </Button>
             </div>
           )}
-          <TargetsForm key={JSON.stringify(info.base)} base={info.base} weightKg={weightKg} unit={unit} />
+          <TargetsForm base={info.base} weightKg={weightKg} unit={unit} />
           <DayTargetsSection base={info.base} />
           <Section>
             <Row

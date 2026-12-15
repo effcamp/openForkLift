@@ -12,7 +12,15 @@ import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
 import { keepDay } from '../lib/food-days.ts'
 import { againOf } from '../lib/food-copy.ts'
-import { dayQuery, daysChanged, diaryChanged, targetsChanged, targetsQuery, userQuery } from '../lib/food-queries.ts'
+import {
+  setTargets,
+  dayQuery,
+  daysChanged,
+  diaryChanged,
+  targetsChanged,
+  targetsQuery,
+  userQuery
+} from '../lib/food-queries.ts'
 import {
   datesOf,
   enqueueAdd,
@@ -24,6 +32,7 @@ import {
   loadOutbox,
   pendingEntry,
   saveOutbox,
+  settle,
   withPending,
   type OutboxItem
 } from '../lib/food-outbox.ts'
@@ -133,7 +142,20 @@ export async function patchMe(body: AppRouterInputs['food']['me']['update']): Pr
   }
   return r.user
 }
-export const patchSettings = (settings: NonNullable<Parameters<typeof patchMe>[0]['settings']>) => patchMe({ settings })
+type Settings = NonNullable<AppRouterInputs['food']['me']['update']['settings']>
+export const patchSettings = (settings: Settings) => patchMe({ settings })
+
+/** New targets from a day on, with the settings that go with them, if any. */
+export async function saveTargets(from: string, targets: DayTargets, settings?: Settings): Promise<void> {
+  await setTargets(from, targets)
+  try {
+    if (settings) await patchSettings(settings)
+    else await targetsChanged()
+  } catch (e) {
+    void targetsChanged() // the targets themselves were saved
+    throw e
+  }
+}
 
 // -------------------------------------------------------------------- reading --
 
@@ -202,9 +224,9 @@ function schedule() {
 // The key makes a write that is sent twice (its answer was lost) count once on the server. A nutrient
 // nobody knows is undefined in the app's maps and simply absent in what is sent.
 const addBody = (e: NewEntry, key: string) => ({ ...e, key }) as AppRouterInputs['food']['diary']['add']
-const send = async (x: OutboxItem) => {
+const send = async (x: OutboxItem, made: Map<string, DiaryEntry>) => {
   const { diary } = trpcClient.food
-  if (x.op === 'add') await diary.add.mutate(addBody(x.body, x.key))
+  if (x.op === 'add') made.set(x.key, (await diary.add.mutate(addBody(x.body, x.key))).entry)
   else if (x.op === 'update') await diary.update.mutate({ ...x.patch, id: x.id })
   else await diary.remove.mutate({ id: x.id })
 }
@@ -214,14 +236,15 @@ export function flushOutbox(): Promise<void> {
   flushing ??= (async () => {
     const list = useFood.getState().outbox
     if (!list.length) return
-    const r = await flush(list, send)
+    const made = new Map<string, DiaryEntry>()
+    const r = await flush(list, x => send(x, made))
     const done = [...r.sent, ...r.refused]
-    const keys = new Set(done.map(x => x.key))
     const refused = r.refused.map(x => (x.op === 'add' ? x.name : t('A change')))
     if (refused.length) useFood.setState(s => ({ refused: [...s.refused, ...refused] }))
     // off the list once the days have them, or the food would be gone from the screen in between
     if (done.length) await diaryChanged(...done.flatMap(datesOf))
-    setOutbox(useFood.getState().outbox.filter(x => !keys.has(x.key)))
+    const left = settle(useFood.getState().outbox, r, made, newKey)
+    setOutbox(left)
     schedule()
   })().finally(() => {
     flushing = null
@@ -261,10 +284,11 @@ export const diary = {
   },
   /** Several foods, one after the other (describe your meal), then the days are read once. */
   async addMany(list: NewEntry[], names?: string[]): Promise<void> {
+    const logged: string[] = []
     try {
-      for (const [i, e] of list.entries()) await log(e, names?.[i])
+      for (const [i, e] of list.entries()) if (!isPending((await log(e, names?.[i])).id)) logged.push(e.date)
     } finally {
-      await diaryChanged(...list.map(e => e.date))
+      if (logged.length) await diaryChanged(...logged)
     }
   },
   async update(e: DiaryEntry, patch: EntryPatch): Promise<void> {

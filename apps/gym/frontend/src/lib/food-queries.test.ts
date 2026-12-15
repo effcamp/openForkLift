@@ -123,12 +123,28 @@ describe('favourites and portions', () => {
     await setFavourite(food('a'), false)
     expect(ids()).toEqual(['b'])
   })
+  it('a star or a portion set before its list was read asks for the list', async () => {
+    fakeServer({
+      'food.favourites.set': () => ({ favourite: true }),
+      'food.favourites.list': () => ({ items: [food('b'), food('a')] }),
+      'food.servings.add': (b: object) => ({ serving: { id: 'u-2', ...b } }),
+      'food.servings.list': () => ({ items: [{ id: 'u-1' }, { id: 'u-2' }] })
+    })
+    watch(trpc.food.favourites.list.queryOptions())
+    watch(trpc.food.servings.list.queryOptions())
+    await setFavourite(food('b'), true)
+    await addServing({ foodId: 'f', label: 'scoop', quantity: 30, unit: 'g' })
+    await settled()
+    expect(ids()).toEqual(['b', 'a'])
+    expect(queryClient.getQueryData(trpc.food.servings.list.queryKey())?.items).toHaveLength(2)
+  })
   it('a portion named again replaces its old size', async () => {
     const key = trpc.food.servings.list.queryKey()
     fakeServer({
       'food.servings.add': (b: object) => ({ serving: { id: 'u-1', ...b } }),
       'food.servings.remove': () => ({ ok: true })
     })
+    queryClient.setQueryData(key, { items: [] })
     await addServing({ foodId: 'f', label: 'scoop', quantity: 30, unit: 'g' })
     await addServing({ foodId: 'f', label: 'scoop', quantity: 32, unit: 'g' })
     expect(queryClient.getQueryData(key)?.items.map(x => x.quantity)).toEqual([32])

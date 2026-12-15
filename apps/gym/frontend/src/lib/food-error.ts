@@ -4,15 +4,17 @@
 import { t } from './i18n-core.ts'
 import type { ApiError } from './api.ts'
 
+/** A server from before these calls: a 404 that is not nutrition's own answer, which has a code. */
+export const notServed = (e: { status?: number; code?: string }): boolean =>
+  e.status === 404 && (!e.code || e.code === 'no-trpc')
+
 export function foodMessage(e: ApiError): string {
   const { status, code } = e
   // No answer, or none from the server: lib/api.ts has said which in the app's words.
   if (!status) return code && e.message ? e.message : t('Could not reach the server. Check your connection.')
   if (code === 'cf-access') return e.message
   if (status === 401) return t('Sign in again to see your food.')
-  // A server from before these calls has no such procedure: a 404 without nutrition's code.
-  if (status === 503 || (status === 404 && (!code || code === 'no-trpc')))
-    return t('The food diary is not available on this server yet.')
+  if (status === 503 || notServed(e)) return t('The food diary is not available on this server yet.')
   if (status === 404) return t('That is not there any more.')
   if (status < 500 && (code || status === 400))
     return t('The server did not take that. Check the amount and try again.')
