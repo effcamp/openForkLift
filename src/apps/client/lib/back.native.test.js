@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initBackButton } from './back.ts'
+import { setNav } from './nav.ts'
 
 const { App, ui, remove } = vi.hoisted(() => ({
   App: { addListener: vi.fn(), exitApp: vi.fn() },
@@ -24,13 +25,13 @@ afterEach(() => {
 
 describe('the native back listener', () => {
   it('reads the current hash route without its query and checks the current navigation key', async () => {
-    history.replaceState({ key: 'stats-1' }, '', '#/stats?range=month')
+    history.replaceState({ key: 'home-1' }, '', '#/home?range=month')
     const stop = await initBackButton()
     expect(App.addListener.mock.calls[0][0]).toBe('backButton')
     const handler = App.addListener.mock.calls[0][1]
     expect(handler({ canGoBack: true })).toBe('arm-exit')
     // Router replacements change the key even if navigation returned to the same URL.
-    history.replaceState({ key: 'stats-2' }, '', '#/stats?range=month')
+    history.replaceState({ key: 'home-2' }, '', '#/home?range=month')
     expect(handler({ canGoBack: true })).toBe('arm-exit')
     expect(App.exitApp).not.toHaveBeenCalled()
     expect(handler({ canGoBack: true })).toBe('exit')
@@ -38,6 +39,19 @@ describe('the native back listener', () => {
     expect(back).not.toHaveBeenCalled()
     await stop()
     expect(remove).toHaveBeenCalledOnce()
+  })
+
+  it('goes to Home from another tab, in place of that tab', async () => {
+    const navigate = vi.fn()
+    setNav(navigate)
+    history.replaceState({ key: 'stats', idx: 4 }, '', '#/stats?section=body')
+    const stop = await initBackButton()
+    expect(App.addListener.mock.calls[0][1]({ canGoBack: true })).toBe('home')
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/home', { replace: true })
+    expect(back).not.toHaveBeenCalled()
+    expect(App.exitApp).not.toHaveBeenCalled()
+    stop()
+    setNav(() => {})
   })
 
   it('keeps native Back navigating history on a detail page', async () => {
