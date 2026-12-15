@@ -36,7 +36,7 @@
 import { readStored, strings } from './stored.ts'
 import { stripBidi } from './bidi.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'
-import { EXIDX, imgSrc, figureOf } from './exercises.ts'
+import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
@@ -102,7 +102,6 @@ export interface SetExtras {
   sh?: string
   b?: string[]
   fr?: true
-  img?: string
   adj?: Adjust
 }
 /** One set as the Lock Screen shows it (setView). */
@@ -134,7 +133,6 @@ export interface LiveSettings {
   nx: boolean
   rb: string[]
   sx?: string[]
-  pic?: true
 }
 /** The activity's state: the set now, the ones after it, the clocks, the session's tiles. */
 export interface LiveState {
@@ -290,15 +288,6 @@ export function upcomingSets(S: Maybe<Partial<State>>): UpcomingSet[] {
   return out
 }
 
-// A still inside the app package: relative, no way out of it, a picture (lib/watch-sync.js inPackage).
-const stillPath = (p: unknown) =>
-  typeof p === 'string' &&
-  /\.(webp|jpe?g|png)$/i.test(p) &&
-  !/^[a-z]+:|^\//i.test(p) &&
-  !p.includes('..') &&
-  p.length <= 120
-    ? p
-    : null
 const FIELD_OF: Partial<Record<string, AdjustField>> = { wDown: 'w', wUp: 'w', rDown: 'r', rUp: 'r', effort: 'e' }
 // A detail's key among the set's tile texts (lib/live-tiles.ts setValues).
 const DETAIL_TILE: Partial<Record<string, string>> = { record: 'pr' }
@@ -364,7 +353,7 @@ function setView(
  * line on the Lock Screen, and its details); `ck` the details to show, in order; `bg` the big line
  * where it is not weight × reps (a hold's seconds, a carry's metres and load); `sh` a few letters
  * for the Dynamic Island's pill; `b` its buttons when they are not just Log set; `fr` it starts a
- * new exercise (the rest before it says "Next exercise"); `img` its still; `adj` the − + lists.
+ * new exercise (the rest before it says "Next exercise"); `adj` the − + lists.
  */
 function setExtras(
   S: State,
@@ -467,11 +456,6 @@ function setExtras(
   // The first open set of a superset unit none of whose sets is ticked yet: a new exercise starts.
   const unit0 = supersetUnits(A.entries).find(u => u.includes(entryIdx)) || [entryIdx]
   if (!unit0.some(i => (A.entries[i]?.sets || []).some(x => x?.done))) out.fr = true
-  if (G.show.picture) {
-    const ex = EXIDX[e.id]
-    const p = ex && ex.img ? stillPath(imgSrc(ex, figureOf(S))) : null
-    if (p) out.img = p
-  }
   const fields = [...new Set(btns.map(k => FIELD_OF[k]).filter((f): f is AdjustField => Boolean(f)))]
   if (withAdj && fields.length) {
     const adj = adjustFor(S, A, entryIdx, setIdx, fields)
@@ -495,7 +479,7 @@ function lastEffort(e: Entry, setIdx: number): number | null {
 
 /**
  * Trims until the activity fits ActivityKit's 4 KB: the − + lists of the sets after the current
- * one, then the farthest sets' stills, then the farthest sets, then the farthest exercises. If it
+ * one, then the farthest sets, then the farthest exercises. If it
  * still does not fit (names of absurd length), the glance goes and the surfaces draw the classic card.
  */
 export function fitLive<L extends { state: Partial<LiveState> & Pick<LiveState, 'ahead' | 'unitStarts'> }>(live: L): L {
@@ -504,10 +488,6 @@ export function fitLive<L extends { state: Partial<LiveState> & Pick<LiveState, 
   for (const x of later()) {
     if (bytes(live) <= LIVE_BUDGET) break
     delete x.adj
-  }
-  for (const x of later().reverse()) {
-    if (bytes(live) <= LIVE_BUDGET) break
-    delete x.img
   }
   while (bytes(live) > LIVE_BUDGET && (st.ahead.length || st.unitStarts.length)) {
     if (st.ahead.length > st.unitStarts.length) st.ahead.pop()
@@ -640,7 +620,6 @@ function liveExtras(
   const { G } = needs
   const g: LiveSettings = { lk: G.look, el: G.show.elapsed, nx: G.show.next, rb: restButtons(G) }
   if (needs.sx.length) g.sx = needs.sx
-  if (G.show.picture) g.pic = true
   const out: Partial<LiveState> = { g, tl: labelsFor(G) }
   const tv = sessionValues(S, A, needs.sx, ctx)
   if (Object.keys(tv).length) out.tv = tv

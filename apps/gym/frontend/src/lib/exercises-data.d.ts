@@ -6,8 +6,6 @@ export interface CatalogueExercise extends Exercise {
   bp: string
   eq: string
   tg: string
-  img: string
-  gif: string
 }
 
 /** Every catalogue exercise, in catalogue order. */

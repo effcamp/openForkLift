@@ -16,11 +16,7 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
 `new` branches from a fresh `origin/main`, then writes a managed block at the top of the worktree's
 `.env.local` (gitignored). Anything you write below the block is kept and wins over it.
 
-- The repository has no exercise media (stills and animations), so the app shows a plain tile per
-  exercise. To try a private copy you are licensed to use, set `APP_MEDIA_DIR` to a folder with
-  `still/` and `clip/`: the gym dev server serves it and `build:mobile` stages it into the app.
-  `MEDIA_TARGET` proxies media from a server instead. (`--no-media` is still accepted and does
-  nothing.)
+- The app has no exercise pictures. (`--no-media` is still accepted and does nothing.)
 - `--install all` runs `pnpm install --frozen-lockfile --prefer-offline` in the new worktree;
   `--install gym-frontend,e2e` installs only those workspace projects and the ones their types come
   from (the app's tRPC client reads the API's) (also `gym`, `nutrition`, `gym-api`,
@@ -150,12 +146,11 @@ on the first build.
 `~/.profile` is read by login shells only. In a non-login shell (an agent's command runner, a
 `ssh host cmd`), run `export ANDROID_HOME=/opt/android-sdk` first, or Gradle can't find the SDK.
 
-**Debug build**, from a worktree made with `--install gym-frontend`. No exercise media are needed:
-without `APP_MEDIA_DIR`, `build:mobile` skips staging them and the app shows a plain tile.
+**Debug build**, from a worktree made with `--install gym-frontend`:
 
 ```sh
 cd apps/gym/frontend
-pnpm run build:mobile                  # web bundle (+ media from APP_MEDIA_DIR, if set) + cap sync
+pnpm run build:mobile                  # web bundle + cap sync
 cd android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours
 ```
 

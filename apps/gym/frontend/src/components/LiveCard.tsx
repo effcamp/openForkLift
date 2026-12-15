@@ -6,8 +6,6 @@ import { glanceOf } from '../lib/live-glance.ts'
 import { buildLiveActivity } from '../lib/live-activity.ts'
 import { GlanceStrip, stripContent } from './LiveGlance.tsx'
 
-export { hideBroken } from './LiveGlance.tsx'
-
 // The live widget's strip on the workout screen (Settings > Workout > Live widget > "Show a strip
 // in the workout", off by default). The screen already shows the exercise, its sets, the clock and
 // the rest, so the strip only adds what it does not: the exercise after this one, and the heart

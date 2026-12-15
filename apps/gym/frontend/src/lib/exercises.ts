@@ -10,12 +10,10 @@ export { EXDB }
 
 /** An exercise by its id, or the exercise itself: most helpers below take either. */
 export type ExRef = string | Exercise | null | undefined
-/** What the profile says about exercises here (S.customEx, S.exMerged, S.exFigure, S.body). */
+/** What the profile says about exercises here (S.customEx, S.exMerged). */
 interface ExState {
   customEx?: Exercise[] | null
   exMerged?: unknown
-  exFigure?: unknown
-  body?: unknown
 }
 const MUSCLES: Partial<Record<string, Partial<Exercise>>> = MUSCLE_MAP
 
@@ -272,47 +270,6 @@ export function searchScore(exercise: unknown, query: unknown): number {
   }
   return total
 }
-
-// Media normally sits next to the app (img/ and gif/, mounted into the web container).
-// A build can point them somewhere else — the demo build pulls them off a CDN instead of
-// shipping ~140 MB of images into the deployment. `import.meta.env` is undefined in plain
-// Node; the guard keeps this module loadable without Vite.
-// Written out as import.meta.env, the text Vite replaces; the MCP types it in mcp/src/import-meta.d.ts.
-const ENV: Partial<ImportMetaEnv> = import.meta.env ?? {}
-// Under their own folder since v1.4.0: a docker-compose.yml from before then still mounts the old
-// dataset's media over img/ and gif/, and would hide the catalogue's files if they lived there.
-const IMG_BASE = ENV.VITE_IMG_BASE || 'exercise-media/still/'
-const GIF_BASE = ENV.VITE_GIF_BASE || 'exercise-media/clip/'
-// The animations are MP4 loops, except in the Android release: there they are animated WebP
-// (VITE_CLIP_EXT=webp, staged from APP_MEDIA_DIR), shown as a plain image. The WebView's video
-// player stalled at every loop of these 3-second clips on real phones; an image decodes like the
-// GIFs the app had before and loops by itself.
-const CLIP_EXT = ENV.VITE_CLIP_EXT === 'webp' ? '.webp' : '.mp4'
-// About 940 exercises are drawn twice, on a male and on a female figure: `fv` names the female
-// drawing of a male exercise, `mv` the male drawing of a female one. Which figure shows is a
-// setting (figureOf); the exercise, its id and everything logged against it stay the same either
-// way, so switching back and forth is only ever a different picture. An exercise drawn once shows
-// that drawing whatever the setting.
-export type Figure = 'female' | 'male'
-export const figureOf = (S: ExState | null | undefined): Figure =>
-  S?.exFigure === 'female' || S?.exFigure === 'male' ? S.exFigure : S?.body === 'female' ? 'female' : 'male'
-// A custom exercise's `mv` is its muscle model's number, not a drawing.
-const drawing = (ex: Exercise, figure?: string | null): string | null => {
-  const v = figure === 'female' ? ex.fv : figure === 'male' ? ex.mv : null
-  return typeof v === 'string' && v ? v : null
-}
-export const imgSrc = (ex: Exercise, figure?: string | null): string => {
-  const d = drawing(ex, figure)
-  return IMG_BASE + (d ? d + '.webp' : String(ex.img))
-}
-const clipFile = (f: string): string => (CLIP_EXT !== '.mp4' && f.endsWith('.mp4') ? f.slice(0, -4) + CLIP_EXT : f)
-export const gifSrc = (ex: Exercise, figure?: string | null): string => {
-  const d = drawing(ex, figure)
-  // A catalogue entry always has its clip; an exercise without one throws here as it always did.
-  return GIF_BASE + clipFile(d ? d + '.mp4' : (ex.gif as string))
-}
-// The catalogue's animations are short MP4 loops; a fork's or an older build's may still be GIFs.
-export const isVideoSrc = (src: string | null | undefined): boolean => /\.(mp4|webm)(\?|$)/i.test(src || '')
 
 // An exercise from either its id or itself: most helpers below take both.
 export const exerciseOf = (idOrEx: ExRef): Exercise | null | undefined =>

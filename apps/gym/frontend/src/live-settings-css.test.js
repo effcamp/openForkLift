@@ -51,7 +51,4 @@ describe('live widget settings at phone width', () => {
     expect(rule('.gl-note')).toMatch(/flex:1 1 0/)
     expect(rule('.gl-note span')).toMatch(/text-overflow:ellipsis/)
   })
-  it('a missing still is a quiet tile, not a white square', () => {
-    expect(rule('.gl-still-none,.gl-and-img.gl-still-none')).toMatch(/background:var\(--gl-btn\)/)
-  })
 })

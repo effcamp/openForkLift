@@ -4216,7 +4216,7 @@ export const PT_BR_OVERRIDES = {
   "Less weight and More weight in the notification. They take both free places, so the other buttons step aside.": "“Menos peso” e “Mais peso” na notificação. Eles ocupam os dois lugares livres, então os outros botões dão espaço.",
   "A running clock in the corner while a set is up.": "Um relógio correndo no canto enquanto há uma série em andamento.",
   "“2 more reps for a record”, on the Home Screen widget.": "“Mais 2 reps para um recorde”, no widget da tela de início.",
-  "Hidden while the picture or the − and + buttons are showing.": "Escondido enquanto a imagem ou os botões − e + estão aparecendo.",
+  "Hidden while the − and + buttons are showing.": "Escondido enquanto os botões − e + estão aparecendo.",
   "It shows up when a workout starts and leaves when you finish.": "Aparece quando um treino começa e sai quando você termina.",
   "Allow Live Activities": "Permitir Atividades ao Vivo",
   "iPhone Settings, ForkLift, Live Activities.": "Ajustes do iPhone, ForkLift, Atividades ao Vivo.",

@@ -24,7 +24,6 @@ export type OptionKey =
   | 'pause'
   | 'effort'
   | 'record'
-  | 'picture'
   | 'heart'
   | 'calories'
   | 'elapsed'
@@ -133,7 +132,6 @@ export function optionNotes(
     pause: null,
     effort: null,
     record: null,
-    picture: null,
     heart: null,
     calories: null,
     elapsed: null,
@@ -157,8 +155,8 @@ export function optionNotes(
       out.record =
         G.look === 'clean'
           ? t('Only in the detailed look.')
-          : lock && (lock.still || lock.steps.length)
-            ? t('Hidden while the picture or the − and + buttons are showing.')
+          : lock?.steps.length
+            ? t('Hidden while the − and + buttons are showing.')
             : surface === 'island' && surfaces.includes('island')
               ? t('Lock Screen only.')
               : null
@@ -170,7 +168,7 @@ export function optionNotes(
   return out
 }
 
-const SET_ONLY = ['adjust', 'nextEx', 'pause', 'effort', 'record', 'picture']
+const SET_ONLY = ['adjust', 'nextEx', 'pause', 'effort', 'record']
 const REST_ONLY = ['next', 'addRest']
 const NOT_DONE = ['heart', 'calories', 'look']
 /**
@@ -210,7 +208,7 @@ export function kindButtonNotes(
 
 /**
  * Per exercise type: the record hint is picked for `kind`, but the Lock Screen gives its line to
- * the picture or the − and + buttons while they show. The note for that, or null.
+ * the − and + buttons while they show. The note for that, or null.
  */
 export function kindRecordNote(
   S: State,
@@ -220,7 +218,5 @@ export function kindRecordNote(
 ): string | null {
   if (os === 'android') return null
   const lock = viewsOf(S, G, sample, ['lock'], now)?.lock
-  return lock && (lock.still || lock.steps.length)
-    ? t('Hidden while the picture or the − and + buttons are showing.')
-    : null
+  return lock?.steps.length ? t('Hidden while the − and + buttons are showing.') : null
 }

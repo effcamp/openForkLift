@@ -21,7 +21,7 @@ import { t } from '../lib/i18n.ts'
 import { mediaOf, cleanUrl, linkKind, type MediaRef } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import { fetchToStore, mayFetch } from '../lib/media-sync.ts'
-import { prefetchAllowed } from '../lib/media-prefetch.ts'
+import { prefetchAllowed } from '../lib/prefetch-allowed.ts'
 import { LOOP_MAX_SEC } from '../lib/media-limits.ts'
 import Icon from './Icon.tsx'
 

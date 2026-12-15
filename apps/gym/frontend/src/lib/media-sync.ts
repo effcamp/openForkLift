@@ -23,7 +23,7 @@ import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import { mediaStore as sharedStore } from './media-store.ts'
 import { api, apiBlob, apiUpload } from './api.ts'
-import { prefetchAllowed } from './media-prefetch.ts'
+import { prefetchAllowed } from './prefetch-allowed.ts'
 import {
   MB,
   BG_UPLOAD_METERED_MAX_MB,
