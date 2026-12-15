@@ -32,8 +32,6 @@ import { useAutoMore } from '../lib/use-auto-more.ts'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.ts'
 import type { Exercise } from '../types/model.ts'
 
-// Typed view, until lib/muscles.ts is TypeScript.
-const MUSCLE_NAMES: Record<string, string | undefined> = MUSCLE_NAME
 /** The Filters sheet's choices, worked out from the picks it is given. */
 interface FilterOpts {
   catOpts: string[]
@@ -138,7 +136,7 @@ export default function Library() {
             {exerciseNameFor(e)}
           </span>
           <span className="ss capitalize">
-            {t((e.tg && MUSCLE_NAMES[e.tg]) || e.tg || e.bp)} · {t(e.eq)}
+            {t((e.tg && MUSCLE_NAME[e.tg]) || e.tg || e.bp)} · {t(e.eq)}
           </span>
         </button>
         {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}

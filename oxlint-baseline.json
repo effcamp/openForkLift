@@ -329,8 +329,7 @@
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 3,
-   "typescript(no-misused-promises)": 1,
-   "typescript(no-unnecessary-type-assertion)": 1
+   "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/components/CustomMediaField.offline.test.jsx": {
    "react(globals)": 1,
@@ -422,8 +421,7 @@
    "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/components/FoodTraining.tsx": {
-   "jsx-a11y(prefer-tag-over-role)": 3,
-   "typescript(no-unnecessary-type-assertion)": 2
+   "jsx-a11y(prefer-tag-over-role)": 3
   },
   "apps/gym/frontend/src/components/FoodWater.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 3,
@@ -1276,7 +1274,7 @@
    "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(only-throw-error)": 1,
-   "typescript(prefer-nullish-coalescing)": 5,
+   "typescript(prefer-nullish-coalescing)": 4,
    "typescript(prefer-optional-chain)": 1,
    "unicorn(no-useless-spread)": 1
   },
@@ -2260,7 +2258,6 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 4,
    "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/views/Measurements.unitless.test.jsx": {
@@ -2348,7 +2345,6 @@
    "react(purity)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 5,
-   "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -2402,7 +2398,6 @@
    "typescript(no-floating-promises)": 3,
    "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-boolean-literal-compare)": 1,
-   "typescript(no-unnecessary-type-assertion)": 2,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
    "typescript(prefer-optional-chain)": 1

@@ -7,7 +7,7 @@ import { t } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { canRenderFmt, normalizeFmt } from '../lib/qr.ts'
 import { encodeBars } from '../lib/barcode.ts'
-import { TYPED_FMTS, checkTyped as checkTypedJs, hasCheckDigit } from '../lib/checkin-typed.ts'
+import { TYPED_FMTS, checkTyped, hasCheckDigit, type TypedCheck } from '../lib/checkin-typed.ts'
 import { scanCode, importCodeFromImage, webScanner } from '../lib/scan.ts'
 import Icon from '../components/Icon.tsx'
 import QrCanvas from '../components/QrCanvas.tsx'
@@ -25,17 +25,8 @@ export interface GymCard {
   /** Typed in by hand, not yet tried at the turnstile. */
   typed?: boolean
 }
-/** What lib/checkin-typed.ts checkTyped says of a typed code. */
-interface TypedCheck {
-  ok: boolean
-  why?: string
-  value?: string
-  want?: number
-  max?: number
-}
+
 const gymCardsOf = (s: State) => s.gymCards as GymCard[] | undefined
-// Typed view, until lib/checkin-typed.ts is TypeScript.
-const checkTyped = checkTypedJs as unknown as (raw: string, fmt: string, again?: string | null) => TypedCheck
 
 // Move the card at `from` to sit at index `to`, returning a new array (the input is left alone).
 // Backs the on-card ◀ ▶ reorder buttons. Out-of-range or no-op moves return an unchanged copy
@@ -443,6 +434,7 @@ const fmtLabel = (f: string) => FMT_LABEL[f] || t('QR code')
 
 // What a typed code still needs, in words (lib/checkin-typed.ts checkTyped's `why`).
 function typedHint(r: TypedCheck) {
+  if (r.ok) return ''
   switch (r.why) {
     case 'digits':
       return t('Digits only for this one.')
@@ -480,7 +472,8 @@ function TypedCode({
   const r = checkTyped(a, fmt, b)
   const digits = hasCheckDigit(fmt)
   // A hint only once there is something to judge: no scolding before the first key.
-  const hint = !a.trim() || (r.why === 'length' && a.replace(/\D/g, '').length < (r.want ?? 0)) ? '' : typedHint(r)
+  const hint =
+    !a.trim() || (!r.ok && r.why === 'length' && a.replace(/\D/g, '').length < (r.want ?? 0)) ? '' : typedHint(r)
   return (
     <div className="ci-typedform">
       <div className="ci-typed-row">
@@ -522,7 +515,7 @@ function TypedCode({
           spellCheck={false}
         />
       )}
-      <div className={'ci-typed-hint' + (hint && r.why !== 'again' ? ' bad' : '')} aria-live="polite">
+      <div className={'ci-typed-hint' + (hint && !r.ok && r.why !== 'again' ? ' bad' : '')} aria-live="polite">
         {r.ok ? t('Looks right. Hold it next to your card: same digits, same bars?') : hint}
       </div>
       {r.ok && (
@@ -538,7 +531,7 @@ function TypedCode({
         <Button variant="plain" onClick={onCancel}>
           {t('Cancel')}
         </Button>
-        <Button variant="tinted" icon="check" disabled={!r.ok} onClick={() => onUse(r.value ?? '', fmt)}>
+        <Button variant="tinted" icon="check" disabled={!r.ok} onClick={() => onUse(r.ok ? r.value : '', fmt)}>
           {t('Use this code')}
         </Button>
       </div>

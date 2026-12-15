@@ -10,25 +10,16 @@ import { dateLocale } from '../lib/i18n-core.ts'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.
 const fmtRatio = (r: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
-import { EXIDX as EXIDX_JS } from '../lib/exercises.ts'
-import {
-  strengthLevel,
-  strengthLevels,
-  liftOf,
-  LEVELS,
-  LEVEL_NAME as LEVEL_NAME_JS,
-  sexOf
-} from '../lib/strength-level.ts'
-import type { StrengthLevel } from '../lib/strength-level.ts'
+import { EXIDX } from '../lib/exercises.ts'
+import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.ts'
+import type { Level, StrengthLevel } from '../lib/strength-level.ts'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
 import { isOn } from '../lib/modules.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
-import type { Exercise, State } from '../types/model.ts'
+import type { State } from '../types/model.ts'
 
-const LEVEL_NAME: Record<string, string | undefined> = LEVEL_NAME_JS
-const EXIDX: Record<string, Exercise | undefined> = EXIDX_JS
-const levelName = (name: string) => t(LEVEL_NAME[name] ?? name)
+const levelName = (name: Level) => t(LEVEL_NAME[name])
 
 const weightOf = (lv: StrengthLevel, w: number | undefined, unit: string | undefined) =>
   (lv.perBell ? t('{0} each', fmtNum(w)) : fmtNum(w)) + ' ' + unit

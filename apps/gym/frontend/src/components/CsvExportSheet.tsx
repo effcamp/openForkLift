@@ -7,29 +7,10 @@ import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { reportRange } from '../lib/report.ts'
-import { workoutsCSV, bodyCSV, csvCounts } from '../lib/export-csv.ts'
+import { workoutsCSV, bodyCSV, csvCounts, type CsvRange } from '../lib/export-csv.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { Button, Segmented, Row } from './ui.tsx'
 import DateField from './DateField.tsx'
-import type { State } from '../types/model.ts'
-
-// lib/report.ts and lib/export-csv.ts as they are called here, until they are TypeScript.
-interface DateRange {
-  from: string | null
-  to: string | null
-}
-const rangeOf = reportRange as (
-  range: string,
-  o: { from?: string; to?: string; today: string }
-) => DateRange & { from: string; to: string }
-const countsOf = csvCounts as (
-  S: State,
-  r: DateRange
-) => { workouts: number; sets: number; weighIns: number; measurements: number }
-const csvOf = {
-  body: bodyCSV as (S: State, r: DateRange) => string,
-  workouts: workoutsCSV as (S: State, r: DateRange) => string
-}
 
 /** Save a text file: the share sheet on the phone (WKWebView can't download a blob), a download on the web. */
 export async function saveCSV(text: string, name: string): Promise<void> {
@@ -52,14 +33,14 @@ export function CsvExportSheet({ close }: { close: () => void }) {
   const toast = useUI(s => s.toast)
   const today = todayISO()
   const [range, setRange] = useState<RangeKey>('all')
-  const [from, setFrom] = useState<string>(() => rangeOf('4w', { today }).from)
+  const [from, setFrom] = useState<string>(() => reportRange('4w', { today }).from)
   const [to, setTo] = useState(today)
   // "All" is no range at all, so a first workout from years ago is in without picking a date.
-  const r: DateRange = range === 'all' ? { from: null, to: null } : rangeOf(range, { from, to, today })
-  const counts = countsOf(S, r)
+  const r: CsvRange = range === 'all' ? { from: null, to: null } : reportRange(range, { from, to, today })
+  const counts = csvCounts(S, r)
   const save = async (kind: 'body' | 'workouts') => {
     const st = useStore.getState().S
-    const text = csvOf[kind](st, r)
+    const text = (kind === 'body' ? bodyCSV : workoutsCSV)(st, r)
     const name = 'opengym-' + (kind === 'body' ? 'body' : 'workouts') + '-' + today + '.csv'
     close()
     try {

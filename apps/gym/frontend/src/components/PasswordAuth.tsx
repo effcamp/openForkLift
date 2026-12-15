@@ -8,15 +8,10 @@ import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { dateLocale } from '../lib/i18n-core.ts'
 import { fmtAgo } from '../lib/format.ts'
-import * as apiJs from '../lib/api.ts'
+import { api, passwordLogin, passwordRegister, type SignedInUser } from '../lib/api.ts'
 import { askAddDeviceData, confirmSheet } from '../sheets.tsx'
 import { Row, Button } from './ui.tsx'
 
-/** The signed-in owner, as the sign-in routes answer it. */
-type SignedInUser = {
-  id: string
-  name: string
-}
 /** A refused call (lib/api.ts): the HTTP status and the server's body. */
 interface ApiFailure {
   status?: number | null
@@ -48,12 +43,7 @@ interface PasswordStatus {
   setAt?: string | null
 }
 
-// Typed views, until lib/api.ts is TypeScript. Looked up on each call: tests mock the module with
-// only the calls they need.
-const api = <T = unknown>(path: string, opts?: RequestInit) => apiJs.api<T>(path, opts)
-const passwordLogin = (password: string) => apiJs.passwordLogin(password) as Promise<SignedInUser>
-const passwordRegister = (name: string, password: string) =>
-  apiJs.passwordRegister(name, password) as Promise<SignedInUser>
+/** What a refused call carries (lib/api.ts ApiError), read from a catch. */
 const failure = (e: unknown) => e as ApiFailure | null | undefined
 
 // The server's floor (api/password.js MIN_LENGTH), checked here first so the common mistake is

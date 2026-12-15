@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import type { CSSProperties, HTMLAttributes, RefObject } from 'react'
+import type { CSSProperties } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import SwipeRow from '../components/SwipeRow.tsx'
 import { useNavigate } from 'react-router-dom'
@@ -208,7 +208,7 @@ import {
   moveActiveWorkoutEntry,
   moveActiveWorkoutUnitTo
 } from '../lib/active-workout-order.ts'
-import { useListReorder as useListReorderJs } from '../lib/use-list-reorder.ts'
+import { useListReorder } from '../lib/use-list-reorder.ts'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { startOrPreview } from '../components/StartSheets.tsx'
@@ -265,18 +265,6 @@ type LiveStore = Omit<StoreState, 'S' | 'update'> & {
   update: (fn: (s: Live) => void, push?: boolean) => void
 }
 const useStore = useProfileStore as unknown as UseBoundStore<StoreApi<LiveStore>>
-/** A list a hold reorders (lib/use-list-reorder.js). */
-interface ListReorder {
-  listRef: RefObject<HTMLDivElement | null>
-  rowStyle: (i: number) => CSSProperties | undefined
-  press: (i: number) => HTMLAttributes<HTMLElement>
-  handle: (i: number) => HTMLAttributes<HTMLElement>
-}
-// Typed views, until these libs are TypeScript.
-const useListReorder = useListReorderJs as unknown as (
-  count: number,
-  onMove: (from: number, to: number) => void
-) => ListReorder
 /** Told when a tick moved the workout on (the unit it finished, if it did). */
 type FocusProgress = (p: { unitDone?: boolean }) => void
 /** The row a running hold belongs to. */
@@ -1087,9 +1075,7 @@ function ExerciseBlock({
     if (prev && sameLoad(prev, L)) return null
     // "+" between plates: "45 + 5 per side" reads as a sum, a dot did not (Boris, 2026-09-13).
     // The first line names the bar it counts with (lib/plate-text.ts).
-    const text = (
-      plateText as (L: unknown, o: { unit?: string; base?: number; first?: boolean; bar?: boolean }) => string
-    )(L, { unit: S.unit, base, first: !prev, bar: usesBar(ex) })
+    const text = plateText(L, { unit: S.unit, base, first: !prev, bar: usesBar(ex) })
     const d = prev ? plateDelta(prev.plates, L.plates) : null
     const moves = d ? [...d.strip.map(w => '−' + fmtPlate(w)), ...d.add.map(w => '+' + fmtPlate(w))] : []
     return (

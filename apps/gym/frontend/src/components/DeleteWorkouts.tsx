@@ -9,11 +9,6 @@ import Icon from './Icon.tsx'
 import { Button, Row, Switch } from './ui.tsx'
 import type { State, Workout } from '../types/model.ts'
 
-// lib/delete-workouts.ts, with the cut-off date its JavaScript defaults hide from the types.
-type Cut = { before?: string }
-const toDelete = workoutsToDelete as (S: State, o: Cut) => Workout[]
-const deleteOnly = deleteWorkoutsOnly as (s: State, o: Cut) => Workout[]
-
 interface DeleteWorkoutsOpts {
   /** Saves a backup first; rejects when the share sheet is dismissed. */
   onBackup: () => Promise<unknown>
@@ -33,7 +28,7 @@ function DeleteWorkouts({ close, onBackup, signedIn }: DeleteWorkoutsOpts & { cl
   const [onlyBefore, setOnlyBefore] = useState(false)
   const [before, setBefore] = useState(todayISO())
   const [backedUp, setBackedUp] = useState(false)
-  const going = toDelete(S, onlyBefore ? { before } : {})
+  const going = workoutsToDelete(S, onlyBefore ? { before } : {})
   const n = going.length
   const backup = async () => {
     try {
@@ -46,7 +41,7 @@ function DeleteWorkouts({ close, onBackup, signedIn }: DeleteWorkoutsOpts & { cl
   const go = () => {
     let removed: Workout[] = []
     update((s: State) => {
-      removed = deleteOnly(s, onlyBefore ? { before } : {})
+      removed = deleteWorkoutsOnly(s, onlyBefore ? { before } : {})
     })
     close()
     toast(tn('{0} workout deleted. Fresh start!', '{0} workouts deleted. Fresh start!', removed.length), {

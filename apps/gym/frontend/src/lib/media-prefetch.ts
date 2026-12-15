@@ -19,6 +19,8 @@
 //
 // Not in the phone app: it has no service worker, and its media comes from the CDN.
 import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf } from './exercises.ts'
+import type { StoreApi } from 'zustand'
+import type { StoreState } from '../store/useStore.ts'
 import type { Exercise } from '../types/model.ts'
 
 /** What the prefetch reads of the profile: the plan, the open session and the figure. */
@@ -27,11 +29,6 @@ export interface PrefetchState {
   active?: { entries?: ({ id?: string } | null)[] } | null
   exFigure?: unknown
   body?: unknown
-}
-/** The zustand store, as far as the prefetch reads it. */
-interface StoreLike {
-  getState(): { S: PrefetchState | null | undefined }
-  subscribe(fn: (st: { S: PrefetchState | null | undefined }) => void): () => void
 }
 /** navigator.connection, where the browser has it. */
 interface NavLike {
@@ -170,7 +167,7 @@ export async function prefetchMedia(
  * app. `store` is the zustand store (getState/subscribe). Returns a function that stops it.
  */
 export function startMediaPrefetch(
-  store: StoreLike,
+  store: StoreApi<StoreState>,
   {
     delay = PREFETCH_DELAY_MS,
     win = globalThis,

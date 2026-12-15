@@ -3,7 +3,7 @@
 // expenditure), why the number is what it is, your lifts next to the diet, the pace and the soft
 // landing before the goal weight, and new targets to accept, edit or skip. Nothing changes until
 // you say so. The weigh-ins, the workouts and the goal weight are the gym's own records.
-import { useEffect, useState, type JSX } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -14,7 +14,7 @@ import { EXIDX, canonicalExId } from '../lib/exercises.ts'
 import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
 import { decideCheckIn, getCheckIn } from '../lib/food-api.ts'
-import LineChartJs from '../components/LineChart.tsx'
+import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented, SelectRow, Switch } from '../components/ui.tsx'
 import type { CheckInSettings, CheckInState, LiftTrend, Macros } from '../types/food.ts'
@@ -22,13 +22,6 @@ import { energyIn, foodPrefs, foodToday, kcalFrom } from '../lib/food-prefs.ts'
 import { energyNum, energyText, energyUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
-const LineChart = LineChartJs as unknown as (p: {
-  points: { t: number; y: number; d?: string }[]
-  h?: number
-  unit?: string
-  color?: string
-  ariaLabel?: string
-}) => JSX.Element
 const toast = (msg: string) => useUI.getState().toast(msg)
 const MACROS = ['energy', 'protein', 'carbohydrate', 'fat'] as const
 const macroName = (k: (typeof MACROS)[number]) =>

@@ -44,18 +44,13 @@ import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField }
 import { confirmSheet } from '../sheets.tsx'
 import type { BodyCompRecord, State } from '../types/model.ts'
 
-/** The profile, with the measurement fields these screens read and write. */
-type MState = State & {
-  measurements: MeasurementEntry[]
-  customMeasurements: CustomMeasurement[]
-}
 /** A field's value as the form holds it, in display units; null for empty. */
 type FormValues = Record<string, number | null | undefined>
 
 // Every write leaves the list in its one-entry-per-day shape (normalizeMeasurementsState).
-const update = (fn: (s: MState) => void, push?: boolean) =>
+const update = (fn: (s: State) => void, push?: boolean) =>
   useStore.getState().update((s: State) => {
-    fn(s as MState)
+    fn(s)
     normalizeMeasurementsState(s)
   }, push)
 const toast = (message: string) => useUI.getState().toast(message)
@@ -73,8 +68,8 @@ const shownValue = (entry: MeasurementEntry | null | undefined, field: Measureme
 }
 
 function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; close: () => void }) {
-  const S = useStore(s => s.S) as MState
-  const source = sourceDate ? S.measurements.find(e => e.d === sourceDate) : null
+  const S = useStore(s => s.S)
+  const source = sourceDate ? (S.measurements ?? []).find(e => e.d === sourceDate) : null
   const enabled = enabledMeasurementFields(S)
   const fields = [...enabled]
   // Editing must expose populated fields even if the user disabled them after logging.
@@ -85,7 +80,7 @@ function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; clos
     for (const o of source.other || []) {
       if (o.value != null && !fields.some(x => x.key === 'other:' + o.id)) {
         // Under the field's name now: a reading keeps the name it was logged under (#1009 renames).
-        const def = (S.customMeasurements || []).find(c => c.id === o.id)
+        const def = (S.customMeasurements ?? []).find(c => c.id === o.id)
         fields.push({ key: 'other:' + o.id, label: def?.name || o.name, unit: o.unit, custom: true, group: 'Other' })
       }
     }
@@ -101,7 +96,7 @@ function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; clos
       toast(t('Choose a valid date'))
       return
     }
-    if (date !== sourceDate && S.measurements.some(e => e.d === date)) {
+    if (date !== sourceDate && (S.measurements ?? []).some(e => e.d === date)) {
       toast(t('That date already has measurements. Edit it instead.'))
       return
     }
@@ -159,6 +154,7 @@ function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; clos
     // way a weigh-in's does. The chart places it by its date, not by this.
     base.t = Date.now()
     update(state => {
+      state.measurements ??= []
       if (sourceDate) state.measurements = state.measurements.filter(e => e.d !== sourceDate)
       state.measurements.push(base)
     })
@@ -250,7 +246,7 @@ export function measurementLogSheet(sourceDate: string | null = null) {
 }
 
 function ManageMeasurements({ close }: { close: () => void }) {
-  const S = useStore(s => s.S) as MState
+  const S = useStore(s => s.S)
   const [name, setName] = useState('')
   // A new field's unit: what was picked here, else the lengths' own (#932: it used to start at
   // the weight unit's and forget a pick on every reopen, which read as the unit not sticking).
@@ -269,27 +265,27 @@ function ManageMeasurements({ close }: { close: () => void }) {
       danger: true,
       onConfirm: () =>
         update(state => {
-          state.customMeasurements = state.customMeasurements.filter(c => c.id !== field.id)
-          for (const e of state.measurements)
+          state.customMeasurements = (state.customMeasurements ?? []).filter(c => c.id !== field.id)
+          for (const e of state.measurements ?? [])
             if (Array.isArray(e.other)) e.other = e.other.filter(o => o.id !== field.id)
         })
     })
   const groups = [...new Set(MEASUREMENT_FIELDS.map(f => f.group))]
   const toggleBuiltin = (key: string, on: boolean) =>
     update(state => {
-      const set = new Set(state.measurementEnabled || [])
+      const set = new Set(state.measurementEnabled ?? [])
       if (on) set.add(key)
       else set.delete(key)
       state.measurementEnabled = [...set]
     })
   const toggleCustom = (id: string, on: boolean) =>
     update(state => {
-      const item = state.customMeasurements.find(c => c.id === id)
+      const item = state.customMeasurements?.find(c => c.id === id)
       if (item) item.enabled = on
     })
   const setCustomUnit = (id: string, value: string) =>
     update(state => {
-      const item = state.customMeasurements.find(c => c.id === id)
+      const item = state.customMeasurements?.find(c => c.id === id)
       if (item && (customMeasurementUnits(item, state.measurements) as readonly string[]).includes(value))
         item.unit = value
     })
@@ -297,7 +293,7 @@ function ManageMeasurements({ close }: { close: () => void }) {
   // them. Empty or taken leaves it as it was.
   const [renaming, setRenaming] = useState<string | null>(null)
   const nameTaken = (clean: string, id: string | null) =>
-    S.customMeasurements.some(c => c.id !== id && c.name.toLowerCase() === clean.toLowerCase()) ||
+    (S.customMeasurements ?? []).some(c => c.id !== id && c.name.toLowerCase() === clean.toLowerCase()) ||
     MEASUREMENT_FIELDS.some(f => f.label.toLowerCase() === clean.toLowerCase())
   const rename = (field: CustomMeasurement, value: string) => {
     setRenaming(null)
@@ -310,7 +306,7 @@ function ManageMeasurements({ close }: { close: () => void }) {
       return
     }
     update(state => {
-      const item = state.customMeasurements.find(c => c.id === field.id)
+      const item = state.customMeasurements?.find(c => c.id === field.id)
       if (item) item.name = clean
     })
   }
@@ -322,7 +318,7 @@ function ManageMeasurements({ close }: { close: () => void }) {
       return
     }
     update(state => {
-      state.customMeasurements.push({ id: uid(), name: clean.slice(0, 60), enabled: true, unit })
+      ;(state.customMeasurements ??= []).push({ id: uid(), name: clean.slice(0, 60), enabled: true, unit })
     })
     setName('')
   }
@@ -354,10 +350,10 @@ function ManageMeasurements({ close }: { close: () => void }) {
                 <span className="lrow-s">{t('Systolic over diastolic in mmHg, pulse in bpm')}</span>
               </span>
               <Switch
-                checked={pairKeys('bp').every(k => (S.measurementEnabled || []).includes(k))}
+                checked={pairKeys('bp').every(k => (S.measurementEnabled ?? []).includes(k))}
                 onChange={(on: boolean) =>
                   update(state => {
-                    const set = new Set(state.measurementEnabled || [])
+                    const set = new Set(state.measurementEnabled ?? [])
                     for (const k of pairKeys('bp')) {
                       if (on) set.add(k)
                       else set.delete(k)
@@ -374,13 +370,13 @@ function ManageMeasurements({ close }: { close: () => void }) {
                 <span className="lrow-t">{t(field.label)}</span>
               </span>
               <Switch
-                checked={(S.measurementEnabled || []).includes(field.key)}
+                checked={(S.measurementEnabled ?? []).includes(field.key)}
                 onChange={(on: boolean) => toggleBuiltin(field.key, on)}
               />
             </div>
           ))}
           {group === 'Other' &&
-            S.customMeasurements.map(field => (
+            (S.customMeasurements ?? []).map(field => (
               <div key={field.id}>
                 <div className="lrow">
                   {renaming === field.id ? (
@@ -481,7 +477,7 @@ const chartPoints = (points: { t: number; d: string; y: number | null }[] = []) 
 
 export default function Measurements() {
   const nav = useNavigate()
-  const S = useStore(s => s.S) as MState
+  const S = useStore(s => s.S)
   const [range, setRange] = useState(90)
   const available = useMemo((): MeasurementField[] => {
     const out = enabledMeasurementFields(S)
@@ -492,7 +488,7 @@ export default function Measurements() {
     const sys = out.findIndex(f => f.key === 'bpSys' || f.key === 'bpDia')
     if (sys >= 0) out.splice(sys, 0, { key: BP_KEY, label: 'Blood pressure', group: 'Health', kind: 'mmHg' })
     for (let i = out.length - 1; i >= 0; i--) if (out[i]?.key === 'bpSys' || out[i]?.key === 'bpDia') out.splice(i, 1)
-    for (const custom of S.customMeasurements || []) {
+    for (const custom of S.customMeasurements ?? []) {
       const key = 'other:' + custom.id
       if (latestMeasurement(S, key) && !out.some(f => f.key === key))
         out.push({ key, label: custom.name, unit: custom.unit, custom: true, group: 'Other' })
@@ -511,8 +507,8 @@ export default function Measurements() {
   const latest = all.at(-1)
   const previous = all.at(-2)
   const delta = !isBp && latest && previous ? Math.round((Number(latest.y) - Number(previous.y)) * 10) / 10 : null
-  const latestBp = isBp && latest ? bpOf(S.measurements.find(e => e.d === latest.d)) : null
-  const recent = [...S.measurements].reverse()
+  const latestBp = isBp && latest ? bpOf((S.measurements ?? []).find(e => e.d === latest.d)) : null
+  const recent = [...(S.measurements ?? [])].reverse()
 
   const remove = (entry: MeasurementEntry) =>
     confirmSheet({
@@ -522,7 +518,7 @@ export default function Measurements() {
       danger: true,
       onConfirm: () => {
         update(state => {
-          state.measurements = state.measurements.filter(e => e.d !== entry.d)
+          state.measurements = (state.measurements ?? []).filter(e => e.d !== entry.d)
         })
         toast(t('Measurements deleted'))
       }

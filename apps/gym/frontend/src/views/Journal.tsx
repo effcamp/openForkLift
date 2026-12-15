@@ -27,7 +27,7 @@ import {
 } from '../lib/journal.ts'
 import type { JournalFolder, JournalNote, NoteFilter } from '../lib/journal.ts'
 import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.ts'
-import { DAY_NOTE_ICON as DAY_NOTE_ICON_JS } from '../lib/day-notes.ts'
+import { DAY_NOTE_ICON } from '../lib/day-notes.ts'
 import { copyText } from '../lib/clipboard.ts'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
@@ -47,8 +47,6 @@ interface MenuItem {
   sub?: string
   on?: true
 }
-
-const DAY_NOTE_ICON: Record<string, string | undefined> = DAY_NOTE_ICON_JS
 
 // The journal (Stats → More → Journal; lib/journal.ts reads the notes): one feed of everything you
 // ever wrote down, newest first, with the always-on notes, the routine tips and the gym pins after

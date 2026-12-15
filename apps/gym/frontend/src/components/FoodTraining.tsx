@@ -21,7 +21,7 @@ const clockOf = (m: number) => fmtClock(new Date(2000, 0, 1, Math.floor(m / 60),
 
 /** What the gym says about `date`: chips for the sessions done, the one planned, or a rest day. */
 export function TrainingChips({ date }: { date: string }) {
-  const S = useStore(s => s.S) as State
+  const S = useStore(s => s.S)
   const planned = (effectiveRoutines(S, date) as { name: string }[]).map(r => r.name)
   const d = trainingDay({
     workouts: S.workouts ?? [],
@@ -103,7 +103,7 @@ export function ProteinMeals({
   targets: DayTargets | null
   compact?: boolean
 }) {
-  const S = useStore(s => s.S) as State
+  const S = useStore(s => s.S)
   const f = proteinMealsOf(day.meals, latestWeightKg(S), targets?.protein)
   if (!f) return null
   const count = t('{0} of {1}', fmtNum(f.count), fmtNum(f.goal))

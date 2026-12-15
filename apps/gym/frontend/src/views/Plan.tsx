@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -10,38 +10,33 @@ import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button, Row, Section, Segmented } from '../components/ui.tsx'
 import SwipeRow from '../components/SwipeRow.tsx'
-import {
-  copyRoutine as copyRoutineJs,
-  deleteRoutine,
-  restoreRoutine,
-  routineSnapshot as routineSnapshotJs
-} from '../lib/routines.ts'
+import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.ts'
 import type { RoutineSnapshot } from '../lib/routines.ts'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
-import { useListReorder as useListReorderJs, moved as movedJs } from '../lib/use-list-reorder.ts'
+import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
-import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.ts'
+import { queueOf, queueView } from '../lib/queue.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'
-import { programmeChip } from '../lib/programmes.ts'
+import { programmeById, programmeChip } from '../lib/programmes.ts'
 import { markUndone, undoMarks } from '../lib/sync-merge.ts'
 import {
   scheduleModeOf,
   queueRecovery,
-  rotationIds as rotationIdsJs,
+  rotationIds,
   saveRotation,
   startNewPass,
   startPass,
   stopPass,
   chooseRotation,
   chooseFixedWeek,
-  sequenceOf as sequenceOfJs,
+  sequenceOf,
   isSimpleSequence,
-  segmentAt as segmentAtJs,
+  segmentAt,
   REST
 } from '../lib/rotation.ts'
-import { groupRoutines as groupRoutinesJs, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
+import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.ts'
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
@@ -59,16 +54,9 @@ interface QueueItem {
   state: 'done' | 'next' | 'later' | 'pinned'
   on?: string
 }
-/** The profile, with the schedule fields this screen reads and writes. */
-type PlanState = State & {
-  queue?: Queue | null
-  programmes?: Record<string, { name?: string } | undefined>
-  programme?: { id: string } | null
-  body?: string
-}
-type Update = (fn: (s: PlanState) => void) => void
+type Update = (fn: (s: State) => void) => void
 // A weekday's routines; an older profile may hold one id as a string.
-const weekDay = (S: PlanState, d: number) => (S.week as Record<number, string | string[] | undefined> | undefined)?.[d]
+const weekDay = (S: State, d: number) => S.week?.[d]
 /** What deleting a routine took with it, for its Undo (lib/routines.ts routineSnapshot). */
 type RoutineSnap = RoutineSnapshot & { marks?: unknown }
 /** What taking a routine out of the loop changed, for its Undo. */
@@ -80,14 +68,6 @@ interface TakeOut {
   mark: string
   marks: unknown
 }
-/** A list a hold reorders (lib/use-list-reorder.ts). */
-interface ListReorder {
-  listRef: RefObject<HTMLDivElement | null>
-  rowStyle: (i: number) => CSSProperties | undefined
-  press: (i: number) => HTMLAttributes<HTMLElement>
-  handle: (i: number) => HTMLAttributes<HTMLElement>
-  lifted: () => boolean
-}
 /** Routines under one folder header, or the Favourites. */
 interface RoutineGroup {
   folder: string
@@ -95,23 +75,10 @@ interface RoutineGroup {
   routines: Routine[]
 }
 
-// Typed views, until these libs are TypeScript.
-const useListReorder = useListReorderJs as unknown as (
-  count: number,
-  onMove: (from: number, to: number) => void
-) => ListReorder
-const moved = movedJs as <T>(list: T[], from: number, to: number) => T[]
-const queueOf = queueOfJs as (S: PlanState) => Queue | null
-const queueView = queueViewJs as (
-  S: PlanState,
-  today: string
-) => { items: QueueItem[]; waiting?: boolean; startsOn?: string } | null
-const routineSnapshot: (S: PlanState, id: string) => RoutineSnap | null = routineSnapshotJs
-const copyRoutine = copyRoutineJs
-const groupRoutines = groupRoutinesJs as (routines: Routine[]) => RoutineGroup[]
-const rotationIds = rotationIdsJs as (S: PlanState) => string[]
-const sequenceOf = sequenceOfJs as (S: PlanState) => string[]
-const segmentAt = segmentAtJs as (seq: string[], at?: number) => { start: number; ids: string[] } | null
+const favsThenFolders = (routines: Routine[]): RoutineGroup[] => [
+  ...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
+  ...groupRoutines(routines.filter(r => !isFavRoutine(r)))
+]
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
@@ -132,7 +99,7 @@ const readView = () => {
  *  list place, weekdays, reschedules and loop included (lib/routines.ts routineSnapshot). */
 export function deleteRoutineWithUndo(id: string) {
   const st = useStore.getState()
-  const snap = routineSnapshot(st.S as PlanState, id)
+  const snap: RoutineSnap | null = routineSnapshot(st.S, id)
   if (!snap) return false
   const before = st.S
   st.update((s: State) => {
@@ -168,14 +135,14 @@ export function takeOutOfLoop(idOrAt: string | number, setSeq: (ids: string[]) =
   const at = typeof idOrAt === 'number' ? idOrAt : seq.indexOf(idOrAt)
   if (at < 0 || at >= seq.length) return false
   const id = seq[at] as string
-  const before = useStore.getState().S as PlanState
+  const before = useStore.getState().S
   const snap = structuredClone({
     rotation: before.rotation ?? null,
     queue: before.queue ?? null,
     dayPlan: before.dayPlan ?? {}
   })
   setSeq(seq.filter((x, i) => i !== at))
-  const after = useStore.getState().S as PlanState
+  const after = useStore.getState().S
   const mark = loopMark(after)
   const marks = undoMarks(before, after)
   const name = id === REST ? t('Rest day') : (before.routines.find((r: Routine) => r.id === id)?.name ?? id)
@@ -186,13 +153,13 @@ export function takeOutOfLoop(idOrAt: string | number, setSeq: (ids: string[]) =
   return true
 }
 // What the loop looked like right after a removal: the saved loop, the pass and the mode switch.
-const loopMark = (S: PlanState) => JSON.stringify([S.rotation ?? null, S.queue ?? null, S.scheduleMode ?? null])
+const loopMark = (S: State) => JSON.stringify([S.rotation ?? null, S.queue ?? null, S.scheduleMode ?? null])
 export function undoTakeOut({ id, at, label, snap, mark, marks }: TakeOut) {
-  if (id !== REST && !(useStore.getState().S as PlanState).routines.some(r => r.id === id)) {
+  if (id !== REST && !useStore.getState().S.routines.some(r => r.id === id)) {
     useUI.getState().toast(t('Too late, that one’s gone'))
     return false
   }
-  const update = useStore.getState().update as Update
+  const update = useStore.getState().update
   update(s => {
     if (loopMark(s) === mark) {
       s.rotation = snap.rotation
@@ -234,8 +201,8 @@ let flashSeq = 0
 
 export default function Plan() {
   const nav = useNavigate()
-  const S = useStore(s => s.S) as PlanState
-  const update = useStore(s => s.update) as Update
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
   const [view, setViewState] = useState(readView)
   const setView = (v: string) => {
     setViewState(v)
@@ -299,7 +266,7 @@ export default function Plan() {
       {progChip && (
         <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
           <Icon name="calendar" />
-          <span className="grow">{(S.programme && S.programmes?.[S.programme.id]?.name) || t('Programme')}</span>
+          <span className="grow">{programmeById(S, S.programme?.id)?.name || t('Programme')}</span>
           <span className="tag acc">{progChip}</span>
         </button>
       )}
@@ -324,7 +291,7 @@ function newRoutine(update: Update, nav: NavigateFunction) {
   nav('/plan/r/' + r.id)
 }
 
-function Schedule({ S, update, nav, mode }: { S: PlanState; update: Update; nav: NavigateFunction; mode: string }) {
+function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: NavigateFunction; mode: string }) {
   const [editLoop, setEditLoop] = useState(false)
   /* The rotation editor. What it shows is the live pass when there is one, otherwise the saved
      sequence — S.rotation is only a definition, so the pass is the truth whenever it exists.
@@ -883,7 +850,7 @@ function EditRoutines({
   )
 }
 
-function Routines({ S, update, nav }: { S: PlanState; update: Update; nav: NavigateFunction }) {
+function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateFunction }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
   // Which folders are open on this device (lib/routine-folders.ts), keyed by lower-case name.
@@ -983,12 +950,7 @@ function Routines({ S, update, nav }: { S: PlanState; update: Update; nav: Navig
               })
             : // Starred routines first, under Favourites (#327, lib/routine-favs.ts): out of their
               // folder while starred, so each routine shows once. Edit still orders S.routines itself.
-              [
-                ...(routines.some(isFavRoutine)
-                  ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }]
-                  : []),
-                ...groupRoutines(routines.filter(r => !isFavRoutine(r)))
-              ].map(g => {
+              favsThenFolders(routines).map(g => {
                 if (!g.routines.length) return null
                 const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
                 const list = open && (

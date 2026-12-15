@@ -3,12 +3,12 @@
 // disconnect asks when the server has not got everything yet. The store decides the state
 // (useStore.ts, `sync` — see statusOf there); this file only words it and offers what to do.
 import { useEffect, useState, type ReactNode } from 'react'
-import { useStore } from '../store/useStore.ts'
+import { useStore, type KeptCopy, type LeaveResult, type StoreState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { fmtAgo, changeCount, todayISO } from '../lib/format.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
-import * as mediaSyncJs from '../lib/media-sync.ts'
+import { syncMedia } from '../lib/media-sync.ts'
 import { DEMO } from '../lib/demo.ts'
 import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.tsx'
@@ -34,38 +34,13 @@ export interface ConnectionView {
   action: ConnectionAction | null
   label?: string | null
 }
-/** What leaving the server answered (useStore disconnectServer, signOut, signOutAll). */
-interface LeaveResult {
-  owed?: boolean
-  stashed?: boolean
-  count: number
-  media?: number
-}
 type LeaveKind = 'disconnect' | 'signout' | 'everywhere'
 interface LeaveHandlers {
   exportBackup: () => void
   exportBackupZip?: (() => void) | null | undefined
   done: (r: LeaveResult) => void
 }
-/** Changes kept on this device for another account (useStore keptChanges). */
-interface KeptCopy {
-  server?: string
-  uid: string
-  name?: string
-}
-/** The store's actions these screens call, until store/useStore.ts is TypeScript. */
-interface SyncStore {
-  disconnectServer: (o?: { force?: boolean }) => Promise<LeaveResult | null>
-  signOut: (o?: { force?: boolean }) => Promise<LeaveResult | null>
-  signOutAll: (o?: { force?: boolean }) => Promise<LeaveResult | null>
-  syncNow: () => Promise<SyncInfo | null>
-  keptState: (server: string | undefined, uid: string) => Promise<unknown>
-  dropKept: (server: string | undefined, uid: string) => Promise<boolean>
-}
-const store = () => useStore.getState() as SyncStore
-
-// Typed views, until lib/media-sync.ts is TypeScript.
-const syncMedia = (o: { force: boolean; retryRejected: boolean }) => mediaSyncJs.syncMedia(o) as Promise<unknown>
+const store = () => useStore.getState()
 
 const ui = () => useUI.getState()
 const toast = (m: string) => ui().toast(m)
@@ -270,7 +245,7 @@ export async function syncNowWithToast() {
 // the address it had where it still has one, asking for the password again. The same account
 // merges what the phone kept.
 export function pairAgain() {
-  const server = (useStore.getState().sync as SyncInfo | null)?.server || ''
+  const server = useStore.getState().sync?.server || ''
   ui().openSheet((close: () => void) => <ConnectSheet close={close} initialUrl={server} again />)
 }
 export function connectServer() {
@@ -290,7 +265,7 @@ export const signInAgain = () => openPasswordSignIn()
 const LEAVE: Record<
   LeaveKind,
   {
-    run: (st: SyncStore, o?: { force?: boolean }) => Promise<LeaveResult | null>
+    run: (st: StoreState, o?: { force?: boolean }) => Promise<LeaveResult | null>
     anyway: () => string
     failed: () => string
   }
@@ -354,8 +329,8 @@ export function OwedSheet({
   exportBackupZip,
   done,
   close
-}: LeaveHandlers & { kind: LeaveKind; count: number; media?: number; close: () => void }) {
-  const sync = useStore(s => s.sync) as SyncInfo | null
+}: LeaveHandlers & { kind: LeaveKind; count?: number | null; media?: number; close: () => void }) {
+  const sync = useStore(s => s.sync)
   const [count, setCount] = useState(count0)
   const [media, setMedia] = useState(media0)
   const [busy, setBusy] = useState(false)
@@ -399,7 +374,7 @@ export function OwedSheet({
       <h3 style={{ marginBottom: 8 }}>{t('Not everything is on your server yet')}</h3>
       {(count !== 0 || !media) && (
         <div style={{ marginBottom: 6, fontWeight: 600 }}>
-          {count > 0
+          {count != null && count > 0
             ? t('Not on your server yet: {0}', changeCount(count))
             : t('Some changes on this device have not reached your server.')}
         </div>
@@ -486,10 +461,10 @@ const TINT: Record<ConnectionTone, string> = {
 // things stand, since when, what is still waiting, and "Sync now". `children` are the account's
 // own rows (the phone's Admin and Disconnect), which belong in the same block.
 export function ServerSyncSection({ children }: { children?: ReactNode }) {
-  const user = useStore(s => s.user) as { name?: string } | null
-  const sync = useStore(s => s.sync) as SyncInfo | null
+  const user = useStore(s => s.user)
+  const sync = useStore(s => s.sync)
   useStore(s => s.S) // the count of waiting changes follows every edit
-  const unsynced = useStore(s => s.unsyncedChanges) as (() => { owed: boolean; count?: number | null }) | undefined
+  const unsynced = useStore(s => s.unsyncedChanges)
   const online = useOnline()
   const [busy, setBusy] = useState(false)
   // "Last synced: 3 minutes ago" goes stale on an open screen; a re-render now and then keeps it true.
@@ -568,9 +543,9 @@ export function ServerSyncSection({ children }: { children?: ReactNode }) {
 // The changes a forced sign-out or disconnect kept on this device, waiting for their server and
 // account — so a device that went ahead anyway still says what it holds and for whom.
 export function KeptChangesRows() {
-  const kept = useStore(s => s.keptChanges) as (() => Promise<KeptCopy[] | null>) | undefined
+  const kept = useStore(s => s.keptChanges)
   const rev = useStore(s => s.keptRev)
-  const user = useStore(s => s.user) as { id?: string } | null
+  const user = useStore(s => s.user)
   const [rows, setRows] = useState<KeptCopy[]>([])
   // Asked again when the account changes and whenever the kept changes do — the ones handed
   // back on a sign-in go some moments after it.

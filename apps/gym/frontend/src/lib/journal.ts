@@ -16,7 +16,7 @@
 //     without one ('*') at the top of the workout, both only while that gym is the active one.
 import { NOTE_MAX } from './history.ts'
 import { setNoteOf } from './set-notes.ts'
-import { dayNoteOf, DAY_NOTE_LABEL } from './day-notes.ts'
+import { dayNoteOf, DAY_NOTE_LABEL, type DayNoteTag } from './day-notes.ts'
 import { workoutMediaOf } from './media-refs.ts'
 import { gymsOf, activeGym } from './gym-inventory.ts'
 import type { EquipProfile, State } from '../types/model.ts'
@@ -39,7 +39,7 @@ export interface JournalNote {
   setNo?: number
   pinned?: boolean
   media?: boolean
-  tag?: string
+  tag?: DayNoteTag
   /** A gym pin's day it was set. */
   since?: string | null
 }

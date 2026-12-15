@@ -7,16 +7,11 @@ import {
 } from 'react'
 import { useUI, type Sheet } from '../store/useUI.ts'
 import { keyboardOpen } from '../lib/viewport-guard.ts'
-import { dismissesOnRelease, scrolledAboveTop as scrolledAboveTopJs } from '../lib/sheet-dismiss.ts'
-import { trapTab as trapTabJs, canTakeFocusBack as canTakeFocusBackJs } from '../lib/focus-trap.ts'
+import { dismissesOnRelease, scrolledAboveTop } from '../lib/sheet-dismiss.ts'
+import { trapTab, canTakeFocusBack } from '../lib/focus-trap.ts'
 
 /** One open sheet (store/useUI.ts openSheet). */
 export type OpenSheet = Sheet
-
-// Typed views, until lib/sheet-dismiss.ts and lib/focus-trap.ts are TypeScript.
-const scrolledAboveTop = scrolledAboveTopJs as (target: EventTarget, sheet: HTMLElement | null) => boolean
-const trapTab = trapTabJs as (box: Element | undefined, active: Element | null, shift: boolean) => HTMLElement | null
-const canTakeFocusBack = canTakeFocusBackJs as (el: Element | null) => el is HTMLElement
 
 // Putting the page back after a sheet closes takes up to three goes (see the un-pin below): now,
 // next frame, and once the keyboard's dismiss animation is over. Anything else that wants to
@@ -101,7 +96,7 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
       return
     }
     // Only from the very top: the sheet, and anything scrollable inside it, at rest (#897).
-    if (scrolledAboveTop(target, el)) {
+    if (scrolledAboveTop(target as Node, el)) {
       drag.current = idle()
       return
     }
@@ -354,7 +349,7 @@ export default function Modals() {
       }
       // Tab stays inside the sheet on top (lib/focus-trap.ts).
       if (e.key === 'Tab') {
-        const boxes = document.querySelectorAll('#modal-root [role="dialog"]')
+        const boxes = document.querySelectorAll<HTMLElement>('#modal-root [role="dialog"]')
         const to = trapTab(boxes[boxes.length - 1], document.activeElement, e.shiftKey)
         if (to) {
           e.preventDefault()

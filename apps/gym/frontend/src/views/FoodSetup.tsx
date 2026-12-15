@@ -20,7 +20,6 @@ import { cmFrom, energyIn, feetInches, foodToday, kcalFrom, mlFrom, volumeIn } f
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
-type GymBody = { sex?: unknown; birthYear?: unknown; heightCm?: unknown; workouts?: { d?: unknown }[] }
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
 const GOALS: { id: Goal; icon: string; title: () => string; sub: () => string }[] = [
@@ -67,7 +66,7 @@ const resultLabel = (k: keyof DayTargets) =>
 export default function FoodSetup() {
   const nav = useNavigate()
   const food = useFood()
-  const S = useStore(s => s.S) as GymBody
+  const S = useStore(s => s.S)
   const today = foodToday()
   const year = new Date().getFullYear()
   const unit = weightUnitOf(S)
