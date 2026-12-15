@@ -32,6 +32,7 @@ export async function dataSources() {
     sources: [
       { id: 'off', name: 'Open Food Facts', live: c.OFF_ENABLED, license: LICENSES.off },
       { id: 'usda', name: 'USDA FoodData Central', live: c.USDA_ENABLED && !!c.USDA_API_KEY, license: LICENSES.usda },
+      { id: 'cnf', name: 'Canadian Nutrient File', live: false, license: LICENSES.cnf },
       ...(await csvTables()),
       { id: 'dsld', name: 'NIH Dietary Supplement Label Database', live: c.DSLD_ENABLED, license: LICENSES.dsld },
       { id: 'user', name: 'Community contributions', live: false, license: LICENSES.user },

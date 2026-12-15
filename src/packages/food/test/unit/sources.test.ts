@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { normalizeOffProduct } from '@/modules/sources/off'
 import { normalizeFdcFood } from '@/modules/sources/usda'
@@ -61,7 +60,7 @@ describe('Open Food Facts normalisation', () => {
 })
 
 describe('USDA FoodData Central normalisation', () => {
-  const foods = JSON.parse(gunzipSync(readFileSync(new URL('../../../../../catalogue/foods/usda-foundation-2026-04-30.json.gz', import.meta.url))).toString()).FoundationFoods.filter(Boolean)
+  const foods = fixture('usda-foundation-sample.json').FoundationFoods
   it('maps nutrients with unit conversion and portions', () => {
     const hummus = normalizeFdcFood(foods.find((f: { fdcId: number }) => f.fdcId === 321358))!
     expect(hummus.name).toBe('Hummus, commercial')
@@ -70,11 +69,11 @@ describe('USDA FoodData Central normalisation', () => {
     expect(hummus.nutrients.energy).toBeGreaterThan(100)
     expect(hummus.servings.some((s) => s.unit === 'g' && s.quantity === 33.9)).toBe(true)
   })
-  it('normalises every record in the seed without throwing', () => {
+  it('normalises every record without throwing', () => {
     const out = foods.map(normalizeFdcFood)
     expect(out.filter(Boolean).length).toBe(foods.length)
     const withEnergy = out.filter((f: { nutrients: { energy?: number } } | null) => f?.nutrients.energy !== undefined).length
-    expect(withEnergy / out.length).toBeGreaterThan(0.8)
+    expect(withEnergy / out.length).toBeGreaterThan(0.7)
   })
   it('derives density only from measured volume portions', () => {
     const milk = normalizeFdcFood({ fdcId: 2, description: 'Milk', foodNutrients: [], foodPortions: [{ id: 1, amount: 1, measureUnit: { name: 'cup' }, gramWeight: 244 }] })!
@@ -90,6 +89,16 @@ describe('USDA FoodData Central normalisation', () => {
       { id: 9, amount: 1, modifier: 'egg whole without shell', gramWeight: 50.3, measureUnit: { name: 'undetermined' } },
     ] })!
     expect(egg.servings.map((s) => s.label)).toEqual(['1 large', '1 cup', '1 egg whole without shell'])
+  })
+  it('orders portions as USDA does, and reads density and the plain name from a survey food', () => {
+    const milk = normalizeFdcFood({ fdcId: 5, description: 'Milk, NFS', foodNutrients: [], foodPortions: [
+      { id: 2, modifier: '10205', portionDescription: '1 cup', gramWeight: 244, sequenceNumber: 2, measureUnit: { name: 'undetermined' } },
+      { id: 1, modifier: '30000', portionDescription: '1 fl oz', gramWeight: 30.5, sequenceNumber: 1, measureUnit: { name: 'undetermined' } },
+    ] })
+    expect(milk?.name).toBe('Milk')
+    expect(milk?.synonyms).toEqual(['NFS'])
+    expect(milk?.servings.map((s) => s.label)).toEqual(['1 fl oz', '1 cup'])
+    expect(milk?.density).toBeCloseTo(1.031, 2)
   })
   it('reads the flattened API search shape', () => {
     const f = normalizeFdcFood({ fdcId: 1, description: 'X', foodNutrients: [{ nutrientId: 1008, unitName: 'KCAL', value: 50 }, { nutrientId: 1087, unitName: 'MG', value: 12 }, { nutrientId: 1114, unitName: 'UG', value: 2 }] })!

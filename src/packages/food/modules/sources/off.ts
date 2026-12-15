@@ -158,7 +158,9 @@ function isLiquid(p: any): boolean {
   const u = String(p.product_quantity_unit ?? '').toLowerCase()
   if (u === 'ml' || u === 'l' || u === 'cl') return true
   if (u === 'g' || u === 'kg') return false
-  return /\d\s*(ml|cl|dl|l)\b/i.test(String(p.quantity ?? ''))
+  // without a pack size (the CSV export has many), the serving says it
+  const { quantity, serving_size: serving } = p as { quantity?: string; serving_size?: string }
+  return /\d\s*(ml|cl|dl|l)\b/i.test(quantity || serving || '')
 }
 
 export function normalizeOffProduct(p: any): NormalizedFood | null {
@@ -237,8 +239,24 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     language: typeof p.lang === 'string' ? p.lang : null,
     qualityFlags: quality,
     scores: offScores(p),
+    popularity: num((p as Record<string, unknown>).unique_scans_n) ?? 0,
     sourceUpdatedAt: num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null,
   }
+}
+
+/**
+ * A row of the CSV export (en.openfoodfacts.org.products.csv, tab separated) as the product the
+ * other readers take. It has the main name only, and the nutrients per 100 g in OFF's units.
+ */
+export function offCsvProduct(row: Record<string, string>): Record<string, unknown> {
+  const nutriments = Object.fromEntries(Object.entries(row).filter(([k, v]) => k.endsWith('_100g') && v !== ''))
+  return { ...row, nutriments, categories_tags: row.categories_tags ? row.categories_tags.split(',') : [], countries_tags: row.countries_tags ? row.countries_tags.split(',') : [], image_front_url: row.image_url || undefined }
+}
+
+/** Enough of a label to log: energy and the three macros, with values that can be true. */
+export function hasUsableLabel(f: NormalizedFood): boolean {
+  const n = f.nutrients
+  return f.barcode !== null && n.energy !== undefined && n.protein !== undefined && n.fat !== undefined && n.carbohydrate !== undefined && !f.qualityFlags.includes('implausible')
 }
 
 const readThrottle = new ProviderThrottle('Open Food Facts', 100, 60_000)

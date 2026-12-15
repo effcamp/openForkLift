@@ -14,6 +14,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx jobs/migrate.ts",
     "db:seed": "tsx jobs/seed.ts",
+    "bundle:foods": "tsx jobs/import/bundle.ts",
     "import:usda": "tsx jobs/import/usda.ts",
     "import:off": "tsx jobs/import/off.ts",
     "import:dsld": "tsx jobs/import/dsld.ts",

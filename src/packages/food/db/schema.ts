@@ -155,7 +155,7 @@ export const checkIns = nutrition.table(
 
 // ----------------------------------------------------------------- catalogue --
 
-export type FoodSource = 'usda' | 'off' | 'csv' | 'user'
+export type FoodSource = 'usda' | 'cnf' | 'off' | 'csv' | 'user'
 
 export const importRuns = foodCatalogue.table('import_runs', {
   id: serial('id').primaryKey(),
@@ -210,6 +210,10 @@ export const foods = nutrition.table(
     duplicateOf: uuid('duplicate_of'),
     /** Lowercased, accent-free name + brand + synonyms for trigram search. */
     searchText: text('search_text').notNull(),
+    /** The same for the same food from several sources ("Bananas, raw", "Banana, raw"): search shows one. */
+    sameAs: text('same_as'),
+    /** How many people scanned the product lately (Open Food Facts); 0 for everything else. */
+    popularity: real('popularity').notNull().default(0),
     importRunId: integer('import_run_id').references(() => importRuns.id, { onDelete: 'set null' }),
     importedAt: ts('imported_at').notNull().defaultNow(),
     sourceUpdatedAt: ts('source_updated_at'),

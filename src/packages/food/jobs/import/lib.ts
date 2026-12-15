@@ -3,6 +3,8 @@
 
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { Readable } from 'node:stream'
+import type { ReadableStream } from 'node:stream/web'
 import { createGunzip } from 'node:zlib'
 import { eq } from 'drizzle-orm'
 import { orExit } from '@forklift/env'
@@ -40,6 +42,12 @@ export async function finishRun(db: Db, id: number, stats: Record<string, number
     .where(eq(importRuns.id, id))
 }
 
+/** What went wrong, short: a failed query's own message is the whole query with its values. */
+export const reason = (e: unknown): string => {
+  const { cause, message } = e as Error
+  return (cause instanceof Error ? cause.message : message).slice(0, 500)
+}
+
 /** Collects normalized foods and writes them in batches of `size`. */
 export class FoodBatcher {
   private buf: NormalizedFood[] = []
@@ -48,6 +56,7 @@ export class FoodBatcher {
     private db: Db,
     private runId: number,
     private size = 500,
+    private opts: { changedOnly?: boolean } = {},
   ) {}
   async add(f: NormalizedFood | null) {
     this.stats.read++
@@ -62,7 +71,7 @@ export class FoodBatcher {
     if (!this.buf.length) return
     const batch = this.buf
     this.buf = []
-    const r = await upsertFoods(this.db, batch, this.runId)
+    const r = await upsertFoods(this.db, batch, this.runId, this.opts)
     this.stats.written += r.length
     if (process.stdout.isTTY) process.stdout.write(`\r  ${this.stats.written} records written`)
   }
@@ -76,6 +85,48 @@ function openText(file: string) {
 export async function* readLines(file: string): AsyncGenerator<string> {
   const rl = createInterface({ input: openText(file), crlfDelay: Infinity })
   for await (const line of rl) if (line.trim()) yield line
+}
+
+async function openBytes(from: string, userAgent: string): Promise<AsyncIterable<Buffer>> {
+  let bytes: Readable
+  if (from.startsWith('https://')) {
+    const r = await fetch(from, { headers: { 'User-Agent': userAgent } })
+    if (!r.ok || !r.body) throw new Error(`${from} answered ${r.status}`)
+    bytes = Readable.fromWeb(r.body as ReadableStream)
+  } else bytes = createReadStream(from)
+  if (!from.endsWith('.gz')) return bytes
+  // pipe() doesn't pass an error on: a download that breaks off must fail the import
+  const unzipped = createGunzip({ chunkSize: 256 * 1024 })
+  bytes.on('error', (e) => unzipped.destroy(e))
+  return bytes.pipe(unzipped)
+}
+
+/**
+ * The lines of a (very large) file or https download that contain `needle`, found in the bytes, so
+ * the others cost next to nothing. `keepFirst` passes the first line whatever it holds (a CSV header).
+ */
+export async function* readMatchingLines(from: string, needle: string | null, opts: { userAgent: string; keepFirst?: boolean }): AsyncGenerator<string> {
+  let rest: Buffer[] = []
+  let first = opts.keepFirst ?? false
+  const take = (line: Buffer) => {
+    const wanted = line.length > 0 && (first || !needle || line.includes(needle))
+    first = false
+    // Postgres takes no NUL in text, and the odd product has one
+    return wanted ? line.toString('utf8').replaceAll('\0', '').replaceAll('\\u0000', '').replace(/\r$/, '') : null
+  }
+  for await (const chunk of await openBytes(from, opts.userAgent)) {
+    let start = 0
+    for (let end = chunk.indexOf(10); end !== -1; end = chunk.indexOf(10, start)) {
+      const part = chunk.subarray(start, end)
+      const line = take(rest.length ? Buffer.concat([...rest, part]) : part)
+      rest = []
+      start = end + 1
+      if (line !== null) yield line
+    }
+    if (start < chunk.length) rest.push(chunk.subarray(start))
+  }
+  const last = rest.length ? take(Buffer.concat(rest)) : null
+  if (last !== null) yield last
 }
 
 /**

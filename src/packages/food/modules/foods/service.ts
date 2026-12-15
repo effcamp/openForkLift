@@ -1,6 +1,6 @@
 // The local food catalogue: storage, search, barcode lookup, duplicates and contributions.
 
-import { and, desc, eq, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { diaryEntries, favouriteFoods, foodBarcodes, foods, recentSearches, recipeIngredients, userServings, type FoodSource } from '@/db/schema'
@@ -13,7 +13,7 @@ import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { englishFor } from './terms'
-import { dedupeKey, searchKey } from './text'
+import { dedupeKey, sameFoodKey, searchKey } from './text'
 import type { contributionSchema, searchFoodsInput } from '@forklift/contract/food/schemas'
 
 export type Food = typeof foods.$inferSelect
@@ -61,6 +61,8 @@ function toRow(raw: NormalizedFood, importRunId: number | null) {
     names: f.names ?? {},
     // every language's name finds the food: "lait" finds the carton labelled "Milch"
     searchText: searchKey(f.name, f.brand, ...(f.synonyms ?? []), ...new Set(Object.values(f.names ?? {}).filter((n) => n && n !== f.name))).slice(0, 2000),
+    sameAs: sameFoodKey(f.name, f.brand) || null,
+    popularity: f.popularity ?? 0,
     importRunId,
     importedAt: new Date(),
     sourceUpdatedAt: f.sourceUpdatedAt,
@@ -72,8 +74,10 @@ function toRow(raw: NormalizedFood, importRunId: number | null) {
  * Insert or update records by (source, source_id). Safe to rerun: an unchanged record is
  * rewritten with the same values, a changed one is updated, nothing is duplicated.
  * Diary entries keep their own snapshots, so updates never alter history.
+ * `changedOnly` leaves a stored row alone when the source has not changed it since (and leaves it
+ * out of the answer), so refreshing a large dataset does not rewrite all of it.
  */
-export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: number | null = null): Promise<{ id: string; sourceId: string }[]> {
+export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: number | null = null, opts: { changedOnly?: boolean } = {}): Promise<{ id: string; sourceId: string }[]> {
   if (list.length === 0) return []
   // de-duplicate within the batch: ON CONFLICT cannot touch the same row twice
   const byKey = new Map<string, NormalizedFood>()
@@ -111,11 +115,15 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
         completeness: excluded('completeness'),
         qualityFlags: excluded('quality_flags'),
         searchText: excluded('search_text'),
+        sameAs: excluded('same_as'),
+        // a live lookup doesn't say how often a product is scanned
+        popularity: sql`greatest(${foods.popularity}, excluded.popularity)`,
         importRunId: excluded('import_run_id'),
         importedAt: excluded('imported_at'),
         sourceUpdatedAt: excluded('source_updated_at'),
         updatedAt: excluded('updated_at'),
       },
+      ...(opts.changedOnly ? { setWhere: sql`${foods.sourceUpdatedAt} is distinct from excluded.source_updated_at or ${foods.sameAs} is null` } : {}),
     })
     .returning({ id: foods.id, sourceId: foods.sourceId, source: foods.source })
 
@@ -148,12 +156,13 @@ export type SearchInput = Omit<z.infer<typeof searchFoodsInput>, 'remember'>
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c)
 
-/** Catalogue categories with how many foods each holds, largest first (for browsing). */
+/** Catalogue categories with how many foods each holds, largest first (for browsing). Packaged products
+ * stay out: Open Food Facts has thousands of categories, most with a product or two. */
 export async function foodCategories(db: Db, userId: string) {
   const rows = await db
     .select({ category: foods.category, n: sql<number>`count(*)::int` })
     .from(foods)
-    .where(and(visibleTo(userId), isNull(foods.duplicateOf), sql`${foods.category} is not null`))
+    .where(and(visibleTo(userId), isNull(foods.duplicateOf), sql`${foods.category} is not null`, ne(foods.source, 'off')))
     .groupBy(foods.category)
     .orderBy(sql`count(*) desc`)
     .limit(40)
@@ -163,12 +172,19 @@ export async function foodCategories(db: Db, userId: string) {
 // Forms nobody means unless they type them: sorted after the plain food.
 const STOPWORDS = new Set(['of', 'the', 'and', 'with', 'a', 'an', 'de', 'di', 'da', 'do', 'du', 'des', 'del', 'della', 'dei', 'd', 'la', 'le', 'les', 'el', 'il', 'lo', 'et', 'e', 'y', 'con', 'avec', 'com', 'mit', 'und', 'der', 'die', 'das', 'von'])
 // Whole words (plural and -d forms too), so "pie" never hits "pieces".
-const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
+const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'leaves', 'bits', 'crumbs', 'meatless', 'giblets', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
 // Words that mark the everyday version of a food; more of them ranks higher (English and Swiss German).
-const STAPLE = ['raw', 'whole', 'plain', 'fresh', 'breast', 'rolled', 'ripe', 'skinless', 'boneless', 'brewed', 'roh', 'nature', 'naturell']
+// "Whole" milk or a whole egg, not whole wheat, whole grain or "from whole bird".
+const STAPLE = ['raw', 'whole(?![ -](?:wheat|grain|bird))', 'plain', 'breast', 'rolled', 'ripe', 'skinless', 'boneless', 'brewed', 'roh', 'nature', 'naturell']
 // a few foods have an everyday kind that is not a general word: rice is usually white, an egg a whole one
-const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], egg: ['whole'], eggs: ['whole'], ei: ['whole'] }
+const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], oats: ['whole grain'], haferflocken: ['whole grain'] }
+// USDA files some foods under a shelf: "Fish, salmon" and "Nuts, almonds" start with the second word
+const SHELF = 'fish|shellfish|crustaceans|mollusks|nuts|seeds|spices|beverages|oil'
+// "eggs" finds "Egg, whole", "potatoes" "Potato, baked"
+const singular = (w: string) => (w.endsWith('oes') && w.length > 5 ? w.slice(0, -2) : /[^su]s$/.test(w) && w.length > 3 ? w.slice(0, -1) : w)
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const permutations = (w: string[]): string[][] => (w.length < 2 ? [w] : w.flatMap((x, i) => permutations(w.toSpliced(i, 1)).map((rest) => [x, ...rest])))
 
 export async function searchFoods(db: Db, userId: string, input: SearchInput): Promise<{ items: Food[]; hasMore: boolean }> {
   const key = searchKey(input.q)
@@ -180,12 +196,19 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
   const energyCol = sql`(${foods.nutrients} ->> 'energy')::float`
   const proteinDensity = sql`(case when ${energyCol} >= 10 then (${foods.nutrients} ->> 'protein')::float / ${energyCol} end) desc nulls last`
   let order: SQL[]
+  let strict = sql`true`
+  let fuzzy = ''
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
     const words = key.split(' ').filter((t) => t.length > 0)
     const content = words.filter((t) => !STOPWORDS.has(t))
     const tokens = (content.length ? content : words).slice(0, 8)
-    const like = (w: string) => sql`${foods.searchText} like ${'%' + escapeLike(w) + '%'}`
+    const like = (w: string) => {
+      const one = singular(w)
+      const has = sql`${foods.searchText} like ${'%' + escapeLike(one) + '%'}`
+      // a short stem has to start a word: "oats" is not in "goat" or "coated"
+      return one !== w && one.length < 5 ? sql`(${has} and ${foods.searchText} ~ ${'\\m' + reEscape(one)})` : has
+    }
     // each word, or its English equivalent ("haferflocken" -> "oats"), must appear
     const allTokens = sql.join(
       tokens.map((t) => {
@@ -196,30 +219,43 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
     )
     // the same query in English, for ranking
     const en = tokens.map((t) => englishFor(t)[0] ?? t).join(' ')
-    // token match OR trigram word similarity, so "protien" still finds "protein"
-    where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
     const first = englishFor(tokens[0])[0] ?? tokens[0]
     const unusual = UNUSUAL.filter((w) => !key.includes(w.slice(0, 5)))
-    const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter((w) => !key.includes(w))
+    const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter((w) => !key.includes(w.split('(')[0]))
     // names compared without commas, word by word: "chicken breast" is the start of "Chicken, breast, raw",
     // and "salmon" is not the start of "Salmonberries"
-    const plain = sql`regexp_replace(${foods.searchText}, ',', '', 'g')`
-    const startsWith = (w: string) => sql`${plain} ~ ${'^' + reEscape(w) + '(s|es)?\\M'}`
+    const plain = sql`translate(${foods.searchText}, ',', '')`
+    const startsWith = (w: string) => sql`${plain} ~ ${`^((${SHELF}) )?${w}(s|es)?\\M`}`
+    // "greek yogurt" is the start of "Yogurt, Greek, plain" too
+    const inAnyOrder = (w: string) => {
+      const ws = w.split(' ').map(singular)
+      return ws.length > 3 ? reEscape(w) : `(${permutations(ws).map((p) => p.map(reEscape).join('(s|es)? ')).join('|')})`
+    }
+    const anyWord = `(${[...new Set([...tokens, ...en.split(' ')])].map((w) => reEscape(singular(w))).join('|')})`
+    const generic = sql`(${foods.source} = 'user' or (${foods.source} <> 'off' and ${foods.brand} is null))`
+    const translated = en === key ? sql`` : sql`when ${startsWith(inAnyOrder(en))} then 4`
+    strict = allTokens
+    fuzzy = key
     order = [
-      sql`(case when ${allTokens} then 1 else 0 end) desc`,
       // lifters ask "which of these gives me the most protein for the calories?"
       ...(input.sort === 'protein' ? [proteinDensity] : []),
       // what this person actually eats beats any catalogue guess
-      sql`(select count(*) from nutrition.diary_entries de where de.user_id = ${userId} and de.food_id = ${foods.id} and de.date > current_date - 120) desc`,
+      sql`coalesce(eaten.n, 0) desc`,
       // the plain food first: "chicken breast" means the meat, not fried coated breast or a salad, unless asked for
       ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')(s|es|d|ed)?\\M'} then 1 else 0 end) asc`] : []),
-      // what was typed beats its translation: "Haferflocken" lists the record of that name before "Oats"
-      sql`(case when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
+      // A food of its own before the packaged products named like it, and a name that starts with what was
+      // typed first; what was typed beats its translation: "Haferflocken" lists the record of that name
+      // before "Oats". A search with a brand in it finds only products.
+      sql`(case when ${generic} then (case when ${startsWith(inAnyOrder(key))} then 5 ${translated} when ${startsWith(anyWord)} then 3 else 1 end)
+        when ${startsWith(inAnyOrder(key))} then 2 ${en === key ? sql`` : sql`when ${startsWith(inAnyOrder(en))} then 1`} else 0 end) desc`,
       // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
-      sql`(case when ${startsWith(tokens[0])} or ${startsWith(first)} then 1 else 0 end) desc`,
+      // (with one word the line above has said it)
+      ...(tokens.length > 1 || first !== tokens[0] ? [sql`(case when ${startsWith(`(${[...new Set([tokens[0], first])].map((w) => reEscape(singular(w))).join('|')})`)} then 1 else 0 end) desc`] : []),
       // the everyday form: "chicken" means a raw breast, "oats" rolled, "banana" ripe, not overripe
-      ...(staple.length ? [sql`regexp_count(${foods.searchText}, ${'\\m(' + staple.join('|') + ')\\M'}) desc`] : []),
-      sql`greatest(word_similarity(${key}, ${foods.searchText}), word_similarity(${en}, ${foods.searchText})) desc`,
+      ...(staple.length ? [sql`(case when ${generic} then regexp_count(${foods.searchText}, ${'\\m(' + staple.join('|') + ')\\M'}) else 0 end) desc`] : []),
+      // of many products with the same words, the ones people scan (in steps, so a few scans decide nothing)
+      sql`floor(ln(1 + ${foods.popularity})) desc`,
+      (en === key ? sql`word_similarity(${key}, ${foods.searchText}) desc` : sql`greatest(word_similarity(${key}, ${foods.searchText}), word_similarity(${en}, ${foods.searchText})) desc`),
       sql`length(${foods.searchText}) asc`,
       desc(foods.completeness),
     ]
@@ -236,28 +272,41 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
       .offset((input.page - 1) * input.pageSize)
     return { items: rows.slice(0, input.pageSize), hasMore: rows.length > input.pageSize }
   }
-  // the same food from three USDA datasets ("Broccoli, raw" x3) shows once, the best-ranked copy.
+  // The same food from several sources ("Broccoli, raw" x3) shows once, the best-ranked copy.
   // Done in SQL so page 2 continues where page 1 stopped instead of repeating hidden copies.
-  // a final tiebreak keeps equally good results in the same order on every page
-  const ranking = sql.join([...order, sql`${foods.id}`], sql`, `)
-  const ranked = db
-    .select({ ...getTableColumns(foods), pos: sql<number>`row_number() over (order by ${ranking})`.as('pos') })
-    .from(foods)
-    .where(and(...where))
-    .as('ranked')
-  const copies = db
-    .select({ ...Object.fromEntries(Object.keys(getTableColumns(foods)).map((k) => [k, ranked[k as keyof typeof ranked]])), pos: ranked.pos, copy: sql<number>`row_number() over (partition by ${ranked.searchText} order by ${ranked.pos})`.as('copy') })
-    .from(ranked)
-    .as('copies')
-  const rows = await db
-    .select()
-    .from(copies)
-    .where(sql`${copies.copy} = 1`)
-    .orderBy(copies.pos)
-    .limit(input.pageSize + 1)
-    .offset((input.page - 1) * input.pageSize)
-  const items = rows.map(({ copy: _c, pos: _p, ...f }) => f as Food)
-  return { items: items.slice(0, input.pageSize), hasMore: items.length > input.pageSize }
+  // Only ids are ranked; the page's foods are read by id after, so a word thousands of foods share
+  // doesn't drag their nutrients through two sorts. A final tiebreak keeps equally good results in
+  // the same order on every page.
+  const take = input.pageSize + 1
+  const skip = (input.page - 1) * input.pageSize
+  const page = async (tx: Db, match: SQL, by: SQL[]) => {
+    const rows = await tx.execute<{ id: string }>(sql`
+      with eaten as materialized (
+        select food_id, count(*) as n from nutrition.diary_entries
+        where user_id = ${userId} and date > current_date - 120 and food_id is not null group by food_id),
+      ranked as (
+        select ${foods.id} as id, coalesce('=' || ${foods.sameAs}, ${foods.searchText}) as same,
+          row_number() over (order by ${sql.join([...by, sql`${foods.id}`], sql`, `)}) as pos
+        from ${foods} left join eaten on eaten.food_id = ${foods.id}
+        where ${and(...where, match)}),
+      copies as (select id, pos, row_number() over (partition by same order by pos) as copy from ranked)
+      select id from copies where copy = 1 order by pos limit ${take} offset ${skip}`)
+    return ((rows as unknown as { rows?: { id: string }[] }).rows ?? (rows as unknown as { id: string }[])).map((r) => r.id)
+  }
+  // Foods with every word come first. Only when they don't fill the page is it read again with
+  // the misspelt matches after them ("protien" finds "protein"): that search is the slow one.
+  let ids = await page(db, strict, order)
+  if (ids.length < take)
+    ids = await db.transaction(async (txRaw) => {
+      const tx = txRaw as unknown as Db
+      // the operator, unlike word_similarity() >= x, can use the trigram index
+      await tx.execute(sql`set local pg_trgm.word_similarity_threshold = 0.45`)
+      return page(tx, sql`(${strict} or ${foods.searchText} %> ${fuzzy})`, [sql`(case when ${strict} then 1 else 0 end) desc`, ...order])
+    })
+  if (!ids.length) return { items: [], hasMore: false }
+  const byId = new Map((await db.select().from(foods).where(inArray(foods.id, ids))).map((f) => [f.id, f]))
+  const items = ids.flatMap((id) => byId.get(id) ?? [])
+  return { items: items.slice(0, input.pageSize), hasMore: ids.length > input.pageSize }
 }
 
 export async function rememberSearch(db: Db, userId: string, q: string) {
@@ -399,10 +448,12 @@ export async function findDuplicates(db: Db, userId: string, id: string): Promis
     for (const r of rows) out.set(r.food.id, r.food)
   }
   const key = dedupeKey(f.name, f.brand)
+  // the same key means the same words, so the longest one narrows it down with the index
+  const word = key.split(' ').reduce((a, b) => (b.length > a.length ? b : a), '')
   const similar = await db
     .select()
     .from(foods)
-    .where(and(sql`${foods.id} <> ${f.id}`, visibleTo(userId), sql`similarity(${foods.searchText}, ${f.searchText}) > 0.6`))
+    .where(and(sql`${foods.id} <> ${f.id}`, visibleTo(userId), sql`${foods.searchText} like ${'%' + escapeLike(word) + '%'}`, sql`similarity(${foods.searchText}, ${f.searchText}) > 0.6`))
     .limit(50)
   for (const s of similar) {
     if (dedupeKey(s.name, s.brand) !== key) continue
@@ -529,6 +580,6 @@ export async function deleteContribution(db: Db, user: User, id: string) {
 
 /** API shape of a catalogue record. */
 export function foodDto(f: Food) {
-  const { searchText: _s, importRunId: _r, ...rest } = f
+  const { searchText: _s, sameAs: _a, popularity: _p, importRunId: _r, ...rest } = f
   return rest
 }

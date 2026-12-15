@@ -1,6 +1,6 @@
 /* The food backend's settings. Here and not in src/packages/food, because the API checks them when it
  * starts (before it loads the food bundle) and the food jobs read them by themselves. */
-import { httpUrl, onOff, text, whole, type ConfigOf } from './index.ts'
+import { httpUrl, onOff, parsed, text, whole, type ConfigOf } from './index.ts'
 
 export const foodShape = {
   /** Who runs this server, shown beside the food sources in the app. */
@@ -11,6 +11,12 @@ export const foodShape = {
   OFF_ENABLED: onOff().default(true),
   OFF_BASE_URL: httpUrl().default('https://world.openfoodfacts.org'),
   OFF_USER_AGENT: text().default('ForkLift/0.1 (self-hosted; https://github.com/effcamp/openForkLift)'),
+  /** Keep this country's products on the server ("canada"), refreshed monthly. Unset: only live lookups. */
+  OFF_COUNTRY: parsed<string>(s =>
+    /^[a-z]+([ -][a-z]+)*$/i.test(s)
+      ? { value: s.toLowerCase().replaceAll(' ', '-') }
+      : { not: 'is not a country in English, like canada or united-kingdom' }
+  ).optional(),
   OFF_TIMEOUT_MS: whole({ min: 500 }).default(6000),
 
   USDA_ENABLED: onOff().default(false),

@@ -47,9 +47,9 @@ The catalogue's rows can be left out of a backup:
 pg_dump -Fc --exclude-table-data='food_catalogue.*' …
 ```
 
-On a restore the API finds the catalogue empty and loads the bundled data again (`seedIfEmpty`), under
-the same ids. Open Food Facts products come back the next time they are looked up; until then a
-favourite of one is left out of the list.
+On a restore the API finds the catalogue empty and loads the bundled data again (`loadMissing`), under
+the same ids. Open Food Facts products come back with the next import of `OFF_COUNTRY`, or the next
+time they are looked up; until then a favourite of one is left out of the list.
 
 ## The migration
 

@@ -16,12 +16,11 @@ const argOut = process.argv.indexOf('--out')
 const OUT = argOut > 0 ? path.resolve(process.argv[argOut + 1]) : path.join(ROOT, 'dist')
 
 const entry = `
+import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createDb, useDb } from '@/db'
 import { useConfig } from '@/server/config'
-import { count, ne } from 'drizzle-orm'
-import { foods } from '@/db/schema'
-import { seedCatalogue } from './jobs/import/seed-catalogue'
+import { loadMissing } from './jobs/import/seed-catalogue'
 export { useBodySource } from '@/modules/body/source'
 export { useTrainingSource } from '@/modules/training/source'
 export { callFood, refusal } from '@/ops'
@@ -38,14 +37,22 @@ export async function open(url, settings) {
 }
 let opened = null
 
-/** Seeds the bundled catalogue (./seed) when it has no foods yet, so a new server, or one restored
- * from a backup that left the catalogue out, can search food from its first start. Your own foods
- * don't count. True when it seeded. */
-export async function seedIfEmpty(log = console.log) {
-  const [{ n }] = await opened.db.select({ n: count() }).from(foods).where(ne(foods.source, 'user'))
-  if (Number(n) > 0) return false
-  await seedCatalogue(opened.db, fileURLToPath(new URL('./seed', import.meta.url)), log)
-  return true
+/** Loads the bundled food data (./seed) this database doesn't have yet: all of it on a new server, or one
+ * restored from a backup that left the catalogue out, and on an upgrade the datasets the new version added. */
+export const loadCatalogue = (log = console.log) => loadMissing(opened.db, fileURLToPath(new URL('./seed', import.meta.url)), log)
+
+/** With OFF_COUNTRY set: that country's Open Food Facts products, when the last import is over 30 days
+ * old. In a process of its own, because reading the export takes a minute or more of one core. */
+export function refreshProducts(url, settings, log = console.log) {
+  const tool = fileURLToPath(new URL('./tools/import-off.mjs', import.meta.url))
+  const env = { ...process.env, DATABASE_URL: url, NUTRITION_MIGRATIONS: fileURLToPath(new URL('./migrations', import.meta.url)) }
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, [tool, '--country=' + settings.OFF_COUNTRY, '--if-older=30'], { env }, (e, out, err) => {
+      if (e) return reject(new Error(err.trim().split('\\n').at(-1) || e.message))
+      if (out.trim()) log(out.trim())
+      resolve()
+    }).unref()
+  })
 }
 `
 
