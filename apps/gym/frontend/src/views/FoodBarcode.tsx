@@ -16,6 +16,7 @@ import { ALONE, ONCE } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import type { AppRouterOutputs } from '../lib/trpc.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
+import { startLabel } from '../components/FoodTrack.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
@@ -62,6 +63,8 @@ export default function FoodBarcode() {
   const code = raw ? canonicalBarcode(raw, format) : null
   const ctx = { date: params.get('date'), meal: mealParam }
   const addPath = '/food/add?' + new URLSearchParams({ date, ...(mealParam ? { meal: mealParam } : {}) }).toString()
+  const newPath = (barcode: string) =>
+    '/food/foods/new?' + new URLSearchParams({ barcode, date, ...(mealParam ? { meal: mealParam } : {}) }).toString()
   const dayPath = date === today ? '/food' : `/food?date=${date}`
 
   const lookup = useQuery(
@@ -153,20 +156,10 @@ export default function FoodBarcode() {
           }
         >
           <div className="food-bc-acts">
-            <Button
-              variant="primary"
-              icon="plus"
-              onClick={() =>
-                nav(
-                  '/food/foods/new?' +
-                    new URLSearchParams({
-                      barcode: r.barcode,
-                      date,
-                      ...(mealParam ? { meal: mealParam } : {})
-                    }).toString()
-                )
-              }
-            >
+            <Button variant="primary" icon="camera" onClick={() => void startLabel(nav, newPath(r.barcode))}>
+              {t('Scan its label')}
+            </Button>
+            <Button variant="tinted" icon="plus" onClick={() => void nav(newPath(r.barcode))}>
               {t('Add this product')}
             </Button>
             {r.providerErrors.length > 0 && (

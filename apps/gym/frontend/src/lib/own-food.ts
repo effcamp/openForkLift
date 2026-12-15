@@ -4,6 +4,7 @@
 // stays unknown, never zero. Canadian and US labels state sodium in mg, as the catalogue keeps it
 // (a European label's salt in g is sodium × 2.5).
 import type { Food, OwnFoodBody } from '../types/food.ts'
+import type { LabelReading } from './label-parse.ts'
 
 /** The label's lines, in the order a Canadian or US label prints them. */
 export const LABEL_FIELDS = [
@@ -105,5 +106,20 @@ export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
     nutrients,
     servings: size ? [{ label: f.servingLabel.trim() || servingWord, quantity: size, unit: f.basisUnit }] : [],
     packageQuantity: f.packageSize && f.packageSize > 0 ? f.packageSize : null
+  }
+}
+
+/** The form with a photographed label's values in place of its own; what a label does not say
+ *  (name, brand, barcode) stays. A line the label had but could not be read is left empty. */
+export function formFromLabel(f: OwnFoodForm, r: LabelReading): OwnFoodForm {
+  const values: OwnFoodForm['values'] = {}
+  for (const { key } of LABEL_FIELDS) values[key] = r.values[key] ?? null
+  return {
+    ...f,
+    per: 'serving',
+    values,
+    basisUnit: r.serving?.unit ?? f.basisUnit,
+    servingSize: r.serving?.size ?? null,
+    servingLabel: r.serving?.label ?? ''
   }
 }

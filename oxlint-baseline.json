@@ -2093,7 +2093,6 @@
   },
   "apps/gym/frontend/src/views/OwnFood.tsx": {
    "eslint(no-unused-vars)": 1,
-   "jsx-a11y(no-autofocus)": 1,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 6,
    "typescript(no-non-null-assertion)": 2,

@@ -108,6 +108,10 @@ define: { __APP_VERSION__: JSON.stringify(appVersion) },
   // unlowered and one regex lookbehind kept 1.4.2 on its splash there. What the transpiler cannot
   // lower, scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
+  // The label reader's worker (src/lib/ocr.worker.ts) loads ONNX Runtime, which is a module. Only
+  // that worker imports it, so the dev server would find it late and reload the page mid-scan.
+  optimizeDeps: { include: ['onnxruntime-web/wasm'] },
+  worker: { format: 'es' },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
   test: { setupFiles: ['./src/test-setup.js'] }
 })
