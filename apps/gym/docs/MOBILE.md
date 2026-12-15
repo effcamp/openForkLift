@@ -470,8 +470,7 @@ npx cap open android        # opens Android Studio → run on emulator or device
 npx cap open ios            # opens Xcode (Mac only) → set your signing team, then run
 ```
 
-`npm run build:mobile` builds the app, puts the 180 px exercise media from `catalogue/media` next
-to it (`scripts/catalogue/stage-media.mjs`) and copies the result into both native projects. Re-run
+`npm run build:mobile` builds the app and copies the result into both native projects. Re-run
 it after every web-code change before building natively.
 
 > **Heads-up:** after `build:mobile`, `frontend/dist` contains the *mobile* bundle.

@@ -159,7 +159,6 @@ export function GlancePreview({
   }, [cardKey])
   if (!live) return null
   const view = glanceView(live.attributes, live.state, surface === 'app' ? 'lock' : surface, now)
-  const still = view.still || null
   // What the preview shows, for a screen reader: one image with the words on it and its buttons.
   // No clock: it ticks.
   const words = [view.heading, view.next, view.title, view.big, view.sub, ...view.chips.map(c => c.t), view.note]
@@ -186,17 +185,11 @@ export function GlancePreview({
         className={'gl-fit' + (settled === cardKey ? ' gl-settled' : '')}
         style={minH ? { minHeight: minH } : undefined}
       >
-        {surface === 'lock' && <GlanceLock view={view} live={live} now={now} stillSrc={still} />}
+        {surface === 'lock' && <GlanceLock view={view} live={live} now={now} />}
         {surface === 'island' && (
-          <GlanceIsland
-            view={view}
-            live={live}
-            now={now}
-            stillSrc={still}
-            pill={shortOf(live.state.cur) || view.count}
-          />
+          <GlanceIsland view={view} live={live} now={now} pill={shortOf(live.state.cur) || view.count} />
         )}
-        {surface === 'android' && <GlanceNotification view={view} live={live} now={now} stillSrc={still} />}
+        {surface === 'android' && <GlanceNotification view={view} live={live} now={now} />}
         {surface === 'app' && (
           <div className="card gl-card gl-card-preview">
             <GlanceStrip live={live} />
@@ -810,16 +803,6 @@ export default function LiveWidgetSettings() {
             onChange={sw('show', 'record')}
           />
         )}
-        <Opt
-          id="picture"
-          icon="image"
-          tint="var(--teal)"
-          title={t('Exercise picture')}
-          note={notes.picture}
-          sub={t('A small still. Never an animation.')}
-          checked={G.show.picture}
-          onChange={sw('show', 'picture')}
-        />
       </Section>
 
       <Section title={t('During a rest')}>

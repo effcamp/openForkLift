@@ -173,11 +173,9 @@
    "typescript(no-floating-promises)": 8
   },
   "apps/gym/frontend/public/sw.js": {
-   "promise(always-return)": 3,
-   "typescript(consistent-return)": 1,
+   "promise(always-return)": 2,
    "typescript(no-misused-promises)": 1,
-   "typescript(prefer-nullish-coalescing)": 2,
-   "typescript(prefer-optional-chain)": 3
+   "typescript(prefer-nullish-coalescing)": 2
   },
   "apps/gym/frontend/scripts/app-icons.mjs": {
    "eslint(no-unused-expressions)": 1,
@@ -189,15 +187,6 @@
   },
   "apps/gym/frontend/scripts/bundle-size.mjs": {
    "eslint(no-unused-vars)": 1
-  },
-  "apps/gym/frontend/scripts/check-app-media.mjs": {
-   "typescript(no-base-to-string)": 4,
-   "typescript(no-misused-spread)": 1,
-   "typescript(require-array-sort-compare)": 2,
-   "typescript(restrict-template-expressions)": 4
-  },
-  "apps/gym/frontend/scripts/check-app-media.test.mjs": {
-   "typescript(require-array-sort-compare)": 5
   },
   "apps/gym/frontend/scripts/check-bundle-syntax.mjs": {
    "typescript(no-deprecated)": 1
@@ -758,10 +747,6 @@
   "apps/gym/frontend/src/lib/catalogue-browse.test.js": {
    "typescript(prefer-optional-chain)": 2
   },
-  "apps/gym/frontend/src/lib/catalogue-continuity.test.js": {
-   "vitest(expect-expect)": 1,
-   "vitest(no-conditional-expect)": 2
-  },
   "apps/gym/frontend/src/lib/cf-access.test.js": {
    "vitest(require-to-throw-message)": 2
   },
@@ -1107,7 +1092,7 @@
    "typescript(no-non-null-assertion)": 21,
    "typescript(no-unnecessary-type-conversion)": 9,
    "typescript(prefer-nullish-coalescing)": 15,
-   "typescript(prefer-optional-chain)": 14,
+   "typescript(prefer-optional-chain)": 13,
    "unicorn(no-useless-fallback-in-spread)": 2,
    "unicorn(no-useless-spread)": 1,
    "unicorn(prefer-string-starts-ends-with)": 2
@@ -1184,10 +1169,6 @@
   },
   "apps/gym/frontend/src/lib/media-owed.ts": {
    "typescript(prefer-optional-chain)": 1
-  },
-  "apps/gym/frontend/src/lib/media-prefetch.test.js": {
-   "typescript(prefer-nullish-coalescing)": 1,
-   "typescript(require-array-sort-compare)": 4
   },
   "apps/gym/frontend/src/lib/media-refs.test.js": {
    "typescript(require-array-sort-compare)": 1
@@ -1511,9 +1492,6 @@
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
   },
-  "apps/gym/frontend/src/lib/stage-media.test.js": {
-   "typescript(no-dynamic-delete)": 1
-  },
   "apps/gym/frontend/src/lib/strength-exercises.ts": {
    "typescript(no-unnecessary-type-conversion)": 4,
    "typescript(prefer-nullish-coalescing)": 5
@@ -1535,10 +1513,6 @@
   },
   "apps/gym/frontend/src/lib/supplements.ts": {
    "typescript(require-array-sort-compare)": 1
-  },
-  "apps/gym/frontend/src/lib/sw-media.test.js": {
-   "typescript(await-thenable)": 2,
-   "typescript(no-implied-eval)": 1
   },
   "apps/gym/frontend/src/lib/sw-offline-launch.test.js": {
    "typescript(prefer-promise-reject-errors)": 2
@@ -2591,7 +2565,7 @@
    "typescript(no-floating-promises)": 12
   },
   "apps/gym/frontend/vite.config.js": {
-   "typescript(consistent-return)": 3
+   "typescript(consistent-return)": 2
   },
   "apps/gym/mcp/src/tools.ts": {
    "typescript(no-non-null-assertion)": 1,

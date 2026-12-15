@@ -124,7 +124,7 @@ describe('the page, top to bottom', () => {
     await render(<LiveWidgetSettings />)
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Look', 'During a set', 'During a rest', 'The whole workout', 'In the app'])
     const titles = [...host.querySelectorAll('.lrow-t')].map(e => e.textContent)
-    expect(titles).toEqual(['Weight and reps', 'Next exercise', 'Pause', 'Effort (RIR)', 'Record hints', 'Exercise picture',
+    expect(titles).toEqual(['Weight and reps', 'Next exercise', 'Pause', 'Effort (RIR)', 'Record hints', 
       'What’s next', '+15 s on rests', 'Heart rate', 'Calories', 'Time since start', 'Show a strip in the workout', 'Per exercise type'])
   })
   it('on the web: one line instead of the status card, no master switch, no test row, no help row', async () => {
@@ -207,10 +207,6 @@ describe('a switch answers in the preview', () => {
     await click([...host.querySelectorAll('.gl-look button')].find(b => b.textContent === 'Detailed'))
     await rerender(<LiveWidgetSettings />)
     expect(subOf('Record hints')).toBe('“2 more reps for a record”, in the detailed look.')
-    // ... and it yields to the picture.
-    await flip('Exercise picture')
-    expect(subOf('Record hints')).toBe('Hidden while the picture or the − and + buttons are showing.')
-    await flip('Exercise picture')
     // On the island's tab: the Lock Screen only.
     await click(tab('Dynamic Island'))
     expect(subOf('Record hints')).toBe('Lock Screen only.')
@@ -337,7 +333,7 @@ describe('TestFlight 67 and after: the page itself', () => {
     expect(host.querySelector('.gl-lock .gl-kicker').textContent).toBe('Rest')
   })
   it('everything on: steppers, no record line, Log set as an icon', async () => {
-    mocks.S.liveWidget = { v: 2, look: 'detailed', show: { heart: true, next: true, elapsed: true, picture: true, effort: true, record: true, calories: true }, buttons: { adjust: true, addRest: true, nextEx: true, pause: true }, card: false, kinds: {} }
+    mocks.S.liveWidget = { v: 2, look: 'detailed', show: { heart: true, next: true, elapsed: true, effort: true, record: true, calories: true }, buttons: { adjust: true, addRest: true, nextEx: true, pause: true }, card: false, kinds: {} }
     await render(<LiveWidgetSettings />)
     expect(host.querySelectorAll('.gl-lock .gl-step').length).toBe(2)
     expect(host.querySelector('.gl-lock .gl-note')).toBeNull()

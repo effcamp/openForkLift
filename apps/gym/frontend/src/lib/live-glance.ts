@@ -13,7 +13,7 @@
 // and the settings are a handful of plain choices (S.liveWidget):
 //
 //   { v: 2, look: 'clean' | 'detailed',
-//     show: { heart, next, elapsed, picture, effort, record, calories },
+//     show: { heart, next, elapsed, effort, record, calories },
 //     buttons: { adjust, addRest, nextEx, pause },
 //     card,                                     // the strip on the workout screen
 //     kinds: { lift: { d: [details], b: [buttons] }, ... } }   // "Customise", optional
@@ -31,7 +31,7 @@ import type { Entry, SetRow, State } from '../types/model.ts'
 export const GLANCE_VERSION = 2
 export const KINDS = ['lift', 'band', 'hold', 'cardio', 'carry'] as const
 export const LOOKS = ['clean', 'detailed'] as const
-export const SHOW_KEYS = ['heart', 'next', 'elapsed', 'picture', 'effort', 'record', 'calories'] as const
+export const SHOW_KEYS = ['heart', 'next', 'elapsed', 'effort', 'record', 'calories'] as const
 export const BUTTON_KEYS = ['adjust', 'addRest', 'nextEx', 'pause'] as const
 export type GlanceKind = (typeof KINDS)[number]
 export type GlanceLook = (typeof LOOKS)[number]
@@ -61,7 +61,6 @@ export const DEFAULTS: Readonly<Glance> = Object.freeze({
     heart: true,
     next: true,
     elapsed: false,
-    picture: false,
     effort: true,
     record: true,
     calories: false
@@ -162,7 +161,6 @@ export function migrateV1(raw: unknown): Glance {
   if (on('hr') || on('hrZone')) out.show.heart = true
   if (on('next')) out.show.next = true
   if (on('elapsed')) out.show.elapsed = true
-  if (on('still')) out.show.picture = true
   if (on('effort')) out.show.effort = true
   if (on('pr')) out.show.record = true
   if (on('kcal')) out.show.calories = true
@@ -322,7 +320,6 @@ export interface GlanceSet {
   kd?: unknown
   /** The first set of the next exercise (rest reads as a switch). */
   fr?: unknown
-  img?: string | null
   /** Its values by tile key (weight, reps, pr, effort…) and the details it shows. */
   tv?: Partial<Record<string, Txt>>
   ck?: string[]
@@ -338,7 +335,7 @@ export interface GlanceAttributes {
   labels?: Partial<Record<string, string>>
 }
 export interface GlanceState {
-  g?: { el?: unknown; lk?: string; pic?: unknown; nx?: boolean; rb?: string[]; sx?: string[] }
+  g?: { el?: unknown; lk?: string; nx?: boolean; rb?: string[]; sx?: string[] }
   tl?: Partial<Record<string, string>>
   cur?: GlanceSet | null
   restLeft?: number | null
@@ -388,8 +385,6 @@ export interface GlanceView {
   paused: boolean
   /** "3/12": sets done of all, for the island's pill when the set has no short line. */
   count?: string
-  /** The exercise's still, when the picture is on. */
-  still?: string | null
 }
 
 /** The set's big line: weight × reps for a plain lift (rewritten in place by − and +), else its own. */
@@ -450,7 +445,6 @@ export function glanceView(
     buttons: [],
     steps: [],
     logWords: true,
-    still: null,
     paused: !!st.paused
   }
   const elapsedOn = !!g.el && finite(a.start) && a.start > 0
@@ -479,7 +473,6 @@ export function glanceView(
     out.buttons = g.lk ? ['finish'] : []
     return out
   }
-  out.still = g.pic ? cur.img || null : null
   if (phase === 'hold') {
     out.clock = { kind: st.holdKind === 'countin' ? 'countin' : 'hold', endsAt: st.holdEndsAt ?? null, left: holdLeft }
     out.heading = st.holdKind === 'countin' ? L.getReady || '' : L.hold || ''
@@ -550,9 +543,9 @@ export function glanceView(
     else out.steps = []
   }
   out.buttons = byPriority(out.buttons).slice(0, BUTTON_ROOM[surface] ?? Infinity)
-  // Room on the Lock Screen (160 points): with the still or the steppers on, the record line is
+  // Room on the Lock Screen (160 points): with the steppers on, the record line is
   // the first extra to go, never the numbers or the buttons (all switches on squeezed it).
-  if (out.still || out.steps.length) out.note = ''
+  if (out.steps.length) out.note = ''
   // "Log set" in words only when it is the only button; beside others, the check mark alone.
   out.logWords = out.buttons.length === 1 && !out.steps.length
   return out

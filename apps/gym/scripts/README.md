@@ -9,7 +9,6 @@ want. Run them from the repository root with Node 22 unless noted.
 |---|---|
 | `catalogue/validate.mjs` | Checks every entry in `catalogue/` (fields, words, ids) |
 | `catalogue/build.mjs` | Builds the app's exercise files from `catalogue/`. `--check` fails when they are out of date |
-| `catalogue/stage-media.mjs` | Copies a private, licensed copy of the stills and animations (`APP_MEDIA_DIR`) next to a built app; skips without one |
 | `android/check-fdroid.sh` | The F-Droid build has nothing from Google Play services, Firebase or ML Kit (classpath, manifest, plugin list) |
 | `ci/fork-mr-pipelines.py` | GitLab mirror only: starts pipelines for merge requests from forks |
 
@@ -30,8 +29,6 @@ run on the maintainer's machine against the private media archive.
 
 | Script | What it does |
 |---|---|
-| `media/build-media.py` | Turns the Gym visual pack into the files openGym ships (ffmpeg only) |
-| `media/build-app-webp.py` | The phone apps' animated WebP animations |
 
 ## Kept for the record
 
