@@ -1,6 +1,8 @@
 // The diary days read last, as the server sent them, kept on this device so the diary opens at once
 // and without a connection. They are what a day's queries start from (lib/food-queries.ts); the
 // store writes them as answers come in (store/useFood.ts).
+import * as z from 'zod/mini'
+import { readStored } from './stored.ts'
 import type { DiaryDay, TargetsInfo } from '../types/food.ts'
 
 const KEY = 'forklift_food_days'
@@ -13,13 +15,28 @@ export interface KeptDay {
   at?: number
 }
 
+const totals = z.record(z.string(), z.unknown())
+const entries = z.array(z.looseObject({ id: z.string() }))
+const keptShape = z.looseObject({
+  day: z.optional(
+    z.looseObject({
+      date: z.string(),
+      meals: z.array(z.looseObject({ entries, subtotal: z.looseObject({ totals }) })),
+      drinks: z.looseObject({ entries }),
+      totals: z.looseObject({ food: totals, supplements: totals, combined: totals })
+    })
+  ),
+  info: z.optional(z.looseObject({ day: z.looseObject({}), history: z.array(z.looseObject({})) })),
+  at: z.optional(z.number())
+})
+
 function read(): Record<string, KeptDay> {
-  try {
-    const v: unknown = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '{}')
-    return v && typeof v === 'object' ? (v as Record<string, KeptDay>) : {}
-  } catch {
-    return {}
-  }
+  // Only a copy of what the server has: one that does not fit is read from there again.
+  const v = readStored(z.record(z.string(), z.unknown()), KEY) ?? {}
+  return Object.fromEntries(Object.entries(v).filter(([, d]) => z.safeParse(keptShape, d).success)) as Record<
+    string,
+    KeptDay
+  >
 }
 // Read once: every day on screen asks, and each is a large piece of JSON.
 let kept: Record<string, KeptDay> | null = null

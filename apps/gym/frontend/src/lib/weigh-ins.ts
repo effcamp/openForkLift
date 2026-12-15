@@ -288,7 +288,7 @@ function toReadings(e: WeighInDay, mode: string): Ins {
 
 const OWN = { absorb: false }
 const sortDays = (S: { bodyweight: (WeighInDay | null)[] }): void => {
-  // A day is never null here: every writer below finds its day first, and backup-sane drops nulls.
+  // A day is never null here: every writer below finds its day first, and saved-data drops nulls.
   ;(S.bodyweight as WeighInDay[]).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
 }
 const days = (S: WeighInState): (WeighInDay | null)[] => (S.bodyweight ??= [])

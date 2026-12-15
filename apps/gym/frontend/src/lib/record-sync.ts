@@ -13,11 +13,15 @@
      records win, and what only this device has goes up after. */
 import { LIST_KINDS, joinProfile, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
 import type { Kind, RecordPatch } from './profile-records.ts'
+import type { Broken } from './saved-data.ts'
 
 export interface KnownRecord {
   v: number
   h: string
   o: number | null
+  /** The server has it and this copy does not, because it could not be read (lib/saved-data.ts):
+      its absence here is not a deletion. */
+  unread?: boolean
 }
 export type Known = Record<string, KnownRecord>
 export interface SyncedRecord {
@@ -28,6 +32,8 @@ export interface SyncedRecord {
   ord: number | null
   deleted: boolean
   data: unknown
+  /** Set on this device: there is no reading its data (lib/saved-data.ts checkRecords). */
+  unread?: boolean
 }
 export interface Change {
   opId: string
@@ -142,7 +148,7 @@ export function pendingChanges(S: Doc, known: Known, at: number, newId: () => st
     out.push({ opId: newId(), kind: l.kind, id: l.id, baseVersion: k?.v || 0, at, ord: l.ord, data: l.data })
   }
   for (const [key, k] of Object.entries(known)) {
-    if (local.has(key)) continue
+    if (local.has(key) || k.unread) continue
     const at0 = key.indexOf(':')
     out.push({
       opId: newId(),
@@ -183,6 +189,13 @@ export function applyResults(
       patches.push({ kind: c.kind, id: c.id, deleted: true })
       return
     }
+    if (rec.unread) {
+      // Nothing to take over it: what this copy has stays, and goes up again once it is edited.
+      next[key] = c.deleted
+        ? { v: rec.version, h: hashOf(rec.data), o: rec.ord, unread: true }
+        : { v: rec.version, h: hashOf(c.data), o: c.ord ?? null }
+      return
+    }
     next[key] = { v: rec.version, h: hashOf(rec.data), o: rec.ord }
     patches.push({ kind: c.kind, id: c.id, ord: rec.ord, data: rec.data })
   })
@@ -207,7 +220,7 @@ export function applyPulled(
     const l = local.get(key),
       k = known[key]
     // Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is.
-    const pending = l ? differs(l, k) : !!k
+    const pending = l ? differs(l, k) : !!k && !k.unread
     // ... unless the server now holds just what this copy does (the same change made on two
     // devices, a unit both converted): then there is nothing to send.
     const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
@@ -215,6 +228,10 @@ export function applyPulled(
     if (r.deleted) {
       delete next[key]
       if (l) patches.push({ kind: r.kind, id: r.id, deleted: true })
+      continue
+    }
+    if (r.unread) {
+      next[key] = l ? { v: r.version, h: l.h, o: l.ord } : { v: r.version, h: hashOf(r.data), o: r.ord, unread: true }
       continue
     }
     next[key] = { v: r.version, h: hashOf(r.data), o: r.ord }
@@ -235,9 +252,34 @@ export function fromRecords(records: SyncedRecord[]): { S: Doc | null; known: Kn
   for (const r of records) latest.set(keyOf(r.kind, r.id), r)
   const live = [...latest.values()].filter(r => !r.deleted)
   const known: Known = {}
-  for (const r of live) known[keyOf(r.kind, r.id)] = { v: r.version, h: hashOf(r.data), o: r.ord }
+  for (const r of live)
+    known[keyOf(r.kind, r.id)] = { v: r.version, h: hashOf(r.data), o: r.ord, ...(r.unread ? { unread: true } : {}) }
+  const read = live.filter(r => !r.unread)
   return {
-    S: live.length ? joinProfile(live.map(r => ({ kind: r.kind, id: r.id, ord: r.ord, data: r.data }))) : null,
+    S: live.length ? joinProfile(read.map(r => ({ kind: r.kind, id: r.id, ord: r.ord, data: r.data }))) : null,
     known
   }
 }
+
+/** `known` after this copy was mended on load (lib/saved-data.ts checkProfile; `S` is the copy as it
+    is now). Mending is not an edit: it sends nothing, and what was left out is not deleted on the
+    server. The caller then pulls from the start, which puts the server's own record in its place.
+    An edit not sent yet still goes out when mending lost nothing of the record. When it did, the
+    edit cannot be told from the damage, and sending it could cost the server a good copy: the
+    server's comes back, and the original stays set aside. */
+export function knownAfterMending(S: Doc, known: Known, broken: Broken[]): Known {
+  const local = localRecords(S, known)
+  const next: Known = { ...known }
+  for (const b of broken)
+    for (const key of b.whole ? Object.keys(known).filter(k => k.startsWith(b.key)) : [b.key]) {
+      const k = known[key]
+      if (!k) continue
+      const l = local.get(key)
+      if (!l) next[key] = { ...k, unread: true }
+      else if (b.lost || hashOf(b.data) === k.h) next[key] = { ...k, h: l.h }
+    }
+  return next
+}
+/** `known` for a copy that is to replace the server's: what could not be read goes too. */
+export const knownForReplace = (known: Known): Known =>
+  Object.fromEntries(Object.entries(known).map(([key, { v, h, o }]) => [key, { v, h, o }]))

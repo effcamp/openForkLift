@@ -6590,4 +6590,10 @@ export default {
   "Signed out everywhere": "Signed out everywhere",
   "Signed out from Settings": "Signed out from Settings",
   "Signed out after a long time unused": "Signed out after a long time unused",
+  "Some saved data could not be read. The original is kept in Settings, Data & backup.": "Some saved data could not be read. The original is kept in Settings, Data & backup.",
+  "Remove the data that could not be read?": "Remove the data that could not be read?",
+  "It is gone for good. Save it as a file first if you might want it.": "It is gone for good. Save it as a file first if you might want it.",
+  "Data that could not be read": "Data that could not be read",
+  "Left out of the app and kept on this device as it was.": "Left out of the app and kept on this device as it was.",
+  "Save as a file": "Save as a file",
 }

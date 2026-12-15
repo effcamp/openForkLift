@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { create } from 'zustand'
+import * as z from 'zod/mini'
 import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 import { restSoundOf } from '../lib/rest-sounds.ts'
@@ -8,6 +9,7 @@ import { orRest, trpcClient } from '../lib/trpc.ts'
 import { t } from '../lib/i18n.ts'
 import { deviceId } from '../lib/push.ts'
 import { MOBILE } from '../lib/mobile.ts'
+import { parseAs } from '../lib/stored.ts'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.ts'
 import { useStore } from './useStore.ts'
 import { REST_MAX } from '../lib/duration.ts'
@@ -1239,6 +1241,7 @@ interface SavedRest {
   paused?: boolean
   left: number
 }
+const restShape = z.looseObject({ endsAt: z.number(), left: z.optional(z.nullable(z.number())) })
 /** A hold as kept in localStorage (saveWork). */
 interface SavedWork {
   endsAt: number
@@ -1253,12 +1256,7 @@ interface SavedWork {
 }
 export function restoreRest(now: number = Date.now()): boolean {
   const ss = restStore()
-  let saved: SavedRest | null = null
-  try {
-    saved = JSON.parse(ss?.getItem(REST_KEY) || 'null') as SavedRest | null
-  } catch {
-    saved = null
-  }
+  const saved = parseAs(restShape, ss?.getItem(REST_KEY)) as SavedRest | null
   if (!saved || useUI.getState().timer) return false
   const total = Math.round(Number(saved.total))
   const ok = useStore.getState().S?.active && total > 0 && (saved.paused ? saved.left > 0 : saved.endsAt > now)
@@ -1326,14 +1324,15 @@ const saveWork = (wk: WorkTimer | null) => {
     /* the hold just does not outlive a reload */
   }
 }
+const workShape = z.looseObject({
+  endsAt: z.number(),
+  left: z.optional(z.nullable(z.number())),
+  label: z.optional(z.nullable(z.string())),
+  owner: z.optional(z.nullable(z.looseObject({ idx: z.number(), i: z.number() })))
+})
 export function restoreWork(now: number = Date.now()): boolean {
   const ls = restStore()
-  let saved: SavedWork | null = null
-  try {
-    saved = JSON.parse(ls?.getItem(WORK_KEY) || 'null') as SavedWork | null
-  } catch {
-    saved = null
-  }
+  const saved = parseAs(workShape, ls?.getItem(WORK_KEY)) as SavedWork | null
   if (!saved || useUI.getState().work) return false
   const total = Math.round(Number(saved.total))
   const drop = () => {
