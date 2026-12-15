@@ -38,6 +38,11 @@ number.
   `pnpm test:related <files>`, `pnpm test:watch`) instead of the full suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
+- **API contract** ([docs/API_CONTRACT.md](docs/API_CONTRACT.md)): after changing a procedure, its answer
+  or the stored profile's types, run `pnpm contract` and commit what it writes. Prefer an additive change:
+  a breaking one stops every phone from syncing until it updates. If something keeps its name and type but
+  changes meaning (a unit, a default, what null stands for), no check sees it: note it with
+  `pnpm contract --breaking "<what changed>"`.
 - **Dates and times** (issue #92): go through `src/packages/core/time.ts` (Temporal; the app, the
   API and the MCP server all use it). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
   decided once on the device and never re-derived from an instant; a wall-clock time is `HH:MM` plus its

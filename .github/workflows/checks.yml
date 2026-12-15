@@ -34,7 +34,8 @@ jobs:
           # Biome's format check, Oxlint against its baseline and tsc in every package (docs/LINTING.md).
           # All of them run, so one failure doesn't hide another.
           # The colours: none outside the theme, the generated files current, every theme readable.
-          - name: format, lint, typecheck, catalogue, theme
+          # The API contract: its snapshot current, and a change that breaks older apps noted (docs/API_CONTRACT.md).
+          - name: format, lint, typecheck, catalogue, theme, contract
             run: |
               s=0
               pnpm run format:check || s=1
@@ -43,6 +44,7 @@ jobs:
               pnpm run theme --check || s=1
               pnpm -C src/packages/theme test || s=1
               pnpm -C src/packages/exercise-catalogue test || s=1
+              pnpm run contract --check || s=1
               pnpm run typecheck || s=1
               node scripts/catalogue/build.mjs --check || s=1
               exit $s
