@@ -8,6 +8,12 @@
     "ankles"
   ],
   "category": "strength",
+  "pattern": "calf-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "gastrocnemius": 0.65,
+    "soleus": 0.35
+  },
   "description": "Standing on one leg with a dumbbell, you rise onto your toes and lower slowly. It works the calf and balance.",
   "instructions": [
     "Stand on the edge of a step or platform with your heels hanging off and your toes on the step.",

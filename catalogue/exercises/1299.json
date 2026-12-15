@@ -10,6 +10,18 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-chest": 0.38,
+    "mid-chest": 0.14,
+    "lower-chest": 0.02,
+    "front-delts": 0.26,
+    "triceps-lateral-medial": 0.12,
+    "triceps-long": 0.04,
+    "serratus": 0.02,
+    "rotator-cuff": 0.02
+  },
   "description": "A machine press with the handles set on an incline path. It works the upper chest and front shoulders with a fixed, stable motion.",
   "instructions": [
     "Adjust the seat and backrest of the leverage machine to a comfortable position.",
@@ -19,21 +31,5 @@
     "Pause for a moment, then slowly bend your elbows and lower the handles back towards your chest.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "front-delts",
-      "triceps",
-      "biceps"
-    ],
-    "weights": {
-      "chest": 1,
-      "front-delts": 0.4,
-      "triceps": 0.4,
-      "biceps": 0
-    }
-  },
   "textSource": "exercisedb"
 }

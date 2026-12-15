@@ -8,6 +8,13 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-long": 0.62,
+    "triceps-lateral-medial": 0.38
+  },
+  "emphasis": "With the arms overhead the long head is stretched, so it does more than in a pushdown.",
   "description": "Seated, you extend the arms from behind the head or over the bench to work the triceps. A solid isolation move for the back of the arm.",
   "instructions": [
     "Sit on a bench with your back straight and feet flat on the ground.",

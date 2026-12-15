@@ -10,6 +10,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "dip",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.5,
+    "triceps-long": 0.1,
+    "front-delts": 0.26,
+    "lower-chest": 0.14
+  },
   "description": "A bench dip with a dumbbell resting on your lap for extra load. It hits the triceps and the front of the shoulders.",
   "instructions": [
     "Sit on a bench edge, hands beside your hips, and slide your hips off the front.",

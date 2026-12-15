@@ -9,6 +9,19 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.26,
+    "mid-traps": 0.18,
+    "rhomboids": 0.16,
+    "rear-delts": 0.16,
+    "biceps": 0.1,
+    "brachialis": 0.06,
+    "brachioradialis": 0.04,
+    "forearm-flexors": 0.02,
+    "lower-traps": 0.02
+  },
   "description": "Chest supported on an incline bench, you row the bar toward your chest. Works the upper back with little lower back stress.",
   "instructions": [
     "Set up an incline bench at a 45-degree angle.",
@@ -19,17 +32,6 @@
     "Pause for a moment at the top, then slowly lower the barbell back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "lats",
-      "upper-back"
-    ],
-    "secondaries": [
-      "biceps",
-      "rear-delts",
-      "forearm"
-    ]
-  },
   "femaleVariant": "2503",
   "textSource": "exercisedb"
 }

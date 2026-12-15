@@ -12,6 +12,19 @@
     "forearms"
   ],
   "category": "olympic",
+  "pattern": "olympic",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-traps": 0.26,
+    "mid-traps": 0.08,
+    "side-delts": 0.12,
+    "rear-delts": 0.08,
+    "glute-max": 0.14,
+    "hamstrings": 0.12,
+    "erector-spinae": 0.1,
+    "vasti": 0.06,
+    "biceps": 0.04
+  },
   "description": "An explosive pull taking the bar from the thighs to chest height. It builds power in the traps, hips and legs.",
   "instructions": [
     "Hold a barbell at mid-thigh with an overhand grip, hips hinged slightly.",

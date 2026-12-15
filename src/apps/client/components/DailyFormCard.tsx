@@ -3,6 +3,7 @@
 // usual), and what your check-ins and sleep say about how the workouts went (lib/form-insights.ts).
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
+// Home shows it too (#241), `compact`: today's verdict and vitals only, a tap opening Stats.
 import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
@@ -21,6 +22,7 @@ import {
 } from '../lib/form-insights.ts'
 import { displayScale } from '../lib/effort.ts'
 import CardHead from './CardHead.tsx'
+import Icon from './Icon.tsx'
 import type { State } from '@forklift/core/model'
 
 export type { Insight }
@@ -90,7 +92,16 @@ export function cachedPerformance(S: State): Performance[] {
   return perf
 }
 
-export default function DailyFormCard({ S }: { S: State }) {
+export default function DailyFormCard({
+  S,
+  compact = false,
+  onOpen
+}: {
+  S: State
+  /** Home's card: no insights (they read every workout) and no switch-on offer, tap to open. */
+  compact?: boolean
+  onOpen?: () => void
+}) {
   const [h, setH] = useState<HealthFile | null>(null)
   useEffect(() => {
     if (!MOBILE) return undefined
@@ -117,7 +128,7 @@ export default function DailyFormCard({ S }: { S: State }) {
   const offer = offerCheckin(S)
   // The comparison reads every workout (about 120 ms over 2,000 of them), so only for the card that
   // shows it: not for the one-time offer, not when the card is not there at all.
-  const needPerf = days.length > 0 || !!anyVital || S.dailyForm === true
+  const needPerf = !compact && (days.length > 0 || !!anyVital || S.dailyForm === true)
   // Only the parts of S each one reads.
   /* oxlint-disable react-hooks/exhaustive-deps, react/memo-dependencies */
   const perf = useMemo(
@@ -130,6 +141,8 @@ export default function DailyFormCard({ S }: { S: State }) {
   )
   /* oxlint-enable react-hooks/exhaustive-deps, react/memo-dependencies */
   if (!days.length && !anyVital && S.dailyForm !== true && !offer) return null
+  // Home has nothing to say until there is a check-in or a vital; the offer is Stats' to make.
+  if (compact && !days.length && !anyVital) return null
   // Asked once, here and never on Start: switched on, the check-in opens before the next workout.
   const setOn = (v: boolean) =>
     useStore.getState().update((s: State) => {
@@ -175,7 +188,7 @@ export default function DailyFormCard({ S }: { S: State }) {
 
   const shown = insights.filter(x => !x.flat).slice(0, 3)
   const flatOnes = insights.filter(x => x.flat)
-  const progress = !insights.length ? insightProgress(S, { vitals, perf }) : null
+  const progress = !compact && !insights.length ? insightProgress(S, { vitals, perf }) : null
   const hm = (m: number) => {
     const hh = Math.floor(m / 60),
       mm = Math.round(m % 60)
@@ -184,8 +197,16 @@ export default function DailyFormCard({ S }: { S: State }) {
   const usual = (u: number | null | undefined, f: (v: number) => string) => (u ? t('Usually {0}', f(u)) : null)
 
   return (
-    <div className="card dform-card" data-daily-form>
-      <CardHead icon="moon" tint="var(--indigo)" eyebrow={t('Daily form')} title={title} sub={sub} />
+    <div className={'card dform-card' + (onOpen ? ' tap-host' : '')} data-daily-form>
+      <CardHead
+        icon="moon"
+        tint="var(--indigo)"
+        eyebrow={t('Daily form')}
+        title={title}
+        sub={sub}
+        open={onOpen && { onClick: onOpen }}
+        action={onOpen && <Icon name="chevronRight" className="chev" />}
+      />
       {anyVital && (
         <>
           <div className="dfc-vitals">
@@ -214,7 +235,9 @@ export default function DailyFormCard({ S }: { S: State }) {
               />
             )}
           </div>
-          <div className="small dim dfc-src">{t('From Health Connect, read-only, on this phone only.')}</div>
+          {!compact && (
+            <div className="small dim dfc-src">{t('From Health Connect, read-only, on this phone only.')}</div>
+          )}
         </>
       )}
       {shown.length > 0 && (

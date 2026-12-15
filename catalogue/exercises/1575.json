@@ -10,6 +10,15 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.55,
+    "rectus-femoris": 0.07,
+    "glute-max": 0.2,
+    "adductors": 0.12,
+    "hamstrings": 0.06
+  },
   "description": "A 45 degree sled leg press with feet close together. The narrow stance puts the focus on the quads.",
   "instructions": [
     "Sit in the sled with your back flat against the pad and feet close together on the platform.",
@@ -18,23 +27,5 @@
     "Stop before your lower back lifts off the pad.",
     "Press through your heels to extend your legs without locking the knees."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves"
-    ],
-    "weights": {
-      "quadriceps": 1,
-      "gluteal": 1,
-      "adductors": 1,
-      "hamstring": 0.4,
-      "calves": 0
-    }
-  },
   "textSource": "opengym"
 }

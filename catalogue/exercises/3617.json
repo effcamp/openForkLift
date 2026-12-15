@@ -11,6 +11,15 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.3,
+    "adductors": 0.2,
+    "hamstrings": 0.08
+  },
   "description": "A 45 degree sled leg press with a wide foot position that brings in the inner thighs and glutes.",
   "instructions": [
     "Sit in the sled with your back flat on the pad and feet wide on the platform, toes slightly out.",
@@ -19,23 +28,5 @@
     "Press back up without locking your knees.",
     "Keep your hips on the seat."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves"
-    ],
-    "weights": {
-      "quadriceps": 1,
-      "gluteal": 1,
-      "adductors": 1,
-      "hamstring": 0.4,
-      "calves": 0
-    }
-  },
   "textSource": "opengym"
 }

@@ -12,6 +12,19 @@
     "upper back"
   ],
   "category": "strength",
+  "pattern": "carry",
+  "mechanics": "compound",
+  "muscles": {
+    "forearm-flexors": 0.3,
+    "upper-traps": 0.2,
+    "mid-traps": 0.04,
+    "obliques": 0.1,
+    "rectus-abdominis": 0.06,
+    "glute-med": 0.08,
+    "erector-spinae": 0.1,
+    "vasti": 0.06,
+    "gastrocnemius": 0.06
+  },
   "track": "distance",
   "description": "Walking while holding a heavy dumbbell in each hand. It builds grip strength, traps and overall posture.",
   "instructions": [

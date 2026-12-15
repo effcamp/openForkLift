@@ -11,6 +11,19 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.44,
+    "rectus-femoris": 0.08,
+    "glute-max": 0.2,
+    "glute-med": 0.02,
+    "adductors": 0.12,
+    "erector-spinae": 0.08,
+    "rectus-abdominis": 0.03,
+    "mid-traps": 0.03
+  },
+  "emphasis": "The upright torso puts more of the work on the quads and less on the hips and lower back than a back squat.",
   "description": "A squat with a safety squat bar held in front using its handles. It loads the quads and keeps your torso upright.",
   "instructions": [
     "Set the safety bar on a rack and step under the pad.",

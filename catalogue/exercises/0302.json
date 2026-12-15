@@ -8,6 +8,16 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "lower-chest": 0.42,
+    "mid-chest": 0.38,
+    "upper-chest": 0.04,
+    "front-delts": 0.12,
+    "biceps": 0.02,
+    "serratus": 0.02
+  },
   "description": "A dumbbell fly on a decline bench. The arms open in a wide arc to stretch and train the lower chest.",
   "instructions": [
     "Lie on a decline bench with your feet secured and your head lower than your hips.",

@@ -9,6 +9,11 @@
     "brachialis"
   ],
   "category": "strength",
+  "pattern": "wrist",
+  "mechanics": "isolation",
+  "muscles": {
+    "forearm-extensors": 1
+  },
   "description": "A wrist curl with an overhand grip, which trains the extensors on the top of the forearm.",
   "instructions": [
     "Sit on a bench with your feet flat on the ground and hold a barbell with an overhand grip, palms facing down.",

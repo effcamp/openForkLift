@@ -10,6 +10,15 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.36,
+    "glute-max": 0.26,
+    "erector-spinae": 0.3,
+    "adductors": 0.06,
+    "rectus-abdominis": 0.02
+  },
   "description": "A good morning starting from pins in a rack. It builds hamstring and lower back strength.",
   "instructions": [
     "Set the pins to a hip-hinge height and set the bar on them.",

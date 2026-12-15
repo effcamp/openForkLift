@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../password.ts';
-import { boundPort, readServerDb, flat } from './helpers.mjs';
+import { boundPort, readServerDb, flat, authSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
@@ -83,7 +83,7 @@ test('the phone app signs up from its own origin and gets a device token, never 
   const h = await startServer(t);
   const r = await h.req('POST', '/api/register/device', { body: { name: 'Olga', password: GOOD, label: 'Pixel 9' }, headers: { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://localhost' } });
   assert.equal(r.status, 200);
-  assert.match(r.body.token, /^fls_/);
+  assert.match(r.body.token, /^[A-Za-z0-9]{32}$/);
   assert.equal(r.setCookie.length, 0);
   assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: r.body.token })).body.user.name, 'Olga');
 });
@@ -276,35 +276,17 @@ const agedDevice = (token, days, { id = 's_aged' + days, lastUsedDays = days } =
   created: Date.now() - days * 86400000, lastUsed: Date.now() - lastUsedDays * 86400000, exp: null
 });
 
-test('a month-old device token is replaced when the app asks who it is, saved before it is handed over', async t => {
-  const old = 'fls_' + crypto.randomBytes(32).toString('base64url');
-  const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(old, 31, { lastUsedDays: 1 })] } });
-  const me = await h.req('GET', '/api/trpc/auth.me', { bearer: old });
-  assert.equal(me.status, 200);
-  const latest = me.body.deviceToken;
-  assert.match(latest, /^fls_/);
-  const sha = v => crypto.createHash('sha256').update(v).digest('hex');
-  assert.equal((await readServerDb(h.dataDir)).sessions[0].nh, sha(latest), 'the database has it before the phone does');
-  const again = await h.req('GET', '/api/trpc/auth.me', { bearer: old });
-  assert.equal(again.status, 200, 'the old one still works until the new one is used');
-  assert.equal(again.body.deviceToken, undefined, 'and is not offered another within the day');
-  const used = await h.req('POST', '/api/trpc/sync.push', { bearer: latest, body: { changes: [] } });
-  assert.notEqual(used.status, 401);
-  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: latest })).body.deviceToken, undefined, 'a fresh token is not rotated again');
-  assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: old })).status, 200, 'the old one lasts a few minutes more');
-  assert.ok(h.audit().some(r => r.ev === 'auth.device.rotated'), 'a first use in a POST is logged too');
-  // A browser is never handed a device token.
-  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
-  assert.equal((await h.req('GET', '/api/trpc/auth.me', { cookie: web.cookie })).body.deviceToken, undefined);
-});
-
-test('a device unused for 180 days is signed out', async t => {
+// The sessions from before Better Auth (#240) carry over: core.sessions held their hashes, and so
+// does core.auth_session. A phone idle past DEVICE_IDLE_DAYS is not brought along.
+test('a device unused for 180 days is signed out; the others carry over, stored as hashes only', async t => {
   const idle = 'fls_' + crypto.randomBytes(32).toString('base64url');
   const fresh = 'fls_' + crypto.randomBytes(32).toString('base64url');
   const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200), agedDevice(fresh, 200, { lastUsedDays: 10 })] } });
   assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: idle })).status, 401);
   assert.equal((await h.req('GET', '/api/trpc/auth.me', { bearer: fresh })).status, 200);
-  assert.ok(h.audit().some(r => r.ev === 'auth.device.idle'));
+  const stored = await authSessions(h.dataDir);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].token, crypto.createHash('sha256').update(fresh).digest('hex'));
   // DEVICE_IDLE_DAYS=0 keeps it.
   const keep = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200)] }, env: { DEVICE_IDLE_DAYS: '0' } });
   assert.equal((await keep.req('GET', '/api/trpc/auth.me', { bearer: idle })).status, 200);

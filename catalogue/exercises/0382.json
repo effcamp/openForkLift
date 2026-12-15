@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "brachioradialis": 0.4,
+    "brachialis": 0.3,
+    "biceps": 0.14,
+    "forearm-extensors": 0.16
+  },
   "description": "You curl dumbbells with an overhand grip. It trains the biceps, the muscle under them and the forearms.",
   "instructions": [
     "Stand up straight with a dumbbell in each hand, palms facing down and arms fully extended.",

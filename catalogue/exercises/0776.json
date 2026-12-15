@@ -1,7 +1,7 @@
 {
   "id": "0776",
   "name": "snatch pull",
-  "bodyPart": "upper legs",
+  "bodyPart": "full body",
   "equipment": "barbell",
   "target": "quads",
   "secondaryMuscles": [
@@ -10,6 +10,19 @@
     "calves"
   ],
   "category": "olympic",
+  "pattern": "olympic",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-traps": 0.26,
+    "mid-traps": 0.08,
+    "side-delts": 0.12,
+    "rear-delts": 0.08,
+    "glute-max": 0.14,
+    "hamstrings": 0.12,
+    "erector-spinae": 0.1,
+    "vasti": 0.06,
+    "biceps": 0.04
+  },
   "description": "An Olympic lifting pull that drives the barbell from the floor to chest height with a powerful extension and shrug. It builds explosive power in the hips, legs and back.",
   "instructions": [
     "Stand with your feet shoulder-width apart and the barbell on the ground in front of you.",
@@ -22,22 +35,5 @@
     "Lower the barbell back down to the starting position by reversing the movement.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "bodyPart": "full body",
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "hamstring",
-      "trapezius"
-    ],
-    "secondaries": [
-      "calves",
-      "forearm",
-      "rear-delts",
-      "lower-back",
-      "abs",
-      "obliques"
-    ]
-  },
   "textSource": "exercisedb"
 }

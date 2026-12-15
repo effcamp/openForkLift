@@ -9,6 +9,15 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "upper-chest": 0.5,
+    "mid-chest": 0.22,
+    "front-delts": 0.22,
+    "biceps": 0.03,
+    "serratus": 0.03
+  },
   "description": "A cable fly from low pulleys, sweeping the arms up and together in front of you. It emphasises the upper chest with constant tension.",
   "instructions": [
     "Attach the handles to the low pulleys of a cable machine and select an appropriate weight.",
@@ -19,15 +28,6 @@
     "Reverse the motion and slowly return your arms to the starting position, keeping tension on your chest muscles throughout.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "femaleVariant": "2252",
   "textSource": "exercisedb"
 }

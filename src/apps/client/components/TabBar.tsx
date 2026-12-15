@@ -76,7 +76,8 @@ export default function TabBar({
     measurements: 'stats',
     settings: 'home',
     checkin: 'home',
-    muscles: 'library',
+    library: 'plan',
+    muscles: 'plan',
     trainer: 'home'
   }
   const parent = cur === 'muscles' && (loc.state as { from?: string } | null)?.from === '/stats' ? 'stats' : PARENT[cur]
@@ -151,7 +152,7 @@ export default function TabBar({
         onClick={() => switchTab('/home')}
         tour="tab-home"
       />
-      <Tab active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />
+      <Tab active={on('plan')} icon="dumbbell" label={t('Lift')} onClick={() => switchTab('/plan')} tour="tab-plan" />
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
           tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
           were on — the marker is kept in S.active.cur and never moves on its own (#21). The
@@ -193,13 +194,6 @@ export default function TabBar({
       </button>
       <Tab active={on('food')} icon="apple" label={t('Food')} onClick={() => switchTab('/food')} tour="tab-food" />
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
-      <Tab
-        active={on('library')}
-        icon="dumbbell"
-        label={t('Exercises')}
-        onClick={() => switchTab('/library')}
-        tour="tab-library"
-      />
     </nav>
   )
 }

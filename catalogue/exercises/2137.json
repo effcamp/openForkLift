@@ -10,6 +10,18 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.42,
+    "side-delts": 0.22,
+    "triceps-lateral-medial": 0.14,
+    "triceps-long": 0.04,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.04,
+    "rotator-cuff": 0.02
+  },
   "description": "A seated dumbbell press that rotates the palms from facing you to facing forward as you lift. Hits all three heads of the shoulder.",
   "instructions": [
     "Sit on a bench with back support and hold a dumbbell in each hand at shoulder level, palms facing your body and elbows bent.",

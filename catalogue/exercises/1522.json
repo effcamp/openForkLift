@@ -12,6 +12,22 @@
     "core"
   ],
   "category": "olympic",
+  "pattern": "olympic",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.16,
+    "hamstrings": 0.12,
+    "vasti": 0.16,
+    "erector-spinae": 0.12,
+    "upper-traps": 0.12,
+    "side-delts": 0.06,
+    "front-delts": 0.06,
+    "triceps-lateral-medial": 0.04,
+    "adductors": 0.06,
+    "mid-traps": 0.04,
+    "lower-traps": 0.04,
+    "gastrocnemius": 0.02
+  },
   "description": "A snatch that starts from the hang at the thighs. It trains the explosive pull and catching the bar overhead.",
   "instructions": [
     "Hold the bar at mid-thigh with a wide snatch grip and a flat back.",

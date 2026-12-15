@@ -9,6 +9,12 @@
     "glutes"
   ],
   "category": "strength",
+  "pattern": "calf-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "gastrocnemius": 0.65,
+    "soleus": 0.35
+  },
   "description": "Stand with a barbell on your upper back and rise onto your toes. It builds the calves and ankle strength.",
   "instructions": [
     "Stand with your feet shoulder-width apart and place a barbell across your upper back.",

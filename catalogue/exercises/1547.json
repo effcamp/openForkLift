@@ -9,6 +9,12 @@
     "glutes"
   ],
   "category": "strength",
+  "pattern": "knee-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "hamstrings": 0.88,
+    "gastrocnemius": 0.12
+  },
   "description": "Standing on one leg, you curl the other against a low cable. It isolates the hamstrings one side at a time.",
   "instructions": [
     "Attach an ankle cuff to a low pulley and strap it around one ankle.",

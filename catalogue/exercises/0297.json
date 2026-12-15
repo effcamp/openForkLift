@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "biceps": 0.66,
+    "brachialis": 0.24,
+    "brachioradialis": 0.06,
+    "forearm-flexors": 0.04
+  },
   "description": "A seated one-arm curl with the elbow braced on the inner thigh. The brace stops cheating and focuses on the biceps.",
   "instructions": [
     "Sit on a bench with your legs spread apart and a dumbbell in one hand, resting your elbow on the inside of your thigh.",

@@ -12,6 +12,19 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.24,
+    "hamstrings": 0.2,
+    "erector-spinae": 0.2,
+    "vasti": 0.1,
+    "adductors": 0.1,
+    "lats": 0.04,
+    "upper-traps": 0.04,
+    "mid-traps": 0.02,
+    "forearm-flexors": 0.06
+  },
   "description": "A deadlift performed while standing on a low platform. The longer range of motion trains the start of the pull and the legs.",
   "instructions": [
     "Stand on a low plate or platform with the bar over mid-foot.",

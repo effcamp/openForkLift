@@ -10,6 +10,20 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.26,
+    "side-delts": 0.1,
+    "triceps-lateral-medial": 0.16,
+    "triceps-long": 0.04,
+    "vasti": 0.16,
+    "rectus-femoris": 0.02,
+    "glute-max": 0.1,
+    "upper-traps": 0.08,
+    "serratus": 0.04,
+    "gastrocnemius": 0.04
+  },
   "description": "An overhead dumbbell press that uses a small leg dip and drive for momentum. It builds the shoulders and triceps.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand at shoulder level.",

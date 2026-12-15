@@ -77,7 +77,7 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     expect(tags(renderTop())).toEqual(['barbell', 'upper legs', 'Glutes 56%', 'Forearms 22%', 'Hip flexors 22%'])
     // #207 Olympic lifts list their secondaries as map ids ('forearm', 'deltoids').
     exConfigSheet(EXIDX['0648'], null, vi.fn())
-    expect(tags(renderTop())).toEqual(['barbell', 'full body', 'Quads 16%', 'Glutes 16%', 'Other 69%'])
+    expect(tags(renderTop())).toEqual(['barbell', 'full body', 'Glutes 18%', 'Quads 16%', 'Other 66%'])
   })
 
   it('Muscles explorer row names the target the same way', () => {

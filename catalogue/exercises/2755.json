@@ -9,6 +9,12 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "hip-abduction",
+  "mechanics": "isolation",
+  "muscles": {
+    "glute-med": 0.7,
+    "glute-max": 0.3
+  },
   "description": "A cable leg raise to the side with the toes turned out, targeting the outer hip.",
   "instructions": [
     "Attach an ankle cuff to a low cable and stand side-on to the stack.",

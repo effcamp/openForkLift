@@ -9,6 +9,15 @@
     "upper back"
   ],
   "category": "strength",
+  "pattern": "rear-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "rear-delts": 0.62,
+    "mid-traps": 0.14,
+    "rhomboids": 0.12,
+    "rotator-cuff": 0.08,
+    "lower-traps": 0.04
+  },
   "description": "A single arm reverse fly on a cable to isolate the rear delts.",
   "instructions": [
     "Stand sideways to a cable at shoulder height and grab the handle with the far hand.",

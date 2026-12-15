@@ -11,6 +11,17 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "adductors": 0.28,
+    "vasti": 0.3,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.24,
+    "glute-med": 0.08,
+    "hamstrings": 0.04,
+    "erector-spinae": 0.02
+  },
   "description": "A side-to-side squat that trains the legs and loads the inner thighs through a big range of motion.",
   "instructions": [
     "Hold a dumbbell at your chest and stand with a wide stance.",

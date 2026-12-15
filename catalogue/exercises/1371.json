@@ -8,6 +8,13 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "calf-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "soleus": 0.7,
+    "gastrocnemius": 0.3
+  },
+  "emphasis": "With the knees bent the gastrocnemius is slack, so the soleus does most of the work.",
   "description": "Seated calf raise with a barbell resting on your thighs. The bent knee shifts the work to the soleus muscle under the calf.",
   "instructions": [
     "Sit on a bench with your feet flat on the floor and a barbell resting on your thighs.",

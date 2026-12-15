@@ -11,6 +11,19 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.14,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.04,
+    "rectus-abdominis": 0.03,
+    "erector-spinae": 0.03
+  },
   "description": "An overhead press done standing. It builds shoulder strength and total-body stability.",
   "instructions": [
     "Hold the bar at shoulder height with hands just outside shoulder-width.",

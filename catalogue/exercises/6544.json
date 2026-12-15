@@ -10,6 +10,18 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.44,
+    "rectus-femoris": 0.07,
+    "glute-max": 0.22,
+    "adductors": 0.12,
+    "erector-spinae": 0.05,
+    "rectus-abdominis": 0.04,
+    "front-delts": 0.03,
+    "mid-traps": 0.03
+  },
   "description": "A squat holding a low cable at your chest. The front load helps you stay upright and drives the thighs and glutes.",
   "instructions": [
     "Attach a handle or rope to a low pulley and hold it against your chest.",

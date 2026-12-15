@@ -8,6 +8,13 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-lateral-medial": 0.7,
+    "triceps-long": 0.3
+  },
+  "emphasis": "With the arms at the sides the lateral and medial heads do most of the work.",
   "description": "A triceps pushdown with a v-bar on a high pulley. The angled grip lets you press hard and squeeze the triceps.",
   "instructions": [
     "Attach a v-bar attachment to the cable machine at the highest setting.",

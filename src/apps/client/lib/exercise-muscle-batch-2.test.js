@@ -6,10 +6,13 @@ import { MUSCLES, musclesOf, muscleWeightsOf } from '@forklift/core/muscles'
 const ids = Object.keys(MACHINE_BATCH_2)
 const catalogue = new Map(EXDB.map(exercise => [exercise.id, exercise]))
 const duplicateFree = values => values.length === new Set(values).size
+// Since #251 most of these exercises say what they train with muscle shares in the catalogue, which
+// replace this reviewed drawing at runtime; the runtime checks below are for the rest.
+const curated = id => !!EXIDX[id]?.pt
 
 const expectMapping = (id, expected) => {
   expect(MACHINE_BATCH_2[id], id).toEqual(expected)
-  expect(EXIDX[id], id).toMatchObject(expected)
+  if (!curated(id)) expect(EXIDX[id], id).toMatchObject(expected)
 }
 
 describe('machine muscle metadata batch 2', () => {
@@ -30,8 +33,9 @@ describe('machine muscle metadata batch 2', () => {
       expect(metadata.primaries.some(muscle => metadata.secondaries.includes(muscle)), id).toBe(false)
       expect(metadata.primaries.every(muscle => MUSCLES.includes(muscle)), id).toBe(true)
       expect(metadata.secondaries.every(muscle => MUSCLES.includes(muscle)), id).toBe(true)
-      expect(EXIDX[id]).toMatchObject(metadata)
     }
+    for (const [id, metadata] of Object.entries(MACHINE_BATCH_2).filter(([id]) => !curated(id)))
+      expect(EXIDX[id]).toMatchObject(metadata)
   })
 
   it('maps the pec-deck family from the lever seated-fly template', () => {
@@ -118,11 +122,13 @@ describe('machine muscle metadata batch 2', () => {
     expect(raw).not.toHaveProperty('primaries')
     expect(raw).not.toHaveProperty('secondaries')
     expect(musclesOf(raw)).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4 })
-    expect(muscleWeightsOf(EXIDX['0577'])).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4, biceps: 0 })
-    expect(musclesOf(EXIDX['0577'])).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4 })
+    expect(musclesOf(EXIDX['0577'])).not.toEqual(musclesOf(raw))
+    expect(musclesOf(EXIDX['0577']).chest).toBe(1)
+    expect(musclesOf(EXIDX['0577']).biceps).toBeUndefined()
   })
 
   it('gives an explicit custom collision precedence and restores the machine overlay', () => {
+    const before = { ...EXIDX['0577'] }
     registerCustom([{
       id: '0577', n: 'Owner machine press correction', bp: 'chest',
       primaries: ['triceps'], secondaries: []
@@ -130,8 +136,7 @@ describe('machine muscle metadata batch 2', () => {
     expect(EXIDX['0577']).toMatchObject({ primaries: ['triceps'], secondaries: [] })
     expect(musclesOf(EXIDX['0577'])).toEqual({ triceps: 1 })
     registerCustom([])
-    expect(EXIDX['0577']).toMatchObject(MACHINE_BATCH_2['0577'])
-    expect(muscleWeightsOf(EXIDX['0577'])).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4, biceps: 0 })
-    expect(musclesOf(EXIDX['0577'])).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4 })
+    expect(EXIDX['0577']).toEqual(before)
+    expect(muscleWeightsOf(EXIDX['0577'])).toEqual(muscleWeightsOf(before))
   })
 })

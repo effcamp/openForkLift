@@ -12,6 +12,19 @@
     "grip muscles"
   ],
   "category": "olympic",
+  "pattern": "olympic",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-traps": 0.26,
+    "mid-traps": 0.08,
+    "side-delts": 0.12,
+    "rear-delts": 0.08,
+    "glute-max": 0.14,
+    "hamstrings": 0.12,
+    "erector-spinae": 0.1,
+    "vasti": 0.06,
+    "biceps": 0.04
+  },
   "description": "The explosive pull of a clean, finished with a shrug and without the catch. It builds power and bar speed.",
   "instructions": [
     "Set up over the bar with a flat back and a grip just outside your knees.",

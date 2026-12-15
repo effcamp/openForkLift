@@ -9,6 +9,17 @@
     "front delts"
   ],
   "category": "calisthenics",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-chest": 0.3,
+    "mid-chest": 0.16,
+    "front-delts": 0.24,
+    "triceps-lateral-medial": 0.16,
+    "triceps-long": 0.04,
+    "serratus": 0.04,
+    "rectus-abdominis": 0.06
+  },
   "description": "A push-up with the feet raised on a surface. The incline puts more load on the upper chest and shoulders.",
   "instructions": [
     "Place your hands on the ground slightly wider than shoulder-width apart, with your feet elevated on a stable surface.",

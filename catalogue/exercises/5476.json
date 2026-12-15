@@ -10,6 +10,18 @@
     "adductors"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.52,
+    "glute-med": 0.06,
+    "hamstrings": 0.12,
+    "vasti": 0.14,
+    "rectus-femoris": 0.02,
+    "adductors": 0.1,
+    "erector-spinae": 0.04
+  },
+  "emphasis": "The glutes are hardest at the top, with the hips fully extended.",
   "description": "A hip thrust with one foot set slightly ahead of the other. Shifts more load to one side and challenges hip stability.",
   "instructions": [
     "Sit with your upper back against a bench and a barbell over your hips.",

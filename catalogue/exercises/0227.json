@@ -9,6 +9,15 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "mid-chest": 0.58,
+    "upper-chest": 0.12,
+    "lower-chest": 0.16,
+    "front-delts": 0.12,
+    "biceps": 0.02
+  },
   "description": "A standing cable fly where you bring the handles together in front of the chest. It trains the pecs with constant tension.",
   "instructions": [
     "Attach the handles to the cables at chest height.",
@@ -21,14 +30,5 @@
     "Slowly reverse the movement, returning your arms to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "textSource": "exercisedb"
 }

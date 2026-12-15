@@ -11,6 +11,14 @@
     "chest"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "mid-chest": 0.6,
+    "upper-chest": 0.14,
+    "lower-chest": 0.14,
+    "front-delts": 0.12
+  },
   "description": "A machine fly where the arms sweep together in front, isolating the chest.",
   "instructions": [
     "Sit on the pec deck with your back flat and the arms at chest level.",

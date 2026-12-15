@@ -11,6 +11,17 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.05,
+    "glute-max": 0.3,
+    "glute-med": 0.08,
+    "adductors": 0.12,
+    "hamstrings": 0.04,
+    "erector-spinae": 0.03
+  },
   "description": "A single-leg squat with the back foot raised, building leg strength and balance.",
   "instructions": [
     "Stand a stride length in front of a bench holding a dumbbell in each hand.",

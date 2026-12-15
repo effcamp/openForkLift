@@ -9,6 +9,12 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-lateral-medial": 0.64,
+    "triceps-long": 0.36
+  },
   "description": "Seated on a machine, you press the handles down by extending your elbows. Isolates the triceps.",
   "instructions": [
     "Adjust the seat height and position yourself on the machine with your back against the pad.",
@@ -17,16 +23,6 @@
     "Pause for a moment at the bottom, then push the handles back up to the starting position by extending your arms.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "triceps"
-    ],
-    "secondaries": [],
-    "weights": {
-      "triceps": 1,
-      "front-delts": 0
-    }
-  },
   "femaleVariant": "3614",
   "textSource": "exercisedb"
 }

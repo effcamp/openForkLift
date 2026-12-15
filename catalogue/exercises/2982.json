@@ -11,6 +11,16 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.3,
+    "upper-chest": 0.06,
+    "lower-chest": 0.08,
+    "front-delts": 0.16,
+    "triceps-lateral-medial": 0.3,
+    "triceps-long": 0.1
+  },
   "description": "A floor press where you press one dumbbell at a time. It trains the chest and triceps with a limited range for the shoulders.",
   "instructions": [
     "Lie on the floor with a dumbbell in each hand and knees bent.",

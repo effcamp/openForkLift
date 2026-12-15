@@ -89,10 +89,10 @@ describe('editing a custom exercise named like a catalogue one', () => {
 describe('the exercise detail sheet', () => {
   it('does not tag a muscle the exercise gets no credit for', () => {
     const bench = EXIDX['0025']
-    expect(bench.muscleWeights.biceps).toBe(0)
+    expect(bench.muscleWeights.biceps ?? 0).toBe(0)
     exerciseDetailSheet(bench)
     const tags = [...renderTop().querySelectorAll('.tag')].map(t => t.textContent.trim())
-    expect(tags).toEqual(expect.arrayContaining(['Triceps 22%']))
+    expect(tags).toEqual(expect.arrayContaining(['Triceps 26%']))
     expect(tags).not.toContain('Biceps')
   })
 

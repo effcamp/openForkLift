@@ -9,6 +9,16 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.5,
+    "triceps-long": 0.16,
+    "mid-chest": 0.14,
+    "lower-chest": 0.04,
+    "upper-chest": 0.04,
+    "front-delts": 0.12
+  },
   "description": "A hybrid between a close-grip press and a skull crusher using an EZ bar. It builds the triceps and the front of the shoulders.",
   "instructions": [
     "Lie flat on a bench with your feet flat on the ground and your back pressed against the bench.",

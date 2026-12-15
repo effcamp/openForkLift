@@ -8,6 +8,12 @@
     "ankles"
   ],
   "category": "strength",
+  "pattern": "calf-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "gastrocnemius": 0.65,
+    "soleus": 0.35
+  },
   "description": "Holding dumbbells, you rise onto your toes and lower slowly. It builds the calf muscles.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand.",

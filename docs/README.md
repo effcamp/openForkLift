@@ -46,6 +46,7 @@ Why a feature works the way it does.
 | [FATIGUE_SETS_MODEL](design/FATIGUE_SETS_MODEL.md) | How hard sets feed the recovery map |
 | [NUTRITION_TARGETS](design/NUTRITION_TARGETS.md) | How calorie and macro targets are worked out |
 | [FOOD_SEARCH_SCRIPTS](design/FOOD_SEARCH_SCRIPTS.md) | Searching foods named in Chinese, and adding another script |
+| [EXERCISE_MUSCLES](design/EXERCISE_MUSCLES.md) | How the catalogue says what an exercise trains: patterns and muscle shares |
 | [FOOD_CATALOGUE](design/FOOD_CATALOGUE.md) | The general food data apart from yours: schemas, stable ids, backups |
 
 Older plans, kept until what still holds is in PLAN.md (#222): [WAVE2_DESIGN](WAVE2_DESIGN.md) (one

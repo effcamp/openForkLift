@@ -9,6 +9,20 @@
     "forearms"
   ],
   "category": "calisthenics",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.46,
+    "lower-traps": 0.08,
+    "mid-traps": 0.04,
+    "rhomboids": 0.08,
+    "rear-delts": 0.08,
+    "biceps": 0.1,
+    "brachialis": 0.06,
+    "brachioradialis": 0.05,
+    "forearm-flexors": 0.03,
+    "rectus-abdominis": 0.02
+  },
   "description": "A pull-up on a wide overhand grip, pulling your chin above the bar. It targets the lats and upper back.",
   "instructions": [
     "Hang from a pull-up bar with your palms facing away from you and your hands wider than shoulder-width apart.",
@@ -17,23 +31,6 @@
     "Lower your body back down to the starting position with control.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "lats"
-    ],
-    "secondaries": [
-      "biceps",
-      "rear-delts",
-      "forearm"
-    ],
-    "weights": {
-      "lats": 1,
-      "biceps": 0.4,
-      "rear-delts": 0.4,
-      "forearm": 0.4,
-      "triceps": 0
-    }
-  },
   "femaleVariant": "3627",
   "textSource": "exercisedb"
 }

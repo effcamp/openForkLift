@@ -9,6 +9,15 @@
     "trapezius"
   ],
   "category": "strength",
+  "pattern": "front-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "front-delts": 0.66,
+    "side-delts": 0.1,
+    "upper-chest": 0.12,
+    "upper-traps": 0.06,
+    "serratus": 0.06
+  },
   "description": "A standing dumbbell front raise. You lift the weights to shoulder height to train the front delts.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand with your palms facing your thighs.",

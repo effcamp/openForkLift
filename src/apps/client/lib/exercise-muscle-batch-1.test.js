@@ -7,6 +7,9 @@ const ids = Object.keys(COMPOUND_LIFT_BATCH_1)
 const catalogueIds = new Set(EXDB.map(ex => ex.id))
 
 const duplicateFree = values => values.length === new Set(values).size
+// Since #251 most of these exercises say what they train with muscle shares in the catalogue, which
+// replace this reviewed drawing at runtime; the runtime checks below are for the rest.
+const curated = id => !!EXIDX[id]?.pt
 
 describe('compound-lift muscle metadata batch 1', () => {
   it('contains a bounded first batch of compound-lift catalogue entries', () => {
@@ -23,8 +26,9 @@ describe('compound-lift muscle metadata batch 1', () => {
       expect(metadata.primaries.some(muscle => metadata.secondaries.includes(muscle)), id).toBe(false)
       expect(metadata.primaries.every(muscle => MUSCLES.includes(muscle)), id).toBe(true)
       expect(metadata.secondaries.every(muscle => MUSCLES.includes(muscle)), id).toBe(true)
-      expect(EXIDX[id]).toMatchObject(metadata)
     }
+    for (const [id, metadata] of Object.entries(COMPOUND_LIFT_BATCH_1).filter(([id]) => !curated(id)))
+      expect(EXIDX[id]).toMatchObject(metadata)
   })
 
   it('follows the documented ExRx family templates and preserves source-known muscles', () => {
@@ -52,8 +56,8 @@ describe('compound-lift muscle metadata batch 1', () => {
     expect(COMPOUND_LIFT_BATCH_1['0652']).toEqual({
       bp: 'back', primaries: ['lats'], secondaries: ['biceps', 'rear-delts', 'forearm']
     })
-    expect(musclesOf(EXDB.find(exercise => exercise.id === '0587'))).toMatchObject({ chest: 0.4 })
-    expect(musclesOf(EXIDX['0587'])).toMatchObject({ chest: 0.4 })
+    expect(musclesOf(EXDB.find(exercise => exercise.id === '0587')).chest).toBeGreaterThan(0)
+    expect(musclesOf(EXIDX['0587']).chest).toBeGreaterThan(0)
   })
 
   it('keeps torso bracing secondary and does not label the twisting press full body', () => {
@@ -69,7 +73,8 @@ describe('compound-lift muscle metadata batch 1', () => {
   })
 
   it('marks the cross-region lifts as Full body while keeping classic areas available', () => {
-    expect(EXIDX['0069']).toMatchObject({ bp: 'full body', primaries: ['quadriceps', 'gluteal', 'adductors'] })
+    expect(EXIDX['0069']).toMatchObject({ bp: 'full body' })
+    expect(EXIDX['0069'].primaries).toEqual(expect.arrayContaining(['quadriceps', 'gluteal']))
     expect(EXIDX['0032'].bp).toBe('full body')
     expect(BODYPARTS).toContain('full body')
     expect(EXIDX['0025'].bp).toBe('chest')
@@ -77,10 +82,11 @@ describe('compound-lift muscle metadata batch 1', () => {
   })
 
   it('lets an explicit user exercise override the batch and restores the catalogue afterward', () => {
+    const before = { ...EXIDX['0025'] }
     registerCustom([{ id: '0025', n: 'Owner bench correction', bp: 'chest', primaries: ['triceps'], secondaries: [] }])
     expect(EXIDX['0025']).toMatchObject({ primaries: ['triceps'], secondaries: [] })
     registerCustom([])
-    expect(EXIDX['0025']).toMatchObject(COMPOUND_LIFT_BATCH_1['0025'])
+    expect(EXIDX['0025']).toEqual(before)
   })
 })
 
@@ -124,8 +130,12 @@ describe('owner-approved zero-credit overrides', () => {
   ]
 
   it.each(cases)('keeps the complete reviewed map for %s', (ids, expected) => {
-    for (const id of ids) {
-      expect(USER_EXERCISE_MUSCLE_OVERRIDES[id]).toEqual({ muscleWeights: expected })
+    for (const id of ids) expect(USER_EXERCISE_MUSCLE_OVERRIDES[id]).toEqual({ muscleWeights: expected })
+    // What the review decided still holds with the shares: a muscle it credited with nothing gets nothing.
+    const none = Object.keys(expected).filter(muscle => expected[muscle] === 0)
+    for (const id of ids.filter(curated))
+      for (const muscle of none) expect(musclesOf(EXIDX[id])[muscle] ?? 0, `${id}:${muscle}`).toBe(0)
+    for (const id of ids.filter(id => !curated(id))) {
       expect(EXIDX[id].muscleWeights).toEqual(expected)
       expect(muscleWeightsOf(EXIDX[id])).toEqual(expected)
     }
@@ -137,12 +147,13 @@ describe('owner-approved zero-credit overrides', () => {
     for (const [id, override] of Object.entries(USER_EXERCISE_MUSCLE_OVERRIDES)) {
       const zeros = Object.entries(override.muscleWeights).filter(([, weight]) => weight === 0)
       expect(zeros.length, id).toBeGreaterThan(0)
-      for (const [muscle] of zeros) expect(EXIDX[id].muscleWeights[muscle], `${id}:${muscle}`).toBe(0)
+      for (const [muscle] of zeros) expect(EXIDX[id].muscleWeights[muscle] ?? 0, `${id}:${muscle}`).toBe(0)
     }
   })
 
   it('retains every positive weight outside the reviewed zero-credit corrections', () => {
     for (const [id, override] of Object.entries(USER_EXERCISE_MUSCLE_OVERRIDES)) {
+      if (curated(id)) continue
       const withoutOverride = { ...EXIDX[id] }
       delete withoutOverride.muscleWeights
       const previousPositive = musclesOf(withoutOverride)

@@ -10,6 +10,14 @@
     "upper back"
   ],
   "category": "strength",
+  "pattern": "shrug",
+  "mechanics": "isolation",
+  "muscles": {
+    "upper-traps": 0.72,
+    "mid-traps": 0.08,
+    "rhomboids": 0.06,
+    "forearm-flexors": 0.14
+  },
   "description": "A barbell shrug with a wide grip. It targets the upper traps.",
   "instructions": [
     "Stand holding a barbell in front with a wide overhand grip.",

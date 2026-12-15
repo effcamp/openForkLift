@@ -8,6 +8,15 @@
     "rear delts"
   ],
   "category": "strength",
+  "pattern": "lateral-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "lower-traps": 0.34,
+    "side-delts": 0.26,
+    "rear-delts": 0.2,
+    "mid-traps": 0.1,
+    "rotator-cuff": 0.1
+  },
   "description": "A dumbbell raise on an incline bench, lifting the arms into a Y shape. It trains the lower traps and upper back.",
   "instructions": [
     "Set an incline bench to a 45-degree angle and sit on it with a dumbbell in each hand, palms facing inwards.",

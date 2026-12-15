@@ -10,6 +10,16 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.46,
+    "rectus-femoris": 0.06,
+    "glute-max": 0.26,
+    "glute-med": 0.06,
+    "adductors": 0.1,
+    "hamstrings": 0.06
+  },
   "description": "A machine press done with one leg at a time, helping you build leg strength and fix imbalances.",
   "instructions": [
     "Sit on the machine and place one foot on the platform.",
@@ -18,23 +28,5 @@
     "Lower back with control.",
     "Keep your hips on the seat. Finish the reps, then switch legs."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves"
-    ],
-    "weights": {
-      "quadriceps": 1,
-      "gluteal": 1,
-      "adductors": 1,
-      "hamstring": 0.4,
-      "calves": 0
-    }
-  },
   "textSource": "opengym"
 }

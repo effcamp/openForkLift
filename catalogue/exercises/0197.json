@@ -9,6 +9,19 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.44,
+    "lower-traps": 0.08,
+    "mid-traps": 0.04,
+    "rhomboids": 0.08,
+    "rear-delts": 0.08,
+    "biceps": 0.12,
+    "brachialis": 0.07,
+    "brachioradialis": 0.05,
+    "forearm-flexors": 0.04
+  },
   "description": "A seated pulldown using a pro lat bar. You pull the bar to the upper chest to build the lats and upper back.",
   "instructions": [
     "Adjust the seat height so that your thighs are parallel to the ground and your feet are flat on the floor.",
@@ -18,25 +31,5 @@
     "Pause for a moment at the bottom of the movement, then slowly release the bar back up to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "lats"
-    ],
-    "secondaries": [
-      "biceps",
-      "rear-delts",
-      "forearm",
-      "trapezius",
-      "triceps"
-    ],
-    "weights": {
-      "lats": 1,
-      "biceps": 0.4,
-      "rear-delts": 0.4,
-      "forearm": 0.4,
-      "trapezius": 0.4,
-      "triceps": 0
-    }
-  },
   "textSource": "exercisedb"
 }

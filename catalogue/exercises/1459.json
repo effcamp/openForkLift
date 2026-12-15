@@ -9,6 +9,18 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.38,
+    "glute-max": 0.3,
+    "erector-spinae": 0.16,
+    "adductors": 0.06,
+    "forearm-flexors": 0.05,
+    "lats": 0.03,
+    "upper-traps": 0.02
+  },
+  "emphasis": "The knees stay soft and the hips travel back, so the hamstrings are loaded in a stretch.",
   "description": "A hip hinge with dumbbells that lowers them down the legs while your back stays flat. It trains the hamstrings and glutes.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand with an overhand grip.",
@@ -16,18 +28,6 @@
     "Lower the dumbbells until you feel a stretch in your hamstrings, then push through your heels and engage your glutes to return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal",
-      "hamstring"
-    ],
-    "secondaries": [
-      "lower-back",
-      "quadriceps",
-      "adductors",
-      "calves"
-    ]
-  },
   "femaleVariant": "2222",
   "textSource": "exercisedb"
 }

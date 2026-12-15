@@ -9,6 +9,18 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-chest": 0.38,
+    "mid-chest": 0.14,
+    "lower-chest": 0.02,
+    "front-delts": 0.26,
+    "triceps-lateral-medial": 0.12,
+    "triceps-long": 0.04,
+    "serratus": 0.02,
+    "rotator-cuff": 0.02
+  },
   "description": "An incline cable press. Emphasises the upper chest.",
   "instructions": [
     "Adjust the bench to a 45-degree incline.",
@@ -19,22 +31,6 @@
     "Pause for a moment, then slowly lower the handles back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "triceps",
-      "front-delts",
-      "biceps"
-    ],
-    "weights": {
-      "chest": 1,
-      "front-delts": 0.4,
-      "triceps": 0.4,
-      "biceps": 0
-    }
-  },
   "femaleVariant": "3049",
   "textSource": "exercisedb"
 }

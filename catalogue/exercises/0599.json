@@ -9,6 +9,13 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "knee-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "hamstrings": 0.92,
+    "gastrocnemius": 0.08
+  },
+  "emphasis": "Sitting with the hips bent keeps the hamstrings long, which makes the seated curl the harder stretch of the two leg curls.",
   "description": "Seated on a machine, you curl your lower legs back and down against a pad. Isolates the hamstrings.",
   "instructions": [
     "Adjust the machine to fit your body and sit on it with your back against the backrest.",
@@ -19,15 +26,6 @@
     "Inhale and slowly lower the lever back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "hamstring"
-    ],
-    "secondaries": [
-      "calves",
-      "adductors"
-    ]
-  },
   "femaleVariant": "2257",
   "textSource": "exercisedb"
 }

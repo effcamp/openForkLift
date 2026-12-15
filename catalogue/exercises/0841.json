@@ -9,6 +9,20 @@
     "forearms"
   ],
   "category": "calisthenics",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.42,
+    "lower-traps": 0.08,
+    "mid-traps": 0.04,
+    "rhomboids": 0.08,
+    "rear-delts": 0.06,
+    "biceps": 0.12,
+    "brachialis": 0.08,
+    "brachioradialis": 0.06,
+    "forearm-flexors": 0.04,
+    "rectus-abdominis": 0.02
+  },
   "description": "A pull-up with added weight on a belt or vest. It builds the lats and biceps and increases strength.",
   "instructions": [
     "Grab the pull-up bar with an overhand grip, slightly wider than shoulder-width apart.",
@@ -18,22 +32,5 @@
     "Pause for a moment at the top, then slowly lower your body back down to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "lats"
-    ],
-    "secondaries": [
-      "biceps",
-      "rear-delts",
-      "forearm"
-    ],
-    "weights": {
-      "lats": 1,
-      "biceps": 0.4,
-      "rear-delts": 0.4,
-      "forearm": 0.4,
-      "triceps": 0
-    }
-  },
   "textSource": "exercisedb"
 }

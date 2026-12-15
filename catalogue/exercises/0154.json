@@ -9,6 +9,15 @@
     "trapezius"
   ],
   "category": "strength",
+  "pattern": "rear-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "rear-delts": 0.62,
+    "mid-traps": 0.14,
+    "rhomboids": 0.12,
+    "rotator-cuff": 0.08,
+    "lower-traps": 0.04
+  },
   "description": "A reverse fly using crossed cables. Targets the rear delts and upper back.",
   "instructions": [
     "Attach a D-handle to each low pulley cable and stand in the middle of the cable crossover machine.",
@@ -18,15 +27,6 @@
     "Pause for a moment at the peak contraction, then inhale and slowly return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "rear-delts"
-    ],
-    "secondaries": [
-      "trapezius",
-      "upper-back"
-    ]
-  },
   "femaleVariant": "2492",
   "textSource": "exercisedb"
 }

@@ -9,6 +9,16 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "lower-chest": 0.42,
+    "mid-chest": 0.38,
+    "upper-chest": 0.04,
+    "front-delts": 0.12,
+    "biceps": 0.02,
+    "serratus": 0.02
+  },
   "description": "A decline cable fly for the lower chest.",
   "instructions": [
     "Adjust the cable machine to a decline position.",
@@ -18,15 +28,6 @@
     "Pause for a moment at the fully extended position, then slowly return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "femaleVariant": "2512",
   "textSource": "exercisedb"
 }

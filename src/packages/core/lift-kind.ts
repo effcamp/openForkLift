@@ -1,6 +1,7 @@
 // Main lift or accessory (#165). A squat earns a longer rest than a curl, and "Auto for compounds"
-// ramps the one and not the other. The exercise's name decides, and a name gets some wrong (a
-// machine press, your own exercises), so each exercise can be told which it is:
+// ramps the one and not the other. The catalogue's "mechanics" decides where an exercise has it
+// (#251); elsewhere the name does, and a name gets some wrong (a machine press, your own
+// exercises), so each exercise can be told which it is:
 // S.liftKind[id] = { kind: 'main' | 'accessory' | null, _ts }, a stamped map like S.loadKind.
 import { exerciseOf } from './exercises.ts'
 import type { ExCfg, State } from './model.ts'
@@ -15,8 +16,8 @@ const idOf = (ref: Ref): string | null => {
   return typeof id === 'string' ? id : null
 }
 
-// Lifts that move several joints under load. Read off the name, because the catalogue has no
-// such field ("pull up", "pull-up" and "pullup" are all in it); the isolation words win, so a "leg
+// Lifts that move several joints under load, for an exercise without "mechanics": read off the
+// name ("pull up", "pull-up" and "pullup" are all in the catalogue); the isolation words win, so a "leg
 // extension" or a "calf press" is not a squat. "Lateral" and "twist" are not among them: a raise is
 // caught by its own word, and a lateral pulldown, a lateral lunge and a unilateral row are compounds.
 const COMPOUND =
@@ -30,6 +31,7 @@ export function isCompoundEx(idOrCfg: Maybe<string | ExCfg>): boolean {
   const ex = exerciseOf(typeof idOrCfg === 'string' ? idOrCfg : idOrCfg?.id)
   if (!ex) return false
   if (SOFT_CATS.has(ex.cat ?? '') || ex.bp === 'cardio') return false
+  if (ex.mc) return ex.mc === 'compound'
   const n = ex.n || ''
   return COMPOUND.test(n) && !ISOLATION.test(n)
 }
@@ -42,7 +44,7 @@ export function liftKindOf(S: Maybe<Partial<State>>, ref: Ref): LiftKind | null 
   return kind === 'main' || kind === 'accessory' ? kind : null
 }
 
-/** Whether an exercise is trained as a main lift: your own say, else its name's. */
+/** Whether an exercise is trained as a main lift: your own say, else the catalogue's or its name's. */
 export function isMainLift(S: Maybe<Partial<State>>, ref: Ref): boolean {
   const own = liftKindOf(S, ref)
   return own ? own === 'main' : isCompoundEx(idOf(ref))

@@ -10,6 +10,19 @@
     "rhomboids"
   ],
   "category": "strength",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.48,
+    "lower-traps": 0.06,
+    "rhomboids": 0.06,
+    "rear-delts": 0.05,
+    "biceps": 0.13,
+    "brachialis": 0.08,
+    "brachioradialis": 0.05,
+    "obliques": 0.04,
+    "forearm-flexors": 0.05
+  },
   "description": "A single-arm pulldown on a high cable. It lets each side of the lats work on its own.",
   "instructions": [
     "Attach a handle to a high pulley and sit facing the stack.",

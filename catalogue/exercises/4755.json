@@ -10,6 +10,16 @@
     "quadriceps"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.48,
+    "glute-med": 0.12,
+    "hamstrings": 0.14,
+    "vasti": 0.12,
+    "adductors": 0.08,
+    "erector-spinae": 0.06
+  },
   "description": "A one-leg hip thrust with a dumbbell on your hips. It builds glute strength and hip stability.",
   "instructions": [
     "Sit with your upper back on a bench and a dumbbell across your hips.",

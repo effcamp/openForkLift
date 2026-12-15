@@ -10,6 +10,13 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "glute-max": 0.7,
+    "glute-med": 0.12,
+    "hamstrings": 0.18
+  },
   "description": "Kicking one leg back from a hands-and-knees position against cable resistance. It isolates the glutes.",
   "instructions": [
     "Attach an ankle strap to a low cable and get on all fours facing the machine.",

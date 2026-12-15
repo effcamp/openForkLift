@@ -12,6 +12,17 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.4,
+    "side-delts": 0.14,
+    "triceps-lateral-medial": 0.22,
+    "triceps-long": 0.06,
+    "upper-chest": 0.07,
+    "upper-traps": 0.06,
+    "serratus": 0.05
+  },
   "description": "A seated overhead press performed inside a squat cage so the rack gives you safe bar positions. It builds shoulder and triceps strength.",
   "instructions": [
     "Set a bench inside the cage and the bar at shoulder height.",

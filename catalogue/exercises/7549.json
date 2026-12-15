@@ -10,6 +10,17 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.05,
+    "glute-max": 0.3,
+    "glute-med": 0.08,
+    "adductors": 0.12,
+    "hamstrings": 0.04,
+    "erector-spinae": 0.03
+  },
   "description": "Rear-foot elevated split squat with a dumbbell held at the chest.",
   "instructions": [
     "Place your rear foot on a bench and hold a dumbbell at your chest.",

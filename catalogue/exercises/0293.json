@@ -9,6 +9,21 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.26,
+    "mid-traps": 0.14,
+    "rhomboids": 0.12,
+    "rear-delts": 0.12,
+    "biceps": 0.08,
+    "brachialis": 0.05,
+    "brachioradialis": 0.04,
+    "erector-spinae": 0.1,
+    "hamstrings": 0.03,
+    "glute-max": 0.03,
+    "forearm-flexors": 0.03
+  },
   "description": "A two-arm dumbbell row done bent over. You pull the weights to the chest to build the upper back.",
   "instructions": [
     "Stand with your feet shoulder-width apart, knees slightly bent, and hold a dumbbell in each hand with your palms facing your body.",
@@ -18,17 +33,6 @@
     "Pause for a moment at the top, then slowly lower the dumbbells back down to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "lats",
-      "upper-back"
-    ],
-    "secondaries": [
-      "biceps",
-      "rear-delts",
-      "forearm"
-    ]
-  },
   "femaleVariant": "2482",
   "textSource": "exercisedb"
 }

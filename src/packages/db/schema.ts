@@ -15,7 +15,18 @@
    reaches every device. `data` is the record as the app knows it; a few columns are lifted out of
    it for queries and are rewritten from `data` on every write. */
 import { sql } from 'drizzle-orm'
-import { bigint, date, doublePrecision, index, integer, jsonb, pgSchema, text, timestamp } from 'drizzle-orm/pg-core'
+import {
+  bigint,
+  boolean,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  text,
+  timestamp
+} from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 
 export const core = pgSchema('core')
@@ -73,6 +84,80 @@ export const sessions = core.table(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },
   t => [index('sessions_user').on(t.userId)]
+)
+
+/* Sign-in, kept by Better Auth (src/services/api/auth.ts, issue #240). The property names are the
+   field names Better Auth asks for; the columns are snake_case like the rest. `auth_session.token`
+   holds the SHA-256 of the session token, never the token itself (auth.ts hashes it on the way
+   in), so a copy of the database cannot be replayed as a session. */
+const stamps = () => ({
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
+
+/** The owner, as Better Auth knows it: the same id as core.users; the e-mail is a placeholder. */
+export const authUser = core.table('auth_user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  image: text('image'),
+  ...stamps()
+})
+
+/** Every browser and phone signed in. `kind` is 'browser' or 'device'; `label` is what Settings
+    shows for it. */
+export const authSession = core.table(
+  'auth_session',
+  {
+    id: text('id').primaryKey(),
+    token: text('token').notNull().unique(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    kind: text('kind').notNull().default('browser'),
+    label: text('label').notNull().default(''),
+    ...stamps()
+  },
+  t => [index('auth_session_user').on(t.userId)]
+)
+
+/** How the owner signs in: one `credential` row with the password hash (argon2id, password.ts). */
+export const authAccount = core.table(
+  'auth_account',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'),
+    ...stamps()
+  },
+  t => [index('auth_account_user').on(t.userId)]
+)
+
+/** Better Auth's one-time values (none of the flows ForkLift uses writes here yet). */
+export const authVerification = core.table(
+  'auth_verification',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ...stamps()
+  },
+  t => [index('auth_verification_identifier').on(t.identifier)]
 )
 
 /** The rest of the server's own state, one row per collection (push subscriptions, API tokens,

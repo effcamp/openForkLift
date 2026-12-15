@@ -52,7 +52,7 @@ import Login from './views/Login.tsx'
 import MobileOnboarding from './views/MobileOnboarding.tsx'
 import PermissionSteps from './views/PermissionSteps.tsx'
 import Home from './views/Home.tsx'
-import Plan from './views/Plan.tsx'
+import Plan, { rememberPlanView } from './views/Plan.tsx'
 import Workout from './views/Workout.tsx'
 
 // Screens most sessions never open (photos, measurements, the
@@ -83,6 +83,13 @@ function lazyView(load: () => Promise<{ default: Screen }>) {
     )
   }
 }
+// Exercises lives under Lift now (#241). /library stays for old links and Muscles' back button,
+// and opens Lift on its Exercises view.
+function LibraryRoute() {
+  rememberPlanView('exercises')
+  return <Navigate to="/plan" replace />
+}
+
 const Connect = lazyView(() => import('./views/Connect.tsx'))
 const Measurements = lazyView(() => import('./views/Measurements.tsx'))
 const Assistants = lazyView(() => import('./views/Assistants.tsx'))
@@ -97,7 +104,6 @@ const Programmes = lazyView(() => import('./views/Programmes.tsx'))
 const ProgrammeEdit = lazyView(() => import('./views/Programmes.tsx').then(m => ({ default: m.ProgrammeEdit })))
 const Stats = lazyView(() => import('./views/Stats.tsx'))
 const History = lazyView(() => import('./views/History.tsx'))
-const Library = lazyView(() => import('./views/Library.tsx'))
 const Muscles = lazyView(() => import('./views/Muscles.tsx'))
 // The food diary (root docs/WAVE3.md step 3): nutrition's screens, moving over area by area.
 const Food = lazyView(() => import('./views/Food.tsx'))
@@ -407,7 +413,7 @@ function Shell() {
         <Route path="/food/plan" element={<FoodMealPlan />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/history" element={<History />} />
-        <Route path="/library" element={<Library />} />
+        <Route path="/library" element={<LibraryRoute />} />
         <Route path="/muscles" element={<Muscles />} />
         <Route path="/structural-balance" element={<StructuralBalance />} />
         <Route path="/tools" element={<Tools />} />
