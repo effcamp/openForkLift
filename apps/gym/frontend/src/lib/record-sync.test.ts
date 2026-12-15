@@ -32,6 +32,20 @@ const rec = (over: Partial<SyncedRecord> & Pick<SyncedRecord, 'kind' | 'id'>): S
 })
 
 describe('record sync, the app side', () => {
+  it('keeps the entries of a map it does not know (a newer app added it), instead of deleting them', () => {
+    const S = doc()
+    const known = synced(S)
+    const pulled = applyPulled(S, known, [
+      rec({ kind: 'map_entry', id: 'fromTheFuture:a:1', data: { v: 1 } }),
+      rec({ kind: 'map_entry', id: 'fromTheFuture:b', data: { v: 2 } })
+    ])
+    expect(pulled.S.fromTheFuture).toEqual({ 'a:1': { v: 1 }, b: { v: 2 } })
+    expect(pendingChanges(pulled.S, pulled.known, 2, id)).toEqual([])
+    // And a change elsewhere sends only itself.
+    const sent = pendingChanges({ ...pulled.S, unit: 'lb' }, pulled.known, 3, id)
+    expect(sent.map(c => keyOf(c.kind, c.id))).toEqual(['setting:unit'])
+  })
+
   it('sends every record of a copy the server has never seen, and nothing once it confirmed them', () => {
     const S = doc()
     const sent = pendingChanges(S, {}, 1000, id)

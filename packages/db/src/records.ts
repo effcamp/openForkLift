@@ -115,8 +115,9 @@ export function listIds(list: unknown[]): string[] {
   })
 }
 
-/** The document as records. The running workout and the bookkeeping are left out (isRecordField). */
-export function splitProfile(S: Doc): ProfileRecord[] {
+/** The document as records. The running workout and the bookkeeping are left out (isRecordField).
+    `alsoMaps`: fields kept as map entries besides ENTRY_MAPS, for a map a newer version added. */
+export function splitProfile(S: Doc, alsoMaps?: ReadonlySet<string>): ProfileRecord[] {
   const out: ProfileRecord[] = []
   for (const [field, value] of Object.entries(S)) {
     if (!isRecordField(field)) continue
@@ -131,7 +132,7 @@ export function splitProfile(S: Doc): ProfileRecord[] {
       for (const [key, v] of Object.entries(value)) out.push({ kind: mk, id: key, ord: null, data: v })
       continue
     }
-    if (entryMaps.has(field) && isMap(value)) {
+    if ((entryMaps.has(field) || alsoMaps?.has(field)) && isMap(value)) {
       for (const [key, v] of Object.entries(value))
         out.push({ kind: 'map_entry', id: field + ':' + key, ord: null, data: v })
       continue

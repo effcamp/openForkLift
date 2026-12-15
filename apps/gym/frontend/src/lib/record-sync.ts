@@ -100,6 +100,16 @@ export function hashOf(data: unknown): string {
   return out
 }
 
+// The maps the server holds entries of. A newer version of the app may have added one this version
+// does not know: taken for a setting, its entries would be missing here and go out as deletions.
+const ENTRY = keyOf('map_entry', '')
+function knownMaps(known: Known): Set<string> {
+  const out = new Set<string>()
+  for (const key of Object.keys(known))
+    if (key.startsWith(ENTRY)) out.add(key.slice(ENTRY.length, key.indexOf(':', ENTRY.length)))
+  return out
+}
+
 /** This copy's records, each list item with the place it should have among those the server knows. */
 function localRecords(S: Doc, known: Known): Map<string, Local> {
   const out = new Map<string, Local>()
@@ -112,7 +122,7 @@ function localRecords(S: Doc, known: Known): Map<string, Local> {
         placeList(listIds(list), id => known[keyOf(kind, id)]?.o)
       )
   }
-  for (const r of splitProfile(S)) {
+  for (const r of splitProfile(S, knownMaps(known))) {
     const key = keyOf(r.kind, r.id)
     const ord = listKinds.has(r.kind) ? (places.get(r.kind)?.get(r.id) ?? known[key]?.o ?? null) : null
     out.set(key, { kind: r.kind, id: r.id, data: r.data, ord, h: hashOf(r.data) })
