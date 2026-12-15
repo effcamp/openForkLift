@@ -166,7 +166,10 @@ export async function syncPushSubscription(): Promise<boolean> {
   // Without the id the server cannot tell this browser's rest-timer alert from the account's, and
   // sends it to every device. Such rows come from before device ids, or from the worker re-sending
   // a rotated subscription with no id to hand, and the check used to stop at "subscribed".
-  const held = await trpcClient.push.status.query({ endpoint: sub.endpoint })
+  const held = await trpcClient.push.status.query(
+    { endpoint: sub.endpoint },
+    { context: { alone: true } } // an endpoint can be longer than a batch's address may be
+  )
   const id = deviceId()
   if (!held.subscribed || (id && held.deviceId !== id)) await register(reg, key, sub)
   return true

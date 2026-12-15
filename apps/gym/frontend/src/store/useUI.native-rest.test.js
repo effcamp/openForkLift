@@ -16,7 +16,7 @@ vi.mock('../lib/rest-alert.ts', () => ({
   toneNative: vi.fn(() => Promise.resolve(true)),
 }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
-vi.mock('../lib/trpc.ts', () => ({ trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
+vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
 
 import { useUI } from './useUI.ts'
 import { useStore } from './useStore.ts'

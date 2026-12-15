@@ -63,7 +63,9 @@ export const trpcOverRest = (api: (path: string, init?: RequestInit) => unknown)
   fakeTrpcFetch((procedure, input) => {
     const route = REST[procedure]
     if (!route) throw new Error('No REST route named for ' + procedure)
-    return route.method ? api(route.path, { method: route.method, body: JSON.stringify(input ?? {}) }) : api(route.path)
+    return route.method
+      ? api(route.path, { method: route.method, body: JSON.stringify(input ?? {}) })
+      : api(route.path + (input ? '?' + new URLSearchParams(input as Record<string, string>).toString() : ''))
   })
 
 /** What a stubbed fetch answers, as far as lib/api.ts reads it. */

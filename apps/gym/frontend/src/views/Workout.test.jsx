@@ -128,7 +128,7 @@ vi.mock('../lib/api.ts', () => ({
   beacon: vi.fn(),
   IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
 }))
-vi.mock('../lib/trpc.ts', () => ({ trpcClient: { activity: { mutate: vi.fn(() => Promise.resolve({ ok: true })) } } }))
+vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { activity: { mutate: vi.fn(() => Promise.resolve({ ok: true })) } } }))
 
 let dom
 let root

@@ -4,7 +4,7 @@ import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 import { restSoundOf } from '../lib/rest-sounds.ts'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.ts'
-import { trpcClient } from '../lib/trpc.ts'
+import { orRest, trpcClient } from '../lib/trpc.ts'
 import { t } from '../lib/i18n.ts'
 import { deviceId } from '../lib/push.ts'
 import { MOBILE } from '../lib/mobile.ts'
@@ -215,9 +215,16 @@ const autoMustWait = () => {
 // timer this browser's own: a desktop tab finishing its rest on screen used to cancel the
 // alert the phone in the gym was waiting for, because the server held one timer per account.
 // `next` names the set waiting ("Bench press, 80 kg × 8"), which the push carries as its body.
+// Each goes out at once, in a request of its own: a batch waits for the next tick, and a cancel
+// must leave before the sign-out that follows it, and after the booking it calls off.
+const ALONE = { context: { alone: true } }
 const pushRestTimer = (sec: number, next = '') => {
-  if (useStore.getState().user)
-    trpcClient.push.restTimer.mutate({ seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) }).catch(() => {})
+  if (!useStore.getState().user) return
+  const input = { seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) }
+  orRest(trpcClient.push.restTimer.mutate(input, ALONE), '/api/push/rest-timer', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  }).catch(() => {})
 }
 // The set this rest is for, in a line (lib/rest-next.ts): read when the end is booked or shown,
 // so a set edited during the rest is named as it now stands.
@@ -229,8 +236,12 @@ const nextLine = () => {
   }
 }
 const cancelPushRestTimer = () => {
-  if (useStore.getState().user && !useStore.getState().tourSandbox)
-    trpcClient.push.cancelRestTimer.mutate({ deviceId: deviceId() }).catch(() => {})
+  if (!useStore.getState().user || useStore.getState().tourSandbox) return
+  const input = { deviceId: deviceId() }
+  orRest(trpcClient.push.cancelRestTimer.mutate(input, ALONE), '/api/push/rest-timer/cancel', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  }).catch(() => {})
 }
 
 // Books the end of a rest with whatever can announce it while the app is not looking: in the

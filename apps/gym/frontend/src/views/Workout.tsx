@@ -89,7 +89,7 @@ import { pinState } from '../lib/queue.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { beacon } from '../lib/api.ts'
-import { trpcClient } from '../lib/trpc.ts'
+import { orRest, trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
 import {
   insertionIndexAfterCurrentUnit,
@@ -4201,6 +4201,12 @@ function ActiveWorkout() {
     // The tour's practice workout is nobody's training: the dashboard never hears of it.
     if (!useStore.getState().user || editing || useStore.getState().tourSandbox) return
     let stopped = false
+    const send = (input: AppRouterInputs['activity']) => {
+      orRest(trpcClient.activity.mutate(input), '/api/activity', {
+        method: 'POST',
+        body: JSON.stringify(input)
+      }).catch(() => {})
+    }
     const ping = (active: boolean) => {
       const A2 = useStore.getState().S.active
       if (!A2) return
@@ -4208,17 +4214,15 @@ function ActiveWorkout() {
       const c = Math.min(A2.cur, Math.max(0, A2.entries.length - 1))
       const ui = u.findIndex(x => x.includes(c))
       const tot = setUnitsTotal(A2.entries)
-      trpcClient.activity
-        .mutate({
-          active,
-          name: A2.name,
-          exIdx: ui + 1,
-          exTotal: u.length,
-          setsDone: setsDoneActive(A2),
-          setsTotal: tot,
-          startedAt: A2.start
-        })
-        .catch(() => {})
+      send({
+        active,
+        name: A2.name,
+        exIdx: ui + 1,
+        exTotal: u.length,
+        setsDone: setsDoneActive(A2),
+        setsTotal: tot,
+        startedAt: A2.start
+      })
     }
     // The cleanup below runs on in-app navigation only. A closed tab, or a home-screen app swiped
     // away or killed by the phone, unmounts nothing, so "training now" kept the athlete until the
@@ -4263,7 +4267,7 @@ function ActiveWorkout() {
       window.removeEventListener('pageshow', onShow)
       // best-effort "left" signal: the beacon survives a tab close, fetch covers in-app nav
       beacon('activity', { active: false, reason: 'navigated' })
-      trpcClient.activity.mutate({ active: false, reason: 'navigated' }).catch(() => {})
+      send({ active: false, reason: 'navigated' })
     }
   }, [])
 

@@ -145,7 +145,7 @@ describe('syncPushSubscription', () => {
     const { syncPushSubscription } = await import('./push.ts')
     sub = makeSub(KEY)
     expect(await syncPushSubscription()).toBe(true)
-    expect(calls.map(c => c[1] + ' ' + c[0].split('?')[0])).toEqual(['GET /api/push/public-key', 'GET /api/push/status'])
+    expect(calls.map(c => c[1] + ' ' + c[0])).toEqual(['GET /api/push/public-key', 'GET /api/push/status?endpoint=' + encodeURIComponent('https://push.example/e1')])
   })
 
   // A row from before device ids (or one the worker re-sent without its id) read as stored, so it

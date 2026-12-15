@@ -3,7 +3,7 @@
 // the old time, and resuming books the push again for the new one. The timed hold is its own timer.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
-vi.mock('../lib/trpc.ts', () => ({ trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
+vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
 const { beep, chime } = vi.hoisted(() => ({ beep: vi.fn(), chime: vi.fn() }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
@@ -61,6 +61,8 @@ describe('pausing the rest timer', () => {
     vi.advanceTimersByTime(20000)
     useUI.getState().pauseRest()
     expect(cancelRestTimer.mutate).toHaveBeenCalledTimes(1)
+    // Not held for a batch: a sign-out right after would end the session before it left.
+    expect(cancelRestTimer.mutate).toHaveBeenCalledWith(expect.anything(), { context: { alone: true } })
     vi.advanceTimersByTime(60000)
     useUI.getState().resumeRest()
     expect(restTimer.mutate.mock.calls.map(([b]) => b.seconds)).toEqual([90, 70])
