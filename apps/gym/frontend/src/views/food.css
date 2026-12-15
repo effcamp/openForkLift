@@ -56,7 +56,8 @@
 .food-form-row{gap:10px}
 .food-form-row .lrow-m{cursor:default}
 .food-form-in{max-width:58%;text-align:end}
-.food-form-n{max-width:9ch;text-align:end}
+.food-form-n{max-width:9ch;padding:8px 0;text-align:end;background:none;border:0;color:inherit;font:inherit}
+.food-form-n::placeholder{color:var(--label-3)}
 .food-form-u{min-width:3ch}
 .food-form-seg{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
 /* Targets and the weekly check-in (views/FoodTargets.tsx, FoodSetup.tsx, FoodCheckIn.tsx). */

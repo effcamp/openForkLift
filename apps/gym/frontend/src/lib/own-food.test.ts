@@ -47,14 +47,14 @@ describe('a food of your own', () => {
     })
   })
 
-  it('turns values per serving into per 100, and salt into sodium in mg', () => {
+  it('turns values per serving into per 100, sodium in mg as the label has it', () => {
     const b = bodyFromForm(
-      { ...emptyForm('Crisps'), per: 'serving', servingSize: 25, values: { energy: 130, salt: 0.5 } },
+      { ...emptyForm('Crisps'), per: 'serving', servingSize: 25, values: { energy: 130, sodium: 200, iron: 0.5 } },
       'serving'
     )
     expect(b.nutrients.energy).toBeCloseTo(520)
     expect(b.nutrients.sodium).toBeCloseTo(800)
-    expect(b.nutrients.salt).toBeUndefined()
+    expect(b.nutrients.iron).toBeCloseTo(2)
     expect(b.servings).toEqual([{ label: 'serving', quantity: 25, unit: 'g' }])
   })
 
@@ -86,7 +86,7 @@ describe('a food of your own', () => {
       servingSize: 40,
       packageSize: 200
     })
-    expect(f.values).toMatchObject({ energy: 400, protein: 10, salt: 1, fat: null })
+    expect(f.values).toMatchObject({ energy: 400, protein: 10, sodium: 400, fat: null })
     const b = bodyFromForm(f, 'serving')
     expect(b.barcode).toBe('4006381333931')
     expect(b.nutrients).toEqual({ energy: 400, protein: 10, sodium: 400 })
