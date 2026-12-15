@@ -174,7 +174,7 @@ export async function encodeImage(
     const webp = await toBlob(canvas, 'image/webp', quality)
     if (webp && (await isWebp(webp))) return { blob: webp, mime: 'image/webp', width: w, height: h }
     ctx.globalCompositeOperation = 'destination-over'
-    ctx.fillStyle = '#fff'
+    ctx.fillStyle = '#fff' // colour-ok: a JPEG has no transparency; white behind a cut-out photo
     ctx.fillRect(0, 0, w, h)
     const jpeg = await toBlob(canvas, 'image/jpeg', quality)
     const head = jpeg ? new Uint8Array(await jpeg.slice(0, 4).arrayBuffer()) : null

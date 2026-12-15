@@ -43,7 +43,7 @@ vi.mock('@capacitor/local-notifications', () => ({
 // table) takes seconds on a cold worker, and a busy machine pushed that past the first test's
 // timeout. Done here, while the file is collected, no test is billed for it; vi.resetModules()
 // below runs the modules again but keeps their transform, so every import stays a fresh start.
-await Promise.all([import('./mobile.ts'), import('@forklift/core/accent'), import('./rest-sounds.ts')])
+await Promise.all([import('./mobile.ts'), import('./rest-sounds.ts')])
 
 const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 0)) }
 
@@ -101,10 +101,10 @@ describe('the rest alert in the Android app', () => {
     }))
     const alert = await import('./rest-alert.ts')
     const at = Date.now() + 90_000
-    await alert.armRestAlert(at, { totalSec: 90, accent: 'red', sound: false })
+    await alert.armRestAlert(at, { totalSec: 90, sound: false })
     expect(schedule).toHaveBeenCalledWith(expect.objectContaining({
       at, totalMs: 90_000, sound: false, title: 'Rest’s over. Next set!', pause: 'Pause', resume: 'Resume', skip: 'Skip',
-      accent: (0xff000000 | 0xff453a) >>> 0, ink: 0xffffffff,
+      accent: (0xff000000 | 0xa3e635) >>> 0, ink: (0xff000000 | 0x0c0e12) >>> 0,
     }))
   })
 

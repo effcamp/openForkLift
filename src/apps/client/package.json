@@ -30,6 +30,7 @@
     "@forklift/contract": "workspace:*",
     "@forklift/core": "workspace:*",
     "@forklift/db": "workspace:*",
+    "@forklift/theme": "workspace:*",
     "@tanstack/react-query": "^5.108.0",
     "@trpc/client": "catalog:",
     "@trpc/server": "catalog:",

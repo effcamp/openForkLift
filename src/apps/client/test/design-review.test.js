@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { sourceFiles } from '../scripts/source-files.mjs'
 
-const css = readFileSync(resolve(process.cwd(), 'index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+// The colours are in theme.css (from src/packages/theme), the rules in index.css.
+const css = ['theme.css', 'index.css'].map(f => readFileSync(resolve(process.cwd(), f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
 const rule = sel => {
   const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return css.match(new RegExp(`(?:^|[}\\s])${esc}\\s*\\{([^}]*)\\}`))?.[1] || ''
@@ -30,12 +31,10 @@ describe('design review 1.4.5: text inks', () => {
   it('.dim text uses --label-dim, which reads at 4.5:1', () => {
     expect(rule('.dim')).toMatch(/color:var\(--label-dim\)/)
     for (const g of grounds(dark)) expect(on(token(dark, '--label-dim'), g)).toBeGreaterThanOrEqual(4.5)
-    expect(token(light, '--label-dim')).toBe('var(--label-2)')
+    expect(token(light, '--label-dim')).toBe(token(light, '--label-2'))
   })
-  it('every preset accent as text reaches 4.5:1 in the light theme', () => {
-    const inks = [...css.matchAll(/:root\[data-theme="light"\]\[data-accent="(\w+)"\]\s*\{\s*--acc-ink:(#\w+)/g)]
-    expect(inks.map(m => m[1]).sort()).toEqual(['brand', 'gold', 'lime', 'orange', 'pink', 'red', 'sky', 'teal', 'violet'])
-    for (const [, name, ink] of inks) for (const g of grounds(light)) expect(on(ink, g), name).toBeGreaterThanOrEqual(4.5)
+  it('the accent as text reaches 4.5:1 in the light theme', () => {
+    for (const g of grounds(light)) expect(on(token(light, '--acc-ink'), g)).toBeGreaterThanOrEqual(4.5)
   })
   it('the gold ink reaches 4.5:1 in the light theme', () => {
     const gold = css.match(/--gold-ink:(#[0-9a-f]{6})/i)[1]
@@ -47,8 +46,10 @@ describe('design review 1.4.5: text inks', () => {
 describe('design review 1.4.5: shared rules', () => {
   it('raises the chosen segment in the dark theme (lighter than its track)', () => {
     const track = rule(':root:not([data-theme="light"]) .seg'), thumb = rule(':root:not([data-theme="light"]) .seg-sel')
-    expect(track).toMatch(/background:rgba\(118,118,128,\.24\)/)
-    expect(thumb).toMatch(/background:#636366/)
+    expect(track).toMatch(/background:var\(--fill\)/)
+    expect(thumb).toMatch(/background:var\(--seg-sel\)/)
+    expect(token(dark, '--fill')).toBe('rgba(118,118,128,.24)')
+    expect(token(dark, '--seg-sel')).toBe('#636366')
   })
   it('styles a subtitle and the small line over a title wherever they sit', () => {
     expect(rule('.ss')).toMatch(/color:var\(--label-2\)/)
@@ -76,7 +77,8 @@ describe('1.4.5 features pass', () => {
       expect(ink, name).toBeTruthy()
       for (const g of grounds(light)) expect(on(ink, g), name).toBeGreaterThanOrEqual(4.5)
     }
-    expect(css).toMatch(/--green-ink:var\(--green\); --orange-ink:var\(--orange\)/)
+    expect(token(dark, '--green-ink')).toBe('var(--green)')
+    expect(token(dark, '--orange-ink')).toBe('var(--orange)')
   })
   it('no separate insights stylesheet any more', async () => {
     const { existsSync } = await import('node:fs')

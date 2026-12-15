@@ -80,14 +80,14 @@ public class ScanActivity extends AppCompatActivity {
         setResult(RESULT_CANCELED);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(ThemeColors.SCRIM);
         preview = new PreviewView(this);
         root.addView(preview, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(new Aim(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView close = new TextView(this);
         close.setText("✕");
-        close.setTextColor(Color.WHITE);
+        close.setTextColor(ThemeColors.ON_SCRIM);
         close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription(getString(android.R.string.cancel));
@@ -220,7 +220,7 @@ public class ScanActivity extends AppCompatActivity {
             hole.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(3 * density);
-            line.setColor(0xFFA3E635);
+            line.setColor(ThemeColors.ACCENT);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 

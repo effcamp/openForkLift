@@ -49,6 +49,7 @@ export function normalizeFmt(fmt: unknown): string {
 export async function renderQrToCanvas(
   canvas: HTMLCanvasElement | null | undefined,
   value: string | null | undefined,
+  // colour-ok: a QR code is black on white for a scanner
   { on = '#000000', off = '#ffffff' }: { on?: string; off?: string } = {}
 ): Promise<number> {
   if (!canvas || !value) return 0

@@ -40,7 +40,6 @@ import { beep, chime, vibrate, unlock } from '../lib/sound.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { parseAs } from '../lib/stored.ts'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.ts'
-import { accentValue } from '@forklift/core/accent'
 import type { CircuitCfg, CircuitResult, Run, RunEvent, Station } from '../lib/circuit.ts'
 import type { Unit } from '@forklift/core/history'
 import type { Workout } from '@forklift/core/model'
@@ -207,7 +206,6 @@ function bookLock(run: Run) {
     cues: plan.cues,
     countdown: false,
     totalSec: Math.max(1, Math.round((plan.at - Date.now()) / 1000)),
-    accent: accentValue(st),
     sound: !!st.sound,
     vibrate: st.vibrate !== false,
     alarmBuzz: st.vibrate !== false && !!st.vibrateOnSilent,

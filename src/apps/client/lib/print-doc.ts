@@ -23,6 +23,7 @@
 //
 // Nothing here bundles a PDF library: the browser's print dialog or the phone's print sheet
 // renders the PDF.
+import { logo, PRINT, printVars } from '@forklift/theme'
 import { t, dateLocale } from '@forklift/core/i18n'
 import { MOBILE, printHtml } from './mobile.ts'
 import { todayISO } from '@forklift/core/format'
@@ -63,9 +64,9 @@ export function probeMarks(probe: unknown): ProbeMarks {
 // plus "Gym" in brand green, the light lockup of assets/logo/opengym-logo-light.svg.
 export const LOGO_SVG =
   '<svg class="logo-mark" viewBox="80 169 352 174" aria-hidden="true">' +
-  '<g fill="#a3e635"><rect x="80" y="242" width="352" height="28"/><rect x="80" y="199" width="36" height="114"/>' +
+  `<g fill="${logo.green}"><rect x="80" y="242" width="352" height="28"/><rect x="80" y="199" width="36" height="114"/>' +
   '<rect x="131" y="169" width="47" height="174"/><rect x="334" y="169" width="47" height="174"/>' +
-  '<rect x="396" y="199" width="36" height="114"/></g></svg>'
+  '<rect x="396" y="199" width="36" height="114"/></g></svg>`
 
 // "Page {0} of {1}" as the content of an @page margin box: the text
 // around the two numbers comes from t(), the numbers from CSS counters.
@@ -91,33 +92,31 @@ export const PRINT_CSS = `
   @page {
     size: auto;
     margin: 15mm 14mm 17mm;
-    @bottom-right { font: 7.5pt/1 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #9aa0ad; }
+    @bottom-right { font: 7.5pt/1 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: ${PRINT.faint}; }
   }
   :root {
-    --ink: #15171c; --ink-2: #3b404b; --muted: #6b7180; --faint: #9aa0ad;
-    --rule: #e3e6ec; --rule-soft: #eff1f5; --tint: #f6f7f9;
-    --lime: #a3e635; --lime-ink: #4d7c0f; --lime-soft: #f1f9e1;
+    ${printVars()}
   }
   * { box-sizing: border-box; }
   html { color-scheme: light; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body {
-    margin: 0; color: var(--ink); background: #fff;
+    margin: 0; color: var(--ink); background: var(--paper);
     font: 9.5pt/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif;
     font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;
   }
   .doc { max-width: 182mm; margin: 0 auto; }
   /* Screen preview only (a browser that shows the page before its print dialog): a sheet. */
-  @media screen { body { background: #f2f3f6; padding: 24px 12px; } .doc { background: #fff; padding: 18mm 15mm; box-shadow: 0 1px 4px rgba(0,0,0,.08); } }
+  @media screen { body { background: var(--screen); padding: 24px 12px; } .doc { background: var(--paper); padding: 18mm 15mm; box-shadow: 0 1px 4px color-mix(in srgb, var(--shadow) 8%, transparent); } }
 
   .keep { break-inside: avoid; page-break-inside: avoid; }
-  .probe { display: block; height: 0; overflow: visible; font: 2px/0 sans-serif; color: #fff; font-style: normal; }
+  .probe { display: block; height: 0; overflow: visible; font: 2px/0 sans-serif; color: var(--paper); font-style: normal; }
 
   /* ---- masthead ---- */
   .mast { display: block; border-bottom: 1.5px solid var(--ink); padding-bottom: 9pt; margin-bottom: 14pt; }
   .mast-top { display: flex; align-items: center; justify-content: space-between; gap: 12pt; margin-bottom: 11pt; }
-  .brand { display: flex; align-items: center; gap: .2em; font-weight: 700; font-size: 12pt; letter-spacing: -.036em; color: #12151b; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
-  .brand .g { color: #a3e635; }
+  .brand { display: flex; align-items: center; gap: .2em; font-weight: 700; font-size: 12pt; letter-spacing: -.036em; color: var(--brand-word); white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+  .brand .g { color: var(--lime); }
   .logo-mark { height: 1.07em; width: calc(1.07em * 352 / 174); flex: none; }
   .mast-meta { font-size: 8pt; color: var(--muted); text-align: end; line-height: 1.35; }
   .mast-meta b { color: var(--ink-2); font-weight: 600; }

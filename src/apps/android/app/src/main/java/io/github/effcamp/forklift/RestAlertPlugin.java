@@ -70,7 +70,7 @@ public class RestAlertPlugin extends Plugin {
             call.reject("at must be in the future");
             return;
         }
-        RestAlert.setAccentColor((int) number(call, "accent", 0xFFA3E635L), (int) number(call, "ink", 0xFF0C0E12L));
+        RestAlert.setAccentColor((int) number(call, "accent", (long) ThemeColors.ACCENT), (int) number(call, "ink", (long) ThemeColors.ON_ACCENT));
         // Settings → Light up the screen at rest end (#1475): on for a page that does not send it.
         RestAlert.setLightScreen(ctx.getApplicationContext(), !Boolean.FALSE.equals(call.getBoolean("lightScreen", Boolean.TRUE)));
         RestAlert.setLabels(
@@ -188,8 +188,8 @@ public class RestAlertPlugin extends Plugin {
 
     @PluginMethod
     public void setAccent(PluginCall call) {
-        int color = (int) number(call, "accent", 0xFFA3E635L);
-        int ink = (int) number(call, "ink", 0xFF0C0E12L);
+        int color = (int) number(call, "accent", (long) ThemeColors.ACCENT);
+        int ink = (int) number(call, "ink", (long) ThemeColors.ON_ACCENT);
         RestAlert.setAccentColor(color, ink);
         Context ctx = getContext();
         if (ctx != null) {

@@ -1,6 +1,7 @@
 // The ForkLift logo: the mark (the app icon's forklift pressing a barbell, lib/brand-glyph.ts,
 // drawn from resources/icon.svg) and the lockup (mark, then "Fork" plus "Lift" in brand green).
 // Brand colours, not the accent: the accent is the user's, the logo is not.
+import { logo } from '@forklift/theme'
 import { useId } from 'react'
 import type { CSSProperties, ElementType } from 'react'
 import type { GlyphShape } from '../lib/brand-glyph.ts'
@@ -22,6 +23,7 @@ function Glyph({ color }: { color: string }) {
   return (
     <>
       <mask id={id} maskUnits="userSpaceOnUse" x={BOX[0]} y={BOX[1]} width={BOX[2]} height={BOX[3]}>
+        {/* colour-ok: a mask's black and white are cut and keep, not colours */}
         {BRAND_GLYPH.map((s, i) => shape(s, s.cut ? '#000' : '#fff', i))}
       </mask>
       <rect x={BOX[0]} y={BOX[1]} width={BOX[2]} height={BOX[3]} fill={color} mask={`url(#${id})`} />
@@ -32,7 +34,7 @@ function Glyph({ color }: { color: string }) {
 /** The mark alone, `height` px high (width follows). `color` only for a one-colour use. */
 export function BrandMark({
   height = 24,
-  color = '#a3e635',
+  color = logo.green,
   className,
   style
 }: {

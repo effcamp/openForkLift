@@ -29,7 +29,8 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
 const over = ({ rgb, a }, bg) => rgb.map((c, i) => c * a + bg[i] * (1 - a))
 
 describe('Increase Contrast (#707)', () => {
-  const css = read('index.css')
+  // The colours are in theme.css (from src/packages/theme), the rules in index.css.
+  const css = read('theme.css') + read('index.css')
   const hc = block(css, /@media\s*\(prefers-contrast:\s*more\)/)
   const themes = [
     ['dark', rule(css, ':root'), rule(hc, ':root')],
@@ -47,17 +48,11 @@ describe('Increase Contrast (#707)', () => {
     }
   })
 
-  it('every accent keeps a 4.5:1 label on its filled button in both themes', () => {
-    const accents = [...css.matchAll(/:root\[data-accent="(\w+)"\]\s*\{\s*--acc:var\(--(\w+)\)[^}]*--on-acc:(#\w+)/g)]
-    expect(accents.length).toBeGreaterThanOrEqual(8)
-    const darkInk = token(rule(hc, ':root:not([data-theme="light"])'), '--on-acc')
-    const lightInks = Object.fromEntries([...css.matchAll(/((?::root\[data-theme="light"\]\[data-accent="\w+"\],?\s*)+)\{\s*--on-acc:(#\w+)/g)]
-      .flatMap((m) => [...m[1].matchAll(/data-accent="(\w+)"/g)].map((a) => [a[1], m[2]])))
-    for (const [, name, colour, ink] of accents) {
-      const dark = hex(token(rule(hc, ':root'), `--${colour}`))
-      const light = hex(token(rule(hc, ':root[data-theme="light"]'), `--${colour}`))
-      expect(ratio(hex(darkInk || ink), dark), `${name} dark`).toBeGreaterThanOrEqual(4.5)
-      expect(ratio(hex(lightInks[name] || ink), light), `${name} light`).toBeGreaterThanOrEqual(4.5)
+  it('the accent keeps a 4.5:1 label on its filled button in both themes', () => {
+    for (const [, base, more] of themes) {
+      const acc = hex(token(more, '--acc') || token(base, '--acc'))
+      const ink = hex(token(more, '--on-acc') || token(base, '--on-acc'))
+      expect(ratio(ink, acc)).toBeGreaterThanOrEqual(4.5)
     }
   })
 })
@@ -115,7 +110,8 @@ describe('Reduce Transparency (#708)', () => {
 })
 
 describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
-  const css = read('index.css')
+  // The colours are in theme.css (from src/packages/theme), the rules in index.css.
+  const css = read('theme.css') + read('index.css')
   const dark = rule(css, ':root'), light = rule(css, ':root[data-theme="light"]')
   const mix = (a, b, p) => a.map((c, i) => c * p + b[i] * (1 - p))
   const text = (c, bg) => ratio(over(rgba(c), bg), bg)
@@ -125,8 +121,8 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
   })
 
   it('light "Sign in" ink reads on its 16% tint', () => {
-    const pct = +rule(css, ':root[data-theme="light"] .conn-bar.quiet .conn-a').match(/(\d+)%,#000/)[1] / 100
-    const ink = mix(hex('#1a7f37'), [0, 0, 0], pct) // lime, the lightest-ink preset
+    const pct = +rule(css, ':root[data-theme="light"] .conn-bar.quiet .conn-a').match(/(\d+)%,var\(--label\)/)[1] / 100
+    const ink = mix(hex(token(light, '--acc-ink')), hex(token(light, '--label')), pct)
     const pill = mix(hex('#34c759'), hex(token(light, '--bg')), 0.16)
     expect(ratio(ink, pill)).toBeGreaterThanOrEqual(4.5)
   })
@@ -143,14 +139,16 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
     expect(text(token(dark, '--label-2'), hex(token(dark, '--surface-2')))).toBeGreaterThanOrEqual(4.5)
     const v = rule(css, ':root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder')
     const field = over({ rgb: [118, 118, 128], a: 0.12 }, hex(token(light, '--bg')))
-    expect(text(v.match(/color:\s*(rgba\([^)]+\))/)[1], field)).toBeGreaterThanOrEqual(4.5)
+    expect(v).toMatch(/color:var\(--placeholder\)/)
+    expect(text(token(light, '--placeholder'), field)).toBeGreaterThanOrEqual(4.5)
   })
 })
 
 // QA 1.4.5, measured in the browser on the light theme: the heatmap's month names and legend were
 // 1.7:1 (tertiary label on a white card), a finished challenge's "4 / 4" 3.5:1.
 describe('small text that is read, not decoration', () => {
-  const css = read('index.css')
+  // The colours are in theme.css (from src/packages/theme), the rules in index.css.
+  const css = read('theme.css') + read('index.css')
   it('the heatmap month names and legend use the secondary label, not the tertiary one', () => {
     expect(rule(css, '.hm-months span')).toContain('color:var(--label-2)')
     expect(rule(css, '.hm-legend')).toContain('color:var(--label-2)')

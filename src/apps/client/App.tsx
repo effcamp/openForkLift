@@ -7,7 +7,7 @@ import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from '@forklift/core/format'
-import { accentValue, applyAccent } from '@forklift/core/accent'
+import { colour } from '@forklift/theme'
 import { t } from '@forklift/core/i18n'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
 import { setKnownBands } from '@forklift/core/bands'
@@ -15,7 +15,7 @@ import { buzzAsAlarm } from './lib/rest-alert.ts'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
 import { startForgotten } from './lib/forgotten-phone.ts'
 import { openForgottenPrompt } from './components/ForgottenPrompt.tsx'
-import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.ts'
+import { setSystemBarsLight } from './lib/system-bars.ts'
 import { applyProfileSteps, profileStep } from './lib/weight-step.ts'
 import { stepPlaces } from '@forklift/core/progression'
 import { applyOrientation } from './lib/orientation.ts'
@@ -147,16 +147,14 @@ const resolveTheme = (theme: string | undefined) =>
       ? 'dark'
       : 'light'
 
-function applyPrefs(theme: string | undefined, accent: string | null) {
+function applyPrefs(theme: string | undefined) {
   const de = document.documentElement
   const resolved = resolveTheme(theme)
   de.dataset.theme = resolved
-  applyAccent(de, accent, resolved)
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f2f7' : '#000000'
+  if (meta) meta.content = colour('bg', resolved)
   if (MOBILE) {
     setSystemBarsLight(de.dataset.theme === 'light')
-    setSystemAccent(accent)
   }
 }
 
@@ -216,11 +214,9 @@ function Shell() {
     navigate('/workout', { replace: true })
     exitWorkoutEdit(() => navigate(destination, { replace: true }))
   }, [loc.pathname, loc.search, S.active?.editingWorkoutId, navigate])
-  // A preset key, or the user's own colour as '#rrggbb' (core/accent.ts), already checked.
-  const accent = accentValue(S)
   useEffect(() => {
-    applyPrefs(S.theme, accent)
-  }, [S.theme, accent])
+    applyPrefs(S.theme)
+  }, [S.theme])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx, index.css .glyph).
   useEffect(() => {
     document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym'
@@ -231,10 +227,10 @@ function Shell() {
   useEffect(() => {
     if (S.theme !== 'system' || !window.matchMedia) return
     const mql = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => applyPrefs(S.theme, accent)
+    const onChange = () => applyPrefs(S.theme)
     mql.addEventListener('change', onChange)
     return () => mql.removeEventListener('change', onChange)
-  }, [S.theme, accent])
+  }, [S.theme])
   // A module-level display setting, pushed when it changes (#139).
   // The profile's weight step (Settings → Weight step, lib/weight-step.ts) stands in for each lift's
   // default step. Set while the shell renders, before the screens under it work out a step, and

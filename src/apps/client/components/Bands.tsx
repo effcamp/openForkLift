@@ -134,6 +134,7 @@ function BandsSheet({ close }: { close: () => void }) {
     const id = newBandId(bands)
     save([
       ...bands,
+      // colour-ok: a band's colour is the band's own (data), not the theme's
       { id, name: t('Band {0}', bands.length + 1), color: BAND_COLORS[bands.length % BAND_COLORS.length] ?? '#8d8d8d' }
     ])
     setEditing(id)
