@@ -2,13 +2,34 @@
 import type { Millis } from '../types/model.ts'
 import { bodyCompLists } from './health-read.ts'
 import { measurementSeries, type MeasurementEntry } from './measurements.ts'
-import { dayOf } from './time.ts'
+import { dayOf, isInstant } from './time.ts'
 
 /** A point on the chart: its moment, its day and the value. */
 interface DayPoint {
   t: Millis
   d: string
   y: number
+}
+
+/** A weigh-in on the chart, with the day's readings (S.bodyweight `ins`) when it has them. */
+interface WeighedDay extends DayPoint {
+  ins?: unknown
+}
+
+// A scale saves the weight and the body fat of one step on it together.
+const SAME_STEP = 5 * 60_000
+
+/**
+ * The day of a scale reading: that of the weigh-in from the same step on the scale, whose day was
+ * decided where you were then. Without one, its day in the zone this device is in now.
+ */
+function dayFinder(weighIns: readonly WeighedDay[]): (t: Millis) => string {
+  const steps: { t: Millis; d: string }[] = []
+  // only what came from the scale: a typed one's `t` is when it was typed
+  for (const b of weighIns)
+    for (const r of (Array.isArray(b.ins) ? b.ins : []) as ({ t?: unknown; src?: unknown } | null)[])
+      if (r?.src && isInstant(r.t)) steps.push({ t: r.t, d: b.d })
+  return t => steps.find(s => Math.abs(s.t - t) <= SAME_STEP)?.d ?? dayOf(t)
 }
 
 /**
@@ -18,7 +39,7 @@ interface DayPoint {
  * weigh-in puts both at the same moment, so the two lines meet on it.
  */
 export function bodyFatBeside(
-  weighIns: readonly DayPoint[],
+  weighIns: readonly WeighedDay[],
   measurements: MeasurementEntry[] | undefined,
   bodyComp: unknown
 ): DayPoint[] {
@@ -26,9 +47,11 @@ export function bodyFatBeside(
     to = weighIns.at(-1)?.d
   if (!from || !to) return []
   const weighed = new Map(weighIns.map(p => [p.d, p.t]))
+  const dayAt = dayFinder(weighIns)
   const byDay = new Map<string, { t: Millis; y: number }>()
   for (const r of bodyCompLists(bodyComp).fat ?? []) {
-    const d = dayOf(r.t)
+    if (!isInstant(r.t)) continue
+    const d = dayAt(r.t)
     if (d < from || d > to) continue
     const had = byDay.get(d),
       at = weighed.get(d)

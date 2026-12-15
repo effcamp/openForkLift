@@ -33,6 +33,21 @@ describe('bodyFatBeside', () => {
     expect(got[0].t).toBe(at('2026-03-05'))
   })
 
+  it('keeps a reading on the day of the weigh-in it came with, after a change of time zone', () => {
+    // Weighed late on the 5th where you were then; here that moment is already the 6th.
+    const t = at('2026-03-06', '04:30')
+    const ins = [{ id: 'a', at: '23:30', w: 80, t, src: 'health' }]
+    const log = [weighIn('2026-03-01'), { ...weighIn('2026-03-05', '23:30'), ins }]
+    expect(bodyFatBeside(log, [], { a: { k: 'fat', t: t + 2000, v: 20 } })).toEqual([{ t: log[1].t, d: '2026-03-05', y: 20 }])
+    // a typed weigh-in's stamp is when it was typed, which says nothing of the reading's day
+    const typed = [log[0], { ...log[1], ins: [{ ...ins[0], src: undefined }] }, weighIn('2026-03-09')]
+    expect(bodyFatBeside(typed, [], { a: { k: 'fat', t, v: 20 } }).map(p => p.d)).toEqual(['2026-03-06'])
+  })
+
+  it('skips a reading with a moment no calendar has', () => {
+    expect(bodyFatBeside(days, [], { a: { k: 'fat', t: 1e18, v: 20 } })).toEqual([])
+  })
+
   it('is empty without weigh-ins or without body fat', () => {
     expect(bodyFatBeside([], [], scale(['2026-03-05', '07:30', 20]))).toEqual([])
     expect(bodyFatBeside(days, undefined, undefined)).toEqual([])

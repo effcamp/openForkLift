@@ -62,10 +62,16 @@ interface HoverPoint {
 
 const W = 340 // viewBox width; the svg stretches to its container, height comes from `h`
 
-/** The lowest and highest value with a little room around them, never an empty range. */
-function paddedRange(ys: number[]): [number, number] {
+/** The lowest and highest value with a little room around them, never an empty range. `least` is
+    the smallest span worth filling the plot with. */
+function paddedRange(ys: number[], least = 0): [number, number] {
   let lo = Math.min(...ys),
     hi = Math.max(...ys)
+  if (hi - lo < least) {
+    const mid = (lo + hi) / 2
+    lo = mid - least / 2
+    hi = mid + least / 2
+  }
   if (lo === hi) {
     lo -= 1
     hi += 1
@@ -183,7 +189,14 @@ export default function LineChart({
     const f = (y - ymin) / (ymax - ymin)
     return P.t + (invert ? f : 1 - f) * (H - P.t - P.b)
   }
-  const [rmin, rmax] = rightPts.length ? paddedRange(rightPts.map(p => p.y)) : [0, 1]
+  // At least one whole unit high: a tenth up or down is not drawn as a cliff, and the ticks stay
+  // apart once they are rounded to the one decimal they are written with.
+  const [rmin, rmax] = rightPts.length
+    ? paddedRange(
+        rightPts.map(p => p.y),
+        1
+      )
+    : [0, 1]
   const YR = (y: number) => P.t + (1 - (y - rmin) / (rmax - rmin)) * (H - P.t - P.b)
 
   const gridlines: JSX.Element[] = []
@@ -305,10 +318,10 @@ export default function LineChart({
   const ends = (a: ChartPoint, b: ChartPoint, say: (p: ChartPoint) => string) =>
     a === b ? say(a) : t('{0} to {1}', say(a), say(b))
   // One line: date and value together, since nothing else anchors the value to a day.
-  const lineRun = (ps: ChartPoint[]) => {
+  const lineRun = (ps: ChartPoint[], u = unit) => {
     const a = ps[0] ?? first,
       b = ps[ps.length - 1] ?? first
-    return ends(a, b, p => day(p) + ' ' + withUnit(p.y))
+    return ends(a, b, p => day(p) + ' ' + withUnit(p.y, u))
   }
   // Several lines share one x axis, so the days are said once for all of them and each line brings
   // only its own two values. Repeating them per line, the five sets of a 5×5 read as ten dates and
@@ -342,7 +355,16 @@ export default function LineChart({
   }
   const spoken = multi ? drawn.map(s => valueRun(s.points, s.label)).join(', ') : lineRun(pts)
   const span = multi && drawn.length ? ' (' + spanOf(drawn.flatMap(s => s.points)) + ')' : ''
-  const spokenRight = right && rightPts.length ? valueRun(rightPts, right.label, right.unit) : ''
+  // The right line brings its own days only when it does not start and end with the first one.
+  const firstR = rightPts[0],
+    lastR = rightPts[rightPts.length - 1]
+  const sameDays = !!firstR && !!lastR && isoAt(firstR) === isoAt(first) && isoAt(lastR) === isoAt(last)
+  const spokenRight =
+    !right || !firstR
+      ? ''
+      : sameDays
+        ? valueRun(rightPts, right.label, right.unit)
+        : right.label + ' ' + lineRun(rightPts, right.unit)
   const said = [spoken, spokenRight, goal != null && isFinite(goal) ? t('Goal') + ' ' + withUnit(goal) : '']
     .filter(Boolean)
     .join(', ')
@@ -551,7 +573,7 @@ export default function LineChart({
               {hover.note ? ' · ' + hover.note : ''}
             </>
           )}
-          {hover.right && ' · ' + withUnit(hover.right.v, right?.unit)}
+          {right && hover.right && ' · ' + right.label + ' ' + withUnit(hover.right.v, right.unit)}
         </div>
       )}
     </div>

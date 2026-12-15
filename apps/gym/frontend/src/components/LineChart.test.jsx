@@ -308,9 +308,9 @@ describe('LineChart right axis', () => {
 
   it('says both values of a day, and the one there is on a day with one', () => {
     show(line(fat), { axes: false })
-    expect(hoverAt(0)).toBe(`${fmtDate('2026-01-01', true)} · 80 kg · 20 %`)
+    expect(hoverAt(0)).toBe(`${fmtDate('2026-01-01', true)} · 80 kg · Body fat 20 %`)
     expect(hoverAt(170)).toBe(`${fmtDate('2026-01-08', true)} · 81 kg`)
-    expect(hoverAt(78)).toBe(`${fmtDate('2026-01-04', true)} · 19 %`)
+    expect(hoverAt(78)).toBe(`${fmtDate('2026-01-04', true)} · Body fat 19 %`)
   })
 
   it('reads the second line out with its name and unit, and the goal in the first one\'s', () => {
@@ -318,6 +318,23 @@ describe('LineChart right axis', () => {
     const aria = container.querySelector('svg').getAttribute('aria-label')
     expect(aria).toContain('Body fat 20 % to 18 %')
     expect(aria).toContain('Goal 75 kg')
+  })
+
+  it('says the days of the second line when they are not the first one\'s', () => {
+    show(line([point(2026, 1, 4, 20), point(2026, 1, 8, 19)]))
+    expect(container.querySelector('svg').getAttribute('aria-label'))
+      .toContain(`Body fat ${fmtDate('2026-01-04', true)} 20 % to ${fmtDate('2026-01-08', true)} 19 %`)
+  })
+
+  it('never writes a tick twice when the second line hardly moves', () => {
+    for (const ys of [[20, 20.1], [20.03, 20.06], [19.2, 19.7], [20, 20]]) {
+      show(line([point(2026, 1, 1, ys[0]), point(2026, 1, 15, ys[1])]))
+      const ticks = rightTicks().map(parseFloat)
+      expect(ticks.length).toBeGreaterThan(1)
+      const gaps = ticks.slice(1).map((v, i) => (v - ticks[i]).toFixed(2))
+      expect(new Set(gaps).size).toBe(1)
+      expect(Number(gaps[0])).toBeGreaterThan(0)
+    }
   })
 
   it('draws a dot for a single reading', () => {

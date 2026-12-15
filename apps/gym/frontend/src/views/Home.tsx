@@ -47,6 +47,7 @@ interface WeighIn {
   d: string
   w: number
   t?: number
+  ins?: unknown
 }
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
@@ -148,7 +149,7 @@ export default function Home() {
   const { done: doneThisWeek, planned: plannedPerWeek } = tally
   const left = workoutsLeft(S, todayISO())
   const on = (id: string) => isOn(S, id)
-  const bwPoints = (weighIns as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
+  const bwPoints = (weighIns as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ins: b.ins }))
   const fatPoints = bodyFatBeside(bwPoints, measurements, S.bodyComp)
 
   // today's session shown right under the week strip
