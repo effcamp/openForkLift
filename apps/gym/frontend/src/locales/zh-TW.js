@@ -1700,6 +1700,7 @@ export default {
   'Back online and synced with the server.': '已重新連線，並已與伺服器同步。',
   'This phone is not connected to a server.': '此手機目前尚未連線至伺服器。',
   'The server did not answer in time.': '伺服器未於時限內回應。',
+  'Your server is older than this app. Update the server to use this.': '你的伺服器版本比此應用程式舊。請更新伺服器後再使用此功能。',
   'The server answered with something other than ForkLift data.': '伺服器回傳的內容非 ForkLift 標準資料。',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '已新增 {0}（{1}）',

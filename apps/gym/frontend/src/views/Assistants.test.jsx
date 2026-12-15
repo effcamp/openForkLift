@@ -4,6 +4,8 @@
 // screen where no assistant could reach this openGym.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { answered } from '../test-utils/trpc.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -22,12 +24,12 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
-vi.mock('../lib/api.ts', () => ({
-  api: vi.fn(async (path, opts) => {
-    const body = opts?.body ? JSON.parse(opts.body) : null
-    mocks.calls.push([path, body])
+vi.mock('../lib/api.ts', async () => ({
+  // The server's answers, by procedure ('tokens.list'); what was sent is in mocks.calls.
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch((path, input) => {
+    mocks.calls.push([path, input])
     const a = mocks.answers[path]
-    return typeof a === 'function' ? a(body) : a ?? {}
+    return typeof a === 'function' ? a(input) : a ?? {}
   }),
   appBase: () => '/',
   remoteAuth: () => null,
@@ -36,11 +38,12 @@ vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
 const { default: Assistants } = await import('./Assistants.tsx')
+const { queryClient } = await import('../lib/query.ts')
 const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.ts')
 
 let host, root
-const render = async el => { await act(async () => { root.render(el) }); await act(async () => {}) }
-const click = async el => { await act(async () => { el.click() }); await act(async () => {}) }
+const render = async el => { await act(async () => { root.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>) }); await act(answered) }
+const click = async el => { await act(async () => { el.click() }); await act(answered) }
 const byText = (h, txt) => [...h.querySelectorAll('button')].find(b => b.textContent.includes(txt))
 const CONN = (assistant, used) => ({ id: 't_' + assistant, name: 'x (connector)', hint: 'abc', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' }, created: 1, exp: null, used, connector: { assistant, client: assistant } })
 
@@ -48,9 +51,9 @@ beforeEach(() => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   mocks.user = { id: 'u1' }; mocks.config = { api_tokens: true, mcp: true }
   mocks.toasts = []; mocks.calls = []; mocks.confirm = null; mocks.navs = []
-  mocks.answers = { '/api/tokens': { tokens: [] } }
+  mocks.answers = { 'tokens.list': { tokens: [] } }
 })
-afterEach(() => { act(() => root.unmount()); document.body.innerHTML = '' })
+afterEach(() => { act(() => root.unmount()); document.body.innerHTML = ''; queryClient.clear() })
 
 describe('lib/assistants', () => {
   it('knows which addresses the internet can reach', () => {
@@ -84,16 +87,16 @@ describe('Use your subscription', () => {
   })
 
   it('says "Connected via Claude" once Claude has used its token, and disconnects it', async () => {
-    mocks.answers['/api/tokens'] = { tokens: [CONN('claude', Date.now() - 60000)] }
-    mocks.answers['/api/tokens/revoke'] = { tokens: [] }
+    mocks.answers['tokens.list'] = { tokens: [CONN('claude', Date.now() - 60000)] }
+    mocks.answers['tokens.revoke'] = { tokens: [] }
     await render(<Assistants />)
     expect(host.querySelector('.as-card .as-ok')).toBeTruthy()
     await click(byText(host, 'Claude'))
     expect(host.querySelector('.as-status.ok').textContent).toContain('Connected via Claude')
     await click([...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Disconnect')))
     expect(mocks.confirm.title).toContain('Claude')
-    await act(async () => { await mocks.confirm.onConfirm() })
-    expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
+    await act(async () => { await mocks.confirm.onConfirm() }); await act(answered)
+    expect(mocks.calls.at(-1)).toEqual(['tokens.revoke', { id: 't_claude' }])
   })
 
   it('is honest when there is no server: points at running one, nothing to copy', async () => {

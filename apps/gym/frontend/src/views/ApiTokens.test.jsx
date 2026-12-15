@@ -3,6 +3,8 @@
 // MCP address, against a mocked API.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { answered } from '../test-utils/trpc.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -20,12 +22,12 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/api.ts', () => ({
-  api: vi.fn(async (path, opts) => {
-    const body = opts?.body ? JSON.parse(opts.body) : null
-    mocks.calls.push([path, body])
+vi.mock('../lib/api.ts', async () => ({
+  // The server's answers, by procedure ('tokens.list'); what was sent is in mocks.calls.
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch((path, input) => {
+    mocks.calls.push([path, input])
     const a = mocks.answers[path]
-    return typeof a === 'function' ? a(body) : a ?? {}
+    return typeof a === 'function' ? a(input) : a ?? {}
   }),
   appBase: () => '/',
   remoteAuth: () => null,
@@ -34,27 +36,31 @@ vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
 const { default: ApiTokensPage } = await import('./ApiTokens.tsx')
+const { queryClient } = await import('../lib/query.ts')
 const { tokenLine, mcpAddress } = await import('../lib/api-tokens.ts')
 
 let host, root
-const render = async el => { await act(async () => { root.render(el) }); await act(async () => {}) }
+const render = async el => { await act(async () => { root.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>) }); await act(answered) }
 const openSheet = async () => {
   const el = mocks.sheets.at(-1)(() => { mocks.closed = true })
   const h = document.createElement('div'); document.body.appendChild(h)
   const r = createRoot(h)
-  await act(async () => { r.render(el) })
+  await act(async () => { r.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>) })
   return h
 }
-const click = async el => { await act(async () => { el.click() }); await act(async () => {}) }
+const click = async el => { await act(async () => { el.click() }); await act(answered) }
 const byText = (h, txt) => [...h.querySelectorAll('button, .lrow, [role=button]')].find(b => b.textContent.includes(txt))
 
 const TOK = { id: 't_1', name: 'Claude', hint: 'abcdef', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' }, created: Date.now() - 3600e3, exp: null, used: null }
 beforeEach(() => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   mocks.sheets = []; mocks.calls = []; mocks.toasts = []; mocks.confirm = null
-  mocks.answers = { '/api/tokens': b => (b ? { token: 'ogt_' + 'x'.repeat(43), tokens: [TOK], id: 't_1' } : { tokens: [], days: [7, 30, 90, 365, 0], defaultDays: 90, mcp: true }) }
+  mocks.answers = {
+    'tokens.create': { token: 'ogt_' + 'x'.repeat(43), tokens: [TOK], id: 't_1' },
+    'tokens.list': { tokens: [], days: [7, 30, 90, 365, 0], defaultDays: 90, mcp: true }
+  }
 })
-afterEach(() => { act(() => root.unmount()); document.body.innerHTML = '' })
+afterEach(() => { act(() => root.unmount()); document.body.innerHTML = ''; queryClient.clear() })
 
 describe('API tokens page', () => {
   it('shows the MCP address and an empty list, and makes a token that is shown once', async () => {
@@ -64,15 +70,22 @@ describe('API tokens page', () => {
     await click(byText(host, 'New token'))
     const sheet = await openSheet()
     await click(byText(sheet, 'Make token'))
-    expect(mocks.calls.at(-1)).toEqual(['/api/tokens', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 }])
+    expect(mocks.calls.at(-1)).toEqual(['tokens.create', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 }])
     expect(sheet.querySelector('.intg-secret').textContent).toBe('ogt_' + 'x'.repeat(43))
     expect(sheet.textContent).toContain('only time ForkLift shows it')
     expect(host.textContent).toContain('Claude')
   })
 
+  it('a list that did not load is not an empty one, and an older server says so', async () => {
+    mocks.answers['tokens.list'] = () => { throw Object.assign(new Error('Your server is older than this app.'), { status: 404 }) }
+    await render(<ApiTokensPage />)
+    expect(host.textContent).toContain('Your server is older than this app.')
+    expect(host.textContent).not.toContain('No tokens yet')
+  })
+
   it('lists a token with what it may do, and revokes it', async () => {
-    mocks.answers['/api/tokens'] = { tokens: [TOK], mcp: false }
-    mocks.answers['/api/tokens/revoke'] = { tokens: [], revoked: 1 }
+    mocks.answers['tokens.list'] = { tokens: [TOK], mcp: false }
+    mocks.answers['tokens.revoke'] = { tokens: [], revoked: 1 }
     await render(<ApiTokensPage />)
     expect(host.textContent).not.toContain('MCP address')
     expect(host.textContent).toContain('Sees: Workouts, Plans & routines. May change: Plans & routines')
@@ -81,7 +94,7 @@ describe('API tokens page', () => {
     const sheet = await openSheet()
     expect(sheet.textContent).toContain('ogt_abcdef')
     await click(byText(sheet, 'Revoke'))
-    expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_1' }])
+    expect(mocks.calls.at(-1)).toEqual(['tokens.revoke', { id: 't_1' }])
     expect(mocks.toasts).toContain('Token revoked')
     expect(host.textContent).toContain('No tokens yet')
   })

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.ts'
 import { t } from '../lib/i18n.ts'
-import { TOKEN_CATEGORIES, TOKEN_DAYS } from '../lib/api-tokens.ts'
+import { TOKEN_CATEGORIES, TOKEN_DAYS, levelsOf, type TokenScopes } from '../lib/api-tokens.ts'
 import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
-import { ICON, TINT, type TokenScopes } from './ApiTokens.tsx'
+import { ICON, TINT } from './ApiTokens.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, SelectRow, Button } from '../components/ui.tsx'
 
@@ -19,51 +20,48 @@ interface OauthRequest {
   scopes?: TokenScopes | null
 }
 
+// What the assistant asked for, else enough to read the training and plan it.
+const askedFor = ({ scopes }: OauthRequest): TokenScopes =>
+  scopes && Object.values(scopes).some(v => v !== 'off')
+    ? scopes
+    : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off' }
+
 export default function Connect() {
   const { id } = useParams()
   const nav = useNavigate()
-  const [req, setReq] = useState<OauthRequest | null>(null)
-  const [gone, setGone] = useState(false)
-  const [scopes, setScopes] = useState<TokenScopes | null>(null)
+  // Asked once: the person is choosing, and an answer that changed under them (or ran out of its ten
+  // minutes) is the server's to refuse when they press Allow.
+  const { data: req, isError } = useQuery({
+    queryKey: ['oauth', 'request', id],
+    queryFn: () => api<OauthRequest>('/api/oauth/request?id=' + encodeURIComponent(id || '')),
+    staleTime: Infinity,
+    gcTime: 0 // coming back to the screen asks again: it may have been answered since
+  })
+  const [picked, setPicked] = useState<TokenScopes | null>(null)
+  const scopes = picked ?? (req ? askedFor(req) : null)
   const [days, setDays] = useState(90)
-  const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const reply = useMutation({
+    mutationFn: (yes: boolean) =>
+      api<{ redirect: string }>(yes ? '/api/oauth/approve' : '/api/oauth/deny', {
+        method: 'POST',
+        body: JSON.stringify(yes ? { id, scopes, days } : { id })
+      }),
+    onSuccess: r => window.location.assign(r.redirect),
+    onError: e => setProblem(e.message || t('Something went wrong'))
+  })
+  const busy = reply.isPending || reply.isSuccess // still leaving for the assistant
 
-  useEffect(() => {
-    api<OauthRequest>('/api/oauth/request?id=' + encodeURIComponent(id || ''))
-      .then(r => {
-        setReq(r)
-        // What the assistant asked for, else enough to read the training and plan it.
-        const asked = r.scopes && Object.values(r.scopes).some(v => v !== 'off')
-        setScopes(
-          asked && r.scopes
-            ? r.scopes
-            : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off' }
-        )
-      })
-      .catch(() => setGone(true))
-  }, [id])
-
-  const answer = async (yes: boolean) => {
+  const answer = (yes: boolean) => {
     if (yes && TOKEN_CATEGORIES.every(c => scopes?.[c.id] === 'off')) {
       setProblem(t('Pick at least one thing it may see.'))
       return
     }
-    setBusy(true)
     setProblem(null)
-    try {
-      const r = await api<{ redirect: string }>(yes ? '/api/oauth/approve' : '/api/oauth/deny', {
-        method: 'POST',
-        body: JSON.stringify(yes ? { id, scopes, days } : { id })
-      })
-      window.location.assign(r.redirect)
-    } catch (e) {
-      setProblem((e as { message?: string } | null)?.message || t('Something went wrong'))
-      setBusy(false)
-    }
+    reply.mutate(yes)
   }
 
-  if (gone)
+  if (isError)
     return (
       <div className="narrow connect">
         <h1>{t('This sign-in has expired')}</h1>
@@ -101,7 +99,6 @@ export default function Connect() {
         footer={t('See reads. Change directly also writes, over the exact version it read.')}
       >
         {TOKEN_CATEGORIES.map(c => {
-          const opts = c.max === 'apply' ? ['off', 'view', 'apply'] : ['off', 'view']
           return (
             <SelectRow
               key={c.id}
@@ -109,9 +106,9 @@ export default function Connect() {
               iconTint={TINT[c.id]}
               title={categoryLabel(c.id)}
               value={scopes[c.id] ?? 'off'}
-              options={opts.map(lv => ({ value: lv, label: levelLabel(lv) }))}
+              options={levelsOf(c).map(lv => ({ value: lv, label: levelLabel(lv) }))}
               onChange={v => {
-                setScopes(s => ({ ...s, [c.id]: v }))
+                setPicked({ ...scopes, [c.id]: v })
                 setProblem(null)
               }}
             />

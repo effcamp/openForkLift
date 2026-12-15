@@ -2,6 +2,9 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { answered } from '../test-utils/trpc.ts'
+import { queryClient } from '../lib/query.ts'
 import { passwordError, PasswordSignInSheet, PasswordRegisterForm, PasswordRow, PasswordSheet, SessionsSheet, SignInsSheet } from './PasswordAuth.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -41,8 +44,15 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/api.ts', () => ({
+vi.mock('../lib/api.ts', async () => ({
   api: (...a) => mocks.api(...a),
+  // The procedures answer from mocks.answers too, by path ('account.sessions').
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch((path, input) => {
+    mocks.calls.push({ path, input })
+    const a = mocks.answers[path]
+    if (a instanceof Error) throw a
+    return a ?? {}
+  }),
   passwordLogin: (...a) => mocks.passwordLogin(...a),
   passwordRegister: (...a) => mocks.passwordRegister(...a),
 }))
@@ -56,10 +66,10 @@ function mount(el) {
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  act(() => root.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>))
   return host
 }
-const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
+const settle = () => act(answered)
 function type(el, value) {
   act(() => {
     Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
@@ -81,7 +91,7 @@ beforeEach(() => {
   for (const f of [mocks.toast, mocks.setUser, mocks.adoptProfile, mocks.pushState, mocks.pullState, mocks.passwordLogin,
     mocks.passwordRegister]) f.mockClear()
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }); queryClient.clear() })
 
 describe('passwordError', () => {
   it('words each server code, and a pause with how long it lasts', () => {
@@ -165,7 +175,7 @@ describe('PasswordRegisterForm', () => {
 
 describe('Settings → Change password', () => {
   it('the row reads the server and opens the sheet', async () => {
-    mocks.answers['GET /api/account/password'] = { set: true, setAt: new Date().toISOString(), name: 'andi' }
+    mocks.answers['account.password'] = { set: true, setAt: new Date().toISOString(), name: 'andi' }
     const host = mount(<PasswordRow />)
     await settle()
     expect(host.textContent).toContain('Change password')
@@ -174,8 +184,9 @@ describe('Settings → Change password', () => {
   })
 
   it('needs the current password, checks the new one here, and sends both', async () => {
-    const close = vi.fn(), done = vi.fn()
-    const host = mount(<PasswordSheet status={{ set: true, name: 'andi' }} close={close} done={done} />)
+    const close = vi.fn()
+    const reread = vi.spyOn(queryClient, 'invalidateQueries')
+    const host = mount(<PasswordSheet status={{ set: true, name: 'andi' }} close={close} />)
     await submit(host)
     expect(alertText(host)).toBe('Enter your password.')
     type(byPlaceholder(host, 'Current password'), 'old password here')
@@ -184,14 +195,15 @@ describe('Settings → Change password', () => {
     await submit(host)
     expect(mocks.calls).toEqual([{ path: '/api/account/password', method: 'POST', body: { current: 'old password here', next: 'new password here' } }])
     expect(close).toHaveBeenCalled()
-    expect(done).toHaveBeenCalled()
+    expect(reread).toHaveBeenCalledWith({ queryKey: [['account']] })
+    reread.mockRestore()
     expect(mocks.toast).toHaveBeenCalledWith('Password saved. You’re now signed out everywhere else.')
   })
 
   it('a wrong current password stays on the sheet', async () => {
     mocks.answers['POST /api/account/password'] = fail(403, { code: 'current-wrong' })
     const close = vi.fn()
-    const host = mount(<PasswordSheet status={{ set: true, name: 'andi' }} close={close} done={vi.fn()} />)
+    const host = mount(<PasswordSheet status={{ set: true, name: 'andi' }} close={close} />)
     type(byPlaceholder(host, 'Current password'), 'wrong one here')
     type(byPlaceholder(host, 'New password'), 'new password here')
     type(byPlaceholder(host, 'Repeat the password'), 'new password here')
@@ -204,7 +216,7 @@ describe('Settings → Change password', () => {
 describe('Settings → Signed-in devices', () => {
   const now = Date.now()
   beforeEach(() => {
-    mocks.answers['GET /api/sessions'] = { sessions: [
+    mocks.answers['account.sessions'] = { sessions: [
       { id: 's1', kind: 'browser', label: 'Firefox on Linux', created: now, lastUsed: now, current: true },
       { id: 's2', kind: 'device', label: 'Pixel', created: now - 86400000 * 3, lastUsed: now - 86400000 * 2 },
     ] }
@@ -219,9 +231,20 @@ describe('Settings → Signed-in devices', () => {
     expect(mocks.confirms.length).toBe(1)
     expect(mocks.confirms[0].title).toBe('Sign out “Pixel”?')
     mocks.calls.length = 0
-    await act(async () => { await mocks.confirms[0].onConfirm() })
-    expect(mocks.calls[0]).toEqual({ path: '/api/sessions/revoke', method: 'POST', body: { id: 's2' } })
+    await act(async () => { await mocks.confirms[0].onConfirm() }); await settle()
+    expect(mocks.calls[0]).toEqual({ path: 'account.revokeSession', input: { id: 's2' } })
+    expect(mocks.calls[1].path).toBe('account.sessions') // and the list is read again
     expect(mocks.toast).toHaveBeenCalledWith('Signed out')
+  })
+  it('one that was gone already is said so, and leaves the list', async () => {
+    const host = mount(<SessionsSheet close={vi.fn()} />)
+    await settle()
+    void act(() => [...host.querySelectorAll('.lrow')].find(el => el.textContent.includes('Pixel')).click())
+    mocks.answers['account.revokeSession'] = fail(404, { error: 'no such session' })
+    mocks.answers['account.sessions'] = { sessions: mocks.answers['account.sessions'].sessions.slice(0, 1) }
+    await act(async () => { await mocks.confirms[0].onConfirm() }); await settle()
+    expect(mocks.toast).toHaveBeenCalledWith('no such session')
+    expect(host.textContent).not.toContain('Pixel')
   })
   it('this device cannot be signed out from the list (Sign out does that)', async () => {
     const host = mount(<SessionsSheet close={vi.fn()} />)
@@ -235,7 +258,7 @@ describe('Settings → Signed-in devices', () => {
 
 describe('recent sign-ins', () => {
   it('words each event, with the device, the time and the address when there is one', async () => {
-    mocks.answers['GET /api/signins'] = { signins: [
+    mocks.answers['account.signins'] = { signins: [
       { ts: Date.UTC(2026, 11, 14, 15, 30), ev: 'auth.password.fail', ok: false, kind: 'browser', label: 'Chrome · Windows', ip: '203.0.113.0/24', n: 6, locked: true },
       { ts: Date.UTC(2026, 11, 13, 9, 0), ev: 'auth.password.ok', ok: true, kind: 'device', label: 'Pixel 9' },
       { ts: Date.UTC(2026, 11, 12, 9, 0), ev: 'server.password.reset', ok: true, kind: 'server' },
@@ -253,7 +276,7 @@ describe('recent sign-ins', () => {
     expect(rows[2]).not.toContain('Browser')
   })
   it('says so when there is nothing yet', async () => {
-    mocks.answers['GET /api/signins'] = { signins: [] }
+    mocks.answers['account.signins'] = { signins: [] }
     const host = mount(<SignInsSheet close={vi.fn()} />)
     await settle()
     expect(host.textContent).toContain('No sign-ins yet.')
