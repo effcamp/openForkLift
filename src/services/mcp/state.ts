@@ -62,6 +62,7 @@ export function zoneOf(state: unknown): string | null {
 const tzOf = (r: unknown): unknown => (r && typeof r === 'object' && 'tz' in r ? r.tz : undefined)
 export function useZoneOf(state: unknown): void {
   const tz = zoneOf(state)
+  // oxlint-disable-next-line node/no-process-env -- not a setting: this is how Node is told its zone
   if (tz && process.env.TZ !== tz) process.env.TZ = tz
 }
 /** The profile of the request in hand, or null outside one. */

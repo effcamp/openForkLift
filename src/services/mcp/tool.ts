@@ -2,9 +2,10 @@
    the handler that answers them. The write tools take a context too, which the tests fill in. */
 import type { z, ZodRawShape } from 'zod'
 import type { FetchImpl } from './api-client.ts'
+import type { StdioConfig } from './config.ts'
 
 export interface ToolContext {
-  env?: NodeJS.ProcessEnv
+  env?: StdioConfig
   fetchImpl?: FetchImpl | undefined
 }
 export interface Tool<S extends ZodRawShape = ZodRawShape, R = unknown> {

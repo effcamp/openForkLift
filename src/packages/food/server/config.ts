@@ -1,47 +1,31 @@
-// Server configuration from environment variables. Every variable is documented in .env.example.
-import { z } from 'zod'
+// Food's settings. Inside the API they are the API's own, checked when it starts and handed over with
+// useConfig (build.mjs); a job run by itself reads them from its environment. What each may be is in
+// src/packages/env/food.ts.
+import { loadConfig, text } from '@forklift/env'
+import { foodRules, foodShape, type FoodConfig } from '@forklift/env/food'
 
-const bool = (def: boolean) =>
-  z
-    .string()
-    .optional()
-    .transform((v) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())))
-
-const schema = z.object({
-  APP_URL: z.string().default('http://localhost:3000'),
-
-  /** Shown on /privacy: who runs this server and how to reach them. */
-  PRIVACY_OPERATOR: z.string().optional(),
-  PRIVACY_CONTACT: z.string().optional(),
-  /** e.g. "30 days"; how long the operator keeps backups after an account is deleted */
-  PRIVACY_BACKUP_RETENTION: z.string().optional(),
-
-  OFF_ENABLED: bool(true),
-  OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
-  OFF_USER_AGENT: z.string().default('ForkLift/0.1 (self-hosted; https://github.com/effcamp/openForkLift)'),
-  OFF_TIMEOUT_MS: z.coerce.number().int().min(500).default(6000),
-
-  USDA_ENABLED: bool(false),
-  USDA_API_KEY: z.string().optional(),
-  USDA_BASE_URL: z.string().default('https://api.nal.usda.gov/fdc/v1'),
-
-  DSLD_ENABLED: bool(true),
-  DSLD_BASE_URL: z.string().default('https://api.ods.od.nih.gov/dsld/v9'),
-
-  /** Optional commercial barcode provider slot (see src/modules/sources/commercial.ts). */
-  COMMERCIAL_BARCODE_PROVIDER: z.string().optional(),
-  COMMERCIAL_BARCODE_API_KEY: z.string().optional(),
-
-})
-
-export type Config = z.infer<typeof schema>
-
-let cached: Config | null = null
-export function config(): Config {
-  if (!cached) cached = schema.parse(process.env)
-  return cached
+let current: FoodConfig | null = null
+export function config(): FoodConfig {
+  current ??= loadConfig('food', foodShape, process.env, { rules: foodRules })
+  return current
+}
+export function useConfig(settings: FoodConfig) {
+  current = settings
 }
 /** Tests change env between cases. */
 export function resetConfig() {
-  cached = null
+  current = null
 }
+
+/** What a job (jobs/) needs besides: the database, and where the image keeps the files beside it. */
+export const jobConfig = () =>
+  loadConfig(
+    'food job',
+    {
+      // Not only postgres://: pglite:<folder> works here too (db/index.ts).
+      DATABASE_URL: text().describe('the address of Postgres, like postgres://user:password@db:5432/forklift'),
+      NUTRITION_MIGRATIONS: text().optional(),
+      NUTRITION_SEED: text().optional(),
+    },
+    process.env,
+  )

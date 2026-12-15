@@ -9,14 +9,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createMediaStore, mediaLimits } from '../media.ts';
+import { readConfig } from '../config.ts';
 import * as M from './media-samples.mjs';
+
+const defaults = readConfig({ DATABASE_URL: 'postgres://db/x' });
 
 const quiet = { warn() {}, error() {}, log() {} };
 function setup(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-dmg-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'uploads');
-  const make = () => createMediaStore({ dir, limits: { ...mediaLimits({}), minFreeMB: 0 }, log: quiet });
+  const make = () => createMediaStore({ dir, limits: { ...mediaLimits(defaults), minFreeMB: 0 }, log: quiet });
   return { dir, make };
 }
 

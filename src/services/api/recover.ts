@@ -12,12 +12,16 @@
  * Without a terminal (a script), the password is read from the first line of stdin.
  */
 import readline from 'node:readline'
+import { orExit } from '@forklift/env'
 import { askAdminSocket, socketPath } from './admin-socket.ts'
+import { readSocketConfig } from './config.ts'
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log('usage: node recover.js     (asks for the new password)')
   process.exit(0)
 }
+
+const config = orExit(() => readSocketConfig())
 
 function ask(prompt: string): Promise<string> {
   return new Promise(resolve => {
@@ -51,7 +55,7 @@ if (process.stdin.isTTY) {
 }
 
 try {
-  const r = await askAdminSocket({ cmd: 'password', password: pw })
+  const r = await askAdminSocket(config, { cmd: 'password', password: pw })
   if (r.ok) {
     console.log(
       `New password set for "${String(r.name)}". Every browser and phone has been signed out; sign in with the new password.`
@@ -64,7 +68,7 @@ try {
   const code = e && typeof e === 'object' && 'code' in e ? e.code : undefined
   if (code === 'ENOENT' || code === 'ECONNREFUSED') {
     console.error(
-      `The ForkLift server is not running here (no ${socketPath()}). Start it first (docker compose up -d), then run this again inside it.`
+      `The ForkLift server is not running here (no ${socketPath(config)}). Start it first (docker compose up -d), then run this again inside it.`
     )
   } else {
     console.error('Could not ask the server:', e instanceof Error ? e.message : e)

@@ -2480,9 +2480,6 @@
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 2
   },
-  "src/packages/food/server/config.ts": {
-   "typescript(prefer-nullish-coalescing)": 1
-  },
   "src/packages/food/server/publicFetch.ts": {
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 1

@@ -47,7 +47,16 @@ import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from 
 import { effectiveRoutineId } from './queue.ts'
 import { instantAt, wallClock, zoneOf } from './zone.ts'
 import { atomicWrite as durableWrite } from './durable.ts'
-import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.ts'
+import { orExit } from '@forklift/env'
+import { features, readConfig } from './config.ts'
+import {
+  allowPrivateIps,
+  ipv6Groups,
+  guardedLookup,
+  pushEndpointError,
+  MAX_PUSH_ENDPOINT,
+  outboundLookup
+} from './net-guard.ts'
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
 import { createShareLog } from './share-log.ts'
 import {
@@ -75,7 +84,6 @@ import type { TokenCategory, TokenLevel, TokenRow } from './tokens.ts'
 import type { Profile } from './profile.ts'
 import {
   recordsOn,
-  databaseUrl,
   openDatabase,
   startRecords,
   stopRecords,
@@ -160,9 +168,12 @@ const objectOf = (v: unknown): Record<string, unknown> | null =>
 const errMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 const errCode = (e: unknown): unknown => (e && typeof e === 'object' && 'code' in e ? e.code : undefined)
 
-const PORT = +(process.env.PORT || 3000)
-const DATA = process.env.DATA_DIR || '/data'
-const ORIGIN = process.env.ORIGIN || 'http://localhost:8080'
+// Every setting, checked before anything is opened: a server that cannot run says all of what is wrong
+// and stops here (config.ts, docs/ENV.md).
+const config = orExit(() => readConfig())
+const DATA = config.DATA_DIR
+const ORIGIN = config.ORIGIN
+if (config.ALLOWED_PRIVATE_IPS) allowPrivateIps(config.ALLOWED_PRIVATE_IPS)
 // One person uses this server: the first and only profile is the owner.
 // Sign-up is open only while the server has no profile: the first profile is the owner, and once
 // it exists every sign-up route answers 403 'closed'. Checked synchronously right before
@@ -182,20 +193,15 @@ function claimOwner(req: ReqInfo, user: User): void {
 // Whether the address a request came from may be read from the headers a proxy sets. Only the
 // sign-in throttle asks (limitAddress below); the bundled compose file sets it, because the API
 // is reachable there only through the web container, which overwrites those headers.
-const TRUST_PROXY = /^(1|true|yes|on)$/i.test(process.env.TRUST_PROXY || '')
+const TRUST_PROXY = config.TRUST_PROXY
 // 90 days keeps someone who trains a few times a week permanently signed in without a stolen
 // cookie staying good for a year. Overridable because a family instance and one on the open
 // internet don't want the same number. Only affects cookies minted from now on — the expiry is
 // baked into each cookie when it's issued, so lowering this never cuts an existing session short.
-const SESSION_DAYS = Math.max(1, +(process.env.SESSION_DAYS || 90) || 90)
+const SESSION_DAYS = config.SESSION_DAYS
 // The phone's device token (sessions.ts): signed out after this many days without a use, and
 // replaced with a new one once it is this old. 0 turns either off.
-const dayCount = (v: string | undefined, d: number): number => {
-  const n = v === undefined || v === '' ? d : Math.floor(+v)
-  return Number.isFinite(n) && n >= 0 ? n : d
-}
-const DEVICE_IDLE_DAYS = dayCount(process.env.DEVICE_IDLE_DAYS, 180)
-const DEVICE_ROTATE_DAYS = dayCount(process.env.DEVICE_ROTATE_DAYS, 30)
+const { DEVICE_IDLE_DAYS, DEVICE_ROTATE_DAYS } = config
 const MAX_BODY = 5 * 1024 * 1024
 // Secure cookies require HTTPS; over plain http://localhost the flag would drop the cookie
 const SECURE = /^https:/i.test(ORIGIN) ? ' Secure;' : ''
@@ -248,7 +254,7 @@ const dbFile = path.join(DATA, 'db.json')
 // one Postgres, in `core` (root docs/WAVE3.md, src/packages/db server-store.ts). A server that kept it in
 // db.json moves it there on its first start with the database (importDbJson); db.json is then kept
 // aside as db.json.imported and never read again.
-const DATABASE = await openDatabase()
+const DATABASE = await openDatabase({ url: config.DATABASE_URL, max: config.DATABASE_POOL_MAX ?? 5 })
 // db.json as the server last wrote it before the database: what the import reads. Only a missing
 // file starts empty. An unreadable one (a write cut short, a damaged restore) is kept aside and
 // db.json.bak, the copy of its last save, is imported instead; with neither readable the server
@@ -317,7 +323,7 @@ const isOwner = (user: User | null | undefined): boolean => !!user && isAdmin(us
 // Each profile's sharing log (share/<uid>.json): what scoped tokens read and wrote.
 const shareLog = createShareLog({
   dir: path.join(DATA, 'share'),
-  keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0)
+  keepDays: config.SHARE_LOG_DAYS
 })
 // Saving to core is asynchronous: one save at a time, the next one covering every change made
 // meanwhile. json() holds a response until the save in flight is done, so a client is never told
@@ -387,7 +393,7 @@ try {
   vapid = webpush.generateVAPIDKeys()
   fs.writeFileSync(vapidFile, JSON.stringify(vapid), { mode: 0o600 })
 }
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || (SECURE ? ORIGIN : 'mailto:admin@localhost')
+const VAPID_SUBJECT = config.VAPID_SUBJECT || (SECURE ? ORIGIN : 'mailto:admin@localhost')
 webpush.setVapidDetails(VAPID_SUBJECT, vapid.publicKey, vapid.privateKey)
 
 /* A push subscription's `endpoint` is a URL this server connects out to, chosen by whoever is
@@ -574,7 +580,7 @@ function userNow(tz: string) {
 // skipped rather than delivered at a time nobody asked for.
 const REMINDER_WINDOW_MIN = 15
 // How often the tick looks. 10 s keeps a reminder within ~9 s of its minute; the tests shorten it.
-const REMINDER_TICK_MS = Math.max(50, +(process.env.REMINDER_TICK_MS || 10000))
+const REMINDER_TICK_MS = config.REMINDER_TICK_MS
 // Minutes since the reminder's time on the user's clock; negative before it, NaN when either
 // side does not parse. Same-day only — a 23:55 reminder is not owed at 00:05 the next day.
 // Counted between instants (zone.ts instantAt), not clock faces: on the night the clock springs
@@ -793,7 +799,7 @@ setInterval(() => {
   }
 }, 3600000).unref()
 // SESSION_SAMESITE=strict keeps the session cookie off every request another site starts.
-const SAME_SITE = /^strict$/i.test(process.env.SESSION_SAMESITE || '') ? 'Strict' : 'Lax'
+const SAME_SITE = config.SESSION_SAMESITE === 'strict' ? 'Strict' : 'Lax'
 const sessionCookie = (token: string) =>
   `${COOKIE}=${token}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly;${SECURE} SameSite=${SAME_SITE}`
 const clearCookie = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=${SAME_SITE}`
@@ -1047,14 +1053,7 @@ setInterval(() => {
 // the database and every workout is in its records, both readable by any admin — and a security
 // feature that ships switched off protects nobody. IP addresses are the exception: off unless you
 // ask for them, because they are the one field here that says where somebody physically is.
-const AUDIT_ON = !/^(0|false|no|off)$/i.test(process.env.AUDIT_LOG || '')
-const AUDIT_MAX = Math.max(0, +(process.env.AUDIT_MAX || 5000) || 0) // 0 = no count cap
-const AUDIT_DAYS = Math.max(0, +(process.env.AUDIT_DAYS || 90) || 0) // 0 = no age cap
-const AUDIT_IP = /^full$/i.test(process.env.AUDIT_IP || '')
-  ? 'full'
-  : /^(1|true|yes|on|net)$/i.test(process.env.AUDIT_IP || '')
-    ? 'net'
-    : 'off'
+const { AUDIT_LOG: AUDIT_ON, AUDIT_MAX, AUDIT_DAYS, AUDIT_IP } = config
 const auditFile = path.join(DATA, 'audit.log')
 let auditSeq = 0 // never reset, not even by a clear — a wiped log leaves a visible id gap
 let auditCount = 0
@@ -1384,18 +1383,17 @@ function auditFail(req: ReqInfo, ev: string, f: AuditFields): void {
 /* ---------- scoped tokens (tokens.ts) ---------- */
 // API_TOKENS=off takes the routes away (404). MCP=on tells the app a /mcp endpoint is served next
 // to it (the mcp container, docs/MCP_REMOTE.md), so Settings can show its address.
-const API_TOKENS = !/^(0|false|no|off)$/i.test(process.env.API_TOKENS || '')
-const MCP_ON = /^(1|true|yes|on)$/i.test(process.env.MCP || '')
+const { API_TOKENS, MCP: MCP_ON } = config
 // Per token: reads a minute and writes an hour. A client looping on a tool meets these long
 // before the profile's devices notice it; a refused token is not counted against an address,
 // since 256 random bits are nothing to guess, and the MCP container sends every client's request
 // from one address (only the audit of failures is throttled, auditFail).
 const TOKEN_READS = createWindow({
-  max: Math.max(1, +(process.env.TOKEN_READS_PER_MIN || 120) || 120),
+  max: config.TOKEN_READS_PER_MIN,
   windowMs: 60000
 })
 const TOKEN_WRITES = createWindow({
-  max: Math.max(1, +(process.env.TOKEN_WRITES_PER_HOUR || 60) || 60),
+  max: config.TOKEN_WRITES_PER_HOUR,
   windowMs: 3600000
 })
 setInterval(() => {
@@ -1746,7 +1744,7 @@ async function resetPassword(
 // The state only ever carries a small ref; the bytes arrive and leave through the routes below.
 // MEDIA_UPLOADS=0 takes the routes and the system.config block away, but the store is created
 // either way: an admin deleting a profile must still remove files uploaded while it was on.
-const MEDIA_LIMITS = mediaLimits(process.env)
+const MEDIA_LIMITS = mediaLimits(config)
 const MEDIA_ON = MEDIA_LIMITS.enabled
 const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState })
 // Starts (or stops) the grace clock of every stored file the profile stopped (or started)
@@ -1973,7 +1971,7 @@ function dataWritable(): boolean {
 }
 
 /* ---------- the MCP connector's OAuth (oauth.ts) ---------- */
-const APP_BASE = (process.env.BASE_PATH || '').replace(/\/+$/, '')
+const APP_BASE = config.BASE_PATH
 const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE
 // The address people paste into Claude or ChatGPT; a `resource` parameter has to name it.
 const MCP_RESOURCE = OAUTH_ORIGIN + '/mcp'
@@ -2030,7 +2028,7 @@ const CIMD_LOOKUP = outboundLookup()
 // Registering a client and starting a sign-in need no session: a budget per address, so nobody
 // can rewrite db.json in a loop, push a real person's waiting sign-in out of the 1000 kept, or
 // have the server fetch one client metadata document after another.
-const OAUTH_ANON = createWindow({ max: Math.max(1, +(process.env.OAUTH_ANON_PER_MIN || 30) || 30), windowMs: 60000 })
+const OAUTH_ANON = createWindow({ max: config.OAUTH_ANON_PER_MIN, windowMs: 60000 })
 setInterval(() => OAUTH_ANON.sweep(), 60000).unref()
 const oauthBudget = (req: ReqInfo, res: Res) => {
   const wait = OAUTH_ANON.take(limitAddress(req))
@@ -2696,7 +2694,7 @@ function trpcPath(url: string | undefined): string {
 // times as long. The upload route lifts it (req.allowSlowBody) only once the session and the
 // hourly budget have let the upload in; from there media.ts's own idle timer takes over. The
 // tests shorten it, as they do REMINDER_TICK_MS.
-const BODY_TIMEOUT_MS = Math.max(50, +(process.env.BODY_TIMEOUT_MS || 300000) || 300000)
+const BODY_TIMEOUT_MS = config.BODY_TIMEOUT_MS
 function bodyDeadline(req: Req): void {
   if (req.complete) return
   // The socket itself, not req: a route that answered without reading the body has finished its
@@ -2835,9 +2833,10 @@ server.headersTimeout = 60000
 // port that was actually bound: with PORT=0 the OS picks one, and a caller that did not choose it
 // (the tests spawn the server that way, and so does anyone running two instances on one box) has
 // no other way to learn it.
-server.listen(PORT, () => {
+server.listen(config.PORT, () => {
   const at = server.address()
   console.log(`gym-api on :${at && typeof at === 'object' ? at.port : String(at)} (origin=${ORIGIN})`)
+  console.log(`gym-api: ${features(config)}`)
 })
 // Stopped (docker stop, Ctrl-C): the save in flight and the write-throughs in line finish first.
 for (const sig of ['SIGTERM', 'SIGINT']) {
@@ -2865,8 +2864,7 @@ void (async () => {
       const r = recordStore()
       if (!r) throw new Error('the records are not open')
       await openNutrition({
-        url: databaseUrl(),
-        origin: ORIGIN,
+        config,
         body: {
           weights: (_db: unknown, _uid: string, from: string, to: string) => r.mod.weightsKg(r.db, from, to),
           note: (_db: unknown, _uid: string, date: string) => r.mod.dayNoteText(r.db, date),
@@ -2906,6 +2904,7 @@ void (async () => {
 const CLI_REQ: ReqInfo = { headers: {}, socket: {} }
 void warmUp()
 startAdminSocket({
+  config,
   handle: async (input: unknown) => {
     const msg = objectOf(input)
     if (msg?.cmd !== 'password') return { error: 'unknown command' }

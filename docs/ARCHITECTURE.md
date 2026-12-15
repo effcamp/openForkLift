@@ -43,7 +43,8 @@ on plain `node:http` with one Postgres.
 | `src/services/mcp` | The MCP server for AI assistants, over stdio or HTTPS | `core` |
 | `src/packages/core` | The training rules as pure functions: progression, 1RM, recovery, merging, the exercise library | nothing |
 | `src/packages/contract` | What the app and the API say to each other about food: Zod inputs, answer types | Zod |
-| `src/packages/food` | The food backend, bundled into the API | `contract` |
+| `src/packages/env` | Reads and checks a service's settings when it starts (docs/ENV.md), and food's list of them | Zod |
+| `src/packages/food` | The food backend, bundled into the API | `contract`, `env` |
 | `src/packages/db` | The Drizzle schema, migrations and record storage of the profile | Drizzle |
 | `src/packages/test-postgres` | A throwaway Postgres for tests | Testcontainers |
 

@@ -5,10 +5,12 @@ import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { createGunzip } from 'node:zlib'
 import { eq } from 'drizzle-orm'
+import { orExit } from '@forklift/env'
 import { createDb, type Db } from '../../db'
 import { importRuns } from '../../db/schema'
 import { upsertFoods } from '../../modules/foods/service'
 import type { NormalizedFood } from '../../modules/sources/types'
+import { config, jobConfig } from '../../server/config'
 
 export function args(): { positional: string[]; flags: Record<string, string> } {
   const positional: string[] = []
@@ -22,9 +24,8 @@ export function args(): { positional: string[]; flags: Record<string, string> } 
 }
 
 export async function openDb(): Promise<{ db: Db; close: () => Promise<void> }> {
-  const url = process.env.DATABASE_URL
-  if (!url) throw new Error('DATABASE_URL is not set')
-  return createDb(url, { migrate: true })
+  const { DATABASE_URL, NUTRITION_MIGRATIONS } = orExit(jobConfig)
+  return createDb(DATABASE_URL, { migrate: true, migrations: NUTRITION_MIGRATIONS, max: config().DATABASE_POOL_MAX })
 }
 
 export async function startRun(db: Db, source: string, fileName: string | null, sourceVersion: string | null) {

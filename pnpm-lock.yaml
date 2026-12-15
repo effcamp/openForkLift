@@ -432,6 +432,19 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  src/packages/env:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   src/packages/food:
     dependencies:
       '@electric-sql/pglite':
@@ -440,6 +453,9 @@ importers:
       '@forklift/contract':
         specifier: workspace:*
         version: link:../contract
+      '@forklift/env':
+        specifier: workspace:*
+        version: link:../env
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@electric-sql/pglite@0.6.3)(pg@8.23.1)(postgres@4.3.0)
@@ -496,6 +512,9 @@ importers:
       '@forklift/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@forklift/env':
+        specifier: workspace:*
+        version: link:../../packages/env
       '@trpc/server':
         specifier: 'catalog:'
         version: 11.36.7(@types/ws@8.18.2)(typescript@7.0.2)
@@ -527,6 +546,9 @@ importers:
       '@forklift/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@forklift/env':
+        specifier: workspace:*
+        version: link:../../packages/env
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)

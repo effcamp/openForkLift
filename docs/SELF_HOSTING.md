@@ -206,6 +206,7 @@ services:
 |---|---|
 | "This server only takes changes made at …", or `refused cross-origin` in the API's log | `ORIGIN` is not the address in your browser. The log names the value to set; then `docker compose up -d`. |
 | The API stops with `cannot write to /data` | `data/` does not belong to uid 1000: `sudo chown -R 1000:1000 data`. |
+| `api` keeps restarting | `docker compose logs api` names every setting in `.env` it cannot use, and what it should look like. |
 | The page loads, but nothing signs in | `api` is not running, or `web` cannot reach it: `docker compose ps`, `docker compose logs api`. |
 | The app cannot connect, the browser can | A proxy answers in ForkLift's place: see [Phone app and CORS](#phone-app-and-cors). |
 | A photo or video will not upload | A proxy caps the size or the time: see [the limits](#https-and-your-own-address). |

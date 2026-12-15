@@ -30,6 +30,20 @@ The database is a named volume of the project `forklift`, so it needs nothing.
 **The MCP server as a local process** (`node …/index.ts` in an assistant's config) is now
 `src/services/mcp/index.ts` in the checkout. The one over HTTPS is not affected.
 
+## After 0.5.0: the server checks its settings when it starts
+
+A typo in `.env` (`TRUST_PROXY=ture`, `SESSION_DAYS=ninety`) used to be ignored without a word. Now
+the api and mcp containers name every value they cannot use in their log. In this release that is a
+warning and the server starts with what it used before. **A later release will not start with such a
+value**, so look once after the upgrade:
+
+```sh
+docker compose logs | grep -A 20 'to fix'
+```
+
+No output means there is nothing to do. `DATABASE_URL`, which the compose file sets, `PORT`, `MCP_PORT`
+and `VAPID_SUBJECT` stop the server already: it never worked with a wrong one.
+
 ## 0.5.0: update the app, the server and the MCP server together
 
 The REST routes that the app and the MCP server stopped using are gone (`/api/me`, `/api/config`,

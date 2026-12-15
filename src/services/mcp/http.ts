@@ -11,11 +11,12 @@
    (src/services/api/tokens.ts). A paired session's token is not taken here: a full sign-in has no business in
    a hosted client's config. Stateless: no MCP session, a fresh server per request, JSON answers.
 
-   Env: MCP_PORT (3100), FORKLIFT_API_URL (http://api:3000, the api inside the compose network),
-   MCP_PATH (/mcp), MCP_ALLOWED_ORIGINS (browser Origins allowed besides none; default ORIGIN). */
+   Its settings are in config.ts. */
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import crypto from 'node:crypto'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { orExit } from '@forklift/env'
+import { readHttpConfig } from './config.ts'
 import { buildServer, VERSION } from './server.ts'
 import { withProfile } from './state.ts'
 import { createRemoteProfile, type RemoteProfile } from './remote.ts'
@@ -59,19 +60,16 @@ function windowCounter(max: number, ms: number, now: () => number = Date.now) {
 
 /** The request handler, separate from listening so tests can mount it. */
 export function createMcpHandler({
-  apiUrl = process.env.FORKLIFT_API_URL || 'http://api:3000',
-  path = process.env.MCP_PATH || '/mcp',
-  allowedOrigins = (process.env.MCP_ALLOWED_ORIGINS || process.env.ORIGIN || '')
-    .split(',')
-    .map(s => s.trim().replace(/\/+$/, ''))
-    .filter(Boolean),
+  apiUrl = 'http://api:3000',
+  path = '/mcp',
+  allowedOrigins = [],
   fetchImpl,
   now = Date.now,
   // The app's public address, for the OAuth discovery pointer on a 401 (api/oauth.ts): Claude
   // and ChatGPT start their sign-in from it. Without one the 401 says only how to make a token.
-  publicOrigin = (process.env.ORIGIN || '').replace(/\/+$/, ''),
+  publicOrigin = '',
   // Under a subpath deployment the documents live below the prefix too (BASE_PATH, docs/MCP_REMOTE.md).
-  basePath = (process.env.BASE_PATH || '').replace(/\/+$/, '')
+  basePath = ''
 }: McpHandlerOptions = {}) {
   const base = apiUrl.replace(/\/+$/, '')
   // One cached profile per token (by its hash), so a conversation of tool calls reads the
@@ -231,8 +229,14 @@ const addressPort = (a: ReturnType<http.Server['address']>) => (a && typeof a ==
 
 // Started as a program (the container's command), not when imported by a test.
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const port = +(process.env.MCP_PORT || 3100)
-  const handle = createMcpHandler()
+  const config = orExit(() => readHttpConfig())
+  const handle = createMcpHandler({
+    apiUrl: config.FORKLIFT_API_URL,
+    path: config.MCP_PATH,
+    allowedOrigins: config.MCP_ALLOWED_ORIGINS ?? (config.ORIGIN ? [config.ORIGIN] : []),
+    publicOrigin: config.ORIGIN ?? '',
+    basePath: config.BASE_PATH
+  })
   const srv = http.createServer((req, res) => {
     handle(req, res).catch(e => {
       console.error(e)
@@ -244,9 +248,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   })
   srv.requestTimeout = 120000
   srv.headersTimeout = 30000
-  srv.listen(port, () =>
+  srv.listen(config.MCP_PORT, () =>
     console.error(
-      `[forklift-mcp] http on :${addressPort(srv.address())}${process.env.MCP_PATH || '/mcp'} -> ${process.env.FORKLIFT_API_URL || 'http://api:3000'}`
+      `[forklift-mcp] http on :${addressPort(srv.address())}${config.MCP_PATH} -> ${config.FORKLIFT_API_URL}`
     )
   )
 }

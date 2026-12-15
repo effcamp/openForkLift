@@ -67,7 +67,7 @@ number.
 ```
 src/apps/       client (the app), android (its native shell)
 src/services/   api, mcp
-src/packages/   core, contract, food, db, test-postgres
+src/packages/   core, contract, food, db, env, test-postgres
 deploy/         docker-compose.yml, .env.example, docker/ (Dockerfiles), gateway/ (nginx)
 catalogue/      the exercise and food data the app and the server are built from
 scripts/        repo tooling (dev, worktrees, lint, release), and catalogue/
@@ -84,7 +84,7 @@ e2e/            browser tests
 | an API call | `src/services/api/trpc` (for food: `src/packages/contract/food` and `src/packages/food`) |
 | a table, a migration, a kind of record | `src/packages/db` (food's tables: `src/packages/food/db`) |
 | a tool for AI assistants | `src/services/mcp` |
-| an environment variable | `.env` for development, `deploy/.env.example` for servers, and docs/ENV.md |
+| an environment variable | the service's `config.ts` (food: `src/packages/env/food.ts`), explained in `deploy/.env.example`; a development default in `.env` (docs/ENV.md) |
 | an exercise, or a food shipped with the server | `catalogue/`, then `node scripts/catalogue/build.mjs` |
 | something about images, nginx or Compose | `deploy/` |
 | a guide, or why something works as it does | `docs/`, `docs/design/`, with a line in `docs/README.md` |

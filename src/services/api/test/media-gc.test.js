@@ -10,7 +10,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createMediaStore, mediaLimits, MediaError } from '../media.ts';
+import { readConfig } from '../config.ts';
 import * as M from './media-samples.mjs';
+
+const defaults = readConfig({ DATABASE_URL: 'postgres://db/x' });
 
 const DAY = 86400000, HOUR = 3600000;
 const quiet = { warn() {}, error() {}, log() {} };
@@ -23,7 +26,7 @@ function setup(t, { limits = {}, states = {} } = {}) {
   const S = new Map(Object.entries(states));
   const warnings = [];
   const store = createMediaStore({
-    dir, limits: { ...mediaLimits({}), ...limits }, now: () => clock.t,
+    dir, limits: { ...mediaLimits(defaults), ...limits }, now: () => clock.t,
     readState: uid => {
       const v = S.get(uid);
       if (v instanceof Error) throw v;

@@ -27,7 +27,6 @@ export interface Cached {
 type Log = Pick<Console, 'log' | 'error'>
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-const URL_ = process.env.DATABASE_URL || ''
 const RETRY_MS = 5_000
 
 let state: Records | { db: null; mod: null } = { db: null, mod: null }
@@ -36,17 +35,19 @@ let chain = Promise.resolve()
 
 export const recordsOn = (): boolean => !!state.db
 
-/* Opens the database and migrates it, trying again every 5 s until it answers. Exits when
- * DATABASE_URL is not a postgres:// URL: the server has nowhere to keep anything. */
-export const databaseUrl = (): string => URL_
-
-export async function openDatabase({ log = console }: { log?: Pick<Console, 'error'> } = {}): Promise<Records> {
-  if (!/^postgres(ql)?:\/\//.test(URL_)) {
-    log.error('gym-api: DATABASE_URL must be a postgres:// URL (the one Postgres, docs/WAVE3.md).')
-    process.exit(1)
-  }
+/* Opens the database and migrates it, trying again every 5 s until it answers. */
+export async function openDatabase({
+  url,
+  max,
+  log = console
+}: {
+  url: string
+  /** Connections it may open. */
+  max: number
+  log?: Pick<Console, 'error'>
+}): Promise<Records> {
   for (;;) {
-    const db = mod.openDb(URL_, { max: Math.max(1, +(process.env.DATABASE_POOL_MAX || 5) || 5) })
+    const db = mod.openDb(url, { max })
     try {
       await mod.migrate(db)
       const opened = { db, mod }

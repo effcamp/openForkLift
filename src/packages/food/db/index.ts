@@ -1,6 +1,6 @@
 // Database connection.
 //
-// DATABASE_URL selects the driver:
+// The URL selects the driver:
 //   postgres://user:pass@host:5432/db  -> PostgreSQL via postgres.js (production)
 //   pglite:memory                       -> in-process Postgres (WASM), in memory (tests)
 //   pglite:./data/pglite                -> in-process Postgres persisted to a directory (dev / e2e)
@@ -19,15 +19,21 @@ interface DbHandle {
   close: () => Promise<void>
 }
 
-// NUTRITION_MIGRATIONS: where the one API's bundle (scripts/build-api.mjs) keeps its copy.
-const migrations = () => process.env.NUTRITION_MIGRATIONS || path.join(process.cwd(), 'migrations')
+interface DbOptions {
+  migrate?: boolean
+  /** Where the migrations are: the bundle and the image keep a copy (build.mjs). Default: ./migrations. */
+  migrations?: string
+  /** Connections it may open. */
+  max?: number
+}
 // The tables live in `nutrition` (migration 0024), pg_trgm in public: SQL written by hand finds
 // both without a schema name.
 const SEARCH_PATH = 'nutrition, public'
 
 import { safeDatabaseUrl } from './url'
 
-export async function createDb(url: string, opts: { migrate?: boolean } = {}): Promise<DbHandle> {
+export async function createDb(url: string, opts: DbOptions = {}): Promise<DbHandle> {
+  const migrationsFolder = opts.migrations ?? path.join(process.cwd(), 'migrations')
   if (url.startsWith('pglite:')) {
     const { PGlite } = await import('@electric-sql/pglite')
     const { pg_trgm } = await import('@electric-sql/pglite/contrib/pg_trgm')
@@ -40,44 +46,35 @@ export async function createDb(url: string, opts: { migrate?: boolean } = {}): P
     const db = drizzle(client, { schema }) as unknown as Db
     if (opts.migrate ?? true) {
       const { migrate } = await import('drizzle-orm/pglite/migrator')
-      await migrate(db as never, { migrationsFolder: migrations() })
+      await migrate(db as never, { migrationsFolder })
     }
     return { db, close: () => client.close() }
   }
 
   const postgres = (await import('postgres')).default
   const client = postgres(safeDatabaseUrl(url), {
-    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    max: opts.max ?? 10,
     onnotice: () => {},
     connection: { search_path: SEARCH_PATH },
   })
   const db = drizzlePostgres(client, { schema })
   if (opts.migrate) {
     const { migrate } = await import('drizzle-orm/postgres-js/migrator')
-    await migrate(db, { migrationsFolder: migrations() })
+    await migrate(db, { migrationsFolder })
   }
   return { db, close: () => client.end() }
 }
 
-const g = globalThis as unknown as { __onDb?: Promise<DbHandle> }
+let open: DbHandle | undefined
 
-/** Process-wide database. Migrates automatically for PGlite, or when AUTO_MIGRATE=true. */
-export function getDb(): Promise<Db> {
-  if (!g.__onDb) {
-    const url = process.env.DATABASE_URL
-    if (!url) throw new Error('DATABASE_URL is not set (see .env.example)')
-    const auto = url.startsWith('pglite:') || process.env.AUTO_MIGRATE === 'true'
-    g.__onDb = createDb(url, { migrate: auto }).catch((e) => {
-      g.__onDb = undefined
-      throw e
-    })
-  }
-  return g.__onDb.then((h) => h.db)
+/** The process's database: the one `useDb` was given. */
+export async function getDb(): Promise<Db> {
+  if (!open) throw new Error('the food database is not open')
+  return open.db
 }
 
-/** Test helper: swap the process database. */
-export function setDbForTests(handle: DbHandle | undefined) {
-  g.__onDb = handle ? Promise.resolve(handle) : undefined
+export function useDb(handle: DbHandle | undefined) {
+  open = handle
 }
 
 export { schema }

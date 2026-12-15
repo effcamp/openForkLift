@@ -13,8 +13,9 @@ import { withProfile } from './state.ts'
 import { apiConfig, isScoped } from './api-client.ts'
 import { createRemoteProfile, type RemoteProfile } from './remote.ts'
 import type { Scopes } from './state.ts'
+import { stdioConfig } from './config.ts'
 
-const env = process.env
+const env = stdioConfig()
 
 let remote: RemoteProfile | null = null
 let scopes: Scopes | null = null
