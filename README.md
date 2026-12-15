@@ -16,11 +16,12 @@ squash commit records which upstream commit was imported.
 ```
 apps/nutrition/   openNutrition's food backend (route handlers, Drizzle), served by the gym API
 apps/gym/         openGym (api, frontend, web, mcp, …)
-packages/         shared code, as the two apps are merged (empty for now)
+packages/         shared code: the database (`db`), the test Postgres
+deploy/           the Dockerfiles and the nginx config of the web image
 ```
 
 The repo is one [pnpm](https://pnpm.io) workspace (`pnpm-workspace.yaml`) with one `pnpm-lock.yaml`.
-Each app keeps its own `package.json`, Dockerfile and docker-compose. npm and yarn are blocked: see
+The images are built from `deploy/docker/`. npm and yarn are blocked: see
 [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#pnpm).
 
 ## Running locally

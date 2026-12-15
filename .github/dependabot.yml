@@ -52,10 +52,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: docker
-    directories:
-      - /apps/gym/api
-      - /apps/gym/mcp
-      - /apps/gym/web
+    directory: /deploy/docker
     schedule:
       interval: weekly
       day: monday

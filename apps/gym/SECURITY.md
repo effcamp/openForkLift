@@ -55,7 +55,7 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
   expired, or for a profile it was not made for (`api/passkeys-store.js`, `api/device-link.js`).
 - **Frontend**: XSS in the React app, or anything that lets a page on another origin read or
   change a signed-in user's data.
-- **Shipped deployment config**: `docker-compose.yml`, `web/nginx.conf.template`, the two Dockerfiles:
+- **Shipped deployment config**: `docker-compose.yml`, `deploy/gateway/nginx.conf.template`, the Dockerfiles in `deploy/docker`:
   a default that exposes something a self-hoster wouldn't expect to be exposed.
 - **The published images** `registry.gitlab.com/duartesantos8/opengym/{api,web}` and
   `ghcr.io/duartesantos8/opengym-{api,web}`.
@@ -77,7 +77,7 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
   work).
 - **Missing security headers.** `web/nginx.conf.template` sets `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and a Content-Security-Policy
-  (`CONTENT_SECURITY_POLICY`, default in `web/Dockerfile`) that runs scripts from the instance
+  (`CONTENT_SECURITY_POLICY`, default in `deploy/docker/web.Dockerfile`) that runs scripts from the instance
   only. It deliberately does **not** set HSTS: TLS is the reverse proxy's job, and so is any
   header an operator changes. `connect-src` is open on purpose (the Coach on a device talks to
   the provider its owner chose). A concrete attack that a header would have stopped is still

@@ -2,6 +2,5 @@
 # a CRLF in a script's #! line makes the container report "not found" at start-up (#1025).
 *.sh text eol=lf
 *.template text eol=lf
-Dockerfile text eol=lf
-**/Dockerfile text eol=lf
-frontend/android/gradlew text eol=lf
+*Dockerfile text eol=lf
+gradlew text eol=lf

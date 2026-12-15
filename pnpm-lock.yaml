@@ -253,6 +253,9 @@ importers:
 
   apps/gym/api:
     dependencies:
+      '@forklift/db':
+        specifier: workspace:*
+        version: link:../../../packages/db
       '@trpc/server':
         specifier: 'catalog:'
         version: 11.36.7(@types/ws@8.18.2)(typescript@7.0.2)
@@ -302,6 +305,9 @@ importers:
       '@capacitor/splash-screen':
         specifier: ^9.0.2
         version: 9.0.2(@capacitor/core@9.2.0)
+      '@forklift/db':
+        specifier: workspace:*
+        version: link:../../../packages/db
       '@tanstack/react-query':
         specifier: ^5.108.0
         version: 5.108.6(@types/react@19.3.3)(react@19.3.1)

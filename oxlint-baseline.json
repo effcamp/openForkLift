@@ -4,9 +4,6 @@
   "apps/gym/api/test/checkin-reminder.test.js": {
    "typescript(no-floating-promises)": 5
   },
-  "apps/gym/api/test/dockerfile-copy.test.js": {
-   "typescript(no-floating-promises)": 2
-  },
   "apps/gym/api/test/durable.test.js": {
    "typescript(no-floating-promises)": 2
   },

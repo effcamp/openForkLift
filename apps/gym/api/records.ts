@@ -5,21 +5,16 @@
  * While the records have no profile yet, the owner's state-<uid>.json from before records goes in
  * once (the one-time import). Devices read and write the records one at a time (sync.pull, sync.push),
  * and a scoped API token through tokenData.*; the server's own readers (reminders, the nudge
- * check, media) read the profile put back together from the records (cachedProfile).
- *
- * packages/db is TypeScript that Node runs as it is. Node will not strip types inside
- * node_modules, so the package is loaded from its folder: next to this one in the repo, and where
- * FORKLIFT_DB_MODULE says in the image (api/Dockerfile copies it there). */
+ * check, media) read the profile put back together from the records (cachedProfile). */
 
 import fs from 'node:fs'
 import path from 'node:path'
-// Types only: the module itself is loaded at run time from MODULE below.
-import type * as DbModule from '../../../packages/db/src/index.ts'
-import type { Db, ProfileRecord } from '../../../packages/db/src/index.ts'
+import * as mod from '@forklift/db'
+import type { Db, ProfileRecord } from '@forklift/db'
 import type { Profile } from './profile.ts'
 
 export type { Db }
-export type DbMod = typeof DbModule
+export type DbMod = typeof mod
 export interface Records {
   db: Db
   mod: DbMod
@@ -33,7 +28,6 @@ type Log = Pick<Console, 'log' | 'error'>
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 const URL_ = process.env.DATABASE_URL || ''
-const MODULE = process.env.FORKLIFT_DB_MODULE || new URL('../../../packages/db/src/index.ts', import.meta.url).href
 const RETRY_MS = 5_000
 
 let state: Records | { db: null; mod: null } = { db: null, mod: null }
@@ -51,7 +45,6 @@ export async function openDatabase({ log = console }: { log?: Pick<Console, 'err
     log.error('gym-api: DATABASE_URL must be a postgres:// URL (the one Postgres, docs/WAVE3.md).')
     process.exit(1)
   }
-  const mod = (await import(MODULE)) as DbMod
   for (;;) {
     const db = mod.openDb(URL_, { max: Math.max(1, +(process.env.DATABASE_POOL_MAX || 5) || 5) })
     try {
