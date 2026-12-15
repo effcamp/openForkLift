@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': '{0} minutos',
   '{0} second': '{0} segundo',
   '{0} seconds': '{0} segundos',
-  'Scroll to 0:00 to turn the rest timer off.': 'Desliza hasta 0:00 para apagar el temporizador.',
   'The short break between the bursts of a rest-pause set.': 'El descanso corto entre los bloques de una serie rest-pause.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Cada ejercicio también puede tener su propio descanso. Ajústalo en los ajustes del ejercicio dentro de una rutina.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'El iPhone no deja vibrar a ForkLift. Un sonido o un destello hacen el trabajo.',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Abre Ajustes → Cuenta → «Emparejar la app móvil» en tu sitio de ForkLift en un navegador e introduce el nuevo código que aparece ahí. Lo que este teléfono guardó se fusiona con tu cuenta.',
   'Change the time left': 'Cambiar el tiempo restante',
   'Paused': 'En pausa',
-  'Scroll to 0:00 to end the rest now.': 'Gira hasta 0:00 para terminar el descanso ya.',
   'Time left': 'Tiempo restante',
   'All settings': 'Todos los ajustes',
   'Changes stick for your next workouts too.': 'Los cambios se quedan para tus próximos entrenamientos.',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'La última serie de calentamiento sigue teniendo el descanso completo antes de tu primera serie de trabajo.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Días por semana',
-  'Hours': 'Horas',
   'h': 'h',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'Este dispositivo tiene 1 entrenamiento que no está en esta copia. Reemplazar lo elimina.',
@@ -4949,6 +4946,8 @@ export default {
   "Total ({0})": "Total ({0})",
   "Two happy notes after the tick, when sounds are on.": "Dos notas alegres tras marcar, si los sonidos están activados.",
   "Type a time like 25:00 or 1:45:00.": "Escribe un tiempo como 25:00 o 1:45:00.",
+  "Type {0} for {1}": "Escribe {0} para {1}",
+  "Custom…": "Otro…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Método de cinta de la U.S. Navy. Cintura a la altura del ombligo, cuello bajo la laringe.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Bajo la siguiente serie: su parte de tu mejor e1RM y las reps que pide un récord.",
   "Waist ({0})": "Cintura ({0})",

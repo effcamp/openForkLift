@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': '{0} minutos',
   '{0} second': '{0} segundo',
   '{0} seconds': '{0} segundos',
-  'Scroll to 0:00 to turn the rest timer off.': 'Desliza até 0:00 para desligar o temporizador.',
   'The short break between the bursts of a rest-pause set.': 'A pausa curta entre os blocos de uma série rest-pause.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Cada exercício também pode ter o seu próprio descanso. Define-o nas definições do exercício de uma rotina.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'O iPhone não deixa a ForkLift vibrar. Um som ou um piscar resolvem.',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Abre Definições → Conta → «Emparelhar a app móvel» no teu site ForkLift num navegador e introduz o novo código apresentado aí. O que este telemóvel guardou é integrado na tua conta.',
   'Change the time left': 'Alterar o tempo que falta',
   'Paused': 'Em pausa',
-  'Scroll to 0:00 to end the rest now.': 'Roda até 0:00 para acabar já o descanso.',
   'Time left': 'Tempo que falta',
   'All settings': 'Todas as definições',
   'Changes stick for your next workouts too.': 'As alterações ficam para os próximos treinos também.',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'O último aquecimento continua a ter o descanso completo antes da tua primeira série de trabalho.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Dias por semana',
-  'Hours': 'Horas',
   'h': 'h',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'Este dispositivo tem 1 treino que não está nesta cópia. Substituir elimina-o.',
@@ -4949,6 +4946,8 @@ export default {
   "Total ({0})": "Total ({0})",
   "Two happy notes after the tick, when sounds are on.": "Duas notas alegres depois de marcar, com os sons ligados.",
   "Type a time like 25:00 or 1:45:00.": "Escreve um tempo como 25:00 ou 1:45:00.",
+  "Type {0} for {1}": "Escreve {0} para {1}",
+  "Custom…": "Outro…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Método da fita métrica da U.S. Navy. Cintura no umbigo, pescoço abaixo da laringe.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Na próxima série: a sua parte do teu melhor e1RM e as reps que um recorde pede.",
   "Waist ({0})": "Cintura ({0})",

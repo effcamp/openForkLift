@@ -61,7 +61,15 @@ import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.ts'
 import { RestRows, restSummary } from '../components/RestRows.tsx'
 import { WARMUP_REST_LIKE_WORK, warmupRestChoice } from '../lib/rest-defaults.ts'
-import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.ts'
+import {
+  REST_MAX,
+  REST_PAUSE_MIN,
+  REST_PAUSE_MAX,
+  REST_PAUSE_TIMES,
+  WARMUP_TIMES,
+  fmtRest,
+  fmtDuration
+} from '../lib/duration.ts'
 import {
   confirmSheet,
   equipmentProfileSheet,
@@ -71,7 +79,7 @@ import {
   menuSheet
 } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
-import { durationSheet } from '../components/DurationWheel.tsx'
+import { durationSheet } from '../components/DurationPicker.tsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.tsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.tsx'
 import { SetAsideSection } from '../components/SetAside.tsx'
@@ -527,8 +535,8 @@ export default function Settings({ page = null }: { page?: string | null }) {
   /* ---------------- the pages ---------------- */
   // Default for a rest-pause burst added live on a plain set. A planned exercise's own "Rest (s)"
   // (in its drop set / burst config) overrides it, the same way the main rest timer is the
-  // fallback for an exercise without a rest of its own. On the wheel too, 5 s to 5 min: the
-  // burst's rest is never 0 (lib/history.ts keeps it at 5 s at least), so the wheel stops there.
+  // fallback for an exercise without a rest of its own. From 5 s to 5 min: the burst's
+  // rest is never 0 (lib/history.ts keeps it at 5 s at least).
   const restPauseRow = (
     <Row
       icon="bolt"
@@ -540,6 +548,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
         durationSheet({
           title: t('Rest-pause rest'),
           value: S.restPauseSec || 15,
+          times: REST_PAUSE_TIMES,
           min: REST_PAUSE_MIN,
           max: REST_PAUSE_MAX,
           footer: t('The short break between the bursts of a rest-pause set.'),
@@ -596,6 +605,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 durationSheet({
                   title: t('Rest between warm-ups'),
                   value: typeof warmAll === 'number' && warmAll > 0 ? warmAll : 30,
+                  times: WARMUP_TIMES,
                   max: REST_MAX,
                   off: t('No timer'),
                   onDone: v => setWarm(v > 0 ? v : 0)

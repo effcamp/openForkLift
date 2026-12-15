@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { REST_MAX, fmtRest } from '../lib/duration.ts'
 import { accessoryRest, compoundRest } from '../lib/rest-defaults.ts'
-import { durationSheet } from './DurationWheel.tsx'
+import { durationSheet } from './DurationPicker.tsx'
 import { Row } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
@@ -29,7 +29,6 @@ function RestRow({ title, value, onPick }: { title: string; value: number; onPic
           value,
           max: REST_MAX,
           off: t('Off'),
-          footer: t('Scroll to 0:00 to turn the rest timer off.'),
           onDone: v => update((s: State) => onPick(s, v))
         })
       }

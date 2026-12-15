@@ -47,7 +47,7 @@ vi.mock('../sheets.tsx', () => ({
   equipmentProfileSheet: vi.fn(), barDefaultsSheet: vi.fn(),
   menuSheet: opts => { mocks.menu = opts },
 }))
-vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: opts => { mocks.wheel = opts } }))
+vi.mock('../components/DurationPicker.tsx', () => ({ durationSheet: opts => { mocks.picker = opts } }))
 
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
@@ -55,7 +55,7 @@ globalThis.__APP_VERSION__ ??= 'test'
 let host, root
 beforeEach(() => {
   mocks.menu = null
-  mocks.wheel = null
+  mocks.picker = null
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
     workouts: [], routines: [], exWeights: {},
@@ -90,7 +90,7 @@ describe('Settings: rest between warm-ups', () => {
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('No timer')
     void act(() => row('Rest between warm-ups').click())
     pick('Pick a time')
-    void act(() => mocks.wheel.onDone(30))
+    void act(() => mocks.picker.onDone(30))
     expect(mocks.S.warmupRestSec).toBe(30)
     mount('workout')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('30s')

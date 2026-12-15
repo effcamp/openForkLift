@@ -361,15 +361,6 @@
   "apps/gym/frontend/src/components/DevicesSheet.test.jsx": {
    "typescript(no-floating-promises)": 1
   },
-  "apps/gym/frontend/src/components/DurationWheel.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
-  "apps/gym/frontend/src/components/DurationWheel.tsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "react(exhaustive-effect-dependencies)": 2,
-   "react(memo-dependencies)": 1,
-   "react(refs)": 5
-  },
   "apps/gym/frontend/src/components/ExerciseAliases.tsx": {
    "jsx-a11y(no-autofocus)": 2,
    "jsx-a11y(prefer-tag-over-role)": 1,

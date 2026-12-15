@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': '{0} 分钟',
   '{0} second': '{0} 秒',
   '{0} seconds': '{0} 秒',
-  'Scroll to 0:00 to turn the rest timer off.': '滚动到 0:00 即可关闭休息计时。',
   'The short break between the bursts of a rest-pause set.': '歇息暂停组中各段之间的短暂休息。',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': '每个动作也可以有自己的休息时间。在计划的动作设置里修改。',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone 不允许 ForkLift 振动。用提示音或闪烁屏幕就够了。',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': '在浏览器中打开你的 ForkLift 网站的 设置 → 账号 →“配对手机应用”，然后输入那里显示的新配对码。这部手机保留的内容会合并到你的账号。',
   'Change the time left': '调整剩余时间',
   'Paused': '已暂停',
-  'Scroll to 0:00 to end the rest now.': '滚到 0:00 可立即结束休息。',
   'Time left': '剩余时间',
   'All settings': '所有设置',
   'Changes stick for your next workouts too.': '更改也会用于你之后的训练。',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': '最后一组热身仍会在第一组正式组前完整休息。',
   // --- Coach intake: days and session wheels ---
   'Days per week': '每周天数',
-  'Hours': '小时',
   'h': '小时',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': '此设备上有 1 次训练不在此备份中。替换会删除它。',
@@ -4949,6 +4946,8 @@ export default {
   "Total ({0})": "总和（{0}）",
   "Two happy notes after the tick, when sounds are on.": "打勾后两个欢快的音，在声音开启时。",
   "Type a time like 25:00 or 1:45:00.": "输入时间，例如 25:00 或 1:45:00。",
+  "Type {0} for {1}": "输入 {0} 表示 {1}",
+  "Custom…": "自定义…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "美国海军软尺法。腰围量肚脐处，颈围量喉结下方。",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "在下一组下方：它占你最佳 e1RM 的比例，以及创纪录需要的次数。",
   "Waist ({0})": "腰围（{0}）",

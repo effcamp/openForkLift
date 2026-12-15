@@ -11,7 +11,7 @@ import { bindUI } from './components/ui.tsx'
 bindUI(useUI)
 
 // An exercise's own rest: the default, "No timer" (Discord lajawi; a 0:00 used to mean the
-// default, so there was no way to say none) or a time of its own, as for the warm-ups. The wheel
+// default, so there was no way to say none) or a time of its own, as for the warm-ups. The picker
 // opens on the rest that applies (#735), not on 0:00.
 const ex = EXDB.find(e => e.id === '0009')
 const mounted = []
@@ -27,7 +27,7 @@ function render(sheet) {
 const restRow = host => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Rest for this exercise')
 const save = host => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click()
 const pick = (menu, label) => act(() => [...menu.querySelectorAll('.menu-item')].find(b => b.textContent.includes(label)).click())
-const done = wheel => act(() => [...wheel.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
+const done = picker => act(() => [...picker.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
 
 describe('exercise settings: rest for this exercise', () => {
   beforeEach(() => {
@@ -103,43 +103,43 @@ describe('exercise settings: rest for this exercise', () => {
     const host = render(useUI.getState().sheets.at(-1))
     act(() => restRow(host).click())
     pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
-    const wheel = render(useUI.getState().sheets.at(-1))
-    expect(wheel.querySelector('h3').textContent).toBe('Rest for this exercise')
-    expect(wheel.querySelector('.dw-read').textContent).toBe('2:00')
-    done(wheel)
+    const picker = render(useUI.getState().sheets.at(-1))
+    expect(picker.querySelector('h3').textContent).toBe('Rest for this exercise')
+    expect(picker.querySelector('.dp-read').textContent).toBe('2:00')
+    done(picker)
     expect(restRow(host).querySelector('.lrow-v').textContent).toBe('2:00')
     act(() => save(host))
     expect(onSave.mock.calls[0][0].restSec).toBe(120)
   })
 
-  it('shows an exercise’s own rest as a time, and the wheel opens on it', () => {
+  it('shows an exercise’s own rest as a time, and the picker opens on it', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', restSec: 75 }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
     expect(restRow(host).querySelector('.lrow-v').textContent).toBe('1:15')
     act(() => restRow(host).click())
     pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
-    const wheel = render(useUI.getState().sheets.at(-1))
-    expect(wheel.querySelector('.dw-read').textContent).toBe('1:15')
-    done(wheel)
+    const picker = render(useUI.getState().sheets.at(-1))
+    expect(picker.querySelector('.dp-read').textContent).toBe('1:15')
+    done(picker)
     act(() => save(host))
     expect(onSave.mock.calls[0][0].restSec).toBe(75)
   })
 
-  it('the warm-ups’ wheel opens on their rest that applies: the profile’s, else half the work sets’ (#735, #165)', () => {
+  it('the warm-ups’ picker opens on their rest that applies: the profile’s, else half the work sets’ (#735, #165)', () => {
     exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 }, vi.fn())
     let host = render(useUI.getState().sheets.at(-1))
     const warmRow = h => [...h.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Rest between warm-ups')
     act(() => warmRow(host).click())
     pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
-    expect(render(useUI.getState().sheets.at(-1)).querySelector('.dw-read').textContent).toBe('38s')
+    expect(render(useUI.getState().sheets.at(-1)).querySelector('.dp-read').textContent).toBe('38s')
 
     useStore.setState(s => ({ S: { ...s.S, warmupRestSec: 40 } }))
     exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 }, vi.fn())
     host = render(useUI.getState().sheets.at(-1))
     act(() => warmRow(host).click())
     pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
-    expect(render(useUI.getState().sheets.at(-1)).querySelector('.dw-read').textContent).toBe('40s')
+    expect(render(useUI.getState().sheets.at(-1)).querySelector('.dp-read').textContent).toBe('40s')
     useStore.setState(s => { const { warmupRestSec, ...rest } = s.S; return { S: rest } })
   })
 })

@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': '{0} minutes',
   '{0} second': '{0} seconde',
   '{0} seconds': '{0} secondes',
-  'Scroll to 0:00 to turn the rest timer off.': 'Fais défiler jusqu’à 0:00 pour couper le minuteur.',
   'The short break between the bursts of a rest-pause set.': 'La courte pause entre les salves d’une série rest-pause.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Chaque exercice peut aussi avoir son propre repos. Règle-le dans les réglages de l’exercice d’une routine.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'L’iPhone ne laisse pas ForkLift vibrer. Un son ou un flash font l’affaire.',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Ouvre Réglages → Compte → « Associer l’application mobile » sur ton site ForkLift dans un navigateur et saisis le nouveau code qui s’y affiche. Ce que ce téléphone a gardé est fusionné avec ton compte.',
   'Change the time left': 'Changer le temps restant',
   'Paused': 'En pause',
-  'Scroll to 0:00 to end the rest now.': 'Fais défiler jusqu’à 0:00 pour finir le repos tout de suite.',
   'Time left': 'Temps restant',
   'All settings': 'Tous les réglages',
   'Changes stick for your next workouts too.': 'Tes changements valent aussi pour tes prochaines séances.',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'La dernière série d’échauffement garde le repos complet avant ta première série de travail.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Jours par semaine',
-  'Hours': 'Heures',
   'h': 'h',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'Cet appareil a 1 séance absente de cette sauvegarde. Remplacer la supprime.',
@@ -4949,6 +4946,8 @@ export default {
   "Total ({0})": "Total ({0})",
   "Two happy notes after the tick, when sounds are on.": "Deux notes joyeuses après la coche, si les sons sont activés.",
   "Type a time like 25:00 or 1:45:00.": "Tape un temps comme 25:00 ou 1:45:00.",
+  "Type {0} for {1}": "Tape {0} pour {1}",
+  "Custom…": "Autre…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Méthode au mètre ruban de l'U.S. Navy. Ventre au nombril, cou sous le larynx.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Sous la prochaine série : sa part de ton meilleur e1RM et les rép. qu'il faut pour un record.",
   "Waist ({0})": "Tour de taille ({0})",

@@ -2212,7 +2212,6 @@ export default {
   '{0} minutes': '{0} minuter',
   '{0} second': '{0} sekund',
   '{0} seconds': '{0} sekunder',
-  'Scroll to 0:00 to turn the rest timer off.': 'Scrolla till 0:00 för att stänga av vilotimern.',
   'The short break between the bursts of a rest-pause set.': 'Den korta pausen mellan burstarna i ett rest-pause-set.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Varje övning kan också ha sin egen vila. Ställ in den i övningsinställningarna i en rutin.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone låter inte ForkLift vibrera. Ett ljud eller en blinkning gör jobbet.',
@@ -2223,7 +2222,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Öppna Inställningar → Konto → ”Parkoppla mobilappen” på din ForkLift-sida i en webbläsare och ange den nya koden som visas där. Det som telefonen sparat slås ihop med ditt konto.',
   'Change the time left': 'Ändra återstående tid',
   'Paused': 'Pausad',
-  'Scroll to 0:00 to end the rest now.': 'Scrolla till 0:00 för att avsluta vilan nu.',
   'Time left': 'Återstående tid',
   'All settings': 'Alla inställningar',
   'Changes stick for your next workouts too.': 'Ändringarna gäller även dina nästa pass.',
@@ -2746,7 +2744,6 @@ export default {
 
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Dagar per vecka',
-  'Hours': 'Timmar',
   'h': 'h',
 
   // --- import with no account: workouts on this device ---
@@ -4996,6 +4993,8 @@ export default {
   "Total ({0})": "Total ({0})",
   "Two happy notes after the tick, when sounds are on.": "Två glada toner efter bocken, när ljud är på.",
   "Type a time like 25:00 or 1:45:00.": "Skriv en tid som 25:00 eller 1:45:00.",
+  "Type {0} for {1}": "Skriv {0} för {1}",
+  "Custom…": "Egen tid…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "U.S. Navys måttbandsmetod. Midja vid naveln, hals under struphuvudet.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Under nästa set: dess andel av ditt bästa e1RM och de rep ett rekord kräver.",
   "Waist ({0})": "Midja ({0})",

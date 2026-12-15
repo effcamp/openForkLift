@@ -10,16 +10,16 @@ import {
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { REST_MAX } from '../lib/duration.ts'
-import { durationSheet } from './DurationWheel.tsx'
+import { durationSheet } from './DurationPicker.tsx'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 
 const clock = (sec: number) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
 
-// The clock is a button: a tap opens the wheel at the time that is left, for a rest that wants
-// to be a round 2:00 rather than eight taps of +15. 0:00 ends the rest, like Skip. What is left
-// is read again at Done, since the rest kept counting while the wheel was open. Done on a wheel
-// nobody turned changes nothing: the rest keeps the seconds it counted down meanwhile, and one
+// The clock is a button: a tap opens the picker at the time that is left, for a rest that wants
+// to be a round 2:00 rather than eight taps of +15. Its Skip ends the rest. What is left is read
+// again at the end, since the rest kept counting while the picker was open. Done on a picker
+// nobody touched changes nothing: the rest keeps the seconds it counted down meanwhile, and one
 // that ran out (or a switch-sides pause that ended) is not started again.
 export function adjustRestSheet() {
   const tm = useUI.getState().timer
@@ -30,13 +30,11 @@ export function adjustRestSheet() {
     value: opened,
     max: REST_MAX,
     off: t('Skip'),
-    footer: t('Scroll to 0:00 to end the rest now.'),
-    onDone: (v: number) => applyRestLeft(v, opened)
+    onDone: (v, touched) => applyRestLeft(v, touched ? undefined : opened)
   })
 }
 
-// What the wheel's Done does to the rest as it is by then: a new time left, the rest ended at
-// 0:00, or a fresh rest when the old one has run out (Ready) or was skipped meanwhile.
+// What a picked time does to the rest as it is by then: a new time left, the rest ended at 0, or a fresh rest when the old one has run out (Ready) or was skipped meanwhile.
 export function applyRestLeft(v: number, opened?: number) {
   if (opened !== undefined && v === opened) return
   const ui = useUI.getState()

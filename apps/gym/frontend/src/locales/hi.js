@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': '{0} मिनट',
   '{0} second': '{0} सेकंड',
   '{0} seconds': '{0} सेकंड',
-  'Scroll to 0:00 to turn the rest timer off.': 'आराम टाइमर बंद करने के लिए 0:00 तक स्क्रॉल करें।',
   'The short break between the bursts of a rest-pause set.': 'रेस्ट-पॉज़ सेट के हिस्सों के बीच का छोटा आराम।',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'हर एक्सरसाइज़ का अपना आराम भी हो सकता है। इसे किसी रूटीन की एक्सरसाइज़ सेटिंग्स में सेट करें।',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone ForkLift को कंपन नहीं करने देता। आवाज़ या चमक से काम हो जाता है।',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'ब्राउज़र में अपनी ForkLift साइट पर सेटिंग्स → खाता → "मोबाइल ऐप पेयर करें" खोलें और वहाँ दिखा नया कोड डालें। इस फ़ोन ने जो रखा है, वह आपके खाते में जोड़ दिया जाएगा।',
   'Change the time left': 'बचा समय बदलें',
   'Paused': 'रुका हुआ',
-  'Scroll to 0:00 to end the rest now.': 'आराम अभी खत्म करने के लिए 0:00 तक स्क्रॉल करें।',
   'Time left': 'बचा समय',
   'All settings': 'सभी सेटिंग्स',
   'Changes stick for your next workouts too.': 'बदलाव आपके अगले वर्कआउट के लिए भी रहेंगे।',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'आख़िरी वार्म-अप सेट को फिर भी पहले वर्क सेट से पहले पूरा आराम मिलता है।',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'हफ़्ते में दिन',
-  'Hours': 'घंटे',
   'h': 'घं.',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'इस डिवाइस पर 1 वर्कआउट है जो इस बैकअप में नहीं है। बदलने से यह मिट जाएगा।',
@@ -4949,6 +4946,8 @@ export default {
   "Total ({0})": "कुल ({0})",
   "Two happy notes after the tick, when sounds are on.": "टिक के बाद दो खुशनुमा सुर, जब आवाज़ चालू हो।",
   "Type a time like 25:00 or 1:45:00.": "25:00 या 1:45:00 जैसा समय लिखें।",
+  "Type {0} for {1}": "{1} के लिए {0} लिखें",
+  "Custom…": "अपना समय…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "यू.एस. नेवी का टेप तरीका। कमर नाभि पर, गर्दन स्वरयंत्र के नीचे।",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "अगले सेट के नीचे: आपके सबसे अच्छे e1RM में उसका हिस्सा और रिकॉर्ड के लिए ज़रूरी रेप।",
   "Waist ({0})": "कमर ({0})",

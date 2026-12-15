@@ -2191,7 +2191,6 @@ export default {
   '{0} minutes': { one: '{0} minuta', few: '{0} minuty', many: '{0} minut', other: '{0} minuty' },
   '{0} second': '{0} sekunda',
   '{0} seconds': { one: '{0} sekunda', few: '{0} sekundy', many: '{0} sekund', other: '{0} sekundy' },
-  'Scroll to 0:00 to turn the rest timer off.': 'Przewiń do 0:00, aby wyłączyć minutnik.',
   'The short break between the bursts of a rest-pause set.': 'Krótka przerwa między seriami cząstkowymi rest-pause.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'Każde ćwiczenie może mieć też własną przerwę. Ustawisz ją w ustawieniach ćwiczenia w planie treningowym.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone nie pozwala ForkLift wibrować. Dźwięk albo mignięcie wystarczą.',
@@ -2202,7 +2201,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Otwórz Ustawienia → Konto → „Sparuj aplikację mobilną” na swojej stronie ForkLift w przeglądarce i wpisz nowy kod, który się tam pojawi. To, co zachował ten telefon, zostanie scalone z twoim kontem.',
   'Change the time left': 'Zmień pozostały czas',
   'Paused': 'Wstrzymano',
-  'Scroll to 0:00 to end the rest now.': 'Przewiń do 0:00, by od razu skończyć przerwę.',
   'Time left': 'Pozostały czas',
   'All settings': 'Wszystkie ustawienia',
   'Changes stick for your next workouts too.': 'Zmiany zostają też na kolejne treningi.',
@@ -2709,7 +2707,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'Ostatnia seria rozgrzewkowa i tak dostaje pełną przerwę przed pierwszą serią roboczą.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Dni w tygodniu',
-  'Hours': 'Godziny',
   'h': 'godz.',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'Na tym urządzeniu jest 1 trening, którego nie ma w tej kopii. Zastąpienie danych go usunie.',
@@ -4949,6 +4946,8 @@ export default {
   "Total ({0})": "Suma ({0})",
   "Two happy notes after the tick, when sounds are on.": "Dwa radosne dźwięki po odhaczeniu, gdy dźwięki są włączone.",
   "Type a time like 25:00 or 1:45:00.": "Wpisz czas, np. 25:00 albo 1:45:00.",
+  "Type {0} for {1}": "Wpisz {0}, aby ustawić {1}",
+  "Custom…": "Własny…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Metoda taśmy U.S. Navy. Talia na wysokości pępka, szyja poniżej krtani.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Pod następną serią: jej udział w twoim najlepszym e1RM i powtórzenia potrzebne do rekordu.",
   "Waist ({0})": "Talia ({0})",

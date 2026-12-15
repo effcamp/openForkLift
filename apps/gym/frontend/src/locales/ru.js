@@ -2195,7 +2195,6 @@ export default {
   '{0} minutes': { one: '{0} минута', few: '{0} минуты', many: '{0} минут', other: '{0} минуты' },
   '{0} second': '{0} секунда',
   '{0} seconds': { one: '{0} секунда', few: '{0} секунды', many: '{0} секунд', other: '{0} секунды' },
-  'Scroll to 0:00 to turn the rest timer off.': 'Прокрутите до 0:00, чтобы выключить таймер.',
   'The short break between the bursts of a rest-pause set.': 'Короткая пауза между частями подхода рест-пауза.',
   'Each exercise can have its own rest too. Set it in the exercise settings of a routine.': 'У каждого упражнения может быть и свой отдых. Задайте его в настройках упражнения в программе.',
   'iPhone doesn’t let ForkLift vibrate. A sound or a flash does the job.': 'iPhone не даёт ForkLift вибрировать. Хватит звука или вспышки.',
@@ -2206,7 +2205,6 @@ export default {
   'Open Settings → Account → “Pair the mobile app” on your ForkLift site in a browser and enter the new code shown there. What this phone kept is merged into your account.': 'Откройте Настройки → Аккаунт → «Сопряжение мобильного приложения» на своём сайте ForkLift в браузере и введите показанный там новый код. То, что сохранил этот телефон, будет объединено с вашим аккаунтом.',
   'Change the time left': 'Изменить оставшееся время',
   'Paused': 'На паузе',
-  'Scroll to 0:00 to end the rest now.': 'Прокрутите до 0:00, чтобы сразу закончить отдых.',
   'Time left': 'Осталось',
   'All settings': 'Все настройки',
   'Changes stick for your next workouts too.': 'Изменения сохранятся и для следующих тренировок.',
@@ -2713,7 +2711,6 @@ export default {
   'The last warm-up still gets the full rest before your first work set.': 'Последний разминочный подход всё равно получает полный отдых перед первым рабочим.',
   // --- Coach intake: days and session wheels ---
   'Days per week': 'Дней в неделю',
-  'Hours': 'Часы',
   'h': 'ч',
   // --- import with no account: workouts on this device ---
   'This device has 1 workout that is not in this backup. Replacing deletes it.': 'На этом устройстве есть 1 тренировка, которой нет в этой копии. Замена её удалит.',
@@ -4953,6 +4950,8 @@ export default {
   "Total ({0})": "Сумма ({0})",
   "Two happy notes after the tick, when sounds are on.": "Две радостные ноты после отметки, когда звук включён.",
   "Type a time like 25:00 or 1:45:00.": "Введи время, например 25:00 или 1:45:00.",
+  "Type {0} for {1}": "Введи {0} для {1}",
+  "Custom…": "Другое…",
   "U.S. Navy tape method. Waist at the navel, neck below the larynx.": "Метод сантиметровой ленты ВМС США. Талия на уровне пупка, шея под гортанью.",
   "Under the next set: its share of your best e1RM and the reps a record needs.": "Под следующим подходом: его доля от твоего лучшего e1RM и сколько повторений нужно для рекорда.",
   "Waist ({0})": "Талия ({0})",
