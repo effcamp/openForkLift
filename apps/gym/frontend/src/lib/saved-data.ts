@@ -115,7 +115,7 @@ const cfgFields = {
   note: text,
   subs: texts,
   subCfg: map,
-  warmupRows: z.optional(z.nullable(z.array(obj))),
+  warmupRows: z.optional(z.nullable(z.array(z.looseObject({ wp: num, w: num, r: num })))),
   pyramid: z.optional(z.nullable(z.array(z.union([z.number(), z.string()])))),
   intensifier: maybeObj
 }

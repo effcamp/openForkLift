@@ -162,6 +162,7 @@ import {
   updateRoutineFromEntry,
   routineSlotIndex,
   ownWarmupsChange,
+  keepsWeights,
   keepOwnWarmups,
   replaceSlotExercise
 } from '../lib/routines.ts'
@@ -181,6 +182,7 @@ import {
   toggleFailure,
   isDropSet,
   isRestPauseSet,
+  hasCompletedWork,
   isClusterSet,
   dropsOf,
   clustersOf,
@@ -308,6 +310,8 @@ interface BlockProps {
   onRemoveSet: () => void
   onAddWarmup: () => void
   onKeepWarmups: (() => void) | null
+  /** They are kept as the weights they are, not as a share of the work weight. */
+  keptAsWeights: boolean
   onRemoveSetAt?: (i: number) => void
   onCopySetAt?: (i: number) => void
   onStartTimed: (i: number, onFocusProgress?: FocusProgress) => void
@@ -528,6 +532,7 @@ function ExerciseBlock({
   onRemoveSet,
   onAddWarmup,
   onKeepWarmups,
+  keptAsWeights,
   onRemoveSetAt,
   onCopySetAt,
   onStartTimed,
@@ -1107,6 +1112,11 @@ function ExerciseBlock({
   // last, on its own.
   // The exercise's own rest, or the default it falls back to (lib/supersetFlow.ts restSecFor).
   const ownRest = ownExerciseRest(entry.target)
+  // No work set done yet, on an exercise that warms up in sets (rest-pause builds its own, cardio has none).
+  const warmupsOpen =
+    modeOf({ ...entry.target, id: entry.id }) !== 'cardio' &&
+    entry.target?.intensifier?.type !== 'restpause' &&
+    !entry.sets.some((s: SetRow) => !isWarmupRow(s) && hasCompletedWork(s))
   const restSub =
     ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(defaultRest(S, entry.id)))
   const backups = (entry.target?.subs || [])
@@ -1145,7 +1155,9 @@ function ExerciseBlock({
             onKeepWarmups && {
               icon: 'sunrise',
               label: t('Keep these warm-ups'),
-              sub: t('Saved in the routine, scaled to your work weight'),
+              sub: keptAsWeights
+                ? t('Saved in the routine, at these weights')
+                : t('Saved in the routine, scaled to your work weight'),
               onClick: onKeepWarmups
             },
             onRest && { icon: 'timer', label: t('Rest timer'), sub: restSub, onClick: onRest },
@@ -2323,15 +2335,29 @@ function ExerciseBlock({
             </Button>
           </div>
         ) : (
-          <Button
-            className="wk-add"
-            size="sm"
-            icon="plus"
-            aria-label={several ? inEx(t('Add set')) : undefined}
-            onClick={onAddSet}
-          >
-            {t('Add set')}
-          </Button>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            {/* One tap to another warm-up until the work sets begin (#164); after that it is in the ⋯ menu. */}
+            {warmupsOpen && (
+              <Button
+                className="wk-add"
+                size="sm"
+                icon="sunrise"
+                aria-label={several ? inEx(t('Add warm-up set')) : undefined}
+                onClick={onAddWarmup}
+              >
+                {t('Add warm-up set')}
+              </Button>
+            )}
+            <Button
+              className="wk-add"
+              size="sm"
+              icon="plus"
+              aria-label={several ? inEx(t('Add set')) : undefined}
+              onClick={onAddSet}
+            >
+              {t('Add set')}
+            </Button>
+          </div>
         )}
       </div>
     </>
@@ -2982,7 +3008,12 @@ function ActiveWorkout() {
           c.key === 'note'
             ? t('Note')
             : c.key === 'warmupRows'
-              ? t('Warm-ups') + ' → ' + ownRowsLine(c.to, t('Bar'))
+              ? t('Warm-ups') +
+                ' → ' +
+                ownRowsLine(
+                  c.to.map(r => (r.w === undefined ? r : { ...r, w: shownWeight(S, entryId, r.w) })),
+                  t('Bar')
+                )
               : c.key === 'warmupSets'
                 ? t('Warm-up sets') + ' ' + c.from + ' → ' + c.to
                 : t('Rest') + ' ' + restWord(c.from, entryId) + ' → ' + restWord(c.to, entryId)
@@ -3011,6 +3042,10 @@ function ActiveWorkout() {
 
   // "Keep these warm-ups" (#525): the rows on screen become the routine slot's own block, as a
   // share of today's first work weight. Only on a planned exercise with warm-ups to keep.
+  const slotOf = (idx: number) => {
+    const routine = S.routines.find((r: Routine) => r.id === A.entries[idx]?.rid)
+    return routine?.ex[routineSlotIndex(routine, A.entries, idx)]
+  }
   const keepWarmupsFor = (idx: number) => {
     const entry = A.entries[idx]!
     const routine = !editing && entry?.rid ? S.routines.find((r: Routine) => r.id === entry.rid) : null
@@ -3019,6 +3054,7 @@ function ActiveWorkout() {
     if (at < 0) return null
     const rows = ownWarmupsChange(routine.ex[at], entry, barFloor(S, entry.id), { force: true })
     if (!rows) return null
+    const asWeights = keepsWeights(routine.ex[at])
     const activeId = A.id,
       entryId = entry.id
     return () => {
@@ -3031,7 +3067,14 @@ function ActiveWorkout() {
         keepOwnWarmups(slot, rows)
         kept = true
       })
-      if (kept) useUI.getState().toast(t('Kept. Same warm-ups next time, scaled to your work weight.'))
+      if (kept)
+        useUI
+          .getState()
+          .toast(
+            asWeights
+              ? t('Kept. Same warm-ups next time, at these weights.')
+              : t('Kept. Same warm-ups next time, scaled to your work weight.')
+          )
     }
   }
 
@@ -3065,6 +3108,7 @@ function ActiveWorkout() {
     onRemoveSet: () => removeSet(idx),
     onAddWarmup: () => addWarmup(idx),
     onKeepWarmups: keepWarmupsFor(idx),
+    keptAsWeights: keepsWeights(slotOf(idx)),
     onRemoveSetAt: (i: number) => removeSetAt(idx, i),
     onCopySetAt: (i: number) => copyActiveSet(idx, i),
     onStartTimed: (i: number, onFocusProgress?: FocusProgress) => startTimed(idx, i, onFocusProgress),
