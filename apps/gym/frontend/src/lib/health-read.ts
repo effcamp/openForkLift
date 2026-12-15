@@ -29,7 +29,7 @@ export interface HubRecord {
   clientId?: unknown
   origin?: unknown
 }
-/** The phone file's old body store (mergeBodyComp): per kind, readings oldest first. */
+/** The phone file's old body store: per kind, readings oldest first. */
 export interface BodyPoint {
   t: number
   v: number
@@ -166,7 +166,7 @@ export function mergeWeighIns(
 // @TheBlackSide243 (#589), body water from @elmillgoa (#1014)). Health Connect has all five, Apple
 // Health body fat and lean mass. It is shown under Body measurements as the hub has it, read-only,
 // and never competes with a measurement you typed in. Until 2026-12-14 it was kept in this phone's
-// health file only (mergeBodyComp, still used to read that file); now it syncs (S.bodyComp below).
+// health file only; now it syncs (S.bodyComp below).
 
 export const BODY_KINDS: string[] = ['fat', 'lean', 'bone', 'water', 'bmr']
 // Plausible bounds per kind: anything outside is another person's profile or a scale's hiccup.
@@ -177,53 +177,20 @@ const BODY_RANGE: Record<string, [number, number]> = {
   water: [10, 120],
   bmr: [500, 5000]
 }
-// Readings kept per kind: a weigh-in a day for well over half a year.
-export const BODY_KEEP = 240
-
-/**
- * Body-composition records from the hub (`records`: [{ kind, t, v, id, origin, clientId }], fat in
- * percent, masses in kg, BMR in kcal a day) merged into `store` ({ fat: [{ t, v, id }], ... }),
- * returning the new store, or null when nothing new came in. One reading per id (and per time, a
- * second scale app copying the first), newest last, the oldest let go past BODY_KEEP.
- */
-export function mergeBodyComp(store: Partial<BodyStore> | null | undefined, records: unknown): BodyStore | null {
-  const out: BodyStore = {}
-  let changed = false
-  for (const k of BODY_KINDS) {
-    const had = store?.[k]
-    out[k] = Array.isArray(had) ? [...had] : []
-  }
-  for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
-    const range = r?.kind ? BODY_RANGE[r.kind] : undefined
-    if (!r || isOwnRecord(r) || !range) continue
-    const t = Number(r.t),
-      v = Number(r.v)
-    const [lo, hi] = range
-    if (!(t > 0) || !(v >= lo && v <= hi)) continue
-    const list = out[r.kind as string] as BodyPoint[]
-    const id = String(r.id || '')
-    if (list.some(x => (id && x.id === id) || x.t === t)) continue
-    list.push({ t, v: Math.round(v * 100) / 100, ...(id ? { id } : {}) })
-    changed = true
-  }
-  if (!changed) return null
-  for (const k of BODY_KINDS) out[k] = (out[k] as BodyPoint[]).sort((a, b) => a.t - b.t).slice(-BODY_KEEP)
-  return out
-}
 
 /* Synced since 2026-12-14 (the maintainer: body fat should reach the server too): what is read
    now goes into the profile as `S.bodyComp`, a stamped map (lib/sync-merge.ts STAMPED_MAPS, a
    `map_entry` record per reading), so it syncs and every device shows it. Each entry is
    { k: kind, t, v, src, _ts }, keyed by the reading's hub id, so two phones reading the same
    reading write the same key. Still read-only and never mixed into the measurements you type in.
-   The phone file's old `body` (mergeBodyComp above) moves into it once (lib/health-sync.ts). */
+   The phone file's old `body` moves into it once (lib/health-sync.ts). */
 
 /** A reading's key in S.bodyComp: the same on every phone that reads it. */
 export const bodyCompKey = (r: HubRecord | null | undefined): string =>
   'b' + hashId(String(r?.kind) + ':' + String(r?.id || r?.t || ''))
 
 /**
- * Body-composition records from the hub (as mergeBodyComp takes them) added to `S.bodyComp`
+ * Body-composition records from the hub (fat in percent, masses in kg, BMR in kcal a day) added to `S.bodyComp`
  * (mutated), stamped `now`. Skips openGym's own, unknown kinds, values out of range, a key already
  * there and a reading of the same kind at the same time (a second scale app copying the first).
  * Returns the keys added.

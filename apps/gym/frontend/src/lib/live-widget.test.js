@@ -189,13 +189,6 @@ describe('the buttons, from any surface', () => {
     LA.applyLiveEvents([{ id: 'e2', type: 'adjust', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0, field: 'e', value: J.NO_EFFORT }], box.st)
     expect(box.S.active.entries[0].sets[0].rir).toBeUndefined()
   })
-  it('runs the in-app card\'s Log set through the same path, so a Lock Screen tap for that set does nothing more', () => {
-    const box = mk()
-    const calls = handlersFor(box)
-    expect(LA.runLiveAction('log', box.st)).toBe(true)
-    LA.applyLiveEvents([{ id: 'lock-1', type: 'setDone', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0 }], box.st)
-    expect(calls.filter(c => c[0] === 'done')).toEqual([['done', 0, 0]])
-  })
   it('pauses to the state asked for, not as a toggle', () => {
     const box = mk()
     const calls = handlersFor(box)

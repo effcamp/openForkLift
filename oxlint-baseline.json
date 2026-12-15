@@ -279,9 +279,6 @@
   "apps/gym/frontend/src/components/CardioWeek.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 4
   },
-  "apps/gym/frontend/src/components/ChatInput.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
   "apps/gym/frontend/src/components/CheckinReminder.shortcut.test.jsx": {
    "typescript(no-floating-promises)": 3
   },
@@ -654,7 +651,7 @@
    "typescript(no-non-null-assertion)": 2,
    "typescript(no-redundant-type-constituents)": 3,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-optional-chain)": 8
+   "typescript(prefer-optional-chain)": 6
   },
   "apps/gym/frontend/src/lib/avatar.ts": {
    "typescript(no-base-to-string)": 1,
@@ -738,9 +735,8 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/lib/daily-form.ts": {
-   "typescript(no-non-null-assertion)": 2,
-   "typescript(prefer-nullish-coalescing)": 3,
-   "typescript(prefer-optional-chain)": 1
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/lib/day-notes.test.js": {
    "eslint(no-unused-vars)": 1
@@ -842,9 +838,6 @@
    "typescript(no-dynamic-delete)": 2,
    "typescript(require-array-sort-compare)": 1
   },
-  "apps/gym/frontend/src/lib/exercise-muscle-batch-1.ts": {
-   "unicorn(no-useless-fallback-in-spread)": 4
-  },
   "apps/gym/frontend/src/lib/exercise-muscle-batch-2.test.js": {
    "vitest(expect-expect)": 11
   },
@@ -858,10 +851,6 @@
   "apps/gym/frontend/src/lib/exercises.ts": {
    "typescript(no-dynamic-delete)": 1,
    "typescript(prefer-optional-chain)": 2
-  },
-  "apps/gym/frontend/src/lib/exif-date.test.js": {
-   "typescript(no-misused-spread)": 2,
-   "unicorn(no-new-array)": 3
   },
   "apps/gym/frontend/src/lib/export-csv.ts": {
    "typescript(no-base-to-string)": 1,
@@ -989,7 +978,6 @@
   "apps/gym/frontend/src/lib/health-read.ts": {
    "typescript(no-base-to-string)": 4,
    "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
    "typescript(prefer-optional-chain)": 2,
    "unicorn(prefer-string-starts-ends-with)": 1
@@ -1028,7 +1016,7 @@
   "apps/gym/frontend/src/lib/journal.ts": {
    "typescript(no-base-to-string)": 3,
    "typescript(no-unnecessary-type-conversion)": 3,
-   "typescript(prefer-optional-chain)": 2,
+   "typescript(prefer-optional-chain)": 1,
    "typescript(restrict-template-expressions)": 1
   },
   "apps/gym/frontend/src/lib/ladders.ts": {
@@ -1606,7 +1594,7 @@
   },
   "apps/gym/frontend/src/lib/workout-media.ts": {
    "typescript(prefer-nullish-coalescing)": 1,
-   "typescript(prefer-optional-chain)": 2
+   "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/lib/workout-model.test.js": {
    "eslint(no-unused-vars)": 1

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bodyFromForm, emptyForm, formFromFood, formProblem, isOwn } from './own-food.ts'
+import { bodyFromForm, emptyForm, formFromFood, formProblem } from './own-food.ts'
 import { categoryLabel } from './food-categories.ts'
 import type { Food } from '../types/food.ts'
 
@@ -90,11 +90,6 @@ describe('a food of your own', () => {
     const b = bodyFromForm(f, 'serving')
     expect(b.barcode).toBe('4006381333931')
     expect(b.nutrients).toEqual({ energy: 400, protein: 10, sodium: 400 })
-  })
-
-  it('tells your own foods from the catalogue', () => {
-    expect(isOwn(food())).toBe(true)
-    expect(isOwn(food({ source: 'usda' }))).toBe(false)
   })
 })
 

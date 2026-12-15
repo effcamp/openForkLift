@@ -43,8 +43,6 @@ export interface WidgetLinkDeps {
   finishSheet?: (() => void) | null
 }
 
-export const WIDGET_SCHEME = 'forklift'
-
 /** What a link asks for, or null for anything that is not one of ours. */
 export function parseWidgetLink(url: unknown): WidgetTarget | null {
   if (typeof url !== 'string') return null

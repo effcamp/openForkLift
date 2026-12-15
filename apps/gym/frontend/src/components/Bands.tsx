@@ -11,7 +11,6 @@ import {
   cleanBands,
   starterBands,
   newBandId,
-  setBandsOf,
   bandLabel,
   BAND_COLORS,
   BAND_NAME_MAX,
@@ -278,18 +277,3 @@ function BandsSheet({ close }: { close: () => void }) {
 }
 
 export const bandsSheet = () => useUI.getState().openSheet((close: () => void) => <BandsSheet close={close} />)
-
-/** "Red + Yellow" as dots, for a plan line or a summary. */
-export function BandDots({ ids }: { ids?: readonly string[] | null }) {
-  const list: unknown = useStore(s => s.S.bands)
-  const m = new Map(bandsOf({ bands: list }).map(b => [b.id, b]))
-  const picked = setBandsOf({ bands: ids })
-  if (!picked.length) return null
-  return (
-    <span className="banddots" aria-hidden="true">
-      {picked.map(id => (
-        <span key={id} className="banddot" style={bandColor(m.get(id)?.color || '#8d8d8d')} />
-      ))}
-    </span>
-  )
-}

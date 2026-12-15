@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LADDERS, allLadders, ladderOf, nextRung, prevRung, reachedRung, saveLadder, deleteLadder, ownLadders } from './ladders.ts'
+import { LADDERS, allLadders, ladderOf, nextRung, reachedRung, saveLadder, deleteLadder, ownLadders } from './ladders.ts'
 import { nextPrescription, POLICIES_FOR, LADDER_TOP } from './progression.ts'
 import { EXIDX } from './exercises.ts'
 import { buildPlannedEntry } from './session-start.ts'
@@ -13,7 +13,6 @@ describe('ladders', () => {
       for (const id of l.steps) expect(EXIDX[id], id).toBeTruthy()
     }
     expect(nextRung({}, '0662')).toBe('0283')   // push-up → diamond push-up
-    expect(prevRung({}, '0662')).toBe('3211')
     expect(nextRung({}, '0725')).toBe(null)      // one-arm push-up: the top
     expect(nextRung({}, '0025')).toBe(null)      // a barbell lift is in no ladder
   })

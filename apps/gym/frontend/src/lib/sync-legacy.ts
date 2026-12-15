@@ -5,7 +5,7 @@
  * device's stamped settings and undid what the old app changed offline: its rest time, its plan
  * day, its note went back. Nothing says which side changed a setting, except one thing the old
  * app left behind: the fingerprint of the copy it last agreed on with the server
- * (lib/sync-changes.ts, `gym_synced_fp`), with one hash (`s`) over everything but the lists.
+ * (its lib/sync-changes.ts, `gym_synced_fp`), with one hash (`s`) over everything but the lists.
  *
  * Each setting the two copies hold differently was changed on one side or the other since that
  * copy (or on both). Trying every way round and hashing it the way v1.3.9 did finds the copy they
@@ -20,7 +20,7 @@
  */
 import { stampEdits, type Doc } from './sync-merge.ts'
 
-// v1.3.9's fingerprint left these out of `s` (lib/sync-changes.ts at v1.3.9).
+// v1.3.9's fingerprint left these out of `s` (its lib/sync-changes.ts).
 const NOT_CONTENT_139 = new Set(['_ts', '_rev', 'active', 'workouts', 'bodyweight', 'routines', 'customEx'])
 // Records v1.3.9 never changes: whatever this device holds is what the copy it agreed on held.
 const KEEP_LOCAL = new Set(['deleted', 'edited', '_wid', '_wids'])

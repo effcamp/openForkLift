@@ -107,6 +107,3 @@ export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
     packageQuantity: f.packageSize && f.packageSize > 0 ? f.packageSize : null
   }
 }
-
-/** Your own food, as opposed to one of the catalogue's. */
-export const isOwn = (f: Pick<Food, 'source'>) => f.source === 'user'

@@ -28,25 +28,3 @@ export default function Glyph({
     </span>
   )
 }
-
-// Emoji at the start or end of a sentence: "Your 2026 in openGym is ready 🎉" → text and 🎉.
-const EDGE = /^([\p{Extended_Pictographic}\u{FE0F}\u{200D}]+)\s*|\s*([\p{Extended_Pictographic}\u{FE0F}\u{200D}]+)$/gu
-export function splitEmoji(text: string | number | null | undefined): { text: string; emoji: string } {
-  let emoji = ''
-  const rest = String(text ?? '').replace(EDGE, (_m, a: string | undefined, b: string | undefined) => {
-    emoji += a || b || ''
-    return ''
-  })
-  return { text: rest, emoji }
-}
-
-/** A translated line with an emoji in it: the words, and the emoji only when emoji are chosen. */
-export function EmojiText({ text, icon = null }: { text: string; icon?: string | null }) {
-  const { text: words, emoji } = splitEmoji(text)
-  if (!emoji) return words
-  return (
-    <>
-      {words} <Glyph icon={icon} emoji={emoji} />
-    </>
-  )
-}

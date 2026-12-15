@@ -1,16 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  DRINKS,
-  drinkById,
-  drinkEntry,
-  drinkNutrients,
-  isAlcoholic,
-  isPlain,
-  presetOf,
-  sizeFor,
-  thirdOf,
-  waterProgress
-} from './drinks.ts'
+import { DRINKS, drinkById, drinkEntry, drinkNutrients, isPlain, sizeFor, thirdOf, waterProgress } from './drinks.ts'
 
 const water = drinkById('water')!
 const wine = drinkById('wine')!
@@ -50,14 +39,6 @@ describe('drink presets', () => {
     expect(thirdOf(wine)).toBe('alcohol')
     expect(thirdOf(coffee)).toBe('caffeine')
     expect(thirdOf(drinkById('soda')!)).toBeNull()
-    expect(isAlcoholic(wine)).toBe(true)
-    expect(isAlcoholic(water)).toBe(false)
-  })
-  it('finds the preset an entry was logged from', () => {
-    expect(
-      presetOf({ snapshot: { source: 'drink', sourceId: 'tea', basisUnit: 'ml', nutrients: {} } as never })?.id
-    ).toBe('tea')
-    expect(presetOf({ snapshot: { source: 'off', basisUnit: 'ml', nutrients: {} } })).toBeUndefined()
   })
 })
 

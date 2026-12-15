@@ -61,21 +61,6 @@ export function nudgeCheckPlan(
   return [...byDate.values()].sort((a, b) => a.at - b.at)
 }
 
-/**
- * What one answer from GET /api/nudge-check takes back for its day: everything once the day was
- * trained or excused (`done`), only the nudge when the server would not nudge it (its plan moved),
- * nothing on anything else. No answer (offline, an error) or one that is not the server's for this
- * day: nothing, the phone keeps what it planned. The native plugins apply the same rule.
- */
-export function idsToCancel(entry: CheckDay | null | undefined, answer: unknown): number[] {
-  if (!entry || !answer || typeof answer !== 'object') return []
-  const a = answer as { date?: unknown; done?: unknown; nudge?: unknown }
-  if (a.date !== entry.date) return []
-  if (a.done === true) return [...entry.reminder, ...entry.nudge]
-  if (a.nudge === false) return [...entry.nudge]
-  return []
-}
-
 // Registered once, and handed out inside an object: a Capacitor plugin proxy answers `then` with
 // a native call that never settles, so a promise resolved with the bare proxy hangs (#42).
 let pluginP: Promise<{ NudgeCheck: NudgeCheckPlugin } | null> | null = null

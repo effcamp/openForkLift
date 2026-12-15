@@ -363,8 +363,6 @@ const NO_MATCH = new Set(
     'barbell safety squat bar squat'
   ].map(n => keyOf(n))
 )
-/** True when a name is one of those: matching it must not fall back to a looser name either. */
-export const isNoMatch = (name: unknown): boolean => NO_MATCH.has(keyOf(name))
 
 let ALIAS_IDX: Map<string, string> | null = null
 const aliasIndex = (): Map<string, string> => {

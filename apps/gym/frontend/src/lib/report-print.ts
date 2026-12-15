@@ -769,11 +769,6 @@ export function reportPrintHTML(
   })
 }
 
-/** Print the report (see printDocument): the dialog on the web, the print sheet in the app. */
-export function printReport(S: State, opts?: ReportOpts): Promise<void> {
-  return printDocument(reportPrintHTML(S, opts), t('Performance report'))
-}
-
 /** Print one finished workout. */
 export function printWorkout(S: State, w: Workout, opts?: { owner?: string; probe?: boolean }): Promise<void> {
   return printDocument(workoutPrintHTML(S, w, opts), w.name || t('Workout'))

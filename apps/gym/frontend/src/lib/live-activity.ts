@@ -29,8 +29,7 @@
 // rest's buttons). The surfaces pick what to draw from the set they show and the moment (a set to
 // do, a hold, a rest, a rest before a new exercise, all done), so a set the Lock Screen moves on to
 // by itself is drawn right too. More buttons queue more events: adjust, restAdd, prev, warm,
-// addSet, pause. The workout screen's strip runs its buttons through the same events
-// (runLiveAction), so every surface ends up in one applier, once per event id.
+// addSet, pause. Every surface ends up in one applier, once per event id.
 //
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
 import { readStored, strings } from './stored.ts'
@@ -987,17 +986,6 @@ export function liveActionEvent(
       return v == null ? null : { ...base, type: 'adjust', field: f, value: v, ...at }
     }
   }
-}
-
-/** Runs button `k` from the workout screen's card through the same applier as the Lock Screen's. */
-export function runLiveAction(
-  k: string,
-  getState: GetState,
-  opts: { timer?: Maybe<RestTimer>; now?: number } = {}
-): boolean {
-  const ev = liveActionEvent(k, getState()?.S, opts)
-  if (!ev) return false
-  return applyLiveEvents([ev], getState).includes(ev.id)
 }
 
 /** The workout screen hands over its own tick (and Next, Skip rest) while it is mounted. Returns the unbind. */

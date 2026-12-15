@@ -1,13 +1,9 @@
-// Two small sums for Stats, both asked for on Discord and in Discussions:
-//   lifetimeTotals — everything ever logged: workouts, work sets, hours in the gym, with a
-//                    playful size for the total lifted ("about 9 blue whales")
-//   cardioWeeks    — cardio minutes per week, this week and the ones before it, against an
-//                    optional weekly goal (D#84: the 150 minutes a week health advice talks about)
+// A small sum for Stats: everything ever logged (workouts, work sets, hours in the gym), with a
+// playful size for the total lifted ("about 9 blue whales").
 // Pure, from the profile; nothing is stored.
 import { doneUnits, workoutDuration } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { cardioWeekTotals } from './cardio-goals.ts'
-import { todayISO, fmtNum } from './format.ts'
+import { fmtNum } from './format.ts'
 import { t } from './i18n.ts'
 import type { State } from '../types/model.ts'
 
@@ -47,22 +43,4 @@ export function likenessOf(kg: number): string {
     if (n >= 1) return l.line(n)
   }
   return ''
-}
-
-/**
- * Cardio minutes per week, oldest first, `weeks` of them ending with the current one:
- * [{ week, min }]. The weeks are the profile's (its first day of the week). Sport logged as an
- * activity counts too since 1.4.5 (lib/cardio-goals.ts cardioWeekTotals, which this reads).
- */
-export function cardioWeeks(
-  S: Profile,
-  { weeks = 8, today = todayISO() }: { weeks?: number; today?: string } = {}
-): { week: string; min: number }[] {
-  return cardioWeekTotals(S, { weeks, today }).map(w => ({ week: w.week, min: Math.round(w.by.any?.min || 0) }))
-}
-
-/** The any-cardio goal in minutes, or 0 for none (all the goals: lib/cardio-goals.ts cardioGoalsOf). */
-export const cardioGoalOf = (S: Profile): number => {
-  const n = Math.round(Number(S?.cardioGoal))
-  return Number.isFinite(n) && n > 0 && n <= 3000 ? n : 0
 }

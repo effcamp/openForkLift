@@ -64,28 +64,6 @@ export function fmtDate(iso: string | null | undefined, long?: boolean | null, w
   if (Number.isNaN(d.getTime())) return d.toLocaleDateString(dateLocale(), options)
   return formatter(Intl.DateTimeFormat, dateLocale(), options).format(d)
 }
-export function fmtChatTimestamp(at: number | string, now: number = Date.now()): string {
-  const d = new Date(at)
-  const day = isoOf(d)
-  const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
-  return day === isoOf(new Date(now)) ? time : fmtDate(day) + ' · ' + time
-}
-// A span of days, e.g. an import's first and last workout. The year is shown when the span
-// crosses one or lies outside the current year: "3 Feb – 21 Dec" over two years read as one.
-export function fmtDateRange(
-  from: string | null | undefined,
-  to: string | null | undefined,
-  long?: boolean,
-  now: Date = new Date()
-): string {
-  if (!from) return ''
-  const last = to || from
-  const year = String(now.getFullYear())
-  const withYear = from.slice(0, 4) !== last.slice(0, 4) || from.slice(0, 4) !== year
-  return from === last
-    ? fmtDate(from, long, withYear)
-    : fmtDate(from, long, withYear) + ' – ' + fmtDate(last, long, withYear)
-}
 export function fmtDur(ms: number): string {
   const m = Math.floor(ms / 60000)
   return m >= 60 ? t('{0}h {1}m', Math.floor(m / 60), m % 60) : t('{0} min', m)
@@ -261,21 +239,6 @@ export const localTZ = (): string => {
 }
 
 export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-// What each accent is called, for a screen reader (Settings' swatches carry no text). The first
-// is the brand's own green, the logo's #a3e635, and what a new profile starts on (lib/accent.ts
-// NEW_ACCENT); 'lime' is the iOS green every profile wore before 1.4.5, kept as "Classic green"
-// and still what a profile that never picked one draws (DEFAULT_ACCENT).
-export const ACCENT_NAMES: Record<string, string> = {
-  brand: 'ForkLift green',
-  lime: 'Classic green',
-  sky: 'Blue',
-  orange: 'Orange',
-  violet: 'Purple',
-  pink: 'Pink',
-  red: 'Red',
-  teal: 'Teal',
-  gold: 'Yellow'
-}
 export const ACCENTS: Record<string, string> = {
   brand: '#a3e635',
   lime: '#30d158',

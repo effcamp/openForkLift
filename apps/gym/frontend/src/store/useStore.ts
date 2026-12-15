@@ -39,7 +39,6 @@ import { convertStateUnit } from '../lib/units.ts'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.ts'
 import { keptHashes } from '../lib/media-refs.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.ts'
-import { syncFingerprint } from '../lib/sync-changes.ts'
 import {
   applyPulled,
   applyResults,
@@ -279,7 +278,7 @@ const DIRTY_KEY = 'gym_dirty' // the saved copy owes the server a change
 // (lib/sync-legacy.ts), holding the fingerprint that app last agreed on with the server.
 const LEGACY_KEY = 'gym_legacy_owed'
 const SYNCED_AT_KEY = 'gym_synced_at' // when this device and the server last held the same copy
-const SYNCED_FP_KEY = 'gym_synced_fp' // a fingerprint of that copy (lib/sync-changes.ts)
+const SYNCED_FP_KEY = 'gym_synced_fp' // v1.3.9's fingerprint of that copy: read once, then removed
 // Changes a forced sign-out or disconnect kept on this device, by server and account, until it
 // reaches that server as that account again. On a phone also a file beside the state mirror.
 const STASH_KEY = 'gym_stash'
@@ -725,7 +724,6 @@ export const useStore = create<StoreState>()((set, get) => {
   let adopting: Promise<AdoptResult> | null = null // the adoptProfile in flight
   let rejoined = false // the account signing in is the one this copy already belongs to (setUser)
   let pairedBase: string | null = null // mobile build: the address of the paired server, while there is one
-  let fpOf: State | null = null // the copy the stored fingerprint was last taken of (confirmed)
   let keeping: Promise<void> | null = null // phone: the file write of what keepForPrevious set aside, until it lands
   let mirrorQ: Promise<void> = Promise.resolve() // phone: the file mirror's writes, one after the other (saveMirror)
   // The write of the saved copy this tab last read or made, and whose copy it was (joinSaved).
@@ -1006,17 +1004,14 @@ export const useStore = create<StoreState>()((set, get) => {
     else setSync({ offline: false, lastError, ...extra })
   }
   // This device and the server hold the same copy: a push landed, a pull adopted, or a check found
-  // that nothing moved on either side. The fingerprint is what signing out counts changes against.
-  const confirmed = (S: State) => {
+  // that nothing moved on either side.
+  const confirmed = () => {
     const at = Date.now()
     try {
       localStorage.setItem(SYNCED_AT_KEY, String(at))
-      if (fpOf !== S) {
-        localStorage.setItem(SYNCED_FP_KEY, JSON.stringify(syncFingerprint(S)))
-        fpOf = S
-      }
+      localStorage.removeItem(SYNCED_FP_KEY)
     } catch {
-      /* storage refused — only the count is lost */
+      /* storage refused: only the time is lost */
     }
     reached({ pending: false, lastSynced: at })
   }
@@ -1614,7 +1609,7 @@ export const useStore = create<StoreState>()((set, get) => {
       }
       markOwed(false)
       toldTooLarge = false
-      confirmed(get().S)
+      confirmed()
       if (offlineChanges) {
         offlineChanges = false
         import('./useUI.ts')
@@ -1645,7 +1640,7 @@ export const useStore = create<StoreState>()((set, get) => {
     if (countPending(get().S, loadRecs().known)) await get().pushState()
     else {
       markOwed(false)
-      confirmed(get().S)
+      confirmed()
     }
   }
 
@@ -1829,7 +1824,6 @@ export const useStore = create<StoreState>()((set, get) => {
     } catch {
       /* nothing to keep */
     }
-    fpOf = null
     recs = null
   }
 
@@ -2215,7 +2209,7 @@ export const useStore = create<StoreState>()((set, get) => {
         markOwed(false)
       }
       besideUnread()
-      confirmed(get().S)
+      confirmed()
     }
     const S0 = get().S
     if (!state) {
@@ -2236,7 +2230,7 @@ export const useStore = create<StoreState>()((set, get) => {
         await get().pushState()
       } else {
         if (rev != null) writeSync(rev, 0)
-        confirmed(get().S)
+        confirmed()
       }
       if (gone()) return STALE
       await applyStash()

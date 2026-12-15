@@ -20,7 +20,6 @@ export const LAYOUT_VERSION = 1
 export type Surface = 'app' | 'lock' | 'island' | 'compact' | 'android' | 'widget'
 export type TileSize = 's' | 'm' | 'l'
 export const SURFACES: readonly Surface[] = ['app', 'lock', 'island', 'compact', 'android', 'widget']
-export const SIZES: readonly TileSize[] = ['s', 'm', 'l']
 
 /** A tile of the catalogue. */
 export interface TileDef {
@@ -281,7 +280,6 @@ PRESETS.everything = Object.fromEntries(
     }
   ])
 ) as Preset
-export const PRESET_IDS = ['minimal', 'lifter', 'cardio', 'everything']
 
 function cleanSurface(sf: Surface, raw: unknown, fallback: Partial<SurfaceLayout> | undefined): SurfaceLayout {
   const src: Obj | Partial<SurfaceLayout> | undefined = isObj(raw) ? raw : fallback
@@ -403,43 +401,3 @@ export function fitSurface(surface: Surface, layout: unknown): { tiles: Fitted[]
   }
   return { tiles, actions }
 }
-
-/** Only what fits, as the payloads carry it: `{ t: [{ k, s }], a: [k] }`. */
-export function shownOn(surface: Surface, layout: unknown): { t: { k: string; s?: TileSize }[]; a: string[] } {
-  const f = fitSurface(surface, layout)
-  return { t: f.tiles.filter(x => x.fit).map(({ k, s }) => ({ k, s })), a: f.actions.filter(x => x.fit).map(x => x.k) }
-}
-
-/* ---------- editing (the builder) ---------- */
-
-const withSurface = (
-  layout: unknown,
-  sf: Surface,
-  fn: (x: SurfaceLayout) => Partial<SurfaceLayout> | undefined
-): LiveLayout => {
-  const L = normalizeLayout(layout)
-  return normalizeLayout({ ...L, [sf]: fn(L[sf]) })
-}
-type Edit<A extends unknown[]> = (layout: unknown, sf: Surface, ...args: A) => LiveLayout
-export const addTile: Edit<[k: string, s?: TileSize]> = (layout, sf, k, s) =>
-  withSurface(layout, sf, x => ({ ...x, t: [...x.t, { k, s: sizeFor(k, s) }] }))
-export const removeTile: Edit<[k: string]> = (layout, sf, k) =>
-  withSurface(layout, sf, x => ({ ...x, t: x.t.filter(y => y.k !== k) }))
-export const resizeTile: Edit<[k: string, s: TileSize]> = (layout, sf, k, s) =>
-  withSurface(layout, sf, x => ({ ...x, t: x.t.map(y => (y.k === k ? { k, s: sizeFor(k, s) } : y)) }))
-export const addAction: Edit<[k: string]> = (layout, sf, k) =>
-  withSurface(layout, sf, x => ({ ...x, a: [...(x.a ?? []), k] }))
-export const removeAction: Edit<[k: string]> = (layout, sf, k) =>
-  withSurface(layout, sf, x => ({ ...x, a: (x.a ?? []).filter(y => y !== k) }))
-const move = <T>(list: T[], from: number, to: number): T[] => {
-  if (from < 0 || from >= list.length || to < 0 || to >= list.length) return list
-  const next = [...list]
-  next.splice(to, 0, ...next.splice(from, 1))
-  return next
-}
-export const moveTile: Edit<[from: number, to: number]> = (layout, sf, from, to) =>
-  withSurface(layout, sf, x => ({ ...x, t: move(x.t, from, to) }))
-export const moveAction: Edit<[from: number, to: number]> = (layout, sf, from, to) =>
-  withSurface(layout, sf, x => ({ ...x, a: move(x.a ?? [], from, to) }))
-/** One surface back to the default's. */
-export const resetSurface: Edit<[]> = (layout, sf) => withSurface(layout, sf, () => PRESETS.default[sf])

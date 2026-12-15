@@ -222,9 +222,6 @@ export const INK_TEXT = 4.5
 /** The text shade of the user's colour in `theme`: 4.5:1 or better on that theme's page and card. */
 export const inkIn = (hex: string, theme: string): string => readableIn(readableIn(hex, theme), theme, INK_TEXT)
 
-/** Whether `hex` is drawn differently from itself in `theme` (Settings says so). */
-export const adjustedIn = (hex: string, theme: string): boolean => readableIn(hex, theme) !== hex
-
 /**
  * The text colour for a button that is `acc` at rest and `acc2` while pressed: the one that reads
  * better on `acc` (inkOn), unless it drops under 3:1 (large text) on the pressed shade and the

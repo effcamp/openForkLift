@@ -526,13 +526,6 @@ export function leftOf(run: Run | null | undefined, now: number = Date.now()): n
   return null
 }
 
-/** Seconds since the work began (after get ready), for an open count-up. */
-export function elapsedOf(run: Run | null | undefined, now: number = Date.now()): number {
-  const t = run?.paused ?? now
-  const from = run?.workFrom
-  return from == null ? 0 : Math.max(0, Math.floor((t - from) / 1000))
-}
-
 function begin(run: Run, i: number, at: number, events: RunEvent[]): void {
   const step = stepAt(run.cfg, run.stations, i)
   if (!step) {
