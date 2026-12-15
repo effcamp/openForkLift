@@ -21,7 +21,7 @@ import {
 } from '../lib/own-food.ts'
 import { ONCE, createFood, deleteFood, markDuplicate, updateFood } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import { energyText, energyUnitLabel, macroLabel } from '../lib/food-labels.ts'
+import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
 import { confirmSheet } from '../sheets.tsx'
@@ -38,9 +38,10 @@ function fieldLabel(key: LabelKey): string {
   if (key === 'energy') return t('Energy')
   if (key === 'saturated_fat') return t('of which saturated')
   if (key === 'sugars') return t('of which sugars')
-  if (key === 'fibre') return t('Fibre')
-  if (key === 'salt') return t('Salt')
-  return macroLabel(key)
+  if (key === 'trans_fat') return t('of which trans')
+  if (key === 'cholesterol') return t('Cholesterol')
+  if (key === 'protein' || key === 'carbohydrate' || key === 'fat') return macroLabel(key)
+  return nutrientLabel(key)
 }
 
 function FormRow({
