@@ -20,9 +20,9 @@
 // A removal is a stamped empty entry (`{ _ts }`), never a deleted key, so it syncs. An entry that
 // came from the health store keeps its id (derived from the store's own id), so reading it again
 // never makes a second one, and a removed one is never brought back (the stamp stays).
-import { NOTE_MAX } from './history.ts'
-import { hashId } from './weigh-ins.ts'
-import type { State } from '../types/model.ts'
+import { NOTE_MAX } from '@forklift/core/history'
+import { hashId } from '@forklift/core/weigh-ins'
+import type { State } from '@forklift/core/model'
 
 export const SPORTS = [
   'run',

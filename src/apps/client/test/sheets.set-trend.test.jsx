@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { workoutDetailSheet } from '../sheets.tsx'
-import { EXDB } from '../lib/exercises-data.js'
+import { EXDB } from '@forklift/core/exercises-data'
 
 const lift = EXDB.find(e => e.bp !== 'cardio' && e.eq === 'barbell').id
 const clone = v => JSON.parse(JSON.stringify(v))

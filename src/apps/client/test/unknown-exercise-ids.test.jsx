@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Forward compatibility with a newer exercise catalogue. v1.4.0 brings thousands of exercise ids
-// this build's dataset (lib/exercises-data.js) has never heard of, and a phone still on this
+// this build's dataset (core/exercises-data.js) has never heard of, and a phone still on this
 // version syncs with a server that already holds them: routines, the week, the running session,
 // the history, favourites, PRs and per-exercise settings can all name one. Every view has to draw
 // such an entry (exOr's "Unknown exercise" placeholder, or the bare id) instead of throwing, and
@@ -12,9 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from '../lib/profile-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { EXIDX, exOr } from '../lib/exercises.ts'
-import { mergeStates } from '../lib/sync-merge.ts'
-import { todayISO } from '../lib/format.ts'
+import { EXIDX, exOr } from '@forklift/core/exercises'
+import { mergeStates } from '@forklift/core/sync-merge'
+import { todayISO } from '@forklift/core/format'
 import { beginWorkout, exerciseDetailSheet, exerciseHistorySheet, workoutDetailSheet, finishWorkout } from '../sheets.tsx'
 import Home from '../views/Home.tsx'
 import Plan from '../views/Plan.tsx'

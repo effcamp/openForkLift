@@ -12,7 +12,7 @@ import { _forgetDays, keptDay } from '../lib/food-days.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { dayQuery } from '../lib/food-queries.ts'
 import { diary, flushOutbox, patchMe, useFood, useFoodDay, type FoodDay } from './useFood.ts'
-import type { DiaryDay, DiaryEntry, NewEntry } from '../types/food.ts'
+import type { DiaryDay, DiaryEntry, NewEntry } from '@forklift/contract/food/types'
 
 const D = '2026-12-14'
 const YESTERDAY = '2026-12-13'

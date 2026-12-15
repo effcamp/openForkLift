@@ -1,8 +1,8 @@
 // The daily-form check-in (lib/daily-form.ts): what it stores, when it asks, and going lighter.
 import { describe, it, expect } from 'vitest'
 import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.ts'
-import { isWarmupRow } from './workout-model.ts'
-import { STAMPED_MAPS, mergeStates } from './sync-merge.ts'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { STAMPED_MAPS, mergeStates } from '@forklift/core/sync-merge'
 
 const BENCH = '0025', CURL = '0294', PLANK = '0464'
 const row = (w, r, done = false) => ({ w, r, done })
@@ -124,7 +124,7 @@ describe('the deload suggestion reads the check-ins', () => {
   })
   it('once registered, a run of rough check-ins and falling numbers suggest a deload for both reasons', async () => {
     const { registerDailyFormSource } = await import('./daily-form.ts')
-    const { deloadSuggestion, formTrend, setDailyFormSource } = await import('./deload-cycle.ts')
+    const { deloadSuggestion, formTrend, setDailyFormSource } = await import('@forklift/core/deload-cycle')
     const sess = (d, id, w) => ({ id: d + id, d, entries: [{ id, sets: [{ w, r: 5, done: true }, { w, r: 5, done: true }] }] })
     const rough = { sleep: 1, energy: 2, sore: 4, stress: 4, _ts: 1 }
     const S = {

@@ -10,8 +10,8 @@
 //     t('Move {0} up', said(name)), t('Delete {0}', said(name)).
 //   - everything else: nameIn(thing, label), "Barbell Curl: More", "Set 2: Weight (kg)". The
 //     thing comes first, so swiping down a list the difference is heard at once.
-import { t } from './i18n.ts'
-import { textOf } from './text.ts'
+import { t } from '@forklift/core/i18n'
+import { textOf } from '@forklift/core/text'
 
 /** A name as it goes into a template's placeholder. */
 export const said = (name: unknown): string => (name == null ? '' : textOf(name))

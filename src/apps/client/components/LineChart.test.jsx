@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import LineChart from './LineChart.tsx'
-import { fmtDate, isoOf } from '../lib/format.ts'
+import { fmtDate, isoOf } from '@forklift/core/format'
 import { sourceFiles } from '../scripts/source-files.mjs'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

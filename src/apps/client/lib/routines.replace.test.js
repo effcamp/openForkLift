@@ -1,11 +1,11 @@
 // Replace an exercise in a routine (#110): the slot keeps what was set up for it, only the
 // exercise changes — and the new exercise does not inherit the old one's progress.
 import { describe, it, expect } from 'vitest'
-import { replaceSlotExercise } from './routines.ts'
+import { replaceSlotExercise } from '@forklift/core/routines'
 import { buildCombinedEntries } from './session-merge.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { lastEntryFor } from './history.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { lastEntryFor } from '@forklift/core/history'
+import { isWarmupRow } from '@forklift/core/workout-model'
 
 const BENCH = '0025'      // barbell bench press
 const DB_BENCH = '0289'   // dumbbell bench press

@@ -4,9 +4,9 @@
 // way the app does it, so the history has the shape the app saves.
 import { beforeEach, describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { lastEntryFor, lastAcrossRoutines } from './history.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { lastEntryFor, lastAcrossRoutines } from '@forklift/core/history'
+import { isWarmupRow } from '@forklift/core/workout-model'
 
 const BENCH = '0025'   // barbell bench press, 2.5 kg step
 const work = e => e.sets.filter(s => !isWarmupRow(s))

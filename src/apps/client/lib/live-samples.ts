@@ -3,13 +3,13 @@
 // small workout of real catalogue exercises run through the very payload the phone gets
 // (lib/live-activity.ts buildLiveActivity), so names, units and the profile's own choices come out
 // the way they will on the phone. "Your workout" leads when one is running.
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { buildLiveActivity } from './live-activity.ts'
-import { starterBands, bandsOf } from './bands.ts'
+import { starterBands, bandsOf } from '@forklift/core/bands'
 import type { LiveHold, LiveActivity } from './live-activity.ts'
 import type { Glance } from './live-glance.ts'
 import type { RestTimer, WorkTimer } from '../store/useUI.ts'
-import type { Entry, SetRow, State, Workout } from '../types/model.ts'
+import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 const MIN = 60e3
 

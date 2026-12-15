@@ -2,9 +2,9 @@ import { create } from 'zustand'
 import * as z from 'zod/mini'
 import { setRemoteAuth } from '../lib/api.ts'
 import { trpcClient } from '../lib/trpc.ts'
-import { localTZ } from '../lib/format.ts'
-import { t } from '../lib/i18n.ts'
-import { registerCustom, healCustomEx } from '../lib/exercises.ts'
+import { localTZ } from '@forklift/core/format'
+import { t } from '@forklift/core/i18n'
+import { registerCustom, healCustomEx } from '@forklift/core/exercises'
 import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
 import { stateJson } from '../lib/state-json.ts'
@@ -20,7 +20,7 @@ import {
   writeJsonFile
 } from '../lib/mobile.ts'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.ts'
-import { refillIfComplete } from '../lib/rotation.ts'
+import { refillIfComplete } from '@forklift/core/rotation'
 import { liftLegacy } from '../lib/sync-legacy.ts'
 import {
   mergeStates,
@@ -34,10 +34,10 @@ import {
   resetIdsOf,
   mergeResetIds,
   entryKey
-} from '../lib/sync-merge.ts'
-import { convertStateUnit } from '../lib/units.ts'
+} from '@forklift/core/sync-merge'
+import { convertStateUnit } from '@forklift/core/units'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.ts'
-import { keptHashes } from '../lib/media-refs.ts'
+import { keptHashes } from '@forklift/core/media-refs'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.ts'
 import {
   applyPulled,
@@ -59,19 +59,19 @@ import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
 import { WC_DEFAULT } from '../lib/workout-controls.ts'
-import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.ts'
+import { sanitizeAccent, NEW_ACCENT } from '@forklift/core/accent'
 import { checkProfile, checkRecords, type Broken } from '../lib/saved-data.ts'
 import { dropSetAside, listSetAside, saveUnsaved, setAside, setAsideText, type Source } from '../lib/set-aside.ts'
 import { parseAs, readStored } from '../lib/stored.ts'
-import { registerExerciseAliases } from '../lib/exercise-aliases.ts'
+import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
 import { pushSupported, disablePush } from '../lib/push.ts'
 import type { ApiError } from '../lib/api.ts'
 import type { Change, Known, SyncedRecord } from '../lib/record-sync.ts'
 import { pullPage, pushBatch } from '../lib/sync-transport.ts'
 import type { PullAnswer } from '../lib/sync-transport.ts'
-import type { Doc, LocalExtras } from '../lib/sync-merge.ts'
+import type { Doc, LocalExtras } from '@forklift/core/sync-merge'
 import type { Pairing } from '../lib/remote.ts'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 /** The account signed in on this device. */
 export interface User {
@@ -333,7 +333,7 @@ const gainedWorkoutMedia = (prev: State, next: State) => {
 /** The settings every loaded copy starts from: a saved copy goes over it (Object.assign). */
 export const DEF = {
   unit: 'kg',
-  // Accessories. Main lifts follow lib/rest-defaults.ts compoundRest until `compoundRestSec` is set.
+  // Accessories. Main lifts follow core/rest-defaults.ts compoundRest until `compoundRestSec` is set.
   restSec: 90,
   restPauseSec: 15,
   sound: true,
@@ -344,41 +344,41 @@ export const DEF = {
   keepAwake: true,
   // accent: the old iOS green on purpose. A loaded copy that never picked one (saved before accents,
   // a server document, a backup) keeps the green it always had; a new profile starts on the
-  // brand's green instead (freshState, lib/accent.ts NEW_ACCENT).
+  // brand's green instead (freshState, core/accent.ts NEW_ACCENT).
   theme: 'dark',
   accent: 'lime',
   body: 'male',
   targetW: null,
-  // The weekly-rate corridor on the body-weight card (#759, lib/bodyweight.ts rateCorridor).
+  // The weekly-rate corridor on the body-weight card (#759, core/bodyweight.ts rateCorridor).
   rateGoal: null,
   bodyweight: [],
   routines: [],
   week: {},
   dayPlan: {},
-  // A note per day off (#261): { [iso]: { tag, text, _ts } } (lib/day-notes.ts). A noted day is
-  // excused from the missed-day nudge; each day merges on its own stamp (lib/sync-merge.ts).
+  // A note per day off (#261): { [iso]: { tag, text, _ts } } (core/day-notes.ts). A noted day is
+  // excused from the missed-day nudge; each day merges on its own stamp (core/sync-merge.ts).
   dayNotes: {},
   // The daily-form check-in before a workout (v1.4.5): { [iso]: { sleep, energy, sore, stress, lighter, _ts } }
   // (lib/daily-form.ts), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false.
   dayForm: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
-  // the field's unit (lib/measurements.ts); merged like weigh-ins (lib/sync-merge.ts).
+  // the field's unit (core/measurements.ts); merged like weigh-ins (core/sync-merge.ts).
   measurements: [],
   measurementEnabled: null,
   customMeasurements: [],
   // Lengths in 'cm' or 'in' (#932), whatever the weight unit; null goes with it (lb → in).
   measureUnit: null,
-  queue: null, // a planner's floating week (lib/queue.ts) — via the API, or by this rotation feature (below)
-  // The in-app rotation's reusable definition — { id, sequence, label } (lib/rotation.ts). Never
+  queue: null, // a planner's floating week (core/queue.ts) — via the API, or by this rotation feature (below)
+  // The in-app rotation's reusable definition — { id, sequence, label } (core/rotation.ts). Never
   // a live queue: it only ever feeds `queue`, and `queue.rotationId` says the pass is managed here.
   rotation: null,
   // null | 'week' | 'rotation' — which of the two scheduling screens Home/Plan show. A live
-  // queue always wins regardless of this (scheduleModeOf, lib/rotation.ts): the flag exists only
+  // queue always wins regardless of this (scheduleModeOf, core/rotation.ts): the flag exists only
   // to keep Rotation selected, and the weekday grid hidden, from the moment it's chosen in
   // Settings/Plan through to the first routine being added — there's no queue yet to derive it from.
   scheduleMode: null,
-  // Programmes (#159, lib/programmes.ts): { [id]: programme }, merged per programme, and the one
+  // Programmes (#159, core/programmes.ts): { [id]: programme }, merged per programme, and the one
   // running ({ id, startedOn, pausedOn?, cycle, bump, saved }) or null. Starting one writes its
   // schedule into `week` or `rotation` above, so everything that reads those follows it.
   programmes: {},
@@ -411,7 +411,7 @@ export const DEF = {
   // that a profile which never chose (loaded state is overlaid on DEF, on every path: local,
   // server pull, backup import) still falls back to the `showRir` boolean this replaced and
   // keeps the column it had. See effortOf.
-  // nudge/tone: the missed-workout nudge (lib/nudge.ts), opt-in, rides on the reminder.
+  // nudge/tone: the missed-workout nudge (core/nudge.ts), opt-in, rides on the reminder.
   reminder: { on: false, time: '08:00', tz: null, nudge: false, tone: 'friendly' },
   effort: null,
   autoBackup: false,
@@ -435,50 +435,50 @@ export const DEF = {
   favEx: [],
   // First day of the week as a getDay() index — 1 Monday, 0 Sunday. Monday is the default so
   // every profile written before this setting existed keeps the week it has been looking at.
-  // See lib/format.ts: nothing reads this field directly, everything goes through the helpers.
+  // See core/format.ts: nothing reads this field directly, everything goes through the helpers.
   weekStart: 1,
   // Decimals on displayed weights: 1 by default, 2 for anyone loading quarter plates or
   // microplates (issue #139). Display only — nothing is stored or rounded differently.
   wdec: 1,
   // Cardio speed shown in 'kmh' or 'mph'. null follows the weight unit (lb reads mph). Display
-  // only as well: every speed is stored in km/h (lib/speed.ts).
+  // only as well: every speed is stored in km/h (core/speed.ts).
   speedUnit: null,
   // Per-exercise bar weight overrides, keyed by exercise id, in the profile unit (see
-  // lib/bar.ts). Personal equipment, so it syncs with the account but never travels in a
+  // core/bar.ts). Personal equipment, so it syncs with the account but never travels in a
   // shared plan. Logged weights stay the total — this only feeds the plate math.
   barWeights: {},
-  // Your bars, per unit: { kg: { 'olympic barbell': 15, … }, lb: { … } } (lib/bar.ts
+  // Your bars, per unit: { kg: { 'olympic barbell': 15, … }, lb: { … } } (core/bar.ts
   // ownBarDefault). What every exercise of that bar type without its own barWeights entry
   // starts from. Not in DEF on purpose: absent means the built-in bars, and a plain setting
   // like restSec for the sync (stamped as a whole in `edited`).
   // Plate inventory, per unit: { lb: { 45: 1, 35: 1, …, _ts }, kg: { … } } — pairs of each size
-  // you own (lib/plates.ts), stamped with when the list was last changed so a sync keeps the
-  // later one (lib/sync-merge.ts). Kept per unit: a 45 lb plate is not a 20.4 kg one, so a unit
+  // you own (core/plates.ts), stamped with when the list was last changed so a sync keeps the
+  // later one (core/sync-merge.ts). Kept per unit: a 45 lb plate is not a 20.4 kg one, so a unit
   // switch shows the other unit's inventory instead of converting this one. Absent for a unit,
   // or a list with no sizes = the standard set, plenty of each. Display only, like barWeights.
   plates: {},
   // How an exercise is plate-loaded when the equipment does not say, keyed by exercise id:
-  // { kind: 'pairs' | 'single' | 'none' | null, _ts } (lib/plates.ts loadKindFor). A plate-loaded
+  // { kind: 'pairs' | 'single' | 'none' | null, _ts } (core/plates.ts loadKindFor). A plate-loaded
   // leg press is 'single'; a barbell you never load plates on is 'none'. Absent or null = derived
   // from the equipment. Stamped like the plate list, for the same reason.
   loadKind: {},
   // What a dumbbell or kettlebell weight means, keyed by exercise id: { mode: 'each' | 'total' |
-  // null, _ts } (lib/dumbbells.ts). Absent or null = as entered, counted once, which is how every
+  // null, _ts } (core/dumbbells.ts). Absent or null = as entered, counted once, which is how every
   // set was read before the choice existed. A routine slot can say its own (cfg.dbLoad).
   dbLoad: {},
   // The dumbbells you own, per unit: { kg: { weights: [3, 6, 8, …], _ts }, lb: { … } }
-  // (lib/dumbbells.ts). Single bells, lightest first. Kept per unit and stamped like the plates;
+  // (core/dumbbells.ts). Single bells, lightest first. Kept per unit and stamped like the plates;
   // absent or empty = no list, and dumbbell lifts step by their increment as before.
   dumbbells: {},
   // A machine's own weight stack, keyed by exercise id: { unit, weights: [5, 11.3, 18.1, …], _ts }
-  // (lib/dumbbells.ts, issue #688). Absent or empty = the increment decides, as before.
+  // (core/dumbbells.ts, issue #688). Absent or empty = the increment decides, as before.
   stackWeights: {},
   // An exercise's own weight unit, keyed by exercise id: { unit: 'kg' | 'lb' | null, _ts }
-  // (lib/ex-unit.ts, issue #657). Shown and typed in that unit, still stored in the profile's.
+  // (core/ex-unit.ts, issue #657). Shown and typed in that unit, still stored in the profile's.
   // Absent or null = the profile's unit. Stamped like dbLoad.
   exUnit: {},
   // Main lift or accessory, keyed by exercise id: { kind: 'main' | 'accessory' | null, _ts }
-  // (lib/lift-kind.ts). Absent or null = its name decides. Stamped like dbLoad.
+  // (core/lift-kind.ts). Absent or null = its name decides. Stamped like dbLoad.
   liftKind: {},
   // Gym check-in cards (see views/CheckIn.tsx). Each is a membership
   // code shown as a QR/barcode at the gym's turnstile — added by typing it, importing a photo
@@ -508,20 +508,20 @@ export const DEF = {
   // That is a choice, not a fault, so its × hides it for good; a real problem still shows the bar.
   // Defaults on; an older profile without the key reads as on (`!== false`).
   connLocal: true,
-  // Where a planned session's reps come from (Settings → During a workout, lib/session-start.ts):
+  // Where a planned session's reps come from (Settings → During a workout, core/session-start.ts):
   // 'plan' opens at the routine's own sets × reps and lets history and progression decide the
   // weight; 'last' carries the reps over from the last session, the way it always worked before,
   // and the weight too for an exercise with progression off (nothing else decides it).
   // Absent reads as 'plan' too, which is what the MCP bridge sees on a raw state file.
   startFrom: 'plan',
-  // Warm-ups that build themselves from the work weight (Settings → Workout, lib/warmup-ramp.ts):
+  // Warm-ups that build themselves from the work weight (Settings → Workout, core/warmup-ramp.ts):
   // 'off', 'compounds' or 'all'. Absent reads as off, the way every plan worked before.
   warmupAuto: 'off',
-  // Where "last time" is read from (Settings → During a workout, lib/history.ts lastAcrossRoutines,
+  // Where "last time" is read from (Settings → During a workout, core/history.ts lastAcrossRoutines,
   // #770): 'routine' is the routine's own last session of the exercise, as it has been since #216;
   // 'any' is its newest session in any workout. Absent reads as 'routine'.
   lastFrom: 'routine',
-  // The rule of a reps exercise whose routine sets none (Settings → Fine-tuning, lib/progression.ts
+  // The rule of a reps exercise whose routine sets none (Settings → Fine-tuning, core/progression.ts
   // profileRule). Absent reads as 'linear' too, the way the app always behaved.
   progDefault: 'linear',
   // What the line under an exercise holds today's rows against (#173, views/Workout.tsx): 'last'
@@ -532,7 +532,7 @@ export const DEF = {
   // and per-role exercise overrides keyed by `${templateId}:${roleId}` — see
   // lib/structuralBalance.ts's overrideKey(). An override (`{ id, _ts }`, `id: null` once
   // cleared) replaces that role's curated exercise-id whitelist with a single user-chosen
-  // exercise id; the stamp is what lets a sync keep the choice made last (lib/sync-merge.ts).
+  // exercise id; the stamp is what lets a sync keep the choice made last (core/sync-merge.ts).
   balanceTemplate: DEFAULT_TEMPLATE_ID,
   balanceOverrides: {}
 } satisfies Partial<State> & Record<string, unknown>
@@ -1122,7 +1122,7 @@ export const useStore = create<StoreState>()((set, get) => {
   }
 
   // `_ts` is when this device last changed the data; the entry stamps the merges of two copies
-  // read (lib/sync-merge.ts) build on it. A copy merely adopted from the server or the file mirror
+  // read (core/sync-merge.ts) build on it. A copy merely adopted from the server or the file mirror
   // keeps the stamp it came with: re-stamping a read would make an unchanged copy look newer than
   // a real change made on another device. A change is never stamped
   // before the revision it builds on: that stamp came from the clock of whichever device wrote
@@ -1368,7 +1368,7 @@ export const useStore = create<StoreState>()((set, get) => {
   schedulePoll()
 
   // Both copies changed: keep both sides' entries, let the newer copy decide the rest
-  // (lib/sync-merge.ts), and remember the server's revision so the push that follows is
+  // (core/sync-merge.ts), and remember the server's revision so the push that follows is
   // conditional on exactly the document that was merged. The merged copy is stamped — it is a
   // real change this device now holds — while `ts` in the base stays old, so a pull that
   // happens before the push lands still sees it as unsent.
@@ -1393,7 +1393,7 @@ export const useStore = create<StoreState>()((set, get) => {
     merged.active = carryActive(local, merged)
     // A pass of this app's rotation that the merge left complete (each copy finished a session of
     // it, or one copy's refill lost to the other's older queue) starts its next pass here, as the
-    // finish that completed it would have (lib/rotation.ts).
+    // finish that completed it would have (core/rotation.ts).
     if (refillIfComplete(merged))
       merged.edited = { ...(merged.edited || {}), queue: Math.max(Date.now(), highestStamp(merged) + 1) }
     persist(merged, false)
@@ -1501,7 +1501,7 @@ export const useStore = create<StoreState>()((set, get) => {
     next.active = carryActive(get().S, next)
     // A pass of this app's rotation that the records coming in left complete (each device finished
     // a session of it) starts its next pass here, as the finish that completed it would have
-    // (lib/rotation.ts), and that goes to the server like any change.
+    // (core/rotation.ts), and that goes to the server like any change.
     const refill = refillIfComplete(next)
     if (refill) next.edited = { ...(next.edited || {}), queue: Math.max(Date.now(), highestStamp(next) + 1) }
     persist(next, refill, refill)
@@ -2066,7 +2066,7 @@ export const useStore = create<StoreState>()((set, get) => {
   }
 
   // Back on the server and account a forced sign-out or disconnect left: the kept changes are
-  // merged in like a conflict (lib/sync-merge.ts), marked owed and pushed, and the stash goes.
+  // merged in like a conflict (core/sync-merge.ts), marked owed and pushed, and the stash goes.
   // If the push does not land, the copy itself owes them from here and nothing wipes it.
   const applyStash = async () => {
     const user = get().user
@@ -2480,7 +2480,7 @@ export const useStore = create<StoreState>()((set, get) => {
       // What the change removed, and which routines, workouts, settings and plan days it touched,
       // each with one time that comes after every stamp the copy already carries: a conflict then
       // keeps a removal and the edit made last, even from a device whose clock runs behind
-      // (lib/sync-merge.ts stampChange).
+      // (core/sync-merge.ts stampChange).
       S._ts = stampChange(prev, S, Date.now())
       if (prevJson !== null && JSON.stringify(prev) !== prevJson)
         throw new Error('update(): the previous state was changed in place')
@@ -2520,9 +2520,9 @@ export const useStore = create<StoreState>()((set, get) => {
       })
       return removed
     },
-    // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.ts); off,
+    // Settings → unit. `convert` walks every stored weight into the new unit (core/units.ts); off,
     // only the label changes. Either way the choice is stamped (`unitSet`), so a merge with a
-    // copy still in the old unit brings that copy over rather than mixing the two (lib/sync-merge.ts),
+    // copy still in the old unit brings that copy over rather than mixing the two (core/sync-merge.ts),
     // and a conversion goes to the server at once, as an ordinary conditional push: another device
     // still logging in the old unit meets it on its very next push, and a copy it pushed first is
     // converted before it is merged in.
@@ -2537,7 +2537,7 @@ export const useStore = create<StoreState>()((set, get) => {
     // Settings → Reset everything: a new profile (freshState), stamped with when (`resetAt`).
     // Pushed as a replace, and the stamp is what makes it hold: a device that has not seen the
     // reset and still pushes a change of its own gets the 409, and its merge keeps only what that
-    // device made after the reset instead of bringing the whole profile back (lib/sync-merge.ts).
+    // device made after the reset instead of bringing the whole profile back (core/sync-merge.ts).
     //
     // With it goes `resetIds`, the names of every entry the reset wiped: this copy's, the earlier
     // resets' (a copy older than those too is still judged right), and the server's once it
@@ -2610,7 +2610,7 @@ export const useStore = create<StoreState>()((set, get) => {
     // preferred, in the backup's unit), pushed against that revision like any other change, so a
     // workout logged meanwhile elsewhere, or here, is not lost either.
     //
-    // Either way the backup is a deliberate add-back (lib/sync-merge.ts stampRestore): what it holds
+    // Either way the backup is a deliberate add-back (core/sync-merge.ts stampRestore): what it holds
     // stays, though this device or the server recorded it as deleted since, and its settings and
     // plan are the latest choice, on every device. The replace goes against the revision the check
     // read (or this copy's own): a change another device synced meanwhile is merged in, not wiped.
@@ -2638,7 +2638,7 @@ export const useStore = create<StoreState>()((set, get) => {
       if (!mergeWith?.state || !uid) {
         stampRestore(next, [cur, server], now)
         // …and like a reset of what it replaces: an unsent change of another device from before it
-        // no longer brings the replaced workouts back (lib/sync-merge.ts stampReplace).
+        // no longer brings the replaced workouts back (core/sync-merge.ts stampReplace).
         stampReplace(next, [cur, server].filter(Boolean), now)
         next._ts = now
         next.active = running
@@ -3105,7 +3105,7 @@ export const useStore = create<StoreState>()((set, get) => {
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").
     // Dynamic import so the generator never ships in a self-hosted bundle.
     async resetDemo() {
-      const { buildDemoState } = await import('../lib/demoSeed.ts')
+      const { buildDemoState } = await import('@forklift/core/demoSeed')
       markOwed(false)
       persist(asState(Object.assign(clone(DEF), { accent: NEW_ACCENT }, buildDemoState())), false)
       // The demo's photos and videos were only ever in this browser, and the reset takes them too.

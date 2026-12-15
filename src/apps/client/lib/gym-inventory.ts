@@ -2,7 +2,7 @@
 //
 // An equipment profile ("Home", "Big gym", Settings → Equipment) has always said which kinds of kit
 // a place has. Since 1.4.4 it also keeps that place's inventories, in the same shapes the settings
-// had before (lib/plates.ts, lib/dumbbells.ts, lib/bar.ts), as fields of the profile entry:
+// had before (core/plates.ts, core/dumbbells.ts, core/bar.ts), as fields of the profile entry:
 //
 //   equipProfiles: [{ id, name, equipment, accV, plates, dumbbells, barDefaults, stackWeights, _ts, _f }]
 //
@@ -29,11 +29,11 @@
 //     where the field carries its own `_ts`, for the bars by their edit stamps; a tie keeps the
 //     top-level copy, which is what an older app edits.
 // With no profile at all nothing here does anything: the top-level fields are the inventory.
-import { t } from './i18n.ts'
-import { dropGrid } from './plates.ts'
-import { exConverted } from './ex-unit.ts'
-import { modeOf } from './history.ts'
-import type { EquipProfile, ExCfg, SetRow, State, Workout } from '../types/model.ts'
+import { t } from '@forklift/core/i18n'
+import { dropGrid } from '@forklift/core/plates'
+import { exConverted } from '@forklift/core/ex-unit'
+import { modeOf } from '@forklift/core/history'
+import type { EquipProfile, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 
 type Obj = Record<string, unknown>
 /** The profile as this file reads it: the active gym's copy at the top, the gyms' own in equipProfiles. */
@@ -62,7 +62,7 @@ export const gymLabel = (p: { id?: unknown; name?: unknown } | null | undefined)
 // What the top-level field holds, ready to compare (absent bars = the built-in ones = {}).
 const topOf = (S: GymState, k: string): Obj => norm(S[k])
 function setTop(S: GymState, k: string, v: Obj): void {
-  // "Your bars" absent means the built-in bars (lib/bar.ts); an empty map is written as absent.
+  // "Your bars" absent means the built-in bars (core/bar.ts); an empty map is written as absent.
   if (k === 'barDefaults' && !Object.keys(v).length) {
     delete S.barDefaults
     return
@@ -166,7 +166,7 @@ export function syncGymInventory<T extends GymState | null | undefined>(
 }
 
 // A live session remembers the gym it is done at (`active.gym`), and so does the workout it is
-// saved as (lib/finish-workout.ts): its plate lines read that gym's plates when it is edited later.
+// saved as (core/finish-workout.ts): its plate lines read that gym's plates when it is edited later.
 // A past workout logged after the fact, or one being edited, keeps what it had.
 function tagSession(S: GymState): void {
   const a = S.active
@@ -250,7 +250,7 @@ const tidy = (w: number): number => Math.round(w * 1000) / 1000
 /**
  * After a switch mid-workout: every set not done yet moved onto what the new gym has, the heaviest
  * load at or under the planned one that its plates, dumbbells or the machine's stack make (the
- * drop-set grid, lib/plates.ts dropGrid). Exercises that the inventory does not touch, sets already
+ * drop-set grid, core/plates.ts dropGrid). Exercises that the inventory does not touch, sets already
  * done and exercises kept in a unit of their own stay as they are. Mutates S.active (a draft's);
  * returns how many sets moved.
  */

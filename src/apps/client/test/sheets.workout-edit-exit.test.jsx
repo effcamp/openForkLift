@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exitWorkoutEdit, saveWorkoutEdits } from '../sheets.tsx'
 import { setNav } from '../lib/nav.ts'
-import { EXDB } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises'
 import { editCompletedSession } from '../lib/session-edit.ts'
 
 const mounted = []

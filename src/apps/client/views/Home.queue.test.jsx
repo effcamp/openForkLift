@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { startFlow } from '../sheets.tsx'
-import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
+import { todayISO, isoOf, fmtDate } from '@forklift/core/format'
 import Home from './Home.tsx'
 
 vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server

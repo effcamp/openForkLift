@@ -13,9 +13,9 @@
 //
 //   hr      { avg, max, src, n }  src: 'watch' | 'hc' (Health Connect) | 'ah' (Apple Health),
 //                                 n: how many samples it was worked out from
-import { modeOf } from './history.ts'
-import { isSideSet, dropsOf } from './workout-model.ts'
-import type { Entry, SetRow } from '../types/model.ts'
+import { modeOf } from '@forklift/core/history'
+import { isSideSet, dropsOf } from '@forklift/core/workout-model'
+import type { Entry, SetRow } from '@forklift/core/model'
 
 /** A heart-rate reading over a set or a rest: whole beats per minute. */
 export interface Hr {

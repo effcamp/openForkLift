@@ -5,6 +5,8 @@ import { readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export const CLIENT = dirname(import.meta.dirname)
+/** The training logic, where part of the app's words and rules live. */
+export const CORE = join(CLIENT, '../../packages/core')
 const SKIP = new Set(['node_modules', 'dist', 'coverage', 'pdf-samples', 'public', 'resources', 'scripts', 'test'])
 
 /** Paths under `dir`, relative to it, of the files whose name matches `name`; never a test file. */

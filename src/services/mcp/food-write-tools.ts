@@ -10,7 +10,7 @@ import crypto from 'node:crypto'
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate } from './tools.ts'
-import { isDay } from '../../apps/client/lib/time.ts'
+import { isDay } from '@forklift/core/time'
 import { McpError } from './api-client.ts'
 import { DAY_FIELDS, MACROS, call, entryView, settings, targetsView, total, type Entry } from './food-tools.ts'
 

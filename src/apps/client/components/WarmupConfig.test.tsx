@@ -8,7 +8,7 @@ import type { Root } from 'react-dom/client'
 import { bindUI } from './ui.tsx'
 import { useUI } from '../store/useUI.ts'
 import WarmupConfig, { withRowKind } from './WarmupConfig.tsx'
-import type { ExCfg, State } from '../types/model.ts'
+import type { ExCfg, State } from '@forklift/core/model'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 bindUI(useUI)

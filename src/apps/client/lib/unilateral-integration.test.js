@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { makeSideSet, setSideField, toggleSide, addSideDrop, setSideDropAt, isSideSet } from './workout-model.ts'
-import { applyPrescription } from './progression.ts'
-import { buildSessionEntries } from './session-start.ts'
-import { workoutVolume, applyIntensifierPlan, setLabel, setsDone } from './history.ts'
-import { convertStateUnit } from './units.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
+import { makeSideSet, setSideField, toggleSide, addSideDrop, setSideDropAt, isSideSet } from '@forklift/core/workout-model'
+import { applyPrescription } from '@forklift/core/progression'
+import { buildSessionEntries } from '@forklift/core/session-start'
+import { workoutVolume, applyIntensifierPlan, setLabel, setsDone } from '@forklift/core/history'
+import { convertStateUnit } from '@forklift/core/units'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { exerciseHistory } from './exercise-history.ts'
 
 const row = () => makeSideSet({ w: 20, r: 16 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bodyFromForm, emptyForm, formFromFood, formProblem } from './own-food.ts'
 import { categoryLabel } from './food-categories.ts'
-import type { Food } from '../types/food.ts'
+import type { Food } from '@forklift/contract/food/types'
 
 const food = (p: Partial<Food> = {}): Food => ({
   id: 'f1',

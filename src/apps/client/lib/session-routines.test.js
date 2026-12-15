@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { routineFromSession, routineSources, saveSessionAsRoutine } from './session-routines.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { buildSessionEntries } from './session-start.ts'
-import { makeSideSet, setSideField, toggleSide, isWarmupRow, syncSideAggregate } from './workout-model.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { buildSessionEntries } from '@forklift/core/session-start'
+import { makeSideSet, setSideField, toggleSide, isWarmupRow, syncSideAggregate } from '@forklift/core/workout-model'
 
 const row = (patch = {}) => ({ w: 40, r: 8, done: true, ...patch })
 const entry = (id, target, sets, extra = {}) => ({ id, target, sets, ...extra })

@@ -4,10 +4,10 @@
 // step is not a 0.25 lb one), and stands in for the per-lift default (exercises.js
 // defaultIncrement: 2.5 kg, 5 for the legs). An exercise's own Step (`inc`) still wins, and
 // "Apply to all exercises" clears those so the whole plan follows the one picked here.
-import { setProfileSteps } from './exercises.ts'
-import { modeOf } from './history.ts'
-import { fmtPlate } from './format.ts'
-import type { ExCfg, Routine, State, WeightUnit } from '../types/model.ts'
+import { setProfileSteps } from '@forklift/core/exercises'
+import { modeOf } from '@forklift/core/history'
+import { fmtPlate } from '@forklift/core/format'
+import type { ExCfg, Routine, State, WeightUnit } from '@forklift/core/model'
 
 /** A plan with the per-variant settings an exercise may hold (`subCfg`, by variant). */
 type StepCfg = ExCfg & { inc?: unknown; subCfg?: Record<string, ExCfg> }

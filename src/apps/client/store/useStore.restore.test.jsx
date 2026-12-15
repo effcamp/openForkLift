@@ -13,7 +13,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
 import { DEF, hasData, useStore } from './useStore.ts'
-import { exerciseNameFor, t } from '../lib/i18n.ts'
+import { exerciseNameFor, t } from '@forklift/core/i18n'
 import { checkProfile } from '../lib/saved-data.ts'
 import { recordServer } from './record-server.test-helper.js'
 

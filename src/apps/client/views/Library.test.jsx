@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.tsx'
-import { EXDB } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

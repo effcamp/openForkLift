@@ -12,6 +12,8 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@forklift/contract": "workspace:*",
+    "@forklift/core": "workspace:*",
     "@forklift/db": "workspace:*",
     "@trpc/server": "catalog:",
     "web-push": "^4.0.0",

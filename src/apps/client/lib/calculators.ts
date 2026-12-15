@@ -2,9 +2,9 @@
 // app for. Pure and unit-free in, kilograms and centimetres inside; the page converts lb and in at
 // its edges. Every formula names where it comes from, and the tests check each against published
 // values.
-import { DEFAULT_FORMULA } from './onerm.ts'
+import { DEFAULT_FORMULA } from '@forklift/core/onerm'
 import { repFactor } from './set-records.ts'
-import { snapDown, type Grid } from './warmup-snap.ts'
+import { snapDown, type Grid } from '@forklift/core/warmup-snap'
 
 /** 'female', or anything else for the men's coefficients. */
 type Sex = string

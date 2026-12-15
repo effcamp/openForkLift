@@ -1,7 +1,7 @@
-import { uid } from './format.ts'
-import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.ts'
-import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
-import type { Entry, ExCfg, Intensifier, Routine, RoutineSlot, SetRow, State, Workout } from '../types/model.ts'
+import { uid } from '@forklift/core/format'
+import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from '@forklift/core/history'
+import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from '@forklift/core/workout-model'
+import type { Entry, ExCfg, Intensifier, Routine, RoutineSlot, SetRow, State, Workout } from '@forklift/core/model'
 
 type Maybe<T> = T | null | undefined
 /** A session to copy from: a logged workout or the running one. */

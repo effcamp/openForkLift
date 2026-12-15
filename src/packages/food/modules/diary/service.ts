@@ -19,7 +19,7 @@ import type { User } from '@/server/user'
 import { foodDto, getFood } from '../foods/service'
 import { getOwnRecipe, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
-import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema } from '@contract/schemas'
+import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema } from '@forklift/contract/food/schemas'
 
 export type DiaryEntry = typeof diaryEntries.$inferSelect
 

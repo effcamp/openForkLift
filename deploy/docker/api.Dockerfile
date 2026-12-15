@@ -16,6 +16,8 @@ COPY scripts/only-pnpm.mjs ./scripts/
 
 FROM pnpm AS deps
 COPY src/services/api/package.json ./src/services/api/
+COPY src/packages/contract/package.json ./src/packages/contract/
+COPY src/packages/core/package.json ./src/packages/core/
 COPY src/packages/db/package.json ./src/packages/db/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter '@forklift/api...' install --frozen-lockfile --prod --ignore-scripts
@@ -24,13 +26,14 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 # dependencies into one file, beside a copy of nutrition's migrations, the bundled food catalogue
 # (seeded on first start) and nutrition's one-off jobs (tools/). Build tools stay here.
 FROM pnpm AS nutrition
+COPY src/packages/contract/package.json ./src/packages/contract/
 COPY src/packages/food/package.json ./src/packages/food/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter @forklift/food install --frozen-lockfile --ignore-scripts
+    pnpm --filter '@forklift/food...' install --frozen-lockfile --ignore-scripts
 COPY src/packages/food ./src/packages/food
 COPY catalogue/foods ./catalogue/foods
-# What its operations take, shared with this API's own procedures (src/packages/food/tsconfig.json, @contract).
-COPY src/services/api/trpc/food ./src/services/api/trpc/food
+COPY src/packages/contract ./src/packages/contract
+COPY tsconfig.base.json ./
 RUN node src/packages/food/build.mjs --out /out/nutrition
 
 FROM node:26-alpine AS default
@@ -58,7 +61,10 @@ RUN apk upgrade --no-cache
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/services/api/node_modules ./src/services/api/node_modules
+COPY --from=deps /app/src/packages/contract/node_modules ./src/packages/contract/node_modules
 COPY --from=deps /app/src/packages/db/node_modules ./src/packages/db/node_modules
+COPY src/packages/contract ./src/packages/contract
+COPY src/packages/core ./src/packages/core
 COPY src/packages/db ./src/packages/db
 COPY src/services/api ./src/services/api
 COPY --from=nutrition /out/nutrition /opt/forklift-nutrition

@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { sessionNoteSheet, workoutDetailSheet } from '../sheets.tsx'
-import { buildCompletedWorkout } from './finish-workout.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 
 const mounted = []
 function render(open) {

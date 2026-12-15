@@ -7,7 +7,7 @@
 //
 // fmt tokens are lib/qr.ts normalizeFmt's: code128, code39, ean13, ean8, upca.
 
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 export type BarFormat = 'code128' | 'code39' | 'ean13' | 'ean8' | 'upca'
 export const BAR_FMTS: readonly BarFormat[] = ['code128', 'code39', 'ean13', 'ean8', 'upca']

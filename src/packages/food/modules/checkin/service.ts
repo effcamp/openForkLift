@@ -13,7 +13,7 @@ import { HttpError } from '@/server/http'
 import { training as gymTraining } from '../training/source'
 import type { User } from '@/server/user'
 import { setTargets, targetHistory, targetsOn } from '../account/service'
-import type { decideSchema } from '@contract/schemas'
+import type { decideSchema } from '@forklift/contract/food/schemas'
 
 const LOOKBACK = 120 // days of history the estimate walks through
 const DAY = 86_400_000

@@ -10,8 +10,8 @@
 // A deload routine's workouts are the exception: the routine stamps `noProg` on every exercise
 // it starts (session-start.ts), but its switch promises they still show in the statistics, and
 // a deload week is training done. An entry whose routine is still a deload routine is counted.
-import { entryExcluded, entryRoutineId, workoutVolume } from './history.ts'
-import type { Entry, Routine, State, Workout } from '../types/model.ts'
+import { entryExcluded, entryRoutineId, workoutVolume } from '@forklift/core/history'
+import type { Entry, Routine, State, Workout } from '@forklift/core/model'
 
 const byS = new WeakMap<object, unknown>()
 

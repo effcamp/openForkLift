@@ -11,7 +11,7 @@ import { createRoot } from 'react-dom/client'
 const h = vi.hoisted(() => ({ ingest: null }))
 vi.mock('../lib/media-ingest.ts', () => ({ ingestMediaFile: (...a) => h.ingest(...a) }))
 
-import { registerCustom } from '../lib/exercises.ts'
+import { registerCustom } from '@forklift/core/exercises'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bindUI } from '../components/ui.tsx'

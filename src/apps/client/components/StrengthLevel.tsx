@@ -3,21 +3,21 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
-import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.ts'
-import { dateLocale } from '../lib/i18n.ts'
+import { fmtNum, fmtDate, exerciseNameText } from '@forklift/core/format'
+import { dateLocale } from '@forklift/core/i18n'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.
 const fmtRatio = (r: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
-import { EXIDX } from '../lib/exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.ts'
 import type { Level, StrengthLevel } from '../lib/strength-level.ts'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
-import { isOn } from '../lib/modules.ts'
+import { isOn } from '@forklift/core/modules'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 const levelName = (name: Level) => t(LEVEL_NAME[name])
 
@@ -55,7 +55,7 @@ function SexHint({ S }: { S: State }) {
 /** Exercise details: this lift's level, hidden when it has no standard, no estimate or no weigh-in. */
 export function StrengthLevelBlock({ exId }: { exId: string }) {
   const S = useStore(s => s.S)
-  // Without the Strength area (lib/modules.ts) the block is hidden; nothing is computed for it.
+  // Without the Strength area (core/modules.ts) the block is hidden; nothing is computed for it.
   if (!liftOf(exId) || !isOn(S, 'strength')) return null
   const lv = strengthLevel(S, exId)
   if (!lv) return null

@@ -1,13 +1,13 @@
 // Warm-ups of your own at weights you picked, and "Like last time" (#164).
 import { describe, expect, it } from 'vitest'
-import { lastWarmupsFor, liveReramp } from './history.ts'
-import { ownWarmupsChange, replaceSlotExercise } from './routines.ts'
+import { lastWarmupsFor, liveReramp } from '@forklift/core/history'
+import { ownWarmupsChange, replaceSlotExercise } from '@forklift/core/routines'
 import { checkProfile } from './saved-data.ts'
-import { buildSessionEntries, buildSessionEntry } from './session-start.ts'
-import { convertStateUnit } from './units.ts'
-import { cleanOwnRow, ownRowsLine, ownRowsOf, rampOf, warmupSource } from './warmup-ramp.ts'
-import { isWarmupRow } from './workout-model.ts'
-import type { Entry, ExCfg, SetRow, State, Workout } from '../types/model.ts'
+import { buildSessionEntries, buildSessionEntry } from '@forklift/core/session-start'
+import { convertStateUnit } from '@forklift/core/units'
+import { cleanOwnRow, ownRowsLine, ownRowsOf, rampOf, warmupSource } from '@forklift/core/warmup-ramp'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import type { Entry, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 
 const BENCH = '0025'
 const MINE = [

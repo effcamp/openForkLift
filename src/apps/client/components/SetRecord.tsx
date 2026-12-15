@@ -1,5 +1,5 @@
 import Icon from './Icon.tsx'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { recordHintText } from '../lib/set-records.ts'
 import type { RecordHint } from '../lib/set-records.ts'
 

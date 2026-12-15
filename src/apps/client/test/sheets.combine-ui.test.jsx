@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { addRoutineToSessionSheet, workoutDetailSheet } from '../sheets.tsx'
-import { EXDB } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter(e => e.bp !== 'cardio').slice(0, 4).map(e => e.id)

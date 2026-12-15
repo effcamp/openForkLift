@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { todayISO, fmtDate, weekKey, weekStartOf } from '../lib/format.ts'
-import { programmeStatus } from '../lib/programmes.ts'
+import { t } from '@forklift/core/i18n'
+import { todayISO, fmtDate, weekKey, weekStartOf } from '@forklift/core/format'
+import { programmeStatus } from '@forklift/core/programmes'
 import {
   deloadCycleOf,
   deloadWhy,
@@ -18,12 +18,12 @@ import {
   setDeloadAuto,
   EVERY_CHOICES,
   DELOAD_SET_SHARE
-} from '../lib/deload-cycle.ts'
+} from '@forklift/core/deload-cycle'
 import CardHead from './CardHead.tsx'
 import { Button, Row, Segmented, Switch } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
-/* Deload weeks without a programme (lib/deload-cycle.ts). Home says it when this week or next
+/* Deload weeks without a programme (core/deload-cycle.ts). Home says it when this week or next
    week is one, with a one-tap way to move it, and asks when the numbers (and the daily form,
    when it is logged) say a lighter week would help. Settings → Advanced → Deload weeks sets the
    rhythm. No card at all with a programme running: its own weeks decide. */

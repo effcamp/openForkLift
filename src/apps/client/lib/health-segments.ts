@@ -11,10 +11,10 @@
 // When: a set is stamped with `at` when ticked, the moment it was over. Its length is its own time
 // for a hold, else a few seconds a rep, and it never reaches back past the set before it or the
 // session's start. Sets without a stamp (older workouts, imports) give no segment.
-import { EXIDX } from './exercises.ts'
-import { hasCompletedWork, isSideSet, dropsOf, modeForEntry } from './workout-model.ts'
-import { textOf } from './text.ts'
-import type { Exercise, SetRow, Workout } from '../types/model.ts'
+import { EXIDX } from '@forklift/core/exercises'
+import { hasCompletedWork, isSideSet, dropsOf, modeForEntry } from '@forklift/core/workout-model'
+import { textOf } from '@forklift/core/text'
+import type { Exercise, SetRow, Workout } from '@forklift/core/model'
 
 /** One Health Connect exercise segment. */
 export interface Segment {

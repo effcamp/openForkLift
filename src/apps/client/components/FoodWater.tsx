@@ -6,10 +6,10 @@ import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { diary, useFoodPrefs } from '../store/useFood.ts'
-import { glassesMl, mlFrom, volumeIn } from '../lib/food-prefs.ts'
+import { glassesMl, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyNum, energyUnitLabel, volumeText, volumeUnitLabel } from '../lib/food-labels.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
 import {
   DRINKS,
   QUICK_WATER,
@@ -24,7 +24,7 @@ import {
 import { drinkName } from '../lib/supplement-labels.ts'
 import Icon from './Icon.tsx'
 import { Button, NumberField } from './ui.tsx'
-import type { DiaryDay, DiaryEntry } from '../types/food.ts'
+import type { DiaryDay, DiaryEntry } from '@forklift/contract/food/types'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
 

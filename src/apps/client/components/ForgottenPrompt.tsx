@@ -1,6 +1,6 @@
 // "Still training?" and "Looks like you left the gym" (lib/forgotten-phone.ts, which opens and
 // closes this card): the in-app side of Settings → Workout → Forgotten workouts.
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { keepGoing, finishFromPrompt, discardFromPrompt, type PromptProps } from '../lib/forgotten-phone.ts'
 import type { useUI as UIStore } from '../store/useUI.ts'
 import Icon from './Icon.tsx'

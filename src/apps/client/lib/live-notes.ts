@@ -2,12 +2,12 @@
 // and the moment the preview jumps to when a switch is flipped. Both come from the real thing:
 // the sample moments run through glanceView as the notification draws them, so a note is never a
 // guess from a formula (the old "No room" notes counted buttons that were not even drawn).
-import { t } from './i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { glanceView, workButtons } from './live-glance.ts'
 import { sampleLive } from './live-samples.ts'
 import type { Glance, GlanceKind, GlanceView } from './live-glance.ts'
 import type { LiveActivity, LiveSet } from './live-activity.ts'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 /** The sample moment drawn from: its payload, the notification, and the view with endless room. */
 interface Views {

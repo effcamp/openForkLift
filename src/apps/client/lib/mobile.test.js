@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isoOf } from './format.ts'
+import { isoOf } from '@forklift/core/format'
 import { buildReminderNotifications } from './mobile.ts'
 
 const push = { id: 'push', name: 'Push' }

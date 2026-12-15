@@ -63,7 +63,7 @@ startMediaSync(useStore)
 // Android 15 does not resize the page for the soft keyboard; the app says how much it covers and
 // this keeps the focused field above it. Idle everywhere else.
 startNativeKeyboard()
-// The daily-form check-in feeds the automatic deload suggestion (lib/deload-cycle.ts).
+// The daily-form check-in feeds the automatic deload suggestion (core/deload-cycle.ts).
 registerDailyFormSource()
 
 // Not in the mobile build: the native shell already serves everything from disk.

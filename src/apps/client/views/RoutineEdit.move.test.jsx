@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
-import { registerCustom } from '../lib/exercises.ts'
+import { registerCustom } from '@forklift/core/exercises'
 
 const cssSource = readFileSync(resolve(process.cwd(), 'index.css'), 'utf8')
 

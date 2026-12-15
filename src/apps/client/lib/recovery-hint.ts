@@ -1,4 +1,4 @@
-// The recovery hint on Home: the friendly reverse of the missed-workout nudge (lib/nudge.ts).
+// The recovery hint on Home: the friendly reverse of the missed-workout nudge (core/nudge.ts).
 // Where the nudge says "you skipped", this says what has rested and what has not, read off the
 // same fatigue model the Stats muscle map shows (lib/recovery.ts fatigueOf). One hint at a time,
 // never more than one line of advice, and never a "don't train":
@@ -17,12 +17,12 @@
 // "recovering" band below it is normal training and says nothing. Only people who train get a
 // hint: three workouts in the last 30 days, so a new profile is not told its back is neglected.
 // The card can be put away for the day (S.recoveryHintDay) and switched off (S.recoveryHint).
-import { loadOfWorkouts, loadOfRoutine } from './muscles.ts'
-import { workoutAt, effectiveRoutines } from './history.ts'
-import { t } from './i18n.ts'
-import { DAYN, fmtDate, todayISO } from './format.ts'
+import { loadOfWorkouts, loadOfRoutine } from '@forklift/core/muscles'
+import { workoutAt, effectiveRoutines } from '@forklift/core/history'
+import { t } from '@forklift/core/i18n'
+import { DAYN, fmtDate, todayISO } from '@forklift/core/format'
 import { activityStimuli } from './activities.ts'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 const DAY = 86400000
 export const HINT_NEGLECT_DAYS = 7

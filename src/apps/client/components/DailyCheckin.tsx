@@ -2,11 +2,11 @@
 // optional, then Start. On a rough day it offers to go lighter, never picks it for you. Opened by
 // sheets.tsx startFlow; switched in Settings → Workout → Before and during.
 import { useEffect, useState } from 'react'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { Button, Segmented } from './ui.tsx'
 import Icon from './Icon.tsx'
 import { FORM_KEYS, isRough, sleepRatingOf, type FormAnswers, type FormKey, type Lighter } from '../lib/daily-form.ts'
-import { fmtNum } from '../lib/format.ts'
+import { fmtNum } from '@forklift/core/format'
 
 // Each row: its icon, its question, and the words at both ends of the scale.
 export type { FormKey, Lighter } from '../lib/daily-form.ts'

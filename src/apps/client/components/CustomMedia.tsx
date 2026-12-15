@@ -17,8 +17,8 @@
 // fetches a thumbnail or favicon in advance.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
-import { mediaOf, cleanUrl, linkKind, type MediaRef } from '../lib/media-refs.ts'
+import { t } from '@forklift/core/i18n'
+import { mediaOf, cleanUrl, linkKind, type MediaRef } from '@forklift/core/media-refs'
 import { mediaStore } from '../lib/media-store.ts'
 import { fetchToStore, mayFetch } from '../lib/media-sync.ts'
 import { prefetchAllowed } from '../lib/prefetch-allowed.ts'

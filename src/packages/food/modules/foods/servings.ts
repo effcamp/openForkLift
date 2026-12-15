@@ -8,7 +8,7 @@ import { userServings } from '@/db/schema'
 import type { Serving } from '@/lib/nutrients/calc'
 import { HttpError } from '@/server/http'
 import { getFood } from './service'
-import type { userServingSchema } from '@contract/schemas'
+import type { userServingSchema } from '@forklift/contract/food/schemas'
 
 export const MAX_PER_FOOD = 10
 

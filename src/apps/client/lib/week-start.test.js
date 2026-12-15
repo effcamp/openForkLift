@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { MONDAY, SUNDAY, SATURDAY, weekStartOf, weekOrder, weekDayOffset, startOfWeek, weekKey, isoOf } from './format.ts'
-import { muscleBalanceWindow } from './muscles.ts'
+import { MONDAY, SUNDAY, SATURDAY, weekStartOf, weekOrder, weekDayOffset, startOfWeek, weekKey, isoOf } from '@forklift/core/format'
+import { muscleBalanceWindow } from '@forklift/core/muscles'
 import { effortWeeks } from './effort.ts'
 
 // 2026-08-19 is a Wednesday. Its Monday-first week runs Mon 17th → Sun 23rd; its Sunday-first

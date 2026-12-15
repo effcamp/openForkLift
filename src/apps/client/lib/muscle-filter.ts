@@ -4,7 +4,7 @@
 // A filter is a list of terms, each a muscle ('biceps') or a group ('group:legs'). A group term is
 // any of its muscles, so "Legs" is every exercise that works a leg muscle. Terms are combined
 // with AND by default ("works the quads and the hamstrings", #885) or OR.
-import { MUSCLES } from './muscles.ts'
+import { MUSCLES } from '@forklift/core/muscles'
 
 /** The groups, head to toe, with the muscles each opens into. */
 export interface MuscleGroup {
@@ -25,7 +25,7 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
   }
 ]
 const BY_ID: Record<string, MuscleGroup | undefined> = Object.fromEntries(MUSCLE_GROUPS.map(g => [g.id, g]))
-/** { muscle: share }, as lib/muscles.ts musclesOf gives it. */
+/** { muscle: share }, as core/muscles.ts musclesOf gives it. */
 type Weights = Readonly<Record<string, number | undefined>>
 type Terms = readonly string[] | null | undefined
 
@@ -48,7 +48,7 @@ export const shownMuscles = (terms: Terms): string[] =>
   MUSCLES.filter(m => (terms || []).some(t => termMuscles(t).includes(m)))
 
 /**
- * Whether an exercise working `weights` ({ muscle: share }, lib/muscles.ts musclesOf) passes the
+ * Whether an exercise working `weights` ({ muscle: share }, core/muscles.ts musclesOf) passes the
  * filter. `mode` 'all' needs every term, 'any' one of them. No terms: nothing passes.
  */
 export function matchesTerms(weights: Weights | null | undefined, terms: Terms, mode: string = 'all'): boolean {

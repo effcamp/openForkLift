@@ -2,19 +2,19 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { countedS } from '../lib/counted-log.ts'
-import { exOr } from '../lib/exercises.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
+import { exOr } from '@forklift/core/exercises'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
 import Icon from '../components/Icon.tsx'
 import { Segmented, Stepper, TextField } from '../components/ui.tsx'
 import { exercisePicker } from '../sheets.tsx'
-import { best1RM, formulaOf } from '../lib/onerm.ts'
-import { lastBW, modeOf } from '../lib/history.ts'
-import { dropGrid } from '../lib/plates.ts'
-import { currentDbLoad } from '../lib/dumbbells.ts'
+import { best1RM, formulaOf } from '@forklift/core/onerm'
+import { lastBW, modeOf } from '@forklift/core/history'
+import { dropGrid } from '@forklift/core/plates'
+import { currentDbLoad } from '@forklift/core/dumbbells'
 import { sexOf } from '../lib/strength-level.ts'
-import { lengthUnitOf } from '../lib/measurements.ts'
-import { distUnitOf, distLabel } from '../lib/distance.ts'
+import { lengthUnitOf } from '@forklift/core/measurements'
+import { distUnitOf, distLabel } from '@forklift/core/distance'
 import {
   LB_PER_KG,
   CM_PER_IN,
@@ -33,9 +33,9 @@ import {
   fmtClock,
   parseClock
 } from '../lib/calculators.ts'
-import type { Exercise, State } from '../types/model.ts'
+import type { Exercise, State } from '@forklift/core/model'
 
-/** An exercise's best estimated 1RM, and the set it came from (lib/onerm.ts best1RM). */
+/** An exercise's best estimated 1RM, and the set it came from (core/onerm.ts best1RM). */
 interface Best {
   est: number
   w: number

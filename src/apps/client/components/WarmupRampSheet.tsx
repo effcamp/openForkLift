@@ -1,13 +1,13 @@
 // Settings → Workout → Your warm-up ramp (#1423): the rows you warm up with, set once. Saved as
-// S.warmupRamp; lib/warmup-ramp.ts uses it wherever Auto would build the block, and an exercise's
+// S.warmupRamp; core/warmup-ramp.ts uses it wherever Auto would build the block, and an exercise's
 // "My own" starts from it. No ramp saved is the built-in one.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
-import { rampOf, cleanOwnRow, MAX_OWN_WARMUPS } from '../lib/warmup-ramp.ts'
+import { t } from '@forklift/core/i18n'
+import { rampOf, cleanOwnRow, MAX_OWN_WARMUPS } from '@forklift/core/warmup-ramp'
 import { OwnWarmupRows, type WarmupRow as RampRow } from './WarmupConfig.tsx'
 import { Button } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 // Where a first ramp starts: the built-in one for a heavy barbell lift, to edit from.
 const STARTER: RampRow[] = [

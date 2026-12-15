@@ -4,8 +4,7 @@
 #   docker build -f deploy/docker/mcp.Dockerfile .
 #   or through compose:  COMPOSE_PROFILES=mcp docker compose up -d --build
 #
-# The tools run the app's own training helpers (src/apps/client/lib) the way the stdio server does, so
-# the image keeps the repo's folders. It holds no data and no secret: no ./data mount, no SECRET.
+# The tools run the app's own training logic (src/packages/core), so the image keeps the repo's folders. It holds no data and no secret: no ./data mount, no SECRET.
 # Every request carries a scoped token, and every read and write goes through the api with it.
 FROM node:26-alpine AS pnpm
 # The pnpm version is the root package.json's packageManager field, so there is one place to bump it.
@@ -18,8 +17,9 @@ COPY scripts/only-pnpm.mjs ./scripts/
 
 FROM pnpm AS deps
 COPY src/services/mcp/package.json ./src/services/mcp/
+COPY src/packages/core/package.json ./src/packages/core/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter @forklift/mcp install --frozen-lockfile --prod --ignore-scripts
+    pnpm --filter '@forklift/mcp...' install --frozen-lockfile --prod --ignore-scripts
 
 FROM node:26-alpine
 
@@ -42,10 +42,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/services/mcp/node_modules ./src/services/mcp/node_modules
 
-# The helpers the tools import, beside their package.json so node reads them as the ES modules
-# they are.
-COPY src/apps/client/package.json ./src/apps/client/
-COPY src/apps/client/lib ./src/apps/client/lib
+COPY src/packages/core ./src/packages/core
 COPY src/services/mcp ./src/services/mcp
 WORKDIR /app/src/services/mcp
 

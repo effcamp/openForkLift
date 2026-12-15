@@ -10,7 +10,7 @@ import {
   sexTerm
 } from './food-how.ts'
 import { suggestTargets } from './food-targets.ts'
-import type { FoodProfile } from '../types/food.ts'
+import type { FoodProfile } from '@forklift/contract/food/types'
 
 const setup: FoodProfile = {
   goal: 'lose',

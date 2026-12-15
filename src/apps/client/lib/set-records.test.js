@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { recordBaseline, recordKindsOf, entryRecords, savedEntryRecords, recordHint, repRecordTable, repsRecordAt, repFactor, liveRecordsOn, recordHintsOn, recordSoundOn } from './set-records.ts'
-import { sessionPrs, isWeightPr } from './finish-workout.ts'
-import { estimate1RM } from './onerm.ts'
+import { sessionPrs, isWeightPr } from '@forklift/core/finish-workout'
+import { estimate1RM } from '@forklift/core/onerm'
 
 const BENCH = '0025'
 const ASSISTED = '0017'

@@ -14,7 +14,7 @@ import {
   supplementBody,
   toggleDay
 } from './supplements.ts'
-import type { StackItem, SupplementIngredient } from '../types/food.ts'
+import type { StackItem, SupplementIngredient } from '@forklift/contract/food/types'
 
 function item(name: string, doses: { time: string; taken: boolean }[], servings = 1): StackItem {
   return {

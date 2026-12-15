@@ -3,8 +3,8 @@
 // (Stats.jsx MusclesCard), the bars beside the map.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum, todayISO } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import {
   weeklyMuscleSets,
   mostRoom,
@@ -14,10 +14,10 @@ import {
   TARGET_MAX,
   type MuscleSetsRow
 } from '../lib/muscle-targets.ts'
-import { MUSCLE_NAME } from '../lib/muscles.ts'
+import { MUSCLE_NAME } from '@forklift/core/muscles'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 const NAMES: Record<string, string | undefined> = MUSCLE_NAME
 const muscleName = (slug: string) => NAMES[slug] ?? slug

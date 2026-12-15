@@ -58,8 +58,8 @@ test('--install all is one pnpm install of the whole workspace', () => {
 test('--install with names filters the workspace by folder', () => {
   assert.deepEqual(installArgs('client,food'), [
     'install', '--frozen-lockfile', '--prefer-offline',
-    // the API's and the database's folders too: the app's types come from them
-    '--filter', './src/apps/client', '--filter', './src/services/api', '--filter', './src/packages/db', '--filter', './src/packages/food',
+    // the API's folder too: the app's types come from it
+    '--filter', './src/apps/client...', '--filter', './src/services/api...', '--filter', './src/packages/food...',
   ])
   assert.throws(() => installArgs('client,nope'), /unknown nope/)
   assert.throws(() => installArgs(''), /one or more/)

@@ -10,7 +10,7 @@
 // Only the address is kept, without its query string or fragment (a token can sit there), and
 // only in memory: closing the app starts the count again at 0. Nothing is sent anywhere, of course.
 
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 const MAX = 300
 /** One request, as the log keeps it. */

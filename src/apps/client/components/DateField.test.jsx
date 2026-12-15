@@ -7,7 +7,7 @@ import React, { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { todayISO } from '../lib/format.ts'
+import { todayISO } from '@forklift/core/format'
 import DateField from './DateField.tsx'
 import { pickDate, dateValue } from './DateField.test-util.js'
 

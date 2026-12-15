@@ -3,8 +3,8 @@
 // "Archive" (in English or the reader's language) starts folded, for last block's routines.
 // No new model: a routine without the key is in no folder, and an older app keeps the key as it
 // keeps any other it does not know. Which folders are open is this device's own (localStorage).
-import { t } from './i18n.ts'
-import { textOf } from './text.ts'
+import { t } from '@forklift/core/i18n'
+import { textOf } from '@forklift/core/text'
 
 export const FOLDER_MAX = 40
 

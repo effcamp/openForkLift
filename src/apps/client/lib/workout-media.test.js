@@ -3,8 +3,8 @@
 // that must never carry it (copy as text, a routine saved from the workout, a plan file).
 import { describe, expect, it } from 'vitest'
 import { addWorkoutMedia, removeWorkoutMedia } from './workout-media.ts'
-import { WORKOUT_MEDIA_MAX, workoutMediaOf, referencedHashes, referencedFiles, stateMediaRefs } from './media-refs.ts'
-import { mergeStates } from './sync-merge.ts'
+import { WORKOUT_MEDIA_MAX, workoutMediaOf, referencedHashes, referencedFiles, stateMediaRefs } from '@forklift/core/media-refs'
+import { mergeStates } from '@forklift/core/sync-merge'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.ts'
 import { workoutText } from './workout-text.ts'
 import { saveSessionAsRoutine } from './session-routines.ts'

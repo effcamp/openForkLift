@@ -1,12 +1,12 @@
 // The warm-up part of an exercise's settings (#156, #525): where its warm-ups come from, and the
-// rows of a block of your own. The rules live in lib/warmup-ramp.ts; this only edits the slot's
+// rows of a block of your own. The rules live in core/warmup-ramp.ts; this only edits the slot's
 // `warmup`, `warmupRows` and the older `warmupSets` count.
 import { useState } from 'react'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { SelectRow, Segmented, Stepper, Button } from './ui.tsx'
-import { fmtNum } from '../lib/format.ts'
-import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf, setLabel } from '../lib/history.ts'
-import { dropGrid } from '../lib/plates.ts'
+import { fmtNum } from '@forklift/core/format'
+import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf, setLabel } from '@forklift/core/history'
+import { dropGrid } from '@forklift/core/plates'
 import {
   warmupAutoOf,
   warmupModeOf,
@@ -19,15 +19,15 @@ import {
   MAX_OWN_WARMUPS,
   OWN_PCT_MAX,
   OWN_PCT_MIN
-} from '../lib/warmup-ramp.ts'
-import { lastWarmups } from '../lib/session-start.ts'
-import { dbLoadFor, historyAs } from '../lib/dumbbells.ts'
-import { isWarmupRow } from '../lib/workout-model.ts'
-import { rungWeight, snapDown } from '../lib/warmup-snap.ts'
-import { defaultIncrement, isAssisted } from '../lib/exercises.ts'
-import { isMainLift } from '../lib/lift-kind.ts'
-import type { OwnRow } from '../lib/warmup-ramp.ts'
-import type { ExCfg, Exercise, State, WarmupRow } from '../types/model.ts'
+} from '@forklift/core/warmup-ramp'
+import { lastWarmups } from '@forklift/core/session-start'
+import { dbLoadFor, historyAs } from '@forklift/core/dumbbells'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { rungWeight, snapDown } from '@forklift/core/warmup-snap'
+import { defaultIncrement, isAssisted } from '@forklift/core/exercises'
+import { isMainLift } from '@forklift/core/lift-kind'
+import type { OwnRow } from '@forklift/core/warmup-ramp'
+import type { ExCfg, Exercise, State, WarmupRow } from '@forklift/core/model'
 
 export type { WarmupRow }
 

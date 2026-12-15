@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import RecoveryHint from './RecoveryHint.tsx'
-import { todayISO, isoOf } from '../lib/format.ts'
+import { todayISO, isoOf } from '@forklift/core/format'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 let root, host

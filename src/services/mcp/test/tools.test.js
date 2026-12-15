@@ -1,13 +1,13 @@
-// Tool-layer tests for src/services/mcp/tools.ts, seeded from src/apps/client/lib/demoSeed.ts — the same
+// Tool-layer tests for src/services/mcp/tools.ts, seeded from src/packages/core/demoSeed.ts — the same
 // deterministic fixture the public demo runs on. The pure lib functions have their own 92
 // tests in src/apps/client/lib/*.test.js; here we pin JSON shape + the user-facing edge cases
 // (rest-day override, missing routine, zero-workout history, no synced state, superset links).
 import { describe, beforeAll, afterAll, beforeEach, test, expect, vi } from 'vitest'
-import { buildDemoState } from '../../../apps/client/lib/demoSeed.ts'
-import { EXDB, exOr } from '../../../apps/client/lib/exercises.ts'
+import { buildDemoState } from '@forklift/core/demoSeed'
+import { EXDB, exOr } from '@forklift/core/exercises'
 import { _seedStateForTests } from '../state.ts'
 import { TOOLS } from '../tools.ts'
-import { bestSetOf } from '../../../apps/client/lib/onerm.ts'
+import { bestSetOf } from '@forklift/core/onerm'
 
 // Re-stated here so the assertions stand alone without reaching into lib internals to learn
 // the demo state's exact values.

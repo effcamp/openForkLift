@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { workoutAt } from './history.ts'
-import { muscleBalanceWindow } from './muscles.ts'
-import { sourceFiles } from '../scripts/source-files.mjs'
+import { workoutAt } from '@forklift/core/history'
+import { muscleBalanceWindow } from '@forklift/core/muscles'
+import { CORE, sourceFiles } from '../scripts/source-files.mjs'
 
 // Several copies of "when did this workout happen" had drifted apart, and the two ways they were
 // wrong are the two things worth pinning: the UTC-midnight parse, and `||` swallowing a start
@@ -71,8 +71,8 @@ describe('nothing re-implements the rule', () => {
     const walk = dir => sourceFiles(/\.(js|jsx|ts|tsx)$/, dir).map(f => path.join(dir, f))
     // `w.start || new Date(w.d)` and its spellings. history.ts itself is where the rule lives.
     const handRolled = /\bstart\s*(\|\||\?\?)\s*(Number\()?new Date\s*\(/
-    const offenders = [...walk(root), ...walk(mcp)]
-      .filter(p => !p.endsWith(path.join('lib', 'history.ts')))
+    const offenders = [...walk(root), ...walk(CORE), ...walk(mcp)]
+      .filter(p => !p.endsWith(path.join('core', 'history.ts')))
       .filter(p => handRolled.test(fs.readFileSync(p, 'utf8')))
       .map(p => path.relative(root, p))
     expect(offenders).toEqual([])

@@ -1,4 +1,4 @@
-import { supersetUnits, type Unit } from './history.ts'
+import { supersetUnits, type Unit } from '@forklift/core/history'
 
 /** The running session as reordering sees it: its entries (anything that may carry `sg`) and the marker. */
 interface Ordered {

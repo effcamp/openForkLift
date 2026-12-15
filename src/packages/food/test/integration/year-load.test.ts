@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
 import { exported, freshDb, run, signUp, userOf } from '../helpers'
-import type { FoodOp } from '@contract/ops'
+import type { FoodOp } from '@forklift/contract/food/ops'
 import { rings } from '@/modules/analytics/service'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'

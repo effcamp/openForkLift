@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import {
   backupFolder,
   chooseBackupFolder,

@@ -2,7 +2,7 @@
 // that says "volume" counts the done warm-ups too. The saved `vol` never changes, so the switch
 // can go back and forth without touching history. Records and progression never read warm-ups.
 import { describe, expect, it } from 'vitest'
-import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from './history.ts'
+import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from '@forklift/core/history'
 import { totalsOf, reportData } from './report.ts'
 import { exerciseHistory } from './exercise-history.ts'
 import { workoutText } from './workout-text.ts'

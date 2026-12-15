@@ -3,13 +3,13 @@
    stacks; the top-level fields are the active gym's copy (lib/gym-inventory.ts). */
 import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.ts'
-import { EXDB } from './exercises-data.js'
+import { EXDB } from '@forklift/core/exercises-data'
 import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.ts'
-import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
-import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
-import { barTypeWeight } from './bar.ts'
-import { mergeStates, stampChange } from './sync-merge.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
+import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from '@forklift/core/plates'
+import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from '@forklift/core/dumbbells'
+import { barTypeWeight } from '@forklift/core/bar'
+import { mergeStates, stampChange } from '@forklift/core/sync-merge'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id
 const CURL = EXDB.find(e => e.eq === 'dumbbell' && /curl/.test(e.n)).id

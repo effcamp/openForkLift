@@ -1,8 +1,8 @@
 // One product, as a barcode found it or as it was just added from its label: its name, where
 // it comes from, Open Food Facts' Nutri-Score and NOVA, its values per 100, and Log, which opens
 // the amount sheet (FoodAmountSheet.tsx) and logs it into the day.
-import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
 import { basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { novaOf, nutriScoreOf } from '../lib/food-barcode.ts'
 import { MACROS } from '../lib/food-day.ts'
@@ -11,7 +11,7 @@ import { diary } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
 import { Button } from './ui.tsx'
-import type { Food, NewEntry } from '../types/food.ts'
+import type { Food, NewEntry } from '@forklift/contract/food/types'
 import '../views/food-barcode.css'
 
 const NOVA: Record<1 | 2 | 3 | 4, () => string> = {

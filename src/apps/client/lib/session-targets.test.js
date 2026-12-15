@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { targetsFor, checkTarget, withSessionTarget, refusalsFor, markUsed, REST_MAX } from './session-targets.ts'
+import { targetsFor, checkTarget, withSessionTarget, refusalsFor, markUsed, REST_MAX } from '@forklift/core/session-targets'
 import { REST_MAX as APP_REST_MAX } from './duration.ts'
-import { buildSessionEntries } from './session-start.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { modeOf, isPerSide } from './history.ts'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
+import { buildSessionEntries } from '@forklift/core/session-start'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { modeOf, isPerSide } from '@forklift/core/history'
+import { mergeStates, STAMPED_MAPS } from '@forklift/core/sync-merge'
 
 const helpers = { modeOf, isPerSide }
 const DAY = '2026-11-09'

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // A machine's own weight stack (issue #688): the editor under Plate loading writes the weights a
-// machine really has for that exercise, stamped, the way lib/dumbbells.ts stackOf reads them.
+// machine really has for that exercise, stamped, the way core/dumbbells.ts stackOf reads them.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'

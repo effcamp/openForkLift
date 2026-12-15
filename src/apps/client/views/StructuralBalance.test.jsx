@@ -6,7 +6,7 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import StructuralBalance from './StructuralBalance.tsx'
 import Stats from './Stats.tsx'
-import { buildDemoState } from '../lib/demoSeed.ts'
+import { buildDemoState } from '@forklift/core/demoSeed'
 import { TEMPLATE_LIST } from '../lib/structuralBalanceTemplates.ts'
 
 const navSpy = vi.fn()

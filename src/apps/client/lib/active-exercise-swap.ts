@@ -1,5 +1,5 @@
-import { supersetUnits, unitOf } from './history.ts'
-import type { Entry, SetRow } from '../types/model.ts'
+import { supersetUnits, unitOf } from '@forklift/core/history'
+import type { Entry, SetRow } from '@forklift/core/model'
 
 function hasLoggedSet(entry: Entry | null | undefined): boolean {
   return Array.isArray(entry?.sets) && entry.sets.some((set: SetRow | null) => set?.done === true)

@@ -3,11 +3,11 @@
 // for, then back to the day.
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { mealFor } from '../lib/food-day.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
-import type { NewEntry, NutritionBasis } from '../types/food.ts'
+import type { NewEntry, NutritionBasis } from '@forklift/contract/food/types'
 
 export interface Loggable {
   name: string

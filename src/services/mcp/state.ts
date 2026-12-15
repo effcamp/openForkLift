@@ -4,8 +4,8 @@
    the request in hand; two requests at once never see each other's (AsyncLocalStorage follows
    each one through its awaits). */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { applyExerciseMerges } from '../../apps/client/lib/exercise-merge.ts'
-import type { State } from '../../apps/client/types/model.ts'
+import { applyExerciseMerges } from '@forklift/core/exercise-merge'
+import type { State } from '@forklift/core/model'
 import type { ApiConfig } from './api-client.ts'
 
 export type { State }

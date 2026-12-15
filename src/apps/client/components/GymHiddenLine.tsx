@@ -1,5 +1,5 @@
-import { fmtNum } from '../lib/format.ts'
-import { t } from '../lib/i18n.ts'
+import { fmtNum } from '@forklift/core/format'
+import { t } from '@forklift/core/i18n'
 
 // A search filtered by an equipment profile says how many matches the profile hid, so an
 // exercise you know exists doesn't just look missing, and one tap shows all equipment.

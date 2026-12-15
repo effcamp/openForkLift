@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useMeasurements, useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
-import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '../lib/history.ts'
-import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
-import { t, tn, dateLocale } from '../lib/i18n.ts'
+import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '@forklift/core/history'
+import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '@forklift/core/format'
+import { t, tn, dateLocale } from '@forklift/core/i18n'
 import {
   bwSheet,
   goalSheet,
@@ -22,25 +22,25 @@ import Icon from '../components/Icon.tsx'
 import CardHead from '../components/CardHead.tsx'
 import QueueRow from '../components/QueueRow.tsx'
 import MiniBodyMap from '../components/MiniBodyMap.tsx'
-import { queueOf, queueView, weekTally, pinState } from '../lib/queue.ts'
-import { workoutsLeft } from '../lib/week-left.ts'
+import { queueOf, queueView, weekTally, pinState } from '@forklift/core/queue'
+import { workoutsLeft } from '@forklift/core/week-left'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
-import { scheduleModeOf } from '../lib/rotation.ts'
+import { scheduleModeOf } from '@forklift/core/rotation'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import { dayNoteOf } from '../lib/day-notes.ts'
-import { weighInAt } from '../lib/bodyweight.ts'
+import { dayNoteOf } from '@forklift/core/day-notes'
+import { weighInAt } from '@forklift/core/bodyweight'
 import { bodyFatBeside } from '../lib/body-fat.ts'
 import WeightRate from '../components/WeightRate.tsx'
-import { programmeChip } from '../lib/programmes.ts'
+import { programmeChip } from '@forklift/core/programmes'
 import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
-import { isOn } from '../lib/modules.ts'
+import { isOn } from '@forklift/core/modules'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
-import type { Workout } from '../types/model.ts'
+import type { Workout } from '@forklift/core/model'
 
 /** One weigh-in (S.bodyweight). */
 interface WeighIn {
@@ -132,19 +132,19 @@ export default function Home() {
   const rotating = scheduleModeOf(S) === 'rotation'
   // A planner-written queue (no rotationId) still names its weekday when it hasn't started yet —
   // that copy predates rotation and stays as it is. Our own rotation has no weekday of its own
-  // (lib/rotation.ts): naming one here — including on the pass's own one-day empty gap (THE
+  // (core/rotation.ts): naming one here — including on the pass's own one-day empty gap (THE
   // ONE-DAY BOUNDARY, rotation.ts) or before a first routine is even added — would be the
   // fixed-week model leaking into a schedule that was never weekday-based.
   const liveQ = queueOf(S)
   const plannerQueue = !!queue && !liveQ?.rotationId
   // Ownership, not mere presence of a rotationId: a stale id left over from a rebuilt rotation
-  // would otherwise still read as "this app manages it" (lib/rotation.ts).
+  // would otherwise still read as "this app manages it" (core/rotation.ts).
   const managedQueue = !!liveQ && !!S.rotation && liveQ.rotationId === S.rotation.id
   // On a rest day, saying when you train next beats leaving the row as a full stop.
   const next =
     !S.active && !todayRoutines.length && !(rotating && !plannerQueue) ? nextTrainingDay(S, todayISO()) : null
   // The week card's fraction: this calendar week's workouts over the weekdays with a plan, or,
-  // in a coach week, the queue's sessions and your own days together (lib/queue.ts weekTally).
+  // in a coach week, the queue's sessions and your own days together (core/queue.ts weekTally).
   const tally = weekTally(S, todayISO())
   const { done: doneThisWeek, planned: plannedPerWeek } = tally
   const left = workoutsLeft(S, todayISO())
@@ -202,7 +202,7 @@ export default function Home() {
       </div>
 
       <div className="card">
-        {/* A running programme (lib/programmes.ts) wrote this week's plan: where it stands, one tap from its screen. */}
+        {/* A running programme (core/programmes.ts) wrote this week's plan: where it stands, one tap from its screen. */}
         {progChip && (
           <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}>
             <Icon name="calendar" />
@@ -251,7 +251,7 @@ export default function Home() {
             <div className="week">{strip}</div>
           </>
         )}
-        {/* The week's plan as a countdown (#753, lib/week-left.ts): "2 of 4 left this week". */}
+        {/* The week's plan as a countdown (#753, core/week-left.ts): "2 of 4 left this week". */}
         {left && (
           <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
             {left.left > 0
@@ -442,7 +442,7 @@ export default function Home() {
         items={[
           // What has rested and what is still recovering, kindly (lib/recovery-hint.ts).
           { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
-          // A deload week now or next, or a lighter week suggested (lib/deload-cycle.ts).
+          // A deload week now or next, or a lighter week suggested (core/deload-cycle.ts).
           { id: 'deload', node: <DeloadCard S={S} /> },
           // Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
           // arrival at the gym; folds away per user via the "Gym check-in" switch in Settings.

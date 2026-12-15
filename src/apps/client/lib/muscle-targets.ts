@@ -20,9 +20,9 @@
 // S.muscleTargets = { [slug]: [low, high] }, synced like any setting.
 //
 // Below the range is "room for more", never a failing grade.
-import { loadOfWorkouts, MUSCLE_NAME } from './muscles.ts'
-import { weekKey, weekStartOf, todayISO } from './format.ts'
-import type { State } from '../types/model.ts'
+import { loadOfWorkouts, MUSCLE_NAME } from '@forklift/core/muscles'
+import { weekKey, weekStartOf, todayISO } from '@forklift/core/format'
+import type { State } from '@forklift/core/model'
 
 type Profile = Partial<State> | null | undefined
 /** A weekly `[low, high]` range of working sets. */

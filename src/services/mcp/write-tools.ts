@@ -3,7 +3,7 @@
    (api-client.ts), as if it had been logged on the phone: every device shows it within the
    half minute they poll the revision.
 
-   The language is the LLM's job and the arithmetic is the lib's (src/apps/client/lib/log-workout.ts):
+   The language is the LLM's job and the arithmetic is the lib's (src/packages/core/log-workout.ts):
    the client turns what was said into exercises and sets, and this builds, checks and files them.
    What the lib will not guess at — a name the library spells twice, an exercise the user has not
    made yet — comes back as `problems` with candidates, for the LLM to put to the user. */
@@ -13,9 +13,9 @@ import { defineTool } from './tool.ts'
 import { isoDate, entryView, withCustomsIndexed, type ProfileState } from './tools.ts'
 import { localUid, invalidate, useZoneOf } from './state.ts'
 import { apiConfig, apiCall, callName, McpError, type CallAnswer } from './api-client.ts'
-import * as logLib from '../../apps/client/lib/log-workout.ts'
+import * as logLib from '@forklift/core/log-workout'
 import { friendlyDuration } from './labels.ts'
-import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../apps/client/lib/speed.ts'
+import { toSpeed, speedUnitOf, KMH_PER_MPH } from '@forklift/core/speed'
 
 const { BODY_PARTS, LOG_LIMITS } = logLib
 

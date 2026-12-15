@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DAY_MS, ENERGY_SPAN_MS, EPOCH_MS, MAX_SESSION_MS, TEXT_MAX, healthRecords, healthTime, sessionRecord } from './health-connect.ts'
 import { activeKcal, bodyKgFor, FALLBACK_KG } from './active-energy.ts'
 import { MAX_REPS, workoutSegments } from './health-segments.ts'
-import { isoOf } from './format.ts'
+import { isoOf } from '@forklift/core/format'
 
 // v1.4.5, after TestFlight 59 died at every launch on a workout left open for more than a day:
 // nothing goes to Apple Health or Health Connect that either would refuse. The native side checks

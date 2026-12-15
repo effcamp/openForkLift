@@ -10,7 +10,7 @@ import {
   withPending,
   type OutboxItem
 } from './food-outbox.ts'
-import type { DiaryDay, DiaryEntry, NewEntry } from '../types/food.ts'
+import type { DiaryDay, DiaryEntry, NewEntry } from '@forklift/contract/food/types'
 
 const D = '2026-12-14'
 const egg: NewEntry = {

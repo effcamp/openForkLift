@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
-import { NOTE_MAX } from '../lib/history.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtDate, fmtNum, todayISO, uid } from '@forklift/core/format'
+import { NOTE_MAX } from '@forklift/core/history'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import {
   SPORTS,
@@ -18,7 +18,7 @@ import {
 import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 // Activities (lib/activities.ts): a run, a ride, a padel match. Most arrive by themselves from
 // Health Connect, or from an import; this sheet logs one by hand (web, no watch)

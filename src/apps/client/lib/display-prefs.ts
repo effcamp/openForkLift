@@ -13,7 +13,7 @@
 // Android's font scale. The shell stops its WebView from scaling text by itself (textZoom pinned
 // to 100 in TextScalePlugin.java), so the page does it once, here, and rem-based spacing grows with
 // the words instead of only the glyphs. TEXT_SIZES is the span the phone's size is held to.
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 const KEY = 'gym_display'
 

@@ -2,13 +2,13 @@
 // kcal or kJ, metric or imperial amounts, the hour a food day starts, and the food export. Ported
 // from nutrition's settings pages (Meals, General, Data). The settings live on nutrition's user
 // (`food.me.update`), so every device gets them; the food screens follow them through
-// lib/food-prefs.ts.
+// core/food-prefs.ts.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { patchMe, useFoodPrefs } from '../store/useFood.ts'
 import { userQuery } from '../lib/food-queries.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { apiBlob } from '../lib/api.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { exportPath } from '../lib/backup-food.ts'
@@ -24,7 +24,7 @@ import {
   type EnergyUnit,
   type MealSlot,
   type UnitSystem
-} from '../lib/food-prefs.ts'
+} from '@forklift/core/food-prefs'
 import Icon from '../components/Icon.tsx'
 import { Button, Row, Section, Segmented, SelectRow, TextField } from '../components/ui.tsx'
 import './food.css'

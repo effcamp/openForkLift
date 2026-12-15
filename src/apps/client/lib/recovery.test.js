@@ -23,10 +23,10 @@ import {
   rirWeightFor,
   strengthOf,
 } from './recovery.ts'
-import { EXDB, registerCustom } from './exercises.ts'
-import { MUSCLES, exerciseMuscleSnapshot, musclesOf } from './muscles.ts'
+import { EXDB, registerCustom } from '@forklift/core/exercises'
+import { MUSCLES, exerciseMuscleSnapshot, musclesOf } from '@forklift/core/muscles'
 import { fatigueStateOf } from './recovery-view.ts'
-import { estimate1RM } from './onerm.ts'
+import { estimate1RM } from '@forklift/core/onerm'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR

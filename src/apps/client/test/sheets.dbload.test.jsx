@@ -5,11 +5,11 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { EXIDX } from '../lib/exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exConfigSheet, exerciseDetailSheet } from '../sheets.tsx'
-import { withDbLoad } from '../lib/dumbbells.ts'
+import { withDbLoad } from '@forklift/core/dumbbells'
 
 const BENCH = EXIDX['0289']   // dumbbell bench press
 const SQUAT = EXIDX['0043']   // barbell

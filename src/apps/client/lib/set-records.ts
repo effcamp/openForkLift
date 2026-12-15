@@ -4,11 +4,11 @@
 //
 // Four kinds, kept apart because they are different claims:
 //   weight  the heaviest load ever (on an assistance machine, the least help). The same decision
-//           the finish summary and the saved `prs` make (lib/finish-workout.ts isWeightPr).
+//           the finish summary and the saved `prs` make (core/finish-workout.ts isWeightPr).
 //   reps    the most reps at this weight or heavier (on an assistance machine, at this much help
 //           or less). Only once there is something at that weight to beat: a weight never lifted
 //           before is a weight record, not a rep record.
-//   e1rm    the best estimated 1RM, with the profile's formula (lib/onerm.ts).
+//   e1rm    the best estimated 1RM, with the profile's formula (core/onerm.ts).
 //   volume  the biggest single set, weight × reps.
 // A set is held against the history before its session plus the sets before it in that session,
 // so set 3 can beat set 2 and both keep the trophy they earned. An exercise logged for the first
@@ -16,13 +16,13 @@
 //
 // Warm-ups never count. A per-side row counts each side as its own set. Only rep work with a
 // load or with reps has records here; holds and cardio have their own lines elsewhere.
-import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
-import { isAssisted, beatsWeight } from './exercises.ts'
-import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
-import { historyAs } from './dumbbells.ts'
-import { t, tn } from './i18n.ts'
-import type { DbLoad, Entry, SetRow, State, Workout } from '../types/model.ts'
+import { isWarmupRow, isSideSet } from '@forklift/core/workout-model'
+import { metricRowsForEntry, workoutAt, bestWeightFor } from '@forklift/core/history'
+import { isAssisted, beatsWeight } from '@forklift/core/exercises'
+import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from '@forklift/core/onerm'
+import { historyAs } from '@forklift/core/dumbbells'
+import { t, tn } from '@forklift/core/i18n'
+import type { DbLoad, Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 type Profile = Partial<State> | null | undefined
 export type RecordKind = 'weight' | 'reps' | 'e1rm' | 'volume'
@@ -159,7 +159,7 @@ export function recordKindsOf(
     r = Math.round(num(set.r))
   if (!(r > 0)) return []
   const kinds: RecordKind[] = []
-  // The load test of lib/finish-workout.ts isWeightPr, against the running best: a first load
+  // The load test of core/finish-workout.ts isWeightPr, against the running best: a first load
   // (nothing loaded before) is not a record here, as it is not one anywhere on this set.
   if (w > 0 && base.weight > 0 && beatsWeight(base.exId, w, base.weight)) kinds.push('weight')
   const rec = repsRecordAt(base, w)

@@ -1,12 +1,12 @@
 // Formatting glue between lib helpers (which speak {0}/{1} templates) and the JSON returned
 // to the LLM.
-import { MUSCLE_NAME, MUSCLES } from '../../apps/client/lib/muscles.ts'
-import { modeOf, fmtSec, setLabel } from '../../apps/client/lib/history.ts'
-import { POLICY_NAME } from '../../apps/client/lib/progression.ts'
-import { isPyramid, pyramidLabel } from '../../apps/client/lib/pyramid.ts'
-import { fmtDate, fmtNum, fmtDur } from '../../apps/client/lib/format.ts'
+import { MUSCLE_NAME, MUSCLES } from '@forklift/core/muscles'
+import { modeOf, fmtSec, setLabel } from '@forklift/core/history'
+import { POLICY_NAME } from '@forklift/core/progression'
+import { isPyramid, pyramidLabel } from '@forklift/core/pyramid'
+import { fmtDate, fmtNum, fmtDur } from '@forklift/core/format'
 import { t } from './i18n.ts'
-import type { RoutineSlot } from '../../apps/client/types/model.ts'
+import type { RoutineSlot } from '@forklift/core/model'
 
 /** A routine slot with the plan fields the tools read (lib/routine-write.ts writes them). */
 export interface Slot extends RoutineSlot {

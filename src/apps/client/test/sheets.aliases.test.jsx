@@ -6,8 +6,8 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bindUI } from '../components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from '../sheets.tsx'
-import { CATALOGUE, registerCustom, searchExercises } from '../lib/exercises.ts'
-import { registerExerciseAliases } from '../lib/exercise-aliases.ts'
+import { CATALOGUE, registerCustom, searchExercises } from '@forklift/core/exercises'
+import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
 
 bindUI(useUI)
 let root, host

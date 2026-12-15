@@ -1,6 +1,6 @@
 // Looking an exercise up on the web (#163): the app has no pictures of its own, so one tap opens
 // Google in the phone's browser. Nothing is asked from inside the app and nothing is kept.
-import type { Exercise } from '../types/model.ts'
+import type { Exercise } from '@forklift/core/model'
 
 /**
  * The Google search for an exercise, or null where there is no name to look up:

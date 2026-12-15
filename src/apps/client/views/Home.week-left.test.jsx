@@ -4,7 +4,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
-import { todayISO, isoOf } from '../lib/format.ts'
+import { todayISO, isoOf } from '@forklift/core/format'
 import Home from './Home.tsx'
 
 vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server

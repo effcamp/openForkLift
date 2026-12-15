@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { workoutText } from './workout-text.ts'
-import { fmtDate } from './format.ts'
+import { fmtDate } from '@forklift/core/format'
 
 // Discord 'Improvement ideas': a past workout copied as plain text to paste anywhere.
 describe('workoutText', () => {
@@ -115,7 +115,7 @@ describe('workoutText in a combined session', () => {
   })
 })
 
-// Cardio speed in the profile's unit, as the detail sheet above the button shows it (lib/speed.ts).
+// Cardio speed in the profile's unit, as the detail sheet above the button shows it (core/speed.ts).
 describe('workoutText speed unit', () => {
   it('writes a run in mph when the profile shows mph, and in km/h by default', () => {
     const w = { d: '2026-09-03', start: 0, end: 0, name: 'Run', entries: [

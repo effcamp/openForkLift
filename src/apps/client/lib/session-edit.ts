@@ -3,20 +3,20 @@
 // The editor is the ordinary workout screen working on a copy in S.active (`editingWorkoutId`
 // says whose), so a reload, a closed tab or an offline spell keeps the draft, and the saved
 // record stays exactly as it was until Save. When the session happened — its day, start and
-// length — is not edited here: WorkoutDetail has its own rows for that (lib/workout-date.ts).
+// length — is not edited here: WorkoutDetail has its own rows for that (core/workout-date.ts).
 //
 // Save replaces the record by id. Getting that replacement onto every device is the sync's job,
 // not this file's: the record is stamped with the time of the edit (stampWorkout), and a conflict
-// between two copies keeps the version edited last (lib/sync-merge.ts). So the edit replaces the
+// between two copies keeps the version edited last (core/sync-merge.ts). So the edit replaces the
 // old copy wherever it is, is never joined by it as a duplicate, and an older copy cannot come
 // back over it on a 409.
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { beatsWeight } from './exercises.ts'
-import { bestWeightForEntry, workoutVolume } from './history.ts'
-import { hasCompletedWork } from './workout-model.ts'
-import { stampWorkout } from './sync-merge.ts'
-import { legacySyncKey, rebuildPrHistory } from './workout-date.ts'
-import type { Entry, State, Workout } from '../types/model.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { beatsWeight } from '@forklift/core/exercises'
+import { bestWeightForEntry, workoutVolume } from '@forklift/core/history'
+import { hasCompletedWork } from '@forklift/core/workout-model'
+import { stampWorkout } from '@forklift/core/sync-merge'
+import { legacySyncKey, rebuildPrHistory } from '@forklift/core/workout-date'
+import type { Entry, State, Workout } from '@forklift/core/model'
 
 type Rec = Record<string, unknown>
 /** The profile as the editor reads and writes it. */

@@ -3,7 +3,7 @@
 //   vi.mock('../../store/gym-records.ts', () => import('./gym-records.ts'))
 import { useStore } from '../../store/useStore.ts'
 import type * as Real from '../../store/gym-records.ts'
-import type { State } from '../../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 // Such a stand-in often holds only the parts of the profile its test needs, or none of it.
 const useProfile = () => useStore(s => s.S) as Partial<State> | undefined

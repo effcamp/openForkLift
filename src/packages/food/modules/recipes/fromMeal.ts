@@ -9,7 +9,7 @@ import { HttpError } from '@/server/http'
 import type { User } from '@/server/user'
 import { addEntry } from '../diary/service'
 import { insertRecipe } from './service'
-import type { recipeSchema, replaceSchema } from '@contract/schemas'
+import type { recipeSchema, replaceSchema } from '@forklift/contract/food/schemas'
 
 
 export async function recipeReplacingEntries(db: Db, user: User, input: z.infer<typeof recipeSchema>, replace: z.infer<typeof replaceSchema>) {

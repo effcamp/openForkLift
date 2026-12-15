@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { MUSCLES, MUSCLE_NAME, canonicalMuscle, muscleWeightsOf, musclesOf, muscleGroupsOf, exerciseMuscleSnapshot, loadOf } from './muscles.ts'
-import { EXDB, EXIDX } from './exercises.ts'
+import { MUSCLES, MUSCLE_NAME, canonicalMuscle, muscleWeightsOf, musclesOf, muscleGroupsOf, exerciseMuscleSnapshot, loadOf } from '@forklift/core/muscles'
+import { EXDB, EXIDX } from '@forklift/core/exercises'
 import { targetOf } from './muscle-targets.ts'
 
 // The shoulder in three heads and the lats on their own (#638, v1.4.5).

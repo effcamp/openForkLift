@@ -18,15 +18,15 @@
 //    and then its speed. A per-side set compares its summary (the heavier side, both sides' reps).
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
-import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
-import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.ts'
-import { isAssisted } from './exercises.ts'
-import { estimate1RM } from './onerm.ts'
-import { t, tn } from './i18n.ts'
-import { fmtNum } from './format.ts'
-import { fmtSec } from './history.ts'
-import type { LastEntry } from './history.ts'
-import type { Entry, SetRow, State, Workout } from '../types/model.ts'
+import { isWarmupRow, isSideSet, hasCompletedWork } from '@forklift/core/workout-model'
+import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from '@forklift/core/history'
+import { isAssisted } from '@forklift/core/exercises'
+import { estimate1RM } from '@forklift/core/onerm'
+import { t, tn } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
+import { fmtSec } from '@forklift/core/history'
+import type { LastEntry } from '@forklift/core/history'
+import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 /** One set against its counterpart (setTrend). */
 export interface Trend {

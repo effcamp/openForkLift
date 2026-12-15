@@ -4,9 +4,9 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, tn } from '../lib/i18n.ts'
+import { t, tn } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
-import { exerciseNameText } from '../lib/format.ts'
+import { exerciseNameText } from '@forklift/core/format'
 import {
   MACHINE_GROUPS,
   MACHINE_KINDS,
@@ -17,7 +17,7 @@ import {
   withoutKind,
   removableKind
 } from '../lib/machine-kinds.ts'
-import type { EquipProfile, Exercise, State } from '../types/model.ts'
+import type { EquipProfile, Exercise, State } from '@forklift/core/model'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
 

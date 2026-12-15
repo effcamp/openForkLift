@@ -46,7 +46,7 @@ vi.mock('../sheets.tsx', () => ({
 }))
 
 import { confirmSheet } from '../sheets.tsx'
-import { todayISO } from '../lib/format.ts'
+import { todayISO } from '@forklift/core/format'
 
 const routines = [{ id: 'a', name: 'A', emoji: null, ex: [] }, { id: 'b', name: 'B', emoji: null, ex: [] }]
 const baseS = over => ({

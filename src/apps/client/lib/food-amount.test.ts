@@ -10,7 +10,7 @@ import {
   toBasis,
   unitOptions
 } from './food-amount.ts'
-import type { Food, NutritionBasis } from '../types/food.ts'
+import type { Food, NutritionBasis } from '@forklift/contract/food/types'
 
 // USDA's banana: per 100 g, one peeled banana is 115 g.
 const banana: NutritionBasis = {

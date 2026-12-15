@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SET_TAGS, setTagOf, withSetTag, setTagCell } from './set-tags.ts'
+import { SET_TAGS, setTagOf, withSetTag, setTagCell } from '@forklift/core/set-tags'
 import { workoutRows, WORKOUT_COLUMNS } from './export-csv.ts'
 
 // TestFlight 11-08: "be able to colour code each exercise set".

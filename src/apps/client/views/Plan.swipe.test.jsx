@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { closeOpenRow } from '../lib/use-swipe-row.ts'
-import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.ts'
+import { restoreRoutine, routineSnapshot, deleteRoutine } from '@forklift/core/routines'
 import Plan, { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
-import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.ts'
+import { chooseFixedWeek, saveRotation, scheduleModeOf } from '@forklift/core/rotation'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))

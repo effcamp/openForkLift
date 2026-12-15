@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from './delete-workouts.ts'
-import { stampDeletions } from './sync-merge.ts'
+import { stampDeletions } from '@forklift/core/sync-merge'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { nextPrescription, readSession, stallCount, sessionsFor, tripleSetsOf, plannedOf, planChanged, applyPrescription, POLICIES_FOR, POLICY_NAME, POLICY_DESC, DELOAD_AFTER } from './progression.ts'
-import { buildSessionEntries } from './session-start.ts'
+import { nextPrescription, readSession, stallCount, sessionsFor, tripleSetsOf, plannedOf, planChanged, applyPrescription, POLICIES_FOR, POLICY_NAME, POLICY_DESC, DELOAD_AFTER } from '@forklift/core/progression'
+import { buildSessionEntries } from '@forklift/core/session-start'
 import { routineFromSession } from './session-routines.ts'
-import { isWarmupRow, makeSideSet } from './workout-model.ts'
-import { EXDB, isAssisted } from './exercises.ts'
+import { isWarmupRow, makeSideSet } from '@forklift/core/workout-model'
+import { EXDB, isAssisted } from '@forklift/core/exercises'
 
 // Triple progression (issue #179): reps, then sets, then load.
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp) && !['body weight', 'band', 'resistance band'].includes(e.eq) && !isAssisted(e.id)).id
@@ -209,7 +209,7 @@ describe('triple progression keeps the rules every policy follows', () => {
 
 describe('triple progression in the plan around it', () => {
   it('reads its set range on the routine line', async () => {
-    const { setsRepsOf, exLine } = await import('./history.ts')
+    const { setsRepsOf, exLine } = await import('@forklift/core/history')
     expect(setsRepsOf(cfg)).toBe('3–5 × 8–12')
     expect(exLine(cfg, 'kg')).toBe('3–5 × 8–12 · 60 kg')
     expect(setsRepsOf({ ...cfg, setsMax: undefined })).toBe('3 × 8–12')

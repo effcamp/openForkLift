@@ -14,7 +14,7 @@ import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { englishFor } from './terms'
 import { dedupeKey, searchKey } from './text'
-import type { contributionSchema, searchFoodsInput } from '@contract/schemas'
+import type { contributionSchema, searchFoodsInput } from '@forklift/contract/food/schemas'
 
 export type Food = typeof foods.$inferSelect
 

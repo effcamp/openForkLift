@@ -1,6 +1,6 @@
 // log_workout against a stand-in for the api: a node:http server that answers the token's calls
 // (tRPC tokenData.*, through trpc-stub.js) the way src/services/api/server.ts does, and records what it is sent. What the real server does
-// with the write is log-workout.e2e.test.js; the arithmetic is src/apps/client/lib/log-workout.test.js.
+// with the write is log-workout.e2e.test.js; the arithmetic is src/packages/core/test/log-workout.test.js.
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
 import { asTrpc } from './trpc-stub.js'

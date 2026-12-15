@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { beginWorkout, finishWorkout } from '../sheets.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { isWarmupRow } from '../lib/workout-model.ts'
+import { isWarmupRow } from '@forklift/core/workout-model'
 
 const BENCH = '0025'
 const clone = v => JSON.parse(JSON.stringify(v))

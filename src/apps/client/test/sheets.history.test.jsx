@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exerciseHistorySheet, exerciseDetailSheet } from '../sheets.tsx'
-import { EXIDX } from '../lib/exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 
 const mounted = []
 

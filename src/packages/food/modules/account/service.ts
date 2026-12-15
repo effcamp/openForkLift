@@ -25,7 +25,7 @@ import {
 } from '@/db/schema'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/user'
-import { settingsSchema, updateMeInput, type targetsSchema } from '@contract/schemas'
+import { settingsSchema, updateMeInput, type targetsSchema } from '@forklift/contract/food/schemas'
 
 export const DEFAULT_SETTINGS: UserSettings = {
   mealSlots: [

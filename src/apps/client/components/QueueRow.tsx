@@ -1,13 +1,13 @@
-import { queueView, queueRemaining } from '../lib/queue.ts'
-import { effectiveRoutineIds } from '../lib/history.ts'
-import { fmtDate, isoOf } from '../lib/format.ts'
-import { workoutsOn } from '../lib/backfill.ts'
-import { t } from '../lib/i18n.ts'
-import { sequenceOf, isSimpleSequence } from '../lib/rotation.ts'
+import { queueView, queueRemaining } from '@forklift/core/queue'
+import { effectiveRoutineIds } from '@forklift/core/history'
+import { fmtDate, isoOf } from '@forklift/core/format'
+import { workoutsOn } from '@forklift/core/backfill'
+import { t } from '@forklift/core/i18n'
+import { sequenceOf, isSimpleSequence } from '@forklift/core/rotation'
 import Icon from './Icon.tsx'
-import type { ISODate, Routine, State, Workout } from '../types/model.ts'
+import type { ISODate, Routine, State, Workout } from '@forklift/core/model'
 
-/** One session of the week's queue (lib/queue.ts queueView). */
+/** One session of the week's queue (core/queue.ts queueView). */
 interface QueueItem {
   id: string
   name: string
@@ -80,7 +80,7 @@ export default function QueueRow({
   const shownToday = !!next && effectiveRoutineIds(S, today, today).includes(next.id)
   const day = !v.complete && !v.waiting ? nextPlannedDay(S, today) : null
   const dayNames = day?.ids.map(id => S.routines.find((r: Routine) => r.id === id)?.name ?? id).join(' + ')
-  // A pass this app manages refills itself (lib/rotation.ts) — "ask the coach" and naming a
+  // A pass this app manages refills itself (core/rotation.ts) — "ask the coach" and naming a
   // whole week are a planner's copy, wrong for a pass with no coach and no week shape at all.
   const status = v.complete
     ? managed

@@ -3,7 +3,7 @@
 // your own week), the macro presets and per-kg macros of its targets page, and the pace steps of
 // its check-in page. The check-in's own maths (expenditure, the proposal, the soft landing) runs on
 // the server; these are what the screens work out while someone types. Pure, with a test beside it.
-import type { DayTargetsConf, Everyday, Goal, Pace, Sex } from '../types/food.ts'
+import type { DayTargetsConf, Everyday, Goal, Pace, Sex } from '@forklift/contract/food/types'
 
 // ------------------------------------------------------------------ first targets --
 // Resting energy uses the Mifflin-St Jeor equation (or the value someone had measured), daily

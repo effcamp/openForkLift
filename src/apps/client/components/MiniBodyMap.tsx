@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import BodyMap from './BodyMap.tsx'
-import { loadOfRoutine } from '../lib/muscles.ts'
-import type { Routine } from '../types/model.ts'
+import { loadOfRoutine } from '@forklift/core/muscles'
+import type { Routine } from '@forklift/core/model'
 
 // A thumbnail of what one or more routines hit, for list rows (Plan's routines, Home's Today).
 // Decoration beside the name: the row itself is the button, so the map is hidden from screen

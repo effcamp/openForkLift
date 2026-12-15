@@ -8,16 +8,16 @@
 // Pure: lib/health-sync.ts reads the hub and hands the records over; this decides what goes into
 // the log. The rules:
 //   - a set that already has a heart rate keeps it (measured live during the set);
-//   - a weigh-in read in joins the day's others with its own time (lib/weigh-ins.ts), never
+//   - a weigh-in read in joins the day's others with its own time (core/weigh-ins.ts), never
 //     replacing one typed into openGym; the daily-value setting picks the day's number;
 //   - openGym's own records in the hub (what it wrote there itself) are never read back as new;
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
 //     lib/health-connect.ts healthRecords leaves it out).
 import { hrFromSamples, sanitizeHr } from './heart-rate.ts'
-import { stampWorkout } from './sync-merge.ts'
-import { isoOf } from './format.ts'
-import { addWeighIn, readingsOf, timeOf, hashId, type WeighInDay, type WeighInState } from './weigh-ins.ts'
-import type { BodyCompRecord, State, Workout } from '../types/model.ts'
+import { stampWorkout } from '@forklift/core/sync-merge'
+import { isoOf } from '@forklift/core/format'
+import { addWeighIn, readingsOf, timeOf, hashId, type WeighInDay, type WeighInState } from '@forklift/core/weigh-ins'
+import type { BodyCompRecord, State, Workout } from '@forklift/core/model'
 
 /** A record read from the health hub, before it is checked (HealthRead.java). */
 export interface HubRecord {
@@ -110,7 +110,7 @@ export function hubReadingId(r: HubRecord | null | undefined): string {
 /**
  * Weigh-ins from the hub (`records`: [{ t, kg, id, origin, clientId }]) put into the log `S`
  * (mutated), each with its time (#859): a scale that weighs you morning and evening gives the day
- * two readings, and the profile's daily value (lib/weigh-ins.ts) picks the one the charts use.
+ * two readings, and the profile's daily value (core/weigh-ins.ts) picks the one the charts use.
  * `seen` is this phone's memo of what it imported ({ [reading id]: { id, t } }), updated in place,
  * which makes a second read of the same records a no-op. A sample is left out when the day already
  * has it (by the hub's id) or another weigh-in at the same minute (typed in, or read by another
@@ -179,7 +179,7 @@ const BODY_RANGE: Record<string, [number, number]> = {
 }
 
 /* Synced since 2026-12-14 (the maintainer: body fat should reach the server too): what is read
-   now goes into the profile as `S.bodyComp`, a stamped map (lib/sync-merge.ts STAMPED_MAPS, a
+   now goes into the profile as `S.bodyComp`, a stamped map (core/sync-merge.ts STAMPED_MAPS, a
    `map_entry` record per reading), so it syncs and every device shows it. Each entry is
    { k: kind, t, v, src, _ts }, keyed by the reading's hub id, so two phones reading the same
    reading write the same key. Still read-only and never mixed into the measurements you type in.

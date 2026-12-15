@@ -2,14 +2,14 @@
 // words of a recipe line that found no food, so a tap or two places it.
 import { useState, type ChangeEvent } from 'react'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { useFoodPages } from '../lib/food-queries.ts'
 import { useSettled } from '../lib/use-settled.ts'
 import EmptyState from './EmptyState.tsx'
 import { SearchField } from './ui.tsx'
-import type { Food } from '../types/food.ts'
+import type { Food } from '@forklift/contract/food/types'
 import { energyNum } from '../lib/food-labels.ts'
 
 const SEARCH_DELAY_MS = 250

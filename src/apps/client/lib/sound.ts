@@ -20,7 +20,7 @@
 // rendering silence for the rest of the page, and under 'playback' keeps the phone's audio
 // session busy. (Suspending does NOT hand the phone back to a paused music app — see 1.)
 import { REST_SOUNDS, type RestSound } from './rest-sounds.ts'
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 // What older Safari calls the AudioContext, and the iOS 17 audio session (not in lib.dom yet).
 type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext }

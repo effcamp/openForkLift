@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEF, useStore } from './useStore.ts'
 import { editGymRecords, gymKeys, useMeasurements, useWorkouts } from './gym-records.ts'
 import { queryClient } from '../lib/query.ts'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 const workout = (id: string) => ({ id, d: '2026-12-01', start: 1, entries: [] }) as unknown as Workout
 const withWorkouts = (...ids: string[]) => ({ ...structuredClone(DEF), workouts: ids.map(workout) }) as unknown as State

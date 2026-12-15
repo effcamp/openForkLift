@@ -1,11 +1,11 @@
 // Durations in whole seconds, as the rest timer stores them (S.restSec, S.restPauseSec, an
 // exercise's target.restSec). The picker (components/DurationPicker.tsx) sets them, and every place that shows one goes through fmtDuration, so
 // a value off the old 60/90/120/150/180 list ("1:45") reads the same everywhere.
-import { t, tn } from './i18n.ts'
+import { t, tn } from '@forklift/core/i18n'
 
 // The rest timer's range: 0 is "no rest timer", 15 minutes the most the picker offers.
 export const REST_MAX = 15 * 60
-// A rest-pause burst's rest: never 0 (lib/history.ts clamps it to 5 s), five minutes at most.
+// A rest-pause burst's rest: never 0 (core/history.ts clamps it to 5 s), five minutes at most.
 export const REST_PAUSE_MIN = 5
 export const REST_PAUSE_MAX = 5 * 60
 

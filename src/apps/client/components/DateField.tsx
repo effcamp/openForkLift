@@ -13,8 +13,17 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import {
+  fmtDate,
+  todayISO,
+  DAYS,
+  MONTHS,
+  MONTHS_LONG,
+  weekOrder,
+  weekStartOf,
+  weekDayOffset
+} from '@forklift/core/format'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 

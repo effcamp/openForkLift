@@ -1,7 +1,7 @@
-import { isCustomEx } from '../lib/exercises.ts'
+import { isCustomEx } from '@forklift/core/exercises'
 import Icon from './Icon.tsx'
 import CustomMedia, { CustomThumb } from './CustomMedia.tsx'
-import type { Exercise } from '../types/model.ts'
+import type { Exercise } from '@forklift/core/model'
 
 /** What an exercise can show: `compact` for a superset or a circuit, `mini` on the workout screen. */
 export interface MediaProps {

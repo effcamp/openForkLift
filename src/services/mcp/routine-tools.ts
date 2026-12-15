@@ -1,6 +1,6 @@
 /* The plan's write tools: create_routine, update_routine and delete_routine (#960, #310). They save
    through the ForkLift api like log_workout (api-client.ts), with a scoped token
-   that holds Plans at "Change directly". The rules are src/apps/client/lib/routine-write.ts.
+   that holds Plans at "Change directly". The rules are src/packages/core/routine-write.ts.
 
    The revision contract (#310): list_routines and get_routine say the profile's `revision`. An edit
    given `expected_revision` and a delete (which always needs one, and confirm: true) are written over
@@ -23,8 +23,8 @@ import {
   ROUTINE_LIMITS,
   WEEKDAYS,
   POLICY_INPUTS
-} from '../../apps/client/lib/routine-write.ts'
-import { POLICIES_FOR } from '../../apps/client/lib/progression.ts'
+} from '@forklift/core/routine-write'
+import { POLICIES_FOR } from '@forklift/core/progression'
 
 const MAX_ATTEMPTS = 3
 const fail = (code: string, message: string) => new McpError(code, message)

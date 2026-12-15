@@ -7,9 +7,9 @@ import { createRoot } from 'react-dom/client'
 import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exConfigSheet, barWeightSheet, dumbbellInventorySheet } from '../sheets.tsx'
-import { withExUnit } from '../lib/ex-unit.ts'
+import { withExUnit } from '@forklift/core/ex-unit'
 import { bindUI } from '../components/ui.tsx'
-import { EXIDX } from '../lib/exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 
 const BENCH = '0025'   // barbell bench press
 

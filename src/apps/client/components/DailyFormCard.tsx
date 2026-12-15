@@ -4,8 +4,8 @@
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
 import { useEffect, useMemo, useState } from 'react'
-import { t, tn } from '../lib/i18n.ts'
-import { fmtNum, todayISO } from '../lib/format.ts'
+import { t, tn } from '@forklift/core/i18n'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { MOBILE } from '../lib/mobile.ts'
 import { loadHealth, onHealthChange, type HealthFile } from '../lib/health-sync.ts'
 import { vitalsSummary } from '../lib/vitals.ts'
@@ -21,7 +21,7 @@ import {
 } from '../lib/form-insights.ts'
 import { displayScale } from '../lib/effort.ts'
 import CardHead from './CardHead.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 export type { Insight }
 

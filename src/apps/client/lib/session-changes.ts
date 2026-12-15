@@ -13,17 +13,17 @@
 // the time it is applied the session may have moved on (a set ticked, an exercise added on
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
-import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
-import { supersetUnits, modeOf, barFloor, liveReramp } from './history.ts'
-import { insertionIndexAfterCurrentUnit } from './supersetFlow.ts'
-import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from '@forklift/core/workout-model'
+import { supersetUnits, modeOf, barFloor, liveReramp } from '@forklift/core/history'
+import { insertionIndexAfterCurrentUnit } from '@forklift/core/supersetFlow'
+import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '@forklift/core/session-start'
 import { swapActiveExercise } from './active-exercise-swap.ts'
-import { dropGrid } from './plates.ts'
-import { snapDown } from './warmup-snap.ts'
-import { exView, inEntryUnit } from './ex-unit.ts'
-import { isAssisted, EXIDX } from './exercises.ts'
+import { dropGrid } from '@forklift/core/plates'
+import { snapDown } from '@forklift/core/warmup-snap'
+import { exView, inEntryUnit } from '@forklift/core/ex-unit'
+import { isAssisted, EXIDX } from '@forklift/core/exercises'
 import { joinSessionNoProg } from './session-noprog.ts'
-import type { Entry, ExCfg, SetRow, State, Workout } from '../types/model.ts'
+import type { Entry, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 
 export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'move', 'rest']
 
@@ -191,7 +191,7 @@ const HANDLERS: Partial<Record<string, Handler>> = {
   weight(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
     const factor = 1 + c.pct! / 100
-    // In the exercise's own unit (lib/ex-unit.ts), so the rounding lands on its plates.
+    // In the exercise's own unit (core/ex-unit.ts), so the rounding lands on its plates.
     inEntryUnit(s, idx, (e: Entry) => {
       const cfg = { ...(e.target || {}), id: e.id }
       const V = exView(s, e.id)

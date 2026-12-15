@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { logPastWorkoutSheet } from '../sheets.tsx'
-import { todayISO } from '../lib/format.ts'
+import { todayISO } from '@forklift/core/format'
 import { pickDate } from '../components/DateField.test-util.js'
 
 const mounted = []

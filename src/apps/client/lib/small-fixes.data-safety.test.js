@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from './profile-records.ts'
-import { mergeStates } from './sync-merge.ts'
+import { mergeStates } from '@forklift/core/sync-merge'
 import { exportBackupZip, readBackupFile } from './backup-media.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'

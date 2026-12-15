@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useMeasurements, useWeighIns, useWorkouts } from '../store/gym-records.ts'
 import { countedS } from '../lib/counted-log.ts'
-import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
+import { EXIDX, matchExercise, betterWeight, isAssisted } from '@forklift/core/exercises'
 import {
   lastBW,
   setLabel,
@@ -18,7 +18,7 @@ import {
   workoutDay,
   workoutAt,
   lifetimeVolume
-} from '../lib/history.ts'
+} from '@forklift/core/history'
 import {
   fmtNum,
   fmtDate,
@@ -29,15 +29,15 @@ import {
   weekKey,
   weekStartOf,
   exerciseNameText
-} from '../lib/format.ts'
+} from '@forklift/core/format'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.ts'
-import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
+import { speedUnitOf, speedLabel, toSpeed } from '@forklift/core/speed'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import { groupHidden, linkShown } from '../lib/page-layout.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.ts'
-import { LB_KG } from '../lib/units.ts'
+import { LB_KG } from '@forklift/core/units'
 import CardioWeekCard from '../components/CardioWeek.tsx'
 import {
   bwSheet,
@@ -68,7 +68,7 @@ import {
   loadOfWorkouts,
   loadOfWeeklyPlan,
   muscleBalanceWindow
-} from '../lib/muscles.ts'
+} from '@forklift/core/muscles'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.ts'
 import {
@@ -79,10 +79,10 @@ import {
   fmtRecoveryShort,
   fmtReadyAt
 } from '../lib/recovery-view.ts'
-import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.ts'
-import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
-import { maxRepsSeries } from '../lib/pyramid.ts'
-import { weighInAt } from '../lib/bodyweight.ts'
+import { e1rmSeries, best1RM, formulaOf } from '@forklift/core/onerm'
+import { currentDbLoad, workoutAs } from '@forklift/core/dumbbells'
+import { maxRepsSeries } from '@forklift/core/pyramid'
+import { weighInAt } from '@forklift/core/bodyweight'
 import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.ts'
 import { relativeSeries } from '../lib/relative-strength.ts'
 import {
@@ -103,11 +103,11 @@ import {
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.ts'
 import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
-import { isWarmupRow } from '../lib/workout-model.ts'
-import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.ts'
-import { isOn } from '../lib/modules.ts'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { exView, exUnitOf, shownWeight } from '@forklift/core/ex-unit'
+import { isOn } from '@forklift/core/modules'
 import { activityStimuli } from '../lib/activities.ts'
-import type { DbLoad, Entry, ExCfg, Exercise, SetRow, State, Workout } from '../types/model.ts'
+import type { DbLoad, Entry, ExCfg, Exercise, SetRow, State, Workout } from '@forklift/core/model'
 
 /** An exercise's muscle snapshot, kept on an entry for exercises the catalogue no longer has. */
 interface Snapshot {
@@ -122,7 +122,7 @@ interface Snapshot {
   muscleGroups: unknown
 }
 type Snapshotted = Entry & Partial<Snapshot> & { muscleSnapshot?: Partial<Snapshot> }
-/** One entry's rows in a metric mode (lib/history.ts metricEntriesForExercise). */
+/** One entry's rows in a metric mode (core/history.ts metricEntriesForExercise). */
 interface MetricEntry {
   mode: string | null
   entry: Entry
@@ -185,7 +185,7 @@ const rangeStart = (days: number) => (days ? Date.now() - days * 86400000 : 0)
 const RECENT_ROWS = 3
 
 // Which muscles the training in a window actually hit — and, the point of the card,
-// which ones it keeps missing. Shading is relative within the window (lib/muscles.ts).
+// which ones it keeps missing. Shading is relative within the window (core/muscles.ts).
 function latestMuscleTraining(workouts: Workout[]) {
   const latest: PerMuscle = {}
   for (const workout of workouts || []) {
@@ -1175,7 +1175,7 @@ export default function Stats() {
   const totals = useMemo(() => lifetimeTotals(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
   const likeness = likenessOf(S.unit === 'lb' ? lifetime * LB_KG : lifetime)
 
-  // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.ts), so the
+  // Dumbbell weights are read in each exercise's current meaning (core/dumbbells.ts), so the
   // chart and its best compare like with like across a switch between per bell and total.
   const meantIn: Record<string, DbLoad> = {}
   const metricDataOf = (workout: Workout, id: string): MetricData => {
@@ -1232,7 +1232,7 @@ export default function Stats() {
       // No id on purpose: an exercise gone from the catalogue has no aliases of its own to match.
     } as Exercise
   }
-  // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (lib/speed.ts).
+  // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (core/speed.ts).
   const speedUnit = speedUnitOf(S)
   const currentOf = (id: string): Current => {
     for (let i = workouts.length - 1; i >= 0; i--) {
@@ -1277,7 +1277,7 @@ export default function Stats() {
   const curEx = exId && exHist.includes(exId) ? exId : exHist[0] || null
   // A completed reps work row is authoritative for strength metrics, even when the parent
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
-  // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.ts):
+  // The chosen exercise is charted in its own weight unit when it has one (#657, core/ex-unit.ts):
   // its history read as it sees it. The tiles and totals above stay in the profile's unit.
   const XS = exView(S, curEx)
   const xw = XS.workouts

@@ -1,6 +1,6 @@
 // Catalogue fixes from the 1.4.6 review, checked against the generated data the app reads.
 import { describe, expect, it } from 'vitest'
-import { EXIDX } from './exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 import instrEn from '../instr/en.js'
 
 describe('0316 is an incline fly with the palms forward (#1302)', () => {
@@ -14,8 +14,8 @@ describe('0316 is an incline fly with the palms forward (#1302)', () => {
 
 describe('static stretches start as timed holds (#1537)', () => {
   it('a held stretch opens as time, a moving one stays reps', async () => {
-    const { defaultConfig } = await import('./history.ts')
-    const { isHold } = await import('./exercises.ts')
+    const { defaultConfig } = await import('@forklift/core/history')
+    const { isHold } = await import('@forklift/core/exercises')
     for (const id of ['1909', '0945', '0789', '1059', '4557']) {
       expect(isHold(id), id).toBe(true)
       expect(defaultConfig(id).mode, id).toBe('time')
@@ -32,7 +32,7 @@ describe('leg presses and hack squats do not list the calves (#1034)', () => {
   // The body map has weighed them at 0 since v1.4.5 (7b890962); the list of secondary muscles,
   // which screens print, still said calves.
   it('in the secondary muscles, matching the body map\'s weight of 0', async () => {
-    const map = (await import('./exercise-muscle-map.json')).default
+    const map = (await import('@forklift/core/exercise-muscle-map.json')).default
     for (const id of ['0046', '0739', '0743', '0760', '2267', '2951']) {
       expect(EXIDX[id].sm, id).not.toContain('calves')
       expect(map[id].muscleWeights.calves, id).toBe(0)

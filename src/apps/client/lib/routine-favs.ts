@@ -1,7 +1,7 @@
 // Favourite routines (#327, 1.4.5): a star on the routine, `fav: true`, written only when on.
 // Plan lists the starred ones first under Favourites, the Start sheet puts them first, and an
 // older app keeps the key as it keeps any other it does not know. It syncs with the routine,
-// field by field (lib/sync-merge.ts stampEntry), like its name or folder.
+// field by field (core/sync-merge.ts stampEntry), like its name or folder.
 
 export const isFavRoutine = (r: { fav?: unknown } | null | undefined): boolean => r?.fav === true
 

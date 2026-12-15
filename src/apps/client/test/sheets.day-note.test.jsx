@@ -11,7 +11,7 @@ import { useUI } from '../store/useUI.ts'
 import { dayOverrideSheet, dayNoteSheet, calendarSheet } from '../sheets.tsx'
 import Heatmap from '../components/Heatmap.tsx'
 import History, { historyRows } from '../views/History.tsx'
-import { withDayNote, dayNoteOf } from '../lib/day-notes.ts'
+import { withDayNote, dayNoteOf } from '@forklift/core/day-notes'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S

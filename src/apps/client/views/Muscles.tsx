@@ -1,6 +1,6 @@
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { MUSCLES } from '../lib/muscles.ts'
-import { t } from '../lib/i18n.ts'
+import { MUSCLES } from '@forklift/core/muscles'
+import { t } from '@forklift/core/i18n'
 import MuscleExplorer from '../components/MuscleExplorer.tsx'
 import { exerciseDetailSheet, addToRoutineSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'

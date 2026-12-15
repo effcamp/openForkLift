@@ -5,8 +5,8 @@ import {
   trimUnlogged, runResult, nextProgram, programAdvance, applyProgramAdvances, withoutAdvances, previousResult, compareResult, stationSuggestions, lockCues,
   plannedLength, nextWorkAfter, PREP_SEC, RUNWALK, RUNWALK_WARM, rememberRegular, restoreRegular,
 } from './circuit.ts'
-import { setSupersetMeta } from './superset-meta.ts'
-import { cleanupSg } from './history.ts'
+import { setSupersetMeta } from '@forklift/core/superset-meta'
+import { cleanupSg } from '@forklift/core/history'
 
 const S = (id, mode = 'reps', extra = {}) => ({ idx: Number(id), id: String(id), mode, reps: 10, w: 0, sec: 0, ...extra })
 const steps = (cfg, st) => Array.from({ length: Math.min(60, stepCount(cfg, st.length, st)) }, (_, i) => stepAt(cfg, st, i))

@@ -1,0 +1,40 @@
+{
+  "name": "@forklift/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The training logic: sessions, progression, records, queue, muscles and the exercise list. No browser, no server, no dependencies",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    "./exercises-data": {
+      "types": "./exercises-data.d.ts",
+      "default": "./exercises-data.js"
+    },
+    "./*.json": "./*.json",
+    "./*": "./*.ts"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:changed": "vitest run --changed",
+    "test:tz": "node ../../../scripts/time-zones.mjs",
+    "typecheck": "tsc -p . && tsc -p test"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "fast-check": "^4.11.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
+  }
+}

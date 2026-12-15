@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Deload weeks on Home (lib/deload-cycle.ts): this week's, next week's, and the suggestion.
+// Deload weeks on Home (core/deload-cycle.ts): this week's, next week's, and the suggestion.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,7 +15,7 @@ vi.mock('../store/useStore.ts', () => {
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('../lib/format.ts', async orig => ({ ...(await orig()), todayISO: () => '2026-11-04' }))
+vi.mock('@forklift/core/format', async orig => ({ ...(await orig()), todayISO: () => '2026-11-04' }))
 const { DeloadCard } = await import('./DeloadCard.tsx')
 
 let host, root

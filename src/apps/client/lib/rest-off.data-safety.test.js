@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from './profile-records.ts'
-import { mergeStates } from './sync-merge.ts'
+import { mergeStates } from '@forklift/core/sync-merge'
 import { exportBackupZip, readBackupFile } from './backup-media.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
-import { restSecFor } from './supersetFlow.ts'
+import { restSecFor } from '@forklift/core/supersetFlow'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 

@@ -1,7 +1,7 @@
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { effortOf } from '../lib/history.ts'
+import { t } from '@forklift/core/i18n'
+import { effortOf } from '@forklift/core/history'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { unlock, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
@@ -9,7 +9,7 @@ import { MOBILE } from '../lib/mobile.ts'
 import { closeThenNav } from '../lib/nav.ts'
 import { RestRows } from './RestRows.tsx'
 import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 // The settings people touch at the gym, without leaving the workout (v1.3.11, opened from the
 // workout's ⋯ → Workout settings). Every row writes the same S.* field as Settings → Workout and

@@ -12,8 +12,8 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { isOn } from '../lib/modules.ts'
+import { t } from '@forklift/core/i18n'
+import { isOn } from '@forklift/core/modules'
 import { useListReorder } from '../lib/use-list-reorder.ts'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.ts'
 import Icon from './Icon.tsx'
@@ -38,7 +38,7 @@ import {
   type Page,
   type PageCard
 } from '../lib/page-layout.ts'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 /** A page you can arrange. */
 export type LayoutPage = Page

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { cleanKit, cleanKitName, KIT_MAX, KIT_NAME_MAX } from '../lib/equipment.ts'
 import Icon from './Icon.tsx'
 

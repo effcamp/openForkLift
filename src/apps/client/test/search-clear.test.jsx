@@ -10,7 +10,7 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exercisePicker } from '../sheets.tsx'
 import Library from '../views/Library.tsx'
-import { EXDB } from '../lib/exercises.ts'
+import { EXDB } from '@forklift/core/exercises'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mounted = []

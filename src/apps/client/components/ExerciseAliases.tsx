@@ -1,11 +1,11 @@
 import { useId, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { exerciseAliases, normalizeAliases, shownNameOf } from '../lib/exercise-aliases.ts'
-import { isCustomEx } from '../lib/exercises.ts'
-import { t, exerciseOwnName, exerciseOwnNameClass } from '../lib/i18n.ts'
+import { exerciseAliases, normalizeAliases, shownNameOf } from '@forklift/core/exercise-aliases'
+import { isCustomEx } from '@forklift/core/exercises'
+import { t, exerciseOwnName, exerciseOwnNameClass } from '@forklift/core/i18n'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
-import type { Exercise, State } from '../types/model.ts'
+import type { Exercise, State } from '@forklift/core/model'
 
 // Other names an exercise is found by (#624). A power feature, so it stays one quiet line until
 // someone asks for it: "Add another name", or the names already given, and only a tap opens the field.

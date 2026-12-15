@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { unlock, chime } from '../lib/sound.ts'
 import { REST_SOUND_IDS } from '../lib/rest-sounds.ts'
 import {
@@ -15,7 +15,7 @@ import {
   previewPhoneSound
 } from '../lib/reminder-sounds.ts'
 import { Section, Row, Button } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 // The same words as Settings → Timer alerts → Sound.
 type ReminderKind = 'workout' | 'checkin'

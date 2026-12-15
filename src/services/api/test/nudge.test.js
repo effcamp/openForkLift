@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, toneOf, lineIndex } from '../nudge.ts';
 import { nudgePush } from '../push-messages.ts';
-import { NUDGE_COPY } from '../nudge-copy.ts';
+import { NUDGE_COPY } from '@forklift/core/push-copy';
 
 const routines = [{ id: 'push', name: 'Push Day' }, { id: 'pull', name: 'Pull Day' }];
 // 2026-09-07 is a Monday. Push on Mon/Wed/Fri, nothing else.

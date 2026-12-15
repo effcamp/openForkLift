@@ -1,5 +1,5 @@
 import Icon from './Icon.tsx'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import type { GlanceChip, GlanceClock, GlanceView } from '../lib/live-glance.ts'
 import type { LiveActivity } from '../lib/live-activity.ts'
 

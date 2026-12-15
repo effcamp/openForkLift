@@ -3,7 +3,7 @@
 // your sex and age, how much of your food states each nutrient) is worked out on the server; these
 // decide how the screens group and show it. Pure, with tests beside them.
 import { shiftDay } from './food-day.ts'
-import type { NutrientReportItem, NutrientStatus } from '../types/food.ts'
+import type { NutrientReportItem, NutrientStatus } from '@forklift/contract/food/types'
 
 /** The groups of the report, in this order: what needs a look first, the unknown last. */
 export const STATUS_ORDER: NutrientStatus[] = ['low', 'high', 'close', 'good', 'unknown']

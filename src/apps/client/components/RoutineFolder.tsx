@@ -3,11 +3,11 @@
 import { useRef, useState } from 'react'
 import { editGymRecords, useRoutines } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { Button, Row } from './ui.tsx'
-import type { Routine, State } from '../types/model.ts'
+import type { Routine, State } from '@forklift/core/model'
 
 function FolderSheet({ id, close }: { id: string; close: () => void }) {
   const routines = useRoutines()

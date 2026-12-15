@@ -4,8 +4,8 @@
 // workout's swap sheet shows them first ("Your backups"), and the exercise's ⋯ menu offers each in
 // one tap (#649). Nothing else reads it, and a routine entry without it is exactly what it was.
 
-import { replaceSlotExercise } from './routines.ts'
-import type { ExCfg, RoutineSlot, State } from '../types/model.ts'
+import { replaceSlotExercise } from '@forklift/core/routines'
+import type { ExCfg, RoutineSlot, State } from '@forklift/core/model'
 
 type Known = (id: string) => boolean
 

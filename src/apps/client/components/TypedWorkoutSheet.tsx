@@ -1,6 +1,6 @@
 // Log a past workout → "Type it out instead": a session written the way it sits in a notes app,
 // one exercise per line ("Bench press 60x8, 60x8, 62.5x6"). lib/typed-workout.ts reads the lines,
-// lib/log-workout.ts files the workout (the MCP log_workout path), so a typed session gets its
+// core/log-workout.ts files the workout (the MCP log_workout path), so a typed session gets its
 // limits, PR badges, duplicate check and backfill like any other. Each line shows the exercise and
 // sets it was read as while you type; a line that cannot be read says why, a tap on a line picks
 // another exercise for that name, and nothing is saved until every line reads.
@@ -11,12 +11,12 @@ import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, tn } from '../lib/i18n.ts'
-import { todayISO, fmtNum, exerciseNameText } from '../lib/format.ts'
-import { fmtSec, EFFORT } from '../lib/history.ts'
-import { exOr } from '../lib/exercises.ts'
-import { speedUnitOf } from '../lib/speed.ts'
-import { nameKey } from '../lib/exercise-match.ts'
+import { t, tn } from '@forklift/core/i18n'
+import { todayISO, fmtNum, exerciseNameText } from '@forklift/core/format'
+import { fmtSec, EFFORT } from '@forklift/core/history'
+import { exOr } from '@forklift/core/exercises'
+import { speedUnitOf } from '@forklift/core/speed'
+import { nameKey } from '@forklift/core/exercise-match'
 import {
   readTypedWorkout,
   typedWorkoutInput,
@@ -24,12 +24,12 @@ import {
   type TypedRow,
   type TypedSet
 } from '../lib/typed-workout.ts'
-import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '../lib/log-workout.ts'
-import { MAX_DURATION_MIN, endsInFuture } from '../lib/workout-date.ts'
+import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '@forklift/core/log-workout'
+import { MAX_DURATION_MIN, endsInFuture } from '@forklift/core/workout-date'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import DateField from './DateField.tsx'
 import { Button, Row, Stepper } from './ui.tsx'
-import type { Exercise, State } from '../types/model.ts'
+import type { Exercise, State } from '@forklift/core/model'
 
 const PROBLEM: Record<string, ((r: TypedRow) => string) | undefined> = {
   name: () => t('Start the line with the exercise, then the sets.'),

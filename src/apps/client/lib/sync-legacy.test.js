@@ -1,7 +1,7 @@
 /* The first merge of a copy v1.3.9 still owed the server, after another device synced
    (lib/sync-legacy.ts). QA retest 2026-10-06: the old app's offline setting changes were undone. */
 import { describe, expect, it } from 'vitest'
-import { mergeStates, stampChange } from './sync-merge.ts'
+import { mergeStates, stampChange } from '@forklift/core/sync-merge'
 import { legacyBase, liftLegacy, restHash139 } from './sync-legacy.ts'
 
 // v1.3.9's `s` fingerprint, as that app computed it (lib/sync-changes.ts at the v1.3.9 tag).

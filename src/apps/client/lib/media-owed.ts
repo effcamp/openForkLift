@@ -12,7 +12,7 @@
  * publishes what it last learned (usage on the server, what is waiting) for Settings and the
  * sign-out sheet.
  */
-import { HASH_RE, stateMediaRefs } from './media-refs.ts'
+import { HASH_RE, stateMediaRefs } from '@forklift/core/media-refs'
 import { getMediaStore } from './media-store.ts'
 
 /** What the last media run learned: room used on the server, and what is waiting or refused. */

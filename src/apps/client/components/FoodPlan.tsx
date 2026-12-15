@@ -7,8 +7,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { diary, patchSettings } from '../store/useFood.ts'
-import { t } from '../lib/i18n.ts'
-import { DAYS, fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { DAYS, fmtNum } from '@forklift/core/format'
 import { mealFor, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import {
@@ -27,7 +27,14 @@ import { foodUser } from '../lib/food-queries.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type { DayTargets, DiaryMeal, Food, MealPlanItem, NutrientTotals, SavedMeal } from '../types/food.ts'
+import type {
+  DayTargets,
+  DiaryMeal,
+  Food,
+  MealPlanItem,
+  NutrientTotals,
+  SavedMeal
+} from '@forklift/contract/food/types'
 import '../views/food-numbers.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)

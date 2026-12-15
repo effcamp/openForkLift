@@ -6,8 +6,8 @@
 import { useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum, fmtDate } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum, fmtDate } from '@forklift/core/format'
 import {
   CARDIO_KINDS,
   KIND_LABEL,
@@ -28,7 +28,7 @@ import {
 import type { CardioGoal } from '../lib/cardio-goals.ts'
 import Icon from './Icon.tsx'
 import { Button, Row, Section, Segmented, Stepper } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 /** The goal being edited: its place in the list (-1 for a new one) and the shown number. */
 interface GoalEdit {

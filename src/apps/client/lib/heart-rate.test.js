@@ -6,8 +6,8 @@
 // so a sync keeps the change.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeHr, hrLabel } from './heart-rate.ts'
-import { buildCompletedWorkout } from './finish-workout.ts'
-import { mergeStates } from './sync-merge.ts'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { mergeStates } from '@forklift/core/sync-merge'
 
 const workout = (id, sets, extra = {}) => ({ id, d: '2026-10-10', name: 'Push', start: 1000, end: 4000, entries: [{ id: '0025', target: { sets: sets.length, reps: 8 }, sets }], ...extra })
 const plainSets = () => [{ w: 60, r: 8, done: true, at: 2000 }, { w: 60, r: 7, done: true, at: 3000 }]

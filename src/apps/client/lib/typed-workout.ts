@@ -11,17 +11,25 @@
 //   readTypedWorkout(text)        the lines: a name, the sets, the words left over, what was unread
 //   matchTypedName(S, name)       the exercise a typed name stands for
 //   typedWorkoutInput(S, lines)   one row per line (exercise, sets, or the reason it cannot be
-//                                 saved) and the description lib/log-workout.ts turns into the
+//                                 saved) and the description core/log-workout.ts turns into the
 //                                 workout, the same path as the MCP log_workout tool, so limits,
 //                                 PR badges, duplicates and backfill behave the same.
 //
 // Numbers and units take a decimal point or comma; the name goes
 // through the library search, which knows your own other names.
-import { allExercises, searchExercises, everydayScore, isCardio, isHold, EXIDX, canonicalExId } from './exercises.ts'
-import { exerciseCandidates, aliasMatches, nameKey } from './exercise-match.ts'
-import { LOG_LIMITS } from './log-workout.ts'
-import { speedUnitOf, KMH_PER_MPH } from './speed.ts'
-import type { Exercise, State } from '../types/model.ts'
+import {
+  allExercises,
+  searchExercises,
+  everydayScore,
+  isCardio,
+  isHold,
+  EXIDX,
+  canonicalExId
+} from '@forklift/core/exercises'
+import { exerciseCandidates, aliasMatches, nameKey } from '@forklift/core/exercise-match'
+import { LOG_LIMITS } from '@forklift/core/log-workout'
+import { speedUnitOf, KMH_PER_MPH } from '@forklift/core/speed'
+import type { Exercise, State } from '@forklift/core/model'
 
 type Unit = 'kg' | 'lb' | 'reps' | 'sets' | 's' | 'min' | 'h' | 'km' | 'mi' | 'm'
 /** A number as read, in the unit it carried (null for none). */

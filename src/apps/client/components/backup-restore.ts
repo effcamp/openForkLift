@@ -4,13 +4,13 @@
 // one place so both ways in ask the very same questions.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { syncMedia } from '../lib/media-sync.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
 import type { readBackupFile } from '../lib/backup-media.ts'
 import type { ImportConflict } from '../store/useStore.ts'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 /** What lib/backup-media.ts readBackupFile answered. */
 export type BackupRead = Awaited<ReturnType<typeof readBackupFile>>

@@ -1,21 +1,21 @@
 // Plan → Programmes (#159): the list, a programme's weeks, and the running one's controls. The
-// model is lib/programmes.ts; this screen only ever writes through it.
+// model is core/programmes.ts; this screen only ever writes through it.
 import { useState } from 'react'
 import { useNavigate, useParams, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, tn } from '../lib/i18n.ts'
-import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
+import { t, tn } from '@forklift/core/i18n'
+import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '@forklift/core/format'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.tsx'
-import { effortOf, modeOf, isBw } from '../lib/history.ts'
-import { exOr } from '../lib/exercises.ts'
-import { weightIncrement } from '../lib/progression.ts'
-import { REST } from '../lib/rotation.ts'
-import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.ts'
-import type { RoutineSlot, State } from '../types/model.ts'
+import { effortOf, modeOf, isBw } from '@forklift/core/history'
+import { exOr } from '@forklift/core/exercises'
+import { weightIncrement } from '@forklift/core/progression'
+import { REST } from '@forklift/core/rotation'
+import { exView, viewTarget, exUnitOf } from '@forklift/core/ex-unit'
+import type { RoutineSlot, State } from '@forklift/core/model'
 
 import {
   saveProgramme,
@@ -40,8 +40,8 @@ import {
   rpeAs,
   MAX_WEEKS,
   REPEAT_BUMP
-} from '../lib/programmes.ts'
-import type { Programme, ProgTarget as WeekTarget, ProgWeek as Week } from '../lib/programmes.ts'
+} from '@forklift/core/programmes'
+import type { Programme, ProgTarget as WeekTarget, ProgWeek as Week } from '@forklift/core/programmes'
 
 const RPES = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 const rpeText = (rpe: number, S: State) => {

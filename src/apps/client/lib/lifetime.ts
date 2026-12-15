@@ -1,11 +1,11 @@
 // A small sum for Stats: everything ever logged (workouts, work sets, hours in the gym), with a
 // playful size for the total lifted ("about 9 blue whales").
 // Pure, from the profile; nothing is stored.
-import { doneUnits, workoutDuration } from './history.ts'
-import { isWarmupRow } from './workout-model.ts'
-import { fmtNum } from './format.ts'
-import { t } from './i18n.ts'
-import type { State } from '../types/model.ts'
+import { doneUnits, workoutDuration } from '@forklift/core/history'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { fmtNum } from '@forklift/core/format'
+import { t } from '@forklift/core/i18n'
+import type { State } from '@forklift/core/model'
 
 type Profile = Partial<State> | null | undefined
 

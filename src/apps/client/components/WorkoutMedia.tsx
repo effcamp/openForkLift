@@ -13,16 +13,16 @@ import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } fro
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { workoutMediaOf, WORKOUT_MEDIA_MAX } from '../lib/media-refs.ts'
+import { t } from '@forklift/core/i18n'
+import { workoutMediaOf, WORKOUT_MEDIA_MAX } from '@forklift/core/media-refs'
 import { addWorkoutMedia, removeWorkoutMedia } from '../lib/workout-media.ts'
-import { sameWorkout } from '../lib/workout-date.ts'
+import { sameWorkout } from '@forklift/core/workout-date'
 import { syncMedia } from '../lib/media-sync.ts'
 import { useMediaPicker } from './CustomMediaField.tsx'
 import { CustomThumb, MediaView } from './CustomMedia.tsx'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
-import type { State, Workout } from '../types/model.ts'
+import type { State, Workout } from '@forklift/core/model'
 
 /** The server's system.config, as far as this reads it. */
 interface ServerConfig {

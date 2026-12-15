@@ -3,7 +3,7 @@
 // store writes them as answers come in (store/useFood.ts).
 import * as z from 'zod/mini'
 import { readStored } from './stored.ts'
-import type { DiaryDay, TargetsInfo } from '../types/food.ts'
+import type { DiaryDay, TargetsInfo } from '@forklift/contract/food/types'
 
 const KEY = 'forklift_food_days'
 const KEEP_DAYS = 14

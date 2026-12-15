@@ -4,7 +4,7 @@ import {
   effortHistogram, isHardSet, HARD_RIR, MIN_RATED,
   effortColor, EFFORT_BANDS, EFFORT_PRESETS
 } from './effort.ts'
-import { isoOf } from './format.ts'
+import { isoOf } from '@forklift/core/format'
 import { anchorsByWorkout, resolveSetRir } from './recovery.ts'
 
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d }

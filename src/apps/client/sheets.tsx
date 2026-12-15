@@ -27,7 +27,7 @@ import {
   viewEntry,
   viewRow,
   shownWeight
-} from './lib/ex-unit.ts'
+} from '@forklift/core/ex-unit'
 import { useUI } from './store/useUI.ts'
 import { weighInOff } from './lib/weigh-in-check.ts'
 import { searchWithBrands } from './lib/brand-search.ts'
@@ -47,7 +47,7 @@ import {
   isAssisted,
   beatsWeight,
   isCustomEx
-} from './lib/exercises.ts'
+} from '@forklift/core/exercises'
 import {
   activeProfile,
   exAvailable,
@@ -84,7 +84,7 @@ import {
   weekStartOf,
   weekDayOffset,
   MONTHS_LONG
-} from './lib/format.ts'
+} from '@forklift/core/format'
 import {
   fmtSec,
   lastEntryFor,
@@ -116,7 +116,7 @@ import {
   MAX_PLANNED_WARMUPS,
   NOTE_MAX,
   exLine
-} from './lib/history.ts'
+} from '@forklift/core/history'
 import {
   usesBar,
   hasBarOverride,
@@ -128,7 +128,7 @@ import {
   withStandardBars,
   defaultBarWeight,
   BAR_TYPES
-} from './lib/bar.ts'
+} from '@forklift/core/bar'
 import {
   plateSizesFor,
   isPlateSize,
@@ -142,10 +142,10 @@ import {
   withLoadKind,
   loadKindFor,
   baseWeightFor
-} from './lib/plates.ts'
+} from '@forklift/core/plates'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep } from './lib/sound.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from './lib/i18n.ts'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { instrFor, descFor, useExerciseDetails } from './lib/exercise-details.ts'
 import { nameIn } from './lib/a11y-name.ts'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.ts'
@@ -153,18 +153,18 @@ import Media, { Thumb } from './components/Media.tsx'
 import ExerciseSearch from './components/ExerciseSearch.tsx'
 import CustomMediaField from './components/CustomMediaField.tsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.tsx'
-import { cleanUrl, workoutMediaOf } from './lib/media-refs.ts'
+import { cleanUrl, workoutMediaOf } from '@forklift/core/media-refs'
 import LineChart from './components/LineChart.tsx'
 import Stepper from './components/Stepper.ts'
 import DateField from './components/DateField.tsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.tsx'
 import { durationSheet } from './components/DurationPicker.tsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.ts'
-import { replaceSlotExercise } from './lib/routines.ts'
+import { replaceSlotExercise } from '@forklift/core/routines'
 import KitChips from './components/KitChips.tsx'
-import { normalizeAliases } from './lib/exercise-aliases.ts'
+import { normalizeAliases } from '@forklift/core/exercise-aliases'
 import ExerciseAliasesEditor, { ExerciseAliasesField, ExerciseAliasesLink } from './components/ExerciseAliases.tsx'
-import { SG_NAME_MAX } from './lib/superset-meta.ts'
+import { SG_NAME_MAX } from '@forklift/core/superset-meta'
 import {
   type CircuitCfg,
   cleanCircuit,
@@ -187,10 +187,10 @@ import {
   fmtDuration,
   type Times
 } from './lib/duration.ts'
-import { defaultRest, warmupRest, warmupRestChoice } from './lib/rest-defaults.ts'
-import { isCompoundEx, liftKindOf, withLiftKind } from './lib/lift-kind.ts'
+import { defaultRest, warmupRest, warmupRestChoice } from '@forklift/core/rest-defaults'
+import { isCompoundEx, liftKindOf, withLiftKind } from '@forklift/core/lift-kind'
 import Icon from './components/Icon.tsx'
-import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText } from './lib/bands.ts'
+import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText } from '@forklift/core/bands'
 import { BandChips } from './components/Bands.tsx'
 import {
   Button,
@@ -211,7 +211,7 @@ import ExerciseViewToggle from './components/ExerciseViewToggle.tsx'
 import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.ts'
 import { suggestedSubstitutes, relatedSubstitutes } from './lib/exercise-substitutes.ts'
 import { backupSuggestions } from './lib/backup-suggestions.ts'
-import { refusalsFor, markUsed } from './lib/session-targets.ts'
+import { refusalsFor, markUsed } from '@forklift/core/session-targets'
 import {
   isGymSplit,
   brandAt,
@@ -221,7 +221,7 @@ import {
   BRAND_MAX,
   placesOf,
   onlyPlace
-} from './lib/gym-split.ts'
+} from '@forklift/core/gym-split'
 import {
   exerciseMuscleSnapshot,
   loadOfWorkouts,
@@ -234,7 +234,7 @@ import {
   inMuscleOrder,
   canonicalMuscle,
   MUSCLE_MODEL
-} from './lib/muscles.ts'
+} from '@forklift/core/muscles'
 import {
   addWeighIn,
   editWeighIn,
@@ -248,13 +248,13 @@ import {
   timeOf,
   dailyModeOf,
   DEFAULT_TIME
-} from './lib/weigh-ins.ts'
+} from '@forklift/core/weigh-ins'
 import { printWorkout } from './lib/report-print.ts'
-import { estimate1RM, best1RM, REP_CAP, formulaOf, FORMULA_NAMES, type Formula } from './lib/onerm.ts'
+import { estimate1RM, best1RM, REP_CAP, formulaOf, FORMULA_NAMES, type Formula } from '@forklift/core/onerm'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.ts'
-import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.ts'
-import { setNoteOf, withSetNote, SET_NOTE_MAX } from './lib/set-notes.ts'
-import { setTagOf, setTagName } from './lib/set-tags.ts'
+import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from '@forklift/core/exercise-merge'
+import { setNoteOf, withSetNote, SET_NOTE_MAX } from '@forklift/core/set-notes'
+import { setTagOf, setTagName } from '@forklift/core/set-tags'
 import { StrengthLevelBlock } from './components/StrengthLevel.tsx'
 import { exerciseHistory, type HistorySession } from './lib/exercise-history.ts'
 import { relativeSeries } from './lib/relative-strength.ts'
@@ -278,7 +278,7 @@ import {
   stackFromStep,
   stackCountTo,
   parseWeightList
-} from './lib/dumbbells.ts'
+} from '@forklift/core/dumbbells'
 import { nextStep } from './lib/weight-step.ts'
 import {
   policyFor,
@@ -291,9 +291,9 @@ import {
   MAX_TRIPLE_SETS,
   DENSITY_FLOOR,
   dupReps
-} from './lib/progression.ts'
-import { normalizeRepRange } from './lib/rep-range.ts'
-import { isBackoff, backoffWeights } from './lib/backoff.ts'
+} from '@forklift/core/progression'
+import { normalizeRepRange } from '@forklift/core/rep-range'
+import { isBackoff, backoffWeights } from '@forklift/core/backoff'
 import {
   isPyramid,
   normalizePyramid,
@@ -305,10 +305,10 @@ import {
   PYRAMID_MAX,
   MAX_PYRAMID_SETS,
   PYRAMID_PRESETS
-} from './lib/pyramid.ts'
+} from '@forklift/core/pyramid'
 import { MOBILE } from './lib/mobile.ts'
 import { loadHealth } from './lib/health-sync.ts'
-import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.ts'
+import { speedUnitOf, toSpeed, fromSpeed } from '@forklift/core/speed'
 import {
   clampIncline,
   inclineFits,
@@ -317,24 +317,24 @@ import {
   clampLevel,
   levelFits,
   LEVEL_MAX
-} from './lib/incline.ts'
+} from '@forklift/core/incline'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.ts'
 import { RecordBadge } from './components/SetRecord.tsx'
-import { sessionPrs, buildCompletedWorkout, sessionEnd, type E1rmPr } from './lib/finish-workout.ts'
+import { sessionPrs, buildCompletedWorkout, sessionEnd, type E1rmPr } from '@forklift/core/finish-workout'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.ts'
-import { refillAfter, restartOnRedo } from './lib/rotation.ts'
-import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
-import { ownExerciseRest } from './lib/supersetFlow.ts'
+import { refillAfter, restartOnRedo } from '@forklift/core/rotation'
+import { isWarmupRow, hasCompletedWork, isSideSet } from '@forklift/core/workout-model'
+import { ownExerciseRest } from '@forklift/core/supersetFlow'
 import { entryTimes } from './lib/exercise-time.ts'
 import { saveSessionAsRoutine, routineAdditions, addToRoutine } from './lib/session-routines.ts'
 import { repeatSessionEntries } from './lib/session-repeat.ts'
 import { swapActiveExercise } from './lib/active-exercise-swap.ts'
 import WarmupConfig from './components/WarmupConfig.tsx'
-import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.ts'
+import { warmupModeOf, ownRowsOf } from '@forklift/core/warmup-ramp'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.ts'
 import { useAutoMore } from './lib/use-auto-more.ts'
 import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.ts'
-import { buildSessionEntries, buildSessionEntry, plannedConfigOf } from './lib/session-start.ts'
+import { buildSessionEntries, buildSessionEntry, plannedConfigOf } from '@forklift/core/session-start'
 import { finishCompare, finishCardio, type HoldSet, type Trend, type WorkSet } from './lib/finish-compare.ts'
 import { joinSessionNoProg } from './lib/session-noprog.ts'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.ts'
@@ -346,7 +346,7 @@ import {
   completeBackfill,
   historyAsOf,
   sessionHistory
-} from './lib/backfill.ts'
+} from '@forklift/core/backfill'
 import {
   moveWorkout,
   sameWorkout,
@@ -356,17 +356,17 @@ import {
   rebuildPrHistory,
   MAX_DURATION_MIN,
   endsInFuture
-} from './lib/workout-date.ts'
+} from '@forklift/core/workout-date'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.ts'
-import { stampWorkout } from './lib/sync-merge.ts'
+import { stampWorkout } from '@forklift/core/sync-merge'
 import { hrLabel } from './lib/heart-rate.ts'
-import { weeklyWeights } from './lib/bodyweight.ts'
+import { weeklyWeights } from '@forklift/core/bodyweight'
 import { workoutText } from './lib/workout-text.ts'
 import { gymNoteText, withGymNote } from './lib/journal.ts'
 import { activityDays, activitiesOn } from './lib/activities.ts'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.tsx'
 import { copyText } from './lib/clipboard.ts'
-import { queueRemaining, pinState } from './lib/queue.ts'
+import { queueRemaining, pinState } from '@forklift/core/queue'
 import {
   type DayNote as DayNoteData,
   type DayNoteTag,
@@ -378,7 +378,7 @@ import {
   canNoteDay,
   canTagDay,
   withDayNote
-} from './lib/day-notes.ts'
+} from '@forklift/core/day-notes'
 import {
   checkinMode,
   withForm,
@@ -392,8 +392,8 @@ import { sleepHoursOn } from './lib/vitals.ts'
 import DailyCheckin from './components/DailyCheckin.tsx'
 import type { CSSProperties, ReactNode } from 'react'
 import type { MenuSection as MenuSectionOf, MenuRow } from './lib/menu-items.ts'
-import type { LocalExtras } from './lib/sync-merge.ts'
-import type { Reading } from './lib/weigh-ins.ts'
+import type { LocalExtras } from '@forklift/core/sync-merge'
+import type { Reading } from '@forklift/core/weigh-ins'
 import type {
   DbLoad,
   Entry,
@@ -405,7 +405,7 @@ import type {
   Intensifier,
   Routine,
   State
-} from './types/model.ts'
+} from '@forklift/core/model'
 
 const S = () => useStore.getState().S
 const update: (fn: (s: State) => void, push?: boolean) => void = (fn, push) => useStore.getState().update(fn, push)
@@ -785,7 +785,7 @@ function WeightInput({
 
 /* ============================ body weight ============================ */
 // A weigh-in has a time (#859): a day can hold several, and the profile's daily value
-// (Settings → Units, lib/weigh-ins.ts) picks the one the charts and the trend use. `edit` opens
+// (Settings → Units, core/weigh-ins.ts) picks the one the charts and the trend use. `edit` opens
 // one weigh-in ({ d, id }) to change; `initial` is a weight an assistant heard (lib/voice.ts).
 export interface BwSheetOpts {
   onDone?: (w: number) => void
@@ -1144,7 +1144,7 @@ function GoalSheet({ close }: { close: () => void }) {
 export const goalSheet = () => ui().openSheet(close => <GoalSheet close={close} />)
 
 /* ============================ per gym (#988) ============================ */
-// Numbers kept per gym for one exercise (lib/gym-split.ts): the same cable row is 15 kg at one gym
+// Numbers kept per gym for one exercise (core/gym-split.ts): the same cable row is 15 kg at one gym
 // and 10 at the other. Per exercise, not per plan, so it writes straight to S.exGym like the
 // weight unit below. Only with gyms set up (Settings → Equipment): without one there is nothing
 // to split by. The brand is for the gym the numbers are read for now (the running session's).
@@ -1218,7 +1218,7 @@ function GymSplitRow({ ex }: { ex: Exercise }) {
 }
 
 /* ============================ weight unit ============================ */
-// An exercise's own weight unit (#657, lib/ex-unit.ts): lb dumbbells next to kg plates. Per
+// An exercise's own weight unit (#657, core/ex-unit.ts): lb dumbbells next to kg plates. Per
 // exercise, not per plan, so it writes straight to S.exUnit like the plate loading below it.
 // `onChange` hears the old and the new state's unit, for a sheet that holds numbers in it.
 function ExUnitRow({ ex, onChange }: { ex: Exercise; onChange?: (before: State, after: State) => void }) {
@@ -1260,7 +1260,7 @@ function ExUnitRow({ ex, onChange }: { ex: Exercise; onChange?: (before: State, 
 
 /* ============================ main lift or accessory ============================ */
 // Which default rest the exercise takes, and whether "Auto for compounds" ramps it (#165,
-// lib/lift-kind.ts). Per exercise, not per plan, like the weight unit above.
+// core/lift-kind.ts). Per exercise, not per plan, like the weight unit above.
 function LiftKindRow({ ex }: { ex: Exercise }) {
   const st = useStore(s => s.S)
   return (
@@ -1293,10 +1293,10 @@ function LiftKindRow({ ex }: { ex: Exercise }) {
 
 /* ============================ plate loading ============================ */
 // One editor for every place an exercise's loading shows up (exercise detail, exercise config,
-// mid-workout sheet). Three things, all per exercise and display-only (lib/plates.ts):
+// mid-workout sheet). Three things, all per exercise and display-only (core/plates.ts):
 //   • how the weight is loaded — per side of a bar, one stack, or not plate-loaded at all
 //     (S.loadKind; absent = derived from the equipment, so most exercises never store it);
-//   • the base weight before any plate goes on — the bar (S.barWeights, profile unit, lib/bar.ts;
+//   • the base weight before any plate goes on — the bar (S.barWeights, profile unit, core/bar.ts;
 //     stepping down to 0 clears the override and falls back to the bar type's default), or a
 //     sled's / machine's own weight for anything else;
 //   • "No bar" for a bar exercise: an explicit 0 (issue #138 — a counterbalanced Smith machine),
@@ -1336,7 +1336,7 @@ function BarWeightEditor({ ex, cfg, extra }: { ex: Exercise; cfg?: Partial<ExCfg
       ? [true, false].map(b => loadKindFor(null, { id: ex.id, bodyweight: b }))
       : [loadKindFor(null, ctx)]
   // Picking what the equipment already implies puts the exercise back on it (a stamped null,
-  // lib/plates.ts), so a later change of the equipment's own default still reaches it.
+  // core/plates.ts), so a later change of the equipment's own default still reaches it.
   const setKind = (k: string) =>
     update(s => {
       s.loadKind = withLoadKind(s.loadKind, ex.id, defaults.every(d => d === k) ? null : k)
@@ -1445,7 +1445,7 @@ function BarWeightEditor({ ex, cfg, extra }: { ex: Exercise; cfg?: Partial<ExCfg
   )
 }
 
-// What a dumbbell or kettlebell weight means (issue #474, lib/dumbbells.ts): as entered (the
+// What a dumbbell or kettlebell weight means (issue #474, core/dumbbells.ts): as entered (the
 // default, how every set before this was counted), one bell, or both together. `value` is the
 // meaning in force and `onChange` stores a pick; the caller decides where (the routine's slot or
 // the exercise's own default). The line under it says what the pick does to the numbers.
@@ -1487,7 +1487,7 @@ function DbLoadPicker({
 }
 
 // Several weights in one go (#926): typed one per line, or pasted from a list or a sheet, comma
-// or space separated (lib/dumbbells.ts parseWeightList). Folded away behind one button until
+// or space separated (core/dumbbells.ts parseWeightList). Folded away behind one button until
 // wanted, so the single field stays the simple way in.
 function WeightListPaste({ unit, onAdd }: { unit: string; onAdd: (ws: number[]) => void }) {
   const [open, setOpen] = useState(false)
@@ -1546,7 +1546,7 @@ function WeightListPaste({ unit, onAdd }: { unit: string; onAdd: (ws: number[]) 
   )
 }
 
-// A machine's own weight stack (issue #688, lib/dumbbells.ts): the weights its pin really
+// A machine's own weight stack (issue #688, core/dumbbells.ts): the weights its pin really
 // selects, for this exercise everywhere. With a list, progression, deloads, warm-ups, drops and the
 // + and − buttons land on these instead of on the increment, like the dumbbell list (#376). Tap a
 // weight to take it off, the field adds one, and the quick fill writes an even stack to edit from.
@@ -1718,7 +1718,7 @@ function BarWeightSheet({ exId, cfg, close }: { exId: string; cfg?: Partial<ExCf
 export const barWeightSheet = (exId: string, cfg?: Partial<ExCfg> | null) =>
   ui().openSheet(close => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)
 
-// Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.ts)
+// Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, core/ex-unit.ts)
 // that unit's list is the one its rows load from, so the editor offers both: `[st, unit, switcher]`,
 // `st` read as that unit, and the switch only while some exercise uses the other one.
 function useListUnit() {
@@ -1785,7 +1785,7 @@ function GymOfList({ kind, exId = null }: { kind: string; exId?: string | null }
 // The plates you own, as pairs per size, for the profile's unit (Settings → Equipment → Plates).
 // The first edit copies the standard set into S.plates[unit] and changes one count in it, so the
 // list you see is always the list the set rows load from. "Back to the standard set" empties the
-// unit's list again. Both are stamped (lib/plates.ts), so the last change wins a sync.
+// unit's list again. Both are stamped (core/plates.ts), so the last change wins a sync.
 function PlateInventorySheet({ close }: { close: () => void }) {
   const [st, unit, switcher] = useListUnit()
   const own = ownsPlates(st)
@@ -1885,7 +1885,7 @@ function PlateInventorySheet({ close }: { close: () => void }) {
 export const plateInventorySheet = () => ui().openSheet(close => <PlateInventorySheet close={close} />)
 
 // The dumbbells you own, for the profile's unit (Settings → Equipment → Dumbbells, issue #376):
-// a list of single bells, kept per unit like the plates (lib/dumbbells.ts). With one, progression,
+// a list of single bells, kept per unit like the plates (core/dumbbells.ts). With one, progression,
 // deloads, warm-ups, drops and the stepper of every dumbbell lift land on these; an empty list
 // puts them back on the increment. Tapping a weight takes it off, the field adds one, and the
 // quick fill writes the usual rack for the unit to edit from. Every change is stamped.
@@ -1998,7 +1998,7 @@ function DumbbellInventorySheet({ close }: { close: () => void }) {
 export const dumbbellInventorySheet = () => ui().openSheet(close => <DumbbellInventorySheet close={close} />)
 
 // Your bars (Settings > Equipment, and the plate-loading editor): one weight per bar type for the
-// profile's unit (S.barDefaults, lib/bar.ts), for every exercise of that type without a bar of its
+// profile's unit (S.barDefaults, core/bar.ts), for every exercise of that type without a bar of its
 // own. A short 15 kg olympic bar is set here once instead of on every lift. Logged weights stay
 // totals, so history keeps its meaning; only the plate math and the drop steps move.
 function BarDefaultsSheet({ close }: { close: () => void }) {
@@ -2409,7 +2409,7 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
         </a>
       )}
       {/* The end of the sheet: what makes this exercise go away. Merge into… (#656,
-        lib/exercise-merge.ts) moves its history and plans onto another and then deletes or hides
+        core/exercise-merge.ts) moves its history and plans onto another and then deletes or hides
         it, so it sits here with Delete, above it, rather than between History and the settings
         (1.4.5 features pass). Delete stays the last row, red and on its own (P6). Both ask. */}
       {canMerge && (
@@ -2462,7 +2462,7 @@ function ExerciseHistory({ exId }: { exId: string }) {
   // assisted work) as a % of the body weight then. Only for rep work, and only once two sessions
   // have a body weight to compare with.
   const formula = formulaOf(st)
-  // The 1RM estimate refuses sets above ~12 reps (lib/onerm.ts REP_CAP), so a calf raise or a leg
+  // The 1RM estimate refuses sets above ~12 reps (core/onerm.ts REP_CAP), so a calf raise or a leg
   // press done for 15-20 has none; its curve then follows the heaviest set instead (as Stats does),
   // when that one varies. An assistance machine has no 1RM either, and is always the heaviest set.
   const { pts: rel, top: relTop } = useMemo(() => {
@@ -3112,7 +3112,7 @@ export function deleteCustomEx(ex: Exercise, afterDelete?: () => void) {
 }
 
 // Merge into… (#656): pick the exercise this one's history goes to, see what moves, confirm; the
-// toast's Undo puts it all back (lib/exercise-merge.ts).
+// toast's Undo puts it all back (core/exercise-merge.ts).
 export function mergeExerciseFlow(ex: Exercise, afterMerge?: () => void) {
   if (S().active?.entries.some(e => e.id === ex.id)) {
     toast(t('Finish your current workout first'))
@@ -3940,11 +3940,11 @@ const progressionStepOf = (c: ExCfg, mode: string, ex: Exercise, unit: string | 
   c.inc! >= 0 ? c.inc! : mode === 'time' ? 5 : defaultIncrement(ex.id, unit)
 // Back-off sets step down by the same Step, so a plan using them needs one even with no rule.
 // Bodyweight reps with nothing added (#583) have no load to step: they climb in reps, then sets
-// (lib/progression.ts climbsReps), so no step is asked for there.
+// (core/progression.ts climbsReps), so no step is asked for there.
 const progressionStepIsValid = (step: number, policy: string, backoff = false, weightless = false) =>
   weightless || (policy === 'off' && !backoff) || (Number.isFinite(step) && step > 0)
 const weightlessOf = (c: ExCfg, mode: string, bw: boolean) => mode === 'reps' && bw && !(Number(c.weight) > 0)
-// Back-off sets (lib/backoff.ts) are offered where there is a load to step down: rep work on a
+// Back-off sets (core/backoff.ts) are offered where there is a load to step down: rep work on a
 // loaded exercise, not a pyramid (it owns each set), not a rest-pause (one work set), not an
 // assistance machine (less load is harder there).
 const backoffOffered = (c: ExCfg, mode: string, ex: Exercise, bw: boolean) =>
@@ -3995,7 +3995,7 @@ function ProgressionFields({
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
   // Freestyle has no routine to follow (#910). An exercise added there opens at what you did last
-  // time (#50, lib/session-start.ts buildSessionEntry) whatever rule it says, so the add and swap
+  // time (#50, core/session-start.ts buildSessionEntry) whatever rule it says, so the add and swap
   // sheets (`freestyle: 'add'`) offer no rule. A freestyle exercise's own settings mid-workout
   // (`'edit'`) rebuild its rows: with no rule at the numbers saved, with one picked by that rule
   // (Workout.jsx openProgressionSettings). It said "Follow the routine (Linear progression)".
@@ -4352,7 +4352,7 @@ function BackupsSheet({
 
 // The most a plan row can ask for. A typo of 999 sets saved as it was and the next workout drew
 // 999 rows (41,000 nodes, 1.6 s per tick, QA 1.4.5); these are the limits a logged workout has
-// anyway (lib/log-workout.ts LOG_LIMITS). Typing more settles on the limit when the field is left.
+// anyway (core/log-workout.ts LOG_LIMITS). Typing more settles on the limit when the field is left.
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
 /** The exercise settings sheet's options past the positional ones. */
@@ -4392,7 +4392,7 @@ function ExConfig({
   freestyle,
   keepOnClose
 }: ExConfigProps) {
-  // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.ts); the
+  // Shown and typed in the exercise's own weight unit when it has one (#657, core/ex-unit.ts); the
   // config it opened with and the one it saves are in the profile's.
   const live = useStore(s => s.S)
   const st = exView(live, ex.id)
@@ -4413,7 +4413,7 @@ function ExConfig({
   const cardioEx = isCardio(ex.id) || modeOf({ ...seed, id: ex.id }) === 'cardio'
   const [c, setDraft] = useState<ExCfg>(() => {
     const cfg: ExCfg = { ...seed }
-    // A session's target carries the meaning of its dumbbell weight as a stamp (lib/dumbbells.ts);
+    // A session's target carries the meaning of its dumbbell weight as a stamp (core/dumbbells.ts);
     // one that only repeats the exercise's own default is not the slot's choice, so it is not kept.
     if (cfg.dbLoad != null && dbLoadOf(cfg.dbLoad) === dbLoadFor(st, ex.id)) delete cfg.dbLoad
     return climbsRange(policyFor({ ...cfg, id: ex.id }, routine, modeOf({ ...cfg, id: ex.id }), profileRule(st)))
@@ -4444,7 +4444,7 @@ function ExConfig({
   // Both default from the dataset and are then whatever the config says — see isBw.
   const bw = !cardio && isBw({ ...c, id: ex.id })
   const perSide = isPerSide(c)
-  // Bands per set (lib/bands.ts): the exercise's own say lives in S.bandEx, for every slot of it.
+  // Bands per set (core/bands.ts): the exercise's own say lives in S.bandEx, for every slot of it.
   const bandsByEq = usesBands({}, ex.id)
   const bandsOn = mode === 'reps' && usesBands(live, ex.id)
   const setBandsOn = (on: boolean) =>
@@ -4452,7 +4452,7 @@ function ExConfig({
       s.bandEx = withBandEx(s.bandEx, ex.id, on, bandsByEq)
     })
   // What a warm-up rests without one of its own, for its row and for its picker to open on (#735):
-  // the profile's choice, a share of the work sets' rest or a time (lib/rest-defaults.ts).
+  // the profile's choice, a share of the work sets' rest or a time (core/rest-defaults.ts).
   const warmApplies = warmupRest(st.warmupRestSec, ownExerciseRest(c) ?? defaultRest(st, ex.id))
   const warmLikeAll =
     warmupRestChoice(st.warmupRestSec) === 'work'
@@ -4528,7 +4528,7 @@ function ExConfig({
     const withNote = note ? { note } : {}
     // Only written when there are any, so a plan that never asked for warm-ups keeps the exact
     // shape it had — and reads back as 0 either way (buildSets).
-    // The slot's own warm-up choice (lib/warmup-ramp.ts): Auto, a block of its own or none, written
+    // The slot's own warm-up choice (core/warmup-ramp.ts): Auto, a block of its own or none, written
     // only when picked; otherwise the older count, or nothing and the slot follows Settings.
     const warmChoice = warmupModeOf(c)
     const ownRows = warmChoice === 'own' ? ownRowsOf(c) : []
@@ -4544,7 +4544,7 @@ function ExConfig({
     // "No timer" is its own `restOff` rather than a 0, which has always meant the default.
     const restSec = Math.max(0, Math.round(c.restSec!) || 0)
     const withRest = restSec ? { restSec } : c.restOff === true ? { restOff: true } : {}
-    // What a dumbbell weight means in this slot (lib/dumbbells.ts): written only when the slot
+    // What a dumbbell weight means in this slot (core/dumbbells.ts): written only when the slot
     // picked its own, so every other config stays the shape it was.
     const dbLoad = isBellEx(ex) && !bw ? dbLoadOf(c.dbLoad) : null
     const withMeant = dbLoad ? { dbLoad } : {}
@@ -4552,7 +4552,7 @@ function ExConfig({
     const withFailure = c.lastToFailure === true ? { lastToFailure: true } : {}
     // The warm-ups' own rest and the break between sides (Discord "set-specific rest timers"):
     // optional fields, written only when chosen, so a config that never touched them keeps its
-    // exact shape and rests as it always did (lib/supersetFlow.ts warmupRestSecFor, sideRestFor).
+    // exact shape and rests as it always did (core/supersetFlow.ts warmupRestSecFor, sideRestFor).
     // Planned substitutes (lib/routine-backups.ts): kept whenever the slot has them, whichever
     // sheet saves it, so an edit here never drops them; only real exercises, never itself.
     const withSubs = withBackups(c.subs, ex.id, id => !!EXIDX[id], c.subCfg)
@@ -4637,7 +4637,7 @@ function ExConfig({
         range = normalizeRepRange(reps, c.repsMin, stride)
         reps = range.reps
       }
-      // The bands each set starts with (lib/bands.ts), only on a band exercise and only when picked.
+      // The bands each set starts with (core/bands.ts), only on a band exercise and only when picked.
       const planBands = bandsOn ? setBandsOf({ bands: c.bands }) : []
       const out: ExCfg = {
         sets,
@@ -4781,14 +4781,14 @@ function ExConfig({
               decimal={false}
               onChange={v => setC(x => ({ ...x, min: v }))}
             />
-            {/* Typed and stepped in the profile's unit, kept in km/h (lib/speed.ts). */}
+            {/* Typed and stepped in the profile's unit, kept in km/h (core/speed.ts). */}
             <Stepper
               label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')}
               value={toSpeed(c.speed!, speedUnit)}
               step={0.5}
               onChange={v => setC(x => ({ ...x, speed: fromSpeed(v, speedUnit) }))}
             />
-            {/* The grade it starts at, where the exercise has one (lib/incline.ts); the workout rows
+            {/* The grade it starts at, where the exercise has one (core/incline.ts); the workout rows
             take it from here when last time had none. */}
             {(inclineFits(ex) || (c.incline ?? 0) > 0) && (
               <Stepper
@@ -5828,7 +5828,7 @@ function ExConfig({
         </>
       )}
       {/* The routine editor's counterpart to a workout's Swap (#110): another exercise in this
-        slot, with the slot's sets, reps, weight, rule and note kept (lib/routines.ts). What was
+        slot, with the slot's sets, reps, weight, rule and note kept (core/routines.ts). What was
         changed on this sheet and not saved is left behind, as closing it would. */}
       {onReplace && (
         <>
@@ -6100,13 +6100,13 @@ function DayOverride({ iso, close }: { iso: string; close: () => void }) {
     close()
     logPastWorkoutSheet({ iso, routineIds: effIds })
   }
-  // The day's note (lib/day-notes.ts): one per day, on any day, trained or not. Quiet on
+  // The day's note (core/day-notes.ts): one per day, on any day, trained or not. Quiet on
   // purpose: a row, not a button.
   const note = dayNoteOf(st, iso)
   const acts = activitiesOn(st, iso)
   const canNote = !!note || canNoteDay(iso)
   // The coach week's sessions still to do come first, in slot order: picking one here pins it
-  // to this day — the same per-date override, read back by queueNext (lib/queue.ts). A session
+  // to this day — the same per-date override, read back by queueNext (core/queue.ts). A session
   // already pinned to another day says so in place of its exercise count. Done sessions and
   // your own routines follow in the plain list.
   const remaining = queueRemaining(st)
@@ -6252,7 +6252,7 @@ export const dayOverrideSheet = (iso: string) => ui().openSheet(close => <DayOve
 
 // The day's note: a line of text, and on today or an earlier day a quick pick (sick, travelling)
 // that also lets the missed-day nudge skip it. Saving an empty note takes it away (a stamped
-// clear, lib/day-notes.ts withDayNote), and so does Remove.
+// clear, core/day-notes.ts withDayNote), and so does Remove.
 function DayNote({ iso, close }: { iso: string; close: () => void }) {
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
@@ -6731,7 +6731,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
               {e.note}
             </span>
           )}
-          {/* Each set's own note (lib/set-notes.ts), under the sets: "Set 2: grip slipped". */}
+          {/* Each set's own note (core/set-notes.ts), under the sets: "Set 2: grip slipped". */}
           {setNotesOf(e).map(n => (
             <span key={n.i} className="small dim setnote-hist">
               <Icon name="note" />
@@ -7268,7 +7268,7 @@ export function startFlow(routineIds: RoutineIds, opts: StartOpts = {}) {
     return
   }
   // No weigh-in before the session: the body weight comes from the scale (openScale through
-  // Health Connect) or a weigh-in logged by hand, and lib/bw-load.ts reads it from the log.
+  // Health Connect) or a weigh-in logged by hand, and core/bw-load.ts reads it from the log.
   beginWorkout(routineIds, null, opts)
 }
 function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
@@ -7635,7 +7635,7 @@ export function logPastWorkoutSheet(initial?: unknown) {
   const from = initial && typeof (initial as Partial<PastInitial>).iso === 'string' ? (initial as PastInitial) : null
   ui().openSheet(close => <LogPastWorkout initial={from} close={close} />)
 }
-// The same sheet's "Type it out instead": one exercise per line, filed through lib/log-workout.ts.
+// The same sheet's "Type it out instead": one exercise per line, filed through core/log-workout.ts.
 export function typedWorkoutSheet(initial?: { date?: string; time?: string; dur?: number } | null) {
   if (S().active) {
     toast(t('Finish the current workout first.'))
@@ -7886,7 +7886,7 @@ function ExerciseNote({ entryIdx, close }: { entryIdx: number; close: () => void
 export const exerciseNoteSheet = (entryIdx: number) =>
   ui().openSheet(close => <ExerciseNote entryIdx={entryIdx} close={close} />)
 
-// A note on one set (lib/set-notes.ts): the set menu's Note, or a tap on the note under the row.
+// A note on one set (core/set-notes.ts): the set menu's Note, or a tap on the note under the row.
 // Saved on the row, so it goes with the workout when it is finished, and with the set when the
 // set is removed.
 function SetNote({
@@ -8778,7 +8778,7 @@ function doFinishWorkout({ end: endAt, auto }: FinishOpts = {}) {
   // saved one is (rebuildPrHistory, below): it gains a badge it leads with, and a later session
   // it outdoes loses its own. It used to report none at all while the editor's Save awarded them
   // (QA 1.3.9). The confirmed weights are left alone either way.
-  // The decision itself is lib/finish-workout.ts sessionPrs, shared with the live trophy.
+  // The decision itself is core/finish-workout.ts sessionPrs, shared with the live trophy.
   const { prs, e1prs } = past ? { prs: [], e1prs: [] } : sessionPrs(st, A.entries)
   const autoEnd =
     !past && auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, Math.min(Date.now(), Number(endAt))) : null
@@ -8816,7 +8816,7 @@ function doFinishWorkout({ end: endAt, auto }: FinishOpts = {}) {
   editGymRecords(s => {
     if (past) {
       // Its start and end are in the past; the stamp says when it was logged, which is what a
-      // merge after a reset elsewhere asks of it (lib/sync-merge.ts sinceReset).
+      // merge after a reset elsewhere asks of it (core/sync-merge.ts sinceReset).
       stampWorkout(w)
       const replaceId = A.backfill!.replaceId
       const replaced = replaceId ? s.workouts.find(x => x.id === replaceId) : null
@@ -8840,7 +8840,7 @@ function doFinishWorkout({ end: endAt, auto }: FinishOpts = {}) {
     if (!past) s.sessionTargets = markUsed(s.sessionTargets, A.entries, w.id)
     s.active = null
     // A rotation pass this app manages starts its next pass the moment the last session lands
-    // (lib/rotation.ts). A planner's queue is left alone: it completes and waits for its writer.
+    // (core/rotation.ts). A planner's queue is left alone: it completes and waits for its writer.
     // A session redone first starts the pass over from it.
     restartOnRedo(s, w)
     refillAfter(s, w)

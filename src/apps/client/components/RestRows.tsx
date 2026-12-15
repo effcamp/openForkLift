@@ -1,12 +1,12 @@
-// The two rests a work set takes by default, main lifts and accessories (#165, lib/rest-defaults.ts):
+// The two rests a work set takes by default, main lifts and accessories (#165, core/rest-defaults.ts):
 // the same rows in Settings → Workout and in the workout's own settings sheet.
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
+import { t } from '@forklift/core/i18n'
 import { REST_MAX, fmtRest } from '../lib/duration.ts'
-import { accessoryRest, compoundRest } from '../lib/rest-defaults.ts'
+import { accessoryRest, compoundRest } from '@forklift/core/rest-defaults'
 import { durationSheet } from './DurationPicker.tsx'
 import { Row } from './ui.tsx'
-import type { State } from '../types/model.ts'
+import type { State } from '@forklift/core/model'
 
 /** Both rests as one line: "3:00 / 1:30 rest", or one time when they are the same. */
 export function restSummary(S: State): string {

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { ACCENTS } from './format.ts'
+import { ACCENTS } from '@forklift/core/format'
 import {
   cleanHex, sanitizeAccent, accentKey, accentValue, contrast, inkOn, readableIn,   customAccentVars, inkIn, accentPair, applyAccent, applyTintFallback, THEMES, isGrey, inkOnBoth, mix, GREY_TEXT, GREY_GAP,
-} from './accent.ts'
+} from '@forklift/core/accent'
 
 describe('cleanHex', () => {
   it('takes #rrggbb only, in lowercase', () => {

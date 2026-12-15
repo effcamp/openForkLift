@@ -2,7 +2,7 @@
 // every screen loads, so they come in their own chunks the first time an exercise's details are
 // shown. Until they land the readers return nothing, and useExerciseDetails re-renders whoever asked.
 import { useSyncExternalStore } from 'react'
-import type { NamedExercise } from './i18n.ts'
+import type { NamedExercise } from '@forklift/core/i18n'
 
 /** A chunk: exercise id to its steps, or to its description. */
 type Pack<V> = Partial<Record<string, V>>

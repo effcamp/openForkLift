@@ -8,9 +8,9 @@
 //                           start) already holds: those exercises come with it anyway
 //   leadEntries(S, lead)    the session entries for them, built like Start builds a routine's
 import { buildCombinedEntries } from './session-merge.ts'
-import { canonicalExId } from './exercises.ts'
-import { daysBetween } from './time.ts'
-import type { ISODate, State, Workout } from '../types/model.ts'
+import { canonicalExId } from '@forklift/core/exercises'
+import { daysBetween } from '@forklift/core/time'
+import type { ISODate, State, Workout } from '@forklift/core/model'
 
 /** The offer: the routines a session didn't finish, and their exercises it didn't get to. */
 export interface Leftovers {

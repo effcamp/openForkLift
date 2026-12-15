@@ -1,6 +1,6 @@
 // Reading a diary day back for the Food screen: the day's headline numbers against its targets,
 // and stepping between days. Pure, so the rules have tests beside them.
-import type { DayTargets, NutrientMap, NutrientTotals } from '../types/food.ts'
+import type { DayTargets, NutrientMap, NutrientTotals } from '@forklift/contract/food/types'
 
 /** The four numbers the day view leads with, in this order. */
 export const MACROS = ['energy', 'protein', 'carbohydrate', 'fat'] as const

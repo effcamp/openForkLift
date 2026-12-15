@@ -17,8 +17,8 @@ import {
   rangeSchema,
   searchFoodsInput,
   updateEntryInput
-} from './food/schemas.ts'
-import type { FoodOps } from './food/ops.ts'
+} from '@forklift/contract/food/schemas'
+import type { FoodOps } from '@forklift/contract/food/ops'
 
 type Out<K extends keyof FoodOps> = FoodOps[K]['out']
 type Entry = Out<'diary.add'>['entry']

@@ -16,8 +16,8 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
 import { removeRoutineExercise } from './RoutineEdit.tsx'
-import { mergeStates, stampChange } from '../lib/sync-merge.ts'
-import { saveRotation } from '../lib/rotation.ts'
+import { mergeStates, stampChange } from '@forklift/core/sync-merge'
+import { saveRotation } from '@forklift/core/rotation'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S

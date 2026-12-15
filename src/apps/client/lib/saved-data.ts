@@ -31,7 +31,7 @@ import type {
   SetRow,
   Weighin,
   Workout
-} from '../types/model.ts'
+} from '@forklift/core/model'
 
 // Zod compiles its checks with `new Function` where it can; the web app's Content-Security-Policy
 // forbids that, and only trying it is reported in the console.
@@ -131,7 +131,7 @@ const entry = z.looseObject({
   planned: z.optional(z.nullable(cfg))
 })
 const workout = z.looseObject({
-  // The oldest imports have no id; they are told apart by day and start (lib/sync-merge.ts).
+  // The oldest imports have no id; they are told apart by day and start (core/sync-merge.ts).
   id: z.optional(z.nullable(id)),
   d: z.string(),
   start: num,
@@ -154,7 +154,7 @@ const routine = z.looseObject({
 const exercise = z.looseObject({ id, n: text, sm: texts, st: texts, kit: texts, desc: text })
 const weighIn = z.looseObject({
   d: z.string(),
-  // Null once every reading of the day was removed (lib/weigh-ins.ts).
+  // Null once every reading of the day was removed (core/weigh-ins.ts).
   w: z.nullable(z.number()),
   t: num,
   ins: z.optional(z.nullable(z.array(z.looseObject({ id, w: z.number(), at: text, t: num })))),
@@ -180,7 +180,7 @@ const LISTS: Record<string, Schema> = {
   equipProfiles: equipProfile
 } satisfies Record<(typeof LIST_KINDS)[keyof typeof LIST_KINDS], Schema>
 
-// One value of a map. Most are stamped objects (lib/sync-merge.ts STAMPED_MAPS).
+// One value of a map. Most are stamped objects (core/sync-merge.ts STAMPED_MAPS).
 const stamped = z.nullable(z.looseObject({ _ts: num }))
 const MAP_VALUES: Record<string, Schema> = {
   exNotes: z.nullable(z.string()),

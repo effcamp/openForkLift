@@ -7,14 +7,14 @@
 // cardio, warm-up count, the superset groups renumbered, session-only fields gone). The rows are
 // built the way a freestyle exercise added mid-workout builds them (Workout.jsx), with history
 // narrowed to this one entry of this one workout, so "last time" is that day.
-import { EXIDX } from './exercises.ts'
+import { EXIDX } from '@forklift/core/exercises'
 import { routineFromSession } from './session-routines.ts'
-import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.ts'
-import { isWarmupRow } from './workout-model.ts'
-import { dropGrid } from './plates.ts'
-import { ownedWeightsFor, rowsOnOwned } from './dumbbells.ts'
-import { weightIncrement, defaultIncrement } from './progression.ts'
-import type { Entry, ExCfg, SetRow, State, Workout } from '../types/model.ts'
+import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from '@forklift/core/history'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { dropGrid } from '@forklift/core/plates'
+import { ownedWeightsFor, rowsOnOwned } from '@forklift/core/dumbbells'
+import { weightIncrement, defaultIncrement } from '@forklift/core/progression'
+import type { Entry, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 
 /** A new session's entry: the exercise, its superset, the frozen setup and unchecked rows. */
 export interface RepeatEntry extends Entry {

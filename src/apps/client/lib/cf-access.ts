@@ -10,7 +10,7 @@
 // one server never travels to another one, not even to a pairing typed in by mistake.
 import { secureRead, secureSet, secureRemove, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { setAccessHeaders, accessHeadersActive } from './api.ts'
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 const KEY = 'cfAccess'
 // Not the token: only that one was saved, and the Keychain level it was saved with. Lets a start

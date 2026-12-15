@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { buildDemoState } from './demoSeed.ts'
+import { buildDemoState } from '@forklift/core/demoSeed'
 import { checkProfile, checkRecords } from './saved-data.ts'
 import { LIST_KINDS, MAP_KINDS, ENTRY_MAPS } from './profile-records.ts'
 import type { SyncedRecord } from './record-sync.ts'

@@ -13,7 +13,7 @@
 // single source of that truth, shared by both sides.
 import { BAR_FMTS } from './barcode.ts'
 import type * as LeanQr from 'lean-qr'
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 let _leanqr: typeof LeanQr | null = null
 

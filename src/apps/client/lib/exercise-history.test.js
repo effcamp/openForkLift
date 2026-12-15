@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { exerciseHistory, HISTORY_SESSIONS, bestSetFor } from './exercise-history.ts'
-import { EXDB } from './exercises-data.js'
-import { estimate1RM, e1rmSeries } from './onerm.ts'
-import { lastEntryFor } from './history.ts'
-import { nextPrescription } from './progression.ts'
+import { EXDB } from '@forklift/core/exercises-data'
+import { estimate1RM, e1rmSeries } from '@forklift/core/onerm'
+import { lastEntryFor } from '@forklift/core/history'
+import { nextPrescription } from '@forklift/core/progression'
 
 const DAY = 86400000
 const T0 = Date.UTC(2026, 0, 5, 10)

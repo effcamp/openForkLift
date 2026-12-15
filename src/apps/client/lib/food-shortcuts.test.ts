@@ -10,7 +10,7 @@ import {
   withOwnServings
 } from './food-shortcuts.ts'
 import { equivalentOf } from './food-amount.ts'
-import type { Food, MyServing, NutritionBasis } from '../types/food.ts'
+import type { Food, MyServing, NutritionBasis } from '@forklift/contract/food/types'
 
 const oats: NutritionBasis = {
   basisUnit: 'g',

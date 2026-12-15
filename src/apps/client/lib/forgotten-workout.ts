@@ -16,9 +16,9 @@
 //
 // Times in ms. The choices are this device's (localStorage), like the gym reminder they lean on:
 // the places only exist on this phone, and a laptop has no business ending a phone's workout.
-import { sessionEnd } from './finish-workout.ts'
-import { hasCompletedWork } from './workout-model.ts'
-import type { Entry, SetRow, State, Workout } from '../types/model.ts'
+import { sessionEnd } from '@forklift/core/finish-workout'
+import { hasCompletedWork } from '@forklift/core/workout-model'
+import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 type ReadStore = Pick<Storage, 'getItem'>
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -213,7 +213,7 @@ export function decideForgotten({
   restSec?: number
 } = {}): ForgottenDecision {
   if (!A || A.editingWorkoutId || A.backfill) return { state: 'none' }
-  // Paused on purpose (lib/workout-pause.ts): not forgotten.
+  // Paused on purpose (core/workout-pause.ts): not forgotten.
   if (num(A.pausedAt)) return { state: 'active' }
   if (resting) return { state: 'active' }
   const since = idleSince(A, { activeAt, snoozeAt })

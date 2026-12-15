@@ -16,20 +16,20 @@
 //
 // Phone app only. Nothing here runs on the web.
 import { isAndroid } from './mobile.ts'
-import { EXIDX } from './exercises.ts'
-import { t, tn, dateLocale } from './i18n.ts'
-import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.ts'
+import { EXIDX } from '@forklift/core/exercises'
+import { t, tn, dateLocale } from '@forklift/core/i18n'
+import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from '@forklift/core/history'
 import { deriveSessionName } from './session-merge.ts'
-import { queueOf, weekTally } from './queue.ts'
-import { workoutsLeft } from './week-left.ts'
-import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from './format.ts'
-import { accentPair, accentValue } from './accent.ts'
-import { speedUnitOf } from './speed.ts'
-import { isOn } from './modules.ts'
-import { viewTarget, exUnitOf, shownWeight } from './ex-unit.ts'
-import { addDays } from './time.ts'
+import { queueOf, weekTally } from '@forklift/core/queue'
+import { workoutsLeft } from '@forklift/core/week-left'
+import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from '@forklift/core/format'
+import { accentPair, accentValue } from '@forklift/core/accent'
+import { speedUnitOf } from '@forklift/core/speed'
+import { isOn } from '@forklift/core/modules'
+import { viewTarget, exUnitOf, shownWeight } from '@forklift/core/ex-unit'
+import { addDays } from '@forklift/core/time'
 import { buildLogger, type Logger } from './widget-logger.ts'
-import type { ExCfg, State, Workout } from '../types/model.ts'
+import type { ExCfg, State, Workout } from '@forklift/core/model'
 import type { StoreState } from '../store/useStore.ts'
 
 /** One day of the plan on the widget; exercises and done only for today. */
@@ -65,7 +65,7 @@ export const WIDGET_DAYS = 8
 export const WIDGET_EXERCISES_MAX = 8
 const WRITE_DEBOUNCE_MS = 1000
 
-// Title-cased as the app shows it; a widget has no CSS to do it (lib/format.ts exerciseNameText).
+// Title-cased as the app shows it; a widget has no CSS to do it (core/format.ts exerciseNameText).
 const nameOfCfg = (cfg: Partial<ExCfg> & { n?: unknown }) => {
   const ex = cfg?.id ? EXIDX[cfg.id] : undefined
   return ex ? exerciseNameText(ex) : String(cfg?.name || cfg?.n || cfg?.id || '')
@@ -287,7 +287,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
       }
     })(),
     // v 2: the configurable widget's blocks.
-    // A build without the Body area (lib/modules.ts) leaves the weight block empty (the widget skips a null).
+    // A build without the Body area (core/modules.ts) leaves the weight block empty (the widget skips a null).
     weight: isOn(st, 'body') ? weightOf(st) : null,
     next: nextOf(days, today),
     records: recordsOf(st, today),

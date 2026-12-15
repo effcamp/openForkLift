@@ -1,8 +1,8 @@
 import Icon from './Icon.tsx'
 import { openExternal } from './CustomMedia.tsx'
 import { exerciseSearchUrl } from '../lib/web-search.ts'
-import { t } from '../lib/i18n.ts'
-import type { Exercise } from '../types/model.ts'
+import { t } from '@forklift/core/i18n'
+import type { Exercise } from '@forklift/core/model'
 
 /** The magnifier beside an exercise's name: looks it up on Google, in the phone's own browser. */
 export default function ExerciseSearch({

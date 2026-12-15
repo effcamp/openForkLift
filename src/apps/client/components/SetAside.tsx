@@ -2,8 +2,8 @@
 // a file or remove. Nothing is drawn while there is none, which is nearly always.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { todayISO } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { todayISO } from '@forklift/core/format'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { confirmSheet, menuSheet } from '../sheets.tsx'
 import { Row, Section } from './ui.tsx'

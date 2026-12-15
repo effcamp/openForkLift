@@ -8,8 +8,8 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { dayOverrideSheet, logPastWorkoutSheet, finishWorkout } from '../sheets.tsx'
-import { markAllSetsDone } from '../lib/backfill.ts'
-import { EXDB } from '../lib/exercises-data.js'
+import { markAllSetsDone } from '@forklift/core/backfill'
+import { EXDB } from '@forklift/core/exercises-data'
 
 const BENCH = '0025'
 const ROW = EXDB.find(e => e.id !== BENCH && e.bp === 'back' && e.eq === 'barbell').id

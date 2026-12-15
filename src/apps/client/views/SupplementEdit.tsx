@@ -8,8 +8,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { stackChanged } from '../lib/supplement-data.ts'
-import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
 import {
   AMOUNT_UNITS,
   CATEGORIES,
@@ -31,7 +31,7 @@ import { trpcClient } from '../lib/trpc.ts'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Section, TextField } from '../components/ui.tsx'
-import type { Compound } from '../types/food.ts'
+import type { Compound } from '@forklift/contract/food/types'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)

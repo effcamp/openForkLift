@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { workoutDetailSheet } from '../sheets.tsx'
 import { startOrPreview } from '../components/StartSheets.tsx'
-import { todayISO } from '../lib/format.ts'
+import { todayISO } from '@forklift/core/format'
 import Home from './Home.tsx'
 
 vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server

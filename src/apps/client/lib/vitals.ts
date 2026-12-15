@@ -16,7 +16,7 @@
 // Sleep from several sources overlaps (a watch and a phone both track it), so it is merged as a
 // union of time, never summed. A stretch of sleep belongs to the day it ends on, when it ends before
 // 15:00 (a night's sleep, not an afternoon nap).
-import { addDays, clockOf, dayOf, isDay, isInstant, today as todayHere } from './time.ts'
+import { addDays, clockOf, dayOf, isDay, isInstant, today as todayHere } from '@forklift/core/time'
 
 /** A stretch of sleep from the store: start, end (ms) and a: 0 asleep, 1 awake, 2 in bed. */
 export interface SleepRow {

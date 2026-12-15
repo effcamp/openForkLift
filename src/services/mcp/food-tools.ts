@@ -11,8 +11,8 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate } from './tools.ts'
 import { McpError, apiConfig, foodCall, type FoodAnswers } from './api-client.ts'
-import { addDays, daysBetween, startOfWeek } from '../../apps/client/lib/time.ts'
-import { foodDay } from '../../apps/client/lib/food-prefs.ts'
+import { addDays, daysBetween, startOfWeek } from '@forklift/core/time'
+import { foodDay } from '@forklift/core/food-prefs'
 
 type Day = FoodAnswers['day']
 export type Entry = Day['meals'][number]['entries'][number]

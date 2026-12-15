@@ -20,16 +20,16 @@
 // ratio sets the level: what was lifted for the size you were then. The latest weigh-in against
 // the best lift ever read too kind after a cut and too harsh after a bulk.
 // The body weight of a session: the one checked in for it, else read off the weigh-in log
-// (lib/bodyweight.ts bodyweightAt: the line between the weigh-ins either side, else the nearest one,
+// (core/bodyweight.ts bodyweightAt: the line between the weigh-ins either side, else the nearest one,
 // within BW_REACH_DAYS). A session with no weigh-in that near is left out. When none is near enough,
 // the best lift is read against the weigh-in nearest it, however far, and `approx` says so.
 // The next level's weight is for today: its ratio times the latest weigh-in.
 // No weigh-in at all, no level: the screens hide it.
-import { e1rmSeries, formulaOf } from './onerm.ts'
-import { bodyweightAt } from './bodyweight.ts'
-import { currentDbLoad } from './dumbbells.ts'
-import type { E1rmPoint } from './onerm.ts'
-import type { State } from '../types/model.ts'
+import { e1rmSeries, formulaOf } from '@forklift/core/onerm'
+import { bodyweightAt } from '@forklift/core/bodyweight'
+import { currentDbLoad } from '@forklift/core/dumbbells'
+import type { E1rmPoint } from '@forklift/core/onerm'
+import type { State } from '@forklift/core/model'
 
 export type Level = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'elite'
 export type Sex = 'male' | 'female'

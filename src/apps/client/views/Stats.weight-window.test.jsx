@@ -11,7 +11,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.tsx'
-import { fmtNum } from '../lib/format.ts'
+import { fmtNum } from '@forklift/core/format'
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
 vi.mock('../store/gym-records.ts', () => import('../test/utils/gym-records.ts'))

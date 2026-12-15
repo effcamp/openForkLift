@@ -10,16 +10,16 @@
 //  - the 1RM trend is e1rmSeries, the Exercise progress card's "Est. 1RM";
 //  - new bests are the ones each workout recorded when it was finished (w.prs).
 // Nothing here writes to the state.
-import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits } from './history.ts'
-import { isWarmupRow } from './workout-model.ts'
-import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.ts'
-import { e1rmSeries, bestSetOf, formulaOf } from './onerm.ts'
-import { isAssisted } from './exercises.ts'
-import { weighInAt } from './bodyweight.ts'
-import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
+import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits } from '@forklift/core/history'
+import { isWarmupRow } from '@forklift/core/workout-model'
+import { loadOfWorkouts, rankOf, MUSCLE_NAME } from '@forklift/core/muscles'
+import { e1rmSeries, bestSetOf, formulaOf } from '@forklift/core/onerm'
+import { isAssisted } from '@forklift/core/exercises'
+import { weighInAt } from '@forklift/core/bodyweight'
+import { isoOf, todayISO, weekKey, weekStartOf } from '@forklift/core/format'
 import { activityTotals } from './activities.ts'
-import type { Entry, State, Weighin, Workout } from '../types/model.ts'
-import type { BestSet, E1rmPoint } from './onerm.ts'
+import type { Entry, State, Weighin, Workout } from '@forklift/core/model'
+import type { BestSet, E1rmPoint } from '@forklift/core/onerm'
 
 const DAY = 86400000
 

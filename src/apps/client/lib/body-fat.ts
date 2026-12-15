@@ -1,8 +1,8 @@
 // Body fat % beside the weigh-ins (the Home body weight chart): one value a day, over the same days.
-import type { Millis } from '../types/model.ts'
+import type { Millis } from '@forklift/core/model'
 import { bodyCompLists } from './health-read.ts'
-import { measurementSeries, type MeasurementEntry } from './measurements.ts'
-import { dayOf, isInstant } from './time.ts'
+import { measurementSeries, type MeasurementEntry } from '@forklift/core/measurements'
+import { dayOf, isInstant } from '@forklift/core/time'
 
 /** A point on the chart: its moment, its day and the value. */
 interface DayPoint {

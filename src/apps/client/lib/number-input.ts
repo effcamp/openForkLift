@@ -1,7 +1,7 @@
 // What a number field reads from what was typed or pasted into it. It shows its number with a point,
-// as the text beside it does (lib/format.ts fmtNum), hands its owner a plain JavaScript number and
+// as the text beside it does (core/format.ts fmtNum), hands its owner a plain JavaScript number and
 // keeps its draft while typing in the same form ("72.5").
-import { textOf } from './text.ts'
+import { textOf } from '@forklift/core/text'
 
 /**
  * What was typed or pasted into a number field, as a canonical string: digits and at most
