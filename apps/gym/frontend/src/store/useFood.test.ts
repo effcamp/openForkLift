@@ -7,6 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer, Refuse } from '../test-utils/food-server.ts'
+import { answered } from '../test-utils/trpc.ts'
 import { _forgetDays, keptDay } from '../lib/food-days.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { dayQuery } from '../lib/food-queries.ts'
@@ -91,7 +92,17 @@ async function show(date = D) {
   })
   await settled()
 }
-const settled = () => act(() => vi.waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 3000 }))
+const settled = () =>
+  act(async () => {
+    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 3000 })
+    await answered() // the screen hears of an answer on the next tick
+  })
+/** Does something as the person would, and lets the screen follow. */
+const doing = (what: () => Promise<unknown>) =>
+  act(async () => {
+    await what()
+    await answered()
+  })
 const names = () => seen.day?.meals[0]?.entries.map(e => e.name)
 const ids = () => seen.day?.meals[0]?.entries.map(e => e.id)
 
@@ -156,7 +167,7 @@ describe('logging food', () => {
     await queryClient.query(dayQuery(YESTERDAY))
     await queryClient.query(trpc.food.targets.get.queryOptions({ date: D }))
     s.asked()
-    await act(() => diary.add(egg))
+    await doing(() => diary.add(egg))
     expect(names()).toEqual(['Egg'])
     expect(s.asked()).toEqual(['food.diary.add', 'food.diary.day'])
   })
@@ -165,7 +176,7 @@ describe('logging food', () => {
     await show()
     s.online = false
     let e!: DiaryEntry
-    await act(async () => {
+    await doing(async () => {
       e = await diary.add(egg, 'Egg')
     })
     expect(e.id).toMatch(/^pending:/)
@@ -174,7 +185,7 @@ describe('logging food', () => {
 
     s.online = true
     s.calls.length = 0
-    await act(() => flushOutbox())
+    await doing(() => flushOutbox())
     expect(useFood.getState().outbox).toEqual([])
     expect(s.logged).toHaveLength(1)
     expect(ids()).toEqual(['e1'])
@@ -183,10 +194,10 @@ describe('logging food', () => {
   it('sends what waits as soon as a day is answered', async () => {
     const s = server()
     s.online = false
-    await act(() => diary.add(egg, 'Egg'))
+    await doing(() => diary.add(egg, 'Egg'))
     s.online = true
     await show()
-    await act(() => flushOutbox())
+    await doing(() => flushOutbox())
     expect(s.logged).toHaveLength(1)
     expect(useFood.getState().outbox).toEqual([])
     expect(ids()).toEqual(['e1'])
@@ -195,20 +206,20 @@ describe('logging food', () => {
     const s = server()
     await show()
     s.online = false
-    await act(async () => diary.remove(await diary.add(egg, 'Egg')))
+    await doing(async () => diary.remove(await diary.add(egg, 'Egg')))
     expect(useFood.getState().outbox).toEqual([])
     expect(names()).toEqual([])
     s.online = true
-    await act(() => flushOutbox())
+    await doing(() => flushOutbox())
     expect(s.logged).toEqual([])
   })
   it('says which waiting food the server would not take', async () => {
     const s = server()
     await show()
     s.online = false
-    await act(() => diary.add({ ...egg, foodId: 'gone' }, 'Old food'))
+    await doing(() => diary.add({ ...egg, foodId: 'gone' }, 'Old food'))
     s.online = true
-    await act(() => flushOutbox())
+    await doing(() => flushOutbox())
     expect(useFood.getState()).toMatchObject({ outbox: [], refused: ['Old food'] })
     expect(names()).toEqual([])
   })
@@ -216,7 +227,7 @@ describe('logging food', () => {
     const s = server()
     await show()
     s.asked()
-    await act(() => diary.addMany([egg, egg, egg]))
+    await doing(() => diary.addMany([egg, egg, egg]))
     expect(names()).toEqual(['Egg', 'Egg', 'Egg'])
     expect(s.asked()).toEqual(['food.diary.add', 'food.diary.add', 'food.diary.add', 'food.diary.day'])
   })
@@ -230,7 +241,7 @@ describe('logging food', () => {
 describe('the units', () => {
   it('follow the answer to a change, and are remembered for the next start', async () => {
     server()
-    await act(() => patchMe({ energyUnit: 'kj' }))
+    await doing(() => patchMe({ energyUnit: 'kj' }))
     expect(useFood.getState().prefs.energyUnit).toBe('kj')
     expect(localStorage.getItem('forklift_food_prefs')).toContain('kj')
   })
