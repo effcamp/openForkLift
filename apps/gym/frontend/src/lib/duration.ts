@@ -75,12 +75,13 @@ export function stepDuration(sec: number, dir: 1 | -1, { steps }: Pick<Times, 's
 }
 
 /**
- * A typed time in seconds: "130" or "1:30" is 90, "3" is 180 (see Times.digits). Anything between
+ * A typed time in seconds: "130" or "1:30" is 90, "3" is 180 (see Times.digits), "1:00:00" an hour. Anything between
  * two numbers separates them, as a number pad may have no colon. Null when it holds no number.
  */
 export function parseDuration(text: string, digits: Times['digits']): number | null {
   const parts = latinDigits(text).match(/\d+/g)
   if (!parts) return null
+  if (parts.length > 2) return (Number(parts[0]) * 60 + Number(parts[1])) * 60 + Number(parts[2])
   if (parts.length > 1) return Number(parts[0]) * 60 + Number(parts[1])
   const only = parts[0]
   const n = Number(only)

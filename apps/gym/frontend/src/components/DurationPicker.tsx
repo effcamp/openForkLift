@@ -60,9 +60,11 @@ function DurationSheet({
   // What is typed under Custom…; null while that field is closed.
   const [text, setText] = useState<string | null>(null)
   // What was set before the typing started: an emptied field goes back to it.
-  const before = useRef(v)
+  const before = useRef({ v, touched })
   const input = useRef<HTMLInputElement>(null)
-  const onFocus = useSheetKeyboard(input)
+  // Measured from the block around the field, which stays when Custom… closes the field again.
+  const block = useRef<HTMLDivElement>(null)
+  const onFocus = useSheetKeyboard(block)
   const typing = text !== null
   useEffect(() => {
     if (typing) input.current?.focus()
@@ -77,15 +79,15 @@ function DurationSheet({
     setTouched(true)
     // The field no longer says what is set.
     if (typing) {
-      before.current = clampDuration(sec, min, max)
+      before.current = { v: clampDuration(sec, min, max), touched: true }
       setText('')
     }
   }
   const type = (raw: string) => {
     setText(raw)
     const sec = parseDuration(raw, times.digits)
-    setV(sec === null ? before.current : clampDuration(sec, min, max))
-    setTouched(true)
+    setV(sec === null ? before.current.v : clampDuration(sec, min, max))
+    setTouched(sec === null ? before.current.touched : true)
   }
   const key = (e: KeyboardEvent) => {
     const go = (dir: 1 | -1, steps: number) => {
@@ -113,7 +115,7 @@ function DurationSheet({
     <>
       <h3>{title}</h3>
       <Stepper
-        className="dp"
+        className={'dp' + (off !== null && v === 0 ? ' word' : '')}
         value={v}
         min={min}
         max={max}
@@ -137,53 +139,55 @@ function DurationSheet({
           </span>
         }
       />
-      <div className="chips fit dp-times">
-        {chips.map(sec => (
+      <div ref={block} className="kb-lift">
+        <div className="chips fit dp-times">
+          {chips.map(sec => (
+            <button
+              key={sec}
+              type="button"
+              className={'chip nocap' + (sec === v && !typing ? ' on' : '')}
+              aria-pressed={sec === v && !typing}
+              aria-label={durationText(sec, { off })}
+              onClick={() => save(sec, true)}
+            >
+              {fmtDuration(sec, { off })}
+            </button>
+          ))}
           <button
-            key={sec}
             type="button"
-            className={'chip nocap' + (sec === v && !typing ? ' on' : '')}
-            aria-pressed={sec === v && !typing}
-            aria-label={durationText(sec, { off })}
-            onClick={() => save(sec, true)}
+            className={'chip nocap' + (typing ? ' on' : '')}
+            aria-expanded={typing}
+            onClick={() => {
+              before.current = { v, touched }
+              setText(typing ? null : '')
+            }}
           >
-            {fmtDuration(sec, { off })}
+            {t('Custom…')}
           </button>
-        ))}
-        <button
-          type="button"
-          className={'chip nocap' + (typing ? ' on' : '')}
-          aria-expanded={typing}
-          onClick={() => {
-            before.current = v
-            setText(typing ? null : '')
-          }}
-        >
-          {t('Custom…')}
-        </button>
+        </div>
+        {typing && (
+          <input
+            ref={input}
+            className="input dp-type"
+            type="text"
+            inputMode="numeric"
+            enterKeyHint="done"
+            autoComplete="off"
+            maxLength={8}
+            value={text}
+            placeholder={t('Type {0} for {1}', ...times.example)}
+            aria-label={t('Type {0} for {1}', ...times.example)}
+            onFocus={onFocus}
+            onChange={e => type(e.target.value)}
+            onKeyDown={e => {
+              if (e.key !== 'Enter') return
+              // Closing hands the focus back to the row, and this Enter would press it again.
+              e.preventDefault()
+              save(v, touched)
+            }}
+          />
+        )}
       </div>
-      {typing && (
-        <input
-          ref={input}
-          className="input dp-type"
-          type="text"
-          inputMode="numeric"
-          enterKeyHint="done"
-          autoComplete="off"
-          maxLength={8}
-          value={text}
-          placeholder={t('Type {0} for {1}', ...times.example)}
-          aria-label={t('Type {0} for {1}', ...times.example)}
-          onFocus={onFocus}
-          onChange={e => type(e.target.value)}
-          onKeyDown={e => {
-            if (e.key !== 'Enter') return
-            // Closing hands the focus back to the row, and this Enter would press it again.
-            e.preventDefault()
-            save(v, touched)
-          }}
-        />
-      )}
       {footer && <p className="dim small dp-foot">{footer}</p>}
       <Button variant="primary" onClick={() => save(v, touched)}>
         {t('Done')}

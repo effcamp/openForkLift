@@ -43,6 +43,7 @@ describe('durations for the time picker', () => {
     expect(rest('1000')).toBe(600)
     expect(rest('190')).toBe(150)
     expect(['1:30', '1.30', ' 1 30 ', '01:30'].map(rest)).toEqual([90, 90, 90, 90])
+    expect(rest('1:00:00')).toBe(3600)
     expect(rest('١٣٠')).toBe(90)                        // an Arabic number pad
     expect(['', ':', 'abc'].map(rest)).toEqual([null, null, null])
     expect(parseDuration('8', 'sec')).toBe(8)

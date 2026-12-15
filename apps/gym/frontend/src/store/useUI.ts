@@ -731,7 +731,7 @@ export const useUI = create<UIState>()((set, get) => ({
       else get().stopRest()
       return
     }
-    // +15 s stops where the wheel does (15:00), so the two never disagree about a rest's length.
+    // +15 s stops where the picker does (15:00), so the two never disagree about a rest's length.
     if (sec > 0) sec = Math.min(sec, Math.max(0, REST_MAX - tm.left))
     if (!sec) return
     const left = tm.left + sec

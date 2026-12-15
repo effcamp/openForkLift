@@ -3462,6 +3462,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .stp.dp .val .stp-word{flex:1;align-self:stretch;display:flex}
 .dp-read{flex:1;display:flex;align-items:center;justify-content:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;
   line-height:1.1;font-variant-numeric:tabular-nums;text-align:center;border-radius:8px;outline:none}
+/* 0 by name: "Off", but also "Longest exercise rest", on two lines in the height of the number. */
+.stp.dp.word .dp-read{font-size:var(--fs-body);line-height:1.25;font-weight:600;letter-spacing:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 .dp-read:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-4px}
 .chips.dp-times{justify-content:center;gap:8px;margin:0 0 14px;padding:0}
 .dp-times .chip{min-width:60px;min-height:44px;background:var(--surface-2);font-size:var(--fs-callout);font-variant-numeric:tabular-nums}

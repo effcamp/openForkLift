@@ -92,6 +92,15 @@ describe('durationSheet', () => {
     expect(onDone).toHaveBeenCalledWith(77, false)
   })
 
+  it('leaves a running rest alone after a time typed and cleared again', () => {
+    const { onDone } = open({ value: 60 })
+    tap('Custom…')
+    type('2')
+    type('')
+    tap('Done')
+    expect(onDone).toHaveBeenCalledWith(60, false)
+  })
+
   it('takes a typed time under Custom…, shown as it is typed', () => {
     const { onDone } = open()
     expect(host.querySelector('.dp-type')).toBeNull()
