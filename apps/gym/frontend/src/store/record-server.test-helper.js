@@ -1,6 +1,6 @@
 /* A fake ForkLift server for the store's tests: it keeps the owner's records the way packages/db
    does (a version per record, a sequence number per write, the later edit winning a conflict) and
-   answers GET and POST /api/gym/sync. Another device's write is `server.write(S)`: the profile as
+   answers sync.pull and sync.push, which test-utils/trpc.ts hands it as GET and POST /api/gym/sync. Another device's write is `server.write(S)`: the profile as
    that device has it, written as the records that differ. `server.doc()` is the profile as the
    records make it now. Routes the store does not sync through can be added with `server.route`,
    and `fallback(path, opts)` answers any other request (it throws otherwise). */

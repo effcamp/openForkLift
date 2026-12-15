@@ -52,9 +52,6 @@ Add the server to your LLM client's MCP config. For Claude Desktop, edit
 }
 ```
 
-The 0.1.0 names, `OPENGYM_URL`, `OPENGYM_TOKEN` and `OPENGYM_API_URL`, are still read
-when the `FORKLIFT_` ones are not set.
-
 For Cursor and other MCP-compatible clients, see the client's MCP docs — the same `command` +
 `args` + `env` shape is what every stdio MCP server expects.
 

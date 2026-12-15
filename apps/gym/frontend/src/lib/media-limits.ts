@@ -1,6 +1,6 @@
 /* How big a photo, GIF or video of a custom exercise may be, and the device-side constants.
  *
- * The caps are the server's to set (MEDIA_* in .env, handed out as `media` in GET /api/config):
+ * The caps are the server's to set (MEDIA_* in .env, handed out as `media` in system.config):
  * when the server says, its numbers win, so the editor refuses a file here rather than after an
  * upload the server would refuse anyway. Without a server — a guest, the demo, a phone in local
  * mode — the defaults below apply; they are the server's defaults too (api/media.js mediaLimits).

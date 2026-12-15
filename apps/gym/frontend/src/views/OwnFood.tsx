@@ -167,7 +167,7 @@ function ScannedLabel({ scan }: { scan: Scan }) {
     if (scan.state === 'reading') return t('Reading the label…')
     if (scan.state === 'none')
       return t('No nutrition table found in this photo. Fill the picture with the table, in good light, and try again.')
-    if (scan.state === 'failed') return t('The label could not be read on this device. Type it in below.')
+    if (scan.state !== 'read') return t('The label could not be read on this device. Type it in below.')
     return [
       t('Read {0} lines. Compare them with the label before you save.', scan.lines),
       scan.columns ? t('This label has two columns: these are the numbers of the first.') : null

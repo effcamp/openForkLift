@@ -50,6 +50,8 @@ export async function answered(): Promise<void> {
   await tick()
 }
 
+// The fakes' own names for the calls: the paths the server had before tRPC. A fake keeps one set
+// of routes, with a method, for what api() and the tRPC client ask.
 const post = (path: string) => ({ method: 'POST', path })
 const REST: Record<string, { path: string; method?: string }> = {
   'system.config': { path: '/api/config' },
@@ -65,7 +67,7 @@ const REST: Record<string, { path: string; method?: string }> = {
 }
 /**
  * A trpcFetch for a test whose fake server answers api() by path, as the sync tests' does
- * (store/record-server.test-helper.js): each call is asked of it as the REST route it mirrors, so
+ * (store/record-server.test-helper.js): each call is asked of it by its path above, so
  * one fake holds one server. `api` may be replaced later: it is read at each call.
  */
 export const trpcOverRest = (api: (path: string, init?: RequestInit) => unknown): typeof trpcFetch =>

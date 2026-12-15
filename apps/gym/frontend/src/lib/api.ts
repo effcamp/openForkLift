@@ -302,7 +302,7 @@ export function trpcFetch(
 // Only the web app sends one, to its own origin with its session cookie. A beacon carries no
 // Authorization header, so a paired phone's server could not tell whose it is, and the phone's own
 // origin is Capacitor's asset server, which answers every path with index.html: the phones sent
-// every "left" to https://localhost/api/activity. The tRPC call beside it reaches the server.
+// every "left" to https://localhost. The tRPC call beside it reaches the server.
 // `procedure` is a mutation by its path ('activity'), which takes its input as the plain body.
 export function beacon(procedure: string, body: unknown): boolean {
   if (MOBILE) return false

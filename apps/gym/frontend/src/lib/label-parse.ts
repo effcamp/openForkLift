@@ -148,7 +148,7 @@ interface Scan {
 /** Goes through a piece of text, giving each nutrient the first amount after its name. */
 function scan(text: string, from: LabelKey | null = null): Scan {
   const found: Found[] = []
-  let now: Meaning | null = from
+  let now: Exclude<Meaning, 'stop'> | null = from
   let named = false // the last thing read was a name, so the next name may belong to it
   for (const m of plain(text).matchAll(TOKEN)) {
     const word = m[4]
@@ -163,7 +163,7 @@ function scan(text: string, from: LabelKey | null = null): Scan {
       continue
     }
     named = false
-    if (!now || now === 'stop') continue
+    if (!now) continue
     const raw = m[2]!
     const unit = m[3]
     if (now === 'added' || now === 'other') {
@@ -186,7 +186,7 @@ function scan(text: string, from: LabelKey | null = null): Scan {
       now = null
     }
   }
-  return { found, open: now && now !== 'added' && now !== 'other' && now !== 'stop' ? now : null }
+  return { found, open: now && now !== 'added' && now !== 'other' ? now : null }
 }
 
 interface Placed {

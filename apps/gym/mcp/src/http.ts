@@ -59,7 +59,7 @@ function windowCounter(max: number, ms: number, now: () => number = Date.now) {
 
 /** The request handler, separate from listening so tests can mount it. */
 export function createMcpHandler({
-  apiUrl = process.env.FORKLIFT_API_URL || process.env.OPENGYM_API_URL || 'http://api:3000',
+  apiUrl = process.env.FORKLIFT_API_URL || 'http://api:3000',
   path = process.env.MCP_PATH || '/mcp',
   allowedOrigins = (process.env.MCP_ALLOWED_ORIGINS || process.env.ORIGIN || '')
     .split(',')
@@ -246,7 +246,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   srv.headersTimeout = 30000
   srv.listen(port, () =>
     console.error(
-      `[forklift-mcp] http on :${addressPort(srv.address())}${process.env.MCP_PATH || '/mcp'} -> ${process.env.FORKLIFT_API_URL || process.env.OPENGYM_API_URL || 'http://api:3000'}`
+      `[forklift-mcp] http on :${addressPort(srv.address())}${process.env.MCP_PATH || '/mcp'} -> ${process.env.FORKLIFT_API_URL || 'http://api:3000'}`
     )
   )
 }

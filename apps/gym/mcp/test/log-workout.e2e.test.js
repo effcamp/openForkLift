@@ -9,7 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { tokenFor, withSessions, recordsReady, readProfile, putProfile } from '../../api/test/helpers.mjs'
+import { tokenFor, withSessions, recordsReady, readProfile, putProfile, rpcMutate } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -65,8 +65,8 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     })
     base = `http://127.0.0.1:${port}`
     await recordsReady(base, owner())
-    const made = await fetch(base + '/api/tokens', { method: 'POST', headers: { ...owner(), 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'mcp', scopes: { workouts: 'apply', plans: 'view', bodyweight: 'view' } }) })
-    TOKEN = (await made.json()).token
+    const made = await rpcMutate(base, 'tokens.create', { name: 'mcp', scopes: { workouts: 'apply', plans: 'view', bodyweight: 'view' } }, owner())
+    TOKEN = made.body.token
     ;({ logWorkout } = await import('../src/write-tools.ts'))
     ;({ withProfile } = await import('../src/state.ts'))
     ;({ TOOLS } = await import('../src/tools.ts'))
@@ -77,7 +77,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     if (dataDir) fs.rmSync(dataDir, { recursive: true, force: true })
   })
 
-  const env = () => ({ OPENGYM_URL: base, OPENGYM_TOKEN: TOKEN })
+  const env = () => ({ FORKLIFT_URL: base, FORKLIFT_TOKEN: TOKEN })
   const CURLS = { exercises: [{ exercise: 'dumbbell curl', sets: [{ reps: 12, weight: 12 }, { reps: 12, weight: 12 }, { reps: 10, weight: 12 }] }] }
 
   test('stored: the device document as it was, plus one workout, at a new revision', async () => {

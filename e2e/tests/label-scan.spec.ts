@@ -36,7 +36,7 @@ test('a photographed label becomes a food, and is logged', async ({ page, browse
   const photo = await studio.screenshot({ type: 'jpeg', quality: 85 })
   await studio.close()
 
-  const headers = { Origin: baseURL!, 'Sec-Fetch-Site': 'same-origin' }
+  const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const made = await page.request.post('/api/register/password', {
     data: { name: 'Speedy', password: PASSWORD },
     headers
