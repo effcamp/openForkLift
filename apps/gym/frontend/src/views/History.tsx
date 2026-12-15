@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
+import { useWorkouts } from '../store/gym-records.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.tsx'
 import { Button } from '../components/ui.tsx'
@@ -52,6 +53,7 @@ let grownTo = HISTORY_PAGE
 export default function History() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const workouts = useWorkouts()
   const rows = historyRows(S)
   const [shown, setShown] = useState(() => Math.max(HISTORY_PAGE, grownTo))
   const end = useRef(null)
@@ -90,7 +92,7 @@ export default function History() {
         </button>
         <div style={{ flex: 1, marginInlineStart: 12 }}>
           <h1>{t('History')}</h1>
-          <div className="sub">{tn('{0} workout', '{0} workouts', S.workouts.length)}</div>
+          <div className="sub">{tn('{0} workout', '{0} workouts', workouts.length)}</div>
         </div>
       </div>
       {rows.length > 0 && (

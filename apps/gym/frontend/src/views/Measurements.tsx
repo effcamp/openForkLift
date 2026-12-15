@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords, useMeasurements } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import DateField from '../components/DateField.tsx'
 import {
@@ -48,11 +49,11 @@ import type { BodyCompRecord, State } from '../types/model.ts'
 type FormValues = Record<string, number | null | undefined>
 
 // Every write leaves the list in its one-entry-per-day shape (normalizeMeasurementsState).
-const update = (fn: (s: State) => void, push?: boolean) =>
-  useStore.getState().update((s: State) => {
+const update = (fn: (s: State) => void) =>
+  editGymRecords(s => {
     fn(s)
     normalizeMeasurementsState(s)
-  }, push)
+  })
 const toast = (message: string) => useUI.getState().toast(message)
 
 // The label after a number: empty for a unitless field (#718).
@@ -69,7 +70,8 @@ const shownValue = (entry: MeasurementEntry | null | undefined, field: Measureme
 
 function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; close: () => void }) {
   const S = useStore(s => s.S)
-  const source = sourceDate ? (S.measurements ?? []).find(e => e.d === sourceDate) : null
+  const measurements = useMeasurements()
+  const source = sourceDate ? measurements.find(e => e.d === sourceDate) : null
   const enabled = enabledMeasurementFields(S)
   const fields = [...enabled]
   // Editing must expose populated fields even if the user disabled them after logging.
@@ -96,7 +98,7 @@ function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; clos
       toast(t('Choose a valid date'))
       return
     }
-    if (date !== sourceDate && (S.measurements ?? []).some(e => e.d === date)) {
+    if (date !== sourceDate && measurements.some(e => e.d === date)) {
       toast(t('That date already has measurements. Edit it instead.'))
       return
     }
@@ -247,6 +249,7 @@ export function measurementLogSheet(sourceDate: string | null = null) {
 
 function ManageMeasurements({ close }: { close: () => void }) {
   const S = useStore(s => s.S)
+  const measurements = useMeasurements()
   const [name, setName] = useState('')
   // A new field's unit: what was picked here, else the lengths' own (#932: it used to start at
   // the weight unit's and forget a pick on every reopen, which read as the unit not sticking).
@@ -427,7 +430,7 @@ function ManageMeasurements({ close }: { close: () => void }) {
                 <SelectRow
                   title={t('Measurement unit')}
                   value={measurementUnit(lengthUnitOf(S), field)}
-                  options={unitOptions(customMeasurementUnits(field, S.measurements))}
+                  options={unitOptions(customMeasurementUnits(field, measurements))}
                   onChange={(value: string) => setCustomUnit(field.id, value)}
                 />
               </div>
@@ -478,6 +481,7 @@ const chartPoints = (points: { t: number; d: string; y: number | null }[] = []) 
 export default function Measurements() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const measurements = useMeasurements()
   const [range, setRange] = useState(90)
   const available = useMemo((): MeasurementField[] => {
     const out = enabledMeasurementFields(S)
@@ -507,8 +511,8 @@ export default function Measurements() {
   const latest = all.at(-1)
   const previous = all.at(-2)
   const delta = !isBp && latest && previous ? Math.round((Number(latest.y) - Number(previous.y)) * 10) / 10 : null
-  const latestBp = isBp && latest ? bpOf((S.measurements ?? []).find(e => e.d === latest.d)) : null
-  const recent = [...(S.measurements ?? [])].reverse()
+  const latestBp = isBp && latest ? bpOf(measurements.find(e => e.d === latest.d)) : null
+  const recent = [...measurements].reverse()
 
   const remove = (entry: MeasurementEntry) =>
     confirmSheet({

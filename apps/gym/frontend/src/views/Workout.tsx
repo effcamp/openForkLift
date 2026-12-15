@@ -4,6 +4,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import SwipeRow from '../components/SwipeRow.tsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore as useProfileStore, type StoreState } from '../store/useStore.ts'
+import { useRoutines } from '../store/gym-records.ts'
 import type { StoreApi, UseBoundStore } from 'zustand'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.ts'
@@ -401,7 +402,8 @@ function StartChooser() {
   const todayOvr =
     S.dayPlan?.[todayISO()] !== undefined && pinState(S, S.dayPlan?.[todayISO()], todayISO(), todayISO()) !== 'done' // a fulfilled pin is no override
   const idSet = new Set(todayIds)
-  const others = S.routines.filter(r => !idSet.has(r.id))
+  const routines = useRoutines()
+  const others = routines.filter(r => !idSet.has(r.id))
   return (
     <div className="narrow">
       <div className="hdr">
@@ -438,7 +440,7 @@ function StartChooser() {
       <Button icon="shuffle" onClick={() => startFlow([])}>
         {t('Freestyle workout (pick as you go)')}
       </Button>
-      {!S.routines.length && (
+      {!routines.length && (
         <>
           <div style={{ height: 10 }} />
           <Button variant="primary" onClick={() => nav('/plan')}>

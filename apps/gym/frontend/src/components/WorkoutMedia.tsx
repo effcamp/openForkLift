@@ -11,6 +11,7 @@
 // reads `media`; only the zip backup carries the files.
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { workoutMediaOf, WORKOUT_MEDIA_MAX } from '../lib/media-refs.ts'
@@ -32,8 +33,7 @@ const toast = (m: string) => useUI.getState().toast(m)
 
 // The saved record `w` stands for, as the store holds it now: another device, the date row or
 // this very sheet may have written it since the caller got its copy.
-const useRecord = (w: Workout): Workout | null =>
-  useStore(s => (s.S.workouts || []).find(x => x && sameWorkout(x, w)) ?? null)
+const useRecord = (w: Workout): Workout | null => useWorkouts().find(x => x && sameWorkout(x, w)) ?? null
 
 /** The number of photos and videos a workout shows, for the history row's small badge. */
 export const workoutMediaCount = (w: Workout) => workoutMediaOf(w).length
@@ -56,7 +56,6 @@ export const serverTakesWorkoutMedia = (user: unknown, config: ServerConfig | nu
  */
 export default function WorkoutMediaSection({ w, hint = false }: { w: Workout; hint?: boolean }) {
   const rec = useRecord(w)
-  const update = useStore(s => s.update)
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const {
@@ -90,7 +89,7 @@ export default function WorkoutMediaSection({ w, hint = false }: { w: Workout; h
       const got = await pick(file)
       if (!got) continue
       let res: unknown
-      update((s: State) => {
+      editGymRecords((s: State) => {
         res = addWorkoutMedia(s, w, got)
       })
       if (res === 'added') added++
@@ -167,7 +166,6 @@ const FOCUSABLE =
 
 export function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?: number; close: () => void }) {
   const rec = useRecord(w)
-  const update = useStore(s => s.update)
   const list = workoutMediaOf(rec)
   const [i, setI] = useState(index)
   const [asking, setAsking] = useState(false)
@@ -193,7 +191,7 @@ export function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?
   }
   const remove = () => {
     let removed: unknown = false
-    update((s: State) => {
+    editGymRecords((s: State) => {
       removed = removeWorkoutMedia(s, w, m.hash)
     })
     setAsking(false)

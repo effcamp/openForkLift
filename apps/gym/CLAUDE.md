@@ -76,6 +76,12 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP
   server read and write records too.
+- **Gym records in screens.** Workouts, routines, weigh-ins and measurements are read with the hooks
+  of `frontend/src/store/gym-records.ts` (`useWorkouts()`, ...) and edited with its
+  `editGymRecords()`. They are TanStack Query queries over the store, which stays the truth, offline
+  included: no fetching, invalidating or retrying them, and no Query mutation around an edit. A
+  helper that takes the whole profile still gets `S`, and so does the workout being logged
+  (`S.active`).
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
   (`api/sessions.ts`), kept in Postgres `core.sessions` like the rest of the server's state. There
