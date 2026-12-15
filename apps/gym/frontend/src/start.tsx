@@ -32,6 +32,9 @@ applyDisplay()
 // Settings → About → Network log (lib/net-log.ts): from the very first request on.
 if (MOBILE) startNetLog()
 
+// TRIAL (#102): lets scripts/data-layer-browser-bench.mjs time an edit in a real build.
+if (import.meta.env.VITE_DATA_BENCH === '1') Object.assign(window, { __store: useStore })
+
 // What the server answered, kept in step with the account and the connection (lib/query.ts).
 startQuerySync(useStore)
 

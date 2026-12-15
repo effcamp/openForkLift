@@ -22,6 +22,12 @@ allowBuilds:
 permissions:
   '@playwright/cli':
     skills: false
+  '@tanstack/db':
+    skills: false
+  '@tanstack/offline-transactions':
+    skills: false
+  '@tanstack/react-db':
+    skills: false
   '@trpc/client':
     skills: false
   '@trpc/server':

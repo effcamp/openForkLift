@@ -132,7 +132,14 @@ const flavor = {
 const pkgVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 const appVersion = process.env.APP_BUILD || pkgVersion
 
+// TRIAL (#102): VITE_DATA_LAYER=db builds and tests the app with the gym records on TanStack DB.
+const dataLayer =
+  process.env.VITE_DATA_LAYER === 'db'
+    ? [{ find: /^(\.|.*\/store)\/gym-records\.ts$/, replacement: '$1/gym-records.db.ts' }]
+    : []
+
 export default defineConfig({
+  resolve: { alias: dataLayer },
 define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [react(), umami, flavor, swStamp, catalogueMedia, appPreload],
   base: './',

@@ -161,6 +161,54 @@ it('times the gym records', { timeout: 600_000 }, async () => {
     )
     clear()
   }
+  // TRIAL (#102): the same sync work on DB's own outbox (lib/record-sync.db.ts), not in the app.
+  if (env.VITE_DATA_LAYER === 'db') await timeDbSync()
   if (env.BENCH_OUT) writeFileSync(env.BENCH_OUT, JSON.stringify(out, null, 2) + '\n')
   else console.table(out)
 })
+
+async function timeDbSync() {
+  const { DbSync } = await import('../lib/record-sync.db.ts')
+  const open = () => new DbSync({ key: 'db_records' })
+  records.clear()
+  seq = 0
+  for (const r of splitProfile(profile())) put(r)
+  let d = open()
+  await d.ready()
+  const note = (text: string) =>
+    d.edit(S => {
+      ;(S.workouts as { note?: string }[]).at(-1)!.note = text
+    })
+  await time(
+    'db sync: first pull (all records)',
+    () => d.pull(),
+    async () => {
+      d.dispose()
+      localStorage.clear()
+      d = open()
+      await d.ready()
+    }
+  )
+  await time('db sync: pull with nothing new', () => d.pull())
+  await time('db sync: edit and push one workout', async i => void (await note('n' + i)))
+  let sent: Promise<unknown> = Promise.resolve()
+  await time(
+    'db sync: the edit alone',
+    i => void (sent = note('m' + i)),
+    () => sent as Promise<void>
+  )
+  await sent
+  const one = (text: string) => {
+    const tx = d.outbox.createOfflineTransaction({ mutationFnName: 'push', metadata: { at: Date.now() } })
+    return tx.mutate(() => {
+      d.records.update('workout:w599', r => void ((r.data as { note?: string }).note = text))
+    })
+  }
+  await time(
+    'db sync: the edit alone, by record',
+    i => void (sent = one('o' + i).when('settled')),
+    () => sent as Promise<void>
+  )
+  await sent
+  d.dispose()
+}
