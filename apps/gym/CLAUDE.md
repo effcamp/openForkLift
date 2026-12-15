@@ -17,7 +17,7 @@ root `pnpm dev:gym*` / `pnpm compose:gym` scripts so the env files and your work
 ```sh
 # frontend (src/apps/client): inner loop first, full run once before you push
 pnpm test:changed                     # or test:related <files>, test:watch
-pnpm exec vitest run src/lib/x.test.js -t "name"
+pnpm exec vitest run lib/x.test.js -t "name"
 pnpm test                             # whole suite (about 2 min)
 pnpm test:tz [files]                  # the same in UTC, America/Halifax and Australia/Lord_Howe
 pnpm typecheck                        # tsc over the .ts/.tsx files
@@ -27,9 +27,9 @@ pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.m
 cd src/services/api && pnpm test          # node --test
 cd src/services/mcp && pnpm test
 
-# from apps/gym
+# from the repo root
 node scripts/catalogue/build.mjs --check       # when you touch the catalogue (the Release workflow runs it too)
-node frontend/scripts/source-strings.mjs      # every string the app shows; --files says where
+node src/apps/client/scripts/source-strings.mjs # every string the app shows; --files says where
 ```
 
 Lint and format from the repo root (root docs/LINTING.md): `pnpm lint` (Oxlint, against its

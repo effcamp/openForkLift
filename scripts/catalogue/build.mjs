@@ -7,10 +7,10 @@
 // catalogue/exercises/<id>.json   one exercise, in English (name, muscles, description, steps)
 //
 // Generated, never edited by hand:
-//   frontend/src/lib/exercises-data.js        EXDB: the list the app indexes and searches
-//   frontend/src/lib/exercise-muscle-map.json muscle-map corrections (catalogue "muscleMap")
-//   frontend/src/instr/en.js                  instruction steps, loaded when one is shown
-//   frontend/src/exercise-desc/en.js          descriptions, loaded when one is shown
+//   src/apps/client/lib/exercises-data.js        EXDB: the list the app indexes and searches
+//   src/apps/client/lib/exercise-muscle-map.json muscle-map corrections (catalogue "muscleMap")
+//   src/apps/client/instr/en.js                  instruction steps, loaded when one is shown
+//   src/apps/client/exercise-desc/en.js          descriptions, loaded when one is shown
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,7 +18,6 @@ import { validateCatalogue } from './validate.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CAT = path.join(ROOT, 'catalogue')
-const SRC = path.join(ROOT, 'frontend/src')
 const check = process.argv.includes('--check')
 
 const { exercises, problems } = validateCatalogue(CAT)
@@ -56,7 +55,7 @@ const alias = Object.fromEntries(exercises.filter(e => e.variantOf).map(e => [e.
 // string about a third faster than the same data as code (V8: ~300 -> ~190 ms for EXDB on pve),
 // and EXDB is parsed on every start of the app.
 const jsonLiteral = v => "JSON.parse('" + JSON.stringify(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + "')"
-files['frontend/src/lib/exercises-data.js'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
+files['src/apps/client/lib/exercises-data.js'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
   'export const EXALIAS=' + jsonLiteral(alias) + '\n'
 
 const muscleMap = {}
@@ -70,12 +69,12 @@ for (const e of exercises) {
     ...(m.weights ? { muscleWeights: m.weights } : {}),
   }
 }
-files['frontend/src/lib/exercise-muscle-map.json'] = JSON.stringify(muscleMap, null, 1) + '\n'
+files['src/apps/client/lib/exercise-muscle-map.json'] = JSON.stringify(muscleMap, null, 1) + '\n'
 
 const pack = (obj) => header + 'export default ' + jsonLiteral(obj) + '\n'
 const byId = (pick) => Object.fromEntries(exercises.filter(e => !e.variantOf).map(e => [e.id, pick(e)]).filter(([, v]) => v && (!Array.isArray(v) || v.length)))
-files['frontend/src/instr/en.js'] = pack(byId(e => e.instructions))
-files['frontend/src/exercise-desc/en.js'] = pack(byId(e => e.description))
+files['src/apps/client/instr/en.js'] = pack(byId(e => e.instructions))
+files['src/apps/client/exercise-desc/en.js'] = pack(byId(e => e.description))
 
 // catalogue/browse/: one page per body part, so contributors can find an exercise's id without
 // running the app.

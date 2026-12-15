@@ -6,7 +6,7 @@ import {
   MACHINE_EQ, MACHINE_KINDS, MACHINE_GROUPS, KIND_IDS, KIND_COUNT, NO_MACHINE, machineKindOf, profileMachines, kindsForEquipment,
   machinesOf, machineFields, machinesSummary, searchKinds, withoutKind, removableKind,
 } from './machine-kinds.ts'
-import { MACHINE_KINDS as CATALOGUE_KINDS, MACHINE_EQUIPMENT } from '../../../../apps/gym/scripts/catalogue/validate.mjs'
+import { MACHINE_KINDS as CATALOGUE_KINDS, MACHINE_EQUIPMENT } from '../../../../scripts/catalogue/validate.mjs'
 
 const byName = n => EXDB.find(e => e.n === n)
 const LEG_PRESS_45 = byName('sled 45° leg press')

@@ -80,7 +80,7 @@ own branch and its own git worktree.
 ```sh
 # start: worktree from a fresh origin/main, its own port block and compose project in .env.local
 cd <main checkout>
-node scripts/worktree.mjs new <name> <type>/<topic> [--install gym-frontend,nutrition|all]
+node scripts/worktree.mjs new <name> <type>/<topic> [--install client,food|all]
 cd .claude/worktrees/<name>          # do all the work from here
 
 # finish: push and open a PR into main

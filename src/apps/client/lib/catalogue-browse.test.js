@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const DIR = fileURLToPath(new URL('../../../../apps/gym/catalogue/browse/', import.meta.url))
+const DIR = fileURLToPath(new URL('../../../../catalogue/browse/', import.meta.url))
 const pages = readdirSync(DIR).filter(f => f.endsWith('.md'))
 
 describe('catalogue/browse', () => {

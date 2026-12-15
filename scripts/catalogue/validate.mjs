@@ -23,14 +23,14 @@ export const CATEGORIES = list('strength, stretching, mobility, plyometrics, car
 export const MUSCLES = list('trapezius, front-delts, side-delts, rear-delts, deltoids, chest, lats, upper-back, serratus, biceps, triceps, forearm, abs, obliques, lower-back, gluteal, quadriceps, hamstring, adductors, hip-flexors, calves, tibialis')
 // Kit the equipment field cannot name because the exercise's own equipment is something else: a
 // dumbbell fly also needs a bench, an inverted row a bar. The app's profile checklist has these
-// two (frontend/src/lib/equipment.ts ACCESSORIES), and reads most of them off the name.
+// two (src/apps/client/lib/equipment.ts ACCESSORIES), and reads most of them off the name.
 export const NEEDS = list('bench, pull-up bar')
 // The machine an exercise is done on (#923), for the four equipment values that are machines. An
 // equipment profile can then say "leg press yes, leg extension no". One kind per exercise: the
 // machine you need to do it, so a 45° sled leg press and a lever leg press are both "leg-press",
 // while a Smith leg press is "smith". "other" is the named fallback for a machine that has no card
 // of its own; "none" marks an "assisted" row that needs no machine (a partner, a band, a towel).
-// The app's cards (frontend/src/lib/machine-kinds.ts) hold the same list, a test compares them.
+// The app's cards (src/apps/client/lib/machine-kinds.ts) hold the same list, a test compares them.
 export const MACHINE_EQUIPMENT = list('leverage machine, sled machine, smith machine, assisted')
 export const MACHINE_KINDS = list('leg-press, hack-squat, squat-machine, belt-squat, leg-extension, leg-curl, calf-raise, hip-thrust, hip-abduction, glute-machine, chest-press, pec-deck, shoulder-press, lateral-raise, triceps-machine, lat-pulldown, seated-row, t-bar-row, biceps-curl, back-extension, smith, assisted-pullup, ab-machine, push-sled, cardio, pilates, other, none')
 const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'hold', 'assisted', 'track', 'needs', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']

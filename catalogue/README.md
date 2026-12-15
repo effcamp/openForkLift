@@ -1,11 +1,9 @@
-# The exercise catalogue
+# The catalogues
 
-Every exercise openGym knows lives here, one file each, in plain JSON. The app is built from these
-files, so a fix merged here is in the next release for everyone.
+The data the app ships with: every exercise it knows, one plain JSON file each, and the foods a new
+server starts with. The app is built from these files, so a fix merged here is in the next release.
 
-- **Browse the list:** [browse/](browse/README.md), one page per body part.
-- **Report something without editing:** open an
-  [exercise issue](https://github.com/DuarteSantos8/openGym/issues/new?template=exercise.yml).
+**Browse the exercises:** [browse/](browse/README.md), one page per body part.
 
 ## What's where
 
@@ -13,6 +11,7 @@ files, so a fix merged here is in the next release for everyone.
 |---|---|
 | `exercises/<id>.json` | One exercise: name, body part, equipment, muscles, description, steps |
 | `browse/` | Generated overview pages. Don't edit, they are rebuilt |
+| `foods/` | What a new server's food search starts with: USDA Foundation Foods and some NIH supplement labels, as published. `src/packages/food/jobs/import/seed-catalogue.ts` loads them |
 
 The id is the exercise's permanent number. Workouts, routines and records store it, so **an id is
 never changed, reused or deleted.** A duplicate is fixed by improving one entry, not by removing
@@ -80,12 +79,11 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
 
 ## Checking your change
 
-You don't need to run anything: the **Catalogue** check on your pull request does it and says which
-file and field is wrong. To run it yourself (Node 20+):
+The Release workflow checks it too, and says which file and field is wrong:
 
 ```sh
 node scripts/catalogue/validate.mjs     # checks every entry
 node scripts/catalogue/build.mjs        # regenerates the app's data files and browse/
 ```
 
-Commit the regenerated files with your change, or leave that to the maintainer.
+Commit the regenerated files with your change.
