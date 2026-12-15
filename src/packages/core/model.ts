@@ -1,4 +1,4 @@
-// The app's data, as types (docs/dev/TYPESCRIPT.md). This is the shape the profile document has
+// The app's data, as types. This is the shape the profile document has
 // on every path: the store, sync, backups, the watch bridge, the MCP server. It grows as files move
 // to TypeScript: a field goes in when a converted file reads it, with the meaning the code gives it.
 // Older profiles miss newer fields, so almost everything is optional; readers fall back as the
@@ -14,7 +14,7 @@ export type DbLoad = 'as' | 'each' | 'total'
 
 /** Prep or the real thing (workout-model.ts phaseForSet). Legacy rows say `warmup: true`. */
 export type SetPhase = 'work' | 'warmup'
-/** What shape a row is beyond warm-up/work (docs/dev/SET_TYPES.md). */
+/** What shape a row is beyond warm-up/work (docs/design/SET_TYPES.md). */
 export type SetShape = 'straight' | 'dropset' | 'restpause'
 /** How an exercise is measured: weight × reps, a timed hold, cardio, or a carry over metres. */
 export type SetMode = 'reps' | 'time' | 'cardio' | 'distance'

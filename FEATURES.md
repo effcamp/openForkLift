@@ -28,7 +28,8 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 ## How to read this
 
-- **Where**: `gym/…` means `apps/gym/…`, `nut/…` means `apps/nutrition/…`.
+- **Where** is where upstream had it when this was written: `gym/…` is openGym's tree and `nut/…`
+  openNutrition's. Our code has moved to `src/` since (CLAUDE.md, *Where things live*).
 - **Call**:
   - **keep**: we want it and upstream's logic is good. Port it (usually a pure helper plus its tests)
     with little change.

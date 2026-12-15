@@ -5,7 +5,7 @@
 //     [--per=g|ml|serving] [--lang=en] [--dry-run]
 //   pnpm import:csv -- --delete --id=ifct [--dry-run]
 //
-// Columns are matched loosely (see src/modules/sources/csv.ts and docs/data-sources.md): name is
+// Columns are matched loosely (see modules/sources/csv.ts and docs/FOOD_DATA.md): name is
 // required; brand, category, barcode, serving (g), energy in kcal or kJ, protein, carbs, fat,
 // saturated fat, sugars, fibre, salt or sodium (mg), and any nutrient by its code. Rerunning
 // updates the same foods; --delete takes the whole table out again (diary entries keep their

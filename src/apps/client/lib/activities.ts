@@ -6,8 +6,7 @@
 //     where Strava, Garmin, Apple Workout, Runna and friends save them ('ah' / 'hc');
 //   - an import from another app, which upstream had and ForkLift cut: old data may still say so
 //     ('import');
-//   - typed in by hand on the day sheet or in History ('manual');
-//   - later openRunning, over the pairing contract in docs/dev/SISTER_APPS.md ('or').
+//   - typed in by hand on the day sheet or in History ('manual').
 //
 // They show in History and the month calendar, they load the muscles they use in the recovery
 // model (lib/recovery.ts `activities`).

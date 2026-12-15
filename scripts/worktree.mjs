@@ -22,7 +22,7 @@ export const PORT_BASE = 20000
 export const SLOT_SIZE = 100
 export const MAX_SLOT = 99
 export const PORTS = {
-  WEB_PORT: 0, //            gym web (nginx) published by apps/gym/docker-compose.yml
+  WEB_PORT: 0, //            gym web (nginx) published by deploy/docker-compose.yml
   GYM_API__PORT: 2, //       gym api run natively (root scripts pass it to the api as PORT)
   GYM_MCP_PORT: 3, //        gym mcp when run directly
   GYM_WEB__PORT: 10, //      client dev server (vite)

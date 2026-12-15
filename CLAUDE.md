@@ -1,19 +1,18 @@
 # openForkLift
 
 One Android app for lifting and food, backed by small self-hosted services, rewritten from forks of
-openGym (`apps/gym/`) and openNutrition (`apps/nutrition/`). PLAN.md holds the goals, architecture,
+openGym and openNutrition. PLAN.md holds the goals, architecture,
 phases and decisions: read the parts a task touches (*Phases* for what comes next, *Decisions* before
 reopening one) and keep it updated as work lands.
 FEATURES.md holds the keep / rewrite / cut call for every upstream feature; issue #57 tracks which have
 landed. When a PR lands a FEATURES.md item (a cut, a rewrite, a port), tick its line in #57 with the PR
 number.
 
-- **This is a rewrite.** `apps/gym` and `apps/nutrition` are upstream reference code (squashed subtrees),
-  deleted part by part as replacements land. Don't `git subtree pull`; follow upstream with
-  `git fetch upstream-gym main` / `upstream-nutrition` and the review process in PLAN.md.
-- `apps/gym/CLAUDE.md` covers the gym app. `apps/nutrition` is only the food backend now (its
-  handlers run inside the gym API): start from its `README.md` and `docs/DEVELOPMENT.md`, and trust
-  the code where upstream docs disagree.
+- **This is a rewrite.** Upstream is a source of ideas, not something to merge. Don't `git subtree pull`;
+  follow it with `git fetch --no-tags upstream-gym main` (or `upstream-nutrition`; its tags would hide ours)
+  and the review process in PLAN.md.
+- **`src/CLAUDE.md`** has the commands and rules for the code, `docs/README.md` lists every guide, and
+  [Where things live](#where-things-live) says where a change goes.
 - **The repo is public.** Never commit real hostnames, domains, IPs, tokens or other secrets. Use
   placeholders (`example.com`, `<SERVER_IP>`, `<LAN_SUBNET>`); real values go only in the
   deployment's `.env`, which is gitignored.
@@ -35,15 +34,15 @@ number.
   push (Biome format check, Oxlint with type-aware rules, `tsc` 7 in every package); `pnpm format` fixes the
   formatting. New lint problems fail; ones the code already had sit in `oxlint-baseline.json`, which
   only shrinks: after fixing some, run `pnpm lint --prune` and commit it.
-- **Gym tests in the inner loop**: from `src/apps/client`, run `pnpm test:changed` (or
-  `pnpm test:related <files>`, `pnpm test:watch`) instead of the full 3 to 4 minute suite; run `pnpm test`
+- **App tests in the inner loop**: from `src/apps/client`, run `pnpm test:changed` (or
+  `pnpm test:related <files>`, `pnpm test:watch`) instead of the full suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
-- **Dates and times** (issue #92): go through `src/apps/client/lib/time.ts` (Temporal; Node-loadable,
-  so the API and MCP use it too). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
+- **Dates and times** (issue #92): go through `src/packages/core/time.ts` (Temporal; the app, the
+  API and the MCP server all use it). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
   decided once on the device and never re-derived from an instant; a wall-clock time is `HH:MM` plus its
   zone. Never `new Date('YYYY-MM-DD')`, `toISOString().slice(0, 10)` for a local day, or ± 86 400 000 ms
-  for "tomorrow". `pnpm test:tz [files]` (gym frontend) runs tests in UTC, Halifax and Lord Howe.
+  for "tomorrow". `pnpm test:tz [files]` (in `src/apps/client` or `src/packages/core`) runs tests in UTC, Halifax and Lord Howe.
 - **Node 26** everywhere (`.nvmrc`, `engines`), including Dockerfiles.
 - **Android builds** (JDK, SDK, debug APKs, installing on a phone):
   [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#building-the-android-app).
@@ -62,6 +61,37 @@ number.
 - **Secrets.** Agents own `.env.local` (dev-only secrets): read and edit it as needed, but never copy
   its values into commits, PRs, issues or logs. `.env.runner` holds only non-secret CI overrides of
   `.env`. Real secrets live in GitHub repository variables and secrets.
+
+## Where things live
+
+```
+src/apps/       client (the app), android (its native shell)
+src/services/   api, mcp
+src/packages/   core, contract, food, db, test-postgres
+deploy/         docker-compose.yml, .env.example, docker/ (Dockerfiles), gateway/ (nginx)
+catalogue/      the exercise and food data the app and the server are built from
+scripts/        repo tooling (dev, worktrees, lint, release), and catalogue/
+docs/           every guide (docs/README.md), design/ notes, perf/ numbers
+e2e/            browser tests
+```
+
+| You are adding… | It goes in |
+|---|---|
+| a screen, or part of one | `src/apps/client/views`, `components` |
+| code that talks to the phone, the browser or the server | `src/apps/client/lib` |
+| a rule about training (what to lift next, a record, a total) | `src/packages/core` |
+| a native Android feature | `src/apps/android` |
+| an API call | `src/services/api/trpc` (for food: `src/packages/contract/food` and `src/packages/food`) |
+| a table, a migration, a kind of record | `src/packages/db` (food's tables: `src/packages/food/db`) |
+| a tool for AI assistants | `src/services/mcp` |
+| an environment variable | `.env` for development, `deploy/.env.example` for servers, and docs/ENV.md |
+| an exercise, or a food shipped with the server | `catalogue/`, then `node scripts/catalogue/build.mjs` |
+| something about images, nginx or Compose | `deploy/` |
+| a guide, or why something works as it does | `docs/`, `docs/design/`, with a line in `docs/README.md` |
+
+A package has no `src/` folder of its own, and tests go in its `test/` folder or beside the file. Apps and
+services import packages by name (`@forklift/core/format`), never each other; `pnpm test:scripts` checks
+it. `apps/gym` only holds copies at old paths for one release (docs/UPGRADING.md): don't add to it.
 
 ## Worktrees: every task gets its own
 

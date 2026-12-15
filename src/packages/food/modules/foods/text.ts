@@ -1,7 +1,7 @@
 import { scriptRegExp } from './scripts'
 
 // Han is active, so a product with a Chinese name is found by it; kana and Hangul are only declared
-// in scripts.ts (docs/search-scripts.md).
+// in scripts.ts (docs/design/FOOD_SEARCH_SCRIPTS.md).
 const DROP = scriptRegExp(['han'])
 
 /** Lowercase, strip accents and punctuation, collapse whitespace, keep Han: the form stored in search_text. */

@@ -1040,8 +1040,7 @@ setInterval(() => {
 // Who signed in, who tried and failed, and what an admin changed. One JSON object per line in
 // ./data/audit.log, appended and never rewritten in place. It deliberately does not live in
 // db.json: that file is rewritten whole on every save, and the login/register handshakes are
-// unauthenticated and unthrottled by design (see SECURITY.md; only the optional password routes
-// are throttled, below), so an audit trail in there would turn one bogus request into a full
+// unauthenticated (only the password routes are throttled, below), so an audit trail in there would turn one bogus request into a full
 // db.json rewrite. A line torn by a crash costs one event and is dropped on read.
 //
 // On by default. It records strictly less than the instance already holds — every account is in

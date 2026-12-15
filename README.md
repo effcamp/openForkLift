@@ -1,50 +1,46 @@
 # openForkLift
 
-ForkLift is one Android app for lifting and food. It is built from forks of two AGPL-3.0 projects by
-Duarte Santos, openGym and openNutrition, and keeps their copyright and licence notices:
+ForkLift is one Android app for lifting and food, with a small server you run yourself. It works offline
+and syncs when it can reach the server.
 
-| Path | Upstream | Remote |
-|---|---|---|
-| `apps/nutrition/` | [DuarteSantos8/openNutrition](https://github.com/DuarteSantos8/openNutrition) | `upstream-nutrition` |
-| `apps/gym/` | [DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym) | `upstream-gym` |
+It is built from forks of two AGPL-3.0 projects by Duarte Santos,
+[openGym](https://github.com/DuarteSantos8/openGym) and
+[openNutrition](https://github.com/DuarteSantos8/openNutrition), and keeps their copyright and licence
+notices.
 
-Each app was imported with `git subtree --squash`, so upstream history is not in this repo; a single
-squash commit records which upstream commit was imported.
+- **Run a server:** [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). Updating one:
+  [docs/UPGRADING.md](docs/UPGRADING.md).
+- **Get the app:** the APK on the [latest release](https://github.com/effcamp/openForkLift/releases/latest).
+- **All guides:** [docs/README.md](docs/README.md).
 
-## Layout
+## The repo
 
 ```
-apps/nutrition/   openNutrition's food backend (route handlers, Drizzle), served by the gym API
-apps/gym/         openGym (api, frontend, web, mcp, …)
-packages/         shared code: the database (`db`), the test Postgres
-deploy/           the Dockerfiles and the nginx config of the web image
+src/apps/       client (the app: React, Vite), android (its Capacitor shell)
+src/services/   api (sign-in, sync, food), mcp (tools for AI assistants)
+src/packages/   core (training rules), contract, food, db, test-postgres
+deploy/         docker-compose.yml, the Dockerfiles, the nginx gateway
+catalogue/      exercise and food data
+scripts/        repo tooling
+docs/           guides, design notes, measurements
+e2e/            browser tests
 ```
 
-The repo is one [pnpm](https://pnpm.io) workspace (`pnpm-workspace.yaml`) with one `pnpm-lock.yaml`.
-The images are built from `deploy/docker/`. npm and yarn are blocked: see
-[docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#pnpm).
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how the parts fit together, and
+[CLAUDE.md](CLAUDE.md#where-things-live) where a change goes.
 
-## Running locally
+## Running it locally
+
+Needs Node 26, Docker (for Postgres) and [pnpm](https://pnpm.io); npm and yarn are blocked in the repo
+([why](docs/DEV_ENVIRONMENT.md#pnpm)).
 
 ```sh
-npm install -g pnpm                    # once per machine; pnpm then uses the version in package.json
-pnpm install                           # every app's dependencies, from the repo root
-cp .env.local.example .env.local       # optional: your overrides and secrets
-pnpm dev                               # gym (http://localhost:8080) and nutrition (http://localhost:3001)
+npm install -g pnpm        # once per machine; pnpm then uses the version in package.json
+pnpm install               # from the repo root
+pnpm dev                   # Postgres, the API and the app on http://localhost:8080
 ```
 
-Settings come from `.env` (committed, no secrets) with `.env.local` (gitignored) on top. See
-[docs/ENV.md](docs/ENV.md).
-
-## Pulling upstream changes
-
-```sh
-git subtree pull --prefix apps/nutrition upstream-nutrition main --squash
-git subtree pull --prefix apps/gym       upstream-gym       main --squash
-```
-
-Commit your own changes before pulling. Conflicts get resolved like a normal merge. Keeping local
-edits inside `apps/*` small and well separated makes these pulls easier.
+Settings come from `.env` (committed, no secrets) with your `.env.local` on top: [docs/ENV.md](docs/ENV.md).
 
 ## License
 

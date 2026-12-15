@@ -1,7 +1,6 @@
 // The rules behind the link sign in the workout's top bar and its Devices sheet: raw signals in,
 // one row per device and an overall state out. Pure; the live signals are gathered elsewhere.
-// docs/dev/DEVICE_LINK_STATUS.md holds the states. The sync server is the only link left since
-// the watches and the iPhone app were removed.
+// The sync server is the only link left since the watches and the iPhone app were removed.
 
 /** One line of the connection status: the server (the only link there is now). */
 export interface DeviceRow {

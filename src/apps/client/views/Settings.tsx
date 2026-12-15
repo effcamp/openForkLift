@@ -1974,7 +1974,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             <span>Gym visual</span>
           </a>
           , gymvisual.com. Media licensed for use in openGym only; see{' '}
-          <a href="https://github.com/effcamp/openForkLift/blob/main/apps/gym/NOTICE.md" target="_blank" rel="noopener">
+          <a href="https://github.com/effcamp/openForkLift/blob/main/NOTICE.md" target="_blank" rel="noopener">
             <span>NOTICE.md</span>
           </a>
         </div>

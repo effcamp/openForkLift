@@ -1,5 +1,5 @@
-// In-memory fixed-window rate limiter. openNutrition is deployed as one process (see
-// docs/architecture.md); behind several replicas this would move to Postgres or Redis.
+// In-memory fixed-window rate limiter. The API is one process;
+// behind several replicas this would move to Postgres or Redis.
 
 interface Window {
   count: number

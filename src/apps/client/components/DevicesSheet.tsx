@@ -1,4 +1,4 @@
-// The Devices sheet (docs/dev/DEVICE_LINK_STATUS.md): one row per link, opened from the workout's
+// The Devices sheet (lib/device-link-status.ts): one row per link, opened from the workout's
 // link sign. The sync server is the only link.
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'

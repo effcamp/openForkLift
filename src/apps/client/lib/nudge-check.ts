@@ -7,7 +7,7 @@
 // what no longer applies. Offline, the server down, an answer it cannot read: nothing changes.
 // When the app comes back to the foreground it resyncs from the full state as before.
 //
-// Android runs the check in the window asked for unless the phone is in deep sleep. See docs/MOBILE.md.
+// Android runs the check in the window asked for unless the phone is in deep sleep.
 import { MOBILE } from './mobile.ts'
 import { dayOf } from '@forklift/core/time'
 import { remoteAuth } from './api.ts'

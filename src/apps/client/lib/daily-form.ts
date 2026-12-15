@@ -199,7 +199,7 @@ export const canGoLighter = (active: Pick<Workout, 'entries'> | null | undefined
   lighterChanges(active, kind).length > 0
 
 /**
- * The check-ins as the automatic deload suggestion reads them (core/deload-cycle.ts, docs/dev/
+ * The check-ins as the automatic deload suggestion reads them (core/deload-cycle.ts, docs/design/
  * DELOAD_WEEKS.md): the days from `from` to `to` (inclusive) with an answer, each as its form score
  * turned into 0 (rough) to 1 (great). With the Health module off there is no daily form to read.
  */
