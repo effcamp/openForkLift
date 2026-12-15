@@ -92,7 +92,9 @@ export interface Moment {
 export async function captureMoment(withScreenshot: boolean): Promise<Moment> {
   const at = Date.now()
   const moment = { at, route: routeNow(), trail: trail().map(lineText) }
-  return { ...moment, screenshot: withScreenshot ? await takeScreenshot() : null }
+  // A new API token is on the screen in full, once: never in a picture that may be published.
+  const secret = document.querySelector('.intg-secret')
+  return { ...moment, screenshot: withScreenshot && !secret ? await takeScreenshot() : null }
 }
 
 export function buildReport(
