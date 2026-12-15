@@ -3,7 +3,34 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
-## After 0.4.0: update the app, the server and the MCP server together
+## After 0.5.0: the compose file is at `deploy/docker-compose.yml`
+
+It was at `apps/gym/docker-compose.yml`. The containers, volumes, ports, settings and image names are
+the same, so a server that keeps its own copy of the file beside its `.env` and `data/` only changes
+where it downloads the file from:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/effcamp/openForkLift/release/deploy/docker-compose.yml
+```
+
+For now the old path has a copy, so a script that still downloads it keeps working. The copy goes in a
+later release.
+
+**A server that runs inside a git checkout** has its `.env` and `data/` in `apps/gym/`. Move both, or
+the new file starts without them:
+
+```sh
+cd apps/gym && docker compose down
+mv .env data ../../deploy/                  # and your docker-compose.override.yml, if you have one
+cd ../../deploy && docker compose up -d
+```
+
+The database is a named volume of the project `forklift`, so it needs nothing.
+
+**The MCP server as a local process** (`node …/index.ts` in an assistant's config) is now
+`src/services/mcp/index.ts` in the checkout. The one over HTTPS is not affected.
+
+## 0.5.0: update the app, the server and the MCP server together
 
 The REST routes that the app and the MCP server stopped using are gone (`/api/me`, `/api/config`,
 `/api/gym/sync`, `/api/token/*`, `/api/nutrition/v1/*` except the export, and others). Update the phone app and the server at about the same
@@ -15,7 +42,7 @@ once both are new.
 - **MCP server:** update its image with the API's. The settings named `OPENGYM_*` are no longer
   read: rename them to `FORKLIFT_URL`, `FORKLIFT_TOKEN` and so on.
 - **Your own scripts with an API token:** the calls are now `/api/trpc/tokenData.*`, with examples
-  in [API_TOKENS.md](../apps/gym/docs/API_TOKENS.md#the-calls).
+  in [API_TOKENS.md](API_TOKENS.md#the-calls).
 
 ## After 0.1.0: the compose project is `forklift`, not `opengym`
 

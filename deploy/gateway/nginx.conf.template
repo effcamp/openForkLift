@@ -31,7 +31,7 @@ server {
     # index.html, by its hash, so an injected <script> or handler does not run, and no frames at
     # all. Permissions-Policy lets the page use the camera (the barcode scanner, CameraScan.jsx) and turns
     # off the device APIs it never uses; Cross-Origin-Opener-Policy keeps a page this one opens, or that opens it, out
-    # of its window. TLS and HSTS stay the reverse proxy's job (see SECURITY.md).
+    # of its window. TLS and HSTS stay the reverse proxy's job.
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "same-origin" always;
@@ -121,7 +121,7 @@ server {
     location @mcp_off {
         default_type application/json;
         add_header Cache-Control "no-store" always;
-        return 503 '{"jsonrpc":"2.0","error":{"code":-32000,"message":"MCP is not running on this openGym server (docs/MCP_REMOTE.md)"},"id":null}';
+        return 503 '{"jsonrpc":"2.0","error":{"code":-32000,"message":"MCP is not running on this ForkLift server (docs/MCP_REMOTE.md)"},"id":null}';
     }
 
     # Photos and videos of custom exercises (PUT and GET under api/media/). Nginx picks the
@@ -160,7 +160,7 @@ server {
     # query string travels along; the hash never reaches the server anyway. Relative Location so
     # the redirect keeps the scheme and host the reverse proxy in front presented, not nginx's own.
     #
-    # BASE_PATH (default empty) is for a reverse proxy that serves openGym under a subpath and
+    # BASE_PATH (default empty) is for a reverse proxy that serves ForkLift under a subpath and
     # passes that prefix through — "/gym", no trailing slash. A proxy that strips the prefix
     # before the container sees it needs nothing set here: the app asks its own address for the
     # API (lib/api.js appBase), so the call carries whatever prefix the browser is using.

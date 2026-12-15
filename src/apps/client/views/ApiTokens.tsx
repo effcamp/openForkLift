@@ -17,7 +17,7 @@ import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx
    over MCP, a planner, a script), each seeing and changing only what is ticked, revoked here. The
    server keeps only a hash, so a new token is shown once. */
 
-export const MCP_REMOTE_DOCS = 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md'
+export const MCP_REMOTE_DOCS = 'https://github.com/effcamp/openForkLift/blob/main/docs/MCP_REMOTE.md'
 
 export const ICON: Record<string, string | undefined> = {
   workouts: 'dumbbell',

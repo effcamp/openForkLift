@@ -142,7 +142,7 @@ export function authServerMetadata(issuer: string) {
     scopes_supported: [...SCOPES, 'offline_access'],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
-    service_documentation: 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md'
+    service_documentation: 'https://github.com/effcamp/openForkLift/blob/main/docs/MCP_REMOTE.md'
   }
 }
 /** `issuer` is ORIGIN plus BASE_PATH; the resource is the address the person pastes. */
@@ -153,7 +153,7 @@ export function protectedResourceMetadata(issuer: string, mcpPath = '/mcp') {
     scopes_supported: SCOPES,
     bearer_methods_supported: ['header'],
     resource_name: 'ForkLift',
-    resource_documentation: 'https://github.com/effcamp/openForkLift/blob/main/apps/gym/docs/MCP_REMOTE.md'
+    resource_documentation: 'https://github.com/effcamp/openForkLift/blob/main/docs/MCP_REMOTE.md'
   }
 }
 

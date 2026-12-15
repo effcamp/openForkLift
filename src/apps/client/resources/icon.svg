@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
   <!-- The ForkLift app icon: a forklift pressing a barbell overhead, lime on the app's near-black.
        The one source of every icon, favicon, splash and the in-app mark: scripts/app-icons.mjs
-       draws them all from it (docs/MOBILE.md). Only rect, circle, line, polyline and polygon, in
+       draws them all from it. Only rect, circle, line, polyline and polygon, in
        these two colours (the alternate icons swap them for theirs); shapes in the background colour
        cut into the lime ones. Keep everything within about 228 of the centre: Android cuts the icon
        to a circle and only promises the middle 66 dp of its 72. -->

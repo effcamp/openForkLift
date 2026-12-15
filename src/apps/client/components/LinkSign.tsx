@@ -1,4 +1,4 @@
-// The device button in the workout's top bar (docs/dev/DEVICE_LINK_STATUS.md): one round button
+// The device button in the workout's top bar (lib/device-link-status.ts): one round button
 // beside ⋯ with a picture of the sync server's cloud, else a dim phone. Trouble turns the ring
 // orange and changes the glyph's shape. Every change is a CSS transition on data-state, so nothing replays on a re-render.
 // Opens the Devices sheet.

@@ -66,3 +66,34 @@ void test('core needs nothing but itself', () => {
     .flatMap(f => importsOf(f).filter(i => !i.spec.startsWith('.')).map(i => `${f} imports ${i.spec}`))
   assert.deepEqual(bad, [])
 })
+
+// Servers download the compose file by its path on the release branch, so the old path keeps a copy for
+// a release after the move (docs/UPGRADING.md). Delete this test with the copy.
+void test('the compose file at its old path is the one in deploy/, but for its header and build: folder', () => {
+  const now = readFileSync(join(repoRoot, 'deploy/docker-compose.yml'), 'utf8')
+  const copy = readFileSync(join(repoRoot, 'apps/gym/docker-compose.yml'), 'utf8')
+  const header = copy.slice(0, copy.indexOf('# openForkLift: images are ours'))
+  assert.match(header, /moved to deploy\/docker-compose\.yml/)
+  assert.equal(copy.slice(header.length).replaceAll('context: ../..\n', 'context: ..\n'), now)
+})
+
+// GitHub's anchor for a heading.
+const anchor = h => h.trim().toLowerCase().replace(/`|\*|\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
+
+void test('links between the guides point at files and headings that exist', () => {
+  const bad = []
+  for (const f of files.filter(f => f.endsWith('.md'))) {
+    const text = readFileSync(join(repoRoot, f), 'utf8').replace(/^\s*```[\s\S]*?^\s*```/gm, '')
+    for (const [, to] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^[a-z]+:/.test(to)) continue
+      const [path, hash] = to.split('#')
+      const target = path ? normalize(join(dirname(f), path)) : f
+      if (!existsSync(join(repoRoot, target))) bad.push(`${f}: ${to}`)
+      else if (hash && target.endsWith('.md')) {
+        const headings = [...readFileSync(join(repoRoot, target), 'utf8').matchAll(/^#+ (.+)$/gm)].map(m => anchor(m[1]))
+        if (!headings.includes(hash)) bad.push(`${f}: ${to} (no such heading)`)
+      }
+    }
+  }
+  assert.deepEqual(bad, [])
+})

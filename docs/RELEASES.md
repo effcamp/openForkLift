@@ -113,7 +113,7 @@ its certificate SHA-256 must stay the same from release to release.
 The `apk` job runs beside `images`, after the checks. It sets up JDK 21 and the SDK packages for
 `compileSdk`, then runs `scripts/release-apk.sh <version> <version_code> <out-dir>`:
 
-1. builds the gym web app for the phone (`build:mobile`, with `APP_BUILD=<version>`) and syncs it into
+1. builds the app for the phone (`build:mobile`, with `APP_BUILD=<version>`) and syncs it into
    `src/apps/android`;
 2. runs `assembleSideloadRelease` with `-PforkliftVersionName=<version>` and
    `-PforkliftVersionCode=<version_code>` (a local build without them keeps the numbers in `build.gradle`);

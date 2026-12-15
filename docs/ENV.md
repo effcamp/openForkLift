@@ -27,7 +27,7 @@ With the defaults: the app is on <http://localhost:8080> (Vite, proxying `/api` 
 (gitignored). `nutrition` is not a server any more: it is there for `pnpm with-env nutrition -- …`, to
 run nutrition's scripts (migrate, seed, catalogue imports) against the same Postgres.
 
-`db` is the one Postgres (docs/WAVE3.md) as a Docker container on `POSTGRES_PORT` (5433, or your
+`db` is the one Postgres (docs/ARCHITECTURE.md) as a Docker container on `POSTGRES_PORT` (5433, or your
 worktree's), bound to 127.0.0.1 and trusting local connections, so `GYM_API__DATABASE_URL` carries
 no password. Its data stays in a volume (`<COMPOSE_PROJECT_NAME>-dev-pg19`, named for the Postgres major) between starts and goes
 with `node scripts/worktree.mjs rm`. gym-api started without it waits for it, and keeps its JSON
@@ -89,12 +89,11 @@ are expanded after the layers are merged.
   The result is written to `.data/compose/<app>.env` and passed to Compose both as `--env-file` and
   as the services' `env_file` (`FORKLIFT_ENV_FILE`). Values that hold a `'` or a newline can't be
   passed and stop the script. The shell still wins inside Compose for the `${…}` in the compose file.
-- **Not Docker Compose deployments.** Run plainly, `apps/gym/docker-compose.yml` reads a `.env` next
-  to itself (copied from the `.env.example` beside it; nutrition's options are listed in
-  `apps/nutrition/.env.example` and go in the same file) and publishes on every interface, as before.
+- **Not Docker Compose deployments.** Run plainly, `deploy/docker-compose.yml` reads a `.env` next to
+  itself (copied from the `.env.example` beside it) and publishes on every interface.
   The API seeds the bundled food catalogue on its first start, and runs nutrition's one-off imports
   in place (`docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`). A deployment's `.env` holds real hostnames and secrets and lives only on the
-  server. The future `deploy/` stack gets its own `.env.example`.
+  server.
 - Vite still reads `.env` files in its own folder. There are none; keep it that way and
   put settings in the root files.
 

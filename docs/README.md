@@ -1,0 +1,52 @@
+# Documentation
+
+Start with [ARCHITECTURE.md](ARCHITECTURE.md) for how the code fits together, and the table *Where
+things live* in the root [CLAUDE.md](../CLAUDE.md) for where a change goes.
+
+## Running ForkLift
+
+| Guide | Read it when |
+|---|---|
+| [SELF_HOSTING.md](SELF_HOSTING.md) | You set up or look after a server: compose, HTTPS, sign-in, backups, troubleshooting |
+| [SELF_HOSTING_HTTPS.md](SELF_HOSTING_HTTPS.md) | You want valid certificates on your LAN without exposing the server |
+| [UPGRADING.md](UPGRADING.md) | You update a server: the one-time steps between releases |
+| [MCP_REMOTE.md](MCP_REMOTE.md) | Claude or another assistant should use ForkLift's tools at `/mcp` |
+| [API_TOKENS.md](API_TOKENS.md) | A program should see or change only some of your data |
+| [FOOD_DATA.md](FOOD_DATA.md) | You want to import foods, or know where the food data comes from |
+
+Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/.env.example).
+
+## Working on the code
+
+| Guide | Read it when |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | You want the map: app, services, packages, sync |
+| [DEV_ENVIRONMENT.md](DEV_ENVIRONMENT.md) | You set up a machine or a worktree, run tests, or build the Android app |
+| [ENV.md](ENV.md) | You add or change an environment variable |
+| [LINTING.md](LINTING.md) | Lint, format or type checks complain |
+| [DEPENDENCIES.md](DEPENDENCIES.md) | You add or update a dependency |
+| [RELEASES.md](RELEASES.md) | You ship a release |
+| [perf/](perf/README.md) | You measure builds, tests or bundle size |
+
+Beside the code they describe: the [MCP server](../src/services/mcp/README.md), the
+[food package](../src/packages/food/README.md), the [end-to-end tests](../e2e/README.md) and the
+[exercise catalogue](../catalogue/README.md).
+
+## Design notes
+
+Why a feature works the way it does.
+
+| Note | Covers |
+|---|---|
+| [SET_TYPES](design/SET_TYPES.md) | Drop sets and rest-pause: the set row and how totals are counted |
+| [LIST_VIEW](design/LIST_VIEW.md) | The cards, list, compact and focus layouts of the workout screen |
+| [COMBINE_ROUTINES](design/COMBINE_ROUTINES.md) | More than one routine in a session |
+| [SESSION_TARGETS](design/SESSION_TARGETS.md) | Exact rows for one planned workout, written from outside |
+| [DELOAD_WEEKS](design/DELOAD_WEEKS.md) | Deload weeks without a programme |
+| [FATIGUE_SETS_MODEL](design/FATIGUE_SETS_MODEL.md) | How hard sets feed the recovery map |
+| [NUTRITION_TARGETS](design/NUTRITION_TARGETS.md) | How calorie and macro targets are worked out |
+| [FOOD_SEARCH_SCRIPTS](design/FOOD_SEARCH_SCRIPTS.md) | Searching foods named in Chinese, and adding another script |
+
+Older plans, kept until what still holds is in PLAN.md (#222): [WAVE2_DESIGN](WAVE2_DESIGN.md) (one
+login, one day note), [WAVE3](WAVE3.md) (one database, records, food in the app) and the
+[security cleanup inventory](security-cleanup-inventory.md).

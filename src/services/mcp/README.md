@@ -1,48 +1,29 @@
-# openGym MCP server
+# ForkLift MCP server
 
-A [Model Context Protocol](https://modelcontextprotocol.io) bridge that lets an external LLM
-application (Claude Desktop, Cursor, Cline, Continue, etc.) read your openGym profile —
-routines, workouts, body-weight log, estimated 1RMs, and muscle balance — from your self-hosted
-openGym server, and log a workout you describe to it.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI assistant read your
+training and food from your ForkLift server, and log what you tell it.
 
-It runs locally as a stdio process spawned by the LLM client and adds no new container (an
-optional container serves the same tools over HTTPS: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md)).
-Every tool reads and writes through your server's API with a scoped API token (`ogt_…`): the
-server keeps the profile as records in its database, so there is no data folder to read. The
-token decides what it sees and which tools are listed ([The token](#the-token)).
+It runs two ways with the same tools: **as a local process** that the assistant starts (stdio, below),
+or **over HTTPS** at `https://<your host>/mcp` as an optional container
+([docs/MCP_REMOTE.md](../../../docs/MCP_REMOTE.md)), for assistants that cannot start one.
 
-The numbers it answers with are computed by the **same pure functions the React UI uses**
-(`src/apps/client/lib/*.js`) — `estimate1RM`, `loadOfWorkouts`, `effectiveRoutine`, etc. — so a
-"what's my bench 1RM?" answer matches the Stats screen exactly.
+Every tool goes through your server's API with a scoped token (`ogt_…`), which decides what it sees and
+which tools are listed ([The token](#the-token)). The numbers come from `src/packages/core`, the same
+functions the app uses, so a "what's my bench 1RM?" here matches the Stats screen.
 
-> Phase 1 of a multi-phase plan, plus the first write tool. See **Roadmap** below.
+## Set up as a local process
 
-## Quick start
-
-### 1. Install
-
-```bash
-pnpm install   # from the repo root
-```
-
-The server is TypeScript that Node runs as it is, so it needs Node 26 (the repo's `.nvmrc`).
-
-### 2. Make an API token
-
-In the app: **Settings → Integrations → API tokens**. Tick the categories the assistant may see,
-and "Change directly" for those it may change ([docs/API_TOKENS.md](../docs/API_TOKENS.md)).
-
-### 3. Register with your LLM client
-
-Add the server to your LLM client's MCP config. For Claude Desktop, edit
-`claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`):
+1. **Install.** From a checkout of this repo, with Node 26: `pnpm install` in the root.
+2. **Make a token.** In the app: **Settings → Integrations → API tokens**. Tick what the assistant may
+   see, and "Change directly" for what it may change ([docs/API_TOKENS.md](../../../docs/API_TOKENS.md)).
+3. **Register it** with your assistant. For Claude Desktop, in `claude_desktop_config.json`:
 
 ```jsonc
 {
   "mcpServers": {
-    "opengym": {
+    "forklift": {
       "command": "node",
-      "args": ["/absolute/path/to/openGym/mcp/src/index.ts"],
+      "args": ["/absolute/path/to/openForkLift/src/services/mcp/index.ts"],
       "env": {
         "FORKLIFT_URL": "https://gym.example.com",
         "FORKLIFT_TOKEN": "ogt_…"
@@ -52,11 +33,7 @@ Add the server to your LLM client's MCP config. For Claude Desktop, edit
 }
 ```
 
-For Cursor and other MCP-compatible clients, see the client's MCP docs — the same `command` +
-`args` + `env` shape is what every stdio MCP server expects.
-
-Restart the client; you should see the openGym tools appear with "serving profile \<name\>" on
-the server's stderr.
+Other assistants take the same `command`, `args` and `env`. Restart it, and the tools appear.
 
 ## Tools
 
@@ -111,7 +88,7 @@ An exercise merged into another in the app (an exercise's details → Merge into
 it went into everywhere, also in a workout another device logged against it before it synced.
 
 Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)
-are pre-formatted into human-readable labels in `src/labels.ts` so the LLM doesn't need to
+are pre-formatted into human-readable labels in `labels.ts` so the LLM doesn't need to
 re-interpret them.
 
 ## Logging workouts
@@ -122,7 +99,7 @@ re-interpret them.
 
 The LLM turns that into exercises and sets; the tool matches the exercises against your library,
 builds the workout the way the app's Finish button does (PR badges, the next suggested weight,
-warm-ups kept out of volume) and saves it through your openGym server, so every signed-in
+warm-ups kept out of volume) and saves it through your ForkLift server, so every signed-in
 device shows it within half a minute. Asking for the same thing twice logs it once.
 
 Exercise names are matched the way a CSV import matches them. A common name resolves to the
@@ -150,69 +127,17 @@ this write never overwrite each other. Things to know about the token:
 - Only an API token works: the server no longer hands the whole profile to a signed-in session,
   so a paired phone's token is refused.
 
-### What it does not do (yet)
+### What it does not do
 
-- Supersets and per-side sets. Log those in the app.
-- Edit or delete a workout. Fix a mistake in the app's History.
-- Complete a routine's session. A logged workout is freestyle: it counts in history, stats,
-  1RM, PRs and the muscle map, and like any freestyle session it can inform a routine that has
-  no history of its own, but it does not tick off a planned day or a coach week's session.
+- Supersets and per-side sets in a logged workout, and changing or deleting one. Do those in the app.
+- Complete a planned session. A logged workout is freestyle: it counts in history, stats, records and the
+  muscle map, but does not tick off a planned day.
 
-## Over HTTPS
+## Working on it
 
-The same tools at `https://<your host>/mcp`, for assistants that cannot start a local process, run
-as an optional container: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md).
+`server.ts` registers the tools (`tools.ts`, `routine-tools.ts`, `write-tools.ts`, `food-tools.ts`,
+`food-write-tools.ts`). `index.ts` serves them over stdio, `http.ts` over HTTPS. `api-client.ts` makes the
+calls. The only dependencies are the MCP SDK, Zod and `@forklift/core`.
 
-## How it reuses the training logic
-
-The MCP server imports the training helpers under `src/apps/client/lib/` directly as Node ESM
-and calls the same functions the React UI does (`history.ts`, `onerm.ts`, `muscles.js`,
-`exercises.js`). The numbers it returns match what the Stats screen shows, because they are
-the same code.
-
-`scripts/check-node-loadable.mjs` checks that those files still load in plain Node: no Vite-only
-import, no React.
-
-## Design constraints honoured
-
-- **One runtime dependency beyond the MCP SDK:** none. No database driver, no HTTP framework.
-- **No new container.** stdio transport is spawned by the LLM client; nothing to add to
-  `docker-compose.yml`.
-- **No new auth.** Every call carries a scoped API token, which the api checks; no session
-  secrets or keys ever cross it.
-- **No telemetry.** It talks to your own openGym server and nothing else. The process exits when the LLM client disconnects.
-
-## Tests
-
-```bash
-cd src/services/mcp && pnpm test
-```
-
-58 cases seeding state from `src/packages/core/demoSeed.ts` (the same deterministic fixture
-the public demo runs on). Pins JSON shape and the user-facing edge cases: rest-day override,
-missing routine, zero-workout history, no synced state, superset links, three 1RM formulas.
-"Today" is pinned via `vi.useFakeTimers({ now: ..., toFake: ['Date'] })` so date-dependent
-tools see consistent values regardless of when the suite runs. The pure lib functions have
-their own 92 tests in `src/apps/client/lib/*.test.js`.
-
-`log_workout` has two more files: `write-tools.test.js` against a stand-in api (conflicts,
-retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` against the real
-`api/server.ts` and a throwaway Postgres (Docker), which needs `pnpm install` at the repo root (it
-skips without it on a laptop and fails under `CI`). The workout it builds is tested in
-`src/packages/core/test/log-workout.test.js`.
-
-## Roadmap
-
-- **Done (Phase 1):** read-only stdio, 8 tools, direct `./data` access.
-- **Done (Phase 1.5):** `preview_session` — the policy's next prescription, the opening set
-  rows it produces, and which of plan / confirmed weight / history each number came from.
-- **Phase 2:** read+write over stdio, in pieces (#116). Writes go through the api's token route
-  with the revision they read; the api writes what changed as records.
-  - **Done:** `log_workout`, and the routine tools.
-  - Next: `add_bodyweight`, `edit_routine`, `assign_weekday`, `override_day`, log corrections.
-- **Phase 3:** Streamable HTTP transport, opt-in 4th container in `docker-compose.yml`. Same
-  tool implementations, second transport — the MCP SDK supports both behind one tool registration.
-
-## License
-
-AGPL-3.0-or-later, same as openGym.
+`pnpm test` runs the suite. The `*.e2e.test.js` files start the real API with a throwaway Postgres, so they
+need Docker. The rest seed a profile from `src/packages/core/demoSeed.ts` with the clock pinned.

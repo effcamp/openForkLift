@@ -1,5 +1,5 @@
 // A day's plan as the sessions you train it in (#908). Two routines on one weekday are one
-// combined session by default (docs/dev/COMBINE_ROUTINES.md). A weekday marked "separately" in
+// combined session by default (docs/design/COMBINE_ROUTINES.md). A weekday marked "separately" in
 // Plan (S.weekApart[weekday] = true) keeps each routine its own session instead: a run in the
 // morning and ankle work in the evening, each with its own Start, each done on its own.
 //

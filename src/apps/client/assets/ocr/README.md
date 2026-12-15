@@ -1,7 +1,7 @@
 # Text recognition models
 
 Used by `lib/ocr.worker.ts` to read nutrition labels on the device. PaddleOCR's PP-OCRv5 mobile
-models, © PaddlePaddle Authors, Apache License 2.0 (see `apps/gym/NOTICE.md`), unchanged:
+models, © PaddlePaddle Authors, Apache License 2.0 (see `NOTICE.md`), unchanged:
 
 | File | From | Revision | SHA-256 |
 |---|---|---|---|

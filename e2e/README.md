@@ -4,8 +4,7 @@ End-to-end checks for the app with [Playwright](https://playwright.dev), and rec
 sessions that agents (or people) use to check a change and attach to a PR. The plan is in
 [issue 12](https://github.com/effcamp/openForkLift/issues/12).
 
-For now the app under test is the gym frontend (`src/apps/client`, Vite dev server). It moves to
-`apps/android` with the restructure in PLAN.md.
+The app under test is `src/apps/client`, from its Vite dev server.
 
 ## Setup
 
@@ -66,7 +65,7 @@ starts over on that error only; every other failure still fails the test.
 
 `env.mjs` loads the repo's env files with the same loader as the root dev scripts
 (`scripts/env.mjs`: `.env`, then the main checkout's `.env.local`, then this checkout's `.env.local`,
-then the shell), in the gym frontend's scope (`GYM_WEB`). In a worktree without a port block it
+then the shell), in the app's scope (`GYM_WEB`). In a worktree without a port block it
 makes one first (`scripts/worktree.mjs`). It reads:
 
 | Variable | Default | |

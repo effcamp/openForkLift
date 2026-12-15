@@ -1,3 +1,6 @@
+# This file has moved to deploy/docker-compose.yml. The copy here is for servers that still download it
+# from this path, and goes in a later release (docs/UPGRADING.md). Change the one in deploy/:
+# `pnpm test:scripts` fails when the two differ in more than their build: folder.
 # openForkLift: images are ours (ghcr.io/effcamp/forklift-*), never upstream's. Until our release
 # workflow publishes them, a pull fails and compose builds from source instead (`docker compose up --build`).
 # FORKLIFT_VERSION in .env pins a release (e.g. 1.4.0); unset follows `stable`.
@@ -7,8 +10,8 @@
 name: forklift
 
 services:
-  # The one Postgres (docs/WAVE3.md): the profile as records, which the app syncs one at a time.
-  # On first start the api migrates it and imports the owner's JSON file from ./data.
+  # The one Postgres (docs/ARCHITECTURE.md): the profile as records, food, sign-ins. The api
+  # migrates it when it starts.
   db:
     image: postgres:19-alpine
     restart: unless-stopped
@@ -57,8 +60,8 @@ services:
       - ./data:/data         # session secret, audit log, VAPID keys: BACK THIS UP
                              # (and uploads/: the photos and videos of custom exercises)
 
-  # Builds the React frontend (multi-stage) and serves it, proxying /api → api
-  # and the exercise animations, which are part of the image. One origin for the session cookie.
+  # The app's files and the gateway: nginx serves the one and passes /api and /mcp on. One origin
+  # for the session cookie.
   web:
     image: ghcr.io/effcamp/forklift-gym-web:${FORKLIFT_VERSION:-stable}
     build:
@@ -85,7 +88,7 @@ services:
       - CF_CONNECTING_IP=${CF_CONNECTING_IP:-}
       # Subpath deployments behind a proxy that passes its prefix through ("/gym", no trailing
       # slash). Empty serves the app at the site root, which is what it has always done; a proxy
-      # that strips the prefix needs nothing set (docs/SELF_HOSTING.md §5).
+      # that strips the prefix needs nothing set (docs/SELF_HOSTING.md, "Under a subpath").
       - BASE_PATH=${BASE_PATH:-}
       # The largest photo or video upload nginx passes to the API. Keep it above
       # MEDIA_VIDEO_MAX_MB (100 by default), which the api service reads from .env.
