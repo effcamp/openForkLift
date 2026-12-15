@@ -15,8 +15,6 @@ on:
         description: "Really delete (unticked: only list what would go)"
         type: boolean
         default: false
-  push: # TEMPORARY dry run
-    branches: [claude/project-thread-s3rzd7]
 
 permissions:
   contents: read
