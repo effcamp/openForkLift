@@ -5,7 +5,7 @@
 import { and, eq, gte, lt, sql } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { diaryEntries } from '@/db/schema'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
 import { DRINKS_SLOT } from './service'
 

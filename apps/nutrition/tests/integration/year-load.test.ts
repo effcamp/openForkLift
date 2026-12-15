@@ -2,7 +2,9 @@
 // API answers in reasonable time and the year views stay complete.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
-import { call, freshDb, signUp } from '../helpers'
+import { exported, freshDb, run, signUp, userOf } from '../helpers'
+import type { FoodOp } from '@contract/ops'
+import { rings } from '@/modules/analytics/service'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -22,11 +24,9 @@ beforeAll(async () => {
   h = await freshDb()
   u = await signUp('year')
   const [oats] = await upsertFoods(h.db, [food({ sourceId: 'oats', name: 'Oats', nutrients: { energy: 379, protein: 13.2, carbohydrate: 67.7, fat: 6.5, fibre: 10.1, iron: 4.3, magnesium: 138 } })])
-  const { PUT: putTargets } = await import('@/app/api/v1/me/targets/route')
-  await call(putTargets, 'PUT', '/x', { cookie: u.cookie, body: { effectiveFrom: FROM, targets: { energy: 2400, protein: 160, water: 2500 } } })
-  const { POST: add } = await import('@/app/api/v1/diary/entries/route')
-  const first = await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: FROM, mealSlot: 'breakfast', foodId: oats.id, amount: 80, unit: 'g' } })
-  expect(first.status).toBe(201)
+  await run(u, 'targets.set', { effectiveFrom: FROM, targets: { energy: 2400, protein: 160, water: 2500 } })
+  const first = await run(u, 'diary.add', { date: FROM, mealSlot: 'breakfast', foodId: oats.id, amount: 80, unit: 'g' })
+  expect(first.status).toBe(200)
   // copy that entry onto every day of the year, nine times a day over the four meals
   await h.db.execute(sql`
     insert into diary_entries (user_id, date, meal_slot, position, food_id, source_kind, name, amount, unit, equivalent_quantity, equivalent_unit, nutrients, nutrient_flags, snapshot)
@@ -39,37 +39,35 @@ beforeAll(async () => {
 }, 120_000)
 afterAll(() => h.close())
 
-const timed = async (path: string, params?: Record<string, string>) => {
-  const mod = await import(`@/app/api/v1/${path.split('?')[0]}/route`)
+const timed = async <T>(what: () => Promise<T>) => {
   const t = performance.now()
-  const r = await call(mod.GET, 'GET', '/api/v1/' + path, { cookie: u.cookie, params })
-  return { ...r, ms: performance.now() - t }
+  return { r: await what(), ms: performance.now() - t }
 }
 
 describe('a year of entries', () => {
   // generous ceilings for an in-process PGlite on a busy CI box; Postgres is several times faster
-  it.each([
-    ['analytics/history?from=' + FROM + '&to=' + TO, 4000],
-    ['analytics/rings?from=' + FROM + '&to=' + TO, 4000],
-    ['analytics/nutrients?from=2026-10-01&to=' + TO, 3000],
-    ['checkin?date=' + TO, 4000],
-    ['foods/recent', 2000],
-    ['me/export', 8000],
-  ])('%s', async (path, ceiling) => {
-    const r = await timed(path)
+  it.each<[FoodOp, unknown, number]>([
+    ['analytics.history', { from: FROM, to: TO }, 4000],
+    ['analytics.nutrients', { from: '2026-10-01', to: TO }, 3000],
+    ['checkIn.get', { date: TO }, 4000],
+    ['foods.recent', undefined, 2000],
+    ['diary.day', { date: TO }, 1500],
+  ])('%s', async (op, input, ceiling) => {
+    const { r, ms } = await timed(() => run(u, op, input))
     expect(r.status, JSON.stringify(r.json).slice(0, 200)).toBe(200)
-    expect(r.ms, `${path} took ${Math.round(r.ms)} ms`).toBeLessThan(ceiling)
+    expect(ms, `${op} took ${Math.round(ms)} ms`).toBeLessThan(ceiling)
   })
 
-  it('a day screen stays quick with a full year behind it', async () => {
-    const r = await timed('diary/[date]', { date: TO })
-    expect(r.status).toBe(200)
-    expect(r.ms).toBeLessThan(1500)
+  it('the export', async () => {
+    const { r, ms } = await timed(() => exported(u))
+    expect(JSON.parse(r.text).diary.length).toBeGreaterThan(3000)
+    expect(ms).toBeLessThan(8000)
   })
 
-  it('the year views are complete: 365 days, every one logged', async () => {
-    const rings = await timed('analytics/rings?from=' + FROM + '&to=' + TO)
-    expect(rings.json.days).toHaveLength(365)
-    expect(rings.json.days.every((d: { values: { energy?: number } }) => (d.values.energy ?? 0) > 2000)).toBe(true)
+  it('the year of rings is complete: 365 days, every one logged', async () => {
+    const { r, ms } = await timed(async () => rings(h.db, await userOf(u), FROM, TO))
+    expect(ms).toBeLessThan(4000)
+    expect(r).toHaveLength(365)
+    expect(r.every((d) => (d.values.energy ?? 0) > 2000)).toBe(true)
   })
 })

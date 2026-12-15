@@ -10,13 +10,12 @@ import { bodyMeasurements, bodyWeights, diaryEntries, foods, supplementIntakes, 
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
 import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
-import { rangeSchema } from '@contract/schemas'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */
 const SERVING_LABELS = sql<string>`coalesce((select string_agg(s->>'label', ' ') from jsonb_array_elements(case when jsonb_typeof(${diaryEntries.snapshot}->'servings') = 'array' then ${diaryEntries.snapshot}->'servings' else '[]'::jsonb end) s), '')`
@@ -293,12 +292,6 @@ export async function deleteMeasurement(db: Db, userId: string, id: string) {
   if (!z.uuid().safeParse(id).success) throw notFound('measurement')
   const r = await db.delete(bodyMeasurements).where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId))).returning({ id: bodyMeasurements.id })
   if (!r.length) throw notFound('measurement')
-}
-
-export function parseRange(params: URLSearchParams) {
-  const r = rangeSchema.safeParse({ from: params.get('from'), to: params.get('to') })
-  if (!r.success) throw new HttpError(400, 'invalid_range', r.error.issues[0]?.message ?? 'Invalid range')
-  return r.data
 }
 
 /** Sex and age for the reference values: the gym's profile first, when it is plugged in. */

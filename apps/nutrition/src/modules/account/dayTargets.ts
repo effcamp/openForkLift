@@ -5,7 +5,7 @@ import type { MacroTargets } from '@/db/schema'
 import { adjustForDay, isTrainingDay, trainingPerWeek } from '@/lib/dayTargets'
 import { training } from '@/modules/training/source'
 import { clientToday } from '@/server/today'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 
 const DAY = 86_400_000
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)

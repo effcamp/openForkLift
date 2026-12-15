@@ -4,7 +4,7 @@
 import { asc, eq, sql } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { users } from '@/db/schema'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 import { DEFAULT_SETTINGS } from './service'
 
 /** Not a real address: `.invalid` never resolves (RFC 2606). */

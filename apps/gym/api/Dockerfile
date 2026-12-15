@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter gym-api deploy --frozen-lockfile --prod /out/default \
  && pnpm --filter @forklift/db deploy --frozen-lockfile --prod /out/db
 
-# The nutrition handlers this API serves (apps/gym/api/nutrition.ts): bundled with their
+# Nutrition, which this API runs (apps/gym/api/nutrition.ts): bundled with their
 # dependencies into one file, beside a copy of nutrition's migrations, the bundled food catalogue
 # (seeded on first start) and nutrition's one-off jobs (tools/). Build tools stay here.
 FROM deps AS nutrition

@@ -44,7 +44,8 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    On its first start with the database it moves `db.json` in and keeps the file aside as
    `db.json.imported`. Nutrition's own login goes with its handlers (4)._
 4. **One API.** Nutrition's route handlers (framework-free services in `src/modules`) are served
-   by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login.
+   by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login. (Since #218
+   only the food export is a route there; the rest are the `food.*` tRPC procedures.)
    _`apps/nutrition/scripts/build-api.mjs` bundles the route files the merged app keeps (54 of 86:
    not nutrition's sign-in, accounts, admin, pairing with openGym or Web Push) into one
    `dist/api.mjs` with a copy of the migrations; the gym API loads it (`nutrition.ts`,

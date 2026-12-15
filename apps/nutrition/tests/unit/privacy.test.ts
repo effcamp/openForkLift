@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { GET } from '@/app/api/v1/sources/route'
+import { dataSources } from '@/modules/sources/list'
 import { resetConfig } from '@/server/config'
 
 afterEach(() => {
@@ -15,12 +15,12 @@ describe('privacy operator details (B13)', () => {
     process.env.PRIVACY_CONTACT = 'contact@example.org'
     process.env.PRIVACY_BACKUP_RETENTION = '30 days'
     resetConfig()
-    const r = await (await GET()).json()
+    const r = await dataSources()
     expect(r.operator).toEqual({ name: 'Duarte Santos', contact: 'contact@example.org', backupRetention: '30 days' })
   })
   it('are null, not placeholders, when unset', async () => {
     resetConfig()
-    const r = await (await GET()).json()
+    const r = await dataSources()
     expect(r.operator).toEqual({ name: null, contact: null, backupRetention: null })
   })
 })

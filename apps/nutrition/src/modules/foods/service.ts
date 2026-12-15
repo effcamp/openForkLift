@@ -8,13 +8,13 @@ import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@/lib/barc
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
 import { HttpError, notFound } from '@/server/http'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { englishFor, vietnameseTokens } from './terms'
 import { dedupeKey, searchKey } from './text'
-import type { contributionSchema } from '@contract/schemas'
+import type { contributionSchema, searchFoodsInput } from '@contract/schemas'
 
 export type Food = typeof foods.$inferSelect
 
@@ -144,32 +144,7 @@ export async function getFood(db: Db, userId: string, id: string): Promise<Food>
 
 // ------------------------------------------------------------------- search --
 
-export const searchSchema = z.object({
-  q: z.string().trim().max(120).default(''),
-  page: z.coerce.number().int().min(1).max(500).default(1),
-  pageSize: z.coerce.number().int().min(1).max(50).default(20),
-  /** 'protein': the most protein per kcal first (among foods that match) */
-  sort: z.enum(['relevance', 'protein']).default('relevance'),
-  source: z
-    .string()
-    .optional()
-    .transform((s) => (s ? s.split(',').filter((x) => ['usda', 'off', 'csv', 'user'].includes(x)) : undefined)),
-  hasBarcode: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((v) => (v === undefined ? undefined : v === 'true')),
-  complete: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((v) => v === 'true'),
-  category: z.string().trim().max(80).optional(),
-  /** only products this user added */
-  mine: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((v) => v === 'true'),
-})
-export type SearchInput = z.infer<typeof searchSchema>
+export type SearchInput = Omit<z.infer<typeof searchFoodsInput>, 'remember'>
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c)
 
@@ -205,9 +180,6 @@ const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export async function searchFoods(db: Db, userId: string, input: SearchInput, locale?: string): Promise<{ items: Food[]; hasMore: boolean }> {
   const key = searchKey(input.q)
   const where: SQL[] = [visibleTo(userId), isNull(foods.duplicateOf)]
-  if (input.source?.length) where.push(inArray(foods.source, input.source as Food['source'][]))
-  if (input.hasBarcode !== undefined) where.push(input.hasBarcode ? sql`${foods.barcode} is not null` : isNull(foods.barcode))
-  if (input.complete) where.push(sql`${foods.completeness} >= 0.75`)
   if (input.category) where.push(sql`${foods.category} ilike ${'%' + escapeLike(input.category) + '%'}`)
   if (input.mine) where.push(eq(foods.createdBy, userId))
 

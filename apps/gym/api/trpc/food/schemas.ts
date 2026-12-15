@@ -1,6 +1,6 @@
-/* What nutrition's operations take, as Zod schemas: the input of the `food.*` procedures (router.ts),
-   and of the REST handlers for the same writes. apps/nutrition imports these (as `@contract/schemas`)
-   rather than keeping its own, so the two ways in cannot drift apart. Every field has a .describe(),
+/* What nutrition's operations take, as Zod schemas: the input of the `food.*` procedures (router.ts).
+   apps/nutrition imports these (as `@contract/schemas`) rather than keeping its own, so the two cannot
+   drift apart. Every field has a .describe(),
    as in ../schemas.ts.
 
    Only Zod here, and nothing of nutrition's: this file runs in the API before nutrition's bundle is
