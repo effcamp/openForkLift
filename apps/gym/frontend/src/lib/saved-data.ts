@@ -75,7 +75,8 @@ function flatFirst<T extends z.ZodMiniObject>(schema: T): T {
     if (!r.success)
       for (const i of r.error.issues) ctx.issues.push({ ...i, path: [...i.path], input: undefined } as never)
   })
-  return z.unknown().check(check) as T
+  const flat: unknown = z.unknown().check(check)
+  return flat as T
 }
 
 const rowFields = {
