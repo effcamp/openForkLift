@@ -2,7 +2,7 @@
 
 What it costs to read the training log through TanStack Query hooks over the store
 (`apps/gym/frontend/src/store/gym-records.ts`) and to sync it over tRPC (`src/lib/sync-transport.ts`), measured 2026-12-15 against `main` at
-`af65552ff`. A TanStack DB trial (issue #101) is to be compared with these numbers.
+`af65552ff`. The TanStack DB trial (#102) was compared with this setup: docs/perf/tanstack-db.md.
 
 ```sh
 cd apps/gym/frontend && BENCH_OUT=/tmp/x.json pnpm bench:records
