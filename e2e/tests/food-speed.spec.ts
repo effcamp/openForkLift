@@ -78,8 +78,20 @@ test.afterAll(async () => page.close())
 test('repeat yesterday: ≤ 2 taps', async () => {
   await start()
   await tap(page.getByRole('button', { name: /^Repeat yesterday/ }))
-  await expect(page.getByRole('region', { name: 'Breakfast' }).getByText('Porridge')).toBeVisible()
+  // the entry itself: the meal's "Same as yesterday" names the porridge too, before it is copied
+  const entry = page.getByRole('region', { name: 'Breakfast' }).getByRole('button', { name: /^Porridge/ })
+  await expect(entry.first()).toBeVisible()
   expect(taps).toBeLessThanOrEqual(2)
+})
+
+// No budget either: reading, not logging.
+test("a meal's name opens what it adds up to", async () => {
+  await start()
+  const meal = page.getByRole('region', { name: 'Breakfast' })
+  const kcal = ((await meal.getByText(/^[\d,]+ kcal$/).textContent()) ?? '').replace(' kcal', '')
+  await meal.getByRole('button', { name: 'Breakfast', exact: true }).click()
+  await expect(sheet().getByRole('heading', { name: 'Breakfast' })).toBeVisible()
+  await expect(sheet().getByText(kcal, { exact: true })).toBeVisible()
 })
 
 test('search and log one food: ≤ 6 taps', async () => {
