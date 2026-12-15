@@ -1,4 +1,4 @@
-import { useStore } from '../store/useStore.ts'
+import { editGymRecords, useWorkouts } from '../data/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtDate, exCount } from '../lib/format.ts'
@@ -13,13 +13,12 @@ import type { State, Workout } from '../types/model.ts'
 type OnSaved = ((routineId: string) => void) | undefined
 
 function RoutineFromWorkout({ close, onSaved }: { close: () => void; onSaved: OnSaved }) {
-  const workouts = useStore(s => s.S.workouts)
-  const update = useStore(s => s.update)
+  const workouts = useWorkouts()
   const list = routineSources(workouts) as { w: Workout; exercises: number }[]
   const pick = (w: Workout) => {
     let id: string | null = null
     try {
-      update((s: State) => {
+      editGymRecords((s: State) => {
         id = saveSessionAsRoutine(s, w, w.name)
       })
     } catch {

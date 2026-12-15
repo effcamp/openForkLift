@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { scrollToTop } from '../lib/scroll-top.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
+import { useMeasurements, useWeighIns, useWorkouts } from '../data/gym-records.ts'
 import { countedS } from '../lib/counted-log.ts'
 import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
 import {
@@ -1132,7 +1133,9 @@ export default function Stats() {
   // a workout (Discord 2026-11-22: it vanished from both).
   const logS = useStore(s => s.S)
   const S = countedS(logS)
-  const logged = logS.workouts || []
+  const logged = useWorkouts()
+  const weighIns = useWeighIns() as WeighIn[]
+  const measurements = useMeasurements()
   const [range, setRange] = useState(90)
   // Plan's "Weekly muscle volume" row lands here (/stats?focus=weekly-volume): the Muscles card
   // opens on Planned and scrolls into view. The router is a HashRouter, so the query sits in the
@@ -1163,10 +1166,10 @@ export default function Stats() {
   const effortOn = on('effort'),
     bodyOn = on('body')
 
-  const bwPts = bodyweightOf(S)
+  const bwPts = weighIns
     .filter(b => range === 0 || weighInAt(b) > now - range * 86400000)
     .map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
-  const bw30 = bodyweightOf(S).filter(b => weighInAt(b) > now - 30 * 86400000)
+  const bw30 = weighIns.filter(b => weighInAt(b) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1]!.w - bw30[0]!.w : null
   const workouts = S.workouts
   const monthW = workouts.filter((w: Workout) => workoutDay(w)?.slice(0, 7) === todayISO().slice(0, 7)).length
@@ -1589,7 +1592,7 @@ export default function Stats() {
         accessory="chevron"
         tour="stats-measure"
         className="stats-link"
-        value={S.measurements?.length ? fmtDate(S.measurements[S.measurements.length - 1]!.d, true) : null}
+        value={measurements.length ? fmtDate(measurements[measurements.length - 1]!.d, true) : null}
         onClick={() => nav('/measurements')}
       />
     ),
@@ -1805,9 +1808,9 @@ export default function Stats() {
                       <LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} />
                     </div>
                     {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
-                    {(S.bodyweight ?? []).length > 0 && <WeightRate S={S} />}
+                    {weighIns.length > 0 && <WeightRate S={S} />}
                     {/* every weigh-in, week by week with its average (Discord 'Weight') */}
-                    {(S.bodyweight ?? []).length > 0 && (
+                    {weighIns.length > 0 && (
                       <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
                         <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>
                           {t('All weigh-ins')}

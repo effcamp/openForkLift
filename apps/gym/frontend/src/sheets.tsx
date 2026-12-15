@@ -13,6 +13,7 @@ import {
   type SetStateAction
 } from 'react'
 import { useStore } from './store/useStore.ts'
+import { editGymRecords } from './data/gym-records.ts'
 import {
   exView,
   exUnitPin,
@@ -826,7 +827,7 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
     }
     const at = cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
     const commit = () => {
-      update(s => {
+      editGymRecords(s => {
         if (editing) editWeighIn(s, edit!.d, edit!.id, { d: date, at, w: n })
         else addWeighIn(s, { d: date, at, w: n })
       })
@@ -926,14 +927,14 @@ function WeighInRow({
   const time = readingTime(r)
   const delEntry = () => {
     let undo: ReturnType<typeof removeWeighIn> = null
-    update(s => {
+    editGymRecords(s => {
       undo = removeWeighIn(s, d, r.id)
     })
     if (!undo) return
     ui().toast(t('Weigh-in deleted'), {
       action: t('Undo'),
       onAction: () =>
-        update(s => {
+        editGymRecords(s => {
           restoreWeighIn(s, undo)
         })
     })
@@ -2691,7 +2692,7 @@ function AddToRoutine({ ex, close }: { ex: Exercise; close: () => void }) {
       null,
       cfg => {
         const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [{ id: ex.id, ...cfg }] }
-        update(s => {
+        editGymRecords(s => {
           s.routines.push(r)
         })
         toast(t('“{0}” added to {1}', exerciseNameText(ex), r.name))
@@ -2710,7 +2711,7 @@ function AddToRoutine({ ex, close }: { ex: Exercise; close: () => void }) {
       ex,
       null,
       cfg => {
-        update(s => {
+        editGymRecords(s => {
           for (const r of s.routines) if (ids.includes(r.id)) r.ex.push({ id: ex.id, ...structuredClone(cfg) })
         }) // a copy each: an edit to one slot later must not reach the others
         const names = S()
@@ -3062,7 +3063,7 @@ export function deleteCustomEx(ex: Exercise, afterDelete?: () => void) {
     confirmText: t('Delete'),
     danger: true,
     onConfirm: () => {
-      update(s => {
+      editGymRecords(s => {
         // Keep display and muscle metadata in history before the custom catalogue row disappears.
         const snapshot = exerciseMuscleSnapshot(ex)
         s.workouts.forEach(w =>
@@ -6417,7 +6418,7 @@ function WorkoutDateEdit({ w, onDone, close }: WorkoutEditProps) {
       toast(t('That’s still in the future. Try an earlier start.'))
       return
     }
-    update(s => {
+    editGymRecords(s => {
       const next = moveWorkout(s.workouts, w, date, time)
       if (next) s.workouts = next
     })
@@ -6466,7 +6467,7 @@ function WorkoutDurationEdit({ w, onDone, close }: WorkoutEditProps) {
       return
     }
     let changed = false
-    update(s => {
+    editGymRecords(s => {
       const next = setWorkoutDuration(s.workouts, w, dur) // at least a minute, however the field was left
       if (next) {
         s.workouts = next
@@ -6528,7 +6529,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
   // older copy of the same workout (stampWorkout) — and only when it changed, since a stamp
   // outranks what another device wrote since.
   const saveNote = () =>
-    update(s => {
+    editGymRecords(s => {
       const rec = s.workouts.find(x => sameWorkout(x, w))
       if (!rec) return
       const text = note.trim().slice(0, NOTE_MAX)
@@ -6548,7 +6549,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
     () => () => {
       const text = latest.current.trim().slice(0, NOTE_MAX)
       if (text === initial.current) return
-      update(s => {
+      editGymRecords(s => {
         const rec = s.workouts.find(x => sameWorkout(x, w))
         if (!rec || text === (rec.note || '')) return // deleted from this very sheet, or already saved
         if (text) rec.note = text
@@ -6760,7 +6761,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       onConfirm: () => {
         let id = null as string | null
         try {
-          update(s => {
+          editGymRecords(s => {
             id = saveSessionAsRoutine(s, w, w.name)
           })
         } catch (e) {
@@ -6781,7 +6782,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       confirmText: t('Delete'),
       danger: true,
       onConfirm: () => {
-        update(s => {
+        editGymRecords(s => {
           s.workouts = s.workouts.filter(x => !sameWorkout(x, w))
         })
         close()
@@ -8528,7 +8529,7 @@ function KeepInRoutine({ additions }: { additions: Addition[] }) {
   if (!additions?.length) return null
   const keep = (a: Addition) => {
     let n = 0
-    update(s => {
+    editGymRecords(s => {
       n = addToRoutine(
         s.routines.find(r => r.id === a.routineId),
         a.ex
@@ -8789,7 +8790,7 @@ function doFinishWorkout({ end: endAt, auto, kcal }: FinishOpts = {}) {
   // Read before the session is gone: the summary offers these to their routines (#592).
   const additions = past ? [] : routineAdditions(A, st.routines)
   let shown = w
-  update(s => {
+  editGymRecords(s => {
     if (past) {
       // Its start and end are in the past; the stamp says when it was logged, which is what a
       // merge after a reset elsewhere asks of it (lib/sync-merge.ts sinceReset).

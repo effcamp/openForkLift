@@ -1,7 +1,7 @@
 // A routine's folder (lib/routine-folders.ts): the row in the routine editor and the sheet it
 // opens, one field with the folders already in use as chips to tap, and No folder.
 import { useRef, useState } from 'react'
-import { useStore } from '../store/useStore.ts'
+import { editGymRecords, useRoutines } from '../data/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.ts'
@@ -10,15 +10,14 @@ import { Button, Row } from './ui.tsx'
 import type { Routine, State } from '../types/model.ts'
 
 function FolderSheet({ id, close }: { id: string; close: () => void }) {
-  const routines = useStore(s => s.S.routines)
-  const update = useStore(s => s.update)
+  const routines = useRoutines()
   const r = routines.find((x: Routine) => x.id === id)
   const [name, setName] = useState<string>(folderOf(r))
   const inputRef = useRef<HTMLInputElement>(null)
   const onFocus = useSheetKeyboard(inputRef)
   const save = (v: string) => {
     const f = cleanFolder(v)
-    update((s: State) => {
+    editGymRecords((s: State) => {
       const x = s.routines.find(y => y.id === id)
       if (!x) return
       if (f) x.folder = f

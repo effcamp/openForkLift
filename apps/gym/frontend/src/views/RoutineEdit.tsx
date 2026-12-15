@@ -2,6 +2,7 @@ import { isFavRoutine, toggleFavRoutine } from '../lib/routine-favs.ts'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords, useRoutines } from '../data/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { exOr } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'
@@ -498,7 +499,7 @@ export function removeRoutineExercise(routineId: string, i: number) {
   if (!slot) return false
   const before = structuredClone(routine?.ex ?? [])
   const base = Number((routine?._f as { ex?: number } | undefined)?.ex) || 0
-  st.update((s: State) => {
+  editGymRecords((s: State) => {
     const ex = s.routines.find(x => x.id === routineId)?.ex
     if (!ex) return
     ex.splice(i, 1)
@@ -532,7 +533,7 @@ export function undoRemoveRoutineExercise({
     useUI.getState().toast(t('Too late, that one’s gone'))
     return false
   }
-  useStore.getState().update((s: State) => {
+  editGymRecords((s: State) => {
     const routine = s.routines.find(x => x.id === routineId) as Routine
     // Put back exactly, so a change another device made to these exercises before it saw the
     // removal still wins (lib/sync-merge.ts, "Undo").
@@ -551,9 +552,8 @@ export default function RoutineEdit() {
   const nav = useNavigate()
   const { id } = useParams()
   const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
-  const r = S.routines.find(x => x.id === id)
+  const r = useRoutines().find(x => x.id === id)
   // The routine in a draft state; this screen only writes while it exists.
   const routineIn = (s: State) => s.routines.find(x => x.id === id) as Routine
   useEffect(() => {
@@ -564,7 +564,7 @@ export default function RoutineEdit() {
   // included: this still unmounts after the delete button navigates away.
   useEffect(() => () => useStore.getState().autoBackupNow(), [])
   const edit = (fn: ExUpdate) =>
-    update((s: State) => {
+    editGymRecords((s: State) => {
       fn(routineIn(s).ex)
     })
   const reorder = useRoutineReorder(r, r?.ex || [], (sourceIndex, targetSlot) => {
@@ -794,7 +794,7 @@ export default function RoutineEdit() {
             defaultValue={r.name}
             style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em' }}
             onChange={e =>
-              update((s: State) => {
+              editGymRecords((s: State) => {
                 routineIn(s).name = e.target.value.trim() || t('Routine')
               })
             }
@@ -808,7 +808,7 @@ export default function RoutineEdit() {
           aria-label={isFavRoutine(r) ? t('Remove from favourites') : t('Add to favourites')}
           onClick={() => {
             let on = false
-            update((s: State) => {
+            editGymRecords((s: State) => {
               on = toggleFavRoutine(s, r.id)
             })
             toast(on ? t('Starred. It leads your routines now.') : t('No longer a favourite.'))
@@ -821,7 +821,7 @@ export default function RoutineEdit() {
           aria-label={t('Pick an icon')}
           onClick={() =>
             glyphPicker(r.emoji, (g: string) =>
-              update((s: State) => {
+              editGymRecords((s: State) => {
                 routineIn(s).emoji = g
               })
             )
@@ -838,7 +838,7 @@ export default function RoutineEdit() {
           sheetTitle={t('Progression')}
           value={r.prog || profileRule(S)}
           onChange={(v: string) =>
-            update((s: State) => {
+            editGymRecords((s: State) => {
               routineIn(s).prog = v
             })
           }
@@ -877,7 +877,7 @@ export default function RoutineEdit() {
           <Switch
             checked={r.excludeFromProgression === true}
             onChange={(v: boolean) =>
-              update((s: State) => {
+              editGymRecords((s: State) => {
                 const routine = routineIn(s)
                 if (v) routine.excludeFromProgression = true
                 else delete routine.excludeFromProgression
@@ -1172,7 +1172,7 @@ export default function RoutineEdit() {
           className="lrow tap"
           onClick={() => {
             const copy = copyRoutine(r, t('Copy'))
-            update((s: State) => {
+            editGymRecords((s: State) => {
               s.routines.push(copy)
             })
             nav('/plan/r/' + copy.id)
@@ -1195,7 +1195,7 @@ export default function RoutineEdit() {
               confirmText: t('Delete'),
               danger: true,
               onConfirm: () => {
-                update((s: State) => {
+                editGymRecords((s: State) => {
                   if (id) deleteRoutine(s, id)
                 })
                 nav('/plan')

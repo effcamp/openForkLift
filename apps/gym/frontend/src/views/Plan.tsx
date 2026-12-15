@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords, useRoutines, useWorkouts } from '../data/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
@@ -102,7 +103,7 @@ export function deleteRoutineWithUndo(id: string) {
   const snap: RoutineSnap | null = routineSnapshot(st.S, id)
   if (!snap) return false
   const before = st.S
-  st.update((s: State) => {
+  editGymRecords((s: State) => {
     deleteRoutine(s, id)
   })
   // What the removal moved (weekdays, reschedules, the loop), for the Undo to mark as put back:
@@ -115,7 +116,7 @@ export function deleteRoutineWithUndo(id: string) {
 }
 export function undoDeleteRoutine(snap: RoutineSnap) {
   let ok = false
-  useStore.getState().update((s: State) => {
+  editGymRecords((s: State) => {
     ok = restoreRoutine(s, snap)
     if (ok && snap.marks) markUndone(s, snap.marks)
   })
@@ -202,6 +203,7 @@ let flashSeq = 0
 export default function Plan() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const workouts = useWorkouts()
   const update = useStore(s => s.update)
   const [view, setViewState] = useState(readView)
   const setView = (v: string) => {
@@ -222,7 +224,7 @@ export default function Plan() {
         {
           icon: 'history',
           label: t('Routine from a past workout'),
-          disabled: !routineSources(S.workouts, 1).length,
+          disabled: !routineSources(workouts, 1).length,
           onClick: () => routineFromWorkoutSheet((id: string) => nav('/plan/r/' + id))
         },
         { icon: 'calendar', label: t('Programmes'), onClick: () => nav('/plan/programmes') }
@@ -270,11 +272,7 @@ export default function Plan() {
           <span className="tag acc">{progChip}</span>
         </button>
       )}
-      {view === 'routines' ? (
-        <Routines S={S} update={update} nav={nav} />
-      ) : (
-        <Schedule S={S} update={update} nav={nav} mode={mode} />
-      )}
+      {view === 'routines' ? <Routines S={S} nav={nav} /> : <Schedule S={S} update={update} nav={nav} mode={mode} />}
     </div>
   )
 }
@@ -283,15 +281,17 @@ export default function Plan() {
 
 // An empty routine, opened in its editor. From the Routines tab's header, and from the Schedule's
 // empty state: "Build my own plan" on Home lands there, and it said "Make one" without a way to.
-function newRoutine(update: Update, nav: NavigateFunction) {
+function newRoutine(nav: NavigateFunction) {
   const r: Routine = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
-  update((s: State) => {
+  editGymRecords((s: State) => {
     s.routines.push(r)
   })
   nav('/plan/r/' + r.id)
 }
 
 function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: NavigateFunction; mode: string }) {
+  const routines = useRoutines()
+  const workouts = useWorkouts()
   const [editLoop, setEditLoop] = useState(false)
   /* The rotation editor. What it shows is the live pass when there is one, otherwise the saved
      sequence — S.rotation is only a definition, so the pass is the truth whenever it exists.
@@ -374,7 +374,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
               }
             ]
           : []),
-        ...S.routines.map(r => ({
+        ...routines.map(r => ({
           icon: glyphOf(r.emoji),
           label: r.name,
           sub: seq.includes(r.id) ? t('Already in the loop: adds it again') : undefined,
@@ -403,7 +403,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
 
   const ws = weekStartOf(S)
   const todayDow = new Date().getDay()
-  const routineOf = (id: string) => S.routines.find(x => x.id === id)
+  const routineOf = (id: string) => routines.find(x => x.id === id)
   const dayRoutines = (d: number) =>
     ([] as string[])
       .concat(weekDay(S, d) || [])
@@ -483,13 +483,13 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
         </Row>
       </Section>
 
-      {!S.routines.length && (
+      {!routines.length && (
         <EmptyState className="plan-empty" icon="clipboard" title={t('No routines yet.')}>
-          <Button variant="tinted" icon="plus" onClick={() => newRoutine(update, nav)}>
+          <Button variant="tinted" icon="plus" onClick={() => newRoutine(nav)}>
             {t('New routine')}
           </Button>
           {/* Workouts but no routines, an imported history mostly (#1010): start from those. */}
-          {routineSources(S.workouts, 1).length > 0 && (
+          {routineSources(workouts, 1).length > 0 && (
             <Button
               variant="plain"
               icon="history"
@@ -558,7 +558,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
                   icon="plus"
                   data-tour="plan-loop-add"
                   aria-label={t('Add routine to the rotation')}
-                  disabled={!S.routines.length}
+                  disabled={!routines.length}
                   onClick={addToSeq}
                 >
                   {t('Add')}
@@ -727,7 +727,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
 
       {/* Weekly muscle volume is analysis: it moved to Stats, next to Muscle balance. Stats only
         shows that card once there is a routine, so the link waits for one too. */}
-      {S.routines.length > 0 && (
+      {routines.length > 0 && (
         <Section className="plan-link">
           <Row
             icon="chart"
@@ -754,18 +754,16 @@ function HeldRoutines({
   list,
   className,
   data,
-  update,
   children
 }: {
   list: Routine[]
   className: string
   data: Record<string, string | boolean | undefined>
-  update: Update
   children: (r: Routine, canSwipe: () => boolean) => ReactNode
 }) {
   const ids = list.map(r => r.id)
   const r = useListReorder(list.length, (from, to) =>
-    update((s: State) => {
+    editGymRecords((s: State) => {
       const a = s.routines.findIndex(x => x.id === ids[from]),
         b = s.routines.findIndex(x => x.id === ids[to])
       if (a < 0 || b < 0 || a === b) return
@@ -787,20 +785,18 @@ function HeldRoutines({
 /** One folder's routines in Edit: the minus deletes, the handle moves it inside its folder. */
 function EditRoutines({
   list,
-  update,
   sub,
   remove,
   folder
 }: {
   list: Routine[]
-  update: Update
   sub: (r: Routine) => string
   remove: (r: Routine) => void
   folder: string
 }) {
   const ids = list.map(r => r.id)
   const r = useListReorder(list.length, (from, to) =>
-    update((s: State) => {
+    editGymRecords((s: State) => {
       const a = s.routines.findIndex(x => x.id === ids[from]),
         b = s.routines.findIndex(x => x.id === ids[to])
       if (a < 0 || b < 0 || a === b) return
@@ -850,7 +846,7 @@ function EditRoutines({
   )
 }
 
-function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateFunction }) {
+function Routines({ S, nav }: { S: State; nav: NavigateFunction }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
   // Which folders are open on this device (lib/routine-folders.ts), keyed by lower-case name.
@@ -860,12 +856,12 @@ function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateF
     setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open }))
   }
   const swipe = workoutControls(S).swipeSets
-  const routines = S.routines
+  const routines = useRoutines()
   // The order of this list is the order of `S.routines`, and every other screen reads the same
   // array (the Start screen, the day sheets, the routine pickers), so moving a routine here moves
   // it everywhere (#142). A hold moves one, in Edit too (EditRoutines, HeldRoutines).
 
-  const addRoutine = () => newRoutine(update, nav)
+  const addRoutine = () => newRoutine(nav)
   // The same delete as RoutineEdit's "Delete routine" button (lib/routines.ts), with an Undo in
   // place of its confirm (v1.3.11): the swipe and the edit-mode minus both land here.
   const remove = (r: Routine) => deleteRoutineWithUndo(r.id)
@@ -873,7 +869,7 @@ function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateF
   // one, and staying on this list rather than opening it.
   const duplicate = (r: Routine) => {
     const copy = copyRoutine(r, t('Copy'))
-    update((s: State) => {
+    editGymRecords((s: State) => {
       const at = s.routines.findIndex(x => x.id === r.id)
       s.routines.splice(at < 0 ? s.routines.length : at + 1, 0, copy)
     })
@@ -883,7 +879,7 @@ function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateF
     useUI.getState().toast(t('Copied as “{0}”.', copy.name), {
       action: t('Undo'),
       onAction: () => {
-        update((s: State) => {
+        editGymRecords((s: State) => {
           if (s.routines.some(x => x.id === copy.id)) deleteRoutine(s, copy.id)
         })
       }
@@ -927,14 +923,7 @@ function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateF
               groupRoutines(routines).map(g => {
                 if (!g.routines.length) return null
                 const list = (
-                  <EditRoutines
-                    key={'e' + g.folder}
-                    list={g.routines}
-                    update={update}
-                    sub={sub}
-                    remove={remove}
-                    folder={g.folder}
-                  />
+                  <EditRoutines key={'e' + g.folder} list={g.routines} sub={sub} remove={remove} folder={g.folder} />
                 )
                 if (!g.folder) return list
                 return (
@@ -957,7 +946,6 @@ function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateF
                   <HeldRoutines
                     key={'l' + (g.fav ? '*' : g.folder)}
                     list={g.routines}
-                    update={update}
                     className="list routine-list plan-routines"
                     data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined }}
                   >
@@ -1038,7 +1026,7 @@ function Routines({ S, update, nav }: { S: State; update: Update; nav: NavigateF
       ) : (
         <>
           <EmptyState icon="clipboard" title={t('No routines yet.')}>
-            <Button variant="tinted" icon="plus" onClick={() => newRoutine(update, nav)}>
+            <Button variant="tinted" icon="plus" onClick={() => newRoutine(nav)}>
               {t('New routine')}
             </Button>
           </EmptyState>

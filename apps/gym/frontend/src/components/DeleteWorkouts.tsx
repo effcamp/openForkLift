@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords } from '../data/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
@@ -23,7 +24,6 @@ interface DeleteWorkoutsOpts {
 
 function DeleteWorkouts({ close, onBackup, signedIn }: DeleteWorkoutsOpts & { close: () => void }) {
   const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
   const [onlyBefore, setOnlyBefore] = useState(false)
   const [before, setBefore] = useState(todayISO())
@@ -40,7 +40,7 @@ function DeleteWorkouts({ close, onBackup, signedIn }: DeleteWorkoutsOpts & { cl
   }
   const go = () => {
     let removed: Workout[] = []
-    update((s: State) => {
+    editGymRecords((s: State) => {
       removed = deleteWorkoutsOnly(s, onlyBefore ? { before } : {})
     })
     close()
@@ -48,7 +48,7 @@ function DeleteWorkouts({ close, onBackup, signedIn }: DeleteWorkoutsOpts & { cl
       action: t('Undo'),
       ms: 12000,
       onAction: () => {
-        update((s: State) => {
+        editGymRecords((s: State) => {
           restoreWorkouts(s, removed)
         })
         toast(t('Workouts are back'))
