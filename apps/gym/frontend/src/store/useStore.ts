@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import * as z from 'zod/mini'
 import { setRemoteAuth } from '../lib/api.ts'
-import { orRest, trpcClient } from '../lib/trpc.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
@@ -100,7 +100,7 @@ export interface Sync {
   lastSynced: number
   server: string | null
 }
-/** The instance's public config (GET /api/config). */
+/** The instance's public config (system.config). */
 export interface Config {
   signed_in?: boolean
   default_lang?: unknown
@@ -288,8 +288,8 @@ const SYNCED_FP_KEY = 'gym_synced_fp' // a fingerprint of that copy (lib/sync-ch
 const STASH_KEY = 'gym_stash'
 const STASH_FILE = 'opengym-stash.json'
 // A browser sign-out whose request never reached the server. The session cookie is HttpOnly, so
-// only the server's answer to /api/logout takes it out of the browser; until that answer comes,
-// boot sends the logout again instead of asking /api/me, which would sign the browser straight
+// only the server's answer to auth.logout takes it out of the browser; until that answer comes,
+// boot sends the logout again instead of asking auth.me, which would sign the browser straight
 // back in without the password. Any sign-in replaces the cookie and clears the mark.
 const LOGOUT_OWED_KEY = 'gym_logout_owed'
 // A sign-in (or a phone's pairing) whose question about this device's own entries has not been
@@ -301,8 +301,7 @@ const LOGOUT_OWED_KEY = 'gym_logout_owed'
 const ADOPT_KEY = 'gym_adopt'
 // In a request of its own: what else is being asked must not share a sign-out's fate.
 const ALONE = { context: { alone: true } }
-const askLogout = () =>
-  orRest(trpcClient.auth.logout.mutate(undefined, ALONE), '/api/logout', { method: 'POST', body: '{}' })
+const askLogout = () => trpcClient.auth.logout.mutate(undefined, ALONE)
 // Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
 const askMe = (): Promise<{ user?: User | null; deviceToken?: unknown }> => trpcClient.auth.me.query()
 // Reads the mark with no argument, sets or clears it with one. Storage that cannot be read owes nothing.
@@ -756,7 +755,7 @@ export const useStore = create<StoreState>()((set, get) => {
   let pushing: Promise<void> | null = null // the PUT in flight, so a second push waits for it instead of racing it
   let pushAgain = false // a push asked for while one was in flight — run once more after it
   let pulling: Promise<void> | null = null // the GET in flight, so two resume signals make one request
-  let configFetch: Promise<Config | null> | null = null // the /api/config in flight, so two callers make one request
+  let configFetch: Promise<Config | null> | null = null // the system.config in flight, so two callers make one request
   let pushPending = false // a change made before boot's pull — pushed once boot is through
   let forceNext = false // the next push replaces the server copy outright (reset)
   // A backup import's replace: pushed against the revision the import's check read (importRead),
@@ -1471,9 +1470,8 @@ export const useStore = create<StoreState>()((set, get) => {
     markOwed(false)
   }
 
-  /* Per-record sync (root docs/WAVE3.md), on when the server says `records` in /api/config: the
-     copy goes to the server as the records that changed (lib/record-sync.ts), and the server's
-     changes come back as records, instead of the whole document both ways. What this device last
+  /* Per-record sync (root docs/WAVE3.md): the copy goes to the server as the records that changed
+     (lib/record-sync.ts), and the server's changes come back as records, instead of the whole document both ways. What this device last
      agreed with the server about each record (`known`), the cursor of the last pull and a batch
      sent without an answer yet (`inflight`, sent again as it is, so the server answers it once)
      are kept in localStorage, for this account on this server. */
@@ -2747,7 +2745,7 @@ export const useStore = create<StoreState>()((set, get) => {
       if (v) setSync({ auth: false, offline: false, lastError: null })
     },
 
-    // Public config from /api/config (signup_open, password_login). null until the first successful
+    // Public config from system.config (signup_open, password_login). null until the first successful
     // fetch — the login screen and boot both read it, so it is fetched once and cached here
     // rather than by each screen that happens to need it.
     config: null,
@@ -2763,7 +2761,7 @@ export const useStore = create<StoreState>()((set, get) => {
       if (configFetch) return configFetch
       configFetch = (async () => {
         try {
-          const c: Config = await orRest(trpcClient.system.config.query(), '/api/config')
+          const c: Config = await trpcClient.system.config.query()
           rememberDefaultLang(c)
           set({ config: c })
           return c
@@ -2845,7 +2843,7 @@ export const useStore = create<StoreState>()((set, get) => {
         if (!adopt && !other && owner !== u.id) persist(get().S, false, false)
         // The file follows at once, as the new account's: until then it holds the previous one's.
         if (other && MOBILE) void nativePersist(true)
-        // The server adds its session-only keys (API tokens, MCP, integrations…) to /api/config
+        // The server adds its session-only keys (API tokens, MCP, integrations…) to system.config
         // only for a session, and says whether it saw one in `signed_in`. A copy fetched before
         // this sign-in (boot's, or the login screen asking for invite_only) lacks them until the
         // next reload. Ask again, unawaited: nothing on this path waits for the answer.
@@ -3148,10 +3146,7 @@ export const useStore = create<StoreState>()((set, get) => {
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
-      await orRest(trpcClient.auth.logoutAll.mutate(undefined, ALONE), '/api/logout/all', {
-        method: 'POST',
-        body: '{}'
-      })
+      await trpcClient.auth.logoutAll.mutate(undefined, ALONE)
       await dropPush() // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
@@ -3184,13 +3179,13 @@ export const useStore = create<StoreState>()((set, get) => {
           setSync({ server: pairedBase })
           await restoreFromMirror(remote)
           try {
-            const me = await orRest(askMe(), '/api/me') // also catches a token revoked elsewhere (sign out everywhere)
+            const me = await askMe() // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
             // The server replaces a device token once it is a month old (api/sessions.js): the new
             // one is kept from here on, and the old one stops working once the server sees it used.
             if (me.deviceToken) await adoptDeviceToken(me.deviceToken).catch(() => {})
             get().setUser(me.user)
-            // The paired server's /api/config, the same one the web boot reads.
+            // The paired server's system.config, the same one the web boot reads.
             await get().loadConfig()
             // Closed with the pairing's question still open: asked again, and nothing is pulled
             // or pushed until it is answered — this copy may still be the one from before pairing.
@@ -3280,12 +3275,12 @@ export const useStore = create<StoreState>()((set, get) => {
         }
       }
       try {
-        // Nobody is signed in and the server has just said so (`signed_in` in /api/config, made
-        // with the same cookie /api/me would read): asking anyway only earns the 401 every
+        // Nobody is signed in and the server has just said so (`signed_in` in system.config, made
+        // with the same cookie auth.me would read): asking anyway only earns the 401 every
         // guest's start used to print in the console as an error. Skipped on a plain `false`
         // alone: a server from before the flag, or one that did not answer, is asked as before.
         if (cfg?.signed_in === false) throw Object.assign(new Error('not signed in'), { status: 401 })
-        const me = await orRest(asked ?? askMe(), '/api/me')
+        const me = await (asked ?? askMe())
         if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
         get().setUser(me.user)
         // Closed with the sign-in's question still open: asked again once the app is up (see the

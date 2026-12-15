@@ -232,27 +232,9 @@ describe('the web boot', () => {
       expect(useStore.getState().user).toEqual(USER)
     })
 
-    it('a server from before tRPC is asked over REST, and starts and signs out as before', async () => {
-      const before = trpcFetch.getMockImplementation()
-      trpcFetch.mockImplementation(async () => { throw Object.assign(new Error('older server'), { status: 404, code: 'no-trpc' }) })
-      try {
-        await bootWith({ allow_guest: true, signed_in: true }, () => ({ user: USER }), USER)
-        expect(paths().slice(0, 2)).toEqual(['GET /api/config', 'GET /api/me'])
-        expect(useStore.getState()).toMatchObject({ user: USER, config: { signed_in: true } })
-
-        serving()
-        await useStore.getState().signOut({ force: true })
-        expect(paths()).toContain('POST /api/logout')
-        expect(localStorage.getItem('gym_logout_owed')).toBeNull()
-      } finally {
-        trpcFetch.mockImplementation(before)
-      }
-    })
-
-    // The other direction: this app against a server from before the flag, or one that did not
-    // answer /api/config. Only a plain `false` skips the question.
+    // The other direction: a server that did not answer system.config, or not with the flag. Only a plain `false` skips the question.
     it.each([
-      ['a server from before the flag', { allow_guest: true }],
+      ['a config without the flag', { allow_guest: true }],
       ['a flag that is not a boolean', { allow_guest: true, signed_in: null }],
       ['a config that could not be read', null]
     ])('%s is asked as before, and its 401 still signs out', async (_, config) => {

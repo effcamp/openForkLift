@@ -15,10 +15,6 @@ import { createRemoteProfile, type RemoteProfile } from './remote.ts'
 import type { Scopes } from './state.ts'
 
 const env = process.env
-if (env.OPENGYM_DATA)
-  console.error(
-    '[forklift-mcp] OPENGYM_DATA is no longer read: the profile comes from your ForkLift server (FORKLIFT_URL, FORKLIFT_TOKEN)'
-  )
 
 let remote: RemoteProfile | null = null
 let scopes: Scopes | null = null

@@ -10,7 +10,7 @@
  * own uploads folder (api/media.js, whose GC keeps state.avatar.m). Only the hash travels in the
  * state, so the picture follows the account to every device, and the stamped settings merge
  * (lib/sync-merge.ts stampEdits) keeps the one set last. A server that does not say it keeps
- * avatars (media.avatar in GET /api/config), or one with uploads off, never gets the file: the
+ * avatars (media.avatar in system.config), or one with uploads off, never gets the file: the
  * picture stays on the device that has it, and the others show the letter.
  *
  * Nobody but the account sees it: GET /api/media/{hash} only ever looks in the caller's own folder,

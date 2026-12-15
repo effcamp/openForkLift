@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { tokenFor, withSessions, recordsReady, readProfile, putProfile } from '../../api/test/helpers.mjs'
+import { tokenFor, withSessions, recordsReady, readProfile, putProfile, rpcMutate } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -39,8 +39,7 @@ let child, dataDir, apiBase, mcp, mcpUrl, log = ''
 const owner = () => ({ Cookie: cookie(A), 'Sec-Fetch-Site': 'same-origin' })
 const stored = async () => (await readProfile(apiBase, owner())).S
 async function makeToken(uid, scopes) {
-  const r = await fetch(apiBase + '/api/tokens', { method: 'POST', headers: { Cookie: cookie(uid), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'test', scopes }) })
-  return r.json()
+  return (await rpcMutate(apiBase, 'tokens.create', { name: 'test', scopes }, { Cookie: cookie(uid), 'Sec-Fetch-Site': 'same-origin' })).body
 }
 async function connect(token) {
   const client = new Client({ name: 'test', version: '1' })
@@ -188,8 +187,8 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     const { token, id } = await makeToken(A, { workouts: 'view' })
     const client = await connect(token)
     expect((await call(client, 'list_workouts')).workouts).toBeTruthy()
-    const rv = await fetch(apiBase + '/api/tokens/revoke', { method: 'POST', headers: { Cookie: cookie(A), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
-    expect((await rv.json()).revoked).toBe(1)
+    const rv = await rpcMutate(apiBase, 'tokens.revoke', { id }, owner())
+    expect(rv.body.revoked).toBe(1)
     expect((await post({ Authorization: 'Bearer ' + token })).status).toBe(401)
     await client.close().catch(() => {})
   })
