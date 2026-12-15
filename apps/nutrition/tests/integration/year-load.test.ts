@@ -2,8 +2,9 @@
 // API answers in reasonable time and the year views stay complete.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
-import { exported, freshDb, run, signUp } from '../helpers'
+import { exported, freshDb, run, signUp, userOf } from '../helpers'
 import type { FoodOp } from '@contract/ops'
+import { rings } from '@/modules/analytics/service'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -61,5 +62,12 @@ describe('a year of entries', () => {
     const { r, ms } = await timed(() => exported(u))
     expect(JSON.parse(r.text).diary.length).toBeGreaterThan(3000)
     expect(ms).toBeLessThan(8000)
+  })
+
+  it('the year of rings is complete: 365 days, every one logged', async () => {
+    const { r, ms } = await timed(async () => rings(h.db, await userOf(u), FROM, TO))
+    expect(ms).toBeLessThan(4000)
+    expect(r).toHaveLength(365)
+    expect(r.every((d) => (d.values.energy ?? 0) > 2000)).toBe(true)
   })
 })

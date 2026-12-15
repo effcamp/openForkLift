@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { freshDb, run, signUp, type Person } from '../helpers'
-import { isoWeek } from '@/modules/analytics/service'
+import { freshDb, run, signUp, userOf, type Person } from '../helpers'
+import { isoWeek, rings } from '@/modules/analytics/service'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -63,6 +63,23 @@ describe('history', () => {
     expect(isoWeek('2026-10-05')).toBe('2026-W41')
     expect(isoWeek('2026-01-01')).toBe('2026-W01')
     expect(isoWeek('2027-01-01')).toBe('2026-W53')
+  })
+})
+
+describe('rings', () => {
+  it('gives energy and macros per day against that day\'s targets', async () => {
+    const r = await rings(h.db, await userOf(alice), '2026-10-04', '2026-10-06')
+    const [d4, d5, d6] = r
+    expect(d4).toMatchObject({ date: '2026-10-04', logged: false, values: {}, targets: { energy: 2400, protein: 160 } })
+    expect(d5).toMatchObject({ logged: true, values: { energy: 2500, protein: 180, carbohydrate: 250, fat: 80 }, partial: [] })
+    // the snack without energy makes the day's energy a lower bound
+    expect(d6.values).toMatchObject({ energy: 1800, protein: 140 })
+    expect(d6.partial).toContain('energy')
+    const other = await rings(h.db, await userOf(bob), '2026-10-05', '2026-10-05')
+    expect(other[0]).toMatchObject({ values: { energy: 9999 }, targets: {} })
+    // days before the first targets are measured against those first targets
+    const early = await rings(h.db, await userOf(alice), '2026-08-30', '2026-08-30')
+    expect(early[0].targets).toEqual({ energy: 2400, protein: 160 })
   })
 })
 
