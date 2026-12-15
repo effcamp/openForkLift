@@ -20,8 +20,19 @@ COPY src/packages/contract/package.json ./src/packages/contract/
 COPY src/packages/core/package.json ./src/packages/core/
 COPY src/packages/db/package.json ./src/packages/db/
 COPY src/packages/env/package.json ./src/packages/env/
+# --config.minimum-release-age=0: the week-old rule (docs/DEPENDENCIES.md) is checked when the lockfile
+# changes, by `pnpm install` on a dev machine, Dependabot and the Release workflow's checks. A frozen
+# install can only take what the lockfile already names, so checking it again here only asks the
+# registry about every package: most of this image's build time (docs/perf/images.md).
+# Then drop what the server never loads: type declarations (@types/*, *.d.ts), TypeScript sources some
+# packages ship (Node won't strip types under node_modules, so it can't run them) and source maps.
+# @electric-sql/pglite (27 MB) is an optional peer of drizzle-orm that the lockfile pairs with it for
+# the tests; the server talks to Postgres through postgres.js only (src/packages/db/index.ts).
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter '@forklift/api...' install --frozen-lockfile --prod --ignore-scripts
+    pnpm --filter '@forklift/api...' install --frozen-lockfile --prod --ignore-scripts --config.minimum-release-age=0 \
+ && rm -rf node_modules/.pnpm/@electric-sql+pglite@* \
+ && rm -rf node_modules/.pnpm/@types+* node_modules/.pnpm/undici-types@* \
+ && find node_modules/.pnpm -type f \( -name '*.ts' -o -name '*.mts' -o -name '*.cts' -o -name '*.map' \) -delete
 
 # The nutrition handlers this API serves (src/services/api/nutrition.ts): bundled with their
 # dependencies into one file, beside a copy of nutrition's migrations, the bundled food catalogue
@@ -31,7 +42,7 @@ COPY src/packages/contract/package.json ./src/packages/contract/
 COPY src/packages/env/package.json ./src/packages/env/
 COPY src/packages/food/package.json ./src/packages/food/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter '@forklift/food...' install --frozen-lockfile --ignore-scripts
+    pnpm --filter '@forklift/food...' install --frozen-lockfile --ignore-scripts --config.minimum-release-age=0
 COPY src/packages/food ./src/packages/food
 COPY catalogue/foods ./catalogue/foods
 COPY src/packages/contract ./src/packages/contract
@@ -39,7 +50,7 @@ COPY src/packages/env ./src/packages/env
 COPY tsconfig.base.json ./
 RUN node src/packages/food/build.mjs --out /out/nutrition
 
-FROM node:26-alpine AS default
+FROM node:26-alpine AS runtime
 
 ARG VERSION=dev
 ARG VCS_REF=dev
@@ -100,6 +111,7 @@ HEALTHCHECK --interval=30s \
 # nothing in it spawns npm. Its bundled dependency tree (tar, brace-expansion, ...) is where
 # every vulnerability the image scan ever reported lived — none of them was in a package the
 # app uses. Gone from the published image.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# The C headers for building native addons (/usr/local/include) go too: nothing is compiled here.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/include
 # Last, so every RUN above still has root and the container itself never does.
 USER node

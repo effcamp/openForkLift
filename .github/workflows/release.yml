@@ -245,8 +245,10 @@ jobs:
             org.opencontainers.image.version=${{ needs.plan.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.created=${{ steps.date.outputs.now }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          # No build cache (docs/perf/images.md): with the installs down to seconds, saving the layers to
+          # the GitHub Actions cache took longer (40 to 75 s) than building them, and a fresh build means
+          # every release's `apk upgrade` takes alpine's current fixes instead of an older cached layer.
+          no-cache: true
 
       - name: Check the image (no env files, keys or secrets; our labels)
         run: scripts/release-image-check.sh "$IMAGE" "${{ github.server_url }}/${{ github.repository }}"

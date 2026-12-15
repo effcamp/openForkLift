@@ -24,8 +24,9 @@ COPY src/packages/core/package.json ./src/packages/core/
 COPY src/packages/db/package.json ./src/packages/db/
 # --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
 # break it.
+# --config.minimum-release-age=0: as in api.Dockerfile, the lockfile was checked when it changed.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter '@forklift/client...' install --frozen-lockfile --ignore-scripts
+    pnpm --filter '@forklift/client...' install --frozen-lockfile --ignore-scripts --config.minimum-release-age=0
 COPY tsconfig.base.json ./
 COPY src/packages ./src/packages
 COPY src/apps/client ./src/apps/client
@@ -39,7 +40,7 @@ RUN APP_BUILD="$APP_BUILD" pnpm run build
 # (nginxinc/docker-nginx-unprivileged#428) and stopped pushing to the old name at 1.31.7, so
 # the old name never got 1.31.9 and the fixes in it (https://nginx.org/en/CHANGES). Same image,
 # same Dockerfiles, same uid 101 layout. Dependabot and Renovate do not follow a renamed image.
-FROM nginx/nginx-unprivileged:1-alpine
+FROM nginx/nginx-unprivileged:1-alpine AS runtime
 # Same reason as in api.Dockerfile: alpine fixes land faster than the nginx image is rebuilt.
 # The base's last instruction is USER 101, and apk then exits 99 — it cannot open its log as
 # that user. Upgrade as root, then switch back. 101 has to be the last USER in this file so
