@@ -2,9 +2,11 @@ import { supersetMeta } from './superset-meta.ts'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
 import { isWarmupRow } from './workout-model.ts'
+import { warmupRest } from './rest-defaults.ts'
 
 /** A session entry, as far as the flow reads it. */
 export interface FlowEntry {
+  id?: string
   sets?: ({ done?: boolean; restSec?: unknown } & Record<string, unknown>)[]
   target?: FlowTarget | null
 }
@@ -134,27 +136,29 @@ export function restOnRecheck({
  * How long the rest after a completed set should run, in seconds.
  *
  * An exercise may carry its own `restSec` in its target (issue #10) — a heavy triple and a set
- * of curls do not want the same break. One that carries none inherits `defaultRestSec`, the
- * global rest timer, which is what every routine did before the field existed.
+ * of curls do not want the same break. One that carries none inherits `defaultRestSec`: seconds
+ * for all, or a function of the exercise id (main lifts and accessories rest differently,
+ * lib/rest-defaults.ts defaultRest).
  *
  * `unit` is the superset group the set belongs to, as entry indices — a plain exercise is a
  * group of one. A group rests once, after the round, so it takes the LONGEST rest any of its
  * members asked for: the shortest would send you back to the bar before the member that needs
  * the most recovery is ready.
  *
- * `defaultRestSec` of 0 is the rest timer turned off (v1.2.11). That silences the members that
+ * A default of 0 is the rest timer turned off (v1.2.11). That silences the members that
  * have no rest of their own, but an exercise that explicitly asks for one still gets it — the
  * setting is a default, and this field overrides the default.
  */
 export function restSecFor(
   entries: Entries | null | undefined,
   unit: Unit | null | undefined,
-  defaultRestSec: number,
+  defaultRestSec: number | ((exId: string | undefined) => number),
   setRest: { idx: number; sec: number } | null = null
 ): number {
-  const fallback = defaultRestSec > 0 ? defaultRestSec : 0
+  const fallback = (id?: string) =>
+    Math.max(0, (typeof defaultRestSec === 'function' ? defaultRestSec(id) : defaultRestSec) || 0)
   const idxs = isList(unit) && unit.length ? unit : []
-  if (!idxs.length) return fallback
+  if (!idxs.length) return fallback()
   // A superset with a rest of its own (#292) rests exactly that after each round.
   if (idxs.length > 1) {
     const { rest } = supersetMeta(entries, idxs, { onTarget: true })
@@ -164,7 +168,7 @@ export function restSecFor(
     // `setRest` is the ticked set's own rest ({ idx, sec }, a pyramid set): it stands in for
     // that member's exercise rest, and a superset still takes the longest of the group.
     const own = setRest?.idx === idx && setRest.sec > 0 ? setRest.sec : ownExerciseRest(entries?.[idx]?.target)
-    return Math.max(longest, own ?? fallback)
+    return Math.max(longest, own ?? fallback(entries?.[idx]?.id))
   }, 0)
 }
 
@@ -214,8 +218,8 @@ export function transitionRestFor(
  * next to `restSec`. It applies between ramp sets only: the break after the LAST ramp set, into
  * the first work set, is `workRestSec` (the value restSecFor resolved), because that is the rest
  * the first heavy set actually needs. An exercise without the field falls back to `profileSec`,
- * the profile's warm-up rest (0 = no timer), and without that, like a work set, rests
- * `workRestSec` — exactly what every routine did before either existed.
+ * the profile's warm-up rest (S.warmupRestSec), which is half of `workRestSec` until one is picked
+ * (lib/rest-defaults.ts warmupRest).
  */
 export function warmupRestSecFor(
   entry: FlowEntry | null | undefined,
@@ -232,11 +236,7 @@ export function warmupRestSecFor(
   if (entry?.target?.warmupRestOff === true) return 0
   const own = Number(entry?.target?.warmupRestSec)
   if (own > 0) return own
-  // Then the profile's (Settings > Workout, S.warmupRestSec): 0 is "no timer", absent is like
-  // the work sets.
-  const all = typeof profileSec === 'number' && Number.isFinite(profileSec) ? Math.round(profileSec) : null
-  if (all === 0) return 0
-  return all !== null && all > 0 ? all : workRestSec
+  return warmupRest(profileSec, workRestSec)
 }
 
 /**

@@ -2602,6 +2602,13 @@ export default {
   'Pick a time': 'Süre seç',
   'Rest between sides': 'Taraflar arası dinlenme',
   'Rest between warm-ups': 'Isınma setleri arası dinlenme',
+  'Rest after compound lifts': 'Bileşik hareketlerden sonra dinlenme',
+  'Rest after accessories': 'Yardımcı hareketlerden sonra dinlenme',
+  'Half the work sets': 'Çalışma setlerinin yarısı',
+  'Type of lift': 'Hareket türü',
+  'Main lift': 'Ana hareket',
+  'Accessory': 'Yardımcı hareket',
+  'Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.': 'Ana hareketlerde dinlenme daha uzundur ve bileşik hareketlerin otomatik ısınması uygulanır. Bu hareket için her yerde geçerlidir.',
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Isınma setleri hafif, o yüzden daha az ya da hiç dinlenmeyebilir. Sonuncusu yine de ilk çalışma setinden önce tam dinlenmeyi alır.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Fotoğraf ekle',

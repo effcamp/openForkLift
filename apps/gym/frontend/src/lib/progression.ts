@@ -34,6 +34,7 @@ import { nextRung } from './ladders.ts'
 import { gymSplitView } from './gym-split.ts'
 import { isPyramid } from './pyramid.ts'
 import { backoffAt } from './backoff.ts'
+import { defaultRest } from './rest-defaults.ts'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import type { Entry, ExCfg, SetMode, SetRow, State } from '../types/model.ts'
 
@@ -715,10 +716,10 @@ export function recentEstimatedMax(
 export const DENSITY_STEP = 15
 export const DENSITY_FLOOR = 45
 export function densityRestOf(
-  S: Maybe<{ restSec?: unknown }>,
-  cfg: Maybe<{ restSec?: unknown; restMin?: unknown }>
+  S: Maybe<Partial<State>>,
+  cfg: Maybe<{ id?: string; restSec?: unknown; restMin?: unknown }>
 ): { start: number; floor: number } {
-  const start = Number(cfg?.restSec) > 0 ? Number(cfg?.restSec) : Number(S?.restSec) > 0 ? Number(S?.restSec) : 90
+  const start = Number(cfg?.restSec) > 0 ? Number(cfg?.restSec) : defaultRest(S, cfg?.id) || 90
   const floor = Math.min(start, Number(cfg?.restMin) > 0 ? Number(cfg?.restMin) : DENSITY_FLOOR)
   return { start, floor }
 }

@@ -187,6 +187,8 @@ import {
 } from './lib/circuit.ts'
 import { modeName, MODE_HINT } from './lib/circuit-copy.ts'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.ts'
+import { defaultRest, warmupRest, warmupRestChoice } from './lib/rest-defaults.ts'
+import { isCompoundEx, liftKindOf, withLiftKind } from './lib/lift-kind.ts'
 import Icon from './components/Icon.tsx'
 import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText } from './lib/bands.ts'
 import { BandChips } from './components/Bands.tsx'
@@ -1251,6 +1253,39 @@ function ExUnitRow({ ex, onChange }: { ex: Exercise; onChange?: (before: State, 
           'For gyms that mix kg and lb. This exercise is shown and typed in it everywhere, plates and steps included. Totals in Stats stay in {0}.',
           profileUnit(st)
         )}
+      </div>
+    </>
+  )
+}
+
+/* ============================ main lift or accessory ============================ */
+// Which default rest the exercise takes, and whether "Auto for compounds" ramps it (#165,
+// lib/lift-kind.ts). Per exercise, not per plan, like the weight unit above.
+function LiftKindRow({ ex }: { ex: Exercise }) {
+  const st = useStore(s => s.S)
+  return (
+    <>
+      <div className="sect-b" style={{ marginBottom: 8 }}>
+        <SelectRow
+          icon="dumbbell"
+          iconTint="var(--acc)"
+          title={t('Type of lift')}
+          sheetTitle={t('Type of lift')}
+          value={liftKindOf(st, ex.id) || ''}
+          onChange={v =>
+            update(s => {
+              s.liftKind = withLiftKind(s.liftKind, ex.id, v || null)
+            })
+          }
+          options={[
+            { value: '', label: t('Default ({0})', isCompoundEx(ex.id) ? t('Main lift') : t('Accessory')) },
+            { value: 'main', label: t('Main lift') },
+            { value: 'accessory', label: t('Accessory') }
+          ]}
+        />
+      </div>
+      <div className="small dim" style={{ marginBottom: 18 }}>
+        {t('Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.')}
       </div>
     </>
   )
@@ -4376,10 +4411,6 @@ function ExConfig({
   // config it opened with and the one it saves are in the profile's.
   const live = useStore(s => s.S)
   const st = exView(live, ex.id)
-  // No warm-up rest of its own: the profile's (Settings > Workout) when it has one, else the work rest.
-  const warmAll = typeof st.warmupRestSec === 'number' ? st.warmupRestSec : null
-  const warmLikeAll =
-    warmAll === null ? t('Like the work sets') : t('Default ({0})', warmAll > 0 ? fmtRest(warmAll) : t('No timer'))
   // And the rest into the next exercise (D#487): the profile's, else like the work sets.
   const nextAll = typeof st.nextRestSec === 'number' ? st.nextRestSec : null
   const nextLikeAll =
@@ -4387,7 +4418,7 @@ function ExConfig({
   // A hold's switch-sides pause when it has none of its own (Workout.jsx SWITCH_SIDES_SEC).
   const sideDefault = t('Default ({0})', fmtRest(10))
   // No rest of its own: the default rest timer's, which may itself be off.
-  const restLikeAll = t('Default ({0})', fmtRest(st.restSec))
+  const restLikeAll = t('Default ({0})', fmtRest(defaultRest(st, ex.id)))
   // A catalogue cardio exercise logs intervals by default, but it can be counted in sets x reps
   // or timed like any other (#678). A saved duration/speed plan keeps its cardio form even after
   // the catalogue moved its exercise out of cardio (jumping jacks, #717).
@@ -4435,9 +4466,13 @@ function ExConfig({
     update(s => {
       s.bandEx = withBandEx(s.bandEx, ex.id, on, bandsByEq)
     })
-  // What a warm-up rests without one of its own, for its wheel to open on (#735): the profile's,
-  // else the work sets' (lib/supersetFlow.ts warmupRestSecFor).
-  const warmApplies = warmAll !== null ? warmAll : (ownExerciseRest(c) ?? st.restSec)
+  // What a warm-up rests without one of its own, for its row and for its wheel to open on (#735):
+  // the profile's choice, a share of the work sets' rest or a time (lib/rest-defaults.ts).
+  const warmApplies = warmupRest(st.warmupRestSec, ownExerciseRest(c) ?? defaultRest(st, ex.id))
+  const warmLikeAll =
+    warmupRestChoice(st.warmupRestSec) === 'work'
+      ? t('Like the work sets')
+      : t('Default ({0})', warmApplies > 0 ? fmtRest(warmApplies) : t('No timer'))
   // Pyramid sets: one rep target per set, in place of the flat Sets × Reps (CONTEXT.md).
   const pyramid = mode === 'reps' && isPyramid({ ...c, mode })
   const setPyramidAt = (i: number, v: number | 'max') =>
@@ -5034,6 +5069,7 @@ function ExConfig({
           {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
         </div>
       )}
+      {!cardio && <LiftKindRow ex={ex} />}
       {/* Per-exercise rest (issue #10). Its own full-width row, like the other steppers with an
         explanation under them, and outside every mode branch because a heavy triple, a plank
         and a cardio interval all rest — they just do not all want the same break. */}
@@ -5077,7 +5113,7 @@ function ExConfig({
                   onClick: () =>
                     durationSheet({
                       title: t('Rest for this exercise'),
-                      value: restWheelValue(c.restSec, c.restOff === true ? 0 : (st.restSec ?? 0)),
+                      value: restWheelValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id)),
                       max: REST_MAX,
                       off: t('No timer'),
                       onDone: v =>
@@ -5163,7 +5199,7 @@ function ExConfig({
           </div>
         </>
       }
-      {/* The warm-ups' own rest: the profile's or like the work sets (no field, as always), no timer,
+      {/* The warm-ups' own rest: the profile's (no field, as always), no timer,
         or a time of their own. The last warm-up still rests the full work rest before the first work set. */}
       {!cardio && (
         <>
@@ -5211,7 +5247,7 @@ function ExConfig({
                       onClick: () =>
                         durationSheet({
                           title: t('Rest between warm-ups'),
-                          value: restWheelValue(c.warmupRestSec, warmApplies ?? 0),
+                          value: restWheelValue(c.warmupRestSec, warmApplies),
                           max: REST_MAX,
                           off: t('No timer'),
                           onDone: v =>

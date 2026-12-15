@@ -2657,6 +2657,13 @@ export default {
   'Pick a time': 'اختر مدة',
   'Rest between sides': 'الاستراحة بين الجانبين',
   'Rest between warm-ups': 'الاستراحة بين مجموعات الإحماء',
+  'Rest after compound lifts': 'الراحة بعد التمارين المركبة',
+  'Rest after accessories': 'الراحة بعد التمارين المساعدة',
+  'Half the work sets': 'نصف راحة مجموعات العمل',
+  'Type of lift': 'نوع التمرين',
+  'Main lift': 'تمرين أساسي',
+  'Accessory': 'تمرين مساعد',
+  'Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.': 'التمارين الأساسية لها راحة أطول وتحصل على الإحماء التلقائي للتمارين المركبة. ينطبق على هذا التمرين في كل مكان.',
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'مجموعات الإحماء خفيفة، فيمكن أن تكون استراحتها أقصر أو بلا استراحة. آخرها يحصل على الاستراحة الكاملة قبل أول مجموعة عمل.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'إضافة صور',

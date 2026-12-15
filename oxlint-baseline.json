@@ -1644,7 +1644,6 @@
    "eslint(no-unused-vars)": 1
   },
   "apps/gym/frontend/src/lib/warmup-ramp.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 5
   },
   "apps/gym/frontend/src/lib/week-left.ts": {
@@ -1856,7 +1855,7 @@
    "typescript(no-non-null-assertion)": 143,
    "typescript(no-unnecessary-type-conversion)": 6,
    "typescript(no-unsafe-member-access)": 3,
-   "typescript(prefer-nullish-coalescing)": 58,
+   "typescript(prefer-nullish-coalescing)": 57,
    "typescript(prefer-optional-chain)": 13,
    "typescript(require-array-sort-compare)": 1,
    "typescript(restrict-plus-operands)": 1,
@@ -2373,7 +2372,7 @@
   },
   "apps/gym/frontend/src/views/Settings.warmup-bars.test.jsx": {
    "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 14
+   "typescript(no-floating-promises)": 12
   },
   "apps/gym/frontend/src/views/Settings.weight-step.test.jsx": {
    "typescript(no-floating-promises)": 7
@@ -2569,7 +2568,7 @@
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 97,
+   "typescript(no-non-null-assertion)": 96,
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 5,
    "typescript(no-unsafe-call)": 4,

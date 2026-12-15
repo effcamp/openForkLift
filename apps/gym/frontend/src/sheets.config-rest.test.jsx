@@ -6,6 +6,9 @@ import { EXDB, EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
+import { bindUI } from './components/ui.tsx'
+
+bindUI(useUI)
 
 // An exercise's own rest: the default, "No timer" (Discord lajawi; a 0:00 used to mean the
 // default, so there was no way to say none) or a time of its own, as for the warm-ups. The wheel
@@ -30,7 +33,7 @@ describe('exercise settings: rest for this exercise', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', restSec: 120 } }))
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', restSec: 60, compoundRestSec: 120, liftKind: {} } }))
     document.body.innerHTML = ''
   })
   afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
@@ -67,6 +70,21 @@ describe('exercise settings: rest for this exercise', () => {
     pick(render(useUI.getState().sheets.at(-1)), 'Default (2:00)')
     act(() => save(host2))
     expect('restOff' in again.mock.calls[0][0] || 'restSec' in again.mock.calls[0][0]).toBe(false)
+  })
+
+  it('follows the type of lift: told it is an accessory, it rests as one, and the choice is the exercise’s', () => {
+    const typeRow = h => [...h.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Type of lift')
+    const onSave = vi.fn()
+    exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps' }, onSave)
+    const host = render(useUI.getState().sheets.at(-1))
+    expect(typeRow(host).querySelector('.lrow-v').textContent).toBe('Default (Main lift)')
+    void act(() => typeRow(host).click())
+    const choices = render(useUI.getState().sheets.at(-1))
+    void act(() => [...choices.querySelectorAll('.lrow')].find(b => b.textContent === 'Accessory').click())
+    expect(useStore.getState().S.liftKind['0009']).toMatchObject({ kind: 'accessory', _ts: expect.any(Number) })
+    expect(restRow(host).querySelector('.lrow-v').textContent).toBe('Default (1:00)')
+    void act(() => save(host))
+    expect('liftKind' in onSave.mock.calls[0][0]).toBe(false)
   })
 
   it('cardio keeps its "No timer" too', () => {
@@ -108,13 +126,13 @@ describe('exercise settings: rest for this exercise', () => {
     expect(onSave.mock.calls[0][0].restSec).toBe(75)
   })
 
-  it('the warm-ups’ wheel opens on their rest that applies: the profile’s, else the work sets’ (#735)', () => {
+  it('the warm-ups’ wheel opens on their rest that applies: the profile’s, else half the work sets’ (#735, #165)', () => {
     exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 }, vi.fn())
     let host = render(useUI.getState().sheets.at(-1))
     const warmRow = h => [...h.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Rest between warm-ups')
     act(() => warmRow(host).click())
     pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
-    expect(render(useUI.getState().sheets.at(-1)).querySelector('.dw-read').textContent).toBe('1:15')
+    expect(render(useUI.getState().sheets.at(-1)).querySelector('.dw-read').textContent).toBe('38s')
 
     useStore.setState(s => ({ S: { ...s.S, warmupRestSec: 40 } }))
     exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2, restSec: 75 }, vi.fn())
@@ -132,7 +150,7 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', restSec: 120 } }))
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', restSec: 60, compoundRestSec: 120, liftKind: {} } }))
     document.body.innerHTML = ''
   })
   afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
@@ -143,7 +161,7 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupSets: 2 }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
-    expect(row(host, 'Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Like the work sets')
+    expect(row(host, 'Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Default (1:00)')
     expect(row(host, 'Rest between sides')).toBeUndefined()
     act(() => save(host))
     const out = onSave.mock.calls[0][0]
@@ -183,7 +201,7 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     expect('warmupRestSec' in again.mock.calls[0][0]).toBe(false)
   })
 
-  it('"No timer" from the menu is saved as that, and "Like the work sets" takes it away again', () => {
+  it('"No timer" from the menu is saved as that, and the default takes it away again', () => {
     const onSave = vi.fn()
     exConfigSheet(ex, { sets: 3, reps: 10, weight: 40, mode: 'reps', warmupRestSec: 45 }, onSave)
     const host = render(useUI.getState().sheets.at(-1))
@@ -193,7 +211,7 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     act(() => row(host, 'Rest between warm-ups').click())
     const menu2 = render(lastMenuItems())
     expect(row(host, 'Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('No timer')
-    act(() => [...menu2.querySelectorAll('.menu-item')].find(b => b.textContent.includes('Like the work sets')).click())
+    act(() => [...menu2.querySelectorAll('.menu-item')].find(b => b.textContent.includes('Default (1:00)')).click())
     act(() => save(host))
     const out = onSave.mock.calls[0][0]
     expect('warmupRestOff' in out || 'warmupRestSec' in out).toBe(false)

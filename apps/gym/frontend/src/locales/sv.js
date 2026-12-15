@@ -2630,6 +2630,13 @@ export default {
   'Pick a time': 'Välj en tid',
   'Rest between sides': 'Vila mellan sidorna',
   'Rest between warm-ups': 'Vila mellan uppvärmningsset',
+  'Rest after compound lifts': 'Vila efter flerledsövningar',
+  'Rest after accessories': 'Vila efter hjälpövningar',
+  'Half the work sets': 'Hälften av arbetssetens',
+  'Type of lift': 'Typ av övning',
+  'Main lift': 'Huvudlyft',
+  'Accessory': 'Hjälpövning',
+  'Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.': 'Huvudlyft vilar längre och får den automatiska uppvärmningen för flerledsövningar. Gäller den här övningen överallt.',
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Uppvärmningsset är lätta, så de klarar sig med mindre vila, eller ingen alls. Det sista får ändå full vila före ditt första arbetsset.',
 
   // --- progress photos for any day (#557) ---

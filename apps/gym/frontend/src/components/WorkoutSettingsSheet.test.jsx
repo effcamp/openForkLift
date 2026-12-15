@@ -53,10 +53,11 @@ const S = () => useStore.getState().S
 describe('the in-workout settings sheet', () => {
   it('has the rows people change at the gym, then All settings', () => {
     expect([...host.querySelectorAll('.lrow-t')].map(e => e.textContent)).toEqual([
-      'Rest timer', 'Play a sound', 'Vibrate', 'Flash the screen', 'Keep screen awake',
+      'Rest after compound lifts', 'Rest after accessories', 'Play a sound', 'Vibrate', 'Flash the screen', 'Keep screen awake',
       'Effort per set', 'Swipe actions', 'All settings',
     ])
-    expect(row('Rest timer').querySelector('.lrow-v').textContent).toBe('1:30')
+    expect(row('Rest after compound lifts').querySelector('.lrow-v').textContent).toBe('3:00')
+    expect(row('Rest after accessories').querySelector('.lrow-v').textContent).toBe('1:30')
     expect(row('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)
   })
 
@@ -70,16 +71,17 @@ describe('the in-workout settings sheet', () => {
   })
 
   it('sets the rest timer on the wheel, 0:00 being off', () => {
-    act(() => row('Rest timer').click())
+    act(() => row('Rest after accessories').click())
     const sheet = useUI.getState().sheets.at(-1)
     const el = document.createElement('div')
     document.body.appendChild(el)
     const r = createRoot(el)
     act(() => r.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-    expect(el.querySelector('h3').textContent).toBe('Rest timer')
+    expect(el.querySelector('h3').textContent).toBe('Rest after accessories')
     expect(el.querySelector('.dw-read').textContent).toBe('1:30')
     act(() => [...el.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
     expect(S().restSec).toBe(90)
+    expect('compoundRestSec' in S()).toBe(false) // nothing about the compounds was picked
     act(() => r.unmount()); el.remove()
   })
 

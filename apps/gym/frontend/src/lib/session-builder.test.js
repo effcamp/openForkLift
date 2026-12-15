@@ -21,7 +21,7 @@ describe('session builder', () => {
     for (const minutes of [20, 40, 60]) {
       const s = buildSession(base(), opts({ terms: ['group:legs'], minutes }))
       expect(Math.abs(s.minutes - minutes), String(minutes)).toBeLessThanOrEqual(8)
-      expect(s.minutes).toBe(estimateMinutes(s.picks.map(p => p.cfg)))
+      expect(s.minutes).toBe(estimateMinutes(base(), s.picks.map(p => p.cfg)))
     }
   })
 

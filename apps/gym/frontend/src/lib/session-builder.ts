@@ -10,7 +10,7 @@
 //              left out and said so; if every picked muscle is tired, they stay and a line says so
 //   history    exercises you logged come first (how often, and not the very same as two days
 //              ago), your favourites before them, then the everyday staples (lib/exercises.ts)
-//   sets/reps  a compound lift 3 × 8 with 2 minutes rest, isolation work 3 × 12 with 75 s, a hold
+//   sets/reps  a compound lift 3 × 8, isolation work 3 × 12, resting as Settings says, a hold
 //              3 × 30 s; the count of exercises grows until the estimate fills the minutes asked
 //
 // WHAT IT GIVES BACK
@@ -40,12 +40,13 @@ import { defaultConfig, lastBW } from './history.ts'
 import { isoOf } from './format.ts'
 import { addDays } from './time.ts'
 import { activityStimuli } from './activities.ts'
+import { defaultRest } from './rest-defaults.ts'
 import type { PerMuscle } from './muscles.ts'
 import type { Exercise, ExCfg, Routine, State } from '../types/model.ts'
 
 type Profile = Partial<State> | null | undefined
 /** A routine entry as the builder sets it up. */
-export type PickConfig = ExCfg & { id: string; sets: number; restSec: number }
+export type PickConfig = ExCfg & { id: string; sets: number }
 /** One exercise the builder picked, and why: i18n keys with their arguments. */
 export interface SessionPick {
   id: string
@@ -165,16 +166,16 @@ export function pickConfig(S: Profile, e: Exercise, compound: boolean): PickConf
   const base = { ...defaultConfig(e.id, 'reps'), id: e.id }
   const loaded = isLoadedEq(e)
   const reps = compound && loaded ? 8 : isBodyweightEq(e) ? 10 : 12
-  return { ...base, sets: 3, reps, restSec: compound && loaded ? 120 : 75 }
+  return { ...base, sets: 3, reps }
 }
 
 /** The minutes a list of routine entries takes, roughly: work, rest and a minute and a half to set up each. */
-export function estimateMinutes(cfgs: readonly ExCfg[]): number {
+export function estimateMinutes(S: Profile, cfgs: readonly ExCfg[]): number {
   let sec = 0
   for (const c of cfgs) {
     const sets = Math.max(1, c.sets || 1)
     const work = c.mode === 'time' ? c.sec || 30 : Math.max(35, (c.reps || 10) * 4)
-    sec += sets * work + (sets - 1) * (c.restSec || 90) + 90
+    sec += sets * work + (sets - 1) * (c.restSec || defaultRest(S, c.id) || 90) + 90
   }
   return Math.round(sec / 60)
 }
@@ -270,7 +271,7 @@ export function buildSession(
   const hits: Record<string, number> = Object.fromEntries(fresh.map(m => [m, 0]))
   const cap = (m: string): number => capOf(m, fresh.length === 1)
   const picks: SessionPick[] = []
-  const time = (extra: ExCfg[] = []): number => estimateMinutes([...picks.map(p => p.cfg), ...extra])
+  const time = (extra: ExCfg[] = []): number => estimateMinutes(S, [...picks.map(p => p.cfg), ...extra])
   for (let guard = 0; guard < 40 && picks.length < MAX_PICKS; guard++) {
     if (picks.length && time() >= minutes - 3) break
     const open = fresh.filter(m => (hits[m] as number) < cap(m))
@@ -306,7 +307,14 @@ export function buildSession(
       if (time() >= minutes - 3) break
       if (p.cfg.sets >= (p.compound ? 5 : 4)) continue
       const more = { ...p.cfg, sets: p.cfg.sets + 1 }
-      if (estimateMinutes(picks.map(x => (x === p ? more : x.cfg))) > minutes + 3) continue
+      if (
+        estimateMinutes(
+          S,
+          picks.map(x => (x === p ? more : x.cfg))
+        ) >
+        minutes + 3
+      )
+        continue
       p.cfg = more
     }
   }
@@ -339,7 +347,14 @@ export function swapPick(
   // It takes over the sets the session gave the one it replaces.
   const p = { ...p0, cfg: { ...p0.cfg, sets: was.cfg.sets } }
   const picks = session.picks.map((x, i) => (i === index ? p : x))
-  return { ...session, picks, minutes: estimateMinutes(picks.map(x => x.cfg)) }
+  return {
+    ...session,
+    picks,
+    minutes: estimateMinutes(
+      S,
+      picks.map(x => x.cfg)
+    )
+  }
 }
 
 /** A routine made of the session: the picks' entries, a name from the muscles. */
