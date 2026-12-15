@@ -5,7 +5,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useStore } from './store/useStore.js'
+import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { workoutDateSheet, workoutDetailSheet, workoutDurationSheet } from './sheets.jsx'
 import { backfillStart } from './lib/backfill.ts'

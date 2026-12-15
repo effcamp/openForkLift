@@ -3,7 +3,7 @@
 // and for the browsers and phones signed in. The rules are the server's (the password block in
 // api/server.js, api/sessions.js); this only words them.
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { useStore, hasData } from '../store/useStore.js'
+import { useStore, hasData } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { dateLocale } from '../lib/i18n-core.ts'
@@ -13,7 +13,8 @@ import { askAddDeviceData, confirmSheet } from '../sheets.jsx'
 import { Row, Button } from './ui.tsx'
 
 /** The signed-in owner, as the sign-in routes answer it. */
-interface SignedInUser {
+type SignedInUser = {
+  id: string
   name: string
 }
 /** A refused call (lib/api.ts): the HTTP status and the server's body. */

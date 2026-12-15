@@ -5,7 +5,7 @@
 // tile read that stamp as the time of the weigh-in: every imported point lands on today and the
 // 30-day window counts them all (a 2021-2022 import shows up as a +13.7 kg month). The readers
 // must place a weigh-in by its own date `d`, which the import leaves intact — verified end to
-// end: parseBodyweight writes historical `t` values and the store's stampChange (useStore.js)
+// end: parseBodyweight writes historical `t` values and the store's stampChange (useStore.ts)
 // overwrites them at Date.now() on the save that follows mergeImport.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -14,7 +14,7 @@ import Stats from './Stats.tsx'
 import { fmtNum } from '../lib/format.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
-vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
+vi.mock('../store/useStore.ts', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {},

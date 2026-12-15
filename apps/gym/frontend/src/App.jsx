@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { DEMO } from './lib/demo.ts'
 import { hideBoot } from './lib/boot.ts'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
-import { useStore } from './store/useStore.js'
+import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from './lib/format.ts'

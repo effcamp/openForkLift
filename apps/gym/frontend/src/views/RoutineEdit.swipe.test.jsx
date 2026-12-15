@@ -17,7 +17,7 @@ vi.mock('../components/Media.tsx', () => ({ Thumb: ({ ex }) => <span data-thumb=
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import RoutineEdit, { ROUTINE_LONG_PRESS_MS, removeRoutineExercise } from './RoutineEdit.tsx'
-import { DEF, useStore } from '../store/useStore.js'
+import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { closeOpenRow } from '../lib/use-swipe-row.ts'
 

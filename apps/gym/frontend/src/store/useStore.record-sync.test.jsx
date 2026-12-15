@@ -9,7 +9,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const workout = (id, d = '2026-12-01') => ({ id, d, start: 1, entries: [] })

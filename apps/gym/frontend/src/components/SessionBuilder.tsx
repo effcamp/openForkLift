@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.ts'
 import { uid } from '../lib/format.ts'

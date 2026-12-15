@@ -1,5 +1,5 @@
 // The food diary's state on this device: the days opened lately and their targets, as the server
-// last sent them. Apart from the profile store (useStore.js): food lives on the server, in
+// last sent them. Apart from the profile store (useStore.ts): food lives on the server, in
 // nutrition's tables, and is read and written over /api/nutrition/v1 (lib/food-api.ts). The days
 // read last are kept on the device, and logging, changing and deleting an entry work without a
 // connection: the write waits in an outbox (lib/food-outbox.ts) and is sent once the server answers.

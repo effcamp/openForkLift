@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => ({ S: {} }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const update = fn => { const next = JSON.parse(JSON.stringify(mocks.S)); fn(next); mocks.S = next }
   const useStore = sel => (sel ? sel({ S: mocks.S, update }) : { S: mocks.S, update })
   useStore.getState = () => ({ S: mocks.S, update })

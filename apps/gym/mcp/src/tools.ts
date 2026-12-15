@@ -40,7 +40,6 @@ import { McpError } from './api-client.ts'
 import type { Slot } from './labels.ts'
 import type { Entry, Exercise, Routine, SetRow, State, Weekday, Workout } from '../../frontend/src/types/model.ts'
 import type { WeighInDay } from '../../frontend/src/lib/weigh-ins.ts'
-import type { CustomMeasurement, MeasurementEntry } from '../../frontend/src/lib/measurements.ts'
 
 /* ---------- types ---------- */
 
@@ -52,22 +51,14 @@ interface ProfileRoutine extends Routine {
 /** A logged session with the fields these tools read. */
 interface ProfileWorkout extends Workout {
   prs?: string[]
-  /** The gym (equipment profile) it was done at (#808). */
-  gym?: { name?: unknown } | null
 }
 /** The profile as these tools read it. */
 export interface ProfileState extends State {
   routines: ProfileRoutine[]
   workouts: ProfileWorkout[]
   bodyweight?: WeighInDay[]
-  targetW?: number | null
-  /** Which reading of a day counts (lib/weigh-ins.ts). */
-  bwDaily?: unknown
   /** The confirmed working weight per exercise. */
   exWeights?: Record<string, { w?: number } | undefined>
-  measurements?: MeasurementEntry[]
-  customMeasurements?: CustomMeasurement[]
-  measurementEnabled?: string[]
 }
 /** An exercise as these tools read it: a catalogue or custom one, with its category. */
 type Ex = Exercise
@@ -122,7 +113,7 @@ export const isoDate = () =>
     )
 
 // A custom exercise lives in S.customEx and is merged into EXIDX by registerCustom() at
-// store load (useStore.js:54). The MCP server deliberately never calls it: http.ts serves
+// store load (useStore.ts:54). The MCP server deliberately never calls it: http.ts serves
 // several profiles from one process behind withRemoteState, so mutating the module-global
 // index would leak one profile's customs into another's reads.
 const customOf = (id: string, S: ProfileState): Ex | undefined => (S.customEx ?? []).find(ex => ex.id === id)
@@ -465,7 +456,6 @@ export const listWorkouts = defineTool({
 // Where a workout was done: the name of the gym (equipment profile) the app recorded (#808).
 const gymOf = (w: ProfileWorkout | undefined) => {
   const gym = w?.gym
-  // oxlint-disable-next-line typescript/no-base-to-string -- the name the app saved, read as its text
   return (gym && typeof gym === 'object' && String(gym.name || '').trim()) || null
 }
 

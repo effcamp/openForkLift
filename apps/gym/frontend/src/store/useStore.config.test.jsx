@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 
 import { api } from '../lib/api.ts'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 
 beforeEach(() => { api.mockReset(); useStore.setState({ config: null }) })
 afterEach(() => { useStore.setState({ config: null }) })

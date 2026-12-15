@@ -1,7 +1,7 @@
 // Mobile build only: the phone is not paired with a server yet (first launch, or after
 // Disconnect), so it connects to one. See lib/remote.ts for the sign-in this hands off to.
 import { useState, useRef, useEffect, type CSSProperties, type SyntheticEvent } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { openLostAccess } from '../components/LostAccess.tsx'
 import { MIN_PASSWORD, passwordError } from '../components/PasswordAuth.tsx'

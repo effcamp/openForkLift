@@ -1,9 +1,9 @@
 // The connection to the server, as the screens show it and act on it: the persistent indicator
 // (SyncBanner.tsx), the "Server & sync" block in Settings, and the question a sign-out or a
 // disconnect asks when the server has not got everything yet. The store decides the state
-// (useStore.js, `sync` — see statusOf there); this file only words it and offers what to do.
+// (useStore.ts, `sync` — see statusOf there); this file only words it and offers what to do.
 import { useEffect, useState, type ReactNode } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { fmtAgo, changeCount, todayISO } from '../lib/format.ts'
@@ -15,7 +15,7 @@ import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.tsx'
 import { openPasswordSignIn } from './PasswordAuth.tsx'
 import { Section, Row, Button } from './ui.tsx'
 
-/** The store's `sync` (store/useStore.js statusOf), as far as these screens read it. */
+/** The store's `sync` (store/useStore.ts statusOf), as far as these screens read it. */
 export interface SyncInfo {
   status?: string
   server?: string | null
@@ -53,7 +53,7 @@ interface KeptCopy {
   uid: string
   name?: string
 }
-/** The store's actions these screens call, until store/useStore.js is TypeScript. */
+/** The store's actions these screens call, until store/useStore.ts is TypeScript. */
 interface SyncStore {
   disconnectServer: (o?: { force?: boolean }) => Promise<LeaveResult | null>
   signOut: (o?: { force?: boolean }) => Promise<LeaveResult | null>
@@ -283,7 +283,7 @@ export const signInAgain = () => openPasswordSignIn()
 
 /* ---------------------------------------------------------- leaving the server ---------------
    Disconnect (phone), Sign out and Sign out everywhere (browser) never wipe changes the server
-   has not received (useStore.js). When some are owed, the store refuses and says how many; this
+   has not received (useStore.ts). When some are owed, the store refuses and says how many; this
    asks what to do: try again, export a backup, or go ahead anyway — which keeps the changes on
    the device until it reaches this server as this account again. `done(result)` runs once the
    device has actually left. */

@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import Modals from '../components/Modals.tsx'
 import { useUI } from '../store/useUI.ts'
-import { DEF, useStore } from '../store/useStore.js'
+import { DEF, useStore } from '../store/useStore.ts'
 
 vi.mock('../lib/sound.ts', async importOriginal => ({
   ...(await importOriginal()), beep: vi.fn(), chime: vi.fn(), unlock: vi.fn(), vibrate: vi.fn(),

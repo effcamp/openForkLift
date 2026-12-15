@@ -1,4 +1,4 @@
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { deviceRows } from '../lib/device-link-status.ts'
 import { usePendingWaited } from './SyncBanner.tsx'
 import { connectionView, useOnline } from './ServerSync.tsx'

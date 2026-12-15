@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({ user: { id: 'u1' }, config: { api_tokens: true, mcp: true }, toasts: [], calls: [], answers: {}, confirm: null, navs: [] }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: {}, user: mocks.user, config: mocks.config, refreshConfig: () => {} })
   const useStore = selector => (selector ? selector(snap()) : snap())
   useStore.getState = snap

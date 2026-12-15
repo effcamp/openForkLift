@@ -9,7 +9,7 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, hasData, useStore } from './useStore.js'
+import { DEF, hasData, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))

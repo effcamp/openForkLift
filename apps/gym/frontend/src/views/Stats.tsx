@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { scrollToTop } from '../lib/scroll-top.ts'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { countedS } from '../lib/counted-log.ts'
 import { EXIDX as EXIDX_JS, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
 import {
@@ -1238,7 +1238,7 @@ export default function Stats() {
   const speedUnit = speedUnitOf(S)
   const currentOf = (id: string): Current => {
     for (let i = workouts.length - 1; i >= 0; i--) {
-      const data = metricDataOf(workouts[i], id)
+      const data = metricDataOf(workouts[i]!, id)
       if (!data.mode) continue
       const mode = data.mode
       const rows = data.rows
@@ -1269,7 +1269,7 @@ export default function Stats() {
         if (reps > 0) return { mx: reps, unit: t('reps') }
       }
     }
-    return { mx: 0, unit: S.unit }
+    return { mx: 0, unit: S.unit ?? 'kg' }
   }
   const exHist: string[] = [...new Set<string>(workouts.flatMap((w: Workout) => w.entries.map(e => e.id)))].filter(
     id => EXIDX[id] || nameOf(id) !== id
@@ -1286,7 +1286,7 @@ export default function Stats() {
   const curMode = curEx
     ? (() => {
         for (let i = xw.length - 1; i >= 0; i--) {
-          const data = metricDataOf(xw[i], curEx)
+          const data = metricDataOf(xw[i]!, curEx)
           if (data.mode) return data.mode
           const entries = entriesForExercise(xw[i], curEx)
           for (let j = entries.length - 1; j >= 0; j--) {
@@ -1592,7 +1592,7 @@ export default function Stats() {
         accessory="chevron"
         tour="stats-measure"
         className="stats-link"
-        value={(S.measurements || []).length ? fmtDate(S.measurements[S.measurements.length - 1].d, true) : null}
+        value={S.measurements?.length ? fmtDate(S.measurements[S.measurements.length - 1]!.d, true) : null}
         onClick={() => nav('/measurements')}
       />
     ),
@@ -1702,7 +1702,7 @@ export default function Stats() {
                     {lifetime > 0 && (
                       <div className="tile wide" data-lifetime-volume>
                         <div className="l">{t('Lifted in total')}</div>
-                        <div className="v">{fmtVol(Math.round(lifetime), S.unit)}</div>
+                        <div className="v">{fmtVol(Math.round(lifetime), S.unit ?? 'kg')}</div>
                         <div className="small muted lifetime-sub" data-lifetime-totals>
                           {[
                             tn('{0} workout', '{0} workouts', totals.workouts),
@@ -1808,9 +1808,9 @@ export default function Stats() {
                       <LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} />
                     </div>
                     {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
-                    {S.bodyweight.length > 0 && <WeightRate S={S} />}
+                    {(S.bodyweight ?? []).length > 0 && <WeightRate S={S} />}
                     {/* every weigh-in, week by week with its average (Discord 'Weight') */}
-                    {S.bodyweight.length > 0 && (
+                    {(S.bodyweight ?? []).length > 0 && (
                       <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
                         <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>
                           {t('All weigh-ins')}

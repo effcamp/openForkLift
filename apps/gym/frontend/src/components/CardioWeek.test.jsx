@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ S: null }))
-vi.mock('../store/useStore.js', () => ({
+vi.mock('../store/useStore.ts', () => ({
   useStore: selector => selector({ S: mocks.S, update: fn => { const next = JSON.parse(JSON.stringify(mocks.S)); fn(next); mocks.S = next } }),
 }))
 vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ openSheet: () => {} }) } }))

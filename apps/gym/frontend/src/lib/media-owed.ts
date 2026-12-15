@@ -1,7 +1,7 @@
 /* Photos and videos this device holds that its server has not confirmed — owed, exactly like a
  * change that has not been pushed yet.
  *
- * The store (useStore.js) asks two things of this module before it lets a sign-out, a
+ * The store (useStore.ts) asks two things of this module before it lets a sign-out, a
  * disconnect or an account switch wipe the device: how many of the state's media are still
  * waiting (pendingRefCount), and to try once more to send them (settleMedia). Media that have not
  * reached the server are never deleted silently — they go into the stash with the state, whose

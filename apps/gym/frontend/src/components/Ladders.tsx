@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
@@ -95,7 +95,7 @@ function TrainIt({ ladder, rung, close }: { ladder: Ladder; rung: number; close:
         )}
       </div>
       <div className="list">
-        {(S.routines as Routine[]).map(r => (
+        {S.routines.map(r => (
           <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
             <span className="lrow-i">
               <Icon name={glyphOf(r.emoji)} />

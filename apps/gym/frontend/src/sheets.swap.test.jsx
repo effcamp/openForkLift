@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { swapActiveWorkoutExercise } from './sheets.jsx'
 import { EXDB } from './lib/exercises.ts'
-import { DEF, useStore } from './store/useStore.js'
+import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))

@@ -58,7 +58,7 @@ const render = el => {
 beforeAll(async () => {
   localStorage.clear()
   localStorage.setItem('gym_state_v1', JSON.stringify(V1_STATE))
-  ;({ useStore, DEF } = await import('./store/useStore.js'))
+  ;({ useStore, DEF } = await import('./store/useStore.ts'))
   H = await import('./lib/history.ts')
   views = {
     History: (await import('./views/History.tsx')).default,

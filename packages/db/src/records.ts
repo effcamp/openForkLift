@@ -1,5 +1,5 @@
 /* The gym profile as records (docs/WAVE3.md, per-record sync). The app keeps one profile document
-   (`S`, apps/gym/frontend/src/store/useStore.js DEF); the server keeps it as records of a few
+   (`S`, apps/gym/frontend/src/store/useStore.ts DEF); the server keeps it as records of a few
    kinds, each with a stable id, one table per kind (src/schema.ts). `splitProfile` turns a
    document into records and `joinProfile` turns records back into the document, losslessly but
    for the order of map keys, so the one-time import, the sync and a full export agree.

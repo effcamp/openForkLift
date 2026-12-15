@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from './store/useStore.js'
+import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { mergeStates } from './lib/sync-merge.ts'
 import { bwSheet, weighInsSheet } from './sheets.jsx'

@@ -2,7 +2,7 @@
 // http is not encrypted. Not for https://, a bare address (tried as https://) or the phone itself.
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../store/useStore.js', () => ({ useStore: () => ({}) }))
+vi.mock('../store/useStore.ts', () => ({ useStore: () => ({}) }))
 vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({}) } }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: () => {} }))
 vi.mock('../components/Icon.tsx', () => ({ default: () => null }))

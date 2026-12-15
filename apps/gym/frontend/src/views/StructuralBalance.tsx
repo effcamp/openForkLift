@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { countedS } from '../lib/counted-log.ts'
 import { exOr } from '../lib/exercises.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
@@ -35,7 +35,7 @@ export default function StructuralBalance() {
   const update = useStore(s => s.update)
   // Own keys only: a synced or imported id such as "constructor" would otherwise find an
   // Object.prototype member and take the screen down.
-  const templateId = Object.prototype.hasOwnProperty.call(TEMPLATES, S.balanceTemplate)
+  const templateId = Object.prototype.hasOwnProperty.call(TEMPLATES, S.balanceTemplate ?? '')
     ? (S.balanceTemplate as TemplateId)
     : DEFAULT_TEMPLATE_ID
   const template = TEMPLATES[templateId]

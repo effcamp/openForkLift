@@ -34,7 +34,7 @@ vi.mock('../lib/recovery.ts', async importOriginal => {
   return { ...actual, resolveSetRir: vi.fn(actual.resolveSetRir) }
 })
 
-vi.mock('../store/useStore.js', () => ({
+vi.mock('../store/useStore.ts', () => ({
   useStore: selector => selector({ S: mocks.S }),
 }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))

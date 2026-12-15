@@ -36,7 +36,7 @@ let DEF
 let OWNER = 'u0'
 async function openTab(user = { id: OWNER }) {
   vi.resetModules()
-  const m = await import('./useStore.js')
+  const m = await import('./useStore.ts')
   DEF = m.DEF
   tabs.push(m.useStore)
   m.useStore.setState({ user, ready: true })
@@ -74,7 +74,7 @@ beforeEach(async () => {
   OWNER = 'u' + (Number(OWNER.slice(1)) + 1)
   localStorage.setItem('gym_owner', OWNER)
   tabs = []
-  DEF = (await import('./useStore.js')).DEF
+  DEF = (await import('./useStore.ts')).DEF
 })
 afterEach(() => { for (const t of tabs) t.setState({ user: null, ready: false }); localStorage.clear() })
 

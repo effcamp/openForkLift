@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => {
   })
   return state
 })
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const useStore = selector => selector(mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }

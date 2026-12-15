@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const AHEAD = Date.now() + 86400000   // stamps written by a device a day ahead

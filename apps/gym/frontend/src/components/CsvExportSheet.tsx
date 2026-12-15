@@ -2,7 +2,7 @@
 // set) or body weight and measurements (one row per day) as a CSV file (lib/export-csv.ts). The
 // phone hands the file to the share sheet, the browser downloads it, the same way the JSON backup goes.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
@@ -58,7 +58,7 @@ export function CsvExportSheet({ close }: { close: () => void }) {
   const r: DateRange = range === 'all' ? { from: null, to: null } : rangeOf(range, { from, to, today })
   const counts = countsOf(S, r)
   const save = async (kind: 'body' | 'workouts') => {
-    const st = useStore.getState().S as State
+    const st = useStore.getState().S
     const text = csvOf[kind](st, r)
     const name = 'opengym-' + (kind === 'body' ? 'body' : 'workouts') + '-' + today + '.csv'
     close()

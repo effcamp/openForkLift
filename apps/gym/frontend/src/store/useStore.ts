@@ -7,17 +7,46 @@ import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
 import { rememberDefaultLang } from '../lib/default-lang.ts'
 import { stateJson } from '../lib/state-json.ts'
-import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.ts'
+import {
+  MOBILE,
+  initReminderSync,
+  nativeLoad,
+  nativeSave,
+  onAppActive,
+  readJsonFile,
+  syncReminder,
+  writeAutoBackup,
+  writeJsonFile
+} from '../lib/mobile.ts'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.ts'
 import { refillIfComplete } from '../lib/rotation.ts'
 import { liftLegacy } from '../lib/sync-legacy.ts'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.ts'
+import {
+  mergeStates,
+  localExtras,
+  stampChange,
+  highestStamp,
+  stampRestore,
+  stampReplace,
+  inUnitOf,
+  keepReset,
+  resetIdsOf,
+  mergeResetIds,
+  entryKey
+} from '../lib/sync-merge.ts'
 import { convertStateUnit } from '../lib/units.ts'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.ts'
 import { keptHashes } from '../lib/media-refs.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.ts'
-import { countChanges, syncFingerprint } from '../lib/sync-changes.ts'
-import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
+import { syncFingerprint } from '../lib/sync-changes.ts'
+import {
+  applyPulled,
+  applyResults,
+  clockOffset,
+  countPending,
+  fromRecords,
+  pendingChanges
+} from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.ts'
 import { appBase } from '../lib/app-base.ts'
 import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.ts'
@@ -29,6 +58,182 @@ import { WC_DEFAULT } from '../lib/workout-controls.ts'
 import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.ts'
 import { registerExerciseAliases } from '../lib/exercise-aliases.ts'
 import { pushSupported, disablePush } from '../lib/push.ts'
+import type { ApiError } from '../lib/api.ts'
+import type { Change, Known, SyncedRecord } from '../lib/record-sync.ts'
+import type { Doc, LocalExtras } from '../lib/sync-merge.ts'
+import type { Pairing } from '../lib/remote.ts'
+import type { State, Workout } from '../types/model.ts'
+
+/** The account signed in on this device. */
+export interface User {
+  id: string
+  name?: string
+  [key: string]: unknown
+}
+/** The connection as the screens show it (statusOf ranks the flags). */
+export type SyncStatus = 'local' | 'auth' | 'offline' | 'error' | 'held' | 'pending' | 'ok'
+/** What the last failed request said: its HTTP status (0 without an answer) and a code. */
+export interface SyncError {
+  status: number
+  code: string
+}
+/** The store's `sync`: see statusOf in the store for every field. */
+export interface Sync {
+  status: SyncStatus
+  offline: boolean
+  pending: boolean
+  auth: boolean
+  held: boolean
+  lastError: SyncError | null
+  lastSynced: number
+  server: string | null
+}
+/** The instance's public config (GET /api/config). */
+export interface Config {
+  signed_in?: boolean
+  default_lang?: unknown
+  /** Whether the server stores the API tokens (lib/api-tokens.ts). */
+  api_tokens?: unknown
+  /** Which kinds of photos and videos the server keeps (lib/media-sync.ts). */
+  media?: { workouts?: boolean; avatar?: boolean; [key: string]: unknown } | null
+  [key: string]: unknown
+}
+/** What unsyncedChanges answers: anything owed, how many changes (null when unknown), how many photos and videos. */
+export interface Unsynced {
+  owed: boolean
+  count: number | null
+  media?: number
+}
+/** What signing out or disconnecting answers (signOut). */
+export interface LeaveResult {
+  owed: boolean
+  count?: number | null
+  media?: number
+  stashed?: boolean
+}
+/** What an adoption did (adoptProfile); `stale` when another sign-in overtook it. */
+export interface AdoptResult {
+  adopted: boolean
+  added: boolean
+  merged?: boolean
+  stale?: boolean
+}
+/** The question about this device's own entries at a sign-in: true adds them to the profile. */
+export type AskDeviceData = (extras: LocalExtras) => unknown
+/** importConflict's answer: what a backup import would delete, and the server copy it read. */
+export interface ImportConflict {
+  workouts: number
+  state: Doc
+  rev: number | null
+  known?: Known
+  local?: boolean
+  device?: boolean
+}
+/** A copy kept on this device for an account (keptChanges). */
+export interface KeptCopy {
+  server: string | null
+  uid: string
+  name: string
+  at: number
+}
+
+/** The profile store: the copy (`S`), the account, the connection, and what changes them. */
+export interface StoreState {
+  S: State
+  user: User | null
+  ready: boolean
+  sync: Sync
+  config: Config | null
+  needsMobileOnboarding: boolean
+  onboardingAgain: boolean
+  permSteps: boolean
+  tourSandbox: boolean
+  keptRev: number
+  finishPermSteps: () => void
+  enterTourSandbox: (mut?: (S: State) => void) => void
+  leaveTourSandbox: () => void
+  saveNow: () => Promise<void>
+  update: (mut: (S: State) => void, push?: boolean) => void
+  saveHistoryEdit: () => Workout | undefined | null
+  discardHistoryEdit: () => void
+  deleteHistoryEdit: () => boolean
+  setUnit: (to: 'kg' | 'lb', opts?: { convert?: boolean }) => Promise<void> | null
+  resetEverything: () => Promise<void>
+  importConflict: (backup: Partial<State> | null | undefined) => Promise<ImportConflict | null>
+  importBackup: (backup: Partial<State>, opts?: { mergeWith?: ImportConflict | null }) => void
+  replaceState: (S: State, push?: boolean, opts?: { known?: Known }) => void
+  autoBackupNow: () => void
+  isGuest: () => boolean
+  setGuest: (v: boolean) => void
+  loadConfig: () => Promise<Config | null>
+  refreshConfig: () => Promise<Config | null>
+  setUser: (u: User | null, opts?: { adopt?: boolean | { alwaysAsk?: boolean } }) => void
+  pushState: () => Promise<void>
+  pullState: () => Promise<void>
+  syncNow: () => Promise<Sync>
+  unsyncedChanges: () => Unsynced
+  keptChanges: () => Promise<KeptCopy[]>
+  keptState: (server: string | null | undefined, uid: string) => Promise<State | null>
+  dropKept: (server: string | null | undefined, uid: string) => Promise<boolean>
+  stashedMediaHashes: () => Promise<Set<string>>
+  adoptProfile: (ask?: AskDeviceData | null, opts?: { alwaysAsk?: boolean }) => Promise<AdoptResult>
+  resumeAdoption: (ask?: AskDeviceData | null) => Promise<AdoptResult | null>
+  signOut: (opts?: { force?: boolean }) => Promise<LeaveResult>
+  connectToServer: (
+    url: string,
+    password: string,
+    ask?: AskDeviceData | null,
+    opts?: { name?: string }
+  ) => Promise<void>
+  afterConnect: (user: unknown, url: string, ask?: AskDeviceData | null) => Promise<void>
+  disconnectServer: (opts?: { force?: boolean }) => Promise<LeaveResult>
+  signOutAll: (opts?: { force?: boolean }) => Promise<LeaveResult>
+  resetDemo: () => Promise<void>
+  boot: () => Promise<void>
+}
+
+/** Where a copy stands with the server: the revision it descends from, and whether it owes a change. */
+interface SyncBase {
+  rev: number
+  ts: number
+  wid?: string
+}
+interface Meta {
+  base: SyncBase | null
+  owed: boolean
+}
+/** Per-record sync, for this account on this server (RECORDS_KEY). */
+interface Recs {
+  owner: string | null
+  server: string
+  cursor: number
+  known: Known
+  inflight: Change[] | null
+}
+/** A copy kept aside for an account (STASH_KEY). */
+interface Stash extends KeptCopy {
+  state: State
+  adopt?: boolean
+}
+type Stashes = Record<string, Stash | undefined>
+/** A sign-in's open question (ADOPT_KEY); `pre` the names of what the copy held when it began. */
+interface AdoptMark {
+  uid: string
+  rejoined: boolean
+  alwaysAsk: boolean
+  pre?: Record<string, string[]>
+}
+/** The server's whole profile (serverDoc). */
+interface ServerDoc {
+  state: Doc | null
+  rev: number
+  known: Known
+  take: () => void
+}
+/** A copy read loosely, as storage, a backup or the server hands it over: the store's shape once DEF is under it. */
+const asState = (d: Doc | Record<string, unknown>): State => d as State
+/** A key's JSON (null when it is missing; throws on what is not JSON). */
+const parseStored = <T = unknown>(key: string): T | null => JSON.parse(localStorage.getItem(key) as string) as T | null
 
 const KEY = 'gym_state_v1'
 // Where the saved copy stands with the server: the revision it descends from, and its own `_ts`
@@ -38,7 +243,7 @@ const KEY = 'gym_state_v1'
 // in the store); this marker is written beside the saved copy for whichever tab loads it next.
 // See pushState/pullState.
 const SYNC_KEY = 'gym_sync'
-const RECORDS_KEY = 'gym_records'   // per-record sync: { owner, server, cursor, known, inflight } (lib/record-sync.ts)
+const RECORDS_KEY = 'gym_records' // per-record sync: { owner, server, cursor, known, inflight } (lib/record-sync.ts)
 // The server's clock minus this device's, as the last sync measured it (lib/record-sync.ts clockOffset).
 const CLOCK_KEY = 'gym_clock_offset'
 // Which write of the saved copy this is: a tab finds another tab's write by it (persist, joinSaved).
@@ -46,12 +251,12 @@ const WID_KEY = 'gym_state_wid'
 // Whose copy that write was: the owner (gym_owner) the writing tab held, '' for a guest's. A tab
 // joins only a copy written under the owner it holds itself (joinSaved, syncFromSaved).
 const WID_OWNER_KEY = 'gym_state_owner'
-const DIRTY_KEY = 'gym_dirty'          // the saved copy owes the server a change
+const DIRTY_KEY = 'gym_dirty' // the saved copy owes the server a change
 // An owed copy an older app (v1.3.9) left behind: its first sync stamps what it changed
 // (lib/sync-legacy.ts), holding the fingerprint that app last agreed on with the server.
 const LEGACY_KEY = 'gym_legacy_owed'
-const SYNCED_AT_KEY = 'gym_synced_at'  // when this device and the server last held the same copy
-const SYNCED_FP_KEY = 'gym_synced_fp'  // a fingerprint of that copy (lib/sync-changes.ts)
+const SYNCED_AT_KEY = 'gym_synced_at' // when this device and the server last held the same copy
+const SYNCED_FP_KEY = 'gym_synced_fp' // a fingerprint of that copy (lib/sync-changes.ts)
 // Changes a forced sign-out or disconnect kept on this device, by server and account, until it
 // reaches that server as that account again. On a phone also a file beside the state mirror.
 const STASH_KEY = 'gym_stash'
@@ -69,35 +274,60 @@ const LOGOUT_OWED_KEY = 'gym_logout_owed'
 // the next start instead of pushing the copy it still holds.
 const ADOPT_KEY = 'gym_adopt'
 // Reads the mark with no argument, sets or clears it with one. Storage that cannot be read owes nothing.
-function logoutOwed(on) {
+function logoutOwed(on?: boolean): boolean {
   try {
     if (on === undefined) return localStorage.getItem(LOGOUT_OWED_KEY) === '1'
-    if (on) localStorage.setItem(LOGOUT_OWED_KEY, '1'); else localStorage.removeItem(LOGOUT_OWED_KEY)
-  } catch { /* private mode with storage blocked */ }
+    if (on) localStorage.setItem(LOGOUT_OWED_KEY, '1')
+    else localStorage.removeItem(LOGOUT_OWED_KEY)
+  } catch {
+    /* private mode with storage blocked */
+  }
   return false
 }
 // Mobile build: whose copy the file mirror (lib/mobile.ts, opengym-state.json) holds, and which
 // one — { owner, ts }, written after it (saveMirror). A device fact, so never inside S.
 const MIRROR_OWNER_FILE = 'opengym-state-owner.json'
-const CHECK_MIN_MS = 3000    // rev checks closer together than this are the same event (focus + visibility)
-const POLL_MS = 30000        // while the app is open and signed in, ask the server for its revision this often
-const AUTO_BACKUP_SOON_MS = 2000   // several photos picked at once make one backup
+const CHECK_MIN_MS = 3000 // rev checks closer together than this are the same event (focus + visibility)
+const POLL_MS = 30000 // while the app is open and signed in, ask the server for its revision this often
+const AUTO_BACKUP_SOON_MS = 2000 // several photos picked at once make one backup
 // Whether `next` has a workout photo or video that `prev` had on none of its workouts.
-const workoutMediaHashes = S => (Array.isArray(S?.workouts) ? S.workouts : [])
-  .flatMap(w => (Array.isArray(w?.media) ? w.media.map(m => m?.hash).filter(h => typeof h === 'string' && h) : []))
-const gainedWorkoutMedia = (prev, next) => {
+const workoutMediaHashes = (S: Partial<State> | null | undefined): string[] =>
+  (Array.isArray(S?.workouts) ? S.workouts : []).flatMap(w =>
+    Array.isArray(w?.media)
+      ? (w.media as ({ hash?: unknown } | null)[])
+          .map(m => m?.hash)
+          .filter((h): h is string => typeof h === 'string' && !!h)
+      : []
+  )
+const gainedWorkoutMedia = (prev: State, next: State) => {
   const had = new Set(workoutMediaHashes(prev))
   return workoutMediaHashes(next).some(h => !had.has(h))
 }
+/** The settings every loaded copy starts from: a saved copy goes over it (Object.assign). */
 export const DEF = {
-  unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, soundOnSilent: false, vibrateOnSilent: false, timerFlash: false, timedSetOvertime: false, keepAwake: true, lang: 'en',
+  unit: 'kg',
+  restSec: 90,
+  restPauseSec: 15,
+  sound: true,
+  soundOnSilent: false,
+  vibrateOnSilent: false,
+  timerFlash: false,
+  timedSetOvertime: false,
+  keepAwake: true,
+  lang: 'en',
   // accent: the old iOS green on purpose. A loaded copy that never picked one (saved before accents,
   // a server document, a backup) keeps the green it always had; a new profile starts on the
   // brand's green instead (freshState, lib/accent.ts NEW_ACCENT).
-  theme: 'dark', accent: 'lime', body: 'male', targetW: null,
+  theme: 'dark',
+  accent: 'lime',
+  body: 'male',
+  targetW: null,
   // The weekly-rate corridor on the body-weight card (#759, lib/bodyweight.ts rateCorridor).
   rateGoal: null,
-  bodyweight: [], routines: [], week: {}, dayPlan: {},
+  bodyweight: [],
+  routines: [],
+  week: {},
+  dayPlan: {},
   // A note per day off (#261): { [iso]: { tag, text, _ts } } (lib/day-notes.ts). A noted day is
   // excused from the missed-day nudge; each day merges on its own stamp (lib/sync-merge.ts).
   dayNotes: {},
@@ -107,10 +337,12 @@ export const DEF = {
   dayForm: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (lib/measurements.ts); merged like weigh-ins (lib/sync-merge.ts).
-  measurements: [], measurementEnabled: null, customMeasurements: [],
+  measurements: [],
+  measurementEnabled: null,
+  customMeasurements: [],
   // Lengths in 'cm' or 'in' (#932), whatever the weight unit; null goes with it (lb → in).
   measureUnit: null,
-  queue: null,   // a planner's floating week (lib/queue.ts) — via the API, or by this rotation feature (below)
+  queue: null, // a planner's floating week (lib/queue.ts) — via the API, or by this rotation feature (below)
   // The in-app rotation's reusable definition — { id, sequence, label } (lib/rotation.ts). Never
   // a live queue: it only ever feeds `queue`, and `queue.rotationId` says the pass is managed here.
   rotation: null,
@@ -122,8 +354,13 @@ export const DEF = {
   // Programmes (#159, lib/programmes.ts): { [id]: programme }, merged per programme, and the one
   // running ({ id, startedOn, pausedOn?, cycle, bump, saved }) or null. Starting one writes its
   // schedule into `week` or `rotation` above, so everything that reads those follows it.
-  programmes: {}, programme: null,
-  exWeights: {}, workouts: [], active: null, customEx: [], gifSize: 'full',
+  programmes: {},
+  programme: null,
+  exWeights: {},
+  workouts: [],
+  active: null,
+  customEx: [],
+  gifSize: 'full',
   // Stats activity heatmap metric. Profiles without this key continue to open on time.
   heatmapMetric: 'time',
   // Settings → Units → "Count warm-ups in volume" (#719): off keeps volume to work sets.
@@ -149,18 +386,24 @@ export const DEF = {
   // server pull, backup import) still falls back to the `showRir` boolean this replaced and
   // keeps the column it had. See effortOf.
   // nudge/tone: the missed-workout nudge (lib/nudge.ts), opt-in, rides on the reminder.
-  reminder: { on: false, time: '08:00', tz: null, nudge: false, tone: 'friendly' }, effort: null, autoBackup: false,
+  reminder: { on: false, time: '08:00', tz: null, nudge: false, tone: 'friendly' },
+  effort: null,
+  autoBackup: false,
   // Equipment profiles (issue: filter Library/picker/routines by what you actually own —
   // e.g. "Home" vs "Gym" — building on the session-only equipment filter from issue #6).
   // Since 1.4.4 (#808) each profile is a gym and also keeps that gym's plates, dumbbells, bars and
   // machine stacks; the top-level plates/dumbbells/barDefaults/stackWeights below are the active
   // gym's copy, and `invGym` (absent until there is a profile) names the gym that copy belongs to.
   // How the two are kept in step, and why: lib/gym-inventory.ts.
-  equipProfiles: [], activeEquipId: null, equipFilterOn: false,
+  equipProfiles: [],
+  activeEquipId: null,
+  equipFilterOn: false,
   // Standing per-exercise notes, keyed by exercise id: the gym-specific facts that are true
   // every time you do the movement ("seat 4, pin 7"). Distinct from a routine's `note`, which
   // belongs to one exercise in one plan, and from a session note, which belongs to one day.
-  exNotes: {}, exAliases: {}, exShownName: {},
+  exNotes: {},
+  exAliases: {},
+  exShownName: {},
   // Favourite exercise ids (issue #6) — sorted to the top of the picker/Library. Personal, so
   // it syncs with the profile but is never part of a shared plan bundle (lib/favourites.ts).
   favEx: [],
@@ -270,9 +513,10 @@ export const DEF = {
   // lib/structuralBalance.ts's overrideKey(). An override (`{ id, _ts }`, `id: null` once
   // cleared) replaces that role's curated exercise-id whitelist with a single user-chosen
   // exercise id; the stamp is what lets a sync keep the choice made last (lib/sync-merge.ts).
-  balanceTemplate: DEFAULT_TEMPLATE_ID, balanceOverrides: {},
-}
-const clone = o => JSON.parse(JSON.stringify(o))
+  balanceTemplate: DEFAULT_TEMPLATE_ID,
+  balanceOverrides: {}
+} satisfies Partial<State> & Record<string, unknown>
+const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T
 
 // The draft an update() hands its producer: a copy of the state in which each top-level field is
 // copied (deep, as clone does) the first time the producer reads or writes it, and every field it
@@ -283,25 +527,37 @@ const clone = o => JSON.parse(JSON.stringify(o))
 // what reads them by identity — the stamps (sync-merge stampChange), the watch's ready sessions,
 // a component's selector — sees them as unchanged, which they are. `done()` turns the fields still
 // untouched into plain values; until then reading one copies it, as clone() would have.
-export function draftOf(prev) {
-  const S = {}
-  const plain = (k, value) => Object.defineProperty(S, k, { value, writable: true, enumerable: true, configurable: true })
+export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
+  const S = {} as Record<string, unknown>
+  const old = prev as Record<string, unknown>
+  const plain = (k: string, value: unknown) =>
+    Object.defineProperty(S, k, { value, writable: true, enumerable: true, configurable: true })
   for (const k of Object.keys(prev)) {
-    const v = prev[k]
+    const v = old[k]
     if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue
-    if (v === null || typeof v !== 'object') { S[k] = typeof v === 'number' && !Number.isFinite(v) ? null : v; continue }
+    if (v === null || typeof v !== 'object') {
+      S[k] = typeof v === 'number' && !Number.isFinite(v) ? null : v
+      continue
+    }
     Object.defineProperty(S, k, {
-      enumerable: true, configurable: true,
-      get() { const c = clone(v); plain(k, c); return c },
-      set(x) { plain(k, x) },
+      enumerable: true,
+      configurable: true,
+      get() {
+        const c = clone(v)
+        plain(k, c)
+        return c
+      },
+      set(x: unknown) {
+        plain(k, x)
+      }
     })
   }
   return {
-    S,
+    S: S as T,
     done() {
-      for (const k of Object.keys(S)) if (Object.getOwnPropertyDescriptor(S, k)?.get) plain(k, prev[k])
-      return S
-    },
+      for (const k of Object.keys(S)) if (Object.getOwnPropertyDescriptor(S, k)?.get) plain(k, old[k])
+      return S as T
+    }
   }
 }
 
@@ -312,8 +568,10 @@ export function draftOf(prev) {
 const detectedLang = () => {
   try {
     const base = (navigator.language || '').toLowerCase().split('-')[0]
-    if (RTL_LANGS.has(base)) return base
-  } catch (e) { /* ignore */ }
+    if (base && RTL_LANGS.has(base)) return base
+  } catch {
+    /* ignore */
+  }
   return 'en'
 }
 
@@ -321,8 +579,8 @@ const detectedLang = () => {
 // picked yet, so the instance's DEFAULT_LANG or the browser's language may set it
 // (lib/default-lang.ts, #303); picking one in Settings clears it. DEF does not carry the mark:
 // merged under a saved copy it would claim that every existing profile never chose.
-export function freshState() {
-  const s = clone(DEF)
+export function freshState(): State {
+  const s = asState(clone(DEF))
   s.lang = detectedLang()
   s.langAuto = true
   // Exercise animations: Small (v1.3.11), a thumbnail beside the exercise name that a tap opens,
@@ -336,22 +594,27 @@ export function freshState() {
 // A copy that starts over on this device: Reset everything, or another account signing in here.
 // It is a new profile like freshState's (weigh-in off, small animations), but in the language
 // already on screen, and still marked as never picked when it never was.
-export function restartedState(cur) {
+export function restartedState(cur: Partial<State> | null | undefined): State {
   const s = freshState()
-  if (cur?.lang) { s.lang = cur.lang; s.langAuto = cur.langAuto === true }
+  if (cur?.lang) {
+    s.lang = cur.lang
+    s.langAuto = cur.langAuto === true
+  }
   return s
 }
 
-function loadState() {
+function loadState(): State {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
-      const saved = JSON.parse(raw)
-      const s = sanitizeAccent(Object.assign(clone(DEF), saved))
+      const saved = JSON.parse(raw) as Record<string, unknown>
+      const s = asState(sanitizeAccent(Object.assign(clone(DEF), saved)))
       if (!saved.lang) s.lang = detectedLang()
       return s
     }
-  } catch (e) { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return freshState()
 }
 
@@ -359,48 +622,78 @@ function loadState() {
 // weigh-ins and custom exercises. A custom exercise is all a new guest may have made — with its
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
+const hasData = (st: Partial<State>): boolean =>
+  !!(
+    (st.workouts || []).length ||
+    (st.routines || []).length ||
+    (st.bodyweight || []).length ||
+    (st.customEx || []).length ||
+    ((st.measurements as unknown[] | undefined) || []).length ||
+    Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length)
+  )
 
 // What moves a running workout (persist): it starts or ends, an exercise or a set comes or goes, a
 // set or one side of it is ticked. Weights, reps and the rest of what is typed are left out.
-const workoutShape = a => a ? JSON.stringify([a.id, a.start, (a.entries || []).map(e => [e.id,
-  (e.sets || []).map(x => [!!x.done, !!x.sides?.L?.done, !!x.sides?.R?.done])])]) : null
+const workoutShape = (a: Workout | null | undefined) =>
+  a
+    ? JSON.stringify([
+        a.id,
+        a.start,
+        (a.entries || []).map(e => [e.id, (e.sets || []).map(x => [!!x.done, !!x.sides?.L?.done, !!x.sides?.R?.done])])
+      ])
+    : null
 
-export const useStore = create((set, get) => {
-  let pushTm = null
-  let saveTm = null
+export const useStore = create<StoreState>()((set, get) => {
+  type Timer = ReturnType<typeof setTimeout>
+  const stopTimer = (tm: Timer | null) => {
+    if (tm != null) clearTimeout(tm)
+  }
+  let pushTm: Timer | null = null
+  let saveTm: Timer | null = null
   let toldTooLarge = false
-  let toldNoRoom = false   // the save itself was refused — said once per streak, like the above
-  let pushing = null       // the PUT in flight, so a second push waits for it instead of racing it
-  let pushAgain = false    // a push asked for while one was in flight — run once more after it
-  let pulling = null       // the GET in flight, so two resume signals make one request
-  let configFetch = null   // the /api/config in flight, so two callers make one request
-  let pushPending = false  // a change made before boot's pull — pushed once boot is through
-  let forceNext = false    // the next push replaces the server copy outright (reset)
+  let toldNoRoom = false // the save itself was refused — said once per streak, like the above
+  let pushing: Promise<void> | null = null // the PUT in flight, so a second push waits for it instead of racing it
+  let pushAgain = false // a push asked for while one was in flight — run once more after it
+  let pulling: Promise<void> | null = null // the GET in flight, so two resume signals make one request
+  let configFetch: Promise<Config | null> | null = null // the /api/config in flight, so two callers make one request
+  let pushPending = false // a change made before boot's pull — pushed once boot is through
+  let forceNext = false // the next push replaces the server copy outright (reset)
   // A backup import's replace: pushed against the revision the import's check read (importRead),
   // so a change another device synced while the confirm was open is merged in, not wiped.
-  let replaceRev = null
-  let importRead = null    // what importConflict last read: { uid, state, rev }
+  let replaceRev: { known: Known } | null = null
+  let importRead: { uid: string | undefined; state: Doc | null; rev: number; known: Known } | null = null // what importConflict last read: { uid, state, rev }
   let lastCheck = 0
-  let pollTm = null
-  let offlineChanges = false   // a push failed for lack of network — the next one that lands says so
-  let backupTm = null      // phone: the auto-backup after workout media changed, on its debounce
-  let adoptHold = false    // a sign-in's adoption has not decided yet: no pull, no push (ADOPT_KEY)
-  let adopting = null      // the adoptProfile in flight
-  let rejoined = false     // the account signing in is the one this copy already belongs to (setUser)
-  let pairedBase = null    // mobile build: the address of the paired server, while there is one
-  let fpOf = null          // the copy the stored fingerprint was last taken of (confirmed)
-  let keeping = null       // phone: the file write of what keepForPrevious set aside, until it lands
-  let mirrorQ = Promise.resolve()   // phone: the file mirror's writes, one after the other (saveMirror)
+  let pollTm: Timer | null = null
+  let offlineChanges = false // a push failed for lack of network — the next one that lands says so
+  let backupTm: Timer | null = null // phone: the auto-backup after workout media changed, on its debounce
+  let adoptHold = false // a sign-in's adoption has not decided yet: no pull, no push (ADOPT_KEY)
+  let adopting: Promise<AdoptResult> | null = null // the adoptProfile in flight
+  let rejoined = false // the account signing in is the one this copy already belongs to (setUser)
+  let pairedBase: string | null = null // mobile build: the address of the paired server, while there is one
+  let fpOf: State | null = null // the copy the stored fingerprint was last taken of (confirmed)
+  let keeping: Promise<void> | null = null // phone: the file write of what keepForPrevious set aside, until it lands
+  let mirrorQ: Promise<void> = Promise.resolve() // phone: the file mirror's writes, one after the other (saveMirror)
   // The write of the saved copy this tab last read or made, and whose copy it was (joinSaved).
-  let seenWid = (() => { try { return localStorage.getItem(WID_KEY) } catch { return null } })()
+  let seenWid = (() => {
+    try {
+      return localStorage.getItem(WID_KEY)
+    } catch {
+      return null
+    }
+  })()
   // The tour's practice workout (components/Tour.jsx): while it runs the store shows a copy with a
   // sample session in it, and nothing of that copy is written anywhere: not to storage, not to the
   // phone's file, not to the server. `real` is the copy it stands in for, untouched, and comes back
   // as it was. Syncing waits meanwhile (a pull landing in the copy would be lost with it).
-  let sandbox = null       // { real, owesPush }
+  let sandbox: { real: State; owesPush: boolean } | null = null // { real, owesPush }
   const live = () => (sandbox ? sandbox.real : get().S)
-  let seenOwner = (() => { try { return localStorage.getItem('gym_owner') } catch { return null } })()
+  let seenOwner = (() => {
+    try {
+      return localStorage.getItem('gym_owner')
+    } catch {
+      return null
+    }
+  })()
   // Another tab signed in or out under this one (the gym_owner storage event below): what this
   // tab holds is no copy of the new owner's, so it writes nothing until it has taken that owner's
   // saved copy as it is (takeSaved).
@@ -410,25 +703,84 @@ export const useStore = create((set, get) => {
   // an app from before this one (v1.3.9), which stamped none of its settings, plan days or notes.
   // Noted now, before this app's first save writes a write id beside it.
   try {
-    if (!seenWid && seenOwner && localStorage.getItem(DIRTY_KEY) === '1' && localStorage.getItem(KEY) && !localStorage.getItem(LEGACY_KEY)) {
+    if (
+      !seenWid &&
+      seenOwner &&
+      localStorage.getItem(DIRTY_KEY) === '1' &&
+      localStorage.getItem(KEY) &&
+      !localStorage.getItem(LEGACY_KEY)
+    ) {
       let fp = null
-      try { fp = JSON.parse(localStorage.getItem(SYNCED_FP_KEY)) } catch { /* no fingerprint: the copy is kept aside instead */ }
+      try {
+        fp = parseStored(SYNCED_FP_KEY)
+      } catch {
+        /* no fingerprint: the copy is kept aside instead */
+      }
       localStorage.setItem(LEGACY_KEY, JSON.stringify({ fp, owner: seenOwner }))
     }
-  } catch { /* storage refused: the first sync merges it as before */ }
-  const readLegacy = () => { try { return JSON.parse(localStorage.getItem(LEGACY_KEY)) || null } catch { return null } }
-  const clearLegacy = () => { try { localStorage.removeItem(LEGACY_KEY) } catch { /* the next sync tries again */ } }
+  } catch {
+    /* storage refused: the first sync merges it as before */
+  }
+  const readLegacy = () => {
+    try {
+      return parseStored<{ fp: unknown; owner: string | null }>(LEGACY_KEY) || null
+    } catch {
+      return null
+    }
+  }
+  const clearLegacy = () => {
+    try {
+      localStorage.removeItem(LEGACY_KEY)
+    } catch {
+      /* the next sync tries again */
+    }
+  }
 
-  const readAdopt = () => { try { return JSON.parse(localStorage.getItem(ADOPT_KEY)) || null } catch { return null } }
-  const writeAdopt = v => { try { if (v) localStorage.setItem(ADOPT_KEY, JSON.stringify(v)); else localStorage.removeItem(ADOPT_KEY) } catch { /* the hold in memory still stands */ } }
+  const readAdopt = () => {
+    try {
+      return parseStored<AdoptMark>(ADOPT_KEY) || null
+    } catch {
+      return null
+    }
+  }
+  const writeAdopt = (v: AdoptMark | null) => {
+    try {
+      if (v) localStorage.setItem(ADOPT_KEY, JSON.stringify(v))
+      else localStorage.removeItem(ADOPT_KEY)
+    } catch {
+      /* the hold in memory still stands */
+    }
+  }
   // The adoption owed by the account signed in now, if there is one.
-  const adoptOwed = () => { const m = readAdopt(); const u = get()?.user; return m && u && m.uid === u.id ? m : null }
+  const adoptOwed = () => {
+    const m = readAdopt()
+    const u = get()?.user
+    return m && u && m.uid === u.id ? m : null
+  }
   // Sync held or not, and the screens told (`sync.held`, status 'held').
-  const setHold = on => { adoptHold = on; if (get()?.sync) setSync({ held: on }) }
+  const setHold = (on: boolean) => {
+    adoptHold = on
+    if (get()?.sync) setSync({ held: on })
+  }
   // The question is answered: sync as usual from here.
-  const releaseAdopt = () => { setHold(false); writeAdopt(null) }
-  const readStoredSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null } catch { return null } }
-  const storedOwed = () => { try { return localStorage.getItem(DIRTY_KEY) === '1' } catch { return false } }
+  const releaseAdopt = () => {
+    setHold(false)
+    writeAdopt(null)
+  }
+  const readStoredSync = () => {
+    try {
+      return parseStored<SyncBase>(SYNC_KEY) || null
+    } catch {
+      return null
+    }
+  }
+  const storedOwed = () => {
+    try {
+      return localStorage.getItem(DIRTY_KEY) === '1'
+    } catch {
+      return false
+    }
+  }
 
   /* Where the copy in memory stands with the server: the revision it descends from (`base`, as
      { rev, ts }) and whether it owes the server a change (`owed`). Both belong to the copy, per
@@ -441,10 +793,13 @@ export const useStore = create((set, get) => {
      loaded fresh (a new tab, a reload) learns it, which is why persist writes them beside it.
      A copy set on the store directly, not through persist, has nothing recorded yet: it takes
      what storage says the first time it is asked, and keeps that. */
-  const meta = new WeakMap()
-  const metaOf = (S = get().S) => {
+  const meta = new WeakMap<State, Meta>()
+  const metaOf = (S: State = get().S): Meta => {
     let m = meta.get(S)
-    if (!m) { m = { base: readStoredSync(), owed: storedOwed() }; meta.set(S, m) }
+    if (!m) {
+      m = { base: readStoredSync(), owed: storedOwed() }
+      meta.set(S, m)
+    }
     return m
   }
   // The saved copy is not the one in memory: its last write was refused (storage full). The
@@ -454,29 +809,47 @@ export const useStore = create((set, get) => {
   // Until a write lands again the marker is left out (a restart merges, its first-sync path) and
   // the copy stays owed.
   let storeLag = false
-  const saveMarker = base => {
+  const saveMarker = (base: SyncBase | null) => {
     try {
-      if (!base || storeLag) { localStorage.removeItem(SYNC_KEY); return }
+      if (!base || storeLag) {
+        localStorage.removeItem(SYNC_KEY)
+        return
+      }
       const v = JSON.stringify(base)
       // Unchanged, it is not written again: other tabs react to this key moving (see below).
       if (localStorage.getItem(SYNC_KEY) !== v) localStorage.setItem(SYNC_KEY, v)
-    } catch { /* storage refused — the copy in memory still knows */ }
+    } catch {
+      /* storage refused — the copy in memory still knows */
+    }
   }
-  const saveOwed = owed => { try { if (owed || storeLag) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY) } catch { /* as above */ } }
+  const saveOwed = (owed: boolean) => {
+    try {
+      if (owed || storeLag) localStorage.setItem(DIRTY_KEY, '1')
+      else localStorage.removeItem(DIRTY_KEY)
+    } catch {
+      /* as above */
+    }
+  }
   // `wid`: the write id of the server's document at that revision (api/server.js PUT /api/data):
   // the same `rev` after the server went back in time names a different document.
-  const writeSync = (rev, ts, wid) => {
-    const base = { rev, ts: ts || 0, ...(typeof wid === 'string' ? { wid } : {}) }
+  const writeSync = (rev: number, ts: number | undefined, wid?: unknown) => {
+    const base: SyncBase = { rev, ts: ts || 0, ...(typeof wid === 'string' ? { wid } : {}) }
     meta.set(get().S, { ...metaOf(), base })
     saveMarker(base)
   }
-  const dropSync = () => { meta.set(get().S, { ...metaOf(), base: null }); saveMarker(null) }
-  const markOwed = owed => { meta.set(get().S, { ...metaOf(), owed }); saveOwed(owed) }
+  const dropSync = () => {
+    meta.set(get().S, { ...metaOf(), base: null })
+    saveMarker(null)
+  }
+  const markOwed = (owed: boolean) => {
+    meta.set(get().S, { ...metaOf(), owed })
+    saveOwed(owed)
+  }
   // Whether anything here is still on its way to the server: a push that failed, one waiting in
   // the debounce or in flight, a change made while boot was pulling, or a copy changed since the
   // copy that differs from what this device last agreed with the server about.
   // A copy that never synced records here (one an older version kept) owes whatever it holds.
-  const recsSynced = r => !!(r.cursor || Object.keys(r.known).length)
+  const recsSynced = (r: Recs) => !!(r.cursor || Object.keys(r.known).length)
   const localChanged = () => {
     if (!get()?.user) return false
     const r = loadRecs()
@@ -504,46 +877,76 @@ export const useStore = create((set, get) => {
      device syncs with, or null on a phone that has none. */
   // 'held': a sign-in's question about this device's own entries is still open (adoptProfile), and
   // nothing syncs until it is answered — said after a failed connection, which is why it is held.
-  const statusOf = (x, user) => x.auth ? 'auth' : !user ? 'local' : x.offline ? 'offline' : x.lastError ? 'error' : x.held ? 'held' : x.pending ? 'pending' : 'ok'
-  const sameError = (a, b) => (a && b ? a.status === b.status && a.code === b.code : a === b)
-  const setSync = patch => {
+  const statusOf = (x: Omit<Sync, 'status'>, user: User | null): SyncStatus =>
+    x.auth
+      ? 'auth'
+      : !user
+        ? 'local'
+        : x.offline
+          ? 'offline'
+          : x.lastError
+            ? 'error'
+            : x.held
+              ? 'held'
+              : x.pending
+                ? 'pending'
+                : 'ok'
+  const sameError = (a: SyncError | null | undefined, b: SyncError | null | undefined) =>
+    a && b ? a.status === b.status && a.code === b.code : a === b
+  const setSync = (patch: Partial<Sync>) => {
     const cur = get().sync
-    const next = { ...cur, ...patch }
+    const next: Sync = { ...cur, ...patch }
     next.status = statusOf(next, get().user)
-    if (Object.keys(next).some(k => (k === 'lastError' ? !sameError(next[k], cur[k]) : next[k] !== cur[k]))) set({ sync: next })
+    const was = cur as unknown as Record<string, unknown>,
+      now = next as unknown as Record<string, unknown>
+    if (Object.keys(now).some(k => (k === 'lastError' ? !sameError(next.lastError, cur.lastError) : now[k] !== was[k])))
+      set({ sync: next })
   }
-  const isNetworkError = e => e && e.status == null   // fetch itself failed, or gave up: no response at all
+  const isNetworkError = (e: unknown) => !!e && (e as Partial<ApiError>).status == null // fetch itself failed, or gave up: no response at all
   // Cloudflare Access saying no is not the server refusing this device: the pairing is fine (#1529).
-  const refused = e => (e?.status === 401 && e?.code !== 'cf-access') || e?.code === 'not-paired'
+  const refused = (e: Partial<ApiError> | null | undefined) =>
+    (e?.status === 401 && e?.code !== 'cf-access') || e?.code === 'not-paired'
   // The server answered: whatever was wrong with the connection is over.
   const reached = (extra = {}) => setSync({ offline: false, auth: false, lastError: null, ...extra })
   // What a failed request says about the connection. A refused token and a phone without a
   // pairing are the same thing to the person holding it — the device has to be paired or signed
   // in again, and nothing on it is lost meanwhile.
-  const failed = (e, extra = {}) => {
-    const lastError = { status: e?.status ?? 0, code: e?.code || (e?.status === 401 ? 'auth' : isNetworkError(e) ? 'network' : 'http') }
+  const failed = (e0: unknown, extra: Partial<Sync> = {}) => {
+    const e = e0 as Partial<ApiError> | null | undefined
+    const lastError: SyncError = {
+      status: e?.status ?? 0,
+      code: e?.code || (e?.status === 401 ? 'auth' : isNetworkError(e) ? 'network' : 'http')
+    }
     if (refused(e)) setSync({ auth: true, offline: false, lastError, ...extra })
     else if (isNetworkError(e)) setSync({ offline: true, lastError, ...extra })
     else setSync({ offline: false, lastError, ...extra })
   }
   // This device and the server hold the same copy: a push landed, a pull adopted, or a check found
   // that nothing moved on either side. The fingerprint is what signing out counts changes against.
-  const confirmed = S => {
+  const confirmed = (S: State) => {
     const at = Date.now()
     try {
       localStorage.setItem(SYNCED_AT_KEY, String(at))
-      if (fpOf !== S) { localStorage.setItem(SYNCED_FP_KEY, JSON.stringify(syncFingerprint(S))); fpOf = S }
-    } catch { /* storage refused — only the count is lost */ }
+      if (fpOf !== S) {
+        localStorage.setItem(SYNCED_FP_KEY, JSON.stringify(syncFingerprint(S)))
+        fpOf = S
+      }
+    } catch {
+      /* storage refused — only the count is lost */
+    }
     reached({ pending: false, lastSynced: at })
   }
-  const readFingerprint = () => { try { return JSON.parse(localStorage.getItem(SYNCED_FP_KEY)) } catch { return null } }
 
   // The server this device syncs with: the paired address on a phone, the page's own origin and
   // subpath (#238) in a browser. null on a phone without one — local mode, or a pairing lost
   // under an earlier version, which kept no address.
   const serverBase = () => {
     if (MOBILE) return pairedBase
-    try { return location.origin && location.origin !== 'null' ? location.origin + appBase().replace(/\/$/, '') : null } catch { return null }
+    try {
+      return location.origin && location.origin !== 'null' ? location.origin + appBase().replace(/\/$/, '') : null
+    } catch {
+      return null
+    }
   }
 
   /* GHSA-656w-p99j-x8hf. A request to the server belongs to the account and the server it was
@@ -557,7 +960,9 @@ export const useStore = create((set, get) => {
      the timers and the requests in flight the next account must not wait on or inherit. What A
      still owed is not lost by this: an account switch keeps it aside for A first
      (keepForPrevious), and a copy that stays A's (a session that ended) still owes it. */
-  let syncSession = { uid: null, server: null }
+  /** The account and server a sync request was made for (GHSA-656w-p99j-x8hf). */
+  type Session = { uid: string | null; server: string | null }
+  let syncSession: Session = { uid: null, server: null }
   // The requests in flight belong to the session that is over: nobody waits on them any more.
   const openSession = () => {
     syncSession = { uid: get()?.user?.id ?? null, server: serverBase() }
@@ -574,11 +979,11 @@ export const useStore = create((set, get) => {
     if (syncSession.uid !== (get()?.user?.id ?? null) || syncSession.server !== serverBase()) openSession()
     return syncSession
   }
-  const isCurrent = tok => tok === currentSession()
+  const isCurrent = (tok: Session) => tok === currentSession()
   // Another account, or another server: what was armed for the previous one goes too.
   const newSession = () => {
     openSession()
-    clearTimeout(pushTm)
+    stopTimer(pushTm)
     pushTm = null
     pushPending = false
     forceNext = false
@@ -587,7 +992,7 @@ export const useStore = create((set, get) => {
     lastCheck = 0
   }
   // The address a phone syncs with changed: what was in flight was for the previous server.
-  const setPairedBase = base => {
+  const setPairedBase = (base: string | null) => {
     if (base === pairedBase) return
     pairedBase = base
     newSession()
@@ -595,27 +1000,43 @@ export const useStore = create((set, get) => {
 
   initReminderSync(() => get().S)
   // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does.
-  initHealthSync(() => get().S, fn => get().update(fn))
+  initHealthSync(
+    () => get().S,
+    fn => get().update(fn)
+  )
 
   // Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
   // restoreFromMirror takes the file back only for that account, and only while the two agree,
   // so a mirror write that failed, or a kill between the two writes, leaves a file that is never
   // taken. One write at a time, each of the copy in the store when its turn comes: a slow write
   // can never land after a later one.
-  const saveMirror = () => (mirrorQ = mirrorQ.then(async () => {
-    const S = live()
-    let owner = null
-    try { owner = localStorage.getItem('gym_owner') } catch { /* unknown — the file is then nobody's */ }
-    await nativeSave(S)
-    await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
-  }).catch(() => {}))
+  const saveMirror = () =>
+    (mirrorQ = mirrorQ
+      .then(async () => {
+        const S = live()
+        let owner = null
+        try {
+          owner = localStorage.getItem('gym_owner')
+        } catch {
+          /* unknown — the file is then nobody's */
+        }
+        await nativeSave(S)
+        await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
+      })
+      .catch(() => {}))
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
   // storage eviction) and keep the native reminder schedule in step with the weekly plan.
   // `now` skips the wait and returns the write, for a copy that replaced the last one wholesale.
   const nativePersist = (now = false) => {
-    clearTimeout(saveTm)
+    stopTimer(saveTm)
     saveTm = null
-    const write = () => { saveTm = null; syncReminder(live()); syncHealth(live()).catch(() => {}); readHealth(live).catch(() => {}); return saveMirror() }
+    const write = () => {
+      saveTm = null
+      void syncReminder(live())
+      syncHealth(live()).catch(() => {})
+      readHealth(live).catch(() => {})
+      return saveMirror()
+    }
     if (now) return write()
     saveTm = setTimeout(write, 800)
     return null
@@ -637,11 +1058,29 @@ export const useStore = create((set, get) => {
      into its own first, the way two devices merge (joinSaved), and a tab told of one by the
      browser (the storage event below) takes it into memory straight away. The running workout
      belongs to the browser, not the tab: it is the saved copy's unless this change touched it. */
-  const sameCopy = (a, b) => JSON.stringify({ ...a, _ts: 0 }) === JSON.stringify({ ...b, _ts: 0 })
-  const readWid = () => { try { return localStorage.getItem(WID_KEY) } catch { return null } }
-  const readOwner = () => { try { return localStorage.getItem('gym_owner') } catch { return null } }
+  const sameCopy = (a: State, b: State) => JSON.stringify({ ...a, _ts: 0 }) === JSON.stringify({ ...b, _ts: 0 })
+  const readWid = () => {
+    try {
+      return localStorage.getItem(WID_KEY)
+    } catch {
+      return null
+    }
+  }
+  const readOwner = () => {
+    try {
+      return localStorage.getItem('gym_owner')
+    } catch {
+      return null
+    }
+  }
   // The owner the saved copy was written under; null for a copy saved before this was recorded.
-  const readWidOwner = () => { try { return localStorage.getItem(WID_OWNER_KEY) } catch { return null } }
+  const readWidOwner = () => {
+    try {
+      return localStorage.getItem(WID_OWNER_KEY)
+    } catch {
+      return null
+    }
+  }
   // The saved copy is the one this tab may join: written under the owner this tab holds. QA
   // 2026-10-06: a sign-out (or another account signing in) wrote its wiped copy while the owner
   // key still named the previous account, a second tab joined its whole in-memory copy into it,
@@ -652,17 +1091,22 @@ export const useStore = create((set, get) => {
     return tag === null || tag === (seenOwner || '')
   }
   const readSaved = () => {
-    try { const raw = localStorage.getItem(KEY); return raw ? Object.assign(clone(DEF), JSON.parse(raw)) : null } catch { return null }
+    try {
+      const raw = localStorage.getItem(KEY)
+      return raw ? asState(Object.assign(clone(DEF), JSON.parse(raw) as Record<string, unknown>)) : null
+    } catch {
+      return null
+    }
   }
   // Another tab's copy joined into `mine`; `touched` when this change set the running workout.
-  const joinTabs = (mine, theirs, touched) => {
-    const merged = Object.assign(clone(DEF), mergeStates(mine, theirs))
+  const joinTabs = (mine: State, theirs: State, touched: boolean) => {
+    const merged = asState(Object.assign(clone(DEF), mergeStates(mine, theirs)))
     merged.active = touched ? carryActive(mine, merged) : carryActive(theirs, merged)
     return merged
   }
   // `S` with what another tab saved since this one last read or wrote the copy; null when there is
   // nothing to join (the same write, no saved copy, or a copy another account's sign-in replaced).
-  const joinSaved = (S, prev) => {
+  const joinSaved = (S: State, prev: State | undefined) => {
     if (readWid() === seenWid || !savedIsMine()) return null
     const theirs = readSaved()
     if (!theirs) return null
@@ -676,18 +1120,21 @@ export const useStore = create((set, get) => {
   // the server (QA 2026-10-06). Once the new owner's copy is saved it takes that copy as it is.
   // What it was asked to save was made on the empty copy it holds meanwhile, never on the previous
   // owner's: that small change is kept aside, as "Keep profile as is" keeps a device's copy.
-  const refuseStale = S => {
+  const refuseStale = (S: State) => {
     if (!handedOver) return false
     takeSaved()
-    clearTimeout(pushTm)
+    stopTimer(pushTm)
     pushTm = null
     if (hasData(S)) keepAside(S, t('This device, before signing in'), staleUid).catch(() => {})
     return true
   }
-  const persist = (S, push = true, stamp = true) => {
-    if (sandbox) { set({ S }); return }
+  const persist = (S: State, push = true, stamp = true) => {
+    if (sandbox) {
+      set({ S })
+      return
+    }
     if (refuseStale(S)) return
-    const { base, owed } = metaOf()   // the copy being replaced; the new one stands where it stood
+    const { base, owed } = metaOf() // the copy being replaced; the new one stands where it stood
     const joined = joinSaved(S, get()?.S)
     if (joined) S = joined
     // A join holds another tab's changes, which this copy then owes the server too.
@@ -714,15 +1161,30 @@ export const useStore = create((set, get) => {
       seenWid = wid
       seenOwner = readOwner()
       toldNoRoom = false
-      if (storeLag) { storeLag = false; saveMarker(base) }   // the saved copy is this one again
-    } catch (e) {
+      if (storeLag) {
+        storeLag = false
+        saveMarker(base)
+      } // the saved copy is this one again
+    } catch {
       saved = false
       storeLag = true
-      try { localStorage.removeItem(SYNC_KEY) } catch { /* nothing to take back */ }
+      try {
+        localStorage.removeItem(SYNC_KEY)
+      } catch {
+        /* nothing to take back */
+      }
       if (!toldNoRoom) {
         toldNoRoom = true
         import('./useUI.ts')
-          .then(({ useUI }) => useUI.getState().toast(t('This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.')))
+          .then(({ useUI }) =>
+            useUI
+              .getState()
+              .toast(
+                t(
+                  'This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.'
+                )
+              )
+          )
           .catch(() => {})
       }
     }
@@ -738,21 +1200,24 @@ export const useStore = create((set, get) => {
     // A copy that replaces the last one wholesale and keeps an older stamp — adopted from the
     // server — goes to the file at once. Until it does, the file holds the copy it replaced,
     // which looks newer, and a start in between would take that one back (restoreFromMirror).
-    if (MOBILE) nativePersist(!stamp || workoutMoved)
+    if (MOBILE) void nativePersist(!stamp || workoutMoved)
     if (push) lastEditAt = serverNow()
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
-      if (!get().ready) { pushPending = true; return }
-      clearTimeout(pushTm)
+      if (!get().ready) {
+        pushPending = true
+        return
+      }
+      stopTimer(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
     }
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
-  const finishBoot = (extra = {}) => {
+  const finishBoot = (extra: Partial<StoreState> = {}) => {
     set({ ready: true, ...extra })
     if (pushPending && get().user) {
-      clearTimeout(pushTm)
+      stopTimer(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
     }
     pushPending = false
@@ -770,7 +1235,8 @@ export const useStore = create((set, get) => {
   const restampTz = () => {
     const tz = localTZ()
     const S = get().S
-    const stale = r => !!r?.on && r.tz !== tz
+    type Reminder = { on?: boolean; tz?: string; [key: string]: unknown }
+    const stale = (r: unknown): r is Reminder => !!(r as Reminder | null)?.on && (r as Reminder).tz !== tz
     if (S.tz === tz && !stale(S.reminder) && !stale(S.checkinReminder)) return
     get().update(s => {
       s.tz = tz
@@ -789,21 +1255,35 @@ export const useStore = create((set, get) => {
     // A sign-in still deciding what becomes of this copy: no check of its own. One whose adoption
     // never ran or did not get through (no server, a pairing that failed on the way to it) runs it
     // here, question and all; one already running is left to answer.
-    if (adoptHold) { if (!adopting && adoptOwed()) get().resumeAdoption(); return }
+    if (adoptHold) {
+      if (!adopting && adoptOwed()) void get().resumeAdoption()
+      return
+    }
     if (pulling) return pulling
-    return get().pullState()   // records: the pull itself is the small check
+    return get().pullState() // records: the pull itself is the small check
   }
   const schedulePoll = () => {
-    clearTimeout(pollTm)
-    pollTm = setTimeout(() => { checkRev(); schedulePoll() }, POLL_MS)
+    stopTimer(pollTm)
+    pollTm = setTimeout(() => {
+      void checkRev()
+      schedulePoll()
+    }, POLL_MS)
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkRev() })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void checkRev()
+  })
   window.addEventListener('focus', () => checkRev())
-  window.addEventListener('pageshow', e => { if (e.persisted) checkRev() })
-  window.addEventListener('online', () => checkRev(true))   // also retries a push that failed offline
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) void checkRev()
+  })
+  window.addEventListener('online', () => checkRev(true)) // also retries a push that failed offline
   // Back in the app: a Cloudflare Access token the last start could not read (a locked iPhone that
   // started the app in the background, #1529) is read again before the check goes out.
-  onAppActive(() => { reloadCfAccess().catch(() => false).then(() => checkRev()) })
+  onAppActive(() => {
+    void reloadCfAccess()
+      .catch(() => false)
+      .then(() => checkRev())
+  })
   schedulePoll()
 
   // Both copies changed: keep both sides' entries, let the newer copy decide the rest
@@ -811,24 +1291,30 @@ export const useStore = create((set, get) => {
   // conditional on exactly the document that was merged. The merged copy is stamped — it is a
   // real change this device now holds — while `ts` in the base stays old, so a pull that
   // happens before the push lands still sees it as unsent.
-  const mergeInto = (local, remote, rev) => {
+  const mergeInto = (local: State, remote: Doc, rev: number | null | undefined) => {
     const ts = metaOf().base?.ts || 0
     // The first merge of an older app's owed copy: what that app changed besides its lists is
     // stamped so the merge keeps it (lib/sync-legacy.ts). When that cannot be told, the copy as
     // it was is kept aside before the merge, to be saved from Settings, so nothing is lost.
     const legacy = readLegacy()
     if (legacy && legacy.owner === get().user?.id) {
-      const lifted = liftLegacy(local, remote, legacy.fp, Math.max(Date.now(), highestStamp(local) + 1, highestStamp(remote) + 1))
-      if (!lifted.resolved) keepAside(local, t('This device, before the update'))
-      local = Object.assign(clone(DEF), lifted.state)
+      const lifted = liftLegacy(
+        local,
+        remote,
+        legacy.fp,
+        Math.max(Date.now(), highestStamp(local) + 1, highestStamp(remote) + 1)
+      )
+      if (!lifted.resolved) void keepAside(local, t('This device, before the update'))
+      local = asState(Object.assign(clone(DEF), lifted.state))
     }
     if (legacy) clearLegacy()
-    const merged = Object.assign(clone(DEF), mergeStates(local, remote))
+    const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(local, remote)))
     merged.active = carryActive(local, merged)
     // A pass of this app's rotation that the merge left complete (each copy finished a session of
     // it, or one copy's refill lost to the other's older queue) starts its next pass here, as the
     // finish that completed it would have (lib/rotation.ts).
-    if (refillIfComplete(merged)) merged.edited = { ...(merged.edited || {}), queue: Math.max(Date.now(), highestStamp(merged) + 1) }
+    if (refillIfComplete(merged))
+      merged.edited = { ...(merged.edited || {}), queue: Math.max(Date.now(), highestStamp(merged) + 1) }
     persist(merged, false)
     if (rev == null) dropSync()
     else writeSync(rev, ts, remote?._wid)
@@ -837,13 +1323,21 @@ export const useStore = create((set, get) => {
   // copy's unit: a merge or a pull can bring the other device's switch to lb along, and a session
   // left in kg would then log kg numbers under an lb label. A switch that only changed the label
   // (`unitSet.convert === false`) relabels the session as it relabels the history (inUnitOf).
-  const carryActive = (from, to) => {
+  const carryActive = (
+    from: Partial<State> | Doc | null | undefined,
+    to: Partial<State> | Doc | null | undefined
+  ): Workout | null => {
     const a = from?.active || null
-    const fu = from?.unit || 'kg', tu = to?.unit || 'kg'
-    return !a || fu === tu ? a : inUnitOf({ unit: fu, active: a }, to).active
+    const fu = from?.unit || 'kg',
+      tu = to?.unit || 'kg'
+    return !a || fu === tu ? (a as Workout | null) : (inUnitOf({ unit: fu, active: a }, to).active as Workout | null)
   }
   // Take the server's copy as this device's own, timestamp and all (see persist).
-  const adopt = (next, rev) => { persist(next, false, false); writeSync(rev, next._ts, next._wid); markOwed(false) }
+  const adopt = (next: State, rev: number) => {
+    persist(next, false, false)
+    writeSync(rev, next._ts, next._wid)
+    markOwed(false)
+  }
 
   /* Per-record sync (root docs/WAVE3.md), on when the server says `records` in /api/config: the
      copy goes to the server as the records that changed (lib/record-sync.ts), and the server's
@@ -851,36 +1345,56 @@ export const useStore = create((set, get) => {
      agreed with the server about each record (`known`), the cursor of the last pull and a batch
      sent without an answer yet (`inflight`, sent again as it is, so the server answers it once)
      are kept in localStorage, for this account on this server. */
-  let recs = null
+  let recs: Recs | null = null
   let lastEditAt = 0
   // An edit's time on the server's clock: this device's, corrected by the offset the last sync
   // answer measured, and kept so an edit made offline after a restart is corrected too (#92).
-  let clockSkew = (() => { try { return Number(localStorage.getItem(CLOCK_KEY)) || 0 } catch { return 0 } })()
+  let clockSkew = (() => {
+    try {
+      return Number(localStorage.getItem(CLOCK_KEY)) || 0
+    } catch {
+      return 0
+    }
+  })()
   const serverNow = () => Date.now() + clockSkew
-  const syncApi = async (path, opts) => {
+  /** The sync route's answers: a page of records (GET) or the results of a batch (POST). */
+  type SyncAnswer = { now?: unknown; records?: SyncedRecord[]; cursor: number; more?: boolean; results?: unknown }
+  const syncApi = async (path: string, opts?: RequestInit) => {
     const sent = Date.now()
-    const res = await api(path, opts)
+    const res = await api<SyncAnswer>(path, opts)
     const off = clockOffset(res?.now, sent, Date.now())
     if (off !== null) {
       clockSkew = off
-      try { localStorage.setItem(CLOCK_KEY, String(off)) } catch { /* kept for this run only */ }
+      try {
+        localStorage.setItem(CLOCK_KEY, String(off))
+      } catch {
+        /* kept for this run only */
+      }
     }
     return res
   }
   // Read from storage every time: another tab of this browser syncs the same copy and moves it on.
   // Only while storage refuses the last save is the copy in memory the one that counts.
   let recsUnsaved = false
-  const loadRecs = () => {
-    const owner = get().user?.id || null, server = serverBase() || ''
-    const mine = r => !!r && r.owner === owner && r.server === server && !!r.known
+  const loadRecs = (): Recs => {
+    const owner = get().user?.id || null,
+      server = serverBase() || ''
+    const mine = (r: Recs | null): r is Recs => !!r && r.owner === owner && r.server === server && !!r.known
     if (recsUnsaved && mine(recs)) return recs
-    let saved = null
-    try { saved = JSON.parse(localStorage.getItem(RECORDS_KEY)) } catch { /* none */ }
-    const next = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null }
+    let saved: Recs | null = null
+    try {
+      saved = parseStored<Recs>(RECORDS_KEY)
+    } catch {
+      /* none */
+    }
+    const next: Recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null }
     // The same object while the account and server stay: a push or pull holding it sees what the
     // others it runs into (takeRecords, a count) read and write.
-    if (recs && recs.owner === owner && recs.server === server) { for (const k of Object.keys(recs)) delete recs[k]; Object.assign(recs, next) }
-    else recs = next
+    if (recs && recs.owner === owner && recs.server === server) {
+      const r = recs as unknown as Record<string, unknown>
+      for (const k of Object.keys(r)) delete r[k]
+      Object.assign(recs, next)
+    } else recs = next
     return recs
   }
   // Never ahead of the saved copy: with the copy's last save refused (storage full), a restart
@@ -888,15 +1402,23 @@ export const useStore = create((set, get) => {
   // Without the marker a restart starts over as a first pull, the server's records winning.
   const saveRecs = () => {
     try {
-      if (storeLag) { localStorage.removeItem(RECORDS_KEY); recsUnsaved = true; return }
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(recs)); recsUnsaved = false
-    } catch { recsUnsaved = true /* kept in memory; the next save tries again */ }
+      if (storeLag) {
+        localStorage.removeItem(RECORDS_KEY)
+        recsUnsaved = true
+        return
+      }
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(recs))
+      recsUnsaved = false
+    } catch {
+      recsUnsaved = true /* kept in memory; the next save tries again */
+    }
   }
-  const newOpId = () => (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10))
-  const takeRecords = out => {
-    recs.known = out.known
+  const newOpId = () =>
+    globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+  const takeRecords = (out: { S: Doc; known: Known; changed: boolean }) => {
+    recs!.known = out.known
     if (!out.changed) return
-    const next = Object.assign(clone(DEF), out.S)
+    const next = asState(Object.assign(clone(DEF), out.S))
     next.active = carryActive(get().S, next)
     // A pass of this app's rotation that the records coming in left complete (each device finished
     // a session of it) starts its next pass here, as the finish that completed it would have
@@ -908,22 +1430,27 @@ export const useStore = create((set, get) => {
   // A unit switch that converts, made on another device: this copy's numbers go over to the new
   // unit before the records are taken in, so what it logged in the old unit is not read under the
   // new label (55 kg shown as 55 lb). The records that converts differ from the server's and go up.
-  const inPulledUnit = (S, got) => {
-    const last = id => { let x = null; for (const r of got) if (r.kind === 'setting' && r.id === id && !r.deleted) x = r; return x }
-    const to = last('unit')?.data
-    const set = last('unitSet')?.data
+  const inPulledUnit = (S: State, got: SyncedRecord[]): State => {
+    const last = (id: string) => {
+      let x: SyncedRecord | null = null
+      for (const r of got) if (r.kind === 'setting' && r.id === id && !r.deleted) x = r
+      return x
+    }
+    const to = last('unit')?.data as 'kg' | 'lb' | undefined
+    const set = last('unitSet')?.data as { convert?: boolean; at?: number } | undefined
     if (!to || to === (S.unit || 'kg') || !set?.convert || (set.at || 0) <= (S.unitSet?.at || 0)) return S
     return convertStateUnit(S, to)
   }
   // Records written on the server since the last pull, taken into this copy. False when the answer
   // came for an account or a server this device has left.
-  const pullRecords = async tok => {
+  const pullRecords = async (tok: Session) => {
     const r = loadRecs()
     // The first pull on this device for this account: the server's records win, and what only
     // this copy has goes up after.
     const adopt = !r.cursor && !Object.keys(r.known).length
-    const got = []
-    let since = r.cursor, res
+    const got: SyncedRecord[] = []
+    let since = r.cursor,
+      res: SyncAnswer
     do {
       res = await syncApi(`/api/gym/sync?since=${since}`)
       if (!isCurrent(tok)) return false
@@ -945,9 +1472,10 @@ export const useStore = create((set, get) => {
   // rev (the cursor), known, take }. take() makes it what this device last agreed with the
   // server, so the next push sends exactly how this copy differs from it (deletions included).
   // null when the answer came for an account or a server this device has left.
-  const serverDoc = async tok => {
-    const got = []
-    let since = 0, res
+  const serverDoc = async (tok: Session): Promise<ServerDoc | null> => {
+    const got: SyncedRecord[] = []
+    let since = 0,
+      res: SyncAnswer
     do {
       res = await syncApi(`/api/gym/sync?since=${since}`)
       if (!isCurrent(tok)) return null
@@ -955,21 +1483,33 @@ export const useStore = create((set, get) => {
       since = res.cursor
     } while (res.more)
     const { S, known } = fromRecords(got)
-    const take = () => { const r = loadRecs(); r.known = known; r.cursor = since; saveRecs() }
+    const take = () => {
+      const r = loadRecs()
+      r.known = known
+      r.cursor = since
+      saveRecs()
+    }
     return { state: S, rev: since, known, take }
   }
-  const recordPush = async tok => {
+  const recordPush = async (tok: Session) => {
     const r = loadRecs()
     // A replace (a reset, a backup import, a sign-in that keeps this device's copy): what this
     // copy differs by is counted against the server's profile, so what it left out is deleted
     // there too. A backup import counts against the profile its check read (importConflict): a
     // record another device wrote since stays.
-    const force = forceNext, asReplace = replaceRev
+    const force = forceNext,
+      asReplace = replaceRev
     forceNext = false
     replaceRev = null
     try {
-      if (force) { const d = await serverDoc(tok); if (!d) return; d.take() }
-      else if (asReplace?.known) { r.known = asReplace.known; saveRecs() }
+      if (force) {
+        const d = await serverDoc(tok)
+        if (!d) return
+        d.take()
+      } else if (asReplace?.known) {
+        r.known = asReplace.known
+        saveRecs()
+      }
       if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(tok))) return
       // Each pass settles what it sent, so this ends; the cap only stops a bug from looping.
       for (let pass = 0; pass < 200; pass++) {
@@ -979,7 +1519,8 @@ export const useStore = create((set, get) => {
         saveRecs()
         const res = await syncApi('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: batch }) })
         if (!isCurrent(tok)) return
-        if (!Array.isArray(res?.results) || res.results.length !== batch.length) throw new Error('The server did not answer every change.')
+        if (!Array.isArray(res?.results) || res.results.length !== batch.length)
+          throw new Error('The server did not answer every change.')
         takeRecords(applyResults(get().S, r.known, batch, res.results))
         r.inflight = null
         saveRecs()
@@ -989,43 +1530,56 @@ export const useStore = create((set, get) => {
       confirmed(get().S)
       if (offlineChanges) {
         offlineChanges = false
-        import('./useUI.ts').then(({ useUI }) => useUI.getState().toast(t('Back online and synced with the server.'))).catch(() => {})
+        import('./useUI.ts')
+          .then(({ useUI }) => useUI.getState().toast(t('Back online and synced with the server.')))
+          .catch(() => {})
       }
     } catch (e) {
       if (!isCurrent(tok)) return
       markOwed(true)
       if (isNetworkError(e)) offlineChanges = true
       failed(e, { pending: true })
-      if (e.status === 413 && !toldTooLarge) {
+      if ((e as Partial<ApiError>).status === 413 && !toldTooLarge) {
         toldTooLarge = true
         import('./useUI.ts')
-          .then(({ useUI }) => useUI.getState().toast(t('Sync failed: the server refused the upload as too large. Your changes have not reached the server.')))
+          .then(({ useUI }) =>
+            useUI
+              .getState()
+              .toast(
+                t('Sync failed: the server refused the upload as too large. Your changes have not reached the server.')
+              )
+          )
           .catch(() => {})
       }
     }
   }
-  const recordPull = async tok => {
+  const recordPull = async (tok: Session) => {
     if (!(await pullRecords(tok))) return
     if (countPending(get().S, loadRecs().known)) await get().pushState()
-    else { markOwed(false); confirmed(get().S) }
+    else {
+      markOwed(false)
+      confirmed(get().S)
+    }
   }
 
-  const doPush = tok => recordPush(tok)
+  const doPush = (tok: Session) => recordPush(tok)
 
   // A setting changed right before switching away/closing the tab must not get lost mid-debounce
   // (e.g. setting the reminder time then immediately backgrounding to test it). On mobile the
   // same applies to the file mirror — backgrounding is often the last thing before the OS
   // kills the app.
   const flush = () => {
-    if (MOBILE && saveTm) nativePersist(true)
+    if (MOBILE && saveTm) void nativePersist(true)
     if (pushTm) {
-      clearTimeout(pushTm)
+      stopTimer(pushTm)
       pushTm = null
-      get().pushState()
+      void get().pushState()
     }
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
-  window.addEventListener('pagehide', flush)   // Safari kills the home-screen app without a visibilitychange at times
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush()
+  })
+  window.addEventListener('pagehide', flush) // Safari kills the home-screen app without a visibilitychange at times
   // The phone app: Capacitor's own "going to the background" too, in case the WebView's
   // visibilitychange comes late or not at all before iOS suspends the page.
   document.addEventListener('pause', flush)
@@ -1044,7 +1598,7 @@ export const useStore = create((set, get) => {
     const owner = readOwner()
     if (owner === seenOwner) return
     if (sandbox) get().leaveTourSandbox()
-    clearTimeout(pushTm)
+    stopTimer(pushTm)
     pushTm = null
     // A guest's workout running here went along with the sign-in in the other tab (it joined this
     // browser's saved copy first, setUser), and this tab shows it again once that tab is done
@@ -1052,7 +1606,9 @@ export const useStore = create((set, get) => {
     // where the workout is on screen (a tab on Stats never showed it), and it goes on right here.
     if (!seenOwner && owner && get().S.active && /^#\/workout(?:[/?]|$)/.test(location.hash || '')) {
       import('./useUI.ts')
-        .then(({ useUI }) => useUI.getState().toast(t('Signed in from another tab. Your workout came along, keep going here.')))
+        .then(({ useUI }) =>
+          useUI.getState().toast(t('Signed in from another tab. Your workout came along, keep going here.'))
+        )
         .catch(() => {})
     }
     const S = restartedState(get().S)
@@ -1107,13 +1663,21 @@ export const useStore = create((set, get) => {
     const owner = readOwner()
     if (!owner || owner !== seenOwner || readWidOwner() !== owner || readWid() !== seenWid) return false
     let u = null
-    try { u = JSON.parse(localStorage.getItem('gym_user')) } catch { return false }
+    try {
+      u = parseStored<User>('gym_user')
+    } catch {
+      return false
+    }
     if (!u || u.id !== owner) return false
     const m = readAdopt()
     if (m && m.uid === owner) return false
     // In step with the server: the account's records were pulled or pushed at least once.
     let rec = null
-    try { rec = JSON.parse(localStorage.getItem(RECORDS_KEY)) } catch { return false }
+    try {
+      rec = parseStored<Recs>(RECORDS_KEY)
+    } catch {
+      return false
+    }
     if (!rec || rec.owner !== owner || (!rec.cursor && !Object.keys(rec.known || {}).length)) return false
     set({ user: u })
     newSession()
@@ -1129,7 +1693,10 @@ export const useStore = create((set, get) => {
   }
   const syncFromSaved = () => {
     if (sandbox) return
-    if (handedOver) { takeSaved(); return }
+    if (handedOver) {
+      takeSaved()
+      return
+    }
     const wid = readWid()
     if (wid === seenWid || !savedIsMine()) return
     const theirs = readSaved()
@@ -1158,9 +1725,9 @@ export const useStore = create((set, get) => {
   // still waiting get one more try (lib/media-owed.ts, at most a minute): they are owed exactly
   // like a change is.
   const settle = async () => {
-    syncFromSaved()   // what another tab of this browser saved and has not sent counts too
+    syncFromSaved() // what another tab of this browser saved and has not sent counts too
     if (pulling) await pulling
-    await get().pushState()   // never throws — an owed copy stays owed when it does not land
+    await get().pushState() // never throws — an owed copy stays owed when it does not land
     while (pushing) await pushing
     await settleMedia(get().S)
   }
@@ -1169,8 +1736,12 @@ export const useStore = create((set, get) => {
   // that replaces it descends from no revision and owes nothing.
   const forgetSync = () => {
     meta.set(get().S, { base: null, owed: false })
-    offlineChanges = false   // a push the previous account owed is not this one's to announce
-    try { for (const k of [SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, SYNCED_FP_KEY, RECORDS_KEY]) localStorage.removeItem(k) } catch { /* nothing to keep */ }
+    offlineChanges = false // a push the previous account owed is not this one's to announce
+    try {
+      for (const k of [SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, SYNCED_FP_KEY, RECORDS_KEY]) localStorage.removeItem(k)
+    } catch {
+      /* nothing to keep */
+    }
     fpOf = null
     recs = null
   }
@@ -1183,11 +1754,11 @@ export const useStore = create((set, get) => {
     get().setUser(null)
     localStorage.removeItem('gym_guest')
     forgetSync()
-    releaseAdopt()   // the copy it was about is gone
+    releaseAdopt() // the copy it was about is gone
     localStorage.removeItem(KEY)
     localStorage.removeItem('gym_owner_name')
     localStorage.removeItem('gym_owner')
-    seenOwner = null   // a guest's tab now: it joins what other signed-out tabs save (as setUser)
+    seenOwner = null // a guest's tab now: it joins what other signed-out tabs save (as setUser)
     handedOver = false
     // Signed out, this device is nobody's: the sign-in screen is in the instance's language.
     persist(freshState(), false)
@@ -1207,8 +1778,13 @@ export const useStore = create((set, get) => {
     // left alone, since nothing can have been put into it.
     if (hadMedia || mediaStoreInUse()) {
       const since = Date.now()
-      Promise.resolve(wiped).then(() => readStashes())
-        .then(all => mediaStore.retainOnly(new Set(Object.values(all).flatMap(e => [...keptHashes(e?.state)])), { keepPutAfter: since }))
+      Promise.resolve(wiped)
+        .then(() => readStashes())
+        .then(all =>
+          mediaStore.retainOnly(new Set(Object.values(all).flatMap(e => [...keptHashes(e?.state)])), {
+            keepPutAfter: since
+          })
+        )
         .catch(() => {})
     }
     return wiped
@@ -1218,18 +1794,31 @@ export const useStore = create((set, get) => {
      Keyed by server and account — '' for the server of a phone whose pairing was lost with its
      address — in localStorage and, on a phone, in a file beside the state mirror, since the
      sign-out wipes the rest. */
-  const stashKey = (server, uid) => (server || '') + '|' + uid
-  const readStashes = async () => {
-    let all = {}
-    try { all = JSON.parse(localStorage.getItem(STASH_KEY)) || {} } catch { /* none */ }
-    if (MOBILE) { const f = await readJsonFile(STASH_FILE); if (f && typeof f === 'object') all = { ...all, ...f } }
+  const stashKey = (server: string | null | undefined, uid: string) => (server || '') + '|' + uid
+  const readStashes = async (): Promise<Stashes> => {
+    let all: Stashes = {}
+    try {
+      all = parseStored<Stashes>(STASH_KEY) || {}
+    } catch {
+      /* none */
+    }
+    if (MOBILE) {
+      const f = await readJsonFile(STASH_FILE)
+      if (f && typeof f === 'object') all = { ...all, ...(f as Stashes) }
+    }
     return all
   }
   // True when at least one durable copy of the stashes was written.
-  const writeStashes = async all => {
+  const writeStashes = async (all: Stashes) => {
     const empty = !Object.keys(all).length
     let ok = false
-    try { if (empty) localStorage.removeItem(STASH_KEY); else localStorage.setItem(STASH_KEY, JSON.stringify(all)); ok = true } catch { /* full */ }
+    try {
+      if (empty) localStorage.removeItem(STASH_KEY)
+      else localStorage.setItem(STASH_KEY, JSON.stringify(all))
+      ok = true
+    } catch {
+      /* full */
+    }
     if (MOBILE) {
       await writeJsonFile(STASH_FILE, all)
       const back = await readJsonFile(STASH_FILE)
@@ -1249,7 +1838,7 @@ export const useStore = create((set, get) => {
   // to localStorage right here, since setUser wipes the copy straight after; on a phone the file
   // follows, and pairing waits for it (`keeping`) before it goes on. Kept changes can be saved as a
   // backup file from Settings (keptState), to import into another profile.
-  const keepForPrevious = (uid, wasHeld = false) => {
+  const keepForPrevious = (uid: string, wasHeld = false) => {
     syncFromSaved()
     const S = get().S
     if (!hasData(S) && !S.active && !pendingRefCount(S)) return
@@ -1262,30 +1851,64 @@ export const useStore = create((set, get) => {
     if (live && !held && !(owesOwn() && hasData(S)) && !pendingRefCount(S) && !S.active) return
     const server = serverBase()
     const key = stashKey(server, uid)
-    let all = {}
-    try { all = JSON.parse(localStorage.getItem(STASH_KEY)) || {} } catch { /* none */ }
+    let all: Stashes = {}
+    try {
+      all = parseStored<Stashes>(STASH_KEY) || {}
+    } catch {
+      /* none */
+    }
     const prev = all[key]?.state
     const state = prev ? mergeStates(S, prev) : clone(S)
     state.active = carryActive(S, state) || carryActive(prev, state) || null
     // The name comes from beside the owner when the account is no longer signed in here (its
     // session ended), so the screens say whose changes these are rather than an id.
-    let name = get().user?.id === uid ? get().user.name || '' : ''
-    if (!name) { try { name = localStorage.getItem('gym_owner_name') || '' } catch { /* the id then */ } }
-    const entry = { server: server || null, uid, name, at: Date.now(), state, ...(held || all[key]?.adopt ? { adopt: true } : {}) }
+    let name = get().user?.id === uid ? get().user!.name || '' : ''
+    if (!name) {
+      try {
+        name = localStorage.getItem('gym_owner_name') || ''
+      } catch {
+        /* the id then */
+      }
+    }
+    const entry: Stash = {
+      server: server || null,
+      uid,
+      name,
+      at: Date.now(),
+      state,
+      ...(held || all[key]?.adopt ? { adopt: true } : {})
+    }
     all[key] = entry
     // A second full copy beside the first may not fit (a profile near the size limit): the copy
     // in storage is wiped next anyway, so it makes the room.
     const v = JSON.stringify(all)
-    try { localStorage.setItem(STASH_KEY, v) }
-    catch {
-      try { localStorage.removeItem(KEY); localStorage.setItem(STASH_KEY, v) } catch { /* still full — the file may still take it */ }
+    try {
+      localStorage.setItem(STASH_KEY, v)
+    } catch {
+      try {
+        localStorage.removeItem(KEY)
+        localStorage.setItem(STASH_KEY, v)
+      } catch {
+        /* still full — the file may still take it */
+      }
     }
     set({ keptRev: get().keptRev + 1 })
-    if (MOBILE) keeping = readStashes().then(f => writeStashes({ ...f, [key]: entry })).catch(() => {})
+    if (MOBILE)
+      keeping = readStashes()
+        .then(f => writeStashes({ ...f, [key]: entry }))
+        .then(
+          () => {},
+          () => {}
+        )
   }
   // What a sign-out or disconnect answers when something is owed: how many changes, and how many
   // photos or videos, when there are any.
-  const owedResult = (left, extra = {}) => ({ owed: true, count: left.count, ...(left.media ? { media: left.media } : {}), ...extra })
+  const owedResult = (left: Unsynced, extra: Partial<LeaveResult> = {}): LeaveResult => ({
+    owed: true,
+    count: left.count,
+    ...(left.media ? { media: left.media } : {}),
+    ...extra
+  })
   const stashOwed = async () => {
     const user = get().user
     if (!user) return true
@@ -1299,7 +1922,14 @@ export const useStore = create((set, get) => {
     // Kept while a sign-in's question was open: a copy that was never this account's, added back
     // like an answered "Add them" (applyStash), the account's settings and history first.
     const adopt = adoptHold || !!all[key]?.adopt
-    all[key] = { server: server || null, uid: user.id, name: user.name || '', at: Date.now(), state, ...(adopt ? { adopt: true } : {}) }
+    all[key] = {
+      server: server || null,
+      uid: user.id,
+      name: user.name || '',
+      at: Date.now(),
+      state,
+      ...(adopt ? { adopt: true } : {})
+    }
     return writeStashes(all)
   }
   // A workout running here is never on the server (a push leaves `active` out), so a sign-out
@@ -1314,7 +1944,7 @@ export const useStore = create((set, get) => {
     const server = serverBase()
     const key = stashKey(server, user.id)
     const prev = all[key]?.state
-    const state = prev ? clone(prev) : Object.assign(clone(DEF), { _ts: 0, unit: get().S.unit || 'kg' })
+    const state = prev ? clone(prev) : asState(Object.assign(clone(DEF), { _ts: 0, unit: get().S.unit || 'kg' }))
     state.active = clone(carryActive(get().S, state))
     all[key] = { server: server || null, uid: user.id, name: user.name || '', at: Date.now(), state }
     return writeStashes(all)
@@ -1327,7 +1957,9 @@ export const useStore = create((set, get) => {
       const ui = (await import('./useUI.ts')).useUI.getState()
       ui.abandonWork?.()
       ui.stopRest?.()
-    } catch { /* no timers to stop */ }
+    } catch {
+      /* no timers to stop */
+    }
   }
   // A signed-out browser must stop getting the account's reminders and rest alerts. Web only (the
   // phones have no service worker), skipped where notifications were never allowed, and a failure
@@ -1355,14 +1987,16 @@ export const useStore = create((set, get) => {
     if (!keys.length) return
     const S = get().S
     let merged = S
-    for (const k of keys) merged = all[k].adopt ? mergeStates(merged, all[k].state, { prefer: 'a' }) : mergeStates(merged, all[k].state)
-    merged = Object.assign(clone(DEF), merged)
+    // Every key read from `all` above.
+    for (const k of keys)
+      merged = all[k]!.adopt ? mergeStates(merged, all[k]!.state, { prefer: 'a' }) : mergeStates(merged, all[k]!.state)
+    merged = asState(Object.assign(clone(DEF), merged))
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
-    merged.active = S.active || keys.map(k => carryActive(all[k].state, merged)).find(Boolean) || null
+    merged.active = S.active || keys.map(k => carryActive(all[k]!.state, merged)).find(Boolean) || null
     persist(merged, false)
     markOwed(true)
-    if (MOBILE) await nativePersist(true)   // the durable copy holds it before the stash goes
+    if (MOBILE) await nativePersist(true) // the durable copy holds it before the stash goes
     await get().pushState()
     // Another account since: the stash stays as it is (that switch kept this copy aside again).
     // Read once more, so a stash written meanwhile is not written over with the older read.
@@ -1376,7 +2010,7 @@ export const useStore = create((set, get) => {
   // "Keep profile as is": what this device held before the sign-in leaves the screen, but not the
   // device. It is kept aside like a kept change (its own key, never added back on its own) and can
   // be saved as a backup file from Settings, in case the answer was the wrong one.
-  const keepAside = async (S, name, keepUid) => {
+  const keepAside = async (S: State, name: string, keepUid?: string) => {
     if (!hasData(S)) return
     const state = clone(S)
     const all = await readStashes()
@@ -1392,7 +2026,11 @@ export const useStore = create((set, get) => {
   // An adoption another sign-in (or a sign-out, a new pairing) overtook: it answers nothing and
   // leaves the hold, the mark and the copy to the session that follows (GHSA-656w-p99j-x8hf).
   const STALE = Object.freeze({ adopted: false, added: false, stale: true })
-  const runAdopt = async (ask, { alwaysAsk = false } = {}, tok = currentSession()) => {
+  const runAdopt = async (
+    ask: AskDeviceData | null | undefined,
+    { alwaysAsk = false }: { alwaysAsk?: boolean } = {},
+    tok: Session = currentSession()
+  ): Promise<AdoptResult> => {
     const gone = () => !isCurrent(tok)
     if (pulling) await pulling
     if (gone()) return STALE
@@ -1410,29 +2048,39 @@ export const useStore = create((set, get) => {
     if (sameAccount && (known.cursor || Object.keys(known.known).length)) {
       const had = countPending(get().S, known.known) > 0
       releaseAdopt()
-      try { await recordPull(tok) }
-      catch (e) { if (gone()) return STALE; failed(e); throw e }
+      try {
+        await recordPull(tok)
+      } catch (e) {
+        if (gone()) return STALE
+        failed(e)
+        throw e
+      }
       if (gone()) return STALE
       await applyStash()
       return { adopted: true, added: false, merged: had }
     }
     let res
-    try { res = await serverDoc(tok) }
-    catch (e) {
+    try {
+      res = await serverDoc(tok)
+    } catch (e) {
       if (gone()) return STALE
       failed(e)
       // Nothing decided: with a sign-in that marked it, sync stays held and the next check asks
       // again (checkRev); a bare call has nothing to hold for.
       if (!owedMark) releaseAdopt()
-      throw e   // the caller's toast: sign-in needed the server anyway
+      throw e // the caller's toast: sign-in needed the server anyway
     }
     if (gone() || !res) return STALE
     let { state, rev } = res
     res.take()
     reached()
     let asked = false
-    const askAbout = async extras => {
-      if (!(extras.workouts || extras.bodyweight || extras.customEx || extras.routines || extras.setup) || typeof ask !== 'function') return false
+    const askAbout = async (extras: LocalExtras) => {
+      if (
+        !(extras.workouts || extras.bodyweight || extras.customEx || extras.routines || extras.setup) ||
+        typeof ask !== 'function'
+      )
+        return false
       asked = true
       return !!(await ask(extras))
     }
@@ -1441,18 +2089,30 @@ export const useStore = create((set, get) => {
     // the server's, so the next pull still brings in what changed.
     const reread = async () => {
       if (!asked) return
-      try { const r = await serverDoc(tok); if (r && r.state) { ({ state, rev } = r); r.take() } } catch { /* the first read */ }
+      try {
+        const r = await serverDoc(tok)
+        if (r && r.state) {
+          ;({ state, rev } = r)
+          r.take()
+        }
+      } catch {
+        /* the first read */
+      }
     }
     const takeServer = () => {
-      const copy = sanitizeAccent(Object.assign(clone(DEF), state))
+      const copy = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
       copy.active = carryActive(get().S, copy)
       if (rev != null) adopt(copy, rev)
-      else { dropSync(); persist(copy, false, false); markOwed(false) }
+      else {
+        dropSync()
+        persist(copy, false, false)
+        markOwed(false)
+      }
       confirmed(get().S)
     }
     const S0 = get().S
     if (!state) {
-      const push = hasData(S0) && (!alwaysAsk || sameAccount || await askAbout(localExtras(S0, null)))
+      const push = hasData(S0) && (!alwaysAsk || sameAccount || (await askAbout(localExtras(S0, null))))
       if (gone()) return STALE
       releaseAdopt()
       if (hasData(get().S) && !push) {
@@ -1463,8 +2123,14 @@ export const useStore = create((set, get) => {
         return { adopted: true, added: false }
       }
       markOwed(false)
-      if (push) { if (rev != null) writeSync(rev, 0); forceNext = true; await get().pushState() }
-      else { if (rev != null) writeSync(rev, 0); confirmed(get().S) }
+      if (push) {
+        if (rev != null) writeSync(rev, 0)
+        forceNext = true
+        await get().pushState()
+      } else {
+        if (rev != null) writeSync(rev, 0)
+        confirmed(get().S)
+      }
       if (gone()) return STALE
       await applyStash()
       return { adopted: false, added: false }
@@ -1480,7 +2146,7 @@ export const useStore = create((set, get) => {
       releaseAdopt()
       const S = get().S
       const { base, owed } = metaOf()
-      if (!hasData(S) || (!owed && base && !localChanged(S))) {
+      if (!hasData(S) || (!owed && base && !localChanged())) {
         takeServer()
         await applyStash()
         return { adopted: true, added: false, merged: false }
@@ -1503,7 +2169,7 @@ export const useStore = create((set, get) => {
     releaseAdopt()
     if (keep) {
       const S = get().S
-      const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
+      const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(state, S, { prefer: 'a' })))
       merged.active = carryActive(S, merged)
       // The account's plan wins; a day it has nothing planned for takes the device's.
       for (const f of ['week', 'dayPlan']) {
@@ -1524,7 +2190,7 @@ export const useStore = create((set, get) => {
     takeServer()
     if (later) {
       const S = get().S
-      const merged = Object.assign(clone(DEF), mergeStates(S, later, { prefer: 'a' }))
+      const merged = asState(Object.assign(clone(DEF), mergeStates(S, later, { prefer: 'a' })))
       merged.active = S.active || null
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
@@ -1538,24 +2204,33 @@ export const useStore = create((set, get) => {
   // A copy's workouts, weigh-ins and custom exercises split by the names a sign-in recorded when it
   // began (`pre`, see setUser): `before` holds what was there then, `later` — null when nothing
   // is — what was logged since, with the custom exercises its workouts use, in this copy's unit.
-  const ADOPT_FIELDS = ['workouts', 'bodyweight', 'customEx']
-  const splitByPre = (S, pre) => {
-    const before = { ...S }
-    const later = { _ts: S._ts, unit: S.unit, ...(S.unitSet ? { unitSet: S.unitSet } : {}) }
+  const ADOPT_FIELDS = ['workouts', 'bodyweight', 'customEx'] as const
+  type Lists = Record<(typeof ADOPT_FIELDS)[number], Doc[]>
+  const splitByPre = (S: State, pre: Partial<Record<string, string[]>>): { before: State; later: State | null } => {
+    const before = { ...S } as unknown as Record<string, unknown> & Lists
+    const later = { _ts: S._ts, unit: S.unit, ...(S.unitSet ? { unitSet: S.unitSet } : {}) } as unknown as Record<
+      string,
+      unknown
+    > &
+      Lists
     let any = false
     for (const f of ADOPT_FIELDS) {
       const had = new Set(Array.isArray(pre?.[f]) ? pre[f] : [])
-      const xs = Array.isArray(S[f]) ? S[f].filter(x => x != null) : []
+      const xs = Array.isArray(S[f]) ? (S[f] as (Doc | null)[]).filter(x => x != null) : []
       before[f] = xs.filter(x => had.has(entryKey(f, x)))
       later[f] = xs.filter(x => !had.has(entryKey(f, x)))
       if (later[f].length) any = true
     }
-    if (!any) return { before, later: null }
-    const used = new Set(later.workouts.flatMap(w => (Array.isArray(w?.entries) ? w.entries : []).map(e => e?.id)))
+    if (!any) return { before: asState(before), later: null }
+    const used = new Set(
+      later.workouts.flatMap(w =>
+        (Array.isArray(w?.entries) ? (w.entries as ({ id?: unknown } | null)[]) : []).map(e => e?.id)
+      )
+    )
     later.customEx = [...later.customEx, ...before.customEx.filter(c => used.has(c.id))]
-    return { before, later }
+    return { before: asState(before), later: asState(later) }
   }
-  const preOf = S => {
+  const preOf = (S: State) => {
     const ids = resetIdsOf(S)
     return Object.fromEntries(ADOPT_FIELDS.map(f => [f, ids[f] || []]))
   }
@@ -1569,17 +2244,25 @@ export const useStore = create((set, get) => {
   // quotes, so the pull merges it with the server's copy (its first-sync path): the file can
   // still hold a copy the server has since moved past, and a merge brings back at most what was
   // deleted meanwhile, where a push with a matching baseRev dropped the other side's work.
-  const restoreFromMirror = async remote => {
-    const saved = await nativeLoad()
+  const restoreFromMirror = async (remote: Pairing | null | undefined) => {
+    const saved = (await nativeLoad()) as Partial<State> | null
     if (!saved || (saved._ts || 0) <= (get().S._ts || 0)) return
-    const of = await readJsonFile(MIRROR_OWNER_FILE)
-    const who = remote?.user?.id || null
-    let owner = null
-    try { owner = localStorage.getItem('gym_owner') } catch { /* evicted along with the copy */ }
+    const of = (await readJsonFile(MIRROR_OWNER_FILE)) as { owner?: string | null; ts?: number } | null
+    const who = (remote?.user as User | null | undefined)?.id || null
+    let owner: string | null = null
+    try {
+      owner = localStorage.getItem('gym_owner')
+    } catch {
+      /* evicted along with the copy */
+    }
     if (!who || of?.owner !== who || (owner && owner !== who) || of.ts !== (saved._ts || 0)) return
-    try { if (!owner) localStorage.setItem('gym_owner', who) } catch { /* setUser writes it again */ }
+    try {
+      if (!owner) localStorage.setItem('gym_owner', who)
+    } catch {
+      /* setUser writes it again */
+    }
     seenOwner = readOwner()
-    persist(sanitizeAccent(Object.assign(clone(DEF), saved)), false, false)
+    persist(asState(sanitizeAccent(Object.assign(clone(DEF), saved))), false, false)
     dropSync()
     markOwed(true)
   }
@@ -1592,10 +2275,30 @@ export const useStore = create((set, get) => {
   // check has to ask (lib/media-owed.ts). A copy without any leaves the media store unopened.
   if (keptHashes(S0).size) loadPending()
   meta.set(S0, { base: readStoredSync(), owed: storedOwed() })
-  const user0 = (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })()
+  const user0 = (() => {
+    try {
+      return parseStored<User>('gym_user') || null
+    } catch {
+      return null
+    }
+  })()
   adoptHold = !!user0 && readAdopt()?.uid === user0.id
   syncSession = { uid: user0?.id ?? null, server: serverBase() }
-  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
+  const sync0: Omit<Sync, 'status'> & { status?: SyncStatus } = {
+    offline: false,
+    pending: storedOwed(),
+    auth: false,
+    lastError: null,
+    lastSynced: (() => {
+      try {
+        return Number(localStorage.getItem(SYNCED_AT_KEY)) || 0
+      } catch {
+        return 0
+      }
+    })(),
+    server: serverBase(),
+    held: adoptHold
+  }
   sync0.status = statusOf(sync0, user0)
 
   return {
@@ -1603,16 +2306,16 @@ export const useStore = create((set, get) => {
     user: user0,
     ready: false,
     // The connection as the screens show it — see statusOf above for every field.
-    sync: sync0,
-    /* Instance capabilities from GET /api/config. */
-    config: null,
-    needsMobileOnboarding: false,   // mobile build only: true while the phone is not paired (the connect screen)
-    onboardingAgain: false,         // that screen after Disconnect: no first-start permission steps after it
+    sync: sync0 as Sync,
+    needsMobileOnboarding: false, // mobile build only: true while the phone is not paired (the connect screen)
+    onboardingAgain: false, // that screen after Disconnect: no first-start permission steps after it
     // Mobile build only: the first-start permission steps (views/PermissionSteps.tsx) are due.
     // Set when that first launch's choice is made; never persisted, the steps keep their own
     // once-per-device record (lib/onboarding-perms.js).
     permSteps: false,
-    finishPermSteps() { set({ permSteps: false }) },
+    finishPermSteps() {
+      set({ permSteps: false })
+    },
     // The tour's practice workout (see `sandbox` above). `mut` prepares the stand-in copy; what
     // the screens then change in it lasts until leaveTourSandbox, and not a moment longer.
     tourSandbox: false,
@@ -1620,7 +2323,7 @@ export const useStore = create((set, get) => {
       if (sandbox) return
       // A change still waiting in the debounce goes once the tour hands the real copy back.
       sandbox = { real: get().S, owesPush: !!pushTm }
-      clearTimeout(pushTm)
+      stopTimer(pushTm)
       pushTm = null
       const S = clone(sandbox.real)
       mut?.(S)
@@ -1634,8 +2337,11 @@ export const useStore = create((set, get) => {
       registerCustom(real.customEx)
       // What waited meanwhile: another tab's save, the server's news, a push owed from before.
       syncFromSaved()
-      if (owesPush && get().user && get().ready) { clearTimeout(pushTm); pushTm = setTimeout(() => get().pushState(), 1500) }
-      checkRev(true)
+      if (owesPush && get().user && get().ready) {
+        stopTimer(pushTm)
+        pushTm = setTimeout(() => get().pushState(), 1500)
+      }
+      void checkRev(true)
     },
 
     // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
@@ -1645,7 +2351,7 @@ export const useStore = create((set, get) => {
     // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
     // queues) waits for this before it lets go of it.
     saveNow() {
-      return MOBILE ? nativePersist(true) : Promise.resolve()
+      return MOBILE ? (nativePersist(true) ?? Promise.resolve()) : Promise.resolve()
     },
     update(mut, push = true) {
       const prev = get().S
@@ -1657,7 +2363,8 @@ export const useStore = create((set, get) => {
       const S = draft.done()
       // The stamps below write the change's records into these two maps in place (stampDeletions,
       // stampEdits); a draft that never touched them still shares them with the previous state.
-      for (const k of ['deleted', 'edited']) if (S[k] && typeof S[k] === 'object' && S[k] === prev[k]) S[k] = clone(S[k])
+      for (const k of ['deleted', 'edited'])
+        if (S[k] && typeof S[k] === 'object' && S[k] === prev[k]) S[k] = clone(S[k])
       // Equipment per gym (#808): the active gym's plates, dumbbells, bars and stacks are kept in
       // step with its profile, whichever side this change (or a sync before it) touched.
       syncGymInventory(S, prev)
@@ -1666,14 +2373,18 @@ export const useStore = create((set, get) => {
       // keeps a removal and the edit made last, even from a device whose clock runs behind
       // (lib/sync-merge.ts stampChange).
       S._ts = stampChange(prev, S, Date.now())
-      if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
+      if (prevJson !== null && JSON.stringify(prev) !== prevJson)
+        throw new Error('update(): the previous state was changed in place')
       persist(S, push)
       // A photo or video added to a workout is a change worth the day's backup too: the one
       // finishing wrote went before the finish screen's pictures (autoBackupNow). Not a removal,
       // nor a workout deleted: the day's copy then still holds what was taken off, as a backup should.
       if (MOBILE && S.autoBackup && gainedWorkoutMedia(prev, S)) {
-        clearTimeout(backupTm)
-        backupTm = setTimeout(() => { backupTm = null; get().autoBackupNow() }, AUTO_BACKUP_SOON_MS)
+        stopTimer(backupTm)
+        backupTm = setTimeout(() => {
+          backupTm = null
+          get().autoBackupNow()
+        }, AUTO_BACKUP_SOON_MS)
       }
     },
     // An edit of a saved workout (lib/session-edit.ts) is saved or dropped like any other change:
@@ -1682,14 +2393,22 @@ export const useStore = create((set, get) => {
     // is written, and the editor stays open with the edits.
     saveHistoryEdit() {
       let saved = null
-      get().update(S => { saved = saveWorkoutEdit(S) })
+      get().update(S => {
+        saved = saveWorkoutEdit(S)
+      })
       return saved
     },
-    discardHistoryEdit() { get().update(S => { S.active = null }) },
+    discardHistoryEdit() {
+      get().update(S => {
+        S.active = null
+      })
+    },
     // An edit that took out every set deletes the workout rather than saving it empty.
     deleteHistoryEdit() {
       let removed = false
-      get().update(S => { removed = deleteEditedWorkout(S) })
+      get().update(S => {
+        removed = deleteEditedWorkout(S)
+      })
       return removed
     },
     // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.ts); off,
@@ -1724,14 +2443,19 @@ export const useStore = create((set, get) => {
       get().replaceState(S, !!get().user)
       if (!get().user) return Promise.resolve()
       const tok = currentSession()
-      return serverDoc(tok).then(res => {
-        if (!res || !isCurrent(tok)) return
-        const now = get().S
-        if (!res?.state || now.resetAt !== S.resetAt) return
-        const ids = mergeResetIds(now.resetIds, mergeResetIds(res.state.resetIds, resetIdsOf(res.state)))
-        if (JSON.stringify(ids) === JSON.stringify(now.resetIds)) return
-        persist(Object.assign(clone(now), { resetIds: ids }), true)
-      }).catch(() => {})
+      return serverDoc(tok)
+        .then(res => {
+          if (!res || !isCurrent(tok)) return
+          const now = get().S
+          if (!res?.state || now.resetAt !== S.resetAt) return
+          const ids = mergeResetIds(
+            now.resetIds,
+            mergeResetIds(res.state.resetIds as Record<string, unknown> | undefined, resetIdsOf(res.state))
+          )
+          if (JSON.stringify(ids) === JSON.stringify(now.resetIds)) return
+          persist(Object.assign(clone(now), { resetIds: ids }), true)
+        })
+        .catch(() => {})
     },
     // Before a backup replaces this copy (Settings → Import): the workouts the server holds that the
     // backup does not — logged since it was made, or on another device meanwhile. The import is a
@@ -1742,26 +2466,34 @@ export const useStore = create((set, get) => {
       // No account (a phone in local mode, a guest): this copy is the only one there is, so the
       // workouts it holds that the backup lacks are asked about the same way, never just replaced.
       if (!get().user) {
-        const key = w => entryKey('workouts', w)
+        const key = (w: Doc) => entryKey('workouts', w)
         const inBackup = new Set((Array.isArray(backup?.workouts) ? backup.workouts : []).filter(Boolean).map(key))
         const here = (get().S.workouts || []).filter(w => w && !inBackup.has(key(w))).length
         return here ? { workouts: here, state: get().S, rev: null, device: true } : null
       }
       let res
       const tok = currentSession()
-      try { res = await serverDoc(tok) } catch { return null }
+      try {
+        res = await serverDoc(tok)
+      } catch {
+        return null
+      }
       if (!res || !isCurrent(tok)) return null
       const state = res.state
       importRead = { uid: get().user?.id, state: state || null, rev: res.rev, known: res.known }
       if (!state) return null
-      const key = w => entryKey('workouts', w)
+      const key = (w: Doc) => entryKey('workouts', w)
       const inBackup = new Set((Array.isArray(backup?.workouts) ? backup.workouts : []).filter(Boolean).map(key))
       const server = (Array.isArray(state.workouts) ? state.workouts : []).filter(Boolean)
       const onServer = new Set(server.map(key))
       const workouts = server.filter(w => !inBackup.has(key(w))).length
       // This device's own workouts the server has not received yet go the same way, and count too.
-      const mine = owes() ? (get().S.workouts || []).filter(w => w && !inBackup.has(key(w)) && !onServer.has(key(w))).length : 0
-      return workouts + mine ? { workouts: workouts + mine, state, rev: res.rev, known: res.known, local: mine > 0 || owes() } : null
+      const mine = owes()
+        ? (get().S.workouts || []).filter(w => w && !inBackup.has(key(w)) && !onServer.has(key(w))).length
+        : 0
+      return workouts + mine
+        ? { workouts: workouts + mine, state, rev: res.rev, known: res.known, local: mine > 0 || owes() }
+        : null
     },
     // A backup in place of this copy. With `mergeWith` — importConflict's answer — the server's copy
     // is merged in instead of replaced (with this device's changes not yet on it, when there are
@@ -1780,14 +2512,14 @@ export const useStore = create((set, get) => {
       importRead = null
       const server = read?.state || null
       const now = Math.max(Date.now(), highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
-      const next = sanitizeAccent(Object.assign(clone(DEF), backup))
+      const next = asState(sanitizeAccent(Object.assign(clone(DEF), backup)))
       // A workout running here lives on this device only: no backup and no server copy holds it,
       // so the import keeps it (in the backup's unit). Only with none running does a backup taken
       // mid-workout bring its own session back. Both the replace and "Merge them in" dropped it.
       const running = carryActive(cur, next) || next.active || null
       // No account: "Merge them in" joins this copy's own entries into the backup's.
       if (mergeWith?.device && !uid) {
-        const merged = keepReset(cur, Object.assign(clone(DEF), mergeStates(next, cur, { prefer: 'a' })))
+        const merged = keepReset(cur, asState(Object.assign(clone(DEF), mergeStates(next, cur, { prefer: 'a' }))))
         stampRestore(merged, [cur, next], now)
         merged._ts = now
         merged.active = carryActive({ unit: next.unit, active: running }, merged)
@@ -1804,14 +2536,22 @@ export const useStore = create((set, get) => {
         get().replaceState(next, !!uid, { known: read?.known || (uid ? loadRecs().known : undefined) })
         return
       }
-      const others = mergeWith.local ? mergeStates(cur, mergeWith.state) : mergeWith.state
+      const others = mergeWith.local ? mergeStates<Doc>(cur, mergeWith.state) : mergeWith.state
       // The merge keeps the backup's reset stamp (prefer); a later one this copy or the server's
       // holds stays, as it does on a replace.
-      const merged = keepReset(others, keepReset(cur, Object.assign(clone(DEF), mergeStates(next, others, { prefer: 'a' }))))
+      const merged = keepReset(
+        others,
+        keepReset(cur, asState(Object.assign(clone(DEF), mergeStates<Doc>(next, others, { prefer: 'a' }))))
+      )
       stampRestore(merged, [cur, mergeWith.state, next], now)
       merged._ts = now
       merged.active = carryActive({ unit: next.unit, active: running }, merged)
-      if (mergeWith.known) { const r = loadRecs(); r.known = mergeWith.known; r.cursor = Math.max(r.cursor, mergeWith.rev || 0); saveRecs() }
+      if (mergeWith.known) {
+        const r = loadRecs()
+        r.known = mergeWith.known
+        r.cursor = Math.max(r.cursor, mergeWith.rev || 0)
+        saveRecs()
+      }
       persist(merged, true)
       if (mergeWith.rev != null) writeSync(mergeWith.rev, 0, mergeWith.state?._wid)
     },
@@ -1821,7 +2561,10 @@ export const useStore = create((set, get) => {
     // those, so a record another device wrote since stays. It never takes the reset stamp back
     // (keepReset).
     replaceState(S, push = false, { known } = {}) {
-      if (push) { if (known) replaceRev = { known }; else forceNext = true }
+      if (push) {
+        if (known) replaceRev = { known }
+        else forceNext = true
+      }
       persist(keepReset(get().S, clone(S)), push)
     },
 
@@ -1830,13 +2573,14 @@ export const useStore = create((set, get) => {
     // setting off; the private file mirror (nativePersist, above) already covers every change.
     autoBackupNow() {
       const S = get().S
-      if (MOBILE && S.autoBackup) writeAutoBackup(S)
+      if (MOBILE && S.autoBackup) void writeAutoBackup(S)
     },
 
     isGuest: () => localStorage.getItem('gym_guest') === '1',
     // Choosing to go on without a server ends whatever was said about the last one.
     setGuest(v) {
-      if (v) localStorage.setItem('gym_guest', '1'); else localStorage.removeItem('gym_guest')
+      if (v) localStorage.setItem('gym_guest', '1')
+      else localStorage.removeItem('gym_guest')
       set({})
       if (v) setSync({ auth: false, offline: false, lastError: null })
     },
@@ -1856,9 +2600,16 @@ export const useStore = create((set, get) => {
     async refreshConfig() {
       if (configFetch) return configFetch
       configFetch = (async () => {
-        try { const c = await api('/api/config'); rememberDefaultLang(c); set({ config: c }); return c }
-        catch { return null }
-        finally { configFetch = null }
+        try {
+          const c = await api<Config>('/api/config')
+          rememberDefaultLang(c)
+          set({ config: c })
+          return c
+        } catch {
+          return null
+        } finally {
+          configFetch = null
+        }
       })()
       return configFetch
     },
@@ -1867,7 +2618,7 @@ export const useStore = create((set, get) => {
     // decides what becomes of this copy; until it has, nothing is pulled or pushed (ADOPT_KEY).
     setUser(u, { adopt } = {}) {
       const was = get().user?.id ?? null
-      const wasHeld = adoptHold   // the hold of the account signed in so far, before this one's goes on
+      const wasHeld = adoptHold // the hold of the account signed in so far, before this one's goes on
       if (u) {
         // The local copy belongs to whoever last signed in here. When a session expires or is
         // revoked elsewhere, boot() only drops the user and the data stays; a different profile
@@ -1882,7 +2633,7 @@ export const useStore = create((set, get) => {
         // The hold goes on before anything else can run: a poll, a resume, a debounced push.
         if (adopt) {
           adoptHold = true
-          clearTimeout(pushTm)
+          stopTimer(pushTm)
           pushTm = null
         } else {
           // Boot signing the account back in: an adoption it still owes holds sync until it is
@@ -1909,7 +2660,13 @@ export const useStore = create((set, get) => {
         }
         // The mark, with the names of what this copy holds now (`pre`) — what the question is
         // about; whatever is logged later belongs to the account (runAdopt).
-        if (adopt) writeAdopt({ uid: u.id, rejoined, alwaysAsk: !!adopt.alwaysAsk, pre: preOf(get().S) })
+        if (adopt)
+          writeAdopt({
+            uid: u.id,
+            rejoined,
+            alwaysAsk: typeof adopt === 'object' && !!adopt.alwaysAsk,
+            pre: preOf(get().S)
+          })
         localStorage.setItem('gym_owner_name', u.name || '')
         localStorage.setItem('gym_owner', u.id)
         // This tab now joins the account's saves like any tab opened on it: one opened after the
@@ -1917,20 +2674,25 @@ export const useStore = create((set, get) => {
         // no part until it had saved itself, then wrote its copy over theirs (joinSaved).
         seenOwner = u.id
         handedOver = false
-        localStorage.setItem('gym_user', JSON.stringify(u)); localStorage.removeItem('gym_guest')
-        logoutOwed(false)   // this sign-in's cookie replaced the one a failed sign-out left behind
+        localStorage.setItem('gym_user', JSON.stringify(u))
+        localStorage.removeItem('gym_guest')
+        logoutOwed(false) // this sign-in's cookie replaced the one a failed sign-out left behind
         // A profile created here (no question: this copy becomes it) is saved once under its owner
         // now. Another tab of this browser takes only a copy saved under the new owner, and went
         // blank until this one happened to save something (takeSaved).
         if (!adopt && !other && owner !== u.id) persist(get().S, false, false)
         // The file follows at once, as the new account's: until then it holds the previous one's.
-        if (other && MOBILE) nativePersist(true)
+        if (other && MOBILE) void nativePersist(true)
         // The server adds its session-only keys (API tokens, MCP, integrations…) to /api/config
         // only for a session, and says whether it saw one in `signed_in`. A copy fetched before
         // this sign-in (boot's, or the login screen asking for invite_only) lacks them until the
         // next reload. Ask again, unawaited: nothing on this path waits for the answer.
-        if (get().config && get().config.signed_in !== true) get().refreshConfig()
-      } else { rejoined = false; adoptHold = false; localStorage.removeItem('gym_user') }
+        if (get().config && get().config!.signed_in !== true) void get().refreshConfig()
+      } else {
+        rejoined = false
+        adoptHold = false
+        localStorage.removeItem('gym_user')
+      }
       set({ user: u })
       // Another account, or none: what is in flight was for the previous one (GHSA-656w-p99j-x8hf).
       if ((u?.id ?? null) !== was) newSession()
@@ -1942,18 +2704,27 @@ export const useStore = create((set, get) => {
     // before signing out knows the last change is on the server.
     async pushState() {
       if (!get().user) return
-      if (sandbox) { sandbox.owesPush = true; return }
-      clearTimeout(pushTm)
+      if (sandbox) {
+        sandbox.owesPush = true
+        return
+      }
+      stopTimer(pushTm)
       pushTm = null
-      if (adoptHold) return   // the sign-in has not decided what this copy is yet (adoptProfile)
-      const tok = currentSession()   // before `pushing`: one for an account left behind is not waited on
-      if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
+      if (adoptHold) return // the sign-in has not decided what this copy is yet (adoptProfile)
+      const tok = currentSession() // before `pushing`: one for an account left behind is not waited on
+      if (pushing) {
+        pushAgain = true
+        return pushing.then(() => pushing ?? undefined)
+      }
       pushing = doPush(tok).finally(() => {
         // A session started since has let go of this push already (newSession), and its own
         // push in flight, if any, is not this one's to clear or to follow up.
         if (tok !== syncSession) return
         pushing = null
-        if (pushAgain) { pushAgain = false; get().pushState() }
+        if (pushAgain) {
+          pushAgain = false
+          void get().pushState()
+        }
       })
       return pushing
     },
@@ -1961,18 +2732,24 @@ export const useStore = create((set, get) => {
     // in the debounce goes first — the server's answer is then the one that already includes it,
     // and the push itself is what catches a conflict.
     async pullState() {
-      if (adoptHold) return   // as pushState: adoptProfile reads the server itself
+      if (adoptHold) return // as pushState: adoptProfile reads the server itself
       if (sandbox) return
       const tok = currentSession()
       if (pulling) return pulling
       pulling = (async () => {
         try {
-          if (pushTm) { clearTimeout(pushTm); pushTm = null; await get().pushState() }
-          else if (pushing) await pushing
+          if (pushTm) {
+            stopTimer(pushTm)
+            pushTm = null
+            await get().pushState()
+          } else if (pushing) await pushing
           if (!isCurrent(tok)) return
           await recordPull(tok)
-        } catch (e) { if (isCurrent(tok)) failed(e) /* keep local; the poll retries */ }
-        finally { if (tok === syncSession) pulling = null }
+        } catch (e) {
+          if (isCurrent(tok)) failed(e) /* keep local; the poll retries */
+        } finally {
+          if (tok === syncSession) pulling = null
+        }
       })()
       return pulling
     },
@@ -1980,10 +2757,16 @@ export const useStore = create((set, get) => {
     // "Sync now": what is waiting goes, the server's copy is checked, and the answer is the
     // `sync` every screen reads — status 'ok' when the two agree.
     async syncNow() {
-      if (MOBILE) await reloadCfAccess().catch(() => false)   // #1529: Try again reads the Access token again first
-      if (!get().user) { setSync({}); return get().sync }
+      if (MOBILE) await reloadCfAccess().catch(() => false) // #1529: Try again reads the Access token again first
+      if (!get().user) {
+        setSync({})
+        return get().sync
+      }
       // Held for a sign-in's question: "Sync now" is asking it (again), and the sync follows.
-      if (adoptHold) { await get().resumeAdoption(); if (adoptHold) return get().sync }
+      if (adoptHold) {
+        await get().resumeAdoption()
+        if (adoptHold) return get().sync
+      }
       if (pulling) await pulling
       await get().pullState()
       return get().sync
@@ -2003,7 +2786,10 @@ export const useStore = create((set, get) => {
       const withMedia = media ? { media } : {}
       const r = loadRecs()
       // Never synced as records here: owed or not, but how many is not known.
-      if (!recsSynced(r)) { const owed = owes(); return { owed: owed || media > 0, count: owed ? null : 0, ...withMedia } }
+      if (!recsSynced(r)) {
+        const owed = owes()
+        return { owed: owed || media > 0, count: owed ? null : 0, ...withMedia }
+      }
       const count = countPending(get().S, r.known)
       return { owed: count > 0 || media > 0, count, ...withMedia }
     },
@@ -2015,7 +2801,9 @@ export const useStore = create((set, get) => {
     keptRev: 0,
     async keptChanges() {
       const all = await readStashes()
-      return Object.values(all).map(({ server, uid, name, at }) => ({ server: server || null, uid, name, at }))
+      return Object.values(all)
+        .filter(e => e !== undefined)
+        .map(({ server, uid, name, at }) => ({ server: server || null, uid, name, at }))
     },
     // The copy kept for one account (keptChanges' server and uid), to save as a backup file.
     async keptState(server, uid) {
@@ -2059,32 +2847,53 @@ export const useStore = create((set, get) => {
     // question closes, not as it was when it opened — another device may have written meanwhile.
     // Calls made while one is running get that one.
     adoptProfile(ask, opts = {}) {
-      const tok = currentSession()   // first: a session another account left drops its adoption
+      const tok = currentSession() // first: a session another account left drops its adoption
       if (adopting) return adopting
       setHold(true)
       // Whatever throws on the way (the server, the question itself): a sign-in that marked it
       // stays held, and the next check or "Sync now" runs it again; a bare call has nothing to
       // hold for and lets go.
       adopting = runAdopt(ask, opts, tok)
-        .then(r => { if (isCurrent(tok)) claimSaved(); return r })
-        .catch(e => { if (isCurrent(tok) && !adoptOwed()) releaseAdopt(); throw e })
-        .finally(() => { if (tok === syncSession) adopting = null })
+        .then(r => {
+          if (isCurrent(tok)) claimSaved()
+          return r
+        })
+        .catch(e => {
+          if (isCurrent(tok) && !adoptOwed()) releaseAdopt()
+          throw e
+        })
+        .finally(() => {
+          if (tok === syncSession) adopting = null
+        })
       return adopting
     },
     // The adoption a sign-in still owes — the app was closed with its question open, or the server
     // could not be reached for it: asked again, with the sign-in's own question.
     async resumeAdoption(ask) {
       const m = adoptOwed()
-      if (!m) { if (adoptHold && !adopting) releaseAdopt(); return null }
+      if (!m) {
+        if (adoptHold && !adopting) releaseAdopt()
+        return null
+      }
       if (adopting) return adopting
       try {
         if (typeof ask !== 'function') ask = (await import('../sheets.jsx')).askAddDeviceData
         const r = await get().adoptProfile(ask, { alwaysAsk: !!m.alwaysAsk })
         if (r?.stale) return null
         // A phone whose pairing ended here: what connectToServer does after its own adoption.
-        if (MOBILE) { await nativePersist(true); if (get().needsMobileOnboarding) set(st => ({ needsMobileOnboarding: false, onboardingAgain: false, permSteps: st.permSteps || !st.onboardingAgain })) }
+        if (MOBILE) {
+          await nativePersist(true)
+          if (get().needsMobileOnboarding)
+            set(st => ({
+              needsMobileOnboarding: false,
+              onboardingAgain: false,
+              permSteps: st.permSteps || !st.onboardingAgain
+            }))
+        }
         return r
-      } catch { return null }
+      } catch {
+        return null
+      }
     },
 
     /* Signing out wipes this device's copy — never while it holds changes the server has not
@@ -2104,8 +2913,12 @@ export const useStore = create((set, get) => {
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
       // The device is signed out either way. A request that did not get through leaves the cookie
       // behind, still valid, so the logout is owed until the server answers it (see boot).
-      await dropPush()   // while the session can still tell the server which row is this browser's
-      try { await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { if (!MOBILE) logoutOwed(true) }
+      await dropPush() // while the session can still tell the server which row is this browser's
+      try {
+        await api('/api/logout', { method: 'POST', body: '{}' })
+      } catch {
+        if (!MOBILE) logoutOwed(true)
+      }
       await clearLocalSession()
       return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
     },
@@ -2114,22 +2927,29 @@ export const useStore = create((set, get) => {
     // `name`) and switches this device over to that account, same as signing in on the web does:
     // the same account coming back merges what the phone kept (adoptProfile).
     async connectToServer(url, password, ask, { name = '' } = {}) {
-      const user = await connect(url, password, { name })   // throws on a bad URL or password: the caller shows it
+      const user = await connect(url, password, { name }) // throws on a bad URL or password: the caller shows it
       await get().afterConnect(user, url, ask)
     },
     async afterConnect(user, url, ask) {
       // The account first, the address after: a copy another account still owed is kept aside
       // for it under the server it belongs to, not the one being paired.
-      get().setUser(user, { adopt: true })
-      if (keeping) { await keeping; keeping = null }
+      get().setUser(user as User, { adopt: true })
+      if (keeping) {
+        await keeping
+        keeping = null
+      }
       setPairedBase(normalizeServerUrl(url))
       setSync({ server: pairedBase })
-      await get().refreshConfig()   // what this server offers (guest mode, tokens) — see boot()
+      await get().refreshConfig() // what this server offers (guest mode, tokens) — see boot()
       await get().adoptProfile(ask)
-      await nativePersist(true)   // the file holds this account's copy before anything else can happen
+      await nativePersist(true) // the file holds this account's copy before anything else can happen
       // Paired from the first-launch screen: the permission steps come next. From Settings later
       // on, nothing new is asked here.
-      set(st => ({ needsMobileOnboarding: false, onboardingAgain: false, permSteps: st.permSteps || (st.needsMobileOnboarding && !st.onboardingAgain) }))
+      set(st => ({
+        needsMobileOnboarding: false,
+        onboardingAgain: false,
+        permSteps: st.permSteps || (st.needsMobileOnboarding && !st.onboardingAgain)
+      }))
     },
     // Unpairs the phone the way signOut does: never with changes the server has not seen, unless
     // `force` keeps them aside first. Same result as signOut; the phone stays paired when that
@@ -2158,7 +2978,7 @@ export const useStore = create((set, get) => {
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
       await api('/api/logout/all', { method: 'POST', body: '{}' })
-      await dropPush()   // the server dropped every row of the account; this ends the browser's side
+      await dropPush() // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
       await clearLocalSession()
@@ -2170,7 +2990,7 @@ export const useStore = create((set, get) => {
     async resetDemo() {
       const { buildDemoState } = await import('../lib/demoSeed.ts')
       markOwed(false)
-      persist(Object.assign(clone(DEF), { accent: NEW_ACCENT }, buildDemoState()), false)
+      persist(asState(Object.assign(clone(DEF), { accent: NEW_ACCENT }, buildDemoState())), false)
       // The demo's photos and videos were only ever in this browser, and the reset takes them too.
       await mediaStore.clearAll().catch(() => {})
     },
@@ -2190,7 +3010,7 @@ export const useStore = create((set, get) => {
           setSync({ server: pairedBase })
           await restoreFromMirror(remote)
           try {
-            const me = await api('/api/me')   // also catches a token revoked elsewhere (sign out everywhere)
+            const me = await api<{ user?: User | null; deviceToken?: unknown }>('/api/me') // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
             // The server replaces a device token once it is a month old (api/sessions.js): the new
             // one is kept from here on, and the old one stops working once the server sees it used.
@@ -2201,15 +3021,17 @@ export const useStore = create((set, get) => {
             // Closed with the pairing's question still open: asked again, and nothing is pulled
             // or pushed until it is answered — this copy may still be the one from before pairing.
             if (adoptOwed()) {
-              syncReminder(get().S)
+              void syncReminder(get().S)
               finishBoot()
               // The adoption applies what the pull would have (its stash included); the reminder
               // then follows the copy it settled on.
-              get().resumeAdoption().then(() => syncReminder(get().S))
+              void get()
+                .resumeAdoption()
+                .then(() => syncReminder(get().S))
               return
             }
             await get().pullState()
-            if (!get().sync.lastError) await applyStash()   // only once the server really answered
+            if (!get().sync.lastError) await applyStash() // only once the server really answered
           } catch (e) {
             // Whatever the answer — no network, a server error, a token the server no longer
             // accepts — the pairing, this copy and the account all stay, and what is owed stays
@@ -2217,19 +3039,19 @@ export const useStore = create((set, get) => {
             // the account: every change after that "synced" into the app's own files (see
             // lib/api.ts) and was gone on the next Disconnect. Now the screens say the server
             // refuses this phone, and pairing it again merges what it kept.
-            get().setUser(remote.user || get().user)
+            get().setUser((remote.user as User | null | undefined) || get().user)
             failed(e, { pending: owes() })
           }
-          syncReminder(get().S)
+          void syncReminder(get().S)
           finishBoot()
           return
         }
-        const saved = await nativeLoad()
+        const saved = (await nativeLoad()) as Partial<State> | null
         const S = get().S
         if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
-          persist(sanitizeAccent(Object.assign(clone(DEF), saved)), false, false)
+          persist(asState(sanitizeAccent(Object.assign(clone(DEF), saved))), false, false)
         } else if (hasData(S)) {
-          nativePersist(true)   // first run after an update from a file-less version: seed the mirror
+          void nativePersist(true) // first run after an update from a file-less version: seed the mirror
         }
         if (get().user) {
           // A phone that lost its pairing to a refused token under an earlier version: that boot
@@ -2241,7 +3063,7 @@ export const useStore = create((set, get) => {
           markOwed(true)
           failed({ status: 0, code: 'not-paired' }, { pending: true })
         } else get().setGuest(true)
-        syncReminder(get().S)
+        void syncReminder(get().S)
         // Not paired and no account: the connect screen. What this phone kept (a phone that was
         // in the old local mode, or one disconnected with changes kept aside) stays, and
         // connecting asks about it (adoptProfile).
@@ -2267,8 +3089,16 @@ export const useStore = create((set, get) => {
       // A sign-out that could not reach the server: finish it first. Still unanswered, the
       // browser stays signed out rather than adopt the session it left behind.
       if (logoutOwed()) {
-        try { await api('/api/logout', { method: 'POST', body: '{}' }); logoutOwed(false) } catch { /* owed until it is answered */ }
-        if (logoutOwed()) { finishBoot(); return }
+        try {
+          await api('/api/logout', { method: 'POST', body: '{}' })
+          logoutOwed(false)
+        } catch {
+          /* owed until it is answered */
+        }
+        if (logoutOwed()) {
+          finishBoot()
+          return
+        }
       }
       try {
         // Nobody is signed in and the server has just said so (`signed_in` in /api/config, made
@@ -2276,18 +3106,22 @@ export const useStore = create((set, get) => {
         // guest's start used to print in the console as an error. Skipped on a plain `false`
         // alone: a server from before the flag, or one that did not answer, is asked as before.
         if (cfg?.signed_in === false) throw Object.assign(new Error('not signed in'), { status: 401 })
-        const me = await api('/api/me')
+        const me = await api<{ user?: User | null; deviceToken?: unknown }>('/api/me')
         if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
         get().setUser(me.user)
         // Closed with the sign-in's question still open: asked again once the app is up (see the
         // phone's boot above); the adoption applies the stash, the timezone follows its copy.
         if (adoptOwed()) {
           finishBoot()
-          get().resumeAdoption().then(() => { if (!adoptHold) restampTz() })
+          void get()
+            .resumeAdoption()
+            .then(() => {
+              if (!adoptHold) restampTz()
+            })
           return
         }
         await get().pullState()
-        if (!get().sync.lastError) await applyStash()   // only once the server really answered
+        if (!get().sync.lastError) await applyStash() // only once the server really answered
         restampTz()
       } catch (e) {
         // The session ended (expired, revoked, signed out everywhere): back to the sign-in
@@ -2295,7 +3129,8 @@ export const useStore = create((set, get) => {
         // same account merges it (adoptProfile). A later reload still says so while that copy
         // owes its account changes — the user is gone by then, the owner and the copy are not —
         // unless whoever is here chose to go on as a guest.
-        if (e.status === 401 && e.code !== 'cf-access') {
+        const err = e as Partial<ApiError>
+        if (err.status === 401 && err.code !== 'cf-access') {
           const kept = !!get().user || (!get().isGuest() && !!localStorage.getItem('gym_owner') && owes())
           get().setUser(null)
           if (kept) failed(e, { pending: owes() })

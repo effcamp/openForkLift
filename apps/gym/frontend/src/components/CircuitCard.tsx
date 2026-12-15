@@ -2,7 +2,7 @@
 // times"), how it stands (ready, running, done with its score), and the one button that opens
 // the full-screen player (components/CircuitPlayer.tsx). The sets below it stay the usual rows,
 // filled in by the clock as the stations finish, and can be fixed by hand afterwards.
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useCircuit } from '../store/useCircuit.js'
 import { t } from '../lib/i18n.ts'
 import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
@@ -61,7 +61,7 @@ export function CircuitResults({ w }: { w: Workout | null | undefined }) {
   const list = (Array.isArray(w?.circuits) ? w.circuits : []) as CircuitResult[]
   if (!list.length) return null
   // "The time before" is the newest one saved before this workout, not after it.
-  const before = ((workouts || []) as Workout[]).filter(x => x && x.id !== w?.id && (x.start || 0) < (w?.start || 0))
+  const before = (workouts || []).filter(x => x && x.id !== w?.id && (x.start || 0) < (w?.start || 0))
   return (
     <div className="cr" data-circuit-results>
       {list.map((c, k) => {

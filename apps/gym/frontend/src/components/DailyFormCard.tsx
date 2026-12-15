@@ -10,7 +10,7 @@ import { MOBILE, nativePlatform } from '../lib/mobile.ts'
 import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.ts'
 import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.ts'
 import { formDays, formScore, offerCheckin } from '../lib/daily-form.ts'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { Button } from './ui.tsx'
 import {
   formInsights as formInsightsJs,

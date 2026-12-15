@@ -1,6 +1,6 @@
 // The sign-in screen of a browser on the server: the owner's password, or, while the server has
 // no profile yet, creating it (docs/WAVE2_DESIGN.md, one login).
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
@@ -32,7 +32,7 @@ export default function Login() {
   // Boot already fetched this; retry here only if that attempt failed, so a server whose config
   // arrived late still offers sign-up.
   useEffect(() => {
-    loadConfig()
+    void loadConfig()
   }, [loadConfig])
   const register = () => useUI.getState().openSheet((close: () => void) => <RegisterSheet close={close} />)
   const head = (

@@ -3,7 +3,7 @@
 // percent of body weight, and, with a corridor set, whether it is on pace. Tapping it sets the
 // corridor. Without one and without enough weigh-ins it stays out of the way.
 import { useMemo, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import {

@@ -9,7 +9,7 @@ vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate:
 
 import { api } from '../lib/api.ts'
 import { useUI } from './useUI.ts'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 
 const posts = path => api.mock.calls.filter(([p]) => p === path).map(([, o]) => JSON.parse(o.body))
 

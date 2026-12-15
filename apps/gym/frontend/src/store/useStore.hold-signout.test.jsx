@@ -10,7 +10,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => true }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))

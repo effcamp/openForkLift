@@ -25,7 +25,7 @@ vi.mock('../lib/health-sync.ts', () => ({
   loadHealth: async () => ({ on: h.healthOn, written: {} }),
   enableHealth: async S => { h.enable.push(S); h.healthOn = true; return { ok: true } },
 }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ finishPermSteps: h.finish, S: { unit: 'kg', workouts: [] } })
   const useStore = sel => (sel ? sel(snap()) : snap())
   useStore.getState = snap

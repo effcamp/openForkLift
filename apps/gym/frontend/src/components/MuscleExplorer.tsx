@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { searchWithBrands } from '../lib/brand-search.ts'
 import {
   BODYPARTS,

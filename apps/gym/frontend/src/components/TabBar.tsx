@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
 import { dayApart, nextSessionIds } from '../lib/day-sessions.ts'
@@ -9,7 +9,6 @@ import Icon from './Icon.tsx'
 import Elapsed from './Elapsed.tsx'
 import { useConnectionTrouble } from './SyncBanner.tsx'
 import { retapTab } from '../lib/scroll-top.ts'
-import type { State } from '../types/model.ts'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -61,7 +60,7 @@ export default function TabBar({
   const nav = useNavigate()
   const hold = useRef<ReturnType<typeof setTimeout> | 'fired' | null>(null)
   const loc = useLocation()
-  const S = useStore(s => s.S as State)
+  const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
   // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
@@ -178,7 +177,7 @@ export default function TabBar({
         </span>
         {running && S.active ? (
           <span className="tab-time">
-            <Elapsed start={S.active.start ?? 0} pausedAt={S.active.pausedAt as number | undefined} />
+            <Elapsed start={S.active.start ?? 0} pausedAt={S.active.pausedAt} />
           </span>
         ) : (
           <span>

@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   sync: { status: 'offline', lastError: { status: 0, code: 'network' } },
   syncNow: null, signOut: null, syncMedia: null, MOBILE: false
 }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ sync: mocks.sync, syncNow: mocks.syncNow, signOut: mocks.signOut, config: null })
   const useStore = selector => (selector ? selector(snap()) : snap())
   useStore.getState = snap

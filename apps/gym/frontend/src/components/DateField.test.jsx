@@ -5,7 +5,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import React, { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { setLang } from '../lib/i18n.ts'
 import { todayISO } from '../lib/format.ts'

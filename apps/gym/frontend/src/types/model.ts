@@ -152,6 +152,12 @@ export interface Workout {
   editBase?: Record<string, unknown>
   /** The running session's entry on screen. */
   cur?: number
+  /** A past workout logged on the workout screen: no rest timers. */
+  backfill?: boolean
+  /** When the running workout was paused (missing while it runs). */
+  pausedAt?: Millis
+  /** The gym the session is at (lib/gym-inventory.ts). */
+  gym?: { id?: string; name?: string } | null
   [key: string]: unknown
 }
 
@@ -237,7 +243,7 @@ export interface Routine {
 /** 0 (Sunday) to 6, as Date#getDay. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
-/** The profile document (store/useStore.js DEF overlaid with what was saved). */
+/** The profile document (store/useStore.ts DEF overlaid with what was saved). */
 export interface State {
   unit?: WeightUnit
   /** First day of the week: 1 (Monday, the default) or 0 (Sunday). */
@@ -331,6 +337,49 @@ export interface State {
   body?: string
   /** Body-composition readings from the health hub, by key (lib/health-read.ts addBodyComp). */
   bodyComp?: Record<string, BodyCompRecord | undefined>
+  /** The app language, and whether nobody picked it yet (lib/default-lang.ts). */
+  lang?: string
+  langAuto?: boolean
+  /** Per language, whether exercise names show their English name in brackets, or only English. */
+  enParens?: Record<string, boolean | undefined>
+  enOnly?: Record<string, boolean | undefined>
+  theme?: string
+  sound?: boolean
+  /** The goal weight on the body-weight card, in the profile's unit. */
+  targetW?: number | null
+  /** The training reminder (Settings → Reminders). */
+  reminder?: { on?: boolean; time?: string; tz?: string | null; nudge?: boolean; tone?: string; [key: string]: unknown }
+  /** Phone only: a copy of the profile into a backup file each day. */
+  autoBackup?: boolean
+  /** Body measurements, one entry per day, oldest first (lib/measurements.ts). */
+  measurements?: MeasurementEntry[]
+  customMeasurements?: CustomMeasurement[]
+  /** The measurement fields shown in the form, by key; absent means the defaults. */
+  measurementEnabled?: string[] | null
+  /** The length unit for measurements, when it differs from the weight unit's. */
+  measureUnit?: string | null
+  /** Rest after a warm-up set and before the next exercise, when set apart from the work sets' rest. */
+  warmupRestSec?: number
+  nextRestSec?: number
+  /** Display preferences (motion, text size) the devices share (lib/device-prefs-sync.ts). */
+  prefs?: { display?: unknown; [key: string]: unknown }
+  /** Which weigh-in of a day counts: 'first', 'last' or 'avg' (lib/weigh-ins.ts). */
+  bwDaily?: string
+  /** Per cardio exercise, whether it is logged by speed or by distance (lib/distance.ts). */
+  cardioBy?: Partial<Record<string, unknown>> | null
+  /** Hints already shown, so each shows once. */
+  hints?: Record<string, boolean | undefined>
+  /** The rest between a rest-pause set's bursts, in seconds. */
+  restPauseSec?: number
+  /** When this device last changed the copy (store/useStore.ts persist), on the stamps' clock. */
+  _ts?: Millis
+  /** The server write this copy came from (store/useStore.ts writeSync). */
+  _wid?: string
+  /** The last unit switch: when, and whether it converted the stored weights (Settings → unit). */
+  unitSet?: { at?: Millis; convert?: boolean }
+  /** Reset everything: when, and the names of every entry it wiped (lib/sync-merge.ts). */
+  resetAt?: Millis
+  resetIds?: Record<string, string[]>
   /** Structural balance: the table shown (lib/structuralBalanceTemplates.ts). */
   balanceTemplate?: string
   /** Structural balance: each role's chosen exercise, keyed "template:role" (lib/structuralBalance.ts). */
@@ -442,5 +491,28 @@ export interface ProgrammeRun {
     rotation?: Rotation | null
     pass?: boolean
   } | null
+  [key: string]: unknown
+}
+
+/** A field the person added (S.customMeasurements). */
+export interface CustomMeasurement {
+  id: string
+  name: string
+  enabled?: boolean
+  unit?: string
+}
+/** A custom field's reading in an entry. */
+export interface OtherReading {
+  id: string
+  name: string
+  value: number | null
+  unit?: string
+}
+/** One day's measurements (S.measurements), built-in fields by key. */
+export interface MeasurementEntry {
+  d: ISODate
+  t: Millis
+  note?: string
+  other: OtherReading[]
   [key: string]: unknown
 }

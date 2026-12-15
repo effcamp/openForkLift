@@ -12,7 +12,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon:
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
-import { DEF, useStore } from '../store/useStore.js'
+import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
 import { removeRoutineExercise } from './RoutineEdit.tsx'

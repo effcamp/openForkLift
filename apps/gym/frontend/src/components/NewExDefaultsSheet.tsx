@@ -2,7 +2,7 @@
 // seconds) an exercise gets when you add it to a routine or a workout. Saved as S.newExDefaults;
 // lib/history.ts pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.ts'
 import { Stepper, Button } from './ui.tsx'

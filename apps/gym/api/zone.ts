@@ -1,6 +1,6 @@
 /* The user's clock, for a server that runs in UTC (#92). Each user's "today" and a reminder's time
    are worked out in the IANA zone the phone stamps on the profile (`S.tz`, frontend
-   store/useStore.js restampTz), never in the server's own zone: in Halifax the UTC date is already
+   store/useStore.ts restampTz), never in the server's own zone: in Halifax the UTC date is already
    tomorrow from 20:00.
 
    Plain Intl, no library: the move to Temporal comes later (#92). */

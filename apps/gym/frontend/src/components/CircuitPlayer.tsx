@@ -3,7 +3,7 @@
 // next, and three buttons a sweaty thumb can find: Pause, Done, Skip. Opened from the circuit's
 // card in the workout; it can be closed and opened again while the clock keeps running.
 import { useEffect, useState, useRef } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useCircuit } from '../store/useCircuit.js'
 import { t, tn } from '../lib/i18n.ts'
 import { EXIDX as EXIDX_JS } from '../lib/exercises.ts'

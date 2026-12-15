@@ -2,7 +2,7 @@ import { recordHintsOn } from '../lib/set-records.ts'
 import { setRecoveryHint } from '../lib/recovery-hint.ts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
-import { useStore, DEF, hasData } from '../store/useStore.js'
+import { useStore, DEF, hasData } from '../store/useStore.ts'
 import {
   healthStatus,
   loadHealth,
@@ -105,7 +105,7 @@ import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
-import type { EquipProfile, State } from '../types/model.ts'
+import type { EquipProfile, State, WeightUnit } from '../types/model.ts'
 
 /** A settings page (views/settings-pages.js). */
 interface PageMeta {
@@ -224,7 +224,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   // Two honest choices on a unit switch (issue #22): convert the numbers, or keep them and only
   // change the label — the old behaviour, still right for someone who logged in lb all along
   // under a kg label. Closing the sheet leaves the unit as it was.
-  const switchUnit = (v: string) => {
+  const switchUnit = (v: WeightUnit) => {
     if (v === S.unit) return
     menuSheet({
       title: t('Convert to {0}?', v),
@@ -490,14 +490,14 @@ export default function Settings({ page = null }: { page?: string | null }) {
   }
   const on = (id: string) => isOn(S, id)
   const mode = scheduleModeOf(S)
-  const activeProfile = ((S.equipProfiles || []) as EquipProfile[]).find(p => p.id === S.activeEquipId)
+  const activeProfile = (S.equipProfiles || []).find(p => p.id === S.activeEquipId)
   const foodPrefs = useFood(s => s.prefs)
   const themeLabel =
     ({ dark: t('Dark'), light: t('Light'), system: t('System') } as Record<string, string>)[S.theme || 'dark'] ||
     t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview: Record<string, (() => string) | undefined> = {
-    workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')),
+    workout: () => ((S.restSec ?? 0) > 0 ? t('{0} rest', fmtRest(S.restSec ?? 0)) : t('No rest timer')),
     alerts: () =>
       [
         S.sound ? t('Sound') : null,
@@ -545,7 +545,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       onClick={() =>
         durationSheet({
           title: t('Rest timer'),
-          value: S.restSec,
+          value: S.restSec ?? 0,
           max: REST_MAX,
           off: t('Off'),
           footer: t('Scroll to 0:00 to turn the rest timer off.'),
@@ -609,11 +609,11 @@ export default function Settings({ page = null }: { page?: string | null }) {
             {
               icon: 'clock',
               label: t('Pick a time'),
-              on: warmAll > 0,
+              on: warmAll !== null && warmAll > 0,
               onClick: () =>
                 durationSheet({
                   title: t('Rest between warm-ups'),
-                  value: warmAll > 0 ? warmAll : 30,
+                  value: warmAll !== null && warmAll > 0 ? warmAll : 30,
                   max: REST_MAX,
                   off: t('No timer'),
                   onDone: v => setWarm(v > 0 ? v : 0)
@@ -650,11 +650,11 @@ export default function Settings({ page = null }: { page?: string | null }) {
             {
               icon: 'clock',
               label: t('Pick a time'),
-              on: nextAll > 0,
+              on: nextAll !== null && nextAll > 0,
               onClick: () =>
                 durationSheet({
                   title: t('Rest before the next exercise'),
-                  value: nextAll > 0 ? nextAll : 120,
+                  value: nextAll !== null && nextAll > 0 ? nextAll : 120,
                   max: REST_MAX,
                   off: t('No timer'),
                   onDone: v => setNext(v > 0 ? v : 0)
@@ -1533,7 +1533,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                   disabled={S.enOnly?.[baseLang(lang)] === true}
                   onChange={v =>
                     update((s: State) => {
-                      s.enParens = { ...(s.enParens || {}), [baseLang(lang)]: v }
+                      s.enParens = { ...s.enParens, [baseLang(lang)]: v }
                     })
                   }
                 />
@@ -1548,7 +1548,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                   checked={S.enOnly?.[baseLang(lang)] === true}
                   onChange={v =>
                     update((s: State) => {
-                      s.enOnly = { ...(s.enOnly || {}), [baseLang(lang)]: v }
+                      s.enOnly = { ...s.enOnly, [baseLang(lang)]: v }
                     })
                   }
                 />
@@ -1564,7 +1564,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 { value: 'kg', label: 'kg' },
                 { value: 'lb', label: 'lb' }
               ]}
-              value={S.unit}
+              value={S.unit ?? 'kg'}
               onChange={v => switchUnit(v)}
             />
           </Row>

@@ -2,7 +2,7 @@
 // one-tap "Not at my gym" that builds the same list while you use the app. The rules live in
 // lib/machine-kinds.ts; this is only how they are shown.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -168,7 +168,7 @@ export const machinePickerSheet = ({ gymName, initial, onDone }: MachinePickerOp
  */
 export function notAtMyGym(profileId: string, ex: Exercise): boolean {
   const st = useStore.getState()
-  const p = ((st.S as State).equipProfiles ?? []).find(x => x?.id === profileId)
+  const p = (st.S.equipProfiles ?? []).find(x => x?.id === profileId)
   const kind = removableKind(p, ex)
   const next = kind && (withoutKind(p, kind) as Pick<EquipProfile, 'equipment' | 'machines'> | null)
   if (!p || !kind || !next) return false

@@ -4,7 +4,7 @@
 // weigh-in) and go back there; the rest is kept with nutrition for the check-in's first guess.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'

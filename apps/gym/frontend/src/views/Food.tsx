@@ -10,7 +10,7 @@
 // wait in their meal on their weekdays until eaten.
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useFood, useFoodPrefs, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'

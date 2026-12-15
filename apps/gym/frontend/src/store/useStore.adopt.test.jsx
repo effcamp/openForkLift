@@ -14,7 +14,7 @@ vi.mock('../sheets.jsx', () => ({ askAddDeviceData: (...a) => sheetAsk(...a) }))
 
 // A fresh store per test: what the module keeps outside the state (the sign-in hold, whose copy it
 // last saw) is not reset by setState, and shuffled tests would see another test's leftovers.
-let { DEF, hasData, useStore } = await import('./useStore.js')
+let { DEF, hasData, useStore } = await import('./useStore.ts')
 const { recordServer } = await import('./record-server.test-helper.js')
 
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -33,7 +33,7 @@ let srv
 beforeEach(async () => {
   localStorage.clear()
   vi.resetModules()
-  ;({ DEF, hasData, useStore } = await import('./useStore.js'))
+  ;({ DEF, hasData, useStore } = await import('./useStore.ts'))
   api.mockReset(); toast.mockReset(); sheetAsk.mockReset(); useStore.setState({ S: clone(DEF), user: null, ready: false })
   srv = recordServer(api, clone(server))
 })

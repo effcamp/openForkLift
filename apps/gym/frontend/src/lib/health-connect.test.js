@@ -239,7 +239,7 @@ describe('imported workouts and the health hub (#881)', async () => {
   })
 })
 
-// A set tick changes S.active only; every finished workout stays the same object (store/useStore.js
+// A set tick changes S.active only; every finished workout stays the same object (store/useStore.ts
 // draftOf), so its record is kept and rebuilt only once something it is made from changes.
 describe('the record of a finished workout is kept between saves', async () => {
   const { _setLangState } = await import('./i18n-core.ts')

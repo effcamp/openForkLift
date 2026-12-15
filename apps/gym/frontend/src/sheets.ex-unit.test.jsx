@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useStore, DEF } from './store/useStore.js'
+import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet, barWeightSheet, dumbbellInventorySheet } from './sheets.jsx'
 import { withExUnit } from './lib/ex-unit.ts'

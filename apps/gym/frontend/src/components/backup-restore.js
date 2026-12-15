@@ -2,7 +2,7 @@
 // from WebDAV, #582): the server is asked first whether the profile has workouts the backup does
 // not, and the person chooses to replace or to merge; with nothing at stake, one confirm. Kept in
 // one place so both ways in ask the very same questions.
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
