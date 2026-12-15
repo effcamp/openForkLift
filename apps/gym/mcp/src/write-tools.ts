@@ -296,7 +296,7 @@ export const logWorkout = defineTool({
     if (typeof uid !== 'string' || !uid)
       throw fail(
         'EAPI',
-        `the ForkLift server did not say which profile the token belongs to (${callName(cfg, 'me')}); nothing was saved`
+        `the ForkLift server did not say which profile the token belongs to (${callName('me')}); nothing was saved`
       )
     const local = localUid()
     if (local && local !== uid) {

@@ -29,7 +29,7 @@ export function createRemoteProfile(cfg: ApiConfig, { fetchImpl }: { fetchImpl?:
       const r = await apiCall(cfg, 'me', opts)
       const u = r.status === 200 ? r.body?.user : null
       if (!u || typeof u.id !== 'string')
-        throw err('EAPI', `the ForkLift server did not say whose token this is (${callName(cfg, 'me')})`)
+        throw err('EAPI', `the ForkLift server did not say whose token this is (${callName('me')})`)
       user = { id: u.id, name: typeof u.name === 'string' ? u.name : '' }
       scopes = (r.status === 200 && r.body?.token?.scopes) || null
       return { user, scopes }
