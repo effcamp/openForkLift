@@ -375,6 +375,18 @@ jobs:
             if [ "${{ needs.plan.outputs.test }}" = false ]; then echo; echo ":stable now points at $VERSION."; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The release is out by now, so a failure here makes the run red but opens no issue; the next
+  # release cleans up what this one left.
+  clean:
+    needs: [plan, publish]
+    if: needs.plan.outputs.test == 'false'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/clean-images.yml
+    with:
+      delete: true
+
   # Nobody watches a release that started by itself. The next good one closes the issue.
   report:
     needs: [plan, checks, images, apk, publish]
