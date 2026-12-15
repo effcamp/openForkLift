@@ -182,7 +182,7 @@ export function sampleState(over = {}) {
 
 
 
-/* Sessions for a test's db.json (sessions.js). A session is a row holding the SHA-256 of a
+/* Sessions for a test's db.json imported into core.auth_session at the start (auth.ts). A session is a row holding the SHA-256 of a
  * random token, so a test cannot sign one itself the way it once signed a cookie: it writes the
  * row into db.json before the server starts, with a token derived from the profile id, and sends
  * that token (as the `gymsid` cookie or a Bearer). `testToken(uid)` is the same for every call.
@@ -230,6 +230,15 @@ export async function readServerDb(dataDir) {
     for (const r of (await c.query('select name, data from core.server_state')).rows) out[r.name] = r.data;
     return out;
   } finally { await c.end(); }
+}
+
+/* The rows of core.auth_session (auth.ts) a test server saved. */
+export async function authSessions(dataDir) {
+  const { databaseFor } = await import('@forklift/test-postgres/fresh-db');
+  const { default: pg } = await import('pg');
+  const c = new pg.Client({ connectionString: databaseFor(dataDir) });
+  await c.connect();
+  try { return (await c.query('select * from core.auth_session order by created_at')).rows; } finally { await c.end(); }
 }
 
 /* Changes a profile in a test server's database while the server is stopped (readServerDb). */

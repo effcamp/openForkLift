@@ -3,8 +3,7 @@
 //
 // The app signs in with the owner's password and gets a device token, which it sends as a
 // Bearer from then on (src/services/api/server.ts POST /api/login/device, docs/WAVE2_DESIGN.md). The server
-// signs a device out after 180 days unused and replaces its token once a month (adoptDeviceToken);
-// Settings lists it and can sign it out.
+// signs a device out after 180 days unused; Settings lists it and can sign it out.
 //
 // The token lives in the platform's secure storage (lib/secure-store.ts: the Keystore on Android),
 // not in the pairing file, which keeps only the server and the account. Only when the secure store
@@ -87,18 +86,6 @@ export async function loadRemote(): Promise<Pairing | null | undefined> {
     return data
   }
   return { ...data, token: await readToken() }
-}
-
-// A replacement token from the server (auth.me's `deviceToken`, after a rotation): stored
-// where the old one was, then used for every request. Saved first, so a crash in between leaves
-// the old token, which the server still takes until the new one is used.
-export async function adoptDeviceToken(token: unknown): Promise<void> {
-  if (typeof token !== 'string' || !token) return
-  const data = (await loadRemoteFile()) as Pairing | null | undefined
-  if (!data || data.mode !== 'remote') return
-  const { token: _old, ...rest } = data
-  await savePairing({ ...rest, token })
-  setRemoteAuth(data.base, token)
 }
 
 // Unpairs the phone (Disconnect): the connect screen comes next. The server's Cloudflare Access
