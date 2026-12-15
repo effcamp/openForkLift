@@ -7,7 +7,7 @@
 #
 # The build has to be byte for byte the one F-Droid makes, so it runs in a fresh clone of the
 # tag with the recipe's steps and nothing from this machine: the Wear OS module deleted,
-# scripts/android/fdroid-prebuild.sh, `assembleFdroidRelease`, and no APP_MEDIA_DIR or other
+# scripts/android/fdroid-prebuild.sh, `assembleFdroidRelease`, and no
 # VITE_* settings (a clean environment). Use the same JDK major version as F-Droid (21).
 # Signing keeps the zip exactly as built: no zipalign, `--alignment-preserved`, and no v1
 # signature (minSdk 24 does not need one). zipalign or apksigner's own re-alignment move the

@@ -473,9 +473,6 @@ export interface Exercise {
   bp?: string
   tg?: string
   eq?: string
-  /** Animation and still of a built-in. */
-  gif?: string
-  img?: string
   /** A custom exercise's link. */
   url?: string
   /** A custom exercise's own photo or video, as stored (lib/media-refs.ts normalizes it). */
@@ -488,11 +485,7 @@ export interface Exercise {
   sm?: string[]
   /** Catalogue category (strength, stretching, …; lib/exercises.ts CATEGORIES). */
   cat?: string
-  /**
-   * The other figure's drawing of the same exercise: female (`fv`) or male (`mv`). On a custom
-   * exercise `mv` is instead the muscle model it was saved under (lib/muscles.ts MUSCLE_MODEL).
-   */
-  fv?: string
+  /** The muscle model a custom exercise was saved under (lib/muscles.ts MUSCLE_MODEL). */
   mv?: string | number
   /** Your own kit a custom exercise needs (lib/equipment.ts kitOf). */
   kit?: string[]

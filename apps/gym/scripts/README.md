@@ -22,14 +22,6 @@ want. Run them from the repository root with Node 22 unless noted.
 Frontend-only helpers (locale checks, bundle size, the service worker stamp) live in
 `frontend/scripts/`, and the API's in `api/scripts/`.
 
-## Release machine only
-
-These touch the licensed full-size animations, which never go into the repository or CI. They
-run on the maintainer's machine against the private media archive.
-
-| Script | What it does |
-|---|---|
-
 ## Kept for the record
 
 One-off scripts from building the v1.4.0 exercise database. Nothing calls them any more; they show

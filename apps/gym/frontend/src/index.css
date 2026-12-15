@@ -4281,9 +4281,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-big{flex:none;font-size:1.625rem;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
 /* unicode-bidi:plaintext: "80 kg × 8" keeps its order in a right-to-left language, as the phone's
    own text does (the page's direction turned it into "kg × 8 80" in Arabic). */
-.gl-bigline{display:flex;align-items:baseline;gap:8px;min-width:0;margin-top:2px}
-.gl-bigline .gl-big{font-size:1.375rem}
-.gl-bigline .gl-sub{min-width:0}
 .gl-top-line{align-items:center}
 .gl-top-line .gl-title{flex:1;min-width:0}
 /* iOS's steppers: − and + beside the weight and the reps, in place of the big line. */
@@ -4326,7 +4323,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   font-size:.875rem;font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
 .gl-btn-sub{font-size:.625rem;opacity:.8}
 .gl-primary{background:var(--acc);color:var(--on-acc);padding:0 14px}
-/* No picture to show (a build without the media): a quiet tile with the picture glyph. */
 
 /* The Dynamic Island: black, white type, whatever the theme. */
 .gl-cap{align-self:center;color:var(--label-2);font-size:var(--fs-footnote);line-height:1.3;text-align:center;font-family:inherit}
