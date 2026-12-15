@@ -9,20 +9,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({ user: { id: 'u1' }, config: { api_tokens: true, mcp: true }, toasts: [], calls: [], answers: {}, confirm: null, navs: [] }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: {}, user: mocks.user, config: mocks.config, refreshConfig: () => {} })
   const useStore = selector => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: m => mocks.toasts.push(m), openSheet: () => {} })
   const useUI = selector => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
-vi.mock('../lib/api.js', () => ({
+vi.mock('../lib/api.ts', () => ({
   api: vi.fn(async (path, opts) => {
     const body = opts?.body ? JSON.parse(opts.body) : null
     mocks.calls.push([path, body])
@@ -32,11 +32,11 @@ vi.mock('../lib/api.js', () => ({
   appBase: () => '/',
   remoteAuth: () => null,
 }))
-vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
+vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
+vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
-const { default: Assistants } = await import('./Assistants.jsx')
-const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.js')
+const { default: Assistants } = await import('./Assistants.tsx')
+const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }); await act(async () => {}) }

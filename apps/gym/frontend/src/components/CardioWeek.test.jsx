@@ -6,14 +6,14 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ S: null }))
-vi.mock('../store/useStore.js', () => ({
+vi.mock('../store/useStore.ts', () => ({
   useStore: selector => selector({ S: mocks.S, update: fn => { const next = JSON.parse(JSON.stringify(mocks.S)); fn(next); mocks.S = next } }),
 }))
-vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ openSheet: () => {} }) } }))
+vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ openSheet: () => {} }) } }))
 
-import CardioWeekCard, { GoalSheet } from './CardioWeek.jsx'
-import { cardioGoalsOf } from '../lib/cardio-goals.js'
-import { todayISO } from '../lib/format.js'
+import CardioWeekCard, { GoalSheet } from './CardioWeek.tsx'
+import { cardioGoalsOf } from '../lib/cardio-goals.ts'
+import { todayISO } from '../lib/format.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, host

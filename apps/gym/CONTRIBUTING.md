@@ -9,7 +9,7 @@ to keep it that way: easy to read, easy to self-host.
 frontend/  React + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
            android/ and ios/ are the Capacitor shells for the phone apps, ios/ with the Apple
            Watch app and the widgets (docs/MOBILE.md).
-api/       Backend: server.js on plain node:http, three dependencies (@simplewebauthn/server,
+api/       Backend: server.ts on plain node:http, three dependencies (@simplewebauthn/server,
            web-push, undici). coach/ is the optional AI coach; openapi.yaml documents every route.
 web/       Multi-stage Dockerfile (builds the frontend, serves it with nginx) and the nginx template.
 mcp/       Optional read-only MCP server for LLM clients (Claude Desktop, Cursor, ...). Not in the
@@ -101,7 +101,7 @@ should come as a GitHub pull request.
 - Exercise translations: any language in `catalogue/i18n/` with gaps, or a new one
   (see [catalogue/README.md](catalogue/README.md#translating))
 - Percentage or training-max programming (5/3/1 style) on top of the progression engine in
-  `src/lib/progression.js`; the policy interface is already there
+  `src/lib/progression.ts`; the policy interface is already there
 - Accessibility passes on the workout and chart screens
 
 ## Where to ask what

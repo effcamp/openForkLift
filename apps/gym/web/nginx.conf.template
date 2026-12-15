@@ -44,7 +44,7 @@ server {
     # as /api/anything.json would be matched by the \.(js|css|json|html)$ block instead and be
     # looked for on disk rather than proxied.
     location ^~ ${BASE_PATH}/api/ {
-        # Match the API's own body limit (MAX_BODY in api/server.js): the whole workout history
+        # Match the API's own body limit (MAX_BODY in api/server.ts): the whole workout history
         # travels in one PUT /api/data, and nginx's 1 MiB default would answer 413 here before the
         # API ever saw it — a sync that silently stops once the history grows past 1 MiB.
         client_max_body_size 5m;
@@ -104,7 +104,7 @@ server {
         # container itself sends pass through as they are (no proxy_intercept_errors).
         error_page 502 504 = @mcp_off;
     }
-    # The MCP connector's OAuth discovery (api/oauth.js): Claude and ChatGPT look for these at the
+    # The MCP connector's OAuth discovery (api/oauth.ts): Claude and ChatGPT look for these at the
     # host's root, under BASE_PATH also with the prefix inserted after the document's name
     # (/.well-known/oauth-authorization-server/gym) or below the prefix (/gym/.well-known/...,
     # which the map takes the prefix off). Only these documents, proxied to the api, which answers

@@ -2,8 +2,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEF, useStore } from '../store/useStore.js'
-import { CheckinReminderRow } from './CheckinReminder.jsx'
+import { DEF, useStore } from '../store/useStore.ts'
+import { CheckinReminderRow } from './CheckinReminder.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host, root

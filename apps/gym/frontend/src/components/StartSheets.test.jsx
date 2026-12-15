@@ -4,16 +4,16 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEF, useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { bindUI } from './ui.jsx'
-import { todayISO } from '../lib/format.js'
+import { DEF, useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { bindUI } from './ui.tsx'
+import { todayISO } from '../lib/format.ts'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
-vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
-import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.jsx'
-import TabBar, { START_HOLD_MS } from './TabBar.jsx'
+vi.mock('../sheets.tsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
+import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.tsx'
+import TabBar, { START_HOLD_MS } from './TabBar.tsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {}, useLocation: () => ({ pathname: '/home' }) }))
 

@@ -5,11 +5,11 @@ import org.json.JSONObject;
 
 /**
  * What one block of the Home Screen widget says (OpenGymWidgetProvider draws it): the snapshot the
- * app wrote (lib/widgets.js buildWidgetSnapshot, the same one the iPhone widgets read) and the kind
+ * app wrote (lib/widgets.ts buildWidgetSnapshot, the same one the iPhone widgets read) and the kind
  * the widget was set to show, as plain text and a link. No Android in here, so the JVM tests can
  * run it (WidgetContentTest).
  *
- * The links are the app's own (lib/widget-links.js): forklift://home, stats, weigh-in and
+ * The links are the app's own (lib/widget-links.ts): forklift://home, stats, weigh-in and
  * start?r=<routine ids>. Keep the three in step.
  */
 final class WidgetContent {

@@ -8,5 +8,5 @@ export default defineConfig({
   out: './drizzle',
   schemaFilter: ['core', 'gym'],
   // Beside nutrition's own drizzle.__drizzle_migrations, in the same database.
-  migrations: { table: 'forklift_migrations', schema: 'drizzle' },
+  migrations: { table: 'forklift_migrations', schema: 'drizzle' }
 })

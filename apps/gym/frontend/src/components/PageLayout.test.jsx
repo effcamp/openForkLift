@@ -5,12 +5,12 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { Arranged, layoutSheet } from './PageLayout.jsx'
-import { orderedCards } from '../lib/page-layout.js'
-import { resetLive } from '../lib/card-live.js'
-import { HOLD_MS } from '../lib/use-list-reorder.js'
+import { DEF, useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { Arranged, layoutSheet } from './PageLayout.tsx'
+import { orderedCards } from '../lib/page-layout.ts'
+import { resetLive } from '../lib/card-live.ts'
+import { HOLD_MS } from '../lib/use-list-reorder.ts'
 
 const mounted = []
 const render = el => {

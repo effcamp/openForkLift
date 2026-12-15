@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
-// The daily-form check-in before a workout (v1.4.5, lib/daily-form.js): only when switched on,
+// The daily-form check-in before a workout (v1.4.5, lib/daily-form.ts): only when switched on,
 // every answer optional, "go lighter" offered on a rough day and never picked for you.
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
-import { startFlow } from './sheets.jsx'
-import { isWarmupRow } from './lib/workout-model.js'
+import { DEF, useStore } from './store/useStore.ts'
+import { useUI } from './store/useUI.ts'
+import { startFlow } from './sheets.tsx'
+import { isWarmupRow } from './lib/workout-model.ts'
 
 const BENCH = '0025'
 const clone = v => JSON.parse(JSON.stringify(v))

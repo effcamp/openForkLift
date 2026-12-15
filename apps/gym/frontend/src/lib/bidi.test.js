@@ -1,12 +1,12 @@
-// Numbers in a right-to-left page (lib/bidi.js): every set, weight and volume the app writes is
+// Numbers in a right-to-left page (lib/bidi.ts): every set, weight and volume the app writes is
 // its own isolated run in Arabic and Persian, and exactly what it was in every other language.
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 import ar from '../locales/ar.js'
 import fa from '../locales/fa.js'
-import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, stripBidi, rtlLang } from './bidi.js'
-import { setLabel, setsRepsOf, exLine } from './history.js'
-import { fmtVol, fmtWeight } from './format.js'
+import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, stripBidi, rtlLang } from './bidi.ts'
+import { setLabel, setsRepsOf, exLine } from './history.ts'
+import { fmtVol, fmtWeight } from './format.ts'
 
 const lri = s => LRI + s + PDI
 const press = { id: '0025', target: { mode: 'reps', reps: 10, weight: 25 } }

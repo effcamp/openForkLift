@@ -1,9 +1,9 @@
 // Logging something from your foods (and, later, recipes) the way the add screen logs a search
 // result: the amount sheet at the food's own start, into the meal of the hour or the one asked
 // for, then back to the day.
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood } from '../store/useFood.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { mealFor } from '../lib/food-day.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
@@ -19,15 +19,32 @@ export interface Loggable {
   sourceKind: NewEntry['sourceKind']
 }
 
-export function logSheet(item: Loggable, o: { date: string; meal: string | null; meals: { id: string; name: string }[]; done: () => void }): void {
+export function logSheet(
+  item: Loggable,
+  o: { date: string; meal: string | null; meals: { id: string; name: string }[]; done: () => void }
+): void {
   const meal = mealFor(o.meals, o.meal, new Date().getHours())
   foodAmountSheet({
-    name: item.name, brand: item.brand, basis: item.basis, amount: item.start.amount, unit: item.start.unit, meal, meals: o.meals, action: t('Log'),
+    name: item.name,
+    brand: item.brand,
+    basis: item.basis,
+    amount: item.start.amount,
+    unit: item.start.unit,
+    meal,
+    meals: o.meals,
+    action: t('Log'),
     onSave: async c => {
-      await useFood.getState().add({ date: o.date, mealSlot: c.meal, amount: c.amount, unit: c.unit, sourceKind: item.sourceKind, ...item.ref })
+      await useFood.getState().add({
+        date: o.date,
+        mealSlot: c.meal,
+        amount: c.amount,
+        unit: c.unit,
+        sourceKind: item.sourceKind,
+        ...item.ref
+      })
       const m = o.meals.find(x => x.id === c.meal)
       useUI.getState().toast(m ? t('Added to {0}', mealLabel(m)) : t('Added'))
       o.done()
-    },
+    }
   })
 }

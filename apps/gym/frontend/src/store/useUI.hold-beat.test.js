@@ -4,7 +4,7 @@
 // up to half a second off by design (the seconds round) and a busy moment on the page pushed every
 // later tick back too. Now each tick aims at the next whole second counted back from the end.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useUI, nextBeatMs } from './useUI.js'
+import { useUI, nextBeatMs } from './useUI.ts'
 
 const T0 = 1_800_000_000_000
 

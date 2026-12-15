@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { routineChangesFromEntry, updateRoutineFromEntry, ownWarmupsChange } from './routines.js'
+import { routineChangesFromEntry, updateRoutineFromEntry, ownWarmupsChange } from './routines.ts'
 
 const BENCH = '0025'
 const warm = (w, r, extra = {}) => ({ w, r, done: true, phase: 'warmup', warmup: true, ...extra })

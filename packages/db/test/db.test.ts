@@ -23,8 +23,12 @@ after(async () => {
 test('migrations run, and running them again changes nothing', async () => {
   await migrate(db)
   await migrate(db)
-  const schemas = await db.$client`select schema_name from information_schema.schemata where schema_name in ('core', 'gym') order by 1`
-  assert.deepEqual(schemas.map(r => r.schema_name), ['core', 'gym'])
+  const schemas =
+    await db.$client`select schema_name from information_schema.schemata where schema_name in ('core', 'gym') order by 1`
+  assert.deepEqual(
+    schemas.map(r => r.schema_name),
+    ['core', 'gym']
+  )
   assert.equal(await hasProfile(db), false)
 })
 
@@ -40,7 +44,10 @@ test('the import writes every record once, and the profile reads back as it was'
 })
 
 test('a second import writes nothing', async () => {
-  assert.equal(await importProfile(db, { unit: 'lb', workouts: [{ id: 'other', d: '2026-01-01', entries: [] }] }), false)
+  assert.equal(
+    await importProfile(db, { unit: 'lb', workouts: [{ id: 'other', d: '2026-01-01', entries: [] }] }),
+    false
+  )
   assert.equal((await loadProfile(db)).unit, 'kg')
 })
 
@@ -49,13 +56,21 @@ test('lifted columns and the change sequence are filled in', async () => {
   assert.equal(w[0]!.date, '2026-12-01')
   assert.deepEqual(w[0]!.exerciseIds, ['bench', 'row'])
   assert.equal(w[0]!.version, 1)
-  const seqs = (await db.$client`select seq from gym.workouts union all select seq from core.day_notes union all select seq from gym.settings`).map(r => Number(r.seq))
+  const seqs = (
+    await db.$client`select seq from gym.workouts union all select seq from core.day_notes union all select seq from gym.settings`
+  ).map(r => Number(r.seq))
   assert.equal(new Set(seqs).size, seqs.length, 'every record has its own place in the sequence')
   const wi = await db.select().from(schema.weighIns)
   assert.ok(wi.some(r => r.weight === 81.4 && r.date === '2026-12-01'))
   // stored as JSON objects, not as JSON strings holding JSON
   const kinds = await db.$client`select jsonb_typeof(data) as t from gym.workouts`
-  assert.deepEqual(kinds.map(r => r.t), ['object', 'object'])
+  assert.deepEqual(
+    kinds.map(r => r.t),
+    ['object', 'object']
+  )
   const notes = await db.select().from(schema.dayNotes)
-  assert.deepEqual(notes.map(n => [n.id, n.date, n.tag]), [['2026-12-02', '2026-12-02', 'sick']])
+  assert.deepEqual(
+    notes.map(n => [n.id, n.date, n.tag]),
+    [['2026-12-02', '2026-12-02', 'sick']]
+  )
 })

@@ -2,9 +2,9 @@
 // The finish summary said "Today: 12, 12" for a band curl done with Red, while "Next time" right
 // under it said "12 × Green" (QA 1.4.5). Today and Last time now name the bands, as History does.
 import { describe, expect, it } from 'vitest'
-import { setsLine } from './sheets.jsx'
-import { finishCompare } from './lib/finish-compare.js'
-import { setKnownBands } from './lib/bands.js'
+import { setsLine } from './sheets.tsx'
+import { finishCompare } from './lib/finish-compare.ts'
+import { setKnownBands } from './lib/bands.ts'
 
 const BANDS = [{ id: 'b-red', name: 'Red', color: '#eb5757', kg: 10 }, { id: 'b-green', name: 'Green', color: '#27ae60', kg: 15 }]
 

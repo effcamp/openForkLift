@@ -1,6 +1,6 @@
 /* One owner, one password (docs/WAVE2_DESIGN.md): sign-up while the server has none, sign-in for
    a browser (a cookie) and for the phone app (a device token), the sessions list, the password
-   change, the throttle, the origin rules for each way in, and recover.js. Real server.js in a
+   change, the throttle, the origin rules for each way in, and recover.js. Real server.ts in a
    child. */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { hashPassword } from '../password.js';
+import { hashPassword } from '../password.ts';
 import { boundPort, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,7 +29,7 @@ async function startServer(t, { users = [], extra = {}, env = {}, dataDir: again
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, subs: [], ...extra }));
   }
   const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, TRUST_PROXY: '1', AUDIT_LOG: '1', ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env };
-  const child = spawn(process.execPath, ['server.js'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
+  const child = spawn(process.execPath, ['server.ts'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
   const h = { log: '', dataDir, child };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
@@ -268,4 +268,81 @@ test('a scrypt hash from before #100 signs in and is stored again as argon2id', 
   assert.match(stored, /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
   // The new hash is the same password.
   assert.ok((await h.req('POST', '/api/login/password', { body: { password: GOOD }, ip: '198.51.100.2' })).cookie);
+});
+
+// A device row as an older server would have saved it, `days` ago, with a token the test knows.
+const agedDevice = (token, days, { id = 's_aged' + days, lastUsedDays = days } = {}) => ({
+  id, h: crypto.createHash('sha256').update(token).digest('hex'), userId: 'o1', kind: 'device', label: 'Pixel 9',
+  created: Date.now() - days * 86400000, lastUsed: Date.now() - lastUsedDays * 86400000, exp: null
+});
+
+test('a month-old device token is replaced at /api/me, saved before it is handed over', async t => {
+  const old = 'fls_' + crypto.randomBytes(32).toString('base64url');
+  const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(old, 31, { lastUsedDays: 1 })] } });
+  const me = await h.req('GET', '/api/me', { bearer: old });
+  assert.equal(me.status, 200);
+  const latest = me.body.deviceToken;
+  assert.match(latest, /^fls_/);
+  const sha = v => crypto.createHash('sha256').update(v).digest('hex');
+  assert.equal((await readServerDb(h.dataDir)).sessions[0].nh, sha(latest), 'the database has it before the phone does');
+  const again = await h.req('GET', '/api/me', { bearer: old });
+  assert.equal(again.status, 200, 'the old one still works until the new one is used');
+  assert.equal(again.body.deviceToken, undefined, 'and is not offered another within the day');
+  const used = await h.req('POST', '/api/gym/sync', { bearer: latest, body: { records: [] } });
+  assert.notEqual(used.status, 401);
+  assert.equal((await h.req('GET', '/api/me', { bearer: latest })).body.deviceToken, undefined, 'a fresh token is not rotated again');
+  assert.equal((await h.req('GET', '/api/me', { bearer: old })).status, 200, 'the old one lasts a few minutes more');
+  assert.ok(h.audit().some(r => r.ev === 'auth.device.rotated'), 'a first use in a POST is logged too');
+  // A browser is never handed a device token.
+  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.equal((await h.req('GET', '/api/me', { cookie: web.cookie })).body.deviceToken, undefined);
+});
+
+test('a device unused for 180 days is signed out', async t => {
+  const idle = 'fls_' + crypto.randomBytes(32).toString('base64url');
+  const fresh = 'fls_' + crypto.randomBytes(32).toString('base64url');
+  const h = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200), agedDevice(fresh, 200, { lastUsedDays: 10 })] } });
+  assert.equal((await h.req('GET', '/api/me', { bearer: idle })).status, 401);
+  assert.equal((await h.req('GET', '/api/me', { bearer: fresh })).status, 200);
+  assert.ok(h.audit().some(r => r.ev === 'auth.device.idle'));
+  // DEVICE_IDLE_DAYS=0 keeps it.
+  const keep = await startServer(t, { users: [owner()], extra: { sessions: [agedDevice(idle, 200)] }, env: { DEVICE_IDLE_DAYS: '0' } });
+  assert.equal((await keep.req('GET', '/api/me', { bearer: idle })).status, 200);
+});
+
+test('recent sign-ins: kept in the database with or without the audit log, newest first, addresses only when asked', async t => {
+  const h = await startServer(t, { users: [owner()], env: { AUDIT_LOG: '0', AUDIT_IP: 'net' } });
+  const ua = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36' };
+  assert.equal((await h.req('POST', '/api/login/password', { body: { password: 'wrong horse battery 1' }, headers: ua })).status, 401);
+  const phone = await h.req('POST', '/api/login/device', { body: { password: GOOD, label: 'Pixel 9' }, ip: '203.0.113.7' });
+  const web = await h.req('POST', '/api/login/password', { body: { password: GOOD }, headers: ua });
+  const list = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins;
+  assert.deepEqual(list.map(r => [r.ev, r.ok, r.kind, r.label]), [
+    ['auth.password.ok', true, 'browser', 'Chrome · Windows'],
+    ['auth.password.ok', true, 'device', 'Pixel 9'],
+    ['auth.password.fail', false, 'browser', 'Chrome · Windows']
+  ]);
+  assert.equal(list[1].ip, '203.0.113.0/24');
+  assert.ok(list.every(r => typeof r.ts === 'number' && !('uid' in r)));
+  const devices = (await h.req('GET', '/api/sessions', { bearer: phone.body.token })).body.sessions;
+  const pixel = devices.find(s => s.label === 'Pixel 9');
+  assert.equal(pixel.current, true, 'the phone is marked as this device too');
+  await h.req('POST', '/api/sessions/revoke', { cookie: web.cookie, body: { id: pixel.id } });
+  const top = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins[0];
+  assert.deepEqual([top.ev, top.kind, top.label], ['auth.session.revoke', 'device', 'Pixel 9']);
+  assert.equal(top.ip, undefined, 'the browser that signed the phone out was not where the phone is');
+  assert.equal((await readServerDb(h.dataDir)).signins.length, 4);
+  // Wrong passwords in a row fold into one entry, marked once they paused sign-in, so they
+  // cannot push the owner's own sign-ins out.
+  for (let i = 0; i < 6; i++) await h.req('POST', '/api/login/password', { body: { password: 'wrong horse battery ' + i }, headers: ua });
+  const after = (await h.req('GET', '/api/signins', { cookie: web.cookie })).body.signins;
+  assert.equal(after.length, 5);
+  assert.deepEqual([after[0].ev, after[0].n, after[0].locked], ['auth.password.fail', 6, true]);
+  assert.ok(after[0].first <= after[0].ts);
+  assert.equal(h.audit().length, 0, 'AUDIT_LOG=0 still writes no file');
+  assert.equal((await h.req('GET', '/api/signins')).status, 401);
+  // Without AUDIT_IP no address is kept.
+  const quiet = await startServer(t, { users: [owner()] });
+  const w2 = await quiet.req('POST', '/api/login/password', { body: { password: GOOD } });
+  assert.equal((await quiet.req('GET', '/api/signins', { cookie: w2.cookie })).body.signins[0].ip, undefined);
 });

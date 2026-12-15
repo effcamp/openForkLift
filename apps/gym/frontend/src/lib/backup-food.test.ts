@@ -17,10 +17,15 @@ describe('one backup for gym and food', () => {
   })
   it('reads the food export, and says null when the server does not answer', async () => {
     const paths: string[] = []
-    _setTransport(async p => { paths.push(p); return { version: 1 } })
+    _setTransport(async p => {
+      paths.push(p)
+      return { version: 1 }
+    })
     expect(await foodExport()).toEqual({ version: 1 })
     expect(paths).toEqual(['/api/nutrition/v1/me/export'])
-    _setTransport(async () => { throw new TypeError('Failed to fetch') })
+    _setTransport(async () => {
+      throw new TypeError('Failed to fetch')
+    })
     expect(await foodExport()).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { collectNotes, filterNotes, normFilter, filterIsEmpty, kindCounts, notedExercises, foldersOf, withFolder, gymNoteFor, gymNoteText, withGymNote, gymNoteKey, readGymNoteKey } from './journal.js'
+import { collectNotes, filterNotes, normFilter, filterIsEmpty, kindCounts, notedExercises, foldersOf, withFolder, gymNoteFor, gymNoteText, withGymNote, gymNoteKey, readGymNoteKey } from './journal.ts'
 
 const S = {
   workouts: [

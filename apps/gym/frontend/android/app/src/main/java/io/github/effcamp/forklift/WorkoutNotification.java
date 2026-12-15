@@ -19,7 +19,7 @@ import org.json.JSONObject;
 
 /**
  * The running workout as one ongoing notification (#760), the Android side of what the iPhone's
- * Live Activity shows. The page sends the card (LiveActivityPlugin, lib/live-activity.js); it is kept
+ * Live Activity shows. The page sends the card (LiveActivityPlugin, lib/live-activity.ts); it is kept
  * here so the buttons work with the page asleep or the process gone (WorkoutCardReceiver).
  *
  * One notification, never two: the card and the rest countdown share COUNTDOWN_ID. While a rest
@@ -256,7 +256,7 @@ final class WorkoutNotification {
     }
 
     /**
-     * The glance (lib/live-glance.js, v1.4.5): what the set it shows and the moment call for, as
+     * The glance (lib/live-glance.ts, v1.4.5): what the set it shows and the moment call for, as
      * text (so Android 16 can still promote it to a Live Update, which a custom view cannot be). The
      * exercise and its set with the details, or during a rest or a hold the clock and what's next;
      * the still as the large icon when asked for; the one clock a notification has (the rest, the
@@ -439,7 +439,7 @@ final class WorkoutNotification {
         return new Notification.Action.Builder(null, title, pi).build();
     }
 
-    /** A tap on the card: back to the running workout (lib/widget-links.js, forklift://start). */
+    /** A tap on the card: back to the running workout (lib/widget-links.ts, forklift://start). */
     private static PendingIntent openWorkout(Context ctx) {
         Intent i = new Intent(ctx, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   normalizeMeasurementEntry, normalizeMeasurementsState, measurementSeries, toMeasurementDisplay, fromMeasurementDisplay,
   measurementEntryHasValues, bpOf, bpText, bpSeries, bpProblem, pairKeys, builtinUnit, MEASUREMENT_FIELDS, builtinCsvColumn,
-} from './measurements.js'
-import { bodyCSV } from './export-csv.js'
+} from './measurements.ts'
+import { bodyCSV } from './export-csv.ts'
 
 describe('blood pressure', () => {
   it('is three keys under one switch, in mmHg and bpm, never converted to inches', () => {

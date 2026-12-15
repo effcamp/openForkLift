@@ -2,8 +2,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import BodyMap, { BodyMapLegend } from './BodyMap.jsx'
-import { _setLangState } from '../lib/i18n-core.js'
+import BodyMap, { BodyMapLegend } from './BodyMap.tsx'
+import { _setLangState } from '../lib/i18n-core.ts'
 
 const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
 const pack = code => packs[`../locales/${code}.js`]
@@ -19,7 +19,7 @@ let root
 // in this file paid the cold import and timed out, while every later test passed on the
 // component's warm CACHE. Import it here so the wait covers rendering, not module loading,
 // and the file stops depending on how fast the machine is.
-beforeAll(() => import('../lib/body-paths.js'))
+beforeAll(() => import('../lib/body-paths.ts'))
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -219,7 +219,7 @@ describe('BodyMap as a read-only picture', () => {
   })
 
   // The names come from t(), so a language change made with a map on screen has to reach them.
-  // App.jsx holds the language with useLang() and re-renders the whole shell over it; a label
+  // App.tsx holds the language with useLang() and re-renders the whole shell over it; a label
   // remembered from the previous language reads as a picture of a different workout.
   it('renames the muscles when the language changes under it', async () => {
     const c = await renderReadOnly({ hits: HITS })

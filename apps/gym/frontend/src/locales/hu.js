@@ -1,4 +1,4 @@
-// Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
+// Hungarian UI strings. Keys are the English source strings (see lib/i18n.ts).
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Újdonságok: {0}",
@@ -1690,7 +1690,7 @@ export default {
   '{0} %': '{0} %',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': 'Ellenőrző összeg nem érhető el, így nincs telepítés',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'Következő: {0}, ma',
   'Next: {0}': 'Következő: {0}',
   'Next week starts {0}': 'A következő hét kezdete: {0}',
@@ -2020,7 +2020,7 @@ export default {
   'Something went wrong on this phone.': 'Hiba történt ezen a telefonon.',
   'Coach week': 'Edzői hét',
   'Your loop': 'A te köröd',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Rotáció',
   'Fixed Week': 'Fix hét',
   'Externally managed': 'Külsőleg kezelt',
@@ -2097,7 +2097,7 @@ export default {
   'This folder can’t be used for backups.': 'Ez a mappa nem használható mentésekhez.',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'A ForkLift már nem tud írni ide: „{0}”, így a másolatok ismét a Documents/ForkLift mappába kerülnek. Válaszd ki újra a mappát, hogy visszatérj hozzá.',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'A ForkLift már nem tud írni a választott mappába, így a másolatok ismét a Documents/ForkLift mappába kerülnek. Válaszd ki újra a mappát, hogy visszatérj hozzá.',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Bökj meg, ha kihagyok egy tervezett edzést',
   'Nudge tone': 'Bökés hangneme',
   'Friendly': 'Barátságos',
@@ -6580,4 +6580,16 @@ export default {
   "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.": "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.",
   "Disconnected. Connect again to keep using ForkLift.": "Disconnected. Connect again to keep using ForkLift.",
   "Not connected to a server": "Not connected to a server",
+  "Recent sign-ins": "Recent sign-ins",
+  "No sign-ins yet.": "No sign-ins yet.",
+  "Account created": "Account created",
+  "Wrong password": "Wrong password",
+  "Wrong password {0} times": "Wrong password {0} times",
+  "Wrong password, then sign-in paused": "Wrong password, then sign-in paused",
+  "Wrong password {0} times, then sign-in paused": "Wrong password {0} times, then sign-in paused",
+  "Password changed": "Password changed",
+  "Password reset on the server": "Password reset on the server",
+  "Signed out everywhere": "Signed out everywhere",
+  "Signed out from Settings": "Signed out from Settings",
+  "Signed out after a long time unused": "Signed out after a long time unused",
 }

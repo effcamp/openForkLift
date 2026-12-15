@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { weeklyMuscleSets, targetOf, statusOf, mostRoom, withTarget, DEFAULT_TARGETS } from './muscle-targets.js'
+import { weeklyMuscleSets, targetOf, statusOf, mostRoom, withTarget, DEFAULT_TARGETS } from './muscle-targets.ts'
 
 const BENCH = '0025', SQUAT = '0043'
 const TODAY = '2026-10-28'   // a Wednesday

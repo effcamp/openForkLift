@@ -8,7 +8,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * Which build this is: "sideload" (the APK built from this repository) or "play" (Google Play).
- * The page asks once (lib/channel.js). No build updates itself.
+ * The page asks once (lib/channel.ts). No build updates itself.
  */
 @CapacitorPlugin(name = "Channel")
 public class ChannelPlugin extends Plugin {
@@ -17,7 +17,7 @@ public class ChannelPlugin extends Plugin {
     public void get(PluginCall call) {
         JSObject ret = new JSObject();
         ret.put("channel", BuildConfig.CHANNEL);
-        // A release build pairs with https:// servers only (lib/remote.js); a debug one may use http.
+        // A release build pairs with https:// servers only (lib/remote.ts); a debug one may use http.
         ret.put("debug", BuildConfig.DEBUG);
         call.resolve(ret);
     }

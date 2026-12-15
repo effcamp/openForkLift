@@ -1,0 +1,392 @@
+// The phone app's Home Screen and Lock Screen widgets, the page's side. Native: on the iPhone
+// ios/App/App/WidgetBridgePlugin.swift writes what this builds to the App Group, and the widget
+// extension in ios/App/OpenGymWidgets reads it; on Android WidgetBridgePlugin.java keeps it in
+// SharedPreferences and redraws the widgets (OpenGymWidgetProvider.java).
+//
+// A widget runs without the app, so the page hands it a small snapshot whenever something it shows
+// changes: the plan for today and the coming week (so the widget can turn the page at midnight on
+// its own), this week's progress, the last PR, and a workout that is running. Every
+// word in it is already in the app's language, and the accent is the app's, so the widgets look
+// and talk like the app. Text only: no exercise animations or pictures (Gym visual licence).
+//
+// Since v1.4.4 (v 2) it also carries one block per thing a configurable widget can show
+// ("What to show": this week, weight goal, next workout, records, volume), each with its words
+// ready to draw. A widget that finds a block null shows nothing of it.
+//
+// Since v1.4.5 it also has `logger`: the running workout's next sets, so the widget can log one
+// (lib/widget-logger.ts).
+//
+// Phone app only. Nothing here runs on the web.
+import { stripBidi } from './bidi.ts'
+import { MOBILE, nativePlatform } from './mobile.ts'
+import { EXIDX } from './exercises.ts'
+import { t, tn, dateLocale } from './i18n.ts'
+import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.ts'
+import { deriveSessionName } from './session-merge.ts'
+import { queueOf, weekTally } from './queue.ts'
+import { workoutsLeft } from './week-left.ts'
+import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from './format.ts'
+import { accentPair, accentValue } from './accent.ts'
+import { speedUnitOf } from './speed.ts'
+import { isOn } from './modules.ts'
+import { viewTarget, exUnitOf, shownWeight } from './ex-unit.ts'
+import { addDays } from './time.ts'
+import { buildLogger, type Logger } from './widget-logger.ts'
+import type { ExCfg, State, Workout } from '../types/model.ts'
+import type { StoreState } from '../store/useStore.ts'
+
+/** One day of the plan on the widget; exercises and done only for today. */
+export interface WidgetDay {
+  iso: string
+  weekday: string
+  name: string | null
+  ids?: string[]
+  count: number
+  exercises?: { name: string; line: string }[]
+  done?: boolean
+}
+export interface WidgetPR {
+  name: string
+  value: string
+  d: string | null
+}
+/** What the app's store gives the widget sync: the zustand store or a test's fake of it. */
+export interface WidgetStore {
+  getState: () => Pick<StoreState, 'S' | 'tourSandbox'>
+  subscribe: (fn: (s: Pick<StoreState, 'S'>, prev: Pick<StoreState, 'S'>) => void) => () => void
+}
+interface WidgetBridge {
+  write: (o: { json: string }) => Promise<unknown>
+}
+
+export const WIDGET_SNAPSHOT_VERSION = 2
+// What the weight goal's little curve draws: the last weigh-ins.
+export const WIDGET_TREND_POINTS = 7
+// What a configurable widget can show, in the order its menu lists them.
+export const WIDGET_KINDS = ['week', 'weight', 'next', 'records', 'volume']
+// Today and the week after it: enough for "next workout" to still be right a few days on.
+export const WIDGET_DAYS = 8
+// What the large widget lists of today's plan.
+export const WIDGET_EXERCISES_MAX = 8
+const WRITE_DEBOUNCE_MS = 1000
+
+// Title-cased as the app shows it; a widget has no CSS to do it (lib/format.ts exerciseNameText).
+const nameOfCfg = (cfg: Partial<ExCfg> & { n?: unknown }) => {
+  const ex = cfg?.id ? EXIDX[cfg.id] : undefined
+  return ex ? exerciseNameText(ex) : String(cfg?.name || cfg?.n || cfg?.id || '')
+}
+const routineIdsOf = (w: Partial<Workout> | null | undefined): string[] =>
+  Array.isArray(w?.routineIds) ? w.routineIds : w?.routineId ? [w.routineId] : []
+const shift = (iso: string, days: number) => addDays(iso, days)
+
+// One day of the plan as the widget shows it. The exercises only for today: the other days are a
+// name and a count, which is all a widget has room for.
+function dayOf(S: State, iso: string, today: string): WidgetDay {
+  let routines: ReturnType<typeof effectiveRoutines> = []
+  try {
+    routines = effectiveRoutines(S, iso).filter(r => (r.ex || []).length)
+  } catch {
+    routines = []
+  }
+  const weekday = new Date(iso + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'long' })
+  if (!routines.length) return { iso, weekday, name: null, count: 0 }
+  const day: WidgetDay = {
+    iso,
+    weekday,
+    name: deriveSessionName(routines.map(r => r.name || '')) || '',
+    ids: routines.map(r => r.id).filter(Boolean),
+    count: routines.reduce((n, r) => n + (r.ex || []).length, 0)
+  }
+  if (iso === today) {
+    const speed = speedUnitOf(S)
+    day.exercises = routines
+      .flatMap(r => r.ex || [])
+      .slice(0, WIDGET_EXERCISES_MAX)
+      .map(cfg => {
+        let line = ''
+        // In the exercise's own weight unit when it has one (#657).
+        try {
+          line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed))
+        } catch {
+          line = ''
+        }
+        return { name: nameOfCfg(cfg), line }
+      })
+    // Logged already (as the Home screen's today row says it): every routine of the day covered
+    // by a workout from today. A coach-queue session is never covered that way.
+    const queueIds = queueOf(S)?.ids ?? []
+    const logged = (S.workouts || []).filter(w => w && w.d === today)
+    day.done = routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
+  }
+  return day
+}
+
+// The newest workout with a PR in it, and that lift's best weight there.
+function lastPrOf(S: State): WidgetPR | null {
+  const ws = (S.workouts || []).filter(w => w && Array.isArray(w.prs) && w.prs.length)
+  if (!ws.length) return null
+  const w = ws.reduce((a, b) =>
+    (b.d || '') > (a.d || '') || ((b.d || '') === (a.d || '') && (b.end || 0) > (a.end || 0)) ? b : a
+  )
+  const id = w.prs![0]!
+  const entry = (w.entries || []).find(e => e && e.id === id)
+  const name = EXIDX[id] ? exerciseNameText(EXIDX[id]) : String(entry?.target?.name || entry?.name || id)
+  let best = 0
+  try {
+    best = entry ? bestWeightForEntry(entry) : 0
+  } catch {
+    best = 0
+  }
+  return { name, value: best > 0 ? `${fmtNum(shownWeight(S, id, best))} ${exUnitOf(S, id)}` : '', d: w.d || null }
+}
+
+function activeOf(S: State) {
+  const A = S.active
+  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId) return null
+  let done = 0,
+    total = 0
+  for (const e of A.entries)
+    for (const s of e?.sets || []) {
+      total++
+      if (s?.done) done++
+    }
+  return { id: A.id || null, name: A.name || '', start: typeof A.start === 'number' ? A.start : null, done, total }
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10
+// 12400 → "12.4k", 980 → "980": a widget has room for four or five characters.
+const compact = (n: number) => (n >= 10000 ? fmtNum(round1(n / 1000)) + 'k' : fmtNum(Math.round(n)))
+
+// The weight goal: the last weigh-in, the goal, how far to go, the last few weigh-ins.
+function weightOf(S: State) {
+  const last = lastBW(S)
+  if (!last || last.w == null || !Number.isFinite(last.w)) return null
+  const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  const target = S.targetW
+  const goal = typeof target === 'number' && Number.isFinite(target) && target > 0 ? target : null
+  const toGo = goal == null ? null : round1(Math.abs(last.w - goal))
+  const trend = (S.bodyweight ?? [])
+    .slice(-WIDGET_TREND_POINTS)
+    .map(b => b?.w)
+    .filter((w): w is number => Number.isFinite(w))
+  return {
+    current: last.w,
+    goal,
+    toGo,
+    unit,
+    trend,
+    currentText: `${fmtNum(last.w)} ${unit}`,
+    goalText: goal == null ? null : `${fmtNum(goal)} ${unit}`,
+    // Within a tenth of the unit counts as there: a scale shows no finer.
+    line:
+      goal == null || toGo == null
+        ? t('No goal set')
+        : toGo < 0.1
+          ? t('Goal reached')
+          : t('{0} to go', `${fmtNum(toGo)} ${unit}`)
+  }
+}
+
+// The next workout: today's when it is not done yet, else the next day with a plan.
+function nextOf(days: readonly WidgetDay[], today: string) {
+  const d = days.find(x => x.name && !(x.iso === today && x.done))
+  if (!d) return null
+  return { name: d.name, iso: d.iso, weekday: d.weekday, today: d.iso === today, ids: d.ids || [], count: d.count || 0 }
+}
+
+// PRs this calendar month, and the last one.
+function recordsOf(S: State, today: string) {
+  const month = today.slice(0, 7)
+  let n = 0
+  for (const w of S.workouts)
+    if (w && typeof w.d === 'string' && w.d.startsWith(month) && Array.isArray(w.prs)) n += w.prs.length
+  return { month: n, monthLine: tn('{0} PR this month', '{0} PRs this month', n), last: lastPrOf(S) }
+}
+
+// Volume this week against all of last week, in the profile's unit, counted as Stats counts it.
+function volumeOf(S: State, today: string) {
+  const ws = weekStartOf(S)
+  const cur = weekKey(today, ws),
+    prev = weekKey(shift(cur, -7), ws)
+  let now = 0,
+    before = 0
+  for (const w of S.workouts) {
+    if (!w || typeof w.d !== 'string') continue
+    const k = weekKey(w.d, ws)
+    if (k !== cur && k !== prev) continue
+    let v = 0
+    try {
+      v = sessionVolume(w, S)
+    } catch {
+      v = 0
+    }
+    if (k === cur) now += v
+    else before += v
+  }
+  const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  const pct = before > 0 ? Math.round(((now - before) / before) * 100) : null
+  return {
+    now: Math.round(now),
+    prev: Math.round(before),
+    unit,
+    pct,
+    nowText: `${compact(now)} ${unit}`,
+    prevText: `${compact(before)} ${unit}`,
+    line:
+      pct == null
+        ? t('Last week: {0}', `${compact(before)} ${unit}`)
+        : t('{0} vs last week', (pct > 0 ? '+' : '') + pct + '%')
+  }
+}
+
+/** Everything the widgets show, as plain JSON (the `today` argument pins the clock for tests). */
+export function buildWidgetSnapshot(S: State | null | undefined, { today = todayISO() }: { today?: string } = {}) {
+  const st: State = {
+    ...S!,
+    routines: S?.routines || [],
+    week: S?.week || {},
+    dayPlan: S?.dayPlan || {},
+    workouts: S?.workouts || [],
+    bodyweight: Array.isArray(S?.bodyweight) ? S.bodyweight : []
+  }
+  const days: WidgetDay[] = []
+  for (let i = 0; i < WIDGET_DAYS; i++) days.push(dayOf(st, shift(today, i), today))
+  let week = { done: 0, planned: 0 }
+  try {
+    week = weekTally(st, today)
+  } catch {
+    /* the widget shows no fraction then */
+  }
+  const ws = weekStartOf(st)
+  const weekFrom = isoOf(startOfWeek(today, ws))
+  const pair = accentPair(accentValue(st))
+  return {
+    v: WIDGET_SNAPSHOT_VERSION,
+    today,
+    weekFrom,
+    weekUntil: shift(weekFrom, 7),
+    unit: st.unit === 'lb' ? 'lb' : 'kg',
+    accent: pair?.accent || '#a3e635',
+    ink: pair?.ink || '#0c0e12',
+    days,
+    week: { done: week.done || 0, planned: week.planned || 0 },
+    // v1.4.5 (#753): what is left of the week's plan, { left, of }, or null with no plan (a
+    // rotation without a weekly target). The native widgets do not read it yet.
+    weekLeft: (() => {
+      try {
+        const l = workoutsLeft(st, today)
+        return l ? { left: l.left, of: l.of } : null
+      } catch {
+        return null
+      }
+    })(),
+    lastPR: lastPrOf(st),
+    active: activeOf(st),
+    // v1.4.5: the set to log from the widget, with what its − and + step through (lib/widget-logger.ts).
+    // Null with no workout running; a widget from before ignores it.
+    logger: ((): Logger | null => {
+      try {
+        return buildLogger(st)
+      } catch {
+        return null
+      }
+    })(),
+    // v 2: the configurable widget's blocks.
+    // A build without the Body area (lib/modules.ts) leaves the weight block empty (the widget skips a null).
+    weight: isOn(st, 'body') ? weightOf(st) : null,
+    next: nextOf(days, today),
+    records: recordsOf(st, today),
+    volume: volumeOf(st, today),
+    labels: {
+      today: t('Today'),
+      restDay: t('Rest day'),
+      upNext: t('Up next'),
+      thisWeek: t('This week'),
+      lastPR: t('Last PR'),
+      done: t('Done'),
+      running: t('Workout running'),
+      weightGoal: t('Weight goal'),
+      nextWorkout: t('Next workout'),
+      records: t('Records'),
+      volume: t('Volume'),
+      nothingPlanned: t('Nothing planned'),
+      noWeighIn: t('No weigh-ins yet'),
+      startNow: t('Start'),
+      // Android's "What to show" screen, in the app's language (OpenGymWidgetConfigure.java).
+      whatToShow: t('What to show'),
+      secondThing: t('And beside it'),
+      kinds: {
+        week: t('This week'),
+        weight: t('Weight goal'),
+        next: t('Next workout'),
+        records: t('Records'),
+        volume: t('Volume')
+      }
+    }
+  }
+}
+
+/* ---------- the native plugin ---------- */
+
+let pluginP: Promise<{ WidgetBridge: WidgetBridge } | null> | null = null
+// Inside an object: a Capacitor plugin proxy answers `then` (lib/rest-alert.ts, the Coach hang #42).
+const widgetPlugin = () =>
+  pluginP ||
+  (pluginP = (async () => {
+    if (!MOBILE) return null
+    const platform = await nativePlatform()
+    if (platform !== 'ios' && platform !== 'android') return null
+    const { registerPlugin } = await import('@capacitor/core')
+    return { WidgetBridge: registerPlugin<WidgetBridge>('WidgetBridge') }
+  })().catch(() => null))
+
+/**
+ * Started once by the app: writes the snapshot when what it shows changes (debounced, and only
+ * when it differs from the last one written), and again when the app comes back, which may be on
+ * another day. Resolves with the stop function.
+ */
+export async function startWidgetSync({ useStore }: { useStore: WidgetStore }): Promise<() => void> {
+  const p = await widgetPlugin()
+  if (!p) return () => {}
+  let last: string | null = null,
+    tm: ReturnType<typeof setTimeout> | null = null
+  const write = async () => {
+    tm = null
+    if (useStore.getState().tourSandbox) return
+    try {
+      const json = JSON.stringify(buildWidgetSnapshot(useStore.getState().S))
+      if (json === last) return
+      await p.WidgetBridge.write({ json })
+      last = json
+    } catch {
+      /* not now: the next change writes it */
+    }
+  }
+  // The tour's practice workout (useStore enterTourSandbox) is left off the widgets.
+  const schedule = () => {
+    if (useStore.getState().tourSandbox) return
+    clearTimeout(tm ?? undefined)
+    tm = setTimeout(write, WRITE_DEBOUNCE_MS)
+  }
+  const off = useStore.subscribe((s, prev) => {
+    if (s.S !== prev.S) schedule()
+  })
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') schedule()
+  }
+  document.addEventListener('visibilitychange', onVisible)
+  void write()
+  return () => {
+    off()
+    clearTimeout(tm ?? undefined)
+    document.removeEventListener('visibilitychange', onVisible)
+  }
+}
+
+// Test seams.
+export function _setWidgetPluginForTest(plugin: WidgetBridge | null) {
+  pluginP = Promise.resolve(plugin ? { WidgetBridge: plugin } : null)
+}
+export function _resetWidgets() {
+  pluginP = null
+}

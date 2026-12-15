@@ -4,12 +4,12 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useStore, DEF } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
-import { exConfigSheet, barWeightSheet, dumbbellInventorySheet } from './sheets.jsx'
-import { withExUnit } from './lib/ex-unit.js'
-import { bindUI } from './components/ui.jsx'
-import { EXIDX } from './lib/exercises.js'
+import { useStore, DEF } from './store/useStore.ts'
+import { useUI } from './store/useUI.ts'
+import { exConfigSheet, barWeightSheet, dumbbellInventorySheet } from './sheets.tsx'
+import { withExUnit } from './lib/ex-unit.ts'
+import { bindUI } from './components/ui.tsx'
+import { EXIDX } from './lib/exercises.ts'
 
 const BENCH = '0025'   // barbell bench press
 

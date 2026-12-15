@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter gym-api deploy --frozen-lockfile --prod /out/default \
  && pnpm --filter @forklift/db deploy --frozen-lockfile --prod /out/db
 
-# The nutrition handlers this API serves (apps/gym/api/nutrition.js): bundled with their
+# The nutrition handlers this API serves (apps/gym/api/nutrition.ts): bundled with their
 # dependencies into one file, beside a copy of nutrition's migrations, the bundled food catalogue
 # (seeded on first start) and nutrition's one-off jobs (tools/). Build tools stay here.
 FROM deps AS nutrition
@@ -64,18 +64,18 @@ ENV FORKLIFT_NUTRITION_API=/opt/forklift-nutrition/api.mjs
 # For nutrition's one-off jobs, e.g. `docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`.
 ENV NUTRITION_MIGRATIONS=/opt/forklift-nutrition/drizzle NUTRITION_SEED=/opt/forklift-nutrition/seed
 
-# Every module server.js imports from the api root has to be named here: the image carries nothing
+# Every module server.ts imports from the api root has to be named here (TypeScript too: Node strips
+# the types as it loads them, outside node_modules only, which /app is): the image carries nothing
 # else, and one that is missing only shows at boot, as ERR_MODULE_NOT_FOUND.
-COPY server.js push-messages.js nudge.js nudge-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js sessions.js rate-limit.js media.js queue.js durable.js admin-socket.js recover.js net-guard.js share-log.js tokens.js oauth.js origin.js records.js nutrition.js zone.js ./
-# coach/core is shared domain code (exercise library, routine validation), not the AI Coach.
-COPY coach ./coach
+COPY server.ts http-error.ts push-messages.ts nudge.ts nudge-copy.ts checkin-reminder.ts checkin-copy.ts verify-error.ts password.ts sessions.ts rate-limit.ts media.ts queue.ts durable.ts admin-socket.ts recover.js recover.ts net-guard.ts share-log.ts tokens.ts oauth.ts records.ts nutrition.ts zone.ts ./
+COPY trpc ./trpc/
 # Run as the image's unprivileged `node` user (uid 1000), never root. /data is where compose mounts
-# the data folder; on the host it must be writable by uid 1000 (server.js says so and stops if not).
+# the data folder; on the host it must be writable by uid 1000 (server.ts says so and stops if not).
 RUN mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production
 ENV PORT=3000
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "server.ts"]
 
 # Every 30 s, so a fresh container reads "healthy" half a minute after it starts instead of after
 # five (TrueNAS and Portainer wait for it before they call the app running, #844).
@@ -86,7 +86,7 @@ HEALTHCHECK --interval=30s \
             --retries=3 \
             CMD wget --spider -q "http://127.0.0.1:${PORT}/api/health" || exit 1
 
-# npm itself is only a build-time tool here: the server is started with `node server.js` and
+# npm itself is only a build-time tool here: the server is started with `node server.ts` and
 # nothing in it spawns npm. Its bundled dependency tree (tar, brace-expansion, ...) is where
 # every vulnerability the image scan ever reported lived — none of them was in a package the
 # app uses. Gone from the published image.

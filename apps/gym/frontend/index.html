@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
   // Set direction before first paint so an RTL profile never flashes as LTR.
-  // The app re-applies this on every language change (lib/i18n.js setLang).
+  // The app re-applies this on every language change (lib/i18n.ts setLang).
   // i18n-core RTL_LANGS is the runtime source of truth — keep this list in sync.
   try {
     var s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}');
@@ -18,7 +18,7 @@
   // 16.3) kills the module graph before any of the app runs, and the logo lifted forever. Here,
   // outside the bundle and in plain old syntax, so it still runs then: a script that fails to
   // load or parse, or no app after 10 s, puts the reason and a Reload button where the logo was.
-  // English only, as the packs are in the bundle that did not load. lib/boot.js removes #boot
+  // English only, as the packs are in the bundle that did not load. lib/boot.ts removes #boot
   // (message included) once the app draws, so a slow start that gets there still gets there.
   (function () {
     var shown = false, last = '';
@@ -80,7 +80,7 @@
 <body>
 <!-- The boot screen: painted with the HTML, before any script runs, so the gap between the
      native splash and the first real screen is the logo loading its plates instead of a black
-     page. Same dark and lime as the native splash. lib/boot.js takes it away the moment the
+     page. Same dark and lime as the native splash. lib/boot.ts takes it away the moment the
      app can draw, so it never adds a wait. -->
 <style>
   #boot{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#0c0e12;transition:opacity .22s ease-out}
@@ -123,6 +123,6 @@
   </svg>
 </div>
 <div id="root"></div>
-<script type="module" src="/src/main.jsx"></script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

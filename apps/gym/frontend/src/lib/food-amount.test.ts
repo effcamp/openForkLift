@@ -1,26 +1,57 @@
 import { describe, expect, it } from 'vitest'
-import { amountLabel, basisOf, convertAmount, defaultAmount, isPiece, niceAmount, nutrientsFor, toBasis, unitOptions } from './food-amount.ts'
+import {
+  amountLabel,
+  basisOf,
+  convertAmount,
+  defaultAmount,
+  isPiece,
+  niceAmount,
+  nutrientsFor,
+  toBasis,
+  unitOptions
+} from './food-amount.ts'
 import type { Food, NutritionBasis } from '../types/food.ts'
 
 // USDA's banana: per 100 g, one peeled banana is 115 g.
 const banana: NutritionBasis = {
-  basisUnit: 'g', nutrients: { energy: 97, protein: 0.74, carbohydrate: 23, fat: 0.29 }, density: null,
-  servings: [{ id: 'p267795', unit: 'g', label: '1 Banana Peeled', quantity: 115 }, { id: 'p312674', unit: 'g', label: '1 reference serving', quantity: 140 }],
-  defaultServingId: 'p267795', packageQuantity: null,
+  basisUnit: 'g',
+  nutrients: { energy: 97, protein: 0.74, carbohydrate: 23, fat: 0.29 },
+  density: null,
+  servings: [
+    { id: 'p267795', unit: 'g', label: '1 Banana Peeled', quantity: 115 },
+    { id: 'p312674', unit: 'g', label: '1 reference serving', quantity: 140 }
+  ],
+  defaultServingId: 'p267795',
+  packageQuantity: null
 }
 // A drink per 100 ml with a density, sold as a 330 ml can.
-const cola: NutritionBasis = { basisUnit: 'ml', nutrients: { energy: 42, carbohydrate: 10.6 }, density: 1.04, servings: [], packageQuantity: { quantity: 330, unit: 'ml' } }
+const cola: NutritionBasis = {
+  basisUnit: 'ml',
+  nutrients: { energy: 42, carbohydrate: 10.6 },
+  density: 1.04,
+  servings: [],
+  packageQuantity: { quantity: 330, unit: 'ml' }
+}
 // A label that states nutrients per bar only, plus the bar's weight.
-const bar: NutritionBasis = { basisUnit: 'serving', nutrients: { energy: 200, protein: 20 }, servings: [{ id: 's1', unit: 'g', label: '1 bar', quantity: 60 }], defaultServingId: 's1' }
+const bar: NutritionBasis = {
+  basisUnit: 'serving',
+  nutrients: { energy: 200, protein: 20 },
+  servings: [{ id: 's1', unit: 'g', label: '1 bar', quantity: 60 }],
+  defaultServingId: 's1'
+}
 // Per capsule, no weight at all.
-const capsule: NutritionBasis = { basisUnit: 'serving', nutrients: { energy: 5 }, servings: [{ id: 'c', unit: 'serving', label: '1 capsule', quantity: 1 }] }
+const capsule: NutritionBasis = {
+  basisUnit: 'serving',
+  nutrients: { energy: 5 },
+  servings: [{ id: 'c', unit: 'serving', label: '1 capsule', quantity: 1 }]
+}
 
 describe('toBasis', () => {
   it('reads grams, kilograms and servings into the basis unit', () => {
     expect(toBasis(banana, 150, 'g')).toBe(150)
     expect(toBasis(banana, 0.2, 'kg')).toBe(200)
     expect(toBasis(banana, 2, 'serving:p267795')).toBe(230)
-    expect(toBasis(banana, 1, 'serving')).toBe(115)   // the default serving
+    expect(toBasis(banana, 1, 'serving')).toBe(115) // the default serving
   })
   it('converts between weight and volume only with a density', () => {
     expect(toBasis(cola, 104, 'g')).toBeCloseTo(100)
@@ -61,7 +92,7 @@ describe('nutrientsFor', () => {
 })
 
 describe('unitOptions', () => {
-  it('offers weight first, then the food\'s own portions', () => {
+  it("offers weight first, then the food's own portions", () => {
     expect(unitOptions(banana).map(o => o.value)).toEqual(['g', 'kg', 'serving:p267795', 'serving:p312674'])
     expect(unitOptions(banana)[2]!.label).toBe('1 Banana Peeled (115 g)')
   })
@@ -74,7 +105,17 @@ describe('unitOptions', () => {
   })
   it('offers ounces, cups and spoons first with imperial amounts', () => {
     expect(unitOptions(banana, true).map(o => o.value)).toEqual(['oz', 'lb', 'g', 'serving:p267795', 'serving:p312674'])
-    expect(unitOptions(cola, true).map(o => o.value)).toEqual(['fl_oz', 'cup', 'tbsp', 'tsp', 'ml', 'oz', 'lb', 'g', 'package'])
+    expect(unitOptions(cola, true).map(o => o.value)).toEqual([
+      'fl_oz',
+      'cup',
+      'tbsp',
+      'tsp',
+      'ml',
+      'oz',
+      'lb',
+      'g',
+      'package'
+    ])
     expect(unitOptions(cola, true)[0]!.label).toBe('fl oz')
   })
 })
@@ -115,7 +156,7 @@ describe('convertAmount', () => {
     expect(convertAmount(cola, 1, 'cup', 'ml')).toBe(237)
     expect(amountLabel(cola, 8, 'fl_oz')).toBe('8 fl oz')
   })
-  it('falls back to the new unit\'s start when the two do not relate', () => {
+  it("falls back to the new unit's start when the two do not relate", () => {
     expect(convertAmount(capsule, 2, 'serving:c', 'g')).toBe(100)
     expect(convertAmount(banana, null, 'g', 'serving:p267795')).toBe(1)
   })
@@ -127,8 +168,20 @@ describe('convertAmount', () => {
 })
 
 describe('basisOf and amountLabel', () => {
-  it('reads a catalogue food\'s package', () => {
-    const f = { id: 'x', name: 'Cola', brand: null, source: 'off', basisUnit: 'ml', nutrients: {}, density: null, servings: [], defaultServingId: null, packageQuantity: 330, packageUnit: 'ml' } as Food
+  it("reads a catalogue food's package", () => {
+    const f = {
+      id: 'x',
+      name: 'Cola',
+      brand: null,
+      source: 'off',
+      basisUnit: 'ml',
+      nutrients: {},
+      density: null,
+      servings: [],
+      defaultServingId: null,
+      packageQuantity: 330,
+      packageUnit: 'ml'
+    } as Food
     expect(basisOf(f).packageQuantity).toEqual({ quantity: 330, unit: 'ml' })
     expect(basisOf({ ...f, packageUnit: null }).packageQuantity).toBeNull()
   })

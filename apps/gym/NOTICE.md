@@ -14,7 +14,7 @@ not otherwise limit the license.
 
 ## Body diagram geometry
 
-The muscle outlines the body maps are drawn from (`frontend/src/lib/body-paths.js`) are derived
+The muscle outlines the body maps are drawn from (`frontend/src/lib/body-paths.ts`) are derived
 from [**MuscleMap**](https://github.com/melihcolpan/MuscleMap) by Melih Colpan, used under the
 **MIT License** and reproduced below. MuscleMap ships its path data as Swift source rather than
 `.svg` files; the paths were converted to a JSON module, its sub-group shapes were dropped, and
@@ -115,7 +115,7 @@ added by importing a photo or scanning with the camera) uses three third-party p
 permissively licensed and compatible with openGym's AGPL, and all load on demand: the QR renderer
 and the browser decoder only when a card is shown or scanned, the native scanner only in the
 Android app. Barcodes (Code 128, Code 39, EAN-13, EAN-8, UPC-A) are drawn, and read in
-browsers without a native `BarcodeDetector`, by openGym's own code (`frontend/src/lib/barcode.js`),
+browsers without a native `BarcodeDetector`, by openGym's own code (`frontend/src/lib/barcode.ts`),
 under openGym's license.
 
 ### QR rendering — `lean-qr`

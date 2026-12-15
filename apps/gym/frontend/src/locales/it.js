@@ -1,4 +1,4 @@
-// Italian UI strings. Keys are the English source strings (see lib/i18n.js).
+// Italian UI strings. Keys are the English source strings (see lib/i18n.ts).
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
@@ -1691,7 +1691,7 @@ export default {
   '{0} %': '{0} %',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': 'Checksum non disponibile, quindi niente installazione',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'Prossima: {0}, oggi',
   'Next: {0}': 'Prossima: {0}',
   'Next week starts {0}': 'La prossima settimana inizia {0}',
@@ -2021,7 +2021,7 @@ export default {
   'Something went wrong on this phone.': 'Qualcosa è andato storto su questo telefono.',
   'Coach week': 'Settimana del coach',
   'Your loop': 'Il tuo ciclo',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Rotazione',
   'Fixed Week': 'Settimana fissa',
   'Externally managed': 'Gestita esternamente',
@@ -2098,7 +2098,7 @@ export default {
   'This folder can’t be used for backups.': 'Questa cartella non si può usare per i backup.',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift non può più scrivere in «{0}», quindi le copie tornano in Documents/ForkLift. Scegli di nuovo la cartella per tornarci.',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift non può più scrivere nella cartella scelta, quindi le copie tornano in Documents/ForkLift. Scegli di nuovo la cartella per tornarci.',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Avvisami quando salto un allenamento pianificato',
   'Nudge tone': 'Tono dell’avviso',
   'Friendly': 'Amichevole',
@@ -6587,4 +6587,16 @@ export default {
   "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.": "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.",
   "Disconnected. Connect again to keep using ForkLift.": "Disconnected. Connect again to keep using ForkLift.",
   "Not connected to a server": "Not connected to a server",
+  "Recent sign-ins": "Recent sign-ins",
+  "No sign-ins yet.": "No sign-ins yet.",
+  "Account created": "Account created",
+  "Wrong password": "Wrong password",
+  "Wrong password {0} times": "Wrong password {0} times",
+  "Wrong password, then sign-in paused": "Wrong password, then sign-in paused",
+  "Wrong password {0} times, then sign-in paused": "Wrong password {0} times, then sign-in paused",
+  "Password changed": "Password changed",
+  "Password reset on the server": "Password reset on the server",
+  "Signed out everywhere": "Signed out everywhere",
+  "Signed out from Settings": "Signed out from Settings",
+  "Signed out after a long time unused": "Signed out after a long time unused",
 }

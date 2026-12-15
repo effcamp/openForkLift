@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { activeKcal, bodyKgFor, FALLBACK_KG, MAX_HOURS, MET, workoutKcal } from './active-energy.js'
-import { kcalSoFar } from './live-tiles.js'
-import { healthRecords } from './health-connect.js'
+import { activeKcal, bodyKgFor, FALLBACK_KG, MAX_HOURS, MET, workoutKcal } from './active-energy.ts'
+import { kcalSoFar } from './live-tiles.ts'
+import { healthRecords } from './health-connect.ts'
 
 // #724, D#917: a workout logged on the phone reached Apple Health and Health Connect with no
 // active energy at all. It now carries an estimate: (MET - 1) × kg × hours.

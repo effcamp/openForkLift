@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOGUE, searchExercises } from './exercises.js'
-import { brandHits, brandIndex, searchWithBrands } from './brand-search.js'
+import { CATALOGUE, searchExercises } from './exercises.ts'
+import { brandHits, brandIndex, searchWithBrands } from './brand-search.ts'
 
 const find = re => CATALOGUE.find(e => re.test(e.n))
 const PRESS = find(/^sled 45° leg press$/i)

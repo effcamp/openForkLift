@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// Settings → About & updates → Network log (views/NetworkLog.jsx): the count, who, the latest.
+// Settings → About & updates → Network log (views/NetworkLog.tsx): the count, who, the latest.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
-import { logRequest, _resetNetLog } from '../lib/net-log.js'
+import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
+import { logRequest, _resetNetLog } from '../lib/net-log.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

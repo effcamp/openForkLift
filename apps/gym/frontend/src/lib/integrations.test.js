@@ -1,6 +1,6 @@
 // Settings → Integrations (v1.4.4): which card shows where, and what it says.
 import { describe, expect, it } from 'vitest'
-import { cardState, directory, CARDS, CARD, WORKS_WITH, PILL } from './integrations.js'
+import { cardState, directory, CARDS, CARD, WORKS_WITH, PILL } from './integrations.ts'
 
 const web = { mobile: false, platform: null, user: null, demo: false, health: null }
 const ids = ctx => directory(ctx).flatMap(c => c.cards.map(x => x.id))

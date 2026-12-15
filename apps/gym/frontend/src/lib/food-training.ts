@@ -19,8 +19,17 @@ export interface WorkoutTimes {
  * Aragon 2018), at least 20 g. Without a weight, a quarter of the day's protein target stands in,
  * else 25 g. Four is the goal (fewer when the diary has fewer meals); a nudge, not a ceiling.
  */
-export function proteinFeedings(mealProtein: number[], weightKg: number | null, proteinTarget?: number | null, slots = 4): { per: number; count: number; goal: number } {
-  const per = weightKg ? Math.max(20, Math.round(weightKg * 0.4)) : proteinTarget ? Math.max(20, Math.round(proteinTarget / 4)) : 25
+export function proteinFeedings(
+  mealProtein: number[],
+  weightKg: number | null,
+  proteinTarget?: number | null,
+  slots = 4
+): { per: number; count: number; goal: number } {
+  const per = weightKg
+    ? Math.max(20, Math.round(weightKg * 0.4))
+    : proteinTarget
+      ? Math.max(20, Math.round(proteinTarget / 4))
+      : 25
   return { per, count: mealProtein.filter(g => g >= per).length, goal: Math.max(1, Math.min(4, slots)) }
 }
 
@@ -65,7 +74,8 @@ export function usualStartMinutes(workouts: Pick<WorkoutTimes, 'start' | 'end'>[
 }
 
 const DAY_MS = 86_400_000
-const shift = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY_MS).toISOString().slice(0, 10)
+const shift = (iso: string, n: number) =>
+  new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY_MS).toISOString().slice(0, 10)
 
 export interface DoneSession {
   id: string | null
@@ -93,11 +103,18 @@ export interface TrainingDay {
  * or the one planned, or a rest day. The usual start comes from the four weeks before the day, and
  * only today gets it: "usually around 17:00" means nothing for next Thursday.
  */
-export function trainingDay({ workouts, date, today, planned, hasPlan, weightKg }: {
+export function trainingDay({
+  workouts,
+  date,
+  today,
+  planned,
+  hasPlan,
+  weightKg
+}: {
   workouts: WorkoutTimes[]
   date: string
   today: string
-  /** the routine names the plan has for `date` (lib/history.js effectiveRoutines) */
+  /** the routine names the plan has for `date` (lib/history.ts effectiveRoutines) */
   planned: string[]
   /** whether the person plans their week at all; without a plan a free day is not called a rest day */
   hasPlan: boolean
@@ -108,7 +125,13 @@ export function trainingDay({ workouts, date, today, planned, hasPlan, weightKg 
     .sort((a, b) => (a.start ?? 0) - (b.start ?? 0))
     .map(w => {
       const minutes = workoutMinutes(w)
-      return { id: w.id ?? null, name: typeof w.name === 'string' && w.name.trim() ? w.name.trim() : null, minutes, kcal: sessionKcal(minutes, weightKg), prs: Array.isArray(w.prs) ? w.prs.length : 0 }
+      return {
+        id: w.id ?? null,
+        name: typeof w.name === 'string' && w.name.trim() ? w.name.trim() : null,
+        minutes,
+        kcal: sessionKcal(minutes, weightKg),
+        prs: Array.isArray(w.prs) ? w.prs.length : 0
+      }
     })
   const todo = done.length ? [] : planned
   const from = shift(date, -28)
@@ -118,7 +141,7 @@ export function trainingDay({ workouts, date, today, planned, hasPlan, weightKg 
     planned: todo,
     rest: !done.length && !todo.length && hasPlan,
     usual,
-    fuel: usual != null && todo.length > 0,
+    fuel: usual != null && todo.length > 0
   }
 }
 
@@ -127,8 +150,17 @@ export function trainingDay({ workouts, date, today, planned, hasPlan, weightKg 
  * nothing to count against (no body weight and no protein target). The goal is the day's meal
  * count, at most four.
  */
-export function proteinMealsOf(meals: { entries: unknown[]; subtotal: { totals: Partial<Record<string, number>> } }[], weightKg: number | null, proteinTarget?: number | null): { per: number; count: number; goal: number } | null {
+export function proteinMealsOf(
+  meals: { entries: unknown[]; subtotal: { totals: Partial<Record<string, number>> } }[],
+  weightKg: number | null,
+  proteinTarget?: number | null
+): { per: number; count: number; goal: number } | null {
   if (!meals.some(m => m.entries.length) || (!weightKg && !proteinTarget)) return null
-  const f = proteinFeedings(meals.map(m => m.subtotal.totals.protein ?? 0), weightKg, proteinTarget, meals.length)
+  const f = proteinFeedings(
+    meals.map(m => m.subtotal.totals.protein ?? 0),
+    weightKg,
+    proteinTarget,
+    meals.length
+  )
   return { ...f, count: Math.min(f.count, f.goal) }
 }

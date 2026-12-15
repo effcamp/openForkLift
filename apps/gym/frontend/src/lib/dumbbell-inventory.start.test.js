@@ -2,10 +2,10 @@
 // 16s, because the confirmed working weight (or last time) skipped the rack check. A gym switch
 // fixed it, so session start now uses the same rule: the heaviest owned load at or under it.
 import { describe, expect, it } from 'vitest'
-import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
-import { rowsOnOwned, withDbLoad } from './dumbbells.js'
-import { repeatSessionEntries } from './session-repeat.js'
-import { EXIDX } from './exercises.js'
+import { buildPlannedEntry, buildSessionEntry } from './session-start.ts'
+import { rowsOnOwned, withDbLoad } from './dumbbells.ts'
+import { repeatSessionEntries } from './session-repeat.ts'
+import { EXIDX } from './exercises.ts'
 
 const CURL = '0315' // incline biceps curl, the one from the report
 const RACK = [8, 10, 12, 14, 16, 18, 20]

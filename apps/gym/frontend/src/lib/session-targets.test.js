@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { targetsFor, checkTarget, withSessionTarget, refusalsFor, markUsed, REST_MAX } from './session-targets.js'
-import { REST_MAX as APP_REST_MAX } from './duration.js'
-import { buildSessionEntries } from './session-start.js'
-import { buildCompletedWorkout } from './finish-workout.js'
-import { modeOf, isPerSide } from './history.js'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { targetsFor, checkTarget, withSessionTarget, refusalsFor, markUsed, REST_MAX } from './session-targets.ts'
+import { REST_MAX as APP_REST_MAX } from './duration.ts'
+import { buildSessionEntries } from './session-start.ts'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { modeOf, isPerSide } from './history.ts'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 
 const helpers = { modeOf, isPerSide }
 const DAY = '2026-11-09'

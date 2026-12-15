@@ -1,16 +1,16 @@
 // @vitest-environment happy-dom
-// The run/walk ladder (lib/circuit.js): a finished session that earns the next level used to move
+// The run/walk ladder (lib/circuit.ts): a finished session that earns the next level used to move
 // the routine the moment the run ended, before the workout was saved, so a run that was then
 // discarded still counted. The step is now taken with the save, and the end screen says it.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
-import { useCircuit } from './store/useCircuit.js'
-import { finishWorkoutNow } from './sheets.jsx'
-import CircuitPlayer from './components/CircuitPlayer.jsx'
-import { cleanCircuit, PREP_SEC } from './lib/circuit.js'
+import { DEF, useStore } from './store/useStore.ts'
+import { useUI } from './store/useUI.ts'
+import { useCircuit } from './store/useCircuit.ts'
+import { finishWorkoutNow } from './sheets.tsx'
+import CircuitPlayer from './components/CircuitPlayer.tsx'
+import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
@@ -77,7 +77,7 @@ describe('run/walk: the next level comes with the save', () => {
   it('a discarded workout does not count its run', () => {
     runToTheEnd()
     expect(useCircuit.getState().result.ended).toBe('done')
-    // Discard (views/Workout.jsx discardNow): the session goes, nothing is saved.
+    // Discard (views/Workout.tsx discardNow): the session goes, nothing is saved.
     act(() => useStore.getState().update(s => { s.active = null }))
     expect(level()).toMatchObject({ level: 1, n: 2 })
     expect(S().workouts).toHaveLength(0)

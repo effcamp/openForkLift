@@ -1,7 +1,7 @@
 // #908: two routines on one weekday stay one combined session unless the day is trained
 // separately, then each is a session of its own with its own done state.
 import { describe, expect, it } from 'vitest'
-import { daySessions, daySessionsStatus, nextSessionIds, dayApart, withDayApart } from './day-sessions.js'
+import { daySessions, daySessionsStatus, nextSessionIds, dayApart, withDayApart } from './day-sessions.ts'
 
 const iso = '2026-11-02'  // a Monday
 const base = () => ({

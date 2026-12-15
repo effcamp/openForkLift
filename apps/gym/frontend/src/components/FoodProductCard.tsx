@@ -1,16 +1,16 @@
 // One product, as a barcode found it or as it was just added from its label: its name, where
 // it comes from, Open Food Facts' Nutri-Score and NOVA, its values per 100, and Log, which opens
 // the amount sheet (FoodAmountSheet.tsx) and logs it into the day.
-import { t } from '../lib/i18n.js'
-import { fmtNum } from '../lib/format.js'
+import { t } from '../lib/i18n.ts'
+import { fmtNum } from '../lib/format.ts'
 import { basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { novaOf, nutriScoreOf } from '../lib/food-barcode.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import { useFood } from '../store/useFood.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
-import { Button } from './typed.ts'
+import { Button } from './ui.tsx'
 import type { Food, NewEntry } from '../types/food.ts'
 import '../views/food-barcode.css'
 
@@ -18,7 +18,7 @@ const NOVA: Record<1 | 2 | 3 | 4, () => string> = {
   1: () => t('unprocessed'),
   2: () => t('kitchen ingredient'),
   3: () => t('processed'),
-  4: () => t('ultra-processed'),
+  4: () => t('ultra-processed')
 }
 
 /** Where a product's values come from, in words; null for a source with nothing to say. */
@@ -33,59 +33,101 @@ export function ScoreBadges({ scores }: { scores: Food['scores'] }) {
   const ns = nutriScoreOf(scores)
   const nova = novaOf(scores)
   if (!ns && !nova) return null
-  return <div className="food-scores">
-    {ns && <span className={'food-score ns-' + ns}>{t('Nutri-Score {0}', ns.toUpperCase())}</span>}
-    {nova && <span className={'food-score nova-' + nova}>{t('NOVA {0}', String(nova))} · {NOVA[nova]()}</span>}
-  </div>
+  return (
+    <div className="food-scores">
+      {ns && <span className={'food-score ns-' + ns}>{t('Nutri-Score {0}', ns.toUpperCase())}</span>}
+      {nova && (
+        <span className={'food-score nova-' + nova}>
+          {t('NOVA {0}', String(nova))} · {NOVA[nova]()}
+        </span>
+      )}
+    </div>
+  )
 }
 
 export function ProductCard({ food, onLog }: { food: Food; onLog: () => void }) {
   const b = basisOf(food)
   const per = b.basisUnit === 'serving' ? null : nutrientsFor(b, 100, b.basisUnit)
   const scored = !!(nutriScoreOf(food.scores) || novaOf(food.scores))
-  return <>
-    <div className="card food-product">
-      <h2 className="food-product-n">{food.name}</h2>
-      <div className="muted small">{[food.brand, sourceLabel(food)].filter(Boolean).join(' · ')}</div>
-      <ScoreBadges scores={food.scores} />
-      {per && <>
-        <div className="muted small food-amount-h">{t('Per 100 {0}', b.basisUnit)}</div>
-        <div className="food-amount-macros">
-          {MACROS.map(code => {
-            const v = per[code]
-            return <div key={code}><b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b><span className="muted small">{macroLabel(code)}</span></div>
-          })}
-        </div>
-      </>}
-      <div style={{ height: 12 }} />
-      <Button variant="primary" onClick={onLog}>{t('Log')}</Button>
-    </div>
-    {scored && <p className="muted small food-note">{t('Nutri-Score and NOVA come from Open Food Facts. Nutri-Score runs from A, the best, to E; NOVA from 1, unprocessed, to 4, ultra-processed.')}</p>}
-  </>
+  return (
+    <>
+      <div className="card food-product">
+        <h2 className="food-product-n">{food.name}</h2>
+        <div className="muted small">{[food.brand, sourceLabel(food)].filter(Boolean).join(' · ')}</div>
+        <ScoreBadges scores={food.scores} />
+        {per && (
+          <>
+            <div className="muted small food-amount-h">{t('Per 100 {0}', b.basisUnit)}</div>
+            <div className="food-amount-macros">
+              {MACROS.map(code => {
+                const v = per[code]
+                return (
+                  <div key={code}>
+                    <b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b>
+                    <span className="muted small">{macroLabel(code)}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
+        <div style={{ height: 12 }} />
+        <Button variant="primary" onClick={onLog}>
+          {t('Log')}
+        </Button>
+      </div>
+      {scored && (
+        <p className="muted small food-note">
+          {t(
+            'Nutri-Score and NOVA come from Open Food Facts. Nutri-Score runs from A, the best, to E; NOVA from 1, unprocessed, to 4, ultra-processed.'
+          )}
+        </p>
+      )}
+    </>
+  )
 }
 
 /**
  * Opens the amount sheet for a product and logs it. A product with no id (a provider whose data
  * may not be stored) is logged from its own values.
  */
-export function logProduct(f: Food, ctx: { date: string; meal: string; meals: { id: string; name: string }[]; done: () => void }): void {
+export function logProduct(
+  f: Food,
+  ctx: { date: string; meal: string; meals: { id: string; name: string }[]; done: () => void }
+): void {
   const b = basisOf(f)
   const start = defaultAmount(b)
   foodAmountSheet({
-    name: f.name, brand: f.brand, basis: b, amount: start.amount, unit: start.unit, meal: ctx.meal, meals: ctx.meals, action: t('Log'),
+    name: f.name,
+    brand: f.brand,
+    basis: b,
+    amount: start.amount,
+    unit: start.unit,
+    meal: ctx.meal,
+    meals: ctx.meals,
+    action: t('Log'),
     onSave: async c => {
       const base: NewEntry = { date: ctx.date, mealSlot: c.meal, amount: c.amount, unit: c.unit, sourceKind: 'barcode' }
-      const entry: NewEntry = f.id ? { ...base, foodId: f.id } : {
-        ...base,
-        snapshot: {
-          name: f.name, brand: f.brand, source: f.source, basisUnit: f.basisUnit, nutrients: f.nutrients, servings: f.servings ?? [],
-          defaultServingId: f.defaultServingId ?? null, license: f.license ?? null, attribution: f.attribution ?? null,
-        },
-      }
+      const entry: NewEntry = f.id
+        ? { ...base, foodId: f.id }
+        : {
+            ...base,
+            snapshot: {
+              name: f.name,
+              brand: f.brand,
+              source: f.source,
+              basisUnit: f.basisUnit,
+              nutrients: f.nutrients,
+              servings: f.servings ?? [],
+              defaultServingId: f.defaultServingId ?? null,
+              license: f.license ?? null,
+              attribution: f.attribution ?? null
+            }
+          }
       await useFood.getState().add(entry)
       const m = ctx.meals.find(x => x.id === c.meal)
       useUI.getState().toast(m ? t('Added to {0}', mealLabel(m)) : t('Added'))
       ctx.done()
-    },
+    }
   })
 }

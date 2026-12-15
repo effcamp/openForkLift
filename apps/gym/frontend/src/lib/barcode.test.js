@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { C128, C39, encodeBars, decodeBarsRow, decodeBarcodeImage, drawBarsToCanvas } from './barcode.js'
+import { C128, C39, encodeBars, decodeBarsRow, decodeBarcodeImage, drawBarsToCanvas } from './barcode.ts'
 
 // The tables are typed in by hand, so check the properties the specs guarantee before trusting
 // any round trip (a typo would encode and decode "fine" with itself).

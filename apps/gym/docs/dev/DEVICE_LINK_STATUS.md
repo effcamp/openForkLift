@@ -1,7 +1,7 @@
 # Device link status
 
 > **openForkLift:** the watches, the iPhone app and its heart-rate source were removed. The sign now
-> shows the sync server only (`lib/device-link-status.js`); the watch rows below are upstream's
+> shows the sync server only (`lib/device-link-status.ts`); the watch rows below are upstream's
 > design, kept for reference.
 
 A small sign that tells the lifter, at a glance, whether the things around the workout are talking
@@ -15,7 +15,7 @@ Status: design agreed with the user on 2026-11-12. Visual design still to come (
 
 Mid-workout, a lifter who ticks a set on the watch has no way to know whether the phone got it, or
 whether the heart rate is coming from anywhere. Today the answers are scattered: a warning bar for
-the server only when it breaks (`components/SyncBanner.jsx`), "Last heard from the watch" deep in
+the server only when it breaks (`components/SyncBanner.tsx`), "Last heard from the watch" deep in
 Watch settings (`views/WatchSettings.jsx`), a small crossed-out phone on the Apple Watch only when
 sets are waiting (`OfflineSign`), one line of text on the Wear OS and Garmin home screens. The goal
 is one simple, honest answer in the place the lifter is looking.
@@ -49,7 +49,7 @@ is one simple, honest answer in the place the lifter is looking.
 
 ## Phone: the icon
 
-- Lives in `views/Workout.jsx` header bar (`.hdr.whdr-bar`), which already holds Minimize, the name
+- Lives in `views/Workout.tsx` header bar (`.hdr.whdr-bar`), which already holds Minimize, the name
   block, the muscle map, ⋯ and Finish. Where exactly it goes, and its shape per state, is decided in
   the design rounds; it must not push Finish or wrap at 320 px.
 - Shown in a live workout. In the editor of a saved workout or a backfilled workout: hidden (nothing
@@ -68,7 +68,7 @@ per link that applies on this device:
 
 | Row | Shown when | Source of truth today |
 |---|---|---|
-| Sync server | signed in | `S.sync` (`statusOf`, `lastSynced`); reuse `connectionView()` from `components/ServerSync.jsx` |
+| Sync server | signed in | `S.sync` (`statusOf`, `lastSynced`); reuse `connectionView()` from `components/ServerSync.tsx` |
 | Apple Watch | iPhone app, watch paired | `watchStatus()` in `lib/watch-sync.js` (paired, installed, reachable), `readWatchStatus().at` |
 | Wear OS watch | Android app with the watch app installed | same `watchStatus()` (Android plugin) |
 | Garmin | only once the phone half exists | `status().garmin` (not returned by any plugin yet) |

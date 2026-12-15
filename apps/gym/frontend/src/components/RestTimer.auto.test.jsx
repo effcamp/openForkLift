@@ -1,16 +1,16 @@
 // @vitest-environment happy-dom
-// The bar's controls for timed holds that run themselves (lib/auto-holds.js): the count-in with
+// The bar's controls for timed holds that run themselves (lib/auto-holds.ts): the count-in with
 // Go now, Pause, Restart and Stop auto; a hold that runs itself trades Cancel for that row; the
 // rest before one names it and offers Stop auto; the polite announcement of 3, 2, 1, go.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import RestTimer from './RestTimer.jsx'
-import { useUI } from '../store/useUI.js'
+import RestTimer from './RestTimer.tsx'
+import { useUI } from '../store/useUI.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
 let host, root, saved
 const spies = () => ({

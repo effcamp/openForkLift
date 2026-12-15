@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { DEF } from '../store/useStore.js'
+import { DEF } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from './profile-records.ts'
-import { mergeStates } from './sync-merge.js'
-import { exportBackupZip, readBackupFile } from './backup-media.js'
-import { createMediaStore, memoryBackend } from './media-store.js'
-import { restSecFor } from './supersetFlow.js'
+import { mergeStates } from './sync-merge.ts'
+import { exportBackupZip, readBackupFile } from './backup-media.ts'
+import { createMediaStore, memoryBackend } from './media-store.ts'
+import { restSecFor } from './supersetFlow.ts'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 

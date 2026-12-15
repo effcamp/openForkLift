@@ -15,11 +15,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const NEW = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend/src')
 const [oldTree, ...files] = process.argv.slice(2)
 const OLD = path.resolve(oldTree, 'frontend/src')
+// The lib modules became .ts in the TypeScript conversion; an older release still has the .js.
+const libOf = (root, name) => [`lib/${name}.ts`, `lib/${name}.js`].map(f => path.join(root, f)).find(f => fs.existsSync(f))
 const load = async (root) => ({
-  ex: await import(pathToFileURL(path.join(root, 'lib/exercises.js'))),
-  hist: await import(pathToFileURL(path.join(root, 'lib/history.js'))),
-  orm: await import(pathToFileURL(path.join(root, 'lib/onerm.js'))),
-  mus: await import(pathToFileURL(path.join(root, 'lib/muscles.js'))),
+  ex: await import(pathToFileURL(libOf(root, 'exercises'))),
+  hist: await import(pathToFileURL(libOf(root, 'history'))),
+  orm: await import(pathToFileURL(libOf(root, 'onerm'))),
+  mus: await import(pathToFileURL(libOf(root, 'muscles'))),
 })
 const o = await load(OLD), n = await load(NEW)
 

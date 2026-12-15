@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leftoversOf, leftoversBefore, leadEntries, LEFTOVER_DAYS } from './leftovers.js'
+import { leftoversOf, leftoversBefore, leadEntries, LEFTOVER_DAYS } from './leftovers.ts'
 
 const TODAY = '2026-11-06'
 const base = (over = {}) => ({

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countedWorkouts, countedS } from './counted-log.js'
+import { countedWorkouts, countedS } from './counted-log.ts'
 
 const set = (w, r) => ({ w, r, done: true })
 const bench = { id: '0025', sets: [set(100, 5)] }

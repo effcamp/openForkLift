@@ -4,9 +4,9 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { BandChips, bandsSheet } from './Bands.jsx'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { BandChips, bandsSheet } from './Bands.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

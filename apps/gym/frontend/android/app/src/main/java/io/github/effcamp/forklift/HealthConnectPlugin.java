@@ -56,7 +56,7 @@ import org.json.JSONException;
  * Writes finished workouts to Health Connect (#200), the phone's own store for
  * health data, so other apps can read them. Write-only and off until the user turns it on in
  * Settings: no permission is asked for before that. What to write is worked out in JS
- * (lib/health-connect.js); this side only turns those plain objects into records.
+ * (lib/health-connect.ts); this side only turns those plain objects into records.
  *
  * Every record carries openGym's own id as its clientRecordId, so writing it again replaces it,
  * and "remove" finds exactly the records openGym wrote. The version is the time of the write:
@@ -69,7 +69,7 @@ import org.json.JSONException;
  * app supports Android 6, so every entry point checks the version before a Health Connect class
  * is touched, and answers "unsupported" below 9.
  *
- * Usage from JS (lib/health-sync.js):
+ * Usage from JS (lib/health-sync.ts):
  *   const HC = registerPlugin('HealthConnect');
  *   await HC.status();              // { status: 'available' | 'update' | 'missing' | 'unsupported', granted }
  *   await HC.requestPermissions();  // { granted, calories } (calories optional, #724)
@@ -82,8 +82,8 @@ import org.json.JSONException;
  *   await HC.readHeartRate({ from, to });   // { samples: [[ms, bpm]], origins: [package] }
  *   await HC.readWeights({ since });        // { records: [{ t, kg, id, origin, clientId }] }
  *   await HC.readBody({ since });           // { records: [{ kind, t, v, id, origin, clientId }] } (v1.4.5)
- *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.js)
- *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId }] } (v1.4.5, lib/activities.js)
+ *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.ts)
+ *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId }] } (v1.4.5, lib/activities.ts)
  * Foreground only: no READ_HEALTH_DATA_IN_BACKGROUND. Without READ_HEALTH_DATA_HISTORY Health
  * Connect gives 30 days back from the first grant, plenty for the workout just done; weigh-ins
  * ask for it too (read: ['weight', 'history']) where Health Connect has the feature, which
@@ -111,7 +111,7 @@ public class HealthConnectPlugin extends Plugin {
     private static final String READ_RESTING_HR = "android.permission.health.READ_RESTING_HEART_RATE";
     private static final String READ_HRV = "android.permission.health.READ_HEART_RATE_VARIABILITY";
     private static final String READ_STEPS = "android.permission.health.READ_STEPS";
-    // Sport (v1.4.5, gm-hooks): other apps' exercise sessions, read as activities (lib/activities.js).
+    // Sport (v1.4.5, gm-hooks): other apps' exercise sessions, read as activities (lib/activities.ts).
     private static final String READ_EXERCISE = "android.permission.health.READ_EXERCISE";
     // Records per page when reading, and pages at most: a few hours of heart rate fit easily.
     private static final int PAGE = 1000;
@@ -267,7 +267,7 @@ public class HealthConnectPlugin extends Plugin {
                 }
                 if (!batch.skipped.isEmpty() || !failed.isEmpty())
                     android.util.Log.w("openGym", "Health Connect: " + batch.skipped.size() + " left out, " + failed.size() + " refused");
-                // lib/health-sync.js keeps both as written: a bad record is not tried at every sync.
+                // lib/health-sync.ts keeps both as written: a bad record is not tried at every sync.
                 JSObject out = new JSObject();
                 out.put("skipped", new JSArray(batch.skipped));
                 out.put("failed", new JSArray(failed));
@@ -426,7 +426,7 @@ public class HealthConnectPlugin extends Plugin {
     }
 
     /**
-     * Vitals from local midnight of `from` on (lib/vitals.js): sleep sessions (from the noon before,
+     * Vitals from local midnight of `from` on (lib/vitals.ts): sleep sessions (from the noon before,
      * so the first night is whole) with their awake stages, resting heart rate and HRV (RMSSD)
      * samples, and the steps per local day as Health Connect totals them (its aggregate leaves out
      * the double counts of two apps tracking the same walk). Only what was granted is read.
@@ -501,7 +501,7 @@ public class HealthConnectPlugin extends Plugin {
 
     /**
      * Exercise sessions since `since` (ms) that any app saved, openGym's own included (JS skips
-     * those, lib/activities.js isOwnRecord), with the sport as lib/activities.js names it
+     * those, lib/activities.ts isOwnRecord), with the sport as lib/activities.ts names it
      * (HealthRead.sportName). Only with READ_EXERCISE granted; distance needs a permission of its
      * own and is left out.
      */

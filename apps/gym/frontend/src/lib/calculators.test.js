@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { percentTable, rpePercent, rpeLoad, e1rmFromRpe, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat, pace, timeAt, fmtClock, parseClock, RACES } from './calculators.js'
+import { percentTable, rpePercent, rpeLoad, e1rmFromRpe, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat, pace, timeAt, fmtClock, parseClock, RACES } from './calculators.ts'
 
 describe('strength scores against published values', () => {
   it('DOTS: men 100 kg has the coefficient 0.6155 (500 / 812.33)', () => {

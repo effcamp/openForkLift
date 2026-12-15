@@ -27,7 +27,11 @@ export function shoppingRange(today: string, days: number): { from: string; to: 
  * "350 g", "1.2 kg", "2 l"; with imperial amounts "12.3 oz", "2.6 lb", "59 fl oz". An entry without a
  * weight (a quick entry) says how often it is planned: "2 ×".
  */
-export function shoppingAmount(i: ShoppingItem, fmt: (n: number) => string = String, system: UnitSystem = 'metric'): string {
+export function shoppingAmount(
+  i: ShoppingItem,
+  fmt: (n: number) => string = String,
+  system: UnitSystem = 'metric'
+): string {
   if (i.quantity === null || !i.unit) return `${fmt(i.times)} ×`
   if (system === 'imperial') {
     if (i.unit === 'ml') return `${fmt(Math.round(i.quantity / FL_OZ_ML))} fl oz`
@@ -39,8 +43,11 @@ export function shoppingAmount(i: ShoppingItem, fmt: (n: number) => string = Str
 }
 
 /** The list as text for a note: one "- name: amount" line each. */
-export const shoppingText = (items: ShoppingItem[], fmt?: (n: number) => string, system: UnitSystem = 'metric'): string =>
-  items.map(i => `- ${i.name}: ${shoppingAmount(i, fmt, system)}`).join('\n')
+export const shoppingText = (
+  items: ShoppingItem[],
+  fmt?: (n: number) => string,
+  system: UnitSystem = 'metric'
+): string => items.map(i => `- ${i.name}: ${shoppingAmount(i, fmt, system)}`).join('\n')
 
 /** A line of the list, the same whatever its amount: what ticking it off remembers. */
 export const shoppingKey = (i: ShoppingItem): string => `${i.name}|${i.unit ?? ''}`
@@ -61,8 +68,10 @@ export function plannedOn(plan: MealPlanItem[] | null | undefined, date: string)
 }
 
 /** Logged already: an entry from that saved meal sits in that meal on that day. */
-export const isLogged = (item: Pick<MealPlanItem, 'mealId' | 'slot'>, entries: { savedMealId?: string | null; mealSlot: string }[]): boolean =>
-  entries.some(e => e.savedMealId === item.mealId && e.mealSlot === item.slot)
+export const isLogged = (
+  item: Pick<MealPlanItem, 'mealId' | 'slot'>,
+  entries: { savedMealId?: string | null; mealSlot: string }[]
+): boolean => entries.some(e => e.savedMealId === item.mealId && e.mealSlot === item.slot)
 
 /** A new line's id: what the server takes (1 to 12 of a-z and 0-9). */
 export const newPlanId = (): string => Math.random().toString(36).slice(2, 10) || 'p'

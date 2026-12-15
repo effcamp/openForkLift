@@ -7,29 +7,29 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MUSCLES, loadOfWeeklyPlan } from '../lib/muscles.js'
-import { TARGET_MUSCLES, DEFAULT_TARGETS } from '../lib/muscle-targets.js'
-import { buildDemoState } from '../lib/demoSeed.js'
-import { DEF } from '../store/useStore.js'
-import Stats from './Stats.jsx'
+import { MUSCLES, loadOfWeeklyPlan } from '../lib/muscles.ts'
+import { TARGET_MUSCLES, DEFAULT_TARGETS } from '../lib/muscle-targets.ts'
+import { buildDemoState } from '../lib/demoSeed.ts'
+import { DEF } from '../store/useStore.ts'
+import Stats from './Stats.tsx'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.js'
 
 const mocks = vi.hoisted(() => ({ S: null, nav: vi.fn(), charts: [], maps: [], history: vi.fn() }))
-vi.mock('../store/useStore.js', async importOriginal => {
+vi.mock('../store/useStore.ts', async importOriginal => {
   const actual = await importOriginal()
   const useStore = selector => selector({ S: mocks.S })
   useStore.getState = () => ({ S: mocks.S, update: () => {} })
   return { ...actual, useStore }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   bwSheet: vi.fn(), goalSheet: vi.fn(), calendarSheet: vi.fn(), workoutDetailSheet: vi.fn(), dayOverrideSheet: vi.fn(),
   exerciseHistorySheet: (...a) => mocks.history(...a), weighInsSheet: vi.fn(), bwDeltaColor: () => '',
   WorkoutRow: ({ w }) => React.createElement('div', { 'data-workout-row': w.id }),
 }))
-vi.mock('../components/Heatmap.jsx', () => ({ default: () => React.createElement('div') }))
-vi.mock('../components/LineChart.jsx', () => ({ default: props => { mocks.charts.push(props); return React.createElement('div') } }))
-vi.mock('../components/BodyMap.jsx', () => ({
+vi.mock('../components/Heatmap.tsx', () => ({ default: () => React.createElement('div') }))
+vi.mock('../components/LineChart.tsx', () => ({ default: props => { mocks.charts.push(props); return React.createElement('div') } }))
+vi.mock('../components/BodyMap.tsx', () => ({
   default: props => {
     mocks.maps.push(props)
     return React.createElement('div', { 'data-body-map': true, 'data-selected': props.selected || '' },

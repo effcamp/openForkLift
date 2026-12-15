@@ -38,7 +38,9 @@ export function whatFits<C extends Candidate>(cands: C[], left: Remaining, n = 3
   const energyLeft = left.energy !== undefined ? left.energy : null
   const proteinLeft = left.protein !== undefined ? left.protein : null
   if (energyLeft !== null && energyLeft < 80) return [] // the day is basically done
-  const fits = cands.filter(c => c.energy !== undefined && c.energy > 0 && (energyLeft === null || c.energy <= energyLeft * 1.05))
+  const fits = cands.filter(
+    c => c.energy !== undefined && c.energy > 0 && (energyLeft === null || c.energy <= energyLeft * 1.05)
+  )
   const proteinFirst = proteinLeft !== null && proteinLeft >= PROTEIN_GAP
   const score = (c: C) => {
     const e = c.energy!
@@ -57,16 +59,20 @@ export function whatFits<C extends Candidate>(cands: C[], left: Remaining, n = 3
     .slice(0, n)
     .map(({ c }) => ({
       food: c,
-      proteinShare: proteinLeft && proteinLeft > 0 && c.protein !== undefined ? Math.min(1, c.protein / proteinLeft) : null,
-      energyShare: energyLeft && energyLeft > 0 ? Math.min(1, c.energy! / energyLeft) : null,
+      proteinShare:
+        proteinLeft && proteinLeft > 0 && c.protein !== undefined ? Math.min(1, c.protein / proteinLeft) : null,
+      energyShare: energyLeft && energyLeft > 0 ? Math.min(1, c.energy! / energyLeft) : null
     }))
 }
 
 /** What is left of the day's energy and protein targets; a target that is not set stays unknown. */
-export function remaining(eaten: { energy?: number; protein?: number }, targets: { energy?: number; protein?: number } | null): Remaining {
+export function remaining(
+  eaten: { energy?: number; protein?: number },
+  targets: { energy?: number; protein?: number } | null
+): Remaining {
   return {
     energy: targets?.energy !== undefined ? targets.energy - (eaten.energy ?? 0) : undefined,
-    protein: targets?.protein !== undefined ? targets.protein - (eaten.protein ?? 0) : undefined,
+    protein: targets?.protein !== undefined ? targets.protein - (eaten.protein ?? 0) : undefined
   }
 }
 
@@ -100,7 +106,16 @@ export function mondayOf(iso: string): string {
 
 export function weekSoFar(days: BalanceDay[], today: string): { kcal: number; days: number } | null {
   const from = mondayOf(today)
-  const done = days.filter(d => d.date >= from && d.date < today && d.logged && !d.incomplete && d.target && d.energy !== undefined && d.energy >= 800)
+  const done = days.filter(
+    d =>
+      d.date >= from &&
+      d.date < today &&
+      d.logged &&
+      !d.incomplete &&
+      d.target &&
+      d.energy !== undefined &&
+      d.energy >= 800
+  )
   if (done.length < 2) return null
   return { kcal: Math.round(done.reduce((a, d) => a + (d.energy! - d.target!), 0)), days: done.length }
 }

@@ -1,0 +1,238 @@
+// Strength level per lift: Beginner, Novice, Intermediate, Advanced or Elite, from your best
+// estimated 1RM against your body weight (exercise details and a Stats card). Worked out on this
+// device only, from data already in the profile; nothing is sent anywhere.
+//
+// THE STANDARDS are bodyweight ratios (1RM ÷ body weight) at the start of each level, per lift and
+// sex, rounded from the widely published Strength Level tables (strengthlevel.com, "Strength
+// Standards", bodyweight-ratio view, which grade one-rep maxes from millions of logged lifts:
+// Beginner is stronger than about 5% of lifters, Novice 20%, Intermediate 50%, Advanced 80% and
+// Elite 95%). Dumbbell lifts are per dumbbell. They are one population's numbers, a rough map and
+// not a verdict, and they read most fairly with your sex set: without it the men's table is used,
+// as those tables do, and the screen says so.
+//
+// AGE. From 40 on, each threshold is divided by the masters age coefficient for that age
+// (McCulloch's coefficients, as used for masters powerlifting: 1.00 at 40, 1.13 at 50, 1.30 at
+// 60, 1.59 at 70, 2.03 at 80, interpolated in between), so a 60-year-old's 1.3 × is graded like a
+// 40-year-old's 1.69 ×. Under 40, no adjustment.
+//
+// THE NUMBERS. Every session's best estimated 1RM for the lift (onerm.ts, the profile's formula;
+// dumbbells read per bell) against the body weight of that day, and the session with the best
+// ratio sets the level: what was lifted for the size you were then. The latest weigh-in against
+// the best lift ever read too kind after a cut and too harsh after a bulk.
+// The body weight of a session: the one checked in for it, else read off the weigh-in log
+// (lib/bodyweight.ts bodyweightAt: the line between the weigh-ins either side, else the nearest one,
+// within BW_REACH_DAYS). A session with no weigh-in that near is left out. When none is near enough,
+// the best lift is read against the weigh-in nearest it, however far, and `approx` says so.
+// The next level's weight is for today: its ratio times the latest weigh-in.
+// No weigh-in at all, no level: the screens hide it.
+import { e1rmSeries, formulaOf } from './onerm.ts'
+import { bodyweightAt } from './bodyweight.ts'
+import { currentDbLoad } from './dumbbells.ts'
+import type { E1rmPoint } from './onerm.ts'
+import type { State } from '../types/model.ts'
+
+export type Level = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'elite'
+export type Sex = 'male' | 'female'
+interface Standard {
+  ids: string[]
+  perBell?: boolean
+  m: number[]
+  f: number[]
+}
+type Profile = Partial<State> | null | undefined
+
+/** A lift's grade (strengthLevel). */
+export interface StrengthLevel {
+  lift: string
+  level: number
+  name: Level
+  ratio: number
+  e1rm: number
+  w: number
+  r: number
+  d: string
+  bw: number
+  approx: boolean
+  currentBw: number
+  next: { level: number; name: Level; ratio: number; weight: number } | null
+  sex: Sex | null
+  age: number | null
+  perBell: boolean
+  thresholds: number[]
+}
+
+/** How far a weigh-in may be from a session and still say what it weighed then. */
+export const BW_REACH_DAYS = 30
+
+export const LEVELS: readonly Level[] = ['beginner', 'novice', 'intermediate', 'advanced', 'elite']
+// English keys for t(); "lifter" keeps "Advanced" apart from the settings word of the same name.
+export const LEVEL_NAME: Record<Level, string> = {
+  beginner: 'Beginner lifter',
+  novice: 'Novice lifter',
+  intermediate: 'Intermediate lifter',
+  advanced: 'Advanced lifter',
+  elite: 'Elite lifter'
+}
+
+// Per lift: the catalogue ids it covers, whether it is per dumbbell, and [Beginner, Novice,
+// Intermediate, Advanced, Elite] bodyweight ratios for men (m) and women (f).
+export const STANDARDS: Record<string, Standard> = {
+  squat: { ids: ['0043', '3593'], m: [0.75, 1.25, 1.5, 2.25, 2.75], f: [0.5, 0.75, 1.25, 1.5, 2] },
+  bench: { ids: ['0025'], m: [0.5, 0.75, 1, 1.5, 2], f: [0.25, 0.5, 0.75, 1, 1.5] },
+  deadlift: { ids: ['0032', '0117'], m: [1, 1.5, 2, 2.5, 3], f: [0.5, 1, 1.25, 1.75, 2.5] },
+  press: { ids: ['1162'], m: [0.35, 0.55, 0.8, 1.05, 1.35], f: [0.2, 0.35, 0.5, 0.75, 1] },
+  row: { ids: ['0027'], m: [0.5, 0.75, 1, 1.5, 1.75], f: [0.25, 0.4, 0.65, 0.9, 1.2] },
+  frontSquat: { ids: ['0042'], m: [0.55, 0.8, 1.2, 1.6, 2], f: [0.35, 0.55, 0.85, 1.15, 1.5] },
+  incline: { ids: ['0047'], m: [0.4, 0.65, 0.85, 1.2, 1.5], f: [0.2, 0.4, 0.6, 0.85, 1.1] },
+  rdl: { ids: ['0085'], m: [0.6, 1, 1.4, 1.9, 2.4], f: [0.4, 0.65, 1, 1.4, 1.8] },
+  hipThrust: { ids: ['1060'], m: [0.5, 1, 1.75, 2.5, 3.25], f: [0.5, 1, 1.5, 2.25, 3] },
+  curl: { ids: ['0031'], m: [0.2, 0.4, 0.6, 0.85, 1.15], f: [0.1, 0.2, 0.4, 0.6, 0.85] },
+  dbBench: { ids: ['0289'], perBell: true, m: [0.2, 0.35, 0.5, 0.75, 1], f: [0.1, 0.2, 0.35, 0.5, 0.7] },
+  dbPress: { ids: ['0405'], perBell: true, m: [0.15, 0.25, 0.4, 0.6, 0.8], f: [0.1, 0.15, 0.25, 0.4, 0.55] },
+  dbCurl: { ids: ['0294'], perBell: true, m: [0.1, 0.2, 0.3, 0.45, 0.6], f: [0.05, 0.1, 0.2, 0.3, 0.4] }
+}
+const BY_ID: Record<string, string> = Object.fromEntries(
+  Object.entries(STANDARDS).flatMap(([k, v]) => v.ids.map(id => [id, k]))
+)
+
+/** The lift an exercise is graded as, or null for one with no standard. */
+export const liftOf = (exId: string): string | null => BY_ID[exId] || null
+
+// McCulloch's masters coefficients at the ages they are tabled, interpolated in between.
+const AGE_COEF: [number, number][] = [
+  [40, 1],
+  [45, 1.06],
+  [50, 1.13],
+  [55, 1.21],
+  [60, 1.3],
+  [65, 1.43],
+  [70, 1.59],
+  [75, 1.79],
+  [80, 2.03]
+]
+export function ageCoefficient(age: unknown): number {
+  const a = Number(age)
+  if (!Number.isFinite(a) || a <= 40) return 1
+  if (a >= 80) return 2.03
+  for (let i = 1; i < AGE_COEF.length; i++) {
+    const [a1, c1] = AGE_COEF[i] ?? [80, 2.03]
+    if (a <= a1) {
+      const [a0, c0] = AGE_COEF[i - 1] ?? [40, 1]
+      return c0 + ((c1 - c0) * (a - a0)) / (a1 - a0)
+    }
+  }
+  return 1
+}
+
+/** 'male', 'female' or null (not set). */
+export const sexOf = (S: Profile): Sex | null => (S?.sex === 'female' || S?.sex === 'male' ? S.sex : null)
+/** Age in whole years this year, from the year of birth, or null. */
+export function ageOf(S: Profile, year: number = new Date().getFullYear()): number | null {
+  const b = Math.round(Number(S?.birthYear))
+  return b >= 1900 && b <= year ? year - b : null
+}
+
+/** The thresholds a lifter is graded against: the table for their sex, adjusted for their age. */
+export function thresholdsFor(
+  lift: string,
+  { sex = null, age = null }: { sex?: Sex | null; age?: number | null } = {}
+): number[] | null {
+  const st = STANDARDS[lift]
+  if (!st) return null
+  const k = ageCoefficient(age)
+  return (sex === 'female' ? st.f : st.m).map(r => Math.round((r / k) * 1000) / 1000)
+}
+
+/** The level index (0 Beginner … 4 Elite) a bodyweight ratio reaches. */
+export function levelAt(ratio: number, thresholds: readonly number[]): number {
+  let lv = 0
+  thresholds.forEach((t, i) => {
+    if (ratio >= t - 1e-9) lv = i
+  })
+  return lv
+}
+
+/**
+ * The level of exercise `exId` for profile `S`, or null when it has no standard, no estimated 1RM
+ * or no weigh-in. `{ lift, level, name, ratio, e1rm, bw, next, sex, age, perBell }`: `next` is the
+ * level above and the 1RM that reaches it (null at Elite).
+ */
+export function strengthLevel(
+  S: State | null | undefined,
+  exId: string,
+  { formula = formulaOf(S), now = Date.now() }: { formula?: string; now?: number } = {}
+): StrengthLevel | null {
+  const lift = liftOf(exId)
+  if (!lift) return null
+  const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
+  const st = STANDARDS[lift]
+  if (!st) return null
+  const prof: State = S || { workouts: [], routines: [] }
+  const pts = e1rmSeries(prof, exId, formula, st.perBell ? 'each' : currentDbLoad(prof, exId)).filter(p => p.y > 0)
+  if (!pts.length) return null
+  let best: { p: E1rmPoint; bw: number; ratio: number } | null = null
+  for (const p of pts) {
+    const bw = p.bw && p.bw > 0 ? p.bw : bodyweightAt(log, p.t, BW_REACH_DAYS)
+    if (bw == null || !(bw > 0)) continue
+    const ratio = p.y / bw
+    if (!best || ratio > best.ratio || (ratio === best.ratio && p.t > best.p.t)) best = { p, bw, ratio }
+  }
+  let approx = false
+  if (!best) {
+    // No session has a weigh-in within reach: the best lift against the nearest weigh-in at all.
+    const top = pts.reduce((a, b) => (b.y > a.y || (b.y === a.y && b.t > a.t) ? b : a))
+    const bw = bodyweightAt(log, top.t, Infinity)
+    if (bw == null || !(bw > 0)) return null
+    best = { p: top, bw, ratio: top.y / bw }
+    approx = true
+  }
+  // Today's body weight for the next step: the latest weigh-in, else the one the level used.
+  const current = bodyweightAt(log, now, Infinity) || best.bw
+  const sex = sexOf(S),
+    age = ageOf(S)
+  const th = thresholdsFor(lift, { sex, age }) ?? []
+  const level = levelAt(best.ratio, th)
+  const up = LEVELS[level + 1],
+    upRatio = th[level + 1]
+  const next =
+    up && upRatio != null
+      ? { level: level + 1, name: up, ratio: upRatio, weight: Math.ceil(upRatio * current * 2) / 2 }
+      : null
+  return {
+    lift,
+    level,
+    name: LEVELS[level] ?? 'beginner',
+    ratio: Math.round(best.ratio * 100) / 100,
+    e1rm: best.p.y,
+    w: best.p.w,
+    r: best.p.r,
+    d: best.p.d,
+    bw: Math.round(best.bw * 10) / 10,
+    approx,
+    currentBw: current,
+    next,
+    sex,
+    age,
+    perBell: !!st.perBell,
+    thresholds: th
+  }
+}
+
+/** Every graded lift the profile has a level for, strongest level first. */
+export function strengthLevels(S: State | null | undefined): (StrengthLevel & { id: string })[] {
+  const out: (StrengthLevel & { id: string })[] = []
+  for (const st of Object.values(STANDARDS)) {
+    let best: (StrengthLevel & { id: string }) | null = null
+    for (const id of st.ids) {
+      const lv = strengthLevel(S, id)
+      if (lv && (!best || lv.ratio > best.ratio)) best = { ...lv, id }
+    }
+    if (best) out.push(best)
+  }
+  return out.sort(
+    (a, b) =>
+      b.level - a.level ||
+      b.ratio - a.ratio ||
+      Object.keys(STANDARDS).indexOf(a.lift) - Object.keys(STANDARDS).indexOf(b.lift)
+  )
+}

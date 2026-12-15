@@ -108,7 +108,7 @@
   --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
   --sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
   /* height of the connection indicator under the status bar, 0 while there is none — set by
-     components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
+     components/SyncBanner.tsx. Whatever starts at the top of the screen starts below it. */
   --conn:0px;
 }
 
@@ -159,7 +159,7 @@
 :root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
 :root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
-   colour of the user's own gets its --acc-ink inline from lib/accent.js (inkIn), to the same 4.5:1
+   colour of the user's own gets its --acc-ink inline from lib/accent.ts (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
 :root[data-theme="light"][data-accent="brand"] { --acc-ink:#4a7a0e }
 :root[data-theme="light"][data-accent="lime"]  { --acc-ink:#1a7f37 }
@@ -271,7 +271,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.hm-c,.lrow,.seg button,.stp button,.sld
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
 /* A glyph (components/Glyph.jsx): openGym's icon by default, the system emoji with Settings →
-   Icons on Emoji (data-icons on <html>, set by App.jsx). Both sit in the page, one shows. */
+   Icons on Emoji (data-icons on <html>, set by App.tsx). Both sit in the page, one shows. */
 .glyph{display:inline-flex;align-items:center;vertical-align:-.125em;line-height:1}
 .glyph > svg{display:block}
 .glyph-e{display:none;font-style:normal}
@@ -325,7 +325,7 @@ body::before{content:'';position:fixed;inset-inline:0;top:0;height:var(--sat);z-
 /* Keep the last workout controls clear of the mobile overlays without adding a second
    screenful of blank scroll space. The stacked rest timer needs the larger reserve. */
 body.resting #app{padding-bottom:calc(166px + var(--sab))}
-/* The workout screen has no tab bar (App.jsx): only the docked rest bar, when it is there. */
+/* The workout screen has no tab bar (App.tsx): only the docked rest bar, when it is there. */
 body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .workout-end-spacer{height:0}
@@ -339,7 +339,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .wk-end .lrow+.lrow::before{inset-inline-start:46px}
 @keyframes viewfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #app > .page.vfade{animation:viewfade var(--med) var(--ease)}
-/* Drilling into a settings page and back (App.jsx pageMotion): the iPhone's own push and pop.
+/* Drilling into a settings page and back (App.tsx pageMotion): the iPhone's own push and pop.
    The page slides, the window never scrolls sideways while it does. */
 /* Only the page moves: no background and no edge shadow, not even during the slide. The page sits
    inside #app's side padding and is only as tall as its rows, so either one drew a floating, inset
@@ -353,7 +353,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 @keyframes viewpush-rtl{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes viewpop-rtl{from{transform:translateX(28%);opacity:.7}to{transform:none;opacity:1}}
 #app:has(> .page.vpush),#app:has(> .page.vpop){overflow-x:clip}
-/* The page an edge swipe back returns to (App.jsx Page `under`, lib/edge-swipe-back.js): laid
+/* The page an edge swipe back returns to (App.tsx Page `under`, lib/edge-swipe-back.ts): laid
    out where #app lays out a page, fixed under the current one, at the scroll position it was
    left at (.page-in is moved up by it), hidden until the finger has committed to the swipe. */
 #app > .page.under{
@@ -362,7 +362,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
   visibility:hidden;pointer-events:none;will-change:transform;
 }
 
-/* Connection indicator (components/SyncBanner.jsx): pinned under the status bar for as long as
+/* Connection indicator (components/SyncBanner.tsx): pinned under the status bar for as long as
    the app is not connected to a server. It carries the page's own ground and blur, like the
    pinned workout header, so rows scrolling under it read as under it; --conn is the height of
    its row, which #app and the pinned headers leave free. Above those headers (20, 40), below the
@@ -516,7 +516,7 @@ h4.sec{
   padding:16px;margin-bottom:12px;
 }
 .card .big{font-size:1.875rem;font-weight:600;letter-spacing:-.026em;line-height:1.1}
-/* Arrange your own Home and Stats (components/PageLayout.jsx, #1119). A folded card is one line
+/* Arrange your own Home and Stats (components/PageLayout.tsx, #1119). A folded card is one line
    with its name; open, the line stays as the card's header so the same tap closes it. */
 .fold{margin-bottom:12px}
 .fold-h{
@@ -823,7 +823,7 @@ h4.sec{
 .wday .dot.plan{background:var(--label-3)}
 .wday .dot.ovr{background:var(--orange)}
 .wday .dot.done{background:var(--acc)}
-/* a day off with a note on it (#261, lib/day-notes.js): the same colour on every calendar */
+/* a day off with a note on it (#261, lib/day-notes.ts): the same colour on every calendar */
 .wday .dot.noted{background:var(--indigo)}
 .wday:active{background:var(--press-fill)}
 .wday.today .num{
@@ -1091,8 +1091,8 @@ body.chips-dragging *{cursor:inherit}
 .hc-body-cell b{font-size:var(--fs-title3);font-weight:600;font-variant-numeric:tabular-nums;color:var(--label)}
 .hc-body-cell b i{font-style:normal;font-weight:400;font-size:var(--fs-footnote);color:var(--label-3)}
 .hc-body-s{font-size:var(--fs-caption);color:var(--label-3)}
-/* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.jsx)
-   and the card in Stats (components/DailyFormCard.jsx). The scale is five equal pips in a tone-step
+/* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.tsx)
+   and the card in Stats (components/DailyFormCard.tsx). The scale is five equal pips in a tone-step
    track; the chosen one takes the accent. No borders, the surfaces step in tone. */
 .dfc-sub{margin:-2px 0 14px;line-height:1.45}
 .dfc-row{margin-bottom:12px}
@@ -1188,7 +1188,7 @@ body.chips-dragging *{cursor:inherit}
 }
 .sw.on{background:var(--acc)}
 /* On an accent nearly as light as the knob (an own white or pale yellow, the gold preset) the
-   knob gets a hairline ring so it does not vanish into the track. lib/accent.js sets --knob-ring
+   knob gets a hairline ring so it does not vanish into the track. lib/accent.ts sets --knob-ring
    for an own colour; it is transparent everywhere else. */
 .sw.on .knob{box-shadow:0 0 0 1px var(--knob-ring,transparent),0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16)}
 .sw.on .knob{transform:translateX(20px)}
@@ -2062,7 +2062,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* The number is the set's menu (drop / burst / remove); a 24px circle needs a finger-sized hit area. */
 .setrow .n::before{content:'';position:absolute;inset:-10px}
 /* A set taken to failure: a small "F" on the number's corner, in the colour the effort scale
-   gives "nothing left" (effort.js EFFORT_BANDS). */
+   gives "nothing left" (effort.ts EFFORT_BANDS). */
 .setrow .n .failmark,.setrow-side>.n .failmark{position:absolute;top:-5px;inset-inline-end:-6px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:var(--purple);color:#fff;font-size:.5625rem;font-weight:700;line-height:13px;text-align:center;pointer-events:none}
 /* Set vs last time (#907): a small arrow on the set's number, the bottom corner (the failure "F"
    has the top one). A raised chip with a hairline (P11), so it reads over a ticked number's
@@ -2212,7 +2212,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* --- rest timer --- */
 /* One row: the clock (a button, tap to set the time left), then the controls; the progress is a
    thin line along the top edge, so it takes no width from them. On the workout screen, which has
-   no tab bar (body.no-tabbar, App.jsx), the bar is docked to the bottom edge; anywhere else it
+   no tab bar (body.no-tabbar, App.tsx), the bar is docked to the bottom edge; anywhere else it
    sits just above the tab bar. */
 #timer{
   position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(88px + var(--sab));z-index:60;
@@ -2456,7 +2456,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sip-e.on{box-shadow:inset 0 0 0 2px var(--acc)}
 .sip-bad{margin-top:6px;color:var(--red-ink)}
 
-/* --- machine cards (#923, components/MachinePicker.jsx) ---
+/* --- machine cards (#923, components/MachinePicker.tsx) ---
    One card per kind of machine: an equipment icon, the name and how many exercises it opens.
    Picked is said twice, by the fill and by the check, never by colour alone. */
 .mk-gh{display:flex;align-items:center;gap:4px;margin:18px 0 8px}
@@ -2576,7 +2576,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .bodymap.bm-mini .bm-ph{height:46px;width:44px}
 .bodymap.bm-mini .bm-sil{fill:color-mix(in srgb,var(--label) 34%,var(--surface))}
 .bodymap.bm-mini .bm-v path{stroke-width:3}
-/* The live session's body (#670, components/SessionMuscles.jsx): at the end of the exercise
+/* The live session's body (#670, components/SessionMuscles.tsx): at the end of the exercise
    chips, and no taller than their 37px row, so it moves nothing in any layout. */
 .iconbtn.whdr-map{width:auto;height:32px;padding:0 2px;border-radius:10px}
 .wchips-row{display:flex;align-items:center;gap:4px}
@@ -2605,7 +2605,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
    mix have a plain one in front of them for it (color-mix-fallback.test.js keeps it that way), but
    two kinds cannot: a custom property (the mixed one parses, then fails where it is used) and a
    fill or a color, whose plain twin the CSS minifier drops as a duplicate. Those get their
-   stand-ins here, after the rules they stand in for; lib/accent.js sets the accent's tints exactly. */
+   stand-ins here, after the rules they stand in for; lib/accent.ts sets the accent's tints exactly. */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root{--acc-soft:var(--label-4);--acc-line:var(--label-3)}
   .bodymap{--bm-base:var(--surface-2)}
@@ -2738,7 +2738,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .flame-o,.flame-i{transform-box:fill-box;transform-origin:50% 100%}
 /* Your own flame or freeze (Settings → Icons, lib/streak-icons.js): an openGym icon in its own
    colour or the emoji itself, in the same 1em box. The tints around it come from its colour
-   (App.jsx writes --streak-ink, --flame-soft, --frost, --frost-soft per theme). */
+   (App.tsx writes --streak-ink, --flame-soft, --frost, --frost-soft per theme). */
 .flame-own,.frz-own{display:inline-grid;place-items:center;width:1em;height:1em;line-height:1;flex:none;vertical-align:-.12em}
 .flame-own .icn,.frz-own .icn{width:1em;height:1em;--icon-stroke:2}
 .flame-own.own-icon{color:var(--streak-ink)}
@@ -2972,7 +2972,7 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:var(--fs-subhead);line-height:1.45}
 .empty .ico{font-size:2.125rem;color:var(--label-2);margin-bottom:12px;display:flex;justify-content:center}
-/* An empty list with its first action in place (components/EmptyState.jsx, P9): the sentence and
+/* An empty list with its first action in place (components/EmptyState.tsx, P9): the sentence and
    the button together, centred in a quiet frame where the rows will appear. */
 .empty-state{background:var(--surface);border-radius:var(--r-card);padding:28px 20px 22px;margin-block:4px 16px}
 .empty-state.in-sect{background:none;margin:0;padding:22px 16px 18px}
@@ -3004,15 +3004,15 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 .cal-d i.ovr{background:var(--orange)}
 .cal-d i.noted{background:var(--indigo)}
 .cal-d i.recov{background:var(--teal)}
-/* A day with a run or a match (lib/activities.js). */
+/* A day with a run or a match (lib/activities.ts). */
 .cal-d i.sport{background:var(--blue)}
-/* A note pinned at the active gym (lib/journal.js): the gym's map pin, in teal. */
+/* A note pinned at the active gym (lib/journal.ts): the gym's map pin, in teal. */
 .exnote.gym-pin{color:var(--teal-ink)}
 .wk-gym-pin{margin:0 2px 10px}
 /* A recovery session's row (components/RecoverySheet.jsx): the teal of its calendar dot. */
 .rec-i{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal-ink)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.rec-i{background:var(--surface-3)}}
-/* An activity's row (components/ActivitySheet.jsx): the blue of its calendar dot. */
+/* An activity's row (components/ActivitySheet.tsx): the blue of its calendar dot. */
 .act-i{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue-ink)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.act-i{background:var(--surface-3)}}
 /* A planned day gone by without a workout: a hollow ring, not the plan's grey dot (that one is a
@@ -3078,7 +3078,7 @@ button.cal-wk:active{background:var(--press-fill)}
 .streak-howto li .wk-legend-g{margin-top:1px}
 @keyframes howto-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.streak-howto{animation:none}}
-/* --- openGym date field + picker (#809, components/DateField.jsx) ---
+/* --- openGym date field + picker (#809, components/DateField.tsx) ---
    The field is a button dressed as the field or row value it replaces; the picker reuses the
    calendar's cells above. Cells are at least 44px tall: at 320px seven columns cannot also be
    44px wide, so the grid gives up gap before it gives up height. */
@@ -3408,7 +3408,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ci-dots{display:flex;justify-content:center;gap:7px;margin-top:4px}
 .ci-dot{width:7px;height:7px;border-radius:50%;background:var(--surface-3);transition:background var(--fast),transform var(--fast)}
 .ci-dot.on{background:var(--acc);transform:scale(1.15)}
-/* browser camera sheet (components/CameraScan.jsx): the video fills a portrait plate, a dashed
+/* browser camera sheet (components/CameraScan.tsx): the video fills a portrait plate, a dashed
    square in the middle says "put the code here" — decoding reads the whole frame regardless. */
 .cam-wrap{position:relative;width:100%;aspect-ratio:3/4;max-height:58vh;border-radius:var(--r-lg);overflow:hidden;background:#000}
 .cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
@@ -3676,7 +3676,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .exfix-link{display:inline-flex;align-items:center;gap:5px;margin:14px 0 4px;color:var(--label-3);text-decoration:none}
 .list .similar-label{margin:16px 2px 6px;grid-column:1/-1}
 
-/* The edge swipe back (lib/edge-swipe-back.js): the page follows the finger, the one it goes
+/* The edge swipe back (lib/edge-swipe-back.ts): the page follows the finger, the one it goes
    back to slides in underneath with a shade over it. The sliding page's own ground reaches the
    screen's edges (--eb-*: how far #app's padding and margins leave it short of them). */
 .edge-back-shade{position:fixed;inset:0;background:#000;opacity:.35;pointer-events:none;z-index:1}
@@ -3695,7 +3695,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .stp .val .stp-word{font-weight:600;min-width:2.5em;text-align:center;display:inline-block}
 
 /* ------------------------------------------------- 1.4.5 insight cards -- */
-/* Weekly sets per muscle (components/WeeklySets.jsx), strength levels (StrengthLevel.jsx) and the
+/* Weekly sets per muscle (components/WeeklySets.jsx), strength levels (StrengthLevel.tsx) and the
    week/month recap (Recap.jsx). Folded in from insights.css in the 1.4.5 features pass, on the
    shared tokens: text roles, the status inks, rows that divide with the list's hairline rule
    (between rows only, never above the first), 44px rows for what is tapped. */
@@ -3924,7 +3924,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 [dir="rtl"] .plan-folder[aria-expanded="false"] .chev{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.plan-folder .chev{transition:none}}
 
-/* Tempo (#572, components/Tempo.jsx): the tag on an exercise, the picker's big readout and the
+/* Tempo (#572, components/Tempo.tsx): the tag on an exercise, the picker's big readout and the
    guide's stage. The phase tints the stage so a glance from the bench says lower or lift. */
 .tag.tempo-tag{border:0;font:inherit;font-size:var(--fs-caption);font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
 .tag.tempo-tag .icn{font-size:var(--fs-caption)}
@@ -4021,7 +4021,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .measure-bp .bp-slash{color:var(--label-3);font-size:var(--fs-title3)}
 .measure-note{margin-top:10px}
 .measure-history .measure-note-line{margin-top:6px;font-size:var(--fs-footnote);color:var(--label-2);white-space:pre-wrap;overflow-wrap:anywhere}
-/* A day's recovery sessions in the day sheet (sheets.jsx DayOverride), stacked like a list. */
+/* A day's recovery sessions in the day sheet (sheets.tsx DayOverride), stacked like a list. */
 .day-recov{display:flex;flex-direction:column;gap:8px}
 /* ---- The circuit player (components/CircuitPlayer.jsx): one clock, the whole screen ----
    Flat ground, the phase in one colour (work: the accent, rest: blue, get ready: orange), the
@@ -4117,7 +4117,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ladder-next b{font-weight:600;font-size:var(--fs-callout);overflow-wrap:anywhere}
 .ladder-next-i{flex:none;color:var(--acc-ink);font-size:var(--fs-title3)}
 .ladder-next-ok{flex:none;color:var(--green)}
-/* The session builder (components/SessionBuilder.jsx): a duration switch, the picks as a plain
+/* The session builder (components/SessionBuilder.tsx): a duration switch, the picks as a plain
    list with why each is there, the total, then Start and the two quieter actions. */
 .mx-build{margin-top:12px}
 .sb-note{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--surface);color:var(--label-2);line-height:var(--lh-small);text-wrap:pretty}
@@ -4126,7 +4126,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sb-total{margin:10px 2px 0}
 .sb-actions{display:grid;gap:8px;margin-top:16px}
 .sb-actions-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
-/* Skill ladders (components/Ladders.jsx): each chain a card, its rungs a vertical track with a dot
+/* Skill ladders (components/Ladders.tsx): each chain a card, its rungs a vertical track with a dot
    per rung, filled once reached, the next one ringed in the accent. Shapes as well as colour. */
 .ladder-card h3{font-size:var(--fs-title3)}
 .ladder-steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px;position:relative}
@@ -4155,7 +4155,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Settings → Look & Home → Motion: Less (lib/display-prefs.js), the app's own Reduce Motion. */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 
-/* A workout that ended by itself (sheets.jsx AutoEndedNote): on the summary and in History. */
+/* A workout that ended by itself (sheets.tsx AutoEndedNote): on the summary and in History. */
 .auto-ended{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:start;background:var(--surface);border-radius:var(--r-card);padding:10px 12px;margin:4px 0 12px}
 .auto-ended-i{flex:none;font-size:var(--fs-title3);color:var(--label-2)}
 .auto-ended-m{flex:1 1 12rem;min-width:0}
@@ -4171,7 +4171,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .fgt-b{display:flex;flex-direction:column;gap:8px}
 .fgt-b .btn{width:100%}
 
-/* Resistance bands (components/Bands.jsx): each chip wears its band's own colour, a dot at rest
+/* Resistance bands (components/Bands.tsx): each chip wears its band's own colour, a dot at rest
    and a tinted fill with a ring of that colour once picked, so the colour is the meaning. */
 .bandchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 32px}
 .bandchips.plan{margin-left:0}

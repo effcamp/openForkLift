@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
+import { buildDemoState } from '../../frontend/src/lib/demoSeed.ts'
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -9,10 +9,10 @@ async function load(locale) {
   if (locale !== undefined) vi.stubEnv('OPENGYM_LOCALE', locale)
   else vi.stubEnv('OPENGYM_LOCALE', '')
   return Promise.all([
-    import('../src/i18n.js'),
-    import('../src/labels.js'),
-    import('../src/tools.js'),
-    import('../src/state.js')
+    import('../src/i18n.ts'),
+    import('../src/labels.ts'),
+    import('../src/tools.ts'),
+    import('../src/state.ts')
   ])
 }
 

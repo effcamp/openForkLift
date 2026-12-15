@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
-// Settings > Workout > Live widget (lib/live-notes.js): what a switch that is on but shows nowhere
+// Settings > Workout > Live widget (lib/live-notes.ts): what a switch that is on but shows nowhere
 // says about itself, and the moment the preview goes to when a switch is flipped. Every note comes
 // from the real view of the sample moments on the surfaces of the phone in hand.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
-const N = await import('./live-notes.js')
-const G = await import('./live-glance.js')
-const LA = await import('./live-activity.js')
+const N = await import('./live-notes.ts')
+const G = await import('./live-glance.ts')
+const LA = await import('./live-activity.ts')
 
 const S = (over = {}) => ({ unit: 'kg', restSec: 90, effort: 'rir', lang: 'en', workouts: [], routines: [], exWeights: {}, ...over })
 const glance = fn => { const g = G.normalizeGlance(null); fn?.(g); return g }

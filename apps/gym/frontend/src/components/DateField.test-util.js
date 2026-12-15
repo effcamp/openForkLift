@@ -6,7 +6,7 @@
 //   dateValue(host)                                                 // the ISO value shown
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 export const dateFields = host => [...host.querySelectorAll('[data-datefield]')]
 export const dateValue = (host, i = 0) => dateFields(host)[i]?.value ?? null

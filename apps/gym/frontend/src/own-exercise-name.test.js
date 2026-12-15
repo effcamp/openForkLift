@@ -6,10 +6,10 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.js'
-import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.js'
-import { exerciseNameText } from './lib/format.js'
-import { workoutText } from './lib/workout-text.js'
+import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.ts'
+import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.ts'
+import { exerciseNameText } from './lib/format.ts'
+import { workoutText } from './lib/workout-text.ts'
 
 const read = f => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
 const BENCH = Object.values(EXIDX).find(e => e.n === 'barbell bench press')
@@ -55,7 +55,7 @@ describe('own exercise names are shown as typed', () => {
       expect(rule, sel).not.toMatch(/capitalize/)
     }
     expect(css).not.toMatch(/\.cp-next-l li span:first-child\{text-transform:capitalize\}/)
-    expect(read('./views/Workout.jsx')).not.toMatch(/textTransform: 'capitalize'/)
+    expect(read('./views/Workout.tsx')).not.toMatch(/textTransform: 'capitalize'/)
     expect(read('./coach.css')).toMatch(/\.pcard-ex-n\.nocap,\.ins-row-n\.nocap\{text-transform:none\}/)
   })
 })

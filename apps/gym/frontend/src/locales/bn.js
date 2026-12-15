@@ -1,4 +1,4 @@
-// Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
+// Bengali UI strings. Keys are the English source strings (see lib/i18n.ts).
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}-এ নতুন",
@@ -1746,7 +1746,7 @@ export default {
   '{0} %': '{0} %',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': 'চেকসাম পাওয়া যায়নি, তাই ইনস্টল করা হচ্ছে না',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'পরের: {0}, আজ',
   'Next: {0}': 'পরের: {0}',
   'Next week starts {0}': 'পরের সপ্তাহ শুরু {0}',
@@ -2065,7 +2065,7 @@ export default {
   'Something went wrong on this phone.': 'এই ফোনে কিছু একটা ভুল হয়েছে।',
   'Coach week': 'কোচের সপ্তাহ',
   'Your loop': 'আপনার লুপ',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'রোটেশন',
   'Fixed Week': 'নির্দিষ্ট সপ্তাহ',
   'Externally managed': 'বাইরে থেকে পরিচালিত',
@@ -2136,7 +2136,7 @@ export default {
   'This folder can’t be used for backups.': 'এই ফোল্ডারটি ব্যাকআপের জন্য ব্যবহার করা যাবে না।',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift আর “{0}”-এ লিখতে পারছে না, তাই কপিগুলো আবার Documents/ForkLift-এ যাচ্ছে। ফিরে যেতে ফোল্ডারটি আবার বেছে নিন।',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift আর বাছাই করা ফোল্ডারে লিখতে পারছে না, তাই কপিগুলো আবার Documents/ForkLift-এ যাচ্ছে। ফিরে যেতে ফোল্ডারটি আবার বেছে নিন।',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'পরিকল্পিত ওয়ার্কআউট বাদ দিলে আমাকে মনে করিয়ে দিন',
   'Nudge tone': 'মনে করানোর সুর',
   'Friendly': 'বন্ধুসুলভ',
@@ -6656,4 +6656,16 @@ export default {
   "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.": "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.",
   "Disconnected. Connect again to keep using ForkLift.": "Disconnected. Connect again to keep using ForkLift.",
   "Not connected to a server": "Not connected to a server",
+  "Recent sign-ins": "Recent sign-ins",
+  "No sign-ins yet.": "No sign-ins yet.",
+  "Account created": "Account created",
+  "Wrong password": "Wrong password",
+  "Wrong password {0} times": "Wrong password {0} times",
+  "Wrong password, then sign-in paused": "Wrong password, then sign-in paused",
+  "Wrong password {0} times, then sign-in paused": "Wrong password {0} times, then sign-in paused",
+  "Password changed": "Password changed",
+  "Password reset on the server": "Password reset on the server",
+  "Signed out everywhere": "Signed out everywhere",
+  "Signed out from Settings": "Signed out from Settings",
+  "Signed out after a long time unused": "Signed out after a long time unused",
 }

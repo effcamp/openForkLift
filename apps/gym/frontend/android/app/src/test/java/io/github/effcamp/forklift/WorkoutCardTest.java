@@ -19,7 +19,7 @@ public class WorkoutCardTest {
                 + ",\"exName\":\"Bench " + e + "\",\"setLine\":\"Set " + (s + 1) + " of 3\",\"target\":\"80 kg × 8\",\"restAfter\":" + rest + "}";
     }
 
-    // Bench (entry 0) sets 1 and 2 to go, then rows (entry 1), as lib/live-activity.js sends it.
+    // Bench (entry 0) sets 1 and 2 to go, then rows (entry 1), as lib/live-activity.ts sends it.
     private static JSONObject state() throws Exception {
         return new JSONObject("{\"name\":\"Push\",\"cur\":" + set(0, 1, 0, 90)
                 + ",\"ahead\":[" + set(0, 2, 0, 90) + "," + set(1, 0, 1, 60) + "]"

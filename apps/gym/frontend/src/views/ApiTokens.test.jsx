@@ -8,19 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({ config: { api_tokens: true }, sheets: [], toasts: [], calls: [], answers: {}, confirm: null }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: {}, user: { id: 'u1' }, config: mocks.config })
   const useStore = selector => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: m => mocks.toasts.push(m), openSheet: render => { mocks.sheets.push(render) } })
   const useUI = selector => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/api.js', () => ({
+vi.mock('../lib/api.ts', () => ({
   api: vi.fn(async (path, opts) => {
     const body = opts?.body ? JSON.parse(opts.body) : null
     mocks.calls.push([path, body])
@@ -30,11 +30,11 @@ vi.mock('../lib/api.js', () => ({
   appBase: () => '/',
   remoteAuth: () => null,
 }))
-vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
+vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
+vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
 
-const { default: ApiTokensPage } = await import('./ApiTokens.jsx')
-const { tokenLine, mcpAddress } = await import('../lib/api-tokens.js')
+const { default: ApiTokensPage } = await import('./ApiTokens.tsx')
+const { tokenLine, mcpAddress } = await import('../lib/api-tokens.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }); await act(async () => {}) }

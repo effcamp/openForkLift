@@ -5,11 +5,11 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
-import { bwSheet, weighInsSheet } from './sheets.jsx'
-import { readingsOf, settleAll, timeOf } from './lib/weigh-ins.js'
-import { todayISO } from './lib/format.js'
+import { DEF, useStore } from './store/useStore.ts'
+import { useUI } from './store/useUI.ts'
+import { bwSheet, weighInsSheet } from './sheets.tsx'
+import { readingsOf, settleAll, timeOf } from './lib/weigh-ins.ts'
+import { todayISO } from './lib/format.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const mounted = []

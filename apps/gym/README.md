@@ -171,6 +171,8 @@ Traefik and nginx, and there is a separate guide for
 | `PORT` | Port the API listens on; the web container proxies to the same value | `3000` |
 | `RP_NAME` | Name shown in the passkey prompt | `openGym` |
 | `SESSION_DAYS` | How long a sign-in lasts, in days | `90` |
+| `DEVICE_IDLE_DAYS` | Days unused before a phone is signed out (`0`: never) | `180` |
+| `DEVICE_ROTATE_DAYS` | Age in days at which a phone's token is replaced (`0`: never) | `30` |
 | `ADMIN_UIDS` | Extra owner user ids, comma-separated (the first profile is the owner and closes sign-up) | *(none)* |
 | `PASSWORD_LOGIN` | Offer name-and-password sign-in next to passkeys | *(off)* |
 | `TRUST_PROXY` | Let the sign-in throttle read the client address from proxy headers | `1` in `docker-compose.yml` |

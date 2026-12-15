@@ -47,7 +47,7 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    by the one API under `/api/nutrition/v1/*`, at the gym's origin, with the one login.
    _`apps/nutrition/scripts/build-api.mjs` bundles the route files the merged app keeps (54 of 86:
    not nutrition's sign-in, accounts, admin, pairing with openGym or Web Push) into one
-   `dist/api.mjs` with a copy of the migrations; the gym API loads it (`nutrition.js`,
+   `dist/api.mjs` with a copy of the migrations; the gym API loads it (`nutrition.ts`,
    `/opt/forklift-nutrition` in the image), migrates nutrition's tables on the same database and
    serves the handlers to the signed-in owner only. A handler sees the owner as nutrition's one
    local user (`src/server/host.ts`) and never reads a cookie or token itself; nutrition's own
@@ -68,7 +68,7 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    once on start and kept aside as `state-<uid>.json.imported`. The MCP server reads and writes
    only through the token routes (its data-folder mode and paired-session tokens went).
    `api/sync-stamps.js` is out of the server and its image, kept only while frontend tests still
-   compare `lib/sync-merge.js` against it._
+   compare `lib/sync-merge.ts` against it._
 
 ## Step 3, in order
 
@@ -309,7 +309,7 @@ well as `./data` from then on.
 
 ### The app's side (`apps/gym/frontend/src/lib/record-sync.ts`)
 
-With `records` in the config, the store (`useStore.js`) syncs records instead of the document. It
+With `records` in the config, the store (`useStore.ts`) syncs records instead of the document. It
 keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server
 about each record (version, a hash of its data, its place), the cursor of the last pull, and a
 batch sent without an answer yet, which goes again as it is so the server answers it once.

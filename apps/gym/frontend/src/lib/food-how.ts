@@ -13,7 +13,10 @@ export const KCAL_PER_KG = 7700
  * The body the formulas use: the setup's answers, with the gym's own sex, birth year and height
  * winning over the copies the setup saved (as the check-in does on the server). Null without setup.
  */
-export function bodyProfile(p: FoodProfile | null | undefined, gym: { sex?: unknown; birthYear?: unknown; heightCm?: unknown } | null): FoodProfile | null {
+export function bodyProfile(
+  p: FoodProfile | null | undefined,
+  gym: { sex?: unknown; birthYear?: unknown; heightCm?: unknown } | null
+): FoodProfile | null {
   if (!p) return null
   const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
   const sex = gym?.sex === 'male' || gym?.sex === 'female' ? gym.sex : null
@@ -21,7 +24,7 @@ export function bodyProfile(p: FoodProfile | null | undefined, gym: { sex?: unkn
     ...p,
     ...(sex ? { sex, calcAs: undefined } : {}),
     birthYear: num(gym?.birthYear) ?? p.birthYear,
-    heightCm: num(gym?.heightCm) ?? p.heightCm,
+    heightCm: num(gym?.heightCm) ?? p.heightCm
   }
 }
 
@@ -35,7 +38,11 @@ export function sexTerm(sex: Sex, calcAs?: 'male' | 'female'): number {
 export const ageIn = (birthYear: number, year: number): number => Math.min(100, Math.max(14, year - birthYear))
 
 /** Resting energy, kcal a day: 10 × kg + 6.25 × cm - 5 × age + the sex term. */
-export function restingKcal(p: Pick<FoodProfile, 'sex' | 'calcAs' | 'birthYear' | 'heightCm'>, kg: number, year: number): number {
+export function restingKcal(
+  p: Pick<FoodProfile, 'sex' | 'calcAs' | 'birthYear' | 'heightCm'>,
+  kg: number,
+  year: number
+): number {
   return Math.round(10 * kg + 6.25 * p.heightCm - 5 * ageIn(p.birthYear, year) + sexTerm(p.sex, p.calcAs))
 }
 
@@ -51,4 +58,5 @@ export const paceKcalPerDay = (kgPerWeek: number): number => Math.round((kgPerWe
 export const proteinGrams = (perKg: number, kg: number): number => Math.round((perKg * kg) / 5) * 5
 
 /** Carbs take what is left: (energy - protein × 4 - fat × 9) ÷ 4, never below 0. */
-export const carbsLeft = (energy: number, protein: number, fat: number): number => Math.max(0, Math.round((energy - protein * 4 - fat * 9) / 4))
+export const carbsLeft = (energy: number, protein: number, fat: number): number =>
+  Math.max(0, Math.round((energy - protein * 4 - fat * 9) / 4))

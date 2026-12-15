@@ -6,14 +6,19 @@ import { req } from './food-api.ts'
 import type { Compound, DsldHit, Intake, StackItem, StackSchedule, Supplement, SupplementBody } from '../types/food.ts'
 
 const enc = encodeURIComponent
-const newKey = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 /** The stack, with the doses due on `date` and which are taken. */
 export async function getStack(date: string): Promise<StackItem[]> {
   return (await req<{ items: StackItem[] }>(`/stack?date=${enc(date)}`)).items ?? []
 }
 
-export interface StackChange { schedule?: StackSchedule | null; countsTowardTotals?: boolean; favourite?: boolean; active?: boolean }
+export interface StackChange {
+  schedule?: StackSchedule | null
+  countsTowardTotals?: boolean
+  favourite?: boolean
+  active?: boolean
+}
 
 /** Puts a product in the stack (or sets it again, when it is there already). */
 export async function addToStack(supplementId: string, c: StackChange = {}): Promise<void> {
@@ -28,14 +33,21 @@ export async function removeFromStack(id: string): Promise<void> {
   await req(`/stack/${enc(id)}`, { method: 'DELETE' })
 }
 
-export interface NewIntake { supplementId: string; servings: number; date: string; scheduledTime?: string | null; countsTowardTotals?: boolean }
+export interface NewIntake {
+  supplementId: string
+  servings: number
+  date: string
+  scheduledTime?: string | null
+  countsTowardTotals?: boolean
+}
 
 /**
  * Takes a supplement. With a scheduled time it is that dose, which the server takes once (409
  * `already_taken` the second time); the Idempotency-Key makes a retry of the same tap log it once.
  */
 export async function takeIntake(i: NewIntake, key: string = newKey()): Promise<Intake> {
-  return (await req<{ intake: Intake }>('/intakes', { method: 'POST', body: i, headers: { 'Idempotency-Key': key } })).intake
+  return (await req<{ intake: Intake }>('/intakes', { method: 'POST', body: i, headers: { 'Idempotency-Key': key } }))
+    .intake
 }
 
 export async function deleteIntake(id: string): Promise<void> {
@@ -80,5 +92,6 @@ export async function searchDsld(q: string): Promise<DsldHit[]> {
 
 /** Imports one label from the NIH database into the catalogue and returns it. */
 export async function importDsld(labelId: string): Promise<Supplement> {
-  return (await req<{ supplement: Supplement }>(`/supplements/dsld/${enc(labelId)}`, { method: 'POST', body: {} })).supplement
+  return (await req<{ supplement: Supplement }>(`/supplements/dsld/${enc(labelId)}`, { method: 'POST', body: {} }))
+    .supplement
 }

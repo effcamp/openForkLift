@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { entryTimes, exerciseTimeRows } from './exercise-time.js'
+import { entryTimes, exerciseTimeRows } from './exercise-time.ts'
 
 const MIN = 60000
 const T0 = Date.UTC(2026, 9, 20, 17)

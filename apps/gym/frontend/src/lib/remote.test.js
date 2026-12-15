@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeServerUrl, httpsRequired } from './remote.js'
+import { normalizeServerUrl, httpsRequired } from './remote.ts'
 
 // The pairing flow lives or dies on this being forgiving about what someone types on a phone
 // keyboard, while still refusing input that can't possibly be a server address.
@@ -27,7 +27,7 @@ describe('normalizeServerUrl', () => {
   })
 })
 
-// A release APK pairs with https:// servers only (lib/channel.js httpsOnlyBuild). The phone itself
+// A release APK pairs with https:// servers only (lib/channel.ts httpsOnlyBuild). The phone itself
 // is no network, and a debug build, the browser or a dev bundle may still use plain http.
 describe('httpsRequired', () => {
   it('refuses plain http to another host in a release build', () => {

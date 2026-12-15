@@ -1,4 +1,4 @@
-// The phone's own widget code follows the same rules as the preview (lib/live-glance.js
+// The phone's own widget code follows the same rules as the preview (lib/live-glance.ts
 // glanceView). Java cannot run here, so its source is read for the rules from the 1.4.5 fixes:
 // "Try it" previews that log nothing, and every tap drawn at once on the phone.
 import { describe, it, expect } from 'vitest'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const read = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8')
 const receiver = read('../../android/app/src/main/java/io/github/effcamp/forklift/WorkoutCardReceiver.java')
 const card = read('../../android/app/src/main/java/io/github/effcamp/forklift/WorkoutCard.java')
-const glance = read('./live-glance.js')
+const glance = read('./live-glance.ts')
 const between = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)))
 
 
@@ -59,11 +59,11 @@ describe('a tap answers at once and is not drawn over', () => {
 // the button's code stays open until it has, and the page answers with no timer in between.
 describe('a button only the page can draw waits for its answer', () => {
   it('the page sends that answer directly', () => {
-    const js = read('./live-activity.js')
-    expect(js).toMatch(/if \(direct\) \{ try \{ sendNow\?\.\(\) \}/)
+    const js = read('./live-activity.ts')
+    expect(js).toMatch(/if \(direct\) \{\s*try \{\s*sendNow\?\.\(\)\s*\}/)
     // And a tap announced during a drain is not left for a timer either.
-    expect(js).toMatch(/addListener\('liveActivityEvent', \(\) => \{ heard = true; drainLiveEvents\(\) \}\)/)
-    expect(js).toMatch(/draining = null[\s\S]{0,700}if \(heard\) drainLiveEvents\(\)/)
+    expect(js).toMatch(/addListener\('liveActivityEvent', \(\) => \{\s*heard = true\s*;?\s*(?:void )?drainLiveEvents\(\)\s*\}\)/)
+    expect(js).toMatch(/draining = null[\s\S]{0,700}if \(heard\) (?:void )?drainLiveEvents\(\)/)
   })
 })
 
@@ -72,7 +72,8 @@ describe('a button only the page can draw waits for its answer', () => {
 // on these buttons says that on a locked device they stay inactive until the person
 // authenticates. So Settings promises nothing more than that, in every language.
 describe('what Settings says about a locked phone', () => {
-  const page = read('../components/LiveWidgetSettings.jsx')
+  // As one line, without the line breaks the formatter puts inside a long t() call.
+  const page = read('../components/LiveWidgetSettings.tsx').replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')')
   const note = 'Needs iOS 17 or later. On a locked phone, iOS may ask for Face ID or your passcode first. Finish opens the app.'
   it('never promises buttons without unlocking, and names what iOS may ask for', () => {
     expect(page).not.toMatch(/without unlocking/i)

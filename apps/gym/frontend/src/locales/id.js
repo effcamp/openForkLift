@@ -1,4 +1,4 @@
-// Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
+// Indonesian UI strings. Keys are the English source strings (see lib/i18n.ts).
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Baru di {0}",
@@ -6542,4 +6542,16 @@ export default {
   "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.": "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.",
   "Disconnected. Connect again to keep using ForkLift.": "Disconnected. Connect again to keep using ForkLift.",
   "Not connected to a server": "Not connected to a server",
+  "Recent sign-ins": "Recent sign-ins",
+  "No sign-ins yet.": "No sign-ins yet.",
+  "Account created": "Account created",
+  "Wrong password": "Wrong password",
+  "Wrong password {0} times": "Wrong password {0} times",
+  "Wrong password, then sign-in paused": "Wrong password, then sign-in paused",
+  "Wrong password {0} times, then sign-in paused": "Wrong password {0} times, then sign-in paused",
+  "Password changed": "Password changed",
+  "Password reset on the server": "Password reset on the server",
+  "Signed out everywhere": "Signed out everywhere",
+  "Signed out from Settings": "Signed out from Settings",
+  "Signed out after a long time unused": "Signed out after a long time unused",
 };

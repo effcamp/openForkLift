@@ -11,11 +11,11 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The running workout's notification for the page (lib/live-activity.js), under the iPhone's plugin
+ * The running workout's notification for the page (lib/live-activity.ts), under the iPhone's plugin
  * name so the page side is one: update / end / drain / ack, and "liveActivityEvent" when a button
  * queued a tap. The card itself is WorkoutNotification; its buttons are WorkoutCardReceiver.
  *
- * Notification permission is the page's to ask for (the first rest does, lib/rest-alert.js); without
+ * Notification permission is the page's to ask for (the first rest does, lib/rest-alert.ts); without
  * it nothing is posted, and the next update after a grant shows the card.
  */
 @CapacitorPlugin(name = "LiveActivity")

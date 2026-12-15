@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeFmt, canRenderFmt } from './qr.js'
+import { normalizeFmt, canRenderFmt } from './qr.ts'
 
 // The QR helpers decide which scanned/typed codes the check-in feature will store: it can read
 // many symbologies but only redraw QR and a few 1D barcodes, so canRenderFmt is the gate, and
@@ -36,7 +36,7 @@ describe('canRenderFmt', () => {
     expect(canRenderFmt('qr')).toBe(true)
   })
 
-  it('accepts the 1D barcodes lib/barcode.js can draw, as ML Kit and BarcodeDetector name them', () => {
+  it('accepts the 1D barcodes lib/barcode.ts can draw, as ML Kit and BarcodeDetector name them', () => {
     for (const fmt of ['EAN_13', 'EAN_8', 'CODE_128', 'CODE_39', 'UPC_A', 'ean_13', 'code_128', 'upc_a']) {
       expect(canRenderFmt(fmt)).toBe(true)
     }

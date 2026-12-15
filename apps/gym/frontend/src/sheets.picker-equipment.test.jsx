@@ -6,9 +6,9 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
-import { exercisePicker } from './sheets.jsx'
+import { DEF, useStore } from './store/useStore.ts'
+import { useUI } from './store/useUI.ts'
+import { exercisePicker } from './sheets.tsx'
 
 const mounted = []
 
@@ -91,7 +91,7 @@ describe('exercise picker equipment filter', () => {
 // #1082: the picker finds an exercise by the machine brand set for it at a gym.
 describe('exercise picker: search by machine brand', () => {
   it('lists the exercise kept per gym under its brand', async () => {
-    const { CATALOGUE } = await import('./lib/exercises.js')
+    const { CATALOGUE } = await import('./lib/exercises.ts')
     const ext = CATALOGUE.find(e => /^lever leg extension$/i.test(e.n))
     useStore.setState(s => ({ S: { ...s.S, exGym: { [ext.id]: { split: true, brands: { g1: 'Technogym' } } } } }))
     exercisePicker(vi.fn())

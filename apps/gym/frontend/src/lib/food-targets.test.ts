@@ -1,10 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import {
-  balanceWeek, bodyOk, confidenceLevel, gramsPerKg, macroFit, nearestPace, nextCheckIn, paceNow, perKgFrom, restDayLess,
-  shareOf, slowerPace, splitGrams, suggestTargets, switchPaceUnit, trainingDaysFromLog, weekBalance,
+  balanceWeek,
+  bodyOk,
+  confidenceLevel,
+  gramsPerKg,
+  macroFit,
+  nearestPace,
+  nextCheckIn,
+  paceNow,
+  perKgFrom,
+  restDayLess,
+  shareOf,
+  slowerPace,
+  splitGrams,
+  suggestTargets,
+  switchPaceUnit,
+  trainingDaysFromLog,
+  weekBalance
 } from './food-targets.ts'
 
-const base = { goal: 'maintain' as const, sex: 'male' as const, birthYear: 1996, heightCm: 180, weightKg: 80, everyday: 'mixed' as const, trainingDays: 3 }
+const base = {
+  goal: 'maintain' as const,
+  sex: 'male' as const,
+  birthYear: 1996,
+  heightCm: 180,
+  weightKg: 80,
+  everyday: 'mixed' as const,
+  trainingDays: 3
+}
 
 describe('first targets', () => {
   it('works out resting energy, the day and the macros (Mifflin-St Jeor)', () => {
@@ -22,7 +45,19 @@ describe('first targets', () => {
     const lose = suggestTargets({ ...base, goal: 'lose', pace: 'normal' }, 2026)
     expect(lose.adjustment).toBe(-550)
     expect(lose.protein).toBe(160)
-    const tiny = suggestTargets({ ...base, sex: 'female', weightKg: 45, heightCm: 150, everyday: 'sitting', trainingDays: 0, goal: 'lose', pace: 'fast' }, 2026)
+    const tiny = suggestTargets(
+      {
+        ...base,
+        sex: 'female',
+        weightKg: 45,
+        heightCm: 150,
+        everyday: 'sitting',
+        trainingDays: 0,
+        goal: 'lose',
+        pace: 'fast'
+      },
+      2026
+    )
     expect(tiny.floored).toBe(true)
     expect(tiny.energy).toBe(1200)
   })
@@ -39,7 +74,16 @@ describe('first targets', () => {
     expect(bodyOk({ birthYear: 1996, heightCm: 180, weightKg: 80, restingKcal: 100 }, 2026)).toBe(false)
   })
   it('reads training days a week from the last four weeks of workouts', () => {
-    const days = ['2026-12-01', '2026-12-01', '2026-12-03', '2026-12-05', '2026-12-08', '2026-12-10', '2026-12-12', '2026-11-01']
+    const days = [
+      '2026-12-01',
+      '2026-12-01',
+      '2026-12-03',
+      '2026-12-05',
+      '2026-12-08',
+      '2026-12-10',
+      '2026-12-12',
+      '2026-11-01'
+    ]
     expect(trainingDaysFromLog(days, '2026-12-14')).toBe(2) // 6 days in 4 weeks
     expect(trainingDaysFromLog([], '2026-12-14')).toBeNull()
   })

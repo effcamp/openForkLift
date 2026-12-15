@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 // Log a past workout → "Type it out instead": each line says what it was read as while you type,
 // a line that cannot be read says why and holds Save back, a tap on a line picks another exercise,
-// and Save files the workout through lib/log-workout.js on the day picked.
+// and Save files the workout through lib/log-workout.ts on the day picked.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { logPastWorkoutSheet, typedWorkoutSheet } from '../sheets.jsx'
-import { TypedWorkout, typedSetsText } from './TypedWorkoutSheet.jsx'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { logPastWorkoutSheet, typedWorkoutSheet } from '../sheets.tsx'
+import { TypedWorkout, typedSetsText } from './TypedWorkoutSheet.tsx'
 
 const mounted = []
 const mount = el => {

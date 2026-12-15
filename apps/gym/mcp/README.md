@@ -25,6 +25,8 @@ The numbers it answers with are computed by the **same pure functions the React 
 pnpm install   # from the repo root
 ```
 
+The server is TypeScript that Node runs as it is, so it needs Node 26 (the repo's `.nvmrc`).
+
 ### 2. Make an API token
 
 In the app: **Settings → Integrations → API tokens**. Tick the categories the assistant may see,
@@ -40,7 +42,7 @@ Add the server to your LLM client's MCP config. For Claude Desktop, edit
   "mcpServers": {
     "opengym": {
       "command": "node",
-      "args": ["/absolute/path/to/openGym/mcp/src/index.js"],
+      "args": ["/absolute/path/to/openGym/mcp/src/index.ts"],
       "env": {
         "FORKLIFT_URL": "https://gym.example.com",
         "FORKLIFT_TOKEN": "ogt_…"
@@ -94,7 +96,7 @@ An exercise merged into another in the app (an exercise's details → Merge into
 it went into everywhere, also in a workout another device logged against it before it synced.
 
 Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)
-are pre-formatted into human-readable labels in `src/labels.js` so the LLM doesn't need to
+are pre-formatted into human-readable labels in `src/labels.ts` so the LLM doesn't need to
 re-interpret them.
 
 ## Logging workouts
@@ -149,7 +151,7 @@ as an optional container: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md).
 ## How it reuses the training logic
 
 The MCP server imports the training helpers under `frontend/src/lib/` directly as Node ESM
-and calls the same functions the React UI does (`history.js`, `onerm.js`, `muscles.js`,
+and calls the same functions the React UI does (`history.ts`, `onerm.ts`, `muscles.js`,
 `exercises.js`). The numbers it returns match what the Stats screen shows, because they are
 the same code.
 
@@ -173,7 +175,7 @@ dependencies landed in `frontend/`, no public exports changed.
 cd apps/gym/mcp && pnpm test
 ```
 
-58 cases seeding state from `frontend/src/lib/demoSeed.js` (the same deterministic fixture
+58 cases seeding state from `frontend/src/lib/demoSeed.ts` (the same deterministic fixture
 the public demo runs on). Pins JSON shape and the user-facing edge cases: rest-day override,
 missing routine, zero-workout history, no synced state, superset links, three 1RM formulas.
 "Today" is pinned via `vi.useFakeTimers({ now: ..., toFake: ['Date'] })` so date-dependent
@@ -182,7 +184,7 @@ their own 92 tests in `frontend/src/lib/*.test.js`.
 
 `log_workout` has two more files: `write-tools.test.js` against a stand-in api (conflicts,
 retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` against the real
-`api/server.js` and a throwaway Postgres (Docker), which needs `pnpm install` at the repo root (it
+`api/server.ts` and a throwaway Postgres (Docker), which needs `pnpm install` at the repo root (it
 skips without it on a laptop and fails under `CI`). The workout it builds is tested in
 `frontend/src/lib/log-workout.test.js`.
 

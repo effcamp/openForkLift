@@ -3,7 +3,7 @@
  *
  * 1.4.3 reached the App Store with stills and no animation at all (#962): the release folder held
  * WebP, the build asked for MP4, nothing was copied and every check after counted files instead of
- * names. This one reads what the bundle really asks for (lib/exercises.js: the clip extension and
+ * names. This one reads what the bundle really asks for (lib/exercises.ts: the clip extension and
  * the base baked in by VITE_CLIP_EXT / VITE_GIF_BASE) and looks up every catalogue exercise's
  * still and clip, both figures, by exact name in exercise-media/. It also reads the built-in
  * clip size from the first WebP's header (bytes 24 to 29, the canvas, never the picture) against
@@ -36,7 +36,7 @@ export function bundleMediaConfig(js) {
   }
 }
 
-/** The file names the app asks for, the same rules as lib/exercises.js imgSrc and gifSrc. */
+/** The file names the app asks for, the same rules as lib/exercises.ts imgSrc and gifSrc. */
 export function wantedMedia(exdb, ext) {
   const clips = new Set(), stills = new Set()
   const clipFile = f => (ext !== '.mp4' && f.endsWith('.mp4') ? f.slice(0, -4) + ext : f)
@@ -65,7 +65,7 @@ const readHead = file => {
   try { const b = Buffer.alloc(30); const n = readSync(fd, b, 0, 30, 0); return b.subarray(0, n) } finally { closeSync(fd) }
 }
 
-/** The chunk that holds lib/exercises.js: the one naming the clip folder. */
+/** The chunk that holds lib/exercises.ts: the one naming the clip folder. */
 function exercisesChunk(dir) {
   const assets = join(dir, 'assets')
   if (!existsSync(assets)) return null

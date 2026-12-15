@@ -55,7 +55,7 @@ let hs
 beforeEach(async () => {
   vi.resetModules()
   h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.left = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
-  hs = await import('./health-sync.js')
+  hs = await import('./health-sync.ts')
 })
 
 describe('off (the default)', () => {
@@ -241,7 +241,7 @@ describe('on the iPhone', () => {
   beforeEach(async () => {
     vi.resetModules()
     h.platform = 'ios'
-    hs = await import('./health-sync.js')
+    hs = await import('./health-sync.ts')
   })
   it('talks to Apple Health and says which one it is', async () => {
     expect(await hs.healthStatus()).toMatchObject({ status: 'available', platform: 'ios' })
@@ -262,7 +262,7 @@ describe('on the iPhone', () => {
   it('Android has no watch to tell', async () => {
     vi.resetModules()
     h.platform = 'android'
-    hs = await import('./health-sync.js')
+    hs = await import('./health-sync.ts')
     await hs.enableHealth(state([workout('w1', 17)]))
     expect(h.calls.filter(c => c[0] === 'setEnabled')).toEqual([])
     expect((await hs.healthStatus()).platform).toBe('android')
@@ -301,7 +301,7 @@ describe('records the stores refuse', () => {
   it('a workout left open for more than a day goes without calories, the same on both phones', async () => {
     for (const platform of ['ios', 'android']) {
       vi.resetModules(); h.calls = []; h.files.clear(); h.platform = platform
-      hs = await import('./health-sync.js')
+      hs = await import('./health-sync.ts')
       on()
       await hs.loadHealth()
       const forgotten = { ...workout('w1', 17), end: at(18, 20) }

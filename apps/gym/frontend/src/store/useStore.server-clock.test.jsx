@@ -5,11 +5,11 @@
    of each sync answer and stamps its changes with the corrected time. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
-vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
-import { api } from '../lib/api.js'
-import { DEF, useStore } from './useStore.js'
+import { api } from '../lib/api.ts'
+import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))

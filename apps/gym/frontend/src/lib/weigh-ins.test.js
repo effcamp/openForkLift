@@ -3,17 +3,17 @@ import { describe, expect, it } from 'vitest'
 import {
   absorbLegacyEdit, addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn,
   mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
-} from './weigh-ins.js'
-import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
-import { weeklyWeights, weightRate, weighInAt } from './bodyweight.js'
-import { bodyCSV, csvCounts } from './export-csv.js'
-import { convertStateUnit } from './units.js'
+} from './weigh-ins.ts'
+import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.ts'
+import { weeklyWeights, weightRate, weighInAt } from './bodyweight.ts'
+import { bodyCSV, csvCounts } from './export-csv.ts'
+import { convertStateUnit } from './units.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ms = (d, hm) => new Date(`${d}T${hm}:00`).getTime()
 const day = (S, d) => S.bodyweight.find(b => b.d === d)
 
-// What v1.4.3 does with a day (lib/sync-merge.js then): the whole entry, the later `t` winning,
+// What v1.4.3 does with a day (lib/sync-merge.ts then): the whole entry, the later `t` winning,
 // a typed one over one read in. And how its sheet edits a day: in place.
 const oldMerge = (a, b) => {
   const byDay = new Map()

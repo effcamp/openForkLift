@@ -1,6 +1,6 @@
 # Deload weeks without a programme (1.4.5)
 
-`frontend/src/lib/deload-cycle.js`. A programme has deload weeks of its own; this is for everyone
+`frontend/src/lib/deload-cycle.ts`. A programme has deload weeks of its own; this is for everyone
 training plain routines.
 
 - **On a rhythm**: Settings → Advanced → Deload weeks, every 4, 5, 6 or 8 weeks, counted from the
@@ -9,7 +9,7 @@ training plain routines.
 - **Suggested**: Settings → Advanced → Suggest a deload when I need one (on by default). Home asks
   "Make next week one?" when the signals below say so. Never with a programme running, never with
   a deload this or next week, never within 3 weeks of the last one, at most once a week.
-- **What a deload week does** (`lib/session-start.js`): every lifting exercise of a routine trains
+- **What a deload week does** (`lib/session-start.ts`): every lifting exercise of a routine trains
   60 % of its work sets (at least one) at last session's weight and the routine's reps, and the
   entry is `noProg`, so the week neither raises nor lowers anything. The workout's progression
   line says "Deload week: 2 of 3 sets, same weight".
@@ -26,7 +26,7 @@ The automatic trigger reads two signals over the last 14 days:
 2. **Daily form**, through a hook this file defines and does not fill itself:
 
 ```js
-import { setDailyFormSource } from './lib/deload-cycle.js'
+import { setDailyFormSource } from './lib/deload-cycle.ts'
 
 // source(S, fromIso, toIso) -> [{ d: 'YYYY-MM-DD', score: 0..1 }], 1 = feeling great.
 // Days without a check-in are left out. Register once at start-up.
@@ -38,6 +38,6 @@ With at least 4 check-ins in the window, a mean under 0.4 counts as low, and the
 low form plus numbers that are not climbing. With no source registered, or fewer check-ins,
 falling numbers alone trigger it. A source that throws reads as no data.
 
-The daily check-in (lib/daily-form.js, v1.4.5) is that source: `registerDailyFormSource()` runs in
-main.jsx and hands over each answered day's form score (sleep, energy, soreness and stress, the last
+The daily check-in (lib/daily-form.ts, v1.4.5) is that source: `registerDailyFormSource()` runs in
+main.ts and hands over each answered day's form score (sleep, energy, soreness and stress, the last
 two turned round) as `(score - 1) / 4`. Nothing with the Health module off.

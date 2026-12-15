@@ -2,12 +2,12 @@
 
 The exact rows for one scheduled workout, written into the synced profile by a coach or an
 outside planner, without touching the routine or its progression. Code:
-`frontend/src/lib/session-targets.js` (applied in `lib/session-start.js buildSessionEntries`).
+`frontend/src/lib/session-targets.ts` (applied in `lib/session-start.ts buildSessionEntries`).
 
 ## Shape
 
 A stamped map on the profile document, one entry per target, merged per id like `exUnit`
-(`lib/sync-merge.js` `STAMPED_MAPS`). Each entry syncs as a record over `/api/gym/sync`
+(`lib/sync-merge.ts` `STAMPED_MAPS`). Each entry syncs as a record over `/api/gym/sync`
 (`packages/db/src/records.ts`).
 Give every entry a fresh `_ts` (ms) when you write it, or the newer copy on a device wins.
 

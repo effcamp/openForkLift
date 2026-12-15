@@ -43,12 +43,12 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
 
 ## In scope
 
-- **`api/server.js`**: forging or replaying a session cookie, bypassing passkey verification,
+- **`api/server.ts`**: forging or replaying a session cookie, bypassing passkey verification,
   reading or writing another user's data through `/api/data`, or creating a second profile on a
   server that already has one (sign-up closes after the first). With
   `PASSWORD_LOGIN=1`: getting a password checked past the sign-in throttle, telling which names
   have a password, setting a password on someone else's profile, or using a recovery code twice or
-  after it expired (`api/password.js`, `api/rate-limit.js`); reading another profile's sign-in
+  after it expired (`api/password.ts`, `api/rate-limit.ts`); reading another profile's sign-in
   e-mail without being its owner, setting one without the owner's proof, or dodging the account
   pause by switching between name and e-mail. Adding a passkey to a profile that
   is not yours, removing a profile's last way in, or redeeming a device code twice, after it
@@ -101,7 +101,7 @@ Read this before hosting openGym for anyone other than yourself.
 - **Passkeys by default.** No email addresses, no email reset flow. Registration and login are
   verified server-side by `@simplewebauthn/server` against `expectedOrigin: ORIGIN` and
   `expectedRPID: RP_ID`, and the authenticator's signature counter is stored and updated on every
-  login (the `POST /api/register/verify` and `POST /api/login/verify` handlers in `api/server.js`).
+  login (the `POST /api/register/verify` and `POST /api/login/verify` handlers in `api/server.ts`).
 - **Passwords only if the instance asks for them.** With `PASSWORD_LOGIN=1` a profile may also
   set a password (nobody has one until they do). It is hashed with argon2id (m=19 MiB, t=2, p=1,
   16-byte random salt, parameters stored with the hash) and compared in constant time; a name
@@ -126,7 +126,7 @@ Read this before hosting openGym for anyone other than yourself.
   `ORIGIN`/`RP_ID` like any other), and that passkey signs the device in. The redemption routes
   keep the origin check. A profile's last way in (its only passkey, unless a password can sign
   in) cannot be removed. Every addition, removal, code and redemption is audited
-  (`api/passkeys-store.js`, `api/device-link.js`, the passkeys block in `api/server.js`).
+  (`api/passkeys-store.js`, `api/device-link.js`, the passkeys block in `api/server.ts`).
 - **Password sign-in is throttled.** Every password route spends a budget of 60 requests a minute
   per address; wrong passwords and recovery codes pause the
   address from the 21st on (30 s, doubling to 15 min); wrong passwords pause the *account* from the 6th on (1 min,
@@ -137,7 +137,7 @@ Read this before hosting openGym for anyone other than yourself.
   redemption only. Passkey sign-in, passkey signup and pairing are not throttled at all, so nobody
   can pause them, not even behind a proxy that shows the API one address for every visitor. The address is the socket peer unless
   `TRUST_PROXY=1` (set by the bundled compose file, where only the web container reaches the
-  API), and IPv6 is counted per /64 (`api/rate-limit.js`).
+  API), and IPv6 is counted per /64 (`api/rate-limit.ts`).
 - **A sign-in e-mail is an identifier, never a channel.** With `PASSWORD_LOGIN=1` a profile may add
   an e-mail address to type at the password sign-in instead of its name. Nothing is ever sent to it
   (there is no mail server): no verification, no reset mail, so it is not proven to be anyone's
@@ -155,7 +155,7 @@ Read this before hosting openGym for anyone other than yourself.
   owner (`GET /api/account/password`);
   it is not in `/api/me`, Coach payloads, the MCP bridge or plan sharing.
 - **Sessions are a signed cookie.** It carries `<uid>:<expiry>:<version>` plus an
-  HMAC-SHA256 tag over it, compared in constant time (`sign` and `verifySig` in `api/server.js`).
+  HMAC-SHA256 tag over it, compared in constant time (`sign` and `verifySig` in `api/server.ts`).
   The key is 32 random bytes generated on first run and written to `./data/secret` with mode
   `0600` (`SECRET`). The cookie is `HttpOnly` and `SameSite=Lax`, and gets `Secure` **only
   when `ORIGIN` starts with `https:`** (`SECURE`, `sessionCookie`). On an https
@@ -183,7 +183,7 @@ Read this before hosting openGym for anyone other than yourself.
   so there is no rebinding window, and for literal IP addresses (which never go through that
   lookup) by the same address check at subscribe time and again before every send, applied to
   every textual form of the address (`isPrivateAddr`, `guardedLookup` and `pushEndpointError` in
-  `api/server.js`). Sends have a 10 s timeout
+  `api/server.ts`). Sends have a 10 s timeout
   (a stalling endpoint used to hang the request handler indefinitely), run at most 6 at a time
   per notification,
   and each account is capped at 20 subscriptions, so one small request cannot become an unbounded
@@ -202,15 +202,19 @@ Read this before hosting openGym for anyone other than yourself.
   need the same session and origin check as every other write, are capped per file, per profile
   (`MEDIA_QUOTA_MB`), to 600 an hour and two at a time per profile, streamed to disk rather than
   held in memory, cut off after 60 s without a byte, and refused when the disk runs low
-  (`api/media.js`). The server never fetches anything a user supplies here: an exercise's link
+  (`api/media.ts`). The server never fetches anything a user supplies here: an exercise's link
   is only ever opened by its owner's own tap, in a new browsing context with
   `noopener,noreferrer`, and the Coach cannot write one.
 - **There is an activity log.** Sign-ins, sign-outs, failed and refused attempts, and every admin
-  action are appended to `./data/audit.log`, one JSON object per line, and shown in the admin
-  dashboard. It is on by default (`AUDIT_LOG=0` disables it) and capped at `AUDIT_MAX` events /
+  action are appended to `./data/audit.log`, one JSON object per line. The last 50 sign-in
+  events also live in the database (`core.server_state`, row `signins`), shown in Settings →
+  Recent sign-ins, with the browser or phone and, only when `AUDIT_IP` asks for it, the address.
+  They age out after `AUDIT_DAYS`, and wrong passwords in a row fold into one entry with a count,
+  so someone guessing cannot push the owner's own sign-ins out of the list.
+  The log is on by default (`AUDIT_LOG=0` disables it) and capped at `AUDIT_MAX` events /
   `AUDIT_DAYS` days. Clearing it from the dashboard is itself recorded and the event ids keep
   counting, so an erased stretch always leaves a visible gap.
-- **Scoped tokens reach one profile, and only what they were given** (`api/tokens.js`,
+- **Scoped tokens reach one profile, and only what they were given** (`api/tokens.ts`,
   docs/API_TOKENS.md). A token (`ogt_` and 256 random bits) is stored only as a SHA-256 and found
   with a constant-time compare over every stored row. It is never a session: only the
   `/api/token/*` routes accept it, so no admin, trainer, account or sync route answers to it.
@@ -219,7 +223,7 @@ Read this before hosting openGym for anyone other than yourself.
   it read, and ends with revoke, expiry, "sign out everywhere", a new password, a disabled or a
   deleted account. Reads and writes are counted per token; making, revoking, every write and
   every refused change are in the activity log, without the token. The optional MCP container
-  (`mcp/src/http.js`, docs/MCP_REMOTE.md) holds no data and no secret: it takes only `ogt_`
+  (`mcp/src/http.ts`, docs/MCP_REMOTE.md) holds no data and no secret: it takes only `ogt_`
   tokens, checks each with the api on every request, and refuses browser origins other than
   `ORIGIN`.
 
@@ -246,7 +250,7 @@ Read this before hosting openGym for anyone other than yourself.
   that same profile).
 - **Admins can read everything.** A user listed in `ADMIN_UIDS` (or flagged `admin: true` in
   `db.json`) gets every user's full history and body weight, can disable or delete accounts, and
-  can create or revoke invite codes (the `/api/admin/*` routes in `api/server.js`). Off by
+  can create or revoke invite codes (the `/api/admin/*` routes in `api/server.ts`). Off by
   default: a fresh instance has no admin. One admin is the **owner** (on an existing instance, the
   oldest admin): only the owner makes or removes admins, deletes an admin, hands the role on or
   clears the activity log (`requireOwner`).

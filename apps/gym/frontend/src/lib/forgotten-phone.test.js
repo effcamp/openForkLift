@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-// The phone's side of Forgotten workouts (lib/forgotten-phone.js): the card, the finish nobody
+// The phone's side of Forgotten workouts (lib/forgotten-phone.ts): the card, the finish nobody
 // answered, Keep going, a gym leave from the native side and its notification's answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ln = vi.hoisted(() => ({ scheduled: [], pending: [], cancelled: 0, listeners: {}, granted: true, types: null }))
-vi.mock('./mobile.js', () => ({ MOBILE: true }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true }))
 const fakeNotifications = {
     checkPermissions: async () => ({ display: ln.granted ? 'granted' : 'denied' }),
     schedule: async ({ notifications }) => { ln.scheduled.push(...notifications); ln.pending = [...notifications] },
@@ -13,8 +13,8 @@ const fakeNotifications = {
     addListener: async (name, fn) => { ln.listeners[name] = fn; return { remove () {} } },
 }
 
-import { startForgotten, checkForgotten, keepGoing, noteLeftGym, _resetForgottenPhone, forgottenCopy } from './forgotten-phone.js'
-import { readForgottenState, writeForgottenPrefs, FORGOTTEN_STATE_KEY } from './forgotten-workout.js'
+import { startForgotten, checkForgotten, keepGoing, noteLeftGym, _resetForgottenPhone, forgottenCopy } from './forgotten-phone.ts'
+import { readForgottenState, writeForgottenPrefs, FORGOTTEN_STATE_KEY } from './forgotten-workout.ts'
 
 const MIN = 60000
 const T0 = Date.UTC(2026, 10, 7, 17, 0)

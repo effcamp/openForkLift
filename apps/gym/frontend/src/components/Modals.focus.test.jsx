@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Modals from './Modals.jsx'
+import Modals from './Modals.tsx'
 
 const mocks = vi.hoisted(() => {
   const listeners = new Set()
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => {
   }
   return { state, subscribe(l) { listeners.add(l); return () => listeners.delete(l) }, setSheets(s) { state.sheets = s; listeners.forEach(l => l()) } }
 })
-vi.mock('../store/useUI.js', async () => {
+vi.mock('../store/useUI.ts', async () => {
   const React = await import('react')
   const useUI = (sel = s => s) => React.useSyncExternalStore(mocks.subscribe, () => sel(mocks.state), () => sel(mocks.state))
   useUI.getState = () => mocks.state

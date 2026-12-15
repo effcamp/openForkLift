@@ -10,20 +10,20 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => ({
   user: null, config: null, MOBILE: false, health: null, sheets: [], navs: [], toast: null, calls: [], answers: {}, confirm: null, menu: null,
 }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: {}, user: mocks.user, config: mocks.config, coachLocal: null })
   const useStore = selector => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: mocks.toast, openSheet: render => { mocks.sheets.push(render); return { close: vi.fn() } } })
   const useUI = selector => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.push(a), useLocation: () => ({ pathname: '/settings/integrations', search: mocks.search || '' }) }))
-vi.mock('../lib/api.js', () => ({
+vi.mock('../lib/api.ts', () => ({
   api: vi.fn(async (path, opts) => {
     const body = opts?.body ? JSON.parse(opts.body) : null
     mocks.calls.push([path.split('?')[0], body])
@@ -33,24 +33,24 @@ vi.mock('../lib/api.js', () => ({
   }),
   appBase: () => '/',
 }))
-vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
-vi.mock('../lib/demo.js', () => ({ DEMO: false }))
-vi.mock('../lib/health-sync.js', () => ({
+vi.mock('../lib/mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE } }))
+vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
+vi.mock('../lib/health-sync.ts', () => ({
   healthStatus: () => Promise.resolve(mocks.health ? { status: mocks.health.status, platform: mocks.health.platform } : { status: 'unsupported' }),
   loadHealth: () => Promise.resolve(mocks.health || {}),
   onHealthChange: () => () => {},
   disableHealth: vi.fn(async () => ({})),
   disableRead: vi.fn(async () => ({})),
 }))
-vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
+vi.mock('../sheets.tsx', () => ({
  
   confirmSheet: o => { mocks.confirm = o },
   menuSheet: o => { mocks.menu = o },
 }))
-vi.mock('../components/CsvExportSheet.jsx', () => ({ csvExportSheet: vi.fn() }))
+vi.mock('../components/CsvExportSheet.tsx', () => ({ csvExportSheet: vi.fn() }))
 
-import IntegrationsPage from './Integrations.jsx'
+import IntegrationsPage from './Integrations.tsx'
 
 let host, root, sheetHost, sheetRoot
 beforeEach(() => {

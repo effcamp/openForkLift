@@ -23,15 +23,27 @@ number.
 - App ID: `io.github.effcamp.forklift`. Never ship under upstream's `ch.duartesantos.*` ID or branding.
 - **pnpm only** (docs/DEV_ENVIRONMENT.md#pnpm): one workspace, one `pnpm-lock.yaml`; `pnpm install` from
   the root. npm, npx and yarn are blocked in the repo; use `pnpm <script>` and `pnpm exec <bin>`.
+- **Dependencies** (docs/DEPENDENCIES.md): pnpm installs nothing published less than a week ago
+  (`minimumReleaseAge`), and Dependabot proposes updates weekly with the same cooldown. Shared versions
+  live in the `catalog:` of `pnpm-workspace.yaml`.
 - **Env** (docs/ENV.md): run services with the root `pnpm dev*` scripts, which load `.env` (committed,
   no secrets) then `.env.local` (gitignored). In a worktree, set your own ports in its `.env.local`.
 - Licence AGPL-3.0; keep upstream copyright lines and NOTICE files intact.
 - **Check user-facing changes in the app** before calling them done: `e2e/README.md` and the
   `validate-in-browser` skill (recorded browser session, per-worktree port).
+- **Lint, format, types** ([docs/LINTING.md](docs/LINTING.md)): `pnpm check` from the root before you
+  push (Biome format check, Oxlint with type-aware rules, `tsc` 7 in every package); `pnpm format` fixes the
+  formatting. New lint problems fail; ones the code already had sit in `oxlint-baseline.json`, which
+  only shrinks: after fixing some, run `pnpm lint --prune` and commit it.
 - **Gym tests in the inner loop**: from `apps/gym/frontend`, run `pnpm test:changed` (or
   `pnpm test:related <files>`, `pnpm test:watch`) instead of the full 3 to 4 minute suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
+- **Dates and times** (issue #92): go through `apps/gym/frontend/src/lib/time.ts` (Temporal; Node-loadable,
+  so the API and MCP use it too). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
+  decided once on the device and never re-derived from an instant; a wall-clock time is `HH:MM` plus its
+  zone. Never `new Date('YYYY-MM-DD')`, `toISOString().slice(0, 10)` for a local day, or ± 86 400 000 ms
+  for "tomorrow". `pnpm test:tz [files]` (gym frontend) runs tests in UTC, Halifax and Lord Howe.
 - **Node 26** everywhere (`.nvmrc`, `engines`), including Dockerfiles.
 - **Android builds** (JDK, SDK, debug APKs, installing on a phone):
   [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#building-the-android-app).

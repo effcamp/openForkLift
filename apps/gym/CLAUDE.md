@@ -19,6 +19,7 @@ root `pnpm dev:gym*` / `pnpm compose:gym` scripts so the env files and your work
 pnpm test:changed                     # or test:related <files>, test:watch
 pnpm exec vitest run src/lib/x.test.js -t "name"
 pnpm test                             # whole suite (3 to 4 min) + native-localization check
+pnpm test:tz [files]                  # the same in UTC, America/Halifax and Australia/Lord_Howe
 pnpm typecheck                        # tsc over the .ts/.tsx files
 pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.md
 
@@ -29,11 +30,11 @@ cd apps/gym/mcp && pnpm test
 # when you touch strings or the catalogue (from apps/gym; the Release workflow does not run these yet)
 node frontend/scripts/check-locales.mjs && node frontend/scripts/check-source-strings.mjs --strict
 node scripts/catalogue/build.mjs --check
-node scripts/build-coach-assets.mjs --check
 ```
 
-There is no linter or formatter config here; match the surrounding code's style, naming and comment
-density.
+Lint and format from the repo root (root docs/LINTING.md): `pnpm lint` (Oxlint, against its
+baseline) and `pnpm format` (Biome formats the TypeScript files). JavaScript files aren't formatted
+yet: there, match the surrounding code's style. Everywhere, match its naming and comment density.
 
 ## Rules that the code won't tell you
 
@@ -46,35 +47,38 @@ density.
   next or reads a logged session back (progression, 1RM, finishing a workout) lives in
   `frontend/src/lib/` with a same-folder `*.test.js`.
 - **Code that exists twice on purpose.** The API image can't import the frontend, so some rules are
-  hand-copied; change both sides together: `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
-  `api/queue.js` (mirrored test cases only), and the workout card's buttons in
-  `android/.../WorkoutCard.java` and `lib/live-glance.js`. The other way round,
-  `lib/` imports `api/coach/core/` (the exercise library, all that is left there) directly.
+  hand-copied; change both sides together: `lib/nudge.ts` and `api/nudge.ts`, `lib/queue.ts` and
+  `api/queue.ts` (mirrored test cases only), and the workout card's buttons in
+  `android/.../WorkoutCard.java` and `lib/live-glance.ts`.
 - **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
-- **API routes.** `api/server.js` dispatches through a `routes` object keyed `'METHOD /path'`; a new
-  route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them).
+- **API routes.** `api/server.ts` dispatches through a `routes` object keyed `'METHOD /path'`; a new
+  route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them). The same
+  operations are tRPC procedures (`api/trpc/router.ts`, Zod inputs in `trpc/schemas.ts` with a
+  `.describe()` on every field). An operation is written once, in server.ts's `ops`, and refuses
+  with an `HttpError` (`api/http-error.ts`); its REST route and its procedure both call it. A new
+  API call gets a procedure; a REST route only if an existing client needs one.
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor over
   `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
-  profile from the records (`api/records.js` `cachedProfile`); the API token routes and the MCP
+  profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP
   server read and write records too.
 - **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`); both are rows in `db.sessions`
-  (`api/sessions.js`), kept in Postgres `core.sessions` like the rest of the server's state. There
+  (`api/sessions.ts`), kept in Postgres `core.sessions` like the rest of the server's state. There
   are no passkeys, pairing codes or device links any more, whatever upstream's docs say.
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
-  tests start one per run (`packages/test-postgres/shared.js`) with a database per server started,
+  tests start one per run (`packages/test-postgres/shared.ts`) with a database per server started,
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
 - **Nutrition in this API.** `/api/nutrition/v1/*` runs nutrition's own route handlers from a bundle
-  (`api/nutrition.js`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`
+  (`api/nutrition.ts`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`
   build it). Change those handlers in `apps/nutrition`, not here.
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
 - **Dependencies stay few.** The frontend is React, Router and Zustand plus Capacitor plugins; the
-  API has one (web-push). A new dependency needs a good reason; raise it before adding one.
+  API has web-push, `@trpc/server` and Zod. A new dependency needs a good reason; raise it before adding one.
 - **TypeScript step by step.** New files are `.ts`/`.tsx` (strict); imports carry the real extension
   (`./x.ts`) and shared files use erasable syntax only. Data types live in `frontend/src/types/model.ts`.
 - User-facing text is plain and human, with no em dashes. Don't commit `data/`.

@@ -3,9 +3,9 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from '../store/useStore.js'
-import RecoveryHint from './RecoveryHint.jsx'
-import { todayISO, isoOf } from '../lib/format.js'
+import { DEF, useStore } from '../store/useStore.ts'
+import RecoveryHint from './RecoveryHint.tsx'
+import { todayISO, isoOf } from '../lib/format.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 let root, host

@@ -22,12 +22,12 @@ const mocks = vi.hoisted(() => {
   }
   return state
 })
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const state_sheets = fn => mocks.sheets.push(fn)
   const snap = () => ({ timer: null, toast: () => {}, openSheet: fn => state_sheets(fn) })
   const useUI = selector => (selector ? selector(snap()) : snap())
@@ -35,13 +35,13 @@ vi.mock('../store/useUI.js', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../lib/mobile.js', () => ({ MOBILE: true, nativePlatform: async () => mocks.os }))
-vi.mock('../lib/app-settings.js', () => ({ openAppSettings: async () => { mocks.opened++; return true } }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => mocks.os }))
+vi.mock('../lib/app-settings.ts', () => ({ openAppSettings: async () => { mocks.opened++; return true } }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { requestPermissions: async () => { mocks.permAsked++; if (mocks.perm === 'granted') mocks.status = { ...mocks.status, allowed: true }; return { display: mocks.perm } } } }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => mocks.plugin }))
 
-const { default: LiveWidgetSettings, surfacesFor } = await import('./LiveWidgetSettings.jsx')
-const LA = await import('../lib/live-activity.js')
+const { default: LiveWidgetSettings, surfacesFor } = await import('./LiveWidgetSettings.tsx')
+const LA = await import('../lib/live-activity.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }) }
@@ -423,5 +423,5 @@ describe('Not showing up?', () => {
   })
 })
 
-const SM = await import('../lib/live-samples.js')
+const SM = await import('../lib/live-samples.ts')
 function SMlive () { return SM.sampleLive(mocks.S, 'strength', { now: Date.now() }) }

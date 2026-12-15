@@ -1,4 +1,4 @@
-/* Scoped tokens end to end (tokens.js, docs/API_TOKENS.md), against the real server.js in a child:
+/* Scoped tokens end to end (tokens.js, docs/API_TOKENS.md), against the real server.ts in a child:
    made and revoked with a session, shown once, reaching only /api/token/*, reading and writing
    only their scopes, over the exact revision, never another profile, and ending with revoke,
    "sign out everywhere", a disabled account and the account's delete. */
@@ -39,7 +39,7 @@ async function startServer(t, env = {}) {
   // u_t_1 owns the server (ADMIN_UIDS): its document from before records is imported on start.
   // u_t_2 is not the owner and has no profile.
   for (const u of USERS) fs.writeFileSync(path.join(dataDir, `state-${u.id}.json`), JSON.stringify(STATE(u.id)));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ADMIN_UIDS: 'u_t_1', ...env }
   });

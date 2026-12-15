@@ -1,11 +1,12 @@
-// log_workout against a stand-in for the api: a node:http server that answers /api/token/me and
-// /api/token/data the way api/server.js does, and records what it is sent. What the real server does
+// log_workout against a stand-in for the api: a node:http server that answers the token's calls
+// (tRPC tokenData.*, through trpc-stub.js) the way api/server.ts does, and records what it is sent. What the real server does
 // with the write is log-workout.e2e.test.js; the arithmetic is frontend/src/lib/log-workout.test.js.
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import http from 'node:http'
-import { logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../src/write-tools.js'
-import { apiBase, apiConfig } from '../src/api-client.js'
-import { _seedStateForTests } from '../src/state.js'
+import { asTrpc } from './trpc-stub.js'
+import { logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../src/write-tools.ts'
+import { apiBase, apiConfig } from '../src/api-client.ts'
+import { _seedStateForTests } from '../src/state.ts'
 
 const TOKEN = 'ogt_' + 'secret-value'.padEnd(43, 'x')
 const UID = 'u1'
@@ -15,7 +16,7 @@ let api
 // `script.put` answers each PUT in turn; past the end it accepts.
 function stubApi(doc, script = {}) {
   const s = { doc: structuredClone(doc), rev: 7, puts: [], gets: 0, auth: [], script }
-  const server = http.createServer(async (req, res) => {
+  const server = http.createServer(asTrpc(async (req, res) => {
     s.auth.push(req.headers.authorization)
     const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)) }
     if (req.headers.authorization !== 'Bearer ' + TOKEN) return send(401, { error: 'not signed in' })
@@ -34,7 +35,7 @@ function stubApi(doc, script = {}) {
       return send(200, { ok: true, rev: s.rev })
     }
     send(404, { error: 'not found' })
-  })
+  }))
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => {
     s.server = server
     s.env = { FORKLIFT_URL: `http://127.0.0.1:${server.address().port}`, FORKLIFT_TOKEN: TOKEN }
@@ -206,15 +207,15 @@ describe('found in review', () => {
     expect(api.doc.dbLoad['0289'].mode).toBe('total')   // the device's new default itself is kept
   })
 
-  test('an /api/token/me that does not say whose token it is stops the write', async () => {
-    const odd = http.createServer((req, res) => {
+  test('a tokenData.me that does not say whose token it is stops the write', async () => {
+    const odd = http.createServer(asTrpc((req, res) => {
       if (req.url === '/api/token/me') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<html>') }
       res.writeHead(500); res.end()
-    })
+    }))
     await new Promise(r => odd.listen(0, '127.0.0.1', r))
     const err = await call(CURLS, { FORKLIFT_URL: `http://127.0.0.1:${odd.address().port}`, FORKLIFT_TOKEN: TOKEN }).catch(e => e)
     odd.close()
-    expect(err).toMatchObject({ code: 'EAPI', message: expect.stringContaining('/api/token/me') })
+    expect(err).toMatchObject({ code: 'EAPI', message: expect.stringContaining('tokenData.me') })
   })
 
   test('a 409 without the current profile in it is an error, not "sign in once"', async () => {

@@ -31,13 +31,20 @@ export const TABLE_NAMES: Record<Kind, string> = {
   gym_card: 'gym.gym_cards',
   equipment_profile: 'gym.equipment_profiles',
   map_entry: 'gym.map_entries',
-  setting: 'gym.settings',
+  setting: 'gym.settings'
 }
 export const KINDS = Object.keys(TABLE_NAMES) as Kind[]
 const isKind = (k: unknown): k is Kind => typeof k === 'string' && k in TABLE_NAMES
 
 // Lifted column names, as SQL columns.
-const COLUMN: Record<string, string> = { date: 'date', exerciseIds: 'exercise_ids', weight: 'weight', tag: 'tag', map: 'map', key: 'key' }
+const COLUMN: Record<string, string> = {
+  date: 'date',
+  exerciseIds: 'exercise_ids',
+  weight: 'weight',
+  tag: 'tag',
+  map: 'map',
+  key: 'key'
+}
 
 export interface Change {
   opId: string
@@ -63,13 +70,27 @@ export interface SyncedRecord {
 }
 
 export type ChangeResult =
-  | { opId: string, status: 'ok', version: number, seq: number }
-  | { opId: string, status: 'kept', record: SyncedRecord }
-  | { opId: string, status: 'invalid', error: string }
+  | { opId: string; status: 'ok'; version: number; seq: number }
+  | { opId: string; status: 'kept'; record: SyncedRecord }
+  | { opId: string; status: 'invalid'; error: string }
 
-type Row = { id: string, version: number, seq: string | number, ord: number | null, deleted_at: Date | null, edited_at: string | number | null, data: unknown }
+type Row = {
+  id: string
+  version: number
+  seq: string | number
+  ord: number | null
+  deleted_at: Date | null
+  edited_at: string | number | null
+  data: unknown
+}
 const toRecord = (kind: Kind, r: Row): SyncedRecord => ({
-  kind, id: r.id, version: r.version, seq: Number(r.seq), ord: r.ord, deleted: !!r.deleted_at, data: r.data,
+  kind,
+  id: r.id,
+  version: r.version,
+  seq: Number(r.seq),
+  ord: r.ord,
+  deleted: !!r.deleted_at,
+  data: r.data
 })
 
 /** What is wrong with a change, or null. */
@@ -86,28 +107,39 @@ export function invalidChange(c: Partial<Change> | null | undefined): string | n
 }
 
 // One row written: the next version and the next place in the sequence; the lifted columns
-// follow the data (left as they were for a deletion).
+// follow the data (left as they were for a deletion, but for a map entry's, which are its id).
 // postgres.js's own types do not follow its dynamic helpers (a table name, a row object), so the
 // handle is untyped in here.
 type AnySql = any
-async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version: number, seq: number }> {
+async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version: number; seq: number }> {
   const table = sql(TABLE_NAMES[c.kind])
   const version = (cur?.version || 0) + 1
   const deleted = !!c.deleted
   const data = deleted ? (cur?.data ?? null) : (c.data ?? null)
   const ord = c.ord !== undefined ? c.ord : (cur?.ord ?? null)
-  const lifted = deleted ? {} : liftColumns(c.kind, c.id, data)
+  // A map entry's columns come from its id and may not be null, which Postgres checks on the row to
+  // insert even when the record is there and only updated: a deletion needs them too.
+  const lifted = deleted && c.kind !== 'map_entry' ? {} : liftColumns(c.kind, c.id, data)
   const cols: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(lifted)) cols[COLUMN[k]!] = v
   // Drizzle sets the shared client to pass JSON and dates through as they are, so they go as text.
   const now = new Date().toISOString()
   const row = {
-    id: c.id, version, ord, edited_at: c.at, deleted_at: deleted ? now : null,
-    data: data === null ? null : JSON.stringify(data), updated_at: now, ...cols,
+    id: c.id,
+    version,
+    ord,
+    edited_at: c.at,
+    deleted_at: deleted ? now : null,
+    data: data === null ? null : JSON.stringify(data),
+    updated_at: now,
+    ...cols
   }
   const [out]: { seq: string }[] = await sql`
     insert into ${table} ${sql(row)}
-    on conflict (id) do update set ${sql(row, Object.keys(row).filter(k => k !== 'id'))}, seq = nextval('core.change_seq')
+    on conflict (id) do update set ${sql(
+      row,
+      Object.keys(row).filter(k => k !== 'id')
+    )}, seq = nextval('core.change_seq')
     returning seq`
   return { version, seq: Number(out!.seq) }
 }
@@ -117,20 +149,28 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
   const out: ChangeResult[] = []
   for (const raw of changes) {
     const error = invalidChange(raw)
-    if (error) { out.push({ opId: String(raw?.opId ?? ''), status: 'invalid', error }); continue }
+    if (error) {
+      out.push({ opId: String(raw?.opId ?? ''), status: 'invalid', error })
+      continue
+    }
     // An edit cannot have been made after it arrived: a clock running ahead is taken as now.
     const c = { ...(raw as Change), at: Math.min((raw as Change).at, Date.now()) }
     const result = await db.$client.begin(async sql => {
       const seen = await sql<{ result: ChangeResult }[]>`select result from core.sync_ops where op_id = ${c.opId}`
       if (seen.length) return seen[0]!.result
-      const [cur = null] = await sql<Row[]>`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[c.kind])} where id = ${c.id} for update`
+      const [cur = null] = await sql<
+        Row[]
+      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[c.kind])} where id = ${c.id} for update`
       let r: ChangeResult
       const onBase = (cur?.version || 0) === c.baseVersion
       // A conflict: the later edit wins, the incoming one on a tie. A record from the import has
       // no edit time and loses to any edit.
       if (onBase || !cur || c.at >= Number(cur.edited_at ?? -Infinity)) {
         // Deleting what is already deleted, or a record that never was, changes nothing.
-        if (c.deleted && (!cur || cur.deleted_at)) r = cur ? { opId: c.opId, status: 'ok', version: cur.version, seq: Number(cur.seq) } : { opId: c.opId, status: 'ok', version: 0, seq: 0 }
+        if (c.deleted && (!cur || cur.deleted_at))
+          r = cur
+            ? { opId: c.opId, status: 'ok', version: cur.version, seq: Number(cur.seq) }
+            : { opId: c.opId, status: 'ok', version: 0, seq: 0 }
         else r = { opId: c.opId, status: 'ok', ...(await write(sql, c, cur)) }
       } else {
         r = { opId: c.opId, status: 'kept', record: toRecord(c.kind, cur) }
@@ -145,9 +185,16 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
 
 /** Every record written after `since`, oldest first, at most `limit`; `cursor` is where to ask
     from next, and `more` says whether there is more past it. */
-export async function changesSince(db: Db, since: number, limit = 1000): Promise<{ records: SyncedRecord[], cursor: number, more: boolean }> {
+export async function changesSince(
+  db: Db,
+  since: number,
+  limit = 1000
+): Promise<{ records: SyncedRecord[]; cursor: number; more: boolean }> {
   const sql = db.$client
-  const parts = KINDS.map(k => sql`select ${k}::text as kind, id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[k])} where seq > ${since}`)
+  const parts = KINDS.map(
+    k =>
+      sql`select ${k}::text as kind, id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[k])} where seq > ${since}`
+  )
   const union = parts.reduce((a, b) => sql`${a} union all ${b}`)
   const rows = await sql<(Row & { kind: Kind })[]>`select * from (${union}) all_records order by seq limit ${limit + 1}`
   const more = rows.length > limit
@@ -163,9 +210,16 @@ export async function currentCursor(db: Db): Promise<number> {
 }
 
 // Postgres keeps jsonb keys in its own order, so two copies are compared with their keys sorted.
-const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical)
-  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical((v as Record<string, unknown>)[k])]))
-  : v
+const canonical = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(canonical)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map(k => [k, canonical((v as Record<string, unknown>)[k])])
+        )
+      : v
 const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 
 /** Writes the document `S` as records, edited at `at`: a record that differs is rewritten, one the
@@ -176,17 +230,25 @@ export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date
     await sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
     let n = 0
     for (const kind of KINDS) {
-      const rows = await sql<Row[]>`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[kind])}`
+      const rows = await sql<
+        Row[]
+      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[kind])}`
       const have = new Map(rows.map(r => [r.id, r]))
       for (const r of rows) {
         if (r.deleted_at || want.has(kind + '\u0000' + r.id)) continue
-        await write(sql, { opId: '', kind, id: r.id, baseVersion: r.version, at, deleted: true }, r); n++
+        await write(sql, { opId: '', kind, id: r.id, baseVersion: r.version, at, deleted: true }, r)
+        n++
       }
       for (const [key, rec] of want) {
         if (rec.kind !== kind) continue
         const cur = have.get(rec.id) || null
         if (cur && !cur.deleted_at && same(cur.data, rec.data ?? null) && (cur.ord ?? null) === rec.ord) continue
-        await write(sql, { opId: '', kind, id: rec.id, baseVersion: cur?.version || 0, at, ord: rec.ord, data: rec.data }, cur); n++
+        await write(
+          sql,
+          { opId: '', kind, id: rec.id, baseVersion: cur?.version || 0, at, ord: rec.ord, data: rec.data },
+          cur
+        )
+        n++
         want.delete(key)
       }
     }
@@ -198,7 +260,12 @@ export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date
     document as it was) and `after`, edited at `at`. Only those: a record a device wrote meanwhile
     and the writer never saw stays as it is. A list item that moved, or is new, takes a place
     between its neighbours' places in the records. Returns how many were written. */
-export async function writeDiff(db: Db, before: Record<string, unknown>, after: Record<string, unknown>, at = Date.now()): Promise<number> {
+export async function writeDiff(
+  db: Db,
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  at = Date.now()
+): Promise<number> {
   const old = new Map(splitProfile(before).map(r => [r.kind + '\u0000' + r.id, r]))
   const now = splitProfile(after)
   const nowKeys = new Set(now.map(r => r.kind + '\u0000' + r.id))
@@ -207,9 +274,11 @@ export async function writeDiff(db: Db, before: Record<string, unknown>, after: 
     // The places the records have for every list, so a moved or new item lands between its neighbours.
     const places = new Map<string, Map<string, number>>()
     for (const [kind, field] of Object.entries(LIST_KINDS) as [Kind, string][]) {
-      const list = Array.isArray(after[field]) ? after[field] as unknown[] : []
+      const list = Array.isArray(after[field]) ? (after[field] as unknown[]) : []
       if (!list.length) continue
-      const rows = await sql<{ id: string, ord: number | null }[]>`select id, ord from ${sql(TABLE_NAMES[kind])} where deleted_at is null`
+      const rows = await sql<
+        { id: string; ord: number | null }[]
+      >`select id, ord from ${sql(TABLE_NAMES[kind])} where deleted_at is null`
       const have = new Map(rows.map(r => [r.id, r.ord]))
       const ids = listIds(list)
       // An item the writer did not move keeps its place; one it moved is placed again.
@@ -219,13 +288,17 @@ export async function writeDiff(db: Db, before: Record<string, unknown>, after: 
       const idx = new Map(ids.map((id, i) => [id, i]))
       // Not moved: the same item before it, or after it, as in the document it was in.
       const stay = (id: string) => {
-        const i = idx.get(id)!, j = oldIdx.get(id)
+        const i = idx.get(id)!,
+          j = oldIdx.get(id)
         if (j === undefined) return false
         const pred = i === 0 ? j === 0 : oldIdx.get(ids[i - 1]!) === j - 1
         const succ = i === ids.length - 1 ? j === was.length - 1 : oldIdx.get(ids[i + 1]!) === j + 1
         return pred || succ
       }
-      places.set(kind, placeList(ids, id => (stay(id) ? have.get(id) : undefined)))
+      places.set(
+        kind,
+        placeList(ids, id => (stay(id) ? have.get(id) : undefined))
+      )
     }
     let n = 0
     for (const r of now) {
@@ -233,16 +306,22 @@ export async function writeDiff(db: Db, before: Record<string, unknown>, after: 
       const prev = old.get(key)
       const place = places.get(r.kind)?.get(r.id)
       if (prev && place === undefined && same(prev.data, r.data)) continue
-      const [cur = null] = await sql<Row[]>`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
+      const [cur = null] = await sql<
+        Row[]
+      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
       const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
       if (cur && !cur.deleted_at && same(cur.data, r.data) && (cur.ord ?? null) === ord) continue
-      await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur?.version || 0, at, ord, data: r.data }, cur); n++
+      await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur?.version || 0, at, ord, data: r.data }, cur)
+      n++
     }
     for (const [key, r] of old) {
       if (nowKeys.has(key)) continue
-      const [cur = null] = await sql<Row[]>`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
+      const [cur = null] = await sql<
+        Row[]
+      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
       if (!cur || cur.deleted_at) continue
-      await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur.version, at, deleted: true }, cur); n++
+      await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur.version, at, deleted: true }, cur)
+      n++
     }
     return n
   })

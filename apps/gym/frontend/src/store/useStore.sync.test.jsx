@@ -7,13 +7,13 @@
    (record-server.test-helper.js) keeps records the way packages/db does. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn() }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
-vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
-import { api } from '../lib/api.js'
-import { DEF, useStore } from './useStore.js'
-import { editCompletedSession } from '../lib/session-edit.js'
+import { api } from '../lib/api.ts'
+import { DEF, useStore } from './useStore.ts'
+import { editCompletedSession } from '../lib/session-edit.ts'
 import { recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -211,7 +211,7 @@ describe('ordering', () => {
   })
 })
 
-/* A workout edited after it was logged (lib/session-edit.js) is an ordinary change of its record. */
+/* A workout edited after it was logged (lib/session-edit.ts) is an ordinary change of its record. */
 describe('an edited workout between devices', () => {
   const lift = w => ({ id: 'sq', target: { mode: 'reps' }, sets: [{ w, r: 5, done: true }] })
   const logged = (w = 40) => ({ ...workout('w1'), end: 2, entries: [lift(w)], prs: [] })

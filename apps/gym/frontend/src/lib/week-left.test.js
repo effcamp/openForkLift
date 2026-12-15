@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { workoutsLeft, weekTargetOf } from './week-left.js'
+import { workoutsLeft, weekTargetOf } from './week-left.ts'
 
 // 2026-10-28 is a Wednesday; the week (Monday start) runs 26 Oct to 1 Nov.
 const TODAY = '2026-10-28'

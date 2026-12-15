@@ -80,7 +80,7 @@ describe('1.4.5 features pass', () => {
   it('no separate insights stylesheet any more', async () => {
     const { existsSync } = await import('node:fs')
     expect(existsSync(resolve(process.cwd(), 'src/insights.css'))).toBe(false)
-    expect(readFileSync(resolve(process.cwd(), 'src/main.jsx'), 'utf8')).not.toMatch(/insights\.css/)
+    expect(readFileSync(resolve(process.cwd(), 'src/main.ts'), 'utf8') + readFileSync(resolve(process.cwd(), 'src/start.tsx'), 'utf8')).not.toMatch(/insights\.css/)
   })
   it('set trends, weekly sets and levels colour text with the inks, never the bare system colours', () => {
     expect(rule('.settrend.up')).toMatch(/var\(--green-ink\)/)
@@ -169,7 +169,7 @@ describe('Integrations pass', () => {
 // its own uses the stretched primary instead (.tap-host + .tap-main, CardHead `open`).
 describe('Card dismiss pass', () => {
   const SRC = resolve(process.cwd(), 'src')
-  const files = (dir => { const out = []; const walk = d => readdirSync(d).forEach(f => { const p = resolve(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.jsx$/.test(f) && !/\.test\./.test(f)) out.push(p) }); walk(dir); return out })(SRC)
+  const files = (dir => { const out = []; const walk = d => readdirSync(d).forEach(f => { const p = resolve(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(jsx|tsx)$/.test(f) && !/\.test\./.test(f)) out.push(p) }); walk(dir); return out })(SRC)
   // The end of the tag that opens at `i` (braces and quoted strings skipped), and whether it closes itself.
   const tagEnd = (s, i) => {
     let depth = 0
@@ -214,12 +214,12 @@ describe('Card dismiss pass', () => {
   })
   it('the cards and rows that hold a control use the stretched primary', () => {
     const src = f => readFileSync(resolve(SRC, f), 'utf8')
-    expect(src('views/Home.jsx')).toMatch(/className="card tap-host week-card"/)
-    expect(src('views/Home.jsx')).toMatch(/className="card tap-host checkin-card"/)
-    for (const f of ['views/Library.jsx', 'components/MuscleExplorer.jsx', 'sheets.jsx', 'views/RoutineEdit.jsx']) expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
-    expect(src('components/CardHead.jsx')).toMatch(/className="card-head-main tap-main"/)
+    expect(src('views/Home.tsx')).toMatch(/className="card tap-host week-card"/)
+    expect(src('views/Home.tsx')).toMatch(/className="card tap-host checkin-card"/)
+    for (const f of ['views/Library.tsx', 'components/MuscleExplorer.tsx', 'sheets.tsx', 'views/RoutineEdit.tsx']) expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
+    expect(src('components/CardHead.tsx')).toMatch(/className="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more
-    for (const f of ['components/WeeklySets.jsx', 'views/Library.jsx', 'components/MuscleExplorer.jsx']) expect(src(f), f).not.toMatch(/stopPropagation/)
+    for (const f of ['components/WeeklySets.tsx', 'views/Library.tsx', 'components/MuscleExplorer.tsx']) expect(src(f), f).not.toMatch(/stopPropagation/)
   })
   it('the cover spans the card, the other controls sit above it, and the press answers the primary only', () => {
     expect(rule('.tap-host')).toMatch(/position:relative/)

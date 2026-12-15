@@ -8,7 +8,7 @@ import org.json.JSONObject;
 /**
  * The workout card's buttons (WorkoutNotification): Log set, Next exercise, Skip rest. Each moves
  * the card on here (WorkoutCard) and queues the tap for the page, which applies it through the
- * workout screen's own tick once it runs (lib/live-activity.js applyLiveEvents). Log set also
+ * workout screen's own tick once it runs (lib/live-activity.ts applyLiveEvents). Log set also
  * starts the rest after the set, so the countdown runs with the app closed. Never exported: only
  * the card's own PendingIntents reach it.
  */

@@ -9,7 +9,18 @@ import type { DiaryEntry, NewEntry, NutrientMap } from '../types/food.ts'
 /** The diary's slot for drinks: always there, never one of the meals. */
 export const DRINKS_SLOT = 'drinks'
 
-export type DrinkId = 'water' | 'sparkling' | 'tea' | 'coffee' | 'soda' | 'diet' | 'juice' | 'energy' | 'beer' | 'wine' | 'spirits'
+export type DrinkId =
+  | 'water'
+  | 'sparkling'
+  | 'tea'
+  | 'coffee'
+  | 'soda'
+  | 'diet'
+  | 'juice'
+  | 'energy'
+  | 'beer'
+  | 'wine'
+  | 'spirits'
 
 export interface DrinkKind {
   id: DrinkId
@@ -30,11 +41,19 @@ export const DRINKS: DrinkKind[] = [
   { id: 'coffee', per100: { ...ZERO, energy: 1, protein: 0.1, caffeine: 40 }, sizes: [30, 150, 250, 350] },
   { id: 'soda', per100: { ...ZERO, energy: 42, carbohydrate: 10.6, sugars: 10.6 }, sizes: [250, 330, 500] },
   { id: 'diet', per100: { ...ZERO, energy: 0.3 }, sizes: [250, 330, 500] },
-  { id: 'juice', per100: { ...ZERO, energy: 45, protein: 0.7, fat: 0.2, carbohydrate: 10.4, sugars: 8.4, fibre: 0.2 }, sizes: [200, 250, 330] },
+  {
+    id: 'juice',
+    per100: { ...ZERO, energy: 45, protein: 0.7, fat: 0.2, carbohydrate: 10.4, sugars: 8.4, fibre: 0.2 },
+    sizes: [200, 250, 330]
+  },
   { id: 'energy', per100: { ...ZERO, energy: 45, carbohydrate: 11, sugars: 11, caffeine: 32 }, sizes: [250, 355, 500] },
   { id: 'beer', per100: { ...ZERO, energy: 43, protein: 0.5, carbohydrate: 3.6, alcohol: 3.9 }, sizes: [330, 500] },
-  { id: 'wine', per100: { ...ZERO, energy: 83, protein: 0.1, carbohydrate: 2.6, sugars: 0.8, alcohol: 10.6 }, sizes: [100, 150, 200] },
-  { id: 'spirits', per100: { ...ZERO, energy: 231, alcohol: 33.4 }, sizes: [20, 40] },
+  {
+    id: 'wine',
+    per100: { ...ZERO, energy: 83, protein: 0.1, carbohydrate: 2.6, sugars: 0.8, alcohol: 10.6 },
+    sizes: [100, 150, 200]
+  },
+  { id: 'spirits', per100: { ...ZERO, energy: 231, alcohol: 33.4 }, sizes: [20, 40] }
 ]
 
 /** The one-tap glasses on the day's water card. */
@@ -58,9 +77,17 @@ export function drinkEntry(d: DrinkKind, ml: number, date: string, name: string,
     sourceKind: 'drink',
     estimated: !isPlain(d),
     snapshot: {
-      name, brand: null, source: 'drink', sourceId: d.id, basisUnit: 'ml', nutrients: d.per100,
-      servings: [], defaultServingId: null, license: null, attribution,
-    },
+      name,
+      brand: null,
+      source: 'drink',
+      sourceId: d.id,
+      basisUnit: 'ml',
+      nutrients: d.per100,
+      servings: [],
+      defaultServingId: null,
+      license: null,
+      attribution
+    }
   }
 }
 
@@ -107,10 +134,9 @@ export function waterProgress(ml: number, goal: number | null | undefined): Wate
     goal: g,
     share: g == null ? null : Math.min(1, have / g),
     left: g == null ? null : Math.max(0, g - have),
-    done: g != null && have >= g,
+    done: g != null && have >= g
   }
 }
-
 
 /** The preset a diary entry was logged from, if it was one. */
 export function presetOf(e: Pick<DiaryEntry, 'snapshot'>): DrinkKind | undefined {

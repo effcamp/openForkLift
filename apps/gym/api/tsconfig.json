@@ -1,0 +1,22 @@
+{
+  // Checked only (noEmit): Node runs these files as they are (type stripping), so erasable syntax
+  // only and imports that name the .ts file. The tests stay JavaScript for now and aren't checked.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2024"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["*.ts", "trpc/*.ts", "types/**/*.d.ts"]
+}

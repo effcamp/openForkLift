@@ -7,7 +7,7 @@ import android.content.SharedPreferences;
 /**
  * The text selection handles, the native caret and the highlight in a native text field are drawn
  * by Android from the activity theme (colorAccent / colorControlActivated), where the page's CSS
- * cannot reach (#980). The page passes its accent here (lib/system-bars.js); it is kept in the
+ * cannot reach (#980). The page passes its accent here (lib/system-bars.ts); it is kept in the
  * preferences and laid over the theme as one of nine overlays (styles.xml, Accent.*), now and at
  * every start. Nothing saved yet (a new install, before the page has said) is the brand's green, a
  * new profile's accent since 1.4.5. A colour of the user's own takes the preset closest to it: a theme is fixed in
@@ -19,7 +19,7 @@ final class AccentTheme {
     static final String PREFS = "opengym_accent";
     static final String KEY = "accent";
 
-    // The same presets as lib/format.js ACCENTS, in that order.
+    // The same presets as lib/format.ts ACCENTS, in that order.
     static final String[] NAMES = { "brand", "lime", "sky", "orange", "violet", "pink", "red", "teal", "gold" };
     static final int[] COLORS = { 0xa3e635, 0x30d158, 0x0a84ff, 0xff9f0a, 0xbf5af2, 0xff375f, 0xff453a, 0x40c8e0, 0xffd60a };
 

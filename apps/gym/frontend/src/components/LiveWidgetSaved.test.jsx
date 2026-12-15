@@ -2,7 +2,7 @@
 // Settings > Workout > Live widget after its rework (1.4.5), from two sides the page's own tests
 // do not take: a profile saved before the rework comes up as it was saved (v2 as stored, v1 through
 // its migration, a kind's own picks as "Own setup" on), and every control of the page reaches the
-// thing it claims to change: the payload the phone draws (lib/live-activity.js buildLiveActivity,
+// thing it claims to change: the payload the phone draws (lib/live-activity.ts buildLiveActivity,
 // through the samples), or the strip on the workout screen for the one switch that is the app's.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -15,23 +15,23 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({ S: state.S, update: mut => { const next = structuredClone(state.S); mut(next); state.S = next } })
   return state
 })
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ timer: null, toast: (m, o) => mocks.toasts.push([m, o]), openSheet: fn => mocks.sheets.push(fn) })
   const useUI = selector => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.push(a) }))
-vi.mock('../lib/mobile.js', () => ({ MOBILE: false, nativePlatform: async () => null }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, nativePlatform: async () => null }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
-const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.jsx')
-const LL = await import('../lib/live-layout.js')
+const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.tsx')
+const LL = await import('../lib/live-layout.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }) }
@@ -57,8 +57,8 @@ const subOf = title => rowOf(title)?.querySelector('.lrow-s')?.textContent
 const said = () => host.querySelector('.gl-stage').getAttribute('aria-label')
 const flip = async title => { await click(rowSwitch(title)); await rerender(<LiveWidgetSettings />) }
 
-const { sampleLive } = await import('../lib/live-samples.js')
-const { glanceOf, normalizeGlance, detailsFor } = await import('../lib/live-glance.js')
+const { sampleLive } = await import('../lib/live-samples.ts')
+const { glanceOf, normalizeGlance, detailsFor } = await import('../lib/live-glance.ts')
 
 // What the phone is sent for the three moments and a superset, with the profile as it is now.
 const payload = () => ['strength', 'rest', 'done', 'superset'].map(m => JSON.stringify(sampleLive(mocks.S, m, { glance: glanceOf(mocks.S), now: 1e12 }))).join('\n')
@@ -146,7 +146,7 @@ describe('every control reaches what it claims to change', () => {
     expect(payload()).toBe(before)
     expect(glanceOf(mocks.S).card).toBe(true)
   })
-  it('Record hints sets the detail the Home Screen widget’s line is built from (lib/widget-logger.js), as Android’s row says', async () => {
+  it('Record hints sets the detail the Home Screen widget’s line is built from (lib/widget-logger.ts), as Android’s row says', async () => {
     mocks.S.liveWidget = normalizeGlance(null)
     expect(detailsFor(glanceOf(mocks.S), 'lift')).toContain('record')
     await render(<LiveWidgetSettings />)

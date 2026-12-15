@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 /* Equipment per gym (#808): each equipment profile keeps its own plates, dumbbells, bars and machine
-   stacks; the top-level fields are the active gym's copy (lib/gym-inventory.js). */
+   stacks; the top-level fields are the active gym's copy (lib/gym-inventory.ts). */
 import { describe, expect, it, beforeEach } from 'vitest'
-import { DEF, useStore } from '../store/useStore.js'
+import { DEF, useStore } from '../store/useStore.ts'
 import { EXDB } from './exercises-data.js'
-import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.js'
-import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.js'
-import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.js'
-import { barTypeWeight } from './bar.js'
-import { mergeStates, stampChange } from './sync-merge.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.ts'
+import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
+import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
+import { barTypeWeight } from './bar.ts'
+import { mergeStates, stampChange } from './sync-merge.ts'
+import { buildCompletedWorkout } from './finish-workout.ts'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id
 const CURL = EXDB.find(e => e.eq === 'dumbbell' && /curl/.test(e.n)).id

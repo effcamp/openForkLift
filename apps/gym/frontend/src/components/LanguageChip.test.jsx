@@ -6,25 +6,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const m = vi.hoisted(() => ({ sheets: [], setLang: null }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const st = { S: { lang: 'en', langAuto: true } }
   const useStore = sel => (sel ? sel(st) : st)
   useStore.getState = () => st
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const ui = { openSheet: render => { m.sheets.push(render); return { close: vi.fn() } }, toast: vi.fn() }
   const useUI = sel => (sel ? sel(ui) : ui)
   useUI.getState = () => ui
   return { useUI }
 })
-vi.mock('../lib/i18n.js', async orig => {
+vi.mock('../lib/i18n.ts', async orig => {
   const real = await orig()
   return { ...real, setLang: (...a) => m.setLang(...a) }
 })
-import LanguageChip, { languageOptions } from './LanguageChip.jsx'
-import { bindUI } from './ui.jsx'
-import { useUI } from '../store/useUI.js'
+import LanguageChip, { languageOptions } from './LanguageChip.tsx'
+import { bindUI } from './ui.tsx'
+import { useUI } from '../store/useUI.ts'
 
 bindUI(useUI)
 

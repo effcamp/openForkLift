@@ -13,10 +13,10 @@ export const LABEL_FIELDS = [
   { key: 'sugars', unit: 'g' },
   { key: 'fibre', unit: 'g' },
   { key: 'protein', unit: 'g' },
-  { key: 'salt', unit: 'g' },
+  { key: 'salt', unit: 'g' }
 ] as const
 
-export type LabelKey = typeof LABEL_FIELDS[number]['key']
+export type LabelKey = (typeof LABEL_FIELDS)[number]['key']
 
 export interface OwnFoodForm {
   name: string
@@ -34,7 +34,18 @@ export interface OwnFoodForm {
 }
 
 export function emptyForm(name = ''): OwnFoodForm {
-  return { name, brand: '', category: '', basisUnit: 'g', per: '100', values: {}, servingLabel: '', servingSize: null, packageSize: null, barcode: null }
+  return {
+    name,
+    brand: '',
+    category: '',
+    basisUnit: 'g',
+    per: '100',
+    values: {},
+    servingLabel: '',
+    servingSize: null,
+    packageSize: null,
+    barcode: null
+  }
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -43,7 +54,12 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 export function formFromFood(f: Food): OwnFoodForm {
   const values: OwnFoodForm['values'] = {}
   for (const { key } of LABEL_FIELDS) {
-    const n = key === 'salt' ? (typeof f.nutrients.sodium === 'number' ? (f.nutrients.sodium / 1000) * 2.5 : undefined) : f.nutrients[key]
+    const n =
+      key === 'salt'
+        ? typeof f.nutrients.sodium === 'number'
+          ? (f.nutrients.sodium / 1000) * 2.5
+          : undefined
+        : f.nutrients[key]
     values[key] = typeof n === 'number' ? round2(n) : null
   }
   const s = f.servings?.find(x => x.unit !== 'serving')
@@ -57,7 +73,7 @@ export function formFromFood(f: Food): OwnFoodForm {
     servingLabel: s?.label ?? '',
     servingSize: s?.quantity ?? null,
     packageSize: f.packageQuantity ?? null,
-    barcode: f.barcode ?? null,
+    barcode: f.barcode ?? null
   }
 }
 
@@ -89,7 +105,7 @@ export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
     basisUnit: f.basisUnit,
     nutrients,
     servings: size ? [{ label: f.servingLabel.trim() || servingWord, quantity: size, unit: f.basisUnit }] : [],
-    packageQuantity: f.packageSize && f.packageSize > 0 ? f.packageSize : null,
+    packageQuantity: f.packageSize && f.packageSize > 0 ? f.packageSize : null
   }
 }
 

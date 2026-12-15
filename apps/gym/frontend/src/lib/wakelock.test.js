@@ -43,7 +43,7 @@ let requestWakeLock, releaseWakeLock, wakeLockSupported
 beforeEach(async () => {
   fakeBrowser()
   vi.resetModules()   // the module holds process-wide state; each test gets a fresh one
-  ;({ requestWakeLock, releaseWakeLock, wakeLockSupported } = await import('./wakelock.js'))
+  ;({ requestWakeLock, releaseWakeLock, wakeLockSupported } = await import('./wakelock.ts'))
 })
 afterEach(() => { delete globalThis.document; delete globalThis.navigator })
 
@@ -124,7 +124,7 @@ describe('releaseWakeLock', () => {
     expect(requests).toBe(1)         // and we did not start wanting it again
   })
 
-  // The workout (App.jsx) and the circuit player hold the screen on separately. The player
+  // The workout (App.tsx) and the circuit player hold the screen on separately. The player
   // closing, pausing or finishing used to switch it off for the rest of the workout.
   it('keeps the lock while another holder still wants it', async () => {
     requestWakeLock(); await settle()   // the workout

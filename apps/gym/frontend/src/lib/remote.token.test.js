@@ -1,16 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // The device token is kept in the platform's secure storage, not in the pairing file
-// (lib/remote.js). The file keeps it only while the secure store will not hold it.
+// (lib/remote.ts). The file keeps it only while the secure store will not hold it.
 let file = null
 const store = new Map()
 let persists = true
 let readFails = 0
-vi.mock('./mobile.js', () => ({
+vi.mock('./mobile.ts', () => ({
   loadRemoteFile: async () => (file ? JSON.parse(JSON.stringify(file)) : null),
   saveRemoteFile: async d => { file = JSON.parse(JSON.stringify(d)) }
 }))
-vi.mock('./secure-store.js', () => ({
+vi.mock('./secure-store.ts', () => ({
   AFTER_FIRST_UNLOCK: 2,
   secureSet: async (k, v) => { if (v) store.set(k, v); else store.delete(k) },
   secureRemove: async k => { store.delete(k) },
@@ -18,14 +18,14 @@ vi.mock('./secure-store.js', () => ({
   secureRead: async k => { if (readFails > 0) { readFails--; throw new Error('keystore busy') } return store.get(k) || null }
 }))
 const auth = vi.fn()
-vi.mock('./api.js', () => ({
+vi.mock('./api.ts', () => ({
   deviceSignIn: async () => ({ token: 'fls_new', user: { id: 'u1', name: 'Olga' } }),
   setRemoteAuth: (...a) => auth(...a)
 }))
-vi.mock('./cf-access.js', () => ({ clearCfAccess: async () => {} }))
-vi.mock('./channel.js', () => ({ httpsOnlyBuild: async () => false }))
+vi.mock('./cf-access.ts', () => ({ clearCfAccess: async () => {} }))
+vi.mock('./channel.ts', () => ({ httpsOnlyBuild: async () => false }))
 
-const R = await import('./remote.js')
+const R = await import('./remote.ts')
 const KEY = 'forklift.deviceToken'
 
 describe('the device token lives in secure storage', () => {
@@ -77,5 +77,21 @@ describe('the device token lives in secure storage', () => {
   it('a phone from the old local mode has no token to read', async () => {
     file = { mode: 'local' }
     expect(await R.loadRemote()).toEqual({ mode: 'local' })
+  })
+
+  it('takes the new token the server hands over and drops the old one', async () => {
+    await R.connect('gym.example.com', 'pw')
+    auth.mockClear()
+    await R.adoptDeviceToken('fls_next')
+    expect(store.get(KEY)).toBe('fls_next')
+    expect(JSON.stringify(file)).not.toContain('fls_')
+    expect((await R.loadRemote()).token).toBe('fls_next')
+    expect(auth).toHaveBeenCalledWith('https://gym.example.com', 'fls_next')
+  })
+
+  it('ignores a token when the phone is not paired', async () => {
+    await R.adoptDeviceToken('fls_next')
+    expect(store.has(KEY)).toBe(false)
+    expect(file).toBe(null)
   })
 })

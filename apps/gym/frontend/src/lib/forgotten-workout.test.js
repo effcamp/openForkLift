@@ -1,11 +1,11 @@
-// Settings → Workout → Forgotten workouts (lib/forgotten-workout.js): idle, left the gym, the
+// Settings → Workout → Forgotten workouts (lib/forgotten-workout.ts): idle, left the gym, the
 // grace, nobody answering, and Reopen.
 import { describe, expect, it } from 'vitest'
 import {
   decideForgotten, honestEnd, idleSince, lastSetOf, usualRestSec, readForgottenPrefs, writeForgottenPrefs,
   leaveGymOn, forgottenForWatch, readForgottenState, writeForgottenState, keepGoingPatch,
   reopenRecord, saveReopen, readReopen, canReopen, applyReopen, REOPEN_MS, FORGOTTEN_DEFAULTS,
-} from './forgotten-workout.js'
+} from './forgotten-workout.ts'
 
 const MIN = 60000
 const T0 = Date.UTC(2026, 10, 7, 17, 0)

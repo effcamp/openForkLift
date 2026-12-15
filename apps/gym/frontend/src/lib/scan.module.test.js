@@ -1,9 +1,9 @@
-// lib/scan.js in the app: the scan goes to the app's own CodeScanner plugin (zxing-cpp,
+// lib/scan.ts in the app: the scan goes to the app's own CodeScanner plugin (zxing-cpp,
 // CodeScannerPlugin.java), never to Google's ML Kit. A closed scanner is a back-out, not an error.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const cs = vi.hoisted(() => ({ supported: true, answer: null, error: null, calls: [] }))
-vi.mock('./mobile.js', () => ({ MOBILE: true }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true }))
 vi.mock('@capacitor/core', () => ({
   registerPlugin: name => {
     cs.calls.push('register:' + name)
@@ -14,7 +14,7 @@ vi.mock('@capacitor/core', () => ({
   },
 }))
 
-import { scanCode, webScanner, importCodeFromImage } from './scan.js'
+import { scanCode, webScanner, importCodeFromImage } from './scan.ts'
 
 beforeEach(() => { cs.supported = true; cs.answer = null; cs.error = null })
 

@@ -4,11 +4,11 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from '../store/useStore.js'
-import Plan from './Plan.jsx'
+import { useStore } from '../store/useStore.ts'
+import Plan from './Plan.tsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../sheets.jsx', () => ({
+vi.mock('../sheets.tsx', () => ({
   dayAssignSheet: vi.fn(), confirmSheet: vi.fn(), menuSheet: vi.fn(),
 }))
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { setTrend, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel, setTrendOn } from './set-trend.js'
+import { setTrend, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel, setTrendOn } from './set-trend.ts'
 
 const set = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
 

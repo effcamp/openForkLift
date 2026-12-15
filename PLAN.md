@@ -131,7 +131,7 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
   the GitHub app on the phone) on `main`. In order, and each step only if everything before it passed:
   1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
      the merge's files are exactly `main`'s. Nothing to release → stop.
-  2. **checks**: typecheck, lint and unit tests of every package; the gym frontend suite in 4 shards.
+  2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards.
      The full suite runs here and not on every PR.
   3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below).
   4. **publish**: create the merge commit on `release`, tag it `vX.Y.Z`, push both atomically, publish
@@ -386,11 +386,16 @@ The repo is meant to be public, and done properly:
   worktree gets its own app port and browser session, so agents can check in parallel. Android
   (the app's WebView through Playwright's `_android` API) comes after the APK pipeline. See issue 12.
 - **Tooling**: pnpm, enforced, with one workspace and one lockfile (decided 2026-12-13; see
-  docs/DEV_ENVIRONMENT.md#pnpm), TypeScript everywhere new, shared
-  ESLint/Prettier configs, `.editorconfig`, Renovate or Dependabot for updates.
-- **TypeScript 7** (`tsc`, the native compiler) type-checks everything, in dev and in CI. Tools that
-  still need the compiler's JavaScript API (typescript-eslint) get TypeScript 6 side by side through the
-  `typescript` → `@typescript/typescript6` package alias, until TypeScript 7.1 ships its new API.
+  docs/DEV_ENVIRONMENT.md#pnpm), TypeScript everywhere new. Dependabot for updates, weekly with a
+  7-day cooldown, and pnpm's `minimumReleaseAge` holds hand installs to the same week (decided
+  2026-12-14, #99; see docs/DEPENDENCIES.md). One root config each for linting and formatting
+  (decided 2026-12-14, [docs/LINTING.md](docs/LINTING.md)): **Oxlint** with type-aware rules
+  (tsgolint) and a baseline of the problems the code already had, which only shrinks; **Biome**
+  formats TypeScript files (JavaScript joins as it is converted). No ESLint or Prettier. `pnpm check`
+  runs the format check, lint and type checks, as the Release workflow does.
+- **TypeScript 7** (`tsc`, the native compiler, formerly tsgo) type-checks everything, in dev and in
+  CI; one version for the workspace in the pnpm catalog. Type-aware lint rules run on tsgolint, which
+  is built on the same TypeScript 7 release, so no TypeScript 6 is needed (no typescript-eslint).
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
   Roll forward only (decided 2026-12-14): no down migrations or rollbacks; a bad migration is fixed by
   a new one.
@@ -417,3 +422,4 @@ The repo is meant to be public, and done properly:
 | 9 | Env files | Committed `.env` (defaults, no secrets) + gitignored `.env.local` (overrides, secrets) at the root, loaded by the root `package.json` scripts; worktrees also read the main checkout's `.env.local` |
 | 10 | Branching and releases | `main` + `release`. Work accumulates on `main`; the manually run *Release* workflow tests `main`, builds and pushes the images, then merges `main` into `release` with a merge commit, tags `vX.Y.Z`, publishes the GitHub Release and moves `:stable`. Version from Conventional Commits. Only the release deploy key may push `release` and `v*` tags. amd64 images, public on GHCR. No dev/staging/prod chain |
 | 11 | openGym names left after the rebrand (2026-12-14) | Renamed where a person or a deployment sees them: the compose project (`forklift`, one-time move in docs/UPGRADING.md), the MCP env (`FORKLIFT_URL`, `FORKLIFT_TOKEN`, `FORKLIFT_LOCALE`, `FORKLIFT_API_URL`; the `OPENGYM_*` names still read), the upload header (the server reads `X-ForkLift-Account` too; the app keeps sending `X-OpenGym-Account` until no 0.1.0 server is left, since that server's CORS allows only the old name), backup file names (`forklift-backup-*`; old ones still read and pruned), the admin socket, image label and frontend package. **Kept** where the name is stored data, since renaming would need a migration for nothing a person sees: files and IndexedDB/cache names on the phone, Health Connect record ids, window events and Android class names (a renamed widget provider drops placed widgets), and the token hash prefixes (`opengym-token:`, `opengym-refresh:`; changing them ends every token). Upstream's own docs under `apps/gym/` still say openGym. |
+| 12 | API style (2026-12-14) | tRPC 11 with Zod 4 input schemas, served at `/api/trpc` (api/trpc/). Every field has a `.describe()`, so the same schemas can define the MCP tools. No OpenAPI adapter. One implementation per operation (server.ts `ops`); the REST routes stay beside the procedures until the app's client has moved to tRPC + TanStack Query, and as long as an older app may call them. Login, sign-up, the password change, OAuth, media bytes and nutrition stay REST |

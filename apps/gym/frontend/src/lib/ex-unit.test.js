@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest'
 import {
   exUnitOf, exConverted, withExUnit, shownWeight, storedWeight, exView, viewTarget, storedTarget,
   viewRow, storedRow, viewEntry, storedEntry, storedBar,
-} from './ex-unit.js'
-import { convertStateUnit, convertExact, convertStep } from './units.js'
-import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
-import { inventoryFor, baseWeightFor, rowLoad } from './plates.js'
-import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.js'
-import { weightIncrement, stepWeight } from './progression.js'
-import { pctWeight } from './programmes.js'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
-import { EXIDX } from './exercises.js'
-import { workoutText } from './workout-text.js'
-import { cleanNum } from './format.js'
-import { exUnitTag } from './ex-unit.js'
+} from './ex-unit.ts'
+import { convertStateUnit, convertExact, convertStep } from './units.ts'
+import { buildPlannedEntry, buildSessionEntry } from './session-start.ts'
+import { inventoryFor, baseWeightFor, rowLoad } from './plates.ts'
+import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
+import { weightIncrement, stepWeight } from './progression.ts'
+import { pctWeight } from './programmes.ts'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
+import { EXIDX } from './exercises.ts'
+import { workoutText } from './workout-text.ts'
+import { cleanNum } from './format.ts'
+import { exUnitTag } from './ex-unit.ts'
 
 const BENCH = '0025'   // barbell bench press
 const CURL = '0294'    // dumbbell curl

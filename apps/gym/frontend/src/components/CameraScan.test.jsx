@@ -5,10 +5,10 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/scan-web.js', () => ({ decodeSource: vi.fn() }))
+vi.mock('../lib/scan-web.ts', () => ({ decodeSource: vi.fn() }))
 const importCodeFromImage = vi.fn()
-vi.mock('../lib/scan.js', () => ({ importCodeFromImage: (...a) => importCodeFromImage(...a) }))
-import CameraScan from './CameraScan.jsx'
+vi.mock('../lib/scan.ts', () => ({ importCodeFromImage: (...a) => importCodeFromImage(...a) }))
+import CameraScan from './CameraScan.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, host

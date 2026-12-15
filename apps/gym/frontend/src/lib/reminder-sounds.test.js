@@ -1,4 +1,4 @@
-// A sound for each kind of reminder (lib/reminder-sounds.js).
+// A sound for each kind of reminder (lib/reminder-sounds.ts).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ platform: 'android', calls: [] }))
@@ -21,7 +21,7 @@ let m
 beforeEach(async () => {
   vi.resetModules()
   h.platform = 'android'; h.calls = []
-  m = await import('./reminder-sounds.js')
+  m = await import('./reminder-sounds.ts')
 })
 
 describe('reminder sounds', () => {
@@ -62,7 +62,7 @@ describe('reminder sounds', () => {
   it('does nothing on the iPhone', async () => {
     h.platform = 'ios'
     vi.resetModules()
-    m = await import('./reminder-sounds.js')
+    m = await import('./reminder-sounds.ts')
     expect(await m.reminderSoundsBuilt()).toBe(false)
     expect(await m.reminderChannel({ reminderSounds: { workout: { tone: 'bell' } } }, 'workout')).toBe(null)
     expect(h.calls).toEqual([])

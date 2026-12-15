@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import LineChart from './LineChart.jsx'
-import { fmtDate, isoOf } from '../lib/format.js'
+import LineChart from './LineChart.tsx'
+import { fmtDate, isoOf } from '../lib/format.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -275,12 +275,12 @@ describe('LineChart accessible name', () => {
 
 // Every chart on screen has to carry a name; a new call site that forgets one is what this stops.
 // Walked from the tree rather than a list of files, so a chart added in a new file cannot slip in
-// unnamed the way four view files here did (sheets.jsx and five Stats branches were among them).
+// unnamed the way four view files here did (sheets.tsx and five Stats branches were among them).
 describe('every LineChart call site names its chart', () => {
   const jsx = (dir) => readdirSync(resolve(process.cwd(), 'src', dir), { withFileTypes: true }).flatMap(d => {
     const name = dir ? dir + '/' + d.name : d.name
     if (d.isDirectory()) return jsx(name)
-    return /\.(jsx|js)$/.test(d.name) && !/\.test\./.test(d.name) ? [name] : []
+    return /\.(jsx|js|tsx|ts)$/.test(d.name) && !/\.test\./.test(d.name) ? [name] : []
   })
   const files = jsx('').filter(f => readFileSync(resolve(process.cwd(), 'src', f), 'utf8').includes('<LineChart'))
 

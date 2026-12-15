@@ -22,7 +22,7 @@ flowchart LR
 
   subgraph Server["Your server (docker compose)"]
     N["web: nginx<br/>app files, 180 px media"]
-    API["api: node:http<br/>server.js"]
+    API["api: node:http<br/>server.ts"]
     D[("./data<br/>uploads/, audit.log")]
     PG[("Postgres<br/>the owner, sessions,<br/>the profile's records")]
   end
@@ -50,13 +50,12 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 
 | Path | What lives there |
 |---|---|
-| `frontend/src/` | The app. `App.jsx` routes to `views/` (one file per screen), `sheets.jsx` holds the bottom sheets, `components/` the shared UI, `store/` the two Zustand stores, `lib/` the logic |
+| `frontend/src/` | The app. `App.tsx` routes to `views/` (one file per screen), `sheets.tsx` holds the bottom sheets, `components/` the shared UI, `store/` the two Zustand stores, `lib/` the logic |
 | `frontend/src/lib/` | Pure helpers, each with a `*.test.js` beside it: progression, 1RM, recovery, sync merge, imports, media, the native bridges |
 | `frontend/src/locales/` | One pack per language. The key is the English text, English itself has no pack |
 | `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
 | `frontend/android/`, `frontend/ios/` | The Capacitor shells and the native plugins (rest alarm, Health Connect, Apple Health, watch, widgets, animation packs) |
-| `api/` | `server.js` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.js`, `records.js`, `queue.js`, `nudge.js`, `rate-limit.js`, `durable.js`, `password.js`, `passkeys-store.js`, `device-link.js` |
-| `api/coach/` | The optional AI Coach. `core/` has no server state and is shared with the phone apps |
+| `api/` | `server.ts` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.ts`, `records.ts`, `queue.ts`, `nudge.ts`, `rate-limit.ts`, `durable.ts`, `password.ts`, `sessions.ts`, `tokens.ts` |
 | `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
 | `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
 | `mcp/` | Optional MCP server for AI clients: reads and writes through the API with a scoped token |
@@ -66,22 +65,22 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 
 ```mermaid
 flowchart TB
-  V["views/ and sheets.jsx<br/>(screens and bottom sheets)"] --> S["store/useStore.js<br/>persisted state S"]
-  V --> U["store/useUI.js<br/>modals, toasts, timers"]
+  V["views/ and sheets.tsx<br/>(screens and bottom sheets)"] --> S["store/useStore.ts<br/>persisted state S"]
+  V --> U["store/useUI.ts<br/>modals, toasts, timers"]
   V --> L["lib/ (pure logic)"]
   S --> L
-  S -- "debounced push, pull, merge" --> API["lib/api.js<br/>the only fetch wrapper"]
-  S -- "file mirror" --> M["lib/mobile.js<br/>Capacitor Filesystem"]
+  S -- "debounced push, pull, merge" --> API["lib/api.ts<br/>the only fetch wrapper"]
+  S -- "file mirror" --> M["lib/mobile.ts<br/>Capacitor Filesystem"]
   L -. "native bridges" .-> P["Capacitor plugins<br/>android/ and ios/"]
 ```
 
-- **State.** `useStore.js` holds everything a profile owns (`S`): routines, workouts, weigh-ins,
+- **State.** `useStore.ts` holds everything a profile owns (`S`): routines, workouts, weigh-ins,
   settings. It is saved to `localStorage`, mirrored to a file on the phones (WebView storage can be
-  evicted), and pushed to the server when signed in. `useUI.js` is everything that should not
+  evicted), and pushed to the server when signed in. `useUI.ts` is everything that should not
   survive a reload.
 - **Logic in `lib/`.** Anything that decides what you lift next, or reads a logged session back, is
   a pure function with a test beside it. Views stay thin.
-- **Platform switches.** `lib/mobile.js` (`MOBILE`), `lib/channel.js` (APK or store build) and the
+- **Platform switches.** `lib/mobile.ts` (`MOBILE`), `lib/channel.ts` (APK or store build) and the
   `VITE_DEMO` flag for the demo. Native code is only reached through Capacitor plugins.
 
 ## Sync
@@ -99,27 +98,22 @@ imported. When you change one side, change the other in the same pull request:
 
 | Frontend | Server | Held together by |
 |---|---|---|
-| `lib/glyphs.js` | `api/coach/core/glyphs.js` | `lib/coach-parity.test.js` |
-| `lib/nudge.js` | `api/nudge.js` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
-| `lib/queue.js` | `api/queue.js` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
+| `lib/nudge.ts` | `api/nudge.ts` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
+| `lib/queue.ts` | `api/queue.ts` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
 
-The last two have no test that compares the code itself, so a change on one side only is not
+Neither has a test that compares the code itself, so a change on one side only is not
 caught automatically.
 
 Equipment per gym (#808) needed no new rule on either side, on purpose. Each equipment profile
 carries its gym's `plates`, `dumbbells`, `barDefaults` and `stackWeights` as ordinary entry fields
 (merged field by field like any other, and put back by the server when an older app leaves them
 out), and the top-level fields of the same names stay the active gym's copy, which every reader and
-every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each
+every older app keeps using. `frontend/src/lib/gym-inventory.ts` keeps the two in step on each
 change; its header says how and why.
-
-The Coach goes the other way: `frontend/src/lib/coach-local.js` imports `api/coach/core/` directly,
-so the phone apps run the same prompts and validation as the server. That is why the web image
-copies `api/coach/core/` into its build stage.
 
 ## Server
 
-`api/server.js` is a single `node:http` server. Routes are keys of one object
+`api/server.ts` is a single `node:http` server. Routes are keys of one object
 (`routes['GET /api/health']`), matched on method and path. The server's own state (the owner,
 sessions, push subscriptions, tokens) and the profile's records are in Postgres (`DATABASE_URL`);
 `DATA_DIR` keeps the uploads and logs.
@@ -157,9 +151,9 @@ packages are put together and signed on the release machine (`scripts/android/bu
   Apple Watch taking the workout, the iPhone runs the workout session itself so AirPods Pro 3 measure
   the heart rate, which fills the same per-set fields the watch does.
 - **Widgets and the Live Activity** (`ios/App/OpenGymWidgets`): the page writes a small snapshot to
-  the App Group (`lib/widgets.js` → `WidgetBridgePlugin.swift`), the widgets read it. On Android the
+  the App Group (`lib/widgets.ts` → `WidgetBridgePlugin.swift`), the widgets read it. On Android the
   same snapshot goes to SharedPreferences (`WidgetBridgePlugin.java`) and `OpenGymWidgetProvider.java`
-  draws the Home Screen widget. A tap opens an `forklift://` link the page routes (`lib/widget-links.js`).
+  draws the Home Screen widget. A tap opens an `forklift://` link the page routes (`lib/widget-links.ts`).
 - **Animation packs** (`ios/App/AnimationPacksDownloader`, `AnimationPacksPlugin.swift`): the
   sharper animation sizes as Apple-hosted Background Assets.
 

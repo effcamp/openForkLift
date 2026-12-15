@@ -3,9 +3,10 @@
 // assistance machine takes its help off it. The saved `vol`, records and progression stay as
 // logged, so the switch can be flipped back without touching history.
 import { describe, expect, it } from 'vitest'
-import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
-import { workoutVolume, sessionVolume, lifetimeVolume } from './history.js'
-import { exerciseHistory } from './exercise-history.js'
+import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
+import { workoutVolume, sessionVolume, lifetimeVolume } from './history.ts'
+import { exerciseHistory } from './exercise-history.ts'
+import { instantAt } from './time.ts'
 
 const PULLUP = '0652', DIP = '0251', PUSHUP = '0662', KNEE_PUSHUP = '1182', INCLINE = '0493', DECLINE = '0279'
 const ASSISTED_PULLUP = '0017', WEIGHTED_PULLUP = '0841', BENCH_DIP = '0129', BAND_PULLUP = '0970', BENCH = '0025'
@@ -45,11 +46,18 @@ describe('bodyweightFor: the weigh-in a session was done at', () => {
     expect(bodyweightFor(session('2026-10-02', [], { bw: 79 }), S)).toBe(79)
   })
   it('else read off the log between the weigh-ins around it, whatever the stored order', () => {
-    // 10:00 on the 4th sits 70 of the 216 hours from noon on the 1st (80) to noon on the 10th (82)
-    expect(bodyweightFor(session('2026-10-04', []), S)).toBeCloseTo(80 + 2 * 70 / 216, 6)
-    expect(bodyweightFor(session('2026-10-07', []), S)).toBeCloseTo(80 + 2 * 142 / 216, 6)
+    // 10:00 on the 4th sits 70 of the 216 hours from noon on the 1st (80) to noon on the 10th (82),
+    // by the clock; the line runs on real time, so where DST changes in between (Lord Howe, on the
+    // 4th) the fraction is measured in real hours.
+    const t1 = instantAt('2026-10-01', '12:00'), t10 = instantAt('2026-10-10', '12:00')
+    const along = d => (instantAt(d, '10:00') - t1) / (t10 - t1)
+    expect(bodyweightFor(session('2026-10-04', []), S)).toBeCloseTo(80 + 2 * along('2026-10-04'), 6)
+    expect(bodyweightFor(session('2026-10-07', []), S)).toBeCloseTo(80 + 2 * along('2026-10-07'), 6)
     // no start time: noon of its day, nine tenths of the way from the 10th (82) to the 20th (84)
     expect(bodyweightFor({ d: '2026-10-19', entries: [] }, S)).toBeCloseTo(83.8, 6)
+  })
+  it('with neither a start nor a day: the latest weigh-in', () => {
+    expect(bodyweightFor({ entries: [] }, S)).toBe(84)
   })
   it('before the first weigh-in or after the latest: the nearest one, however far', () => {
     expect(bodyweightFor(session('2026-09-01', []), S)).toBe(80)

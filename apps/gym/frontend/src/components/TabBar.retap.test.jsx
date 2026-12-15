@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
-// The tab you are on, tapped again: to the top of its page (lib/scroll-top.js), and from the top of
+// The tab you are on, tapped again: to the top of its page (lib/scroll-top.ts), and from the top of
 // Exercises into its search field. A tap on another tab still just switches.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cancelGlideCheck } from '../lib/scroll-top.js'
-import TabBar from './TabBar.jsx'
-import { DEF, useStore } from '../store/useStore.js'
+import { cancelGlideCheck } from '../lib/scroll-top.ts'
+import TabBar from './TabBar.tsx'
+import { DEF, useStore } from '../store/useStore.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -26,7 +26,7 @@ beforeEach(() => {
   window.matchMedia = vi.fn(q => ({ matches: reduce && q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }))
   window.scrollTo = vi.fn()
   at(0)
-  // The page as App.jsx draws it, with the Library's search field in it.
+  // The page as App.tsx draws it, with the Library's search field in it.
   page = document.createElement('div'); page.id = 'app'
   page.innerHTML = '<div class="page"><div class="search"><input class="input"></div></div>'
   document.body.appendChild(page)

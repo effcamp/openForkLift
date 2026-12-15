@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from './delete-workouts.js'
-import { stampDeletions } from './sync-merge.js'
+import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from './delete-workouts.ts'
+import { stampDeletions } from './sync-merge.ts'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -38,8 +38,8 @@ describe('delete workouts only', () => {
     expect(restoreWorkouts(after, removed)).toBe(0)
   })
   it('the sheet says what stays, runs and recovery sessions included, in every language (QA2 1.4.5)', () => {
-    const src = readFileSync(fileURLToPath(new URL('../components/DeleteWorkouts.jsx', import.meta.url)), 'utf8')
-    const key = src.match(/t\('(Clears your training log[^']*)'\)/)[1]
+    const src = readFileSync(fileURLToPath(new URL('../components/DeleteWorkouts.tsx', import.meta.url)), 'utf8')
+    const key = src.match(/t\(\s*'(Clears your training log[^']*)'\s*\)/)[1]
     expect(key).toMatch(/activities like runs or rides, recovery sessions/)
     const dir = fileURLToPath(new URL('../locales/', import.meta.url))
     for (const f of readdirSync(dir).filter(f => /^[a-z-]+\.js$/i.test(f))) {

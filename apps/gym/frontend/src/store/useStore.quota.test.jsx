@@ -9,8 +9,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ api: null }))
-vi.mock('../lib/api.js', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
-vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
+vi.mock('../lib/api.ts', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 
 import { recordServer } from './record-server.test-helper.js'
 
@@ -22,7 +22,7 @@ let srv
 const server = doc => { srv = recordServer(h.api = vi.fn(), doc) }
 async function openApp() {
   vi.resetModules()
-  const m = await import('./useStore.js')
+  const m = await import('./useStore.ts')
   m.useStore.setState({ user: { id: 'u1' }, ready: true })
   return m
 }

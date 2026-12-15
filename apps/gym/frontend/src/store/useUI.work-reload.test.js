@@ -4,11 +4,11 @@
 // one that ended while the app was away is written to its set as held to the end.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
-vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
+vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-import { useUI, restoreWork, WORK_KEY } from './useUI.js'
-import { useStore } from './useStore.js'
+import { useUI, restoreWork, WORK_KEY } from './useUI.ts'
+import { useStore } from './useStore.ts'
 
 const saved = () => JSON.parse(localStorage.getItem(WORK_KEY) || 'null')
 const plankSet = () => useStore.getState().S.active.entries[1].sets[0]

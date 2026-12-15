@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Logging a set from the Home Screen widget (lib/widget-logger.js): what the widget steps through,
+// Logging a set from the Home Screen widget (lib/widget-logger.ts): what the widget steps through,
 // and the taps that come back. A tap is applied once, by its id: through the workout screen's own
 // tick when it is open, straight into the stored workout when it is not, and only then acked.
 const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 'android' } })
-vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => h.platform }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => h.platform }))
 
-const W = await import('./widget-logger.js')
+const W = await import('./widget-logger.ts')
 const CURL = '0294'      // dumbbell biceps curl
-const { buildWidgetSnapshot } = await import('./widgets.js')
+const { buildWidgetSnapshot } = await import('./widgets.ts')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', inc: 2.5, ...(over.target || {}) }, sets, ...over })

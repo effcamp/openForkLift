@@ -1,7 +1,7 @@
 // The built-in sound each timer slot plays (Settings → Sound), and what a profile that still names
 // a sound of one's own (cut) gets instead.
 import { describe, expect, it } from 'vitest'
-import { slotChoice, setSlot, toneFor, kindChoice, setKindSound } from './user-sounds.js'
+import { slotChoice, setSlot, toneFor, kindChoice, setKindSound } from './user-sounds.ts'
 
 describe('the timer slots', () => {
   it('a slot plays the chosen one, the hold follows the rest until it has its own', () => {

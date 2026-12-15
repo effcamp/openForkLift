@@ -5,7 +5,7 @@
    happens here — a row pruned after a dead send, a rebuilt db.json — so the client re-sends it on
    every boot (an upsert that keeps `created`), asks /api/push/status before Settings shows "on",
    and tags it with a device id so a rest-timer alert goes to the device that started the rest.
-   Real server.js in a child. */
+   Real server.ts in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -34,7 +34,7 @@ async function startServer(t, subs = []) {
     users: [{ id: 'u_test_1', name: 'One', created: new Date().toISOString() }, { id: 'u_test_2', name: 'Two', created: new Date().toISOString() }],
     creds: [], subs
   })));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' }
   });
@@ -79,6 +79,8 @@ test('an oversized row from an older db.json is dropped at boot', async t => {
   const ok = { userId: 'u_test_1', endpoint: 'https://push.example/ok', keys, created: new Date().toISOString() };
   const big = { userId: 'u_test_1', endpoint: 'https://push.example/' + 'b'.repeat(10000), keys, created: new Date().toISOString() };
   const h = await startServer(t, [ok, big]);
-  const subs = (await readDb(h)).subs;
+  // The drop is saved in the background at boot, so the server may announce its port first.
+  let subs = (await readDb(h)).subs;
+  for (let i = 0; i < 40 && subs.length > 1; i++) { await new Promise(r => setTimeout(r, 50)); subs = (await readDb(h)).subs; }
   assert.deepEqual(subs.map(s => s.endpoint), ['https://push.example/ok']);
 });

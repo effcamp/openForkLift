@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
-import { mobileViewport } from './src/lib/viewport-zoom.js'
+import { mobileViewport } from './src/lib/viewport-zoom.ts'
 
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // The API refuses a state-changing request that a browser sent from anywhere other than its own
@@ -64,6 +64,38 @@ const umami = {
 // build into a private outDir left `__BUILD__` unstamped in its sw.js.
 // The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.mjs),
 // so it is there offline before the page has ever needed it.
+// main.ts loads the app (start.tsx) with a dynamic import, after Temporal is there. Its chunks are
+// then only asked for once main.ts has run: one round trip more than when the app was the entry
+// itself. index.html preloads them instead, so they download beside main.ts as they used to.
+const appPreload = {
+  name: 'forklift-app-preload',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle }) {
+      if (!bundle) return []
+      const chunks = Object.values(bundle).filter(c => c.type === 'chunk')
+      const start = chunks.find(c => c.facadeModuleId?.endsWith('/src/start.tsx'))
+      if (!start) return []
+      const byName = new Map(chunks.map(c => [c.fileName, c]))
+      const files = new Set()
+      const walk = c => {
+        if (files.has(c.fileName)) return
+        files.add(c.fileName)
+        for (const f of c.imports) if (byName.has(f)) walk(byName.get(f))
+      }
+      walk(start)
+      // Their stylesheets too, as links, the way the entry's own were: the page has its styles
+      // before the app draws (the boot screen's are inline in index.html).
+      const css = [...files].flatMap(f => [...(byName.get(f).viteMetadata?.importedCss ?? [])])
+      return [
+        ...css.filter(f => !html.includes(f)).map(f => ({ tag: 'link', attrs: { rel: 'stylesheet', crossorigin: true, href: './' + f }, injectTo: 'head' })),
+        ...[...files].filter(f => !html.includes(f)).map(f => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './' + f }, injectTo: 'head' }))
+      ]
+    }
+  }
+}
+
 let outDir = fileURLToPath(new URL('./dist/', import.meta.url))
 let lazy = []
 const swStamp = {
@@ -83,7 +115,7 @@ const swStamp = {
 // the mobile build and `cap sync` (two builds in one worktree) shipped the web shell inside an
 // APK: no Android-only settings, a service worker, the browser sign-in. scripts/check-mobile-bundle.mjs
 // reads this tag in the synced copy after `cap sync` and fails the build without it.
-// The phone flavour also keeps zooming off (src/lib/viewport-zoom.js): the web build lets people
+// The phone flavour also keeps zooming off (src/lib/viewport-zoom.ts): the web build lets people
 // pinch, the Capacitor apps stay as they were.
 const flavor = {
   name: 'forklift-flavor',
@@ -102,12 +134,11 @@ const appVersion = process.env.APP_BUILD || pkgVersion
 
 export default defineConfig({
 define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [react(), umami, flavor, swStamp, catalogueMedia],
+  plugins: [react(), umami, flavor, swStamp, catalogueMedia, appPreload],
   base: './',
   server: {
-    // The shared domain code (exercise library, streaks, routine validation) lives in
-    // ../api/coach/core and is imported by the app. vite build and vitest already reach it; the dev
-    // server needs to be told the workspace is wider than frontend/.
+    // The app imports a few files from outside frontend/; vite build and vitest already reach them,
+    // the dev server needs to be told the workspace is wider than frontend/.
     fs: { allow: ['..'] },
     proxy: {
       '/api': { target: backend, changeOrigin: true, headers: { Origin: apiOrigin } },

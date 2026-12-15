@@ -1,4 +1,4 @@
-// Korean UI strings. Keys are the English source strings (see lib/i18n.js).
+// Korean UI strings. Keys are the English source strings (see lib/i18n.ts).
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}의 새로운 기능",
@@ -1687,7 +1687,7 @@ export default {
   '{0} %': '{0}%',
   '{0} MB': '{0} MB',
   'Checksum not available, so not installing': '체크섬을 확인할 수 없어 설치하지 않습니다',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': '다음: {0}, 오늘',
   'Next: {0}': '다음: {0}',
   'Next week starts {0}': '다음 주는 {0}에 시작됩니다',
@@ -2017,7 +2017,7 @@ export default {
   'Something went wrong on this phone.': '이 휴대폰에서 문제가 발생했습니다.',
   'Coach week': '코치 주간',
   'Your loop': '내 순환',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': '로테이션',
   'Fixed Week': '고정 주간',
   'Externally managed': '외부에서 관리됨',
@@ -2094,7 +2094,7 @@ export default {
   'This folder can’t be used for backups.': '이 폴더는 백업에 사용할 수 없습니다.',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift이 더 이상 “{0}”에 쓸 수 없어서 사본을 다시 Documents/ForkLift에 저장합니다. 그 폴더로 돌아가려면 다시 선택하세요.',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'ForkLift이 더 이상 선택한 폴더에 쓸 수 없어서 사본을 다시 Documents/ForkLift에 저장합니다. 그 폴더로 돌아가려면 다시 선택하세요.',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': '계획된 운동을 건너뛰면 알려 주기',
   'Nudge tone': '알림 말투',
   'Friendly': '다정하게',
@@ -6577,4 +6577,16 @@ export default {
   "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.": "This phone disconnects from your server and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.",
   "Disconnected. Connect again to keep using ForkLift.": "Disconnected. Connect again to keep using ForkLift.",
   "Not connected to a server": "Not connected to a server",
+  "Recent sign-ins": "Recent sign-ins",
+  "No sign-ins yet.": "No sign-ins yet.",
+  "Account created": "Account created",
+  "Wrong password": "Wrong password",
+  "Wrong password {0} times": "Wrong password {0} times",
+  "Wrong password, then sign-in paused": "Wrong password, then sign-in paused",
+  "Wrong password {0} times, then sign-in paused": "Wrong password {0} times, then sign-in paused",
+  "Password changed": "Password changed",
+  "Password reset on the server": "Password reset on the server",
+  "Signed out everywhere": "Signed out everywhere",
+  "Signed out from Settings": "Signed out from Settings",
+  "Signed out after a long time unused": "Signed out after a long time unused",
 }

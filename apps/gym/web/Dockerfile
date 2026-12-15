@@ -19,10 +19,9 @@ WORKDIR /ws
 COPY --from=workspace package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY --from=workspace scripts/only-pnpm.mjs ./scripts/
 COPY frontend/package.json ./apps/gym/frontend/
-# The frontend sits at /app/frontend, not /app: the Coach's runtime-neutral core lives in
-# api/coach/core and is imported from frontend/src as ../../../api/coach/core/*, so the two
-# have to keep the same relative position they have in the repository. Copying frontend/ alone
-# is exactly what made the v1.2.15 web image fail to build.
+# The frontend sits at /app/frontend. frontend/src imports packages/db/src/records.ts by a relative
+# path that, from there, climbs to / (`..` stops at the root), so the file is copied to /packages/db
+# (below).
 # `pnpm deploy` writes the frontend's own node_modules (dev dependencies included: vite builds it)
 # from the lockfile. --ignore-scripts: the web image only needs `vite build`, and no postinstall
 # should be able to break it (@capacitor/assets' sharp download once timed out on the shared
@@ -30,7 +29,6 @@ COPY frontend/package.json ./apps/gym/frontend/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter forklift-gym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
 WORKDIR /app/frontend
-COPY api/coach/core/ /app/api/coach/core/
 # The profile as records (lib/profile-records.ts imports it from packages/db, at this same place relative to the app).
 COPY --from=workspace packages/db/src/records.ts /packages/db/src/records.ts
 COPY frontend/ ./
@@ -131,11 +129,11 @@ ENV MCP_BACKEND=mcp
 ENV MCP_PORT=3100
 # Sent on every page and file. Scripts run only from this origin, plus the one inline script in
 # frontend/index.html by its hash (src/lib/csp.test.js keeps the two in step). No frames at all
-# (frame-src 'none'; the YouTube player was removed): the print frame, lib/print-doc.js, has no
+# (frame-src 'none'; the YouTube player was removed): the print frame, lib/print-doc.ts, has no
 # address, so frame-src never applies to it. connect-src stays open to any https: and http: address: the device talks
 # to servers the person chose (WebDAV backup, the openNutrition link). Behind a proxy that injects a script of its own (analytics), set this to a
 # policy that allows it, or to "frame-ancestors 'none'" for the old header.
-ENV CONTENT_SECURITY_POLICY="default-src 'self'; script-src 'self' 'sha256-aXRVwV6g7vV9w7OdZXnKviQA3O5H2zyil4ViPUTQYTM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+ENV CONTENT_SECURITY_POLICY="default-src 'self'; script-src 'self' 'sha256-fHHUhxipgnv1Q3cJmZb9NYizG9O3VlGG7KxhSRtV3rI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # Probe the port nginx was actually told to listen on (NGINX_PORT is configurable, so a
 # hardcoded http://localhost/ breaks on any instance that changed it), and address it as

@@ -4,12 +4,12 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Tools from './Tools.jsx'
-import { DEF, useStore } from '../store/useStore.js'
-import { estimate1RM } from '../lib/onerm.js'
-import { dots } from '../lib/calculators.js'
+import Tools from './Tools.tsx'
+import { DEF, useStore } from '../store/useStore.ts'
+import { estimate1RM } from '../lib/onerm.ts'
+import { dots } from '../lib/calculators.ts'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = value => JSON.parse(JSON.stringify(value))
 

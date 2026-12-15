@@ -8,10 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const m = vi.hoisted(() => ({ link: { rows: [], overall: 'none' }, open: null }))
-vi.mock('./useDeviceLink.js', () => ({ useDeviceLink: () => m.link }))
-vi.mock('./DevicesSheet.jsx', () => ({ openDevicesSheet: () => m.open() }))
+vi.mock('./useDeviceLink.ts', () => ({ useDeviceLink: () => m.link }))
+vi.mock('./DevicesSheet.tsx', () => ({ openDevicesSheet: () => m.open() }))
 
-import LinkSign, { showLinkSign } from './LinkSign.jsx'
+import LinkSign, { showLinkSign } from './LinkSign.tsx'
 
 const server = (state, warn = false) => ({ id: 'server', kind: 'server', state, warn })
 

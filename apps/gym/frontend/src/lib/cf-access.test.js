@@ -4,7 +4,7 @@
    server it was entered for — the pairing itself included — and on nothing else. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./mobile.js', () => ({ MOBILE: true, loadRemoteFile: async () => null, saveRemoteFile: async () => {} }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, loadRemoteFile: async () => null, saveRemoteFile: async () => {} }))
 const backing = new Map()
 const plug = { failGet: 0, setArgs: [] }
 vi.mock('@aparajita/capacitor-secure-storage', () => ({
@@ -15,9 +15,9 @@ vi.mock('@aparajita/capacitor-secure-storage', () => ({
   }
 }))
 
-import { api, deviceSignIn, setRemoteAuth, cfAccessRefusal } from './api.js'
-import { accessHeaders, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.js'
-import { forgetRemote } from './remote.js'
+import { api, deviceSignIn, setRemoteAuth, cfAccessRefusal } from './api.ts'
+import { accessHeaders, loadCfAccess, reloadCfAccess, needsCfAccessReload, saveCfAccess } from './cf-access.ts'
+import { forgetRemote } from './remote.ts'
 
 const ok = body => vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } }))
 
@@ -143,7 +143,7 @@ describe('a Cloudflare Access token that could not be read', () => {
   it('is read again on its own, and on resume or Try again', async () => {
     await saveCfAccess({ clientId: 'id', clientSecret: 'secret', server: GYM })
     // a fresh start: nothing in use yet, and the first read fails
-    const { setAccessHeaders } = await import('./api.js')
+    const { setAccessHeaders } = await import('./api.ts')
     setAccessHeaders({}, '')
     vi.useFakeTimers()
     plug.failGet = 1

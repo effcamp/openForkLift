@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A big video is made smaller on the device before it is kept (lib/video-shrink.js): the picker
+// A big video is made smaller on the device before it is kept (lib/video-shrink.ts): the picker
 // hands the ingest the smaller clip, shows how far it got, and says so when even that is too big.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -8,25 +8,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const h = vi.hoisted(() => ({ toast: vi.fn(), seen: [], tooBig: false, labels: [] }))
-vi.mock('../lib/media-ingest.js', () => ({
+vi.mock('../lib/media-ingest.ts', () => ({
   ingestMediaFile: async file => {
     h.seen.push(file)
     if (h.tooBig) throw Object.assign(new Error('too-large'), { code: 'too-large', mb: 100 })
     return { blobs: [], warnings: [], media: { kind: 'video', hash: 'h' } }
   },
 }))
-vi.mock('../lib/video-shrink.js', () => ({
+vi.mock('../lib/video-shrink.ts', () => ({
   shouldShrink: f => f.size > 10,
   shrinkVideo: async (f, { onProgress }) => { onProgress(0.5); await new Promise(r => setTimeout(r, 5)); return { size: 5, type: 'video/mp4', small: true } },
 }))
-vi.mock('../lib/media-store.js', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
-vi.mock('../store/useUI.js', () => {
+vi.mock('../lib/media-store.ts', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
+vi.mock('../store/useUI.ts', () => {
   const useUI = sel => sel({ toast: h.toast })
   useUI.getState = () => ({ toast: h.toast })
   return { useUI }
 })
 
-const { useMediaPicker, mediaErrorText, busyText } = await import('./CustomMediaField.jsx')
+const { useMediaPicker, mediaErrorText, busyText } = await import('./CustomMediaField.tsx')
 
 let host, root, picker
 function Probe() { picker = useMediaPicker(); return null }

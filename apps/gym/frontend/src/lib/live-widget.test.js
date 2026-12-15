@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// The live widget's payloads and buttons (lib/live-tiles.js, lib/live-adjust.js, the v1.4.5 part
-// of lib/live-activity.js): every text finite and short, the Live Activity inside 4 KB whatever
+// The live widget's payloads and buttons (lib/live-tiles.ts, lib/live-adjust.ts, the v1.4.5 part
+// of lib/live-activity.ts): every text finite and short, the Live Activity inside 4 KB whatever
 // the layout, and every button an event that is applied once, by its id, from any surface.
-vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
-const LA = await import('./live-activity.js')
-const T = await import('./live-tiles.js')
-const J = await import('./live-adjust.js')
-const LL = await import('./live-layout.js')
-const G = await import('./live-glance.js')
+const LA = await import('./live-activity.ts')
+const T = await import('./live-tiles.ts')
+const J = await import('./live-adjust.ts')
+const LL = await import('./live-layout.ts')
+const G = await import('./live-glance.ts')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })

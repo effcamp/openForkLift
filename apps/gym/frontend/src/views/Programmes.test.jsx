@@ -14,21 +14,21 @@ const mocks = vi.hoisted(() => {
   })
   return state
 })
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const api = { openSheet: render => { mocks.sheets.push(render) }, toast: m => mocks.toasts.push(m) }
   const useUI = sel => (sel ? sel(api) : api)
   useUI.getState = () => api
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to), useParams: () => mocks.params }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o }, exportProgrammeFile: vi.fn() }))
+vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o }, exportProgrammeFile: vi.fn() }))
 
-const { default: Programmes, ProgrammeEdit } = await import('./Programmes.jsx')
+const { default: Programmes, ProgrammeEdit } = await import('./Programmes.tsx')
 
 // A fixed clock (only Date is faked): Monday 00:30 local, the first minutes of a week, right after
 // the EU clock change, where a UTC date would still say Sunday.

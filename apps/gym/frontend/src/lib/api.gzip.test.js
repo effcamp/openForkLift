@@ -4,7 +4,7 @@
    never reaches fetch. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { gunzipSync } from 'node:zlib'
-import { api } from './api.js'
+import { api } from './api.ts'
 
 const body = JSON.stringify({ state: { workouts: [{ id: 'w1', note: 'x'.repeat(2000) }] }, baseRev: 3 })
 const sent = () => fetch.mock.calls[0][1]

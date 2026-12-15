@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { passwordError, PasswordSignInSheet, PasswordRegisterForm, PasswordRow, PasswordSheet, SessionsSheet } from './PasswordAuth.jsx'
+import { passwordError, PasswordSignInSheet, PasswordRegisterForm, PasswordRow, PasswordSheet, SessionsSheet, SignInsSheet } from './PasswordAuth.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -30,23 +30,23 @@ const mocks = vi.hoisted(() => {
   })
   return state
 })
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
   return { useStore, hasData: () => mocks.hasData }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: (...a) => mocks.toast(...a), openSheet: (render, opts) => { mocks.sheets.push({ render, opts }); return {} } })
   const useUI = selector => selector ? selector(snap()) : snap()
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/api.js', () => ({
+vi.mock('../lib/api.ts', () => ({
   api: (...a) => mocks.api(...a),
   passwordLogin: (...a) => mocks.passwordLogin(...a),
   passwordRegister: (...a) => mocks.passwordRegister(...a),
 }))
-vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: o => mocks.confirms.push(o) }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: o => mocks.confirms.push(o) }))
 
 const fail = (status, data) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
 
@@ -230,5 +230,32 @@ describe('Settings → Signed-in devices', () => {
     expect(me.tagName).toBe('DIV')
     act(() => me.click())
     expect(mocks.confirms.length).toBe(0)
+  })
+})
+
+describe('recent sign-ins', () => {
+  it('words each event, with the device, the time and the address when there is one', async () => {
+    mocks.answers['GET /api/signins'] = { signins: [
+      { ts: Date.UTC(2026, 11, 14, 15, 30), ev: 'auth.password.fail', ok: false, kind: 'browser', label: 'Chrome · Windows', ip: '203.0.113.0/24', n: 6, locked: true },
+      { ts: Date.UTC(2026, 11, 13, 9, 0), ev: 'auth.password.ok', ok: true, kind: 'device', label: 'Pixel 9' },
+      { ts: Date.UTC(2026, 11, 12, 9, 0), ev: 'server.password.reset', ok: true, kind: 'server' },
+    ] }
+    const host = mount(<SignInsSheet close={vi.fn()} />)
+    await settle()
+    const rows = [...host.querySelectorAll('.lrow')].map(el => el.textContent)
+    expect(rows.length).toBe(3)
+    expect(rows[0]).toContain('Wrong password 6 times, then sign-in paused')
+    expect(rows[0]).toContain('Chrome · Windows')
+    expect(rows[0]).toContain('203.0.113.0/24')
+    expect(rows[1]).toContain('Signed in')
+    expect(rows[1]).toContain('Pixel 9')
+    expect(rows[2]).toContain('Password reset on the server')
+    expect(rows[2]).not.toContain('Browser')
+  })
+  it('says so when there is nothing yet', async () => {
+    mocks.answers['GET /api/signins'] = { signins: [] }
+    const host = mount(<SignInsSheet close={vi.fn()} />)
+    await settle()
+    expect(host.textContent).toContain('No sign-ins yet.')
   })
 })

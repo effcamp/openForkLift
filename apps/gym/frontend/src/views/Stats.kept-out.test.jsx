@@ -1,25 +1,25 @@
 // @vitest-environment happy-dom
 // A workout kept out of progression (Discord 2026-11-22) is left out of volume, 1RM and balance
-// (lib/counted-log.js), but it was still a workout: the Activity heatmap by time, Recent
+// (lib/counted-log.ts), but it was still a workout: the Activity heatmap by time, Recent
 // workouts and the streak show it, as History and the calendar do.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Stats from './Stats.jsx'
+import Stats from './Stats.tsx'
 
 const mocks = vi.hoisted(() => ({ S: null, heat: [] }))
-vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
+vi.mock('../store/useStore.ts', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets.jsx', async () => {
+vi.mock('../sheets.tsx', async () => {
   const React = await import('react')
   return {
     bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},
     WorkoutRow: ({ w }) => React.createElement('div', { 'data-recent': w.id }, w.name), bwDeltaColor: () => 'inherit',
   }
 })
-vi.mock('../components/LineChart.jsx', () => ({ default: () => null }))
-vi.mock('../components/Heatmap.jsx', () => ({ default: ({ S, metric }) => { mocks.heat.push({ metric, ids: S.workouts.map(w => w.id) }); return null } }))
-vi.mock('../components/BodyMap.jsx', () => ({ default: () => null, BodyMapLegend: () => null }))
+vi.mock('../components/LineChart.tsx', () => ({ default: () => null }))
+vi.mock('../components/Heatmap.tsx', () => ({ default: ({ S, metric }) => { mocks.heat.push({ metric, ids: S.workouts.map(w => w.id) }); return null } }))
+vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const W = (id, daysAgo, extra = {}) => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildSession, swapPick, sessionRoutine, targetMuscles, estimateMinutes, capOf } from './session-builder.js'
-import { EXIDX } from './exercises.js'
-import { musclesOf } from './muscles.js'
-import { exAvailable } from './equipment.js'
+import { buildSession, swapPick, sessionRoutine, targetMuscles, estimateMinutes, capOf } from './session-builder.ts'
+import { EXIDX } from './exercises.ts'
+import { musclesOf } from './muscles.ts'
+import { exAvailable } from './equipment.ts'
 
 const base = () => ({ unit: 'kg', workouts: [], routines: [], customEx: [], bodyweight: [] })
 const NOW = Date.parse('2026-11-06T12:00:00Z')

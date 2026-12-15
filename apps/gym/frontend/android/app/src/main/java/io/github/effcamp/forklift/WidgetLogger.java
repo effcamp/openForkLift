@@ -6,7 +6,7 @@ import org.json.JSONObject;
 /**
  * Logging a set from the Home Screen widget (v1.4.5): the widget's own copy of the set it shows,
  * and what its buttons do to it. The app hands the widget the running workout's next sets in the
- * snapshot (`logger`, lib/widget-logger.js), each with what − and + walk through: a list of
+ * snapshot (`logger`, lib/widget-logger.ts), each with what − and + walk through: a list of
  * weights already on the exercise's step, the dumbbells or the stack you own, reps with their step
  * (2 on a per-side exercise), seconds for a hold. So nothing here knows about plates or units; it
  * only moves along those lists.
@@ -110,7 +110,7 @@ final class WidgetLogger {
         }
         v.name = set.optString("name", "");
         v.line = set.optString("line", "");
-        // The lines picked for the widget in the app's live widget builder (lib/widget-logger.js info).
+        // The lines picked for the widget in the app's live widget builder (lib/widget-logger.ts info).
         String info = set.optString("info", "");
         if (!info.isEmpty()) v.line = v.line.isEmpty() ? info : v.line + " \u00b7 " + info;
         int wi = weightIndex(set, state);

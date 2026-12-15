@@ -1,8 +1,8 @@
-// Scanning a food barcode with the app's own scanner (lib/scan.js: CodeScannerPlugin, zxing-cpp,
+// Scanning a food barcode with the app's own scanner (lib/scan.ts: CodeScannerPlugin, zxing-cpp,
 // nothing leaves the phone). On the web there is no plugin: the barcode screen takes a typed code.
-import { scanCode } from './scan.js'
-import { MOBILE } from './mobile.js'
-import { t } from './i18n-core.js'
+import { scanCode } from './scan.ts'
+import { MOBILE } from './mobile.ts'
+import { t } from './i18n-core.ts'
 import { FOOD_SCAN_FORMATS, formatOf, type BarcodeFormat } from './food-barcode.ts'
 
 /** Whether this build has a camera scanner (the app); the web types the code. */
@@ -11,7 +11,7 @@ export const canScan = (): boolean => MOBILE
 /** Scans one food barcode. Null when the scanner was closed; throws a message a person can read. */
 export async function scanFoodBarcode(): Promise<{ code: string; format: BarcodeFormat } | null> {
   try {
-    const found = await scanCode({ formats: FOOD_SCAN_FORMATS }) as { value: string; fmt: string } | null
+    const found = (await scanCode({ formats: FOOD_SCAN_FORMATS })) as { value: string; fmt: string } | null
     return found ? { code: found.value, format: formatOf(found.fmt) } : null
   } catch (e) {
     const m = String((e as Error)?.message)
@@ -22,7 +22,10 @@ export async function scanFoodBarcode(): Promise<{ code: string; format: Barcode
 }
 
 /** Where a barcode's screen is, keeping the day and meal the add flow was opened for. */
-export function barcodePath(code: string | null, ctx: { date?: string | null; meal?: string | null; format?: string | null }): string {
+export function barcodePath(
+  code: string | null,
+  ctx: { date?: string | null; meal?: string | null; format?: string | null }
+): string {
   const q = new URLSearchParams()
   if (ctx.date) q.set('date', ctx.date)
   if (ctx.meal) q.set('meal', ctx.meal)

@@ -43,8 +43,13 @@ recovery codes. Nutrition has its own users, passkeys, passwords and database se
 - **Browser sign-in.** Name and password give an HttpOnly session cookie (`__Host-` on HTTPS).
 - **Phone sign-in.** The app asks for the server address and the password, and gets a
   **device token**: 32 random bytes, sent as `Authorization: Bearer`, stored on the server only
-  as its SHA-256 with a label ("Pixel 9"), when it was made and when it was last used. It does
-  not expire while it is used. Settings lists the devices and can revoke one.
+  as its SHA-256 with a label ("Pixel 9"), when it was made and when it was last used. It ends
+  after 180 days without a use (`DEVICE_IDLE_DAYS`), and once it is 30 days old
+  (`DEVICE_ROTATE_DAYS`) `GET /api/me` hands the app a replacement, saved before it is sent, which
+  takes over at its first use. Until then the old one keeps working, so a lost answer costs
+  nothing (another is offered a day later), and it lasts ten minutes past the switch for the
+  requests the app had already started (#100). Settings lists
+  the devices and can revoke one.
 - **Browser sessions use the same table** as device tokens, with a `kind` of `browser` and a
   90-day sliding expiry. One table and one check serve every request; "sign out everywhere"
   deletes the rows. This replaces the gym's stateless cookies, which could only be revoked all
@@ -72,7 +77,7 @@ own password sign-in for development.
 
 **Now.** The gym keeps `S.dayNotes[iso] = { tag, text, _ts }` in the profile document. A tag
 (sick, travelling, rest day, injured) or a line of text, on today or an earlier day, mostly on
-days off. Any note excuses the day from the missed-day nudge (`lib/nudge.js`, `api/nudge.js`).
+days off. Any note excuses the day from the missed-day nudge (`lib/nudge.ts`, `api/nudge.js`).
 Nutrition keeps `day_notes (user_id, date, text)` for "dinner out" and shows it in the weekly
 check-in.
 
@@ -86,7 +91,7 @@ field. Notes already stored keep their text; a text-only note on a day off will 
 as a missed day again. This is the one behaviour change in Wave 2, and it is easy to undo.
 
 **Now, in code:** the gym app's note sheet opens from any day, the nudge rule changes on both
-copies (`lib/nudge.js` and `api/nudge.js`, with their mirrored tests), and the Journal keeps
+copies (`lib/nudge.ts` and `api/nudge.js`, with their mirrored tests), and the Journal keeps
 reading the notes. Nutrition's Next.js note screen is left alone: it is retired in Wave 3.
 
 **Wave 3 keeps** the model as `core.day_notes (date primary key, tag, text, updated_at)`.
@@ -96,7 +101,7 @@ are joined with " · " and the gym's tag is kept. Nothing is thrown away.
 ## 3. Per-record gym sync
 
 **Now.** The gym app pushes its whole profile (`PUT /api/data`, often megabytes, gzip) with the
-revision it last saw. On a 409 it merges the two copies field by field (`lib/sync-merge.js`,
+revision it last saw. On a 409 it merges the two copies field by field (`lib/sync-merge.ts`,
 1,300 lines, mirrored in `api/sync-stamps.js`) and pushes again. The server stores one JSON file.
 
 **Model.**

@@ -1,4 +1,4 @@
-// log_workout against the real api/server.js in a child process, with a scoped token: what the
+// log_workout against the real api/server.ts in a child process, with a scoped token: what the
 // server keeps as records when the MCP writes, read back through the server's own routes.
 // Needs api/'s dependencies (`pnpm install` from the repo root). Without them it skips on a laptop and fails in CI,
 // so a green run there always means it ran.
@@ -47,7 +47,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
     // The owner's document from before records: the server imports it on start.
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
-    child = spawn(process.execPath, ['server.js'], {
+    child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' },
     })
@@ -67,10 +67,10 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     await recordsReady(base, owner())
     const made = await fetch(base + '/api/tokens', { method: 'POST', headers: { ...owner(), 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'mcp', scopes: { workouts: 'apply', plans: 'view', bodyweight: 'view' } }) })
     TOKEN = (await made.json()).token
-    ;({ logWorkout } = await import('../src/write-tools.js'))
-    ;({ withProfile } = await import('../src/state.js'))
-    ;({ TOOLS } = await import('../src/tools.js'))
-    ;({ createRemoteProfile } = await import('../src/remote.js'))
+    ;({ logWorkout } = await import('../src/write-tools.ts'))
+    ;({ withProfile } = await import('../src/state.ts'))
+    ;({ TOOLS } = await import('../src/tools.ts'))
+    ;({ createRemoteProfile } = await import('../src/remote.ts'))
   }, 30000)
   afterAll(() => {
     child?.kill('SIGKILL')
@@ -116,7 +116,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     let pushed = false
     // the phone's write lands after the MCP read the profile and before it writes
     const fetchImpl = async (url, opts) => {
-      if (opts?.method === 'PUT' && !pushed) {
+      if (String(url).endsWith('/tokenData.put') && !pushed) {
         pushed = true
         const { S } = await stored()
         await putProfile(base, owner(), { ...S, restSec: 75 })

@@ -1,7 +1,7 @@
 // Your own kit (#323): tags on a gym profile and on your own exercises, used by the filter and the
 // session builder.
 import { describe, expect, it } from 'vitest'
-import { exAvailable, kitAvailable, cleanKit, knownKit } from './equipment.js'
+import { exAvailable, kitAvailable, cleanKit, knownKit } from './equipment.ts'
 
 const profile = (kit) => ({ id: 'g1', name: 'Garage', equipment: ['body weight'], accV: 3, kit })
 const S = (kit) => ({ equipFilterOn: true, activeEquipId: 'g1', equipProfiles: [profile(kit)] })

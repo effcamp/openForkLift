@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkTyped, hasCheckDigit, normalizeTyped, TYPED_FMTS } from './checkin-typed.js'
+import { checkTyped, hasCheckDigit, normalizeTyped, TYPED_FMTS } from './checkin-typed.ts'
 
 describe('typing a gym card by hand', () => {
   it('EAN-13, EAN-8 and UPC-A must pass their check digit, no second entry', () => {

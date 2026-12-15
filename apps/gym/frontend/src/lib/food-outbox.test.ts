@@ -1,15 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { enqueueAdd, enqueueDelete, enqueueUpdate, flush, isOffline, isPending, withPending, type OutboxItem } from './food-outbox.ts'
+import {
+  enqueueAdd,
+  enqueueDelete,
+  enqueueUpdate,
+  flush,
+  isOffline,
+  isPending,
+  withPending,
+  type OutboxItem
+} from './food-outbox.ts'
 import type { DiaryDay, DiaryEntry, NewEntry } from '../types/food.ts'
 
 const D = '2026-12-14'
-const egg: NewEntry = { date: D, mealSlot: 'breakfast', foodId: 'f-egg', amount: 1, unit: 'serving', sourceKind: 'search' }
-const entry = (id: string, mealSlot = 'breakfast'): DiaryEntry => ({ id, date: D, mealSlot, name: id, amount: 100, unit: 'g' } as DiaryEntry)
-const day = (): DiaryDay => ({
+const egg: NewEntry = {
   date: D,
-  meals: [{ id: 'breakfast', name: 'Breakfast', entries: [entry('a')] }, { id: 'lunch', name: 'Lunch', entries: [entry('b', 'lunch')] }],
-} as unknown as DiaryDay)
-const pendingIn = (list: OutboxItem[]) => withPending(day(), list, D)!.meals.flatMap(m => m.entries.filter(e => isPending(e.id)))
+  mealSlot: 'breakfast',
+  foodId: 'f-egg',
+  amount: 1,
+  unit: 'serving',
+  sourceKind: 'search'
+}
+const entry = (id: string, mealSlot = 'breakfast'): DiaryEntry =>
+  ({ id, date: D, mealSlot, name: id, amount: 100, unit: 'g' }) as DiaryEntry
+const day = (): DiaryDay =>
+  ({
+    date: D,
+    meals: [
+      { id: 'breakfast', name: 'Breakfast', entries: [entry('a')] },
+      { id: 'lunch', name: 'Lunch', entries: [entry('b', 'lunch')] }
+    ]
+  }) as unknown as DiaryDay
+const pendingIn = (list: OutboxItem[]) =>
+  withPending(day(), list, D)!.meals.flatMap(m => m.entries.filter(e => isPending(e.id)))
 
 describe('the food outbox', () => {
   it('counts no answer and a briefly missing server as offline, a refusal not', () => {
@@ -44,7 +66,10 @@ describe('the food outbox', () => {
     let list = enqueueUpdate([], entry('a'), { mealSlot: 'lunch', amount: 50 }, 'k1')
     let shown = withPending(day(), list, D)!
     expect(shown.meals[0]!.entries).toEqual([])
-    expect(shown.meals[1]!.entries.map(e => [e.id, e.amount])).toEqual([['b', 100], ['a', 50]])
+    expect(shown.meals[1]!.entries.map(e => [e.id, e.amount])).toEqual([
+      ['b', 100],
+      ['a', 50]
+    ])
     list = enqueueDelete(list, entry('a'), 'k2')
     expect(list.map(x => x.op)).toEqual(['delete'])
     shown = withPending(day(), list, D)!
@@ -52,7 +77,11 @@ describe('the food outbox', () => {
   })
 
   it('sends in order, and stops where the server cannot be reached, keeping the rest in order', async () => {
-    const list = [...enqueueAdd([], egg, 'Egg', 'k1'), ...enqueueAdd([], egg, 'Egg 2', 'k2'), ...enqueueAdd([], egg, 'Egg 3', 'k3')]
+    const list = [
+      ...enqueueAdd([], egg, 'Egg', 'k1'),
+      ...enqueueAdd([], egg, 'Egg 2', 'k2'),
+      ...enqueueAdd([], egg, 'Egg 3', 'k3')
+    ]
     const seen: string[] = []
     const r = await flush(list, async x => {
       seen.push(x.key)
@@ -68,7 +97,7 @@ describe('the food outbox', () => {
     const list: OutboxItem[] = [
       ...enqueueAdd([], egg, 'Egg', 'k1'),
       ...enqueueUpdate([], entry('a'), { amount: 5 }, 'k2'),
-      ...enqueueAdd([], egg, 'Egg 2', 'k3'),
+      ...enqueueAdd([], egg, 'Egg 2', 'k3')
     ]
     const r = await flush(list, async x => {
       if (x.key === 'k1') throw Object.assign(new Error('no'), { status: 400 })

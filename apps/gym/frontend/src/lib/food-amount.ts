@@ -4,20 +4,35 @@
 // The server works the entry out again on its own when it is logged; this is only the preview.
 // With imperial amounts (Settings → Food, lib/food-prefs.ts) ounces, cups and spoons come first and
 // a new food starts at 3.5 oz or 8 fl oz; the server takes every one of these units.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { foodPrefs } from './food-prefs.ts'
 import type { NutrientMap, NutritionBasis, Food, EntrySnapshot } from '../types/food.ts'
 
-export interface UnitOption { value: string; label: string }
+export interface UnitOption {
+  value: string
+  label: string
+}
 
 const MASS: Record<string, number> = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 }
-const VOL: Record<string, number> = { ml: 1, l: 1000, fl_oz: 29.5735295625, cup: 236.5882365, tbsp: 14.78676478125, tsp: 4.92892159375 }
+const VOL: Record<string, number> = {
+  ml: 1,
+  l: 1000,
+  fl_oz: 29.5735295625,
+  cup: 236.5882365,
+  tbsp: 14.78676478125,
+  tsp: 4.92892159375
+}
 
 /** Whether amounts are offered in imperial units: the person's setting, unless a caller says. */
 const imperialNow = (): boolean => foodPrefs().unitSystem === 'imperial'
 
 /** A measure's name as it reads ("fl oz", "tbsp"); the rest are their own symbols. */
-const UNIT_NAMES: Record<string, () => string> = { fl_oz: () => 'fl oz', cup: () => t('cup'), tbsp: () => t('tbsp'), tsp: () => t('tsp') }
+const UNIT_NAMES: Record<string, () => string> = {
+  fl_oz: () => 'fl oz',
+  cup: () => t('cup'),
+  tbsp: () => t('tbsp'),
+  tsp: () => t('tsp')
+}
 export const unitName = (u: string): string => (UNIT_NAMES[u] ?? (() => u))()
 
 const round1 = (n: number) => Math.round(n * 10) / 10
@@ -26,13 +41,21 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 export function basisOf(f: Food | EntrySnapshot): NutritionBasis {
   if ('id' in f) {
     return {
-      basisUnit: f.basisUnit, nutrients: f.nutrients, density: f.density, servings: f.servings, defaultServingId: f.defaultServingId,
-      packageQuantity: f.packageQuantity && f.packageUnit ? { quantity: f.packageQuantity, unit: f.packageUnit } : null,
+      basisUnit: f.basisUnit,
+      nutrients: f.nutrients,
+      density: f.density,
+      servings: f.servings,
+      defaultServingId: f.defaultServingId,
+      packageQuantity: f.packageQuantity && f.packageUnit ? { quantity: f.packageQuantity, unit: f.packageUnit } : null
     }
   }
   return {
-    basisUnit: f.basisUnit, nutrients: f.nutrients, density: f.density ?? null, servings: f.servings ?? [],
-    defaultServingId: f.defaultServingId ?? null, packageQuantity: f.packageQuantity ?? null,
+    basisUnit: f.basisUnit,
+    nutrients: f.nutrients,
+    density: f.density ?? null,
+    servings: f.servings ?? [],
+    defaultServingId: f.defaultServingId ?? null,
+    packageQuantity: f.packageQuantity ?? null
   }
 }
 
@@ -78,17 +101,35 @@ export function nutrientsFor(b: NutritionBasis, amount: number, unit: string): N
 export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()): UnitOption[] {
   const own: UnitOption[] = (b.servings ?? []).map(s => ({
     value: `serving:${s.id}`,
-    label: s.unit === 'serving' ? s.label : `${s.label} (${round1(s.quantity)} ${s.unit})`,
+    label: s.unit === 'serving' ? s.label : `${s.label} (${round1(s.quantity)} ${s.unit})`
   }))
-  if (b.packageQuantity) own.push({ value: 'package', label: `${t('package')} (${round1(b.packageQuantity.quantity)} ${b.packageQuantity.unit})` })
-  const mass = b.basisUnit === 'g' || (b.basisUnit === 'ml' && !!b.density) || (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === 'g'))
-  const vol = b.basisUnit === 'ml' || (b.basisUnit === 'g' && !!b.density) || (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === 'ml'))
+  if (b.packageQuantity)
+    own.push({
+      value: 'package',
+      label: `${t('package')} (${round1(b.packageQuantity.quantity)} ${b.packageQuantity.unit})`
+    })
+  const mass =
+    b.basisUnit === 'g' ||
+    (b.basisUnit === 'ml' && !!b.density) ||
+    (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === 'g'))
+  const vol =
+    b.basisUnit === 'ml' ||
+    (b.basisUnit === 'g' && !!b.density) ||
+    (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === 'ml'))
   const measures: UnitOption[] = []
   // metric stays with grams and litres; imperial puts ounces, cups and spoons first and keeps g and ml
   const massUnits = (imperial ? ['oz', 'lb', 'g'] : ['g', 'kg']).map(u => ({ value: u, label: unitName(u) }))
-  const volUnits = (imperial ? ['fl_oz', 'cup', 'tbsp', 'tsp', 'ml'] : ['ml', 'l']).map(u => ({ value: u, label: unitName(u) }))
-  if (b.basisUnit === 'ml') { measures.push(...volUnits); if (mass) measures.push(...massUnits) }
-  else { if (mass) measures.push(...massUnits); if (vol) measures.push(...volUnits) }
+  const volUnits = (imperial ? ['fl_oz', 'cup', 'tbsp', 'tsp', 'ml'] : ['ml', 'l']).map(u => ({
+    value: u,
+    label: unitName(u)
+  }))
+  if (b.basisUnit === 'ml') {
+    measures.push(...volUnits)
+    if (mass) measures.push(...massUnits)
+  } else {
+    if (mass) measures.push(...massUnits)
+    if (vol) measures.push(...volUnits)
+  }
   return b.basisUnit === 'serving' ? [...own, ...measures] : [...measures, ...own]
 }
 
@@ -96,7 +137,9 @@ export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()
 export function isPiece(label: string): boolean {
   const l = label.trim().toLowerCase()
   if (!/^1\s/.test(l)) return false
-  return !/\b(cup|cups|tbsp|tablespoons?|tsp|teaspoons?|oz|ounces?|fl|lb|pounds?|g|grams?|kg|ml|l|liters?|litres?|quarts?|pints?|reference|serving|nlea|container|package|pkg|can|bottle|portion|scoop)\b/.test(l)
+  return !/\b(cup|cups|tbsp|tablespoons?|tsp|teaspoons?|oz|ounces?|fl|lb|pounds?|g|grams?|kg|ml|l|liters?|litres?|quarts?|pints?|reference|serving|nlea|container|package|pkg|can|bottle|portion|scoop)\b/.test(
+    l
+  )
 }
 
 /**
@@ -129,7 +172,8 @@ function toBase(b: NutritionBasis, amount: number, unit: string): { q: number; d
     const s = (b.servings ?? []).find(x => `serving:${x.id}` === unit)
     return s ? { q: s.quantity * amount, dim: s.unit } : null
   }
-  if (unit === 'package' && b.packageQuantity) return { q: b.packageQuantity.quantity * amount, dim: b.packageQuantity.unit }
+  if (unit === 'package' && b.packageQuantity)
+    return { q: b.packageQuantity.quantity * amount, dim: b.packageQuantity.unit }
   if (MASS[unit]) return { q: MASS[unit] * amount, dim: 'g' }
   if (VOL[unit]) return { q: VOL[unit] * amount, dim: 'ml' }
   return null
@@ -139,7 +183,11 @@ function toBase(b: NutritionBasis, amount: number, unit: string): { q: number; d
  * The amount in grams or millilitres ("1 scoop" is 32 g), rounded to a tenth; null when the amount
  * is not a weight or a volume (a serving of a food that never says what one weighs).
  */
-export function equivalentOf(b: NutritionBasis, amount: number, unit: string): { quantity: number; unit: 'g' | 'ml' } | null {
+export function equivalentOf(
+  b: NutritionBasis,
+  amount: number,
+  unit: string
+): { quantity: number; unit: 'g' | 'ml' } | null {
   if (!Number.isFinite(amount) || amount <= 0) return null
   const base = toBase(b, amount, unit)
   if (!base || base.dim === 'serving') return null
@@ -148,7 +196,16 @@ export function equivalentOf(b: NutritionBasis, amount: number, unit: string): {
 
 /** The same quantity in another unit (115 g of banana is 1 banana); the new unit's start when they do not relate. */
 export function convertAmount(b: NutritionBasis, amount: number | null, from: string, to: string): number {
-  const fallback = () => (to.startsWith('serving:') || to === 'package' ? 1 : to === 'g' || to === 'ml' ? 100 : to === 'kg' || to === 'l' ? 0.1 : to === 'oz' || to === 'fl_oz' ? 4 : 1)
+  const fallback = () =>
+    to.startsWith('serving:') || to === 'package'
+      ? 1
+      : to === 'g' || to === 'ml'
+        ? 100
+        : to === 'kg' || to === 'l'
+          ? 0.1
+          : to === 'oz' || to === 'fl_oz'
+            ? 4
+            : 1
   if (!amount) return fallback()
   const base = toBase(b, amount, from)
   const one = toBase(b, 1, to)
@@ -156,13 +213,18 @@ export function convertAmount(b: NutritionBasis, amount: number | null, from: st
   let q = base.q
   if (base.dim !== one.dim) {
     if (base.dim === 'serving' || one.dim === 'serving' || !b.density) return fallback()
-    q = base.dim === 'g' ? q / b.density : q * b.density   // density is g per ml
+    q = base.dim === 'g' ? q / b.density : q * b.density // density is g per ml
   }
   return niceAmount(q / one.q, to)
 }
 
 /** An entry's amount as it reads in a list: "115 g", "1 × 1 Banana Peeled", "2 × package". */
-export function amountLabel(b: NutritionBasis, amount: number, unit: string, fmt: (n: number) => string = String): string {
+export function amountLabel(
+  b: NutritionBasis,
+  amount: number,
+  unit: string,
+  fmt: (n: number) => string = String
+): string {
   const n = fmt(Math.round(amount * 100) / 100)
   if (unit.startsWith('serving:')) {
     const s = (b.servings ?? []).find(x => `serving:${x.id}` === unit)

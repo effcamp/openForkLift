@@ -14,23 +14,23 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({ S: state.S, update: mut => { const next = structuredClone(state.S); mut(next); state.S = next } })
   return state
 })
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ timer: null, toast: (m, o) => mocks.toasts.push([m, o]), openSheet: fn => mocks.sheets.push(fn) })
   const useUI = selector => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.push(a) }))
-vi.mock('../lib/mobile.js', () => ({ MOBILE: false, nativePlatform: async () => null }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, nativePlatform: async () => null }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
-const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.jsx')
-const LL = await import('../lib/live-layout.js')
+const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.tsx')
+const LL = await import('../lib/live-layout.ts')
 
 let host, root
 const render = async el => { await act(async () => { root.render(el) }) }

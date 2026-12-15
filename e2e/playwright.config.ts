@@ -19,13 +19,13 @@ export default defineConfig({
     baseURL: stackURL,
     video: record ? 'on' : 'retain-on-failure',
     trace: record ? 'on' : 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    screenshot: 'only-on-failure'
   },
   // The app is mobile-first, so tests run on a phone-sized Chromium.
   projects: [
     { name: 'phone', testIgnore: /food-speed/, use: { ...devices['Pixel 7'] } },
     // the food tap counts share one signed-in page, so they run on their own, in order
-    { name: 'food', testMatch: /food-speed/, use: { ...devices['Pixel 7'] } },
+    { name: 'food', testMatch: /food-speed/, use: { ...devices['Pixel 7'] } }
   ],
   // `pnpm dev:gym` from the root: one app per project, since Vite refuses a second dev server of
   // the same app. Reused when it already runs on this worktree's port.
@@ -39,6 +39,6 @@ export default defineConfig({
     // stopped, not killed, so Postgres's container goes with it
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     // the API fills the food catalogue on its first start, as a deployment does
-    env: { NUTRITION_SEED_ON_START: '1' },
-  },
+    env: { NUTRITION_SEED_ON_START: '1' }
+  }
 })

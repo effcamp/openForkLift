@@ -71,13 +71,13 @@ you're poking at the API directly:
 
 - `POST /api/pair/create` (needs a session plus the owner proof: a passkey, or the current
   password where that counts) and `POST /api/pair/redeem` (doesn't) implement
-  this — see `api/server.js`. The returned token is the exact same signed value a cookie
+  this — see `api/server.ts`. The returned token is the exact same signed value a cookie
   carries, so "sign out everywhere" invalidates it too — and a phone has no passkey to sign
   back in with, so every paired phone has to be **paired again** afterwards. The phone says
   so ("Your server no longer accepts this phone") and keeps its data until it is.
-- The token lasts `SESSION_DAYS` like a cookie, but renews itself: `GET /api/me`, which the
-  app calls on every start, answers a bearer token past half its lifetime with a fresh
-  `token` carrying the account's current session version. Revocation is unaffected.
+- The phone's device token ends after `DEVICE_IDLE_DAYS` (180) without a use, and renews
+  itself: once it is `DEVICE_ROTATE_DAYS` (30) old, `GET /api/me`, which the app calls on
+  every start, answers with its replacement in `deviceToken` (root docs/WAVE2_DESIGN.md).
 - The server reflects `Access-Control-Allow-Origin` for any request that sends an `Origin`
   header, so the app's own WebView origin can call the API cross-origin. It never sends
   `Access-Control-Allow-Credentials`, so this doesn't let a browser read your cookie session
@@ -268,6 +268,9 @@ asks for, is written in `DEFAULT_LANG` when it is set.
 The server keeps an **activity log**: sign-ins, sign-outs, failed attempts, refused signups and
 account changes. It lives in `./data/audit.log` as one JSON object per line; read it with
 `tail -f data/audit.log` and `jq`.
+The last 50 sign-in events are also kept in the database, so a database backup carries them, and
+Settings → **Recent sign-ins** shows the last 20 (in the browser and on the phone), whatever
+`AUDIT_LOG` says.
 
 It is on by default and keeps the last 5,000 events or 90 days, whichever comes first
 (`AUDIT_LOG=0` turns it off entirely; `AUDIT_MAX` and `AUDIT_DAYS` change the caps). **IP

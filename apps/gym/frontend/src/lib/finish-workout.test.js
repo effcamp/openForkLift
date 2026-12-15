@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildCompletedWorkout, sessionEnd, FORGOTTEN_GAP_MS } from './finish-workout.js'
-import { cascadeWeight } from './history.js'
-import { buildSessionEntries } from './session-start.js'
-import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
+import { buildCompletedWorkout, sessionEnd, FORGOTTEN_GAP_MS } from './finish-workout.ts'
+import { cascadeWeight } from './history.ts'
+import { buildSessionEntries } from './session-start.ts'
+import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
 
 describe('completed workout boundary', () => {
   it('builds the same legacy-shaped record doFinishWorkout stores and keeps it visible', () => {
@@ -358,7 +358,7 @@ describe('sessionEnd: a workout finished long after its last set', () => {
     // still counts.
     expect(sessionEnd(at(0, 5, 52, 60), T0 + 62 * MIN)).toBe(T0 + 62 * MIN)
     // Paused right after the last set and finished an hour later: the pause is not a forgotten
-    // session (Finish then ends it at the pause, lib/workout-pause.js stopAt).
+    // session (Finish then ends it at the pause, lib/workout-pause.ts stopAt).
     const paused = { ...at(0, 5), pausedAt: T0 + 6 * MIN }
     expect(sessionEnd(paused, T0 + 66 * MIN)).toBe(T0 + 66 * MIN)
   })

@@ -74,7 +74,7 @@ beforeEach(async () => {
   h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
-  hs = await import('./health-sync.js')
+  hs = await import('./health-sync.ts')
 })
 
 // restoreAllMocks: the history tests spy on registerPlugin, which outlived them in a shuffled order.
@@ -127,7 +127,7 @@ describe('heart rate', () => {
   })
 
   it('never touches the Apple Watch’s own reading on the iPhone', async () => {
-    vi.resetModules(); h.platform = 'ios'; hs = await import('./health-sync.js')
+    vi.resetModules(); h.platform = 'ios'; hs = await import('./health-sync.ts')
     const watch = { avg: 111, max: 140 }
     S.workouts[0].entries[0].sets[0].hr = watch
     S.workouts[0].hr = { avg: 110, max: 140, src: 'watch', n: 600 }
@@ -204,7 +204,7 @@ describe('weigh-ins', () => {
   })
 
   it('on the iPhone, where Apple Health never says whether reading is allowed, just reads', async () => {
-    vi.resetModules(); h.platform = 'ios'; hs = await import('./health-sync.js')
+    vi.resetModules(); h.platform = 'ios'; hs = await import('./health-sync.ts')
     h.weights = [rec(2, 80.4)]
     expect((await hs.enableRead('weight', getState, { apply })).ok).toBe(true)
     expect(S.bodyweight[0].src).toBe('ah')
@@ -222,7 +222,7 @@ describe('weigh-ins with the history permission', () => {
     const core = await import('@capacitor/core')
     const hc = core.registerPlugin()
     vi.spyOn(core, 'registerPlugin').mockReturnValue({ ...hc, status: async () => ({ status: 'available', granted: false, read: { ...h.granted }, history: true }) })
-    hs = await import('./health-sync.js')
+    hs = await import('./health-sync.ts')
   }
 
   it('asks for it with the weight and then reads a year back', async () => {
@@ -275,20 +275,43 @@ describe('weigh-ins with the history permission', () => {
 })
 
 describe('body composition (v1.4.5)', () => {
-  it('asks for the four reads, keeps what the scale saved in this phone\'s file, never in the log', async () => {
+  it('asks for the five reads and puts what the scale saved into the profile, where it syncs', async () => {
     h.granted = { heartRate: false, weight: false, body: true }
     h.body = [{ kind: 'fat', t: NOW - 3600e3, v: 18.2, id: 'a', origin: 'com.withings.wiscale2' }, { kind: 'bmr', t: NOW - 3600e3, v: 1790, id: 'b' }]
     const r = await hs.enableRead('body', getState, { apply })
     expect(r.ok).toBe(true)
     expect(reads('request')[0][1].read).toEqual(['bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr'])
     expect(reads('readBody')).toHaveLength(1)
-    expect(file().body.fat).toEqual([{ t: NOW - 3600e3, v: 18.2, id: 'a' }])
-    expect(file().body.bmr).toHaveLength(1)
-    expect(applied).toBe(0)
+    expect(applied).toBe(1)
+    expect(Object.values(S.bodyComp).map(e => [e.k, e.v, e.src])).toEqual([['fat', 18.2, 'hc'], ['bmr', 1790, 'hc']])
+    expect(file().body).toBeUndefined()
+    // A second pass finds nothing new and changes nothing.
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 3600e3, apply })
+    expect(applied).toBe(1)
     // Off keeps what came in.
     const off = await hs.disableRead('body')
     expect(off.readBody).toBe(false)
-    expect(off.body.fat).toHaveLength(1)
+    expect(Object.keys(S.bodyComp)).toHaveLength(2)
+  })
+  it('moves what an older version kept in the phone file into the profile, once', async () => {
+    h.granted = { heartRate: false, weight: false, body: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, readBody: true, bCursor: NOW - 3600e3,
+      body: { fat: [{ t: NOW - 3600e3, v: 18.2, id: 'a' }], lean: [], bone: [], water: [], bmr: [] } }))
+    h.body = [{ kind: 'fat', t: NOW - 3600e3, v: 18.2, id: 'a' }]
+    await hs.loadHealth()
+    await hs.readHealth(getState, { force: true, now: NOW, apply })
+    expect(Object.values(S.bodyComp).map(e => [e.k, e.v])).toEqual([['fat', 18.2]])
+    expect(file().body).toBeUndefined()
+    expect(applied).toBe(1)
+  })
+  it('keeps the phone file\'s copy while the profile could not take it', async () => {
+    h.granted = { heartRate: false, weight: false, body: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, readBody: true, bCursor: NOW - 3600e3,
+      body: { fat: [{ t: NOW - 3600e3, v: 18.2, id: 'a' }], lean: [], bone: [], water: [], bmr: [] } }))
+    await hs.loadHealth()
+    await hs.readHealth(getState, { force: true, now: NOW, apply: () => {} })
+    expect(S.bodyComp).toBeUndefined()
+    expect(file().body.fat).toHaveLength(1)
   })
   it('turns down when Health Connect refused all four', async () => {
     h.granted = { heartRate: false, weight: false, body: false }

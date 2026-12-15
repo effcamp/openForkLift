@@ -1960,7 +1960,7 @@ export const PT_BR_OVERRIDES = {
   'The Coach isn’t set up on this phone. Check Settings → AI Coach.': 'O Treinador não está configurado neste celular. Verifique Configurações → Treinador IA.',
   'Your AI provider couldn’t answer.': 'Seu provedor de IA não conseguiu responder.',
   'Something went wrong on this phone.': 'Algo deu errado neste celular.',
-  // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
+  // --- coach week (Home progress row, components/QueueRow.tsx; day sheet, sheets.tsx) ---
   'Next: {0}, today': 'Próximo: {0}, hoje',
   'Next: {0}': 'Próximo: {0}',
   'Next week starts {0}': 'A próxima semana começa em {0}',
@@ -1969,7 +1969,7 @@ export const PT_BR_OVERRIDES = {
   'Later': 'Depois',
   'Coach week': 'Semana do Treinador',
   'Your loop': 'Seu ciclo',
-  // Rotation (lib/rotation.js) — an in-app alternative to the weekday plan.
+  // Rotation (lib/rotation.ts) — an in-app alternative to the weekday plan.
   'Rotation': 'Rotação',
   'Fixed Week': 'Semana fixa',
   'Externally managed': 'Gerenciada externamente',
@@ -2023,7 +2023,7 @@ export const PT_BR_OVERRIDES = {
   'This folder can’t be used for backups.': 'Esta pasta não pode ser usada para backups.',
   'ForkLift can no longer write to “{0}”, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'O ForkLift não consegue mais gravar em “{0}”, então as cópias voltam para Documents/ForkLift. Escolha a pasta de novo para voltar a ela.',
   'ForkLift can no longer write to the chosen folder, so copies go to Documents/ForkLift again. Choose the folder again to switch back.': 'O ForkLift não consegue mais gravar na pasta escolhida, então as cópias voltam para Documents/ForkLift. Escolha a pasta de novo para voltar a ela.',
-  // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
+  // --- missed-workout nudge (lib/nudge.ts; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Me avise quando eu pular um treino planejado',
   'One nudge in the evening of a planned day with nothing logged, between 20:00 and 21:30. After 3 missed days in a row it goes quiet until your next workout.': 'Um aviso à noite em um dia planejado sem nada registrado, entre 20:00 e 21:30. Depois de 3 dias perdidos seguidos ele fica quieto até o seu próximo treino.',
   '{0} is still waiting. What’s up?': '{0} ainda está esperando você. E aí?',

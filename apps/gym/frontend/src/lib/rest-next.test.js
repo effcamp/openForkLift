@@ -1,6 +1,6 @@
 // Q6: the notification at the end of a rest names the set waiting, not just "Next set!".
 import { describe, expect, it } from 'vitest'
-import { nextSetAfter, restNextLine, restOverTitle } from './rest-next.js'
+import { nextSetAfter, restNextLine, restOverTitle } from './rest-next.ts'
 
 const S = (entries, over = {}) => ({ unit: 'kg', active: { id: 'a', cur: 0, entries }, ...over })
 const bench = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8, done: true }, { w: 80, r: 8, done: false }] }

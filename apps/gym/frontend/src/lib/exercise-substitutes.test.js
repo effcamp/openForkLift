@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EXDB, EXIDX } from './exercises.js'
-import { eqAvailable } from './equipment.js'
-import { SUBSTITUTE_FAMILIES, suggestedSubstitutes, relatedSubstitutes } from './exercise-substitutes.js'
+import { EXDB, EXIDX } from './exercises.ts'
+import { eqAvailable } from './equipment.ts'
+import { SUBSTITUTE_FAMILIES, suggestedSubstitutes, relatedSubstitutes } from './exercise-substitutes.ts'
 
 describe('reviewed substitutes', () => {
   it('covers every catalogue exercise, without relying on a manually mapped movement family', () => {

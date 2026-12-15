@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import {
   LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES,
   baseLang, derivePack, dateLocale, getLang, t, _setLangState, exerciseNameClass, exerciseOwnNameClass, exerciseAsTypedClass, bindOwnExercise, exerciseNameFor, CASED_NAME_LANGS, SENTENCE_CASE_LANGS, ownCasedNameLang, RTL_LANGS
-} from './i18n-core.js'
+} from './i18n-core.ts'
 import { EXDB } from './exercises-data.js'
 import de from '../locales/de.js'
 
@@ -145,7 +145,7 @@ describe('exerciseNameClass', () => {
     _setLangState('en', {}, null, null)
     expect(exerciseNameClass(bench)).toBe('capitalize')
     expect(exerciseAsTypedClass(bench)).toBe('')
-    // whoever knows better which exercises are the user's own says so (lib/exercises.js does)
+    // whoever knows better which exercises are the user's own says so (lib/exercises.ts does)
     bindOwnExercise(ex => ex?.id === 'custom-1')
     expect(exerciseNameClass(custom)).toBe('')
     expect(exerciseNameClass(bench)).toBe('capitalize')
@@ -258,5 +258,16 @@ describe('English-name switches with every exercise-name pack', () => {
       expect(exerciseNameClass(ex)).toBe('capitalize')
     }
     _setLangState('en', {}, null, null)
+  })
+})
+
+describe('t arguments', () => {
+  it('puts an argument with a dollar sign in as it is', () => {
+    expect(t('Rest. {0} is next', 'Curl $$ set')).toBe('Rest. Curl $$ set is next')
+    expect(t('Rest. {0} is next', "Row $& $' $`")).toBe("Rest. Row $& $' $` is next")
+  })
+  it('reads a missing key as empty text', () => {
+    expect(t(undefined)).toBe('')
+    expect(t(null)).toBe('')
   })
 })

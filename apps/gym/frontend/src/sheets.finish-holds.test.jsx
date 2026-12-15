@@ -4,11 +4,11 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
-import { finishWorkout, holdsLine, workoutDetailSheet } from './sheets.jsx'
+import { DEF, useStore } from './store/useStore.ts'
+import { useUI } from './store/useUI.ts'
+import { finishWorkout, holdsLine, workoutDetailSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises-data.js'
-import { isHold } from './lib/exercises.js'
+import { isHold } from './lib/exercises.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const HOLD = EXDB.find(e => isHold(e.id) && e.bp !== 'cardio').id

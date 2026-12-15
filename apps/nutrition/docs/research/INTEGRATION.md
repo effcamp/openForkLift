@@ -8,8 +8,8 @@
 - openGym does not know openNutrition exists.
 - openNutrition has its own scoped tokens (`summary:read`) and a `opennutrition.summary.v1` endpoint that
   nobody consumes yet.
-- openGym already writes workouts and weigh-ins to Apple Health and Health Connect (`lib/health-sync.js`,
-  `lib/health-connect.js`, branch `watch`), and the iPhone app reads heart rate and weight for the Watch.
+- openGym already writes workouts and weigh-ins to Apple Health and Health Connect (`lib/health-sync.ts`,
+  `lib/health-connect.ts`, branch `watch`), and the iPhone app reads heart rate and weight for the Watch.
 
 **Problem found on the way (B9 in CURRENT-STATE):** the pairing token is a full openGym session. It can
 `PUT /api/data`. openNutrition never does, but its database now holds a key that can rewrite someone's whole

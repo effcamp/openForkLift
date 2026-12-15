@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { useStore } from './useStore.js'
-import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.js'
-import { useUI } from './useUI.js'
-import { buildCompletedWorkout } from '../lib/finish-workout.js'
-import { buildLiveActivity } from '../lib/live-activity.js'
-import { PREP_SEC } from '../lib/circuit.js'
+import { useStore } from './useStore.ts'
+import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.ts'
+import { useUI } from './useUI.ts'
+import { buildCompletedWorkout } from '../lib/finish-workout.ts'
+import { buildLiveActivity } from '../lib/live-activity.ts'
+import { PREP_SEC } from '../lib/circuit.ts'
 
 const original = useStore.getState()
 const entry = (id, sg, cfg, sets, target = {}) => ({ id, sg, target: { mode: 'reps', reps: 10, sg, sgCircuit: cfg, ...target }, sets })

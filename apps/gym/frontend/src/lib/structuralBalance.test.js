@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { computeBalance, classify, ratioFor, resolveCurrent, resolveCurrentReps, targetFor, overrideKey, overrideIdOf, withOverride, loadForReps, loadAtReps } from './structuralBalance.js'
-import { TEMPLATES, EVALUATION_MODES, BALANCE_STATUSES, BORDERLINE_BAND_PCT } from './structuralBalanceTemplates.js'
+import { computeBalance, classify, ratioFor, resolveCurrent, resolveCurrentReps, targetFor, overrideKey, overrideIdOf, withOverride, loadForReps, loadAtReps } from './structuralBalance.ts'
+import { TEMPLATES, EVALUATION_MODES, BALANCE_STATUSES, BORDERLINE_BAND_PCT } from './structuralBalanceTemplates.ts'
 
 const NOW = Date.parse('2026-01-15T00:00:00Z')
 
@@ -539,7 +539,7 @@ describe('exercise override', () => {
   })
 })
 
-// How an override is stored: `{ id, _ts }`, a clear as `id: null` (see sync-merge.js).
+// How an override is stored: `{ id, _ts }`, a clear as `id: null` (see sync-merge.ts).
 describe('stored overrides', () => {
   const template = TEMPLATES.atg
   const key = overrideKey(template, findRole(template, 'nordicCurl'))

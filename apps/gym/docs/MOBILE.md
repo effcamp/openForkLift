@@ -66,15 +66,14 @@ or Settings → Account → **"Connect to my server"** later) to finish. Notes:
   handling the CORS preflight itself, adding a second `Access-Control-Allow-Origin`, or SSO /
   forward-auth on `/api/`. openGym answers the preflight and does its own sign-in; see
   [Phone app and CORS](SELF_HOSTING.md#phone-app-and-cors) for the fixes and a `curl` self-check.
-- The token lasts `SESSION_DAYS` (90 by default, see `docs/SELF_HOSTING.md`) and renews
-  itself: every time the app starts, a token past half its life is swapped for a fresh one.
-  A phone that is used at all never runs out; one left unopened for longer than
-  `SESSION_DAYS` has to be paired again.
+- The device token renews itself: once it is `DEVICE_ROTATE_DAYS` (30) old, the app gets a
+  fresh one at its next start. A phone that is used at all never runs out; one left unopened
+  for longer than `DEVICE_IDLE_DAYS` (180) has to sign in again.
 - "Sign out everywhere" (Settings → Account, in the browser) revokes a paired app's access
   too: it's the same signed session token either way, just delivered over a header instead
   of a cookie. The phone has no passkey to sign back in with, so it has to be **paired
   again**; nothing on it is lost meanwhile (see below). See `/api/pair/create` and
-  `/api/pair/redeem` in `api/server.js` for the exchange itself.
+  `/api/pair/redeem` in `api/server.ts` for the exchange itself.
 - Settings → Account → "Disconnect" first checks that your server has every change. If it has, the
   phone drops cleanly back to local mode. If not, it says how many changes are missing and
   offers **Try again**, **Export backup**, or **Disconnect anyway**, which keeps those
@@ -118,7 +117,7 @@ status bar says so on every screen, and stays until the condition is gone:
 | *Offline. Your changes are saved on this device…* | No answer at all: no network, the server is down, or it did not answer within 20 s (60 s for an upload). | Nothing, it syncs by itself once the server is reachable. **Try again** checks at once. |
 | *Your server answered with an error (HTTP 502)…* | The server (or the proxy in front of it) answered with an error. The code is the one the server sent. | Check the server and its proxy logs; **Try again** once it is back. A 413 means the proxy's upload limit is too small (`client_max_body_size`). |
 | *Your server's address answered with something other than openGym (HTTP 200)…* | Something else answered in the server's place, typically a proxy's sign-in page or a catch-all that serves the web app for `/api/*`. | Let `/api/*` through to the openGym API unchanged, including the `Authorization` header. |
-| *Your server no longer accepts this phone…* | The server refused the phone's token (401): "sign out everywhere", the account disabled, a `data/secret` that was replaced, a token older than `SESSION_DAYS`, or a proxy with its own login that rejects `Authorization: Bearer`. | **Pair again**: in a signed-in browser open Settings → "Pair the mobile app" and enter the new code. The address is already filled in. |
+| *Your server no longer accepts this phone…* | The server refused the phone's token (401): "sign out everywhere", the account disabled, a `data/secret` that was replaced, a phone unused for `DEVICE_IDLE_DAYS`, or a proxy with its own login that rejects `Authorization: Bearer`. | **Pair again**: in a signed-in browser open Settings → "Pair the mobile app" and enter the new code. The address is already filled in. |
 | *This phone is no longer paired with your server…* | A phone that an earlier version of the app unpaired by itself after its token was refused. The address is gone. | **Pair again**, typing the address. |
 | *On this phone only, not connected to a server* | Local mode, chosen at first launch or after Disconnect. Said quietly. | Nothing, or **Connect** to pair with a server. |
 
@@ -201,7 +200,7 @@ uses the same file input, ingest, folder and sync as the photos above; what is p
   app's, not openGym's.
 - **Length and size:** the server's `videoSec` and `videoMB` from `/api/config`, or 60 s and
   100 MB in local mode. A longer video is refused before it is kept. A big one is first made
-  smaller on the device (lib/video-shrink.js, v1.4.5): it plays once, unseen, onto a canvas at
+  smaller on the device (lib/video-shrink.ts, v1.4.5): it plays once, unseen, onto a canvas at
   most 1280 px on its long side, and the WebView's own MediaRecorder writes it again at a bitrate
   that fits the cap, without the sound, so it takes as long as the clip (the button counts up the
   percent). MP4 (H.264) where the WebView can write it (iOS, Chrome 126+ WebViews): any clip over
@@ -239,17 +238,17 @@ that.
   Each weigh-in as a weight record, in kilograms, at its own time: a day from before (one weigh-in,
   no time) keeps the id `opengym-bw-<day>`, every other weigh-in is `opengym-bw-<day>-<id>`. Removing
   one weigh-in removes its record; removing a day removes all of them. A workout without a real start and end is left
-  out rather than given made-up times. `src/lib/health-connect.js` works this out; its tests
+  out rather than given made-up times. `src/lib/health-connect.ts` works this out; its tests
   pin it.
   Since v1.4.5 each set of a strength session is an `ExerciseSegment` too (its move from
-  `src/lib/health-segments.js`, else weightlifting, with its reps, ending at the set's tick); a
+  `src/lib/health-segments.ts`, else weightlifting, with its reps, ending at the set's tick); a
   segment Health Connect refuses leaves the session without segments rather than unwritten.
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT` and, since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition
   switch, shown under Body measurements and kept in `opengym-health.json` only (on the iPhone: body
   fat and lean body mass from Apple Health). Also since v1.4.5 `READ_SLEEP`, `READ_RESTING_HEART_RATE`,
-  `READ_HEART_RATE_VARIABILITY` and `READ_STEPS` for the vitals switch (`readVitals`, lib/vitals.js:
+  `READ_HEART_RATE_VARIABILITY` and `READ_STEPS` for the vitals switch (`readVitals`, lib/vitals.ts:
   the Daily form card in Stats and the check-in's sleep), kept in `opengym-health.json` only; on the
   iPhone sleep analysis, resting heart rate, HRV (SDNN) and step count from Apple Health. Each is
   asked for only when its switch is turned on, after an explanation in the app.
@@ -287,7 +286,7 @@ default, each independent of writing and of the other:
 
 - **Heart rate from your watch.** For each workout finished in the last 24 hours, the heart-rate
   samples between its start and end (+5 min) are read: `HC.readHeartRate({ from, to })` →
-  `{ samples: [[ms, bpm]] }`. `lib/heart-rate.js` `hrFromSamples` splits them over the sets: a set
+  `{ samples: [[ms, bpm]] }`. `lib/heart-rate.ts` `hrFromSamples` splits them over the sets: a set
   ends at its tick (`at`) and lasts as long as its reps (3 s each, 15-120 s), seconds or minutes
   take, never starting before the previous tick (the same estimate as the .fit export); its rest
   runs to the next set. A set gets `hr` / `restHr` (`{ avg, max }`, the Apple Watch fields) only
@@ -298,8 +297,8 @@ default, each independent of writing and of the other:
   every 10 minutes (2 after coming back to the foreground) until the 24 hours are over.
 - **Weigh-ins from other apps.** `HC.readWeights({ since })` → `{ records: [{ t, kg, id, origin,
   clientId }] }`: 30 days back the first time (what Health Connect gives without the history
-  permission), afterwards from the newest seen minus two days. `lib/health-read.js` `mergeWeighIns`
-  keeps every sample with its time as a weigh-in of its day (#859, `lib/weigh-ins.js`), under an id
+  permission), afterwards from the newest seen minus two days. `lib/health-read.ts` `mergeWeighIns`
+  keeps every sample with its time as a weigh-in of its day (#859, `lib/weigh-ins.ts`), under an id
   made from the hub's own record id, so two phones reading the same sample add it once. It skips
   openGym's own records (`clientRecordId` `opengym-*`, origin `io.github.effcamp.forklift*`), a sample
   at a minute the day already has a weigh-in for (typed in, or read before), one removed in openGym
@@ -408,7 +407,7 @@ Removed in ForkLift (security cleanup item 10): the app has no NFC permission an
 
 Nothing to switch on: the phrases and shortcuts are there once the app is installed. Settings →
 Look & Home → **Siri & Shortcuts** (Android: **Assistant & shortcuts**) lists them
-(`components/VoiceShortcuts.jsx`). The app side is `src/lib/voice.js`.
+(`components/VoiceShortcuts.jsx`). The app side is `src/lib/voice.ts`.
 
 **iPhone, iOS 16 and up** (`ios/App/App/VoiceIntents.swift`, App Intents; the deployment target
 stays 15.5 and everything is `@available(iOS 16.0, *)`). One `AppShortcutsProvider`, so the four
@@ -416,9 +415,9 @@ show up in Siri, Spotlight and the Shortcuts app with no setup:
 
 | Phrase | Intent | What happens |
 | --- | --- | --- |
-| "Start my workout in openGym" | `StartWorkoutIntent` (opens the app) | hands `forklift://start?today=1` to Capacitor like any link: today's plan through the widget's Start path (`lib/widget-links.js`, weigh-in step included), the running workout if there is one, Home on a rest day |
+| "Start my workout in openGym" | `StartWorkoutIntent` (opens the app) | hands `forklift://start?today=1` to Capacitor like any link: today's plan through the widget's Start path (`lib/widget-links.ts`, weigh-in step included), the running workout if there is one, Home on a rest day |
 | "Log my weight in openGym" | `LogWeightIntent` (stays closed) | asks for the number, in the profile's unit from the widget snapshot, 20 to 700 kg or 44 to 1500 lb; writes `{ id, w, unit, at, d }` to `voice.pendingWeighIns` in the App Group's defaults and says "Logged 78.2 kg" |
-| "What's my workout today in openGym" | `TodayWorkoutIntent` (stays closed) | answers from `widget.json` (the widget snapshot, `lib/widgets.js`): the running workout, today's plan, done, or the rest day and what's next |
+| "What's my workout today in openGym" | `TodayWorkoutIntent` (stays closed) | answers from `widget.json` (the widget snapshot, `lib/widgets.ts`): the running workout, today's plan, done, or the rest day and what's next |
 | "How's my streak in openGym" | `StreakIntent` (stays closed) | the week streak and whether this week counts yet, from the same snapshot |
 
 Before the app has written a snapshot (never opened) the closed ones say "Open openGym once, then
@@ -575,7 +574,7 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
   each upcoming planned day, at most 3 past the last workout, rescheduled whenever a workout is
   logged. A workout logged on another device (the web, a second phone) reaches these only when
   the app syncs, so a paired phone also runs a **background check** before them
-  (`lib/nudge-check.js`, the native `NudgeCheck` plugin): it asks the server
+  (`lib/nudge-check.ts`, the native `NudgeCheck` plugin): it asks the server
   `GET /api/nudge-check?date=…` (a few bytes: was the day trained or excused, would the server
   still nudge it) and takes back that day's reminder and nudge when the answer says so. Offline,
   an error or no answer leaves everything as it was, and the app resyncs in full whenever it is
@@ -592,7 +591,7 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
 - **The running workout as one notification (Android, #760).** While a workout runs, the shade
   holds one ongoing card: the exercise, the set and its target, the time since the start and how
   many sets are done, with Log set and Next exercise. It is the iPhone's Live Activity on the same
-  page code (`lib/live-activity.js`, the `LiveActivity` plugin name), drawn by
+  page code (`lib/live-activity.ts`, the `LiveActivity` plugin name), drawn by
   `WorkoutNotification.java`. Log set works with the app closed: `WorkoutCardReceiver` moves the
   card on (`WorkoutCard.java`, the same moves as `LiveActivityTick` in Swift), queues the tap for
   the page and starts the rest after the set with the page's last rest settings. During a rest the

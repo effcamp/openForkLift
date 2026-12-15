@@ -4,11 +4,11 @@
    out of it, whether the import replaces this copy or merges the server's into it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
-vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
-import { api } from '../lib/api.js'
-import { DEF, useStore } from './useStore.js'
+import { api } from '../lib/api.ts'
+import { DEF, useStore } from './useStore.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const gym = machines => ({ id: 'gym', name: 'Gym', equipment: ['leverage machine', 'sled machine'], accV: 2, ...(machines ? { machines } : {}) })
@@ -31,7 +31,7 @@ describe('machine kinds in a backup', () => {
     expect(useStore.getState().S.equipProfiles.find(p => p.id === 'gym').machines).toEqual(['leg-press', 'lat-pulldown'])
   })
   it('a list in a backup that is not a list, or holds junk, filters as if there were none', async () => {
-    const { profileMachines } = await import('../lib/machine-kinds.js')
+    const { profileMachines } = await import('../lib/machine-kinds.ts')
     useStore.setState({ S: clone(DEF), user: null, ready: true })
     useStore.getState().importBackup({ ...clone(BACKUP), equipProfiles: [{ ...gym(), machines: 'leg-press' }, { ...gym(), id: 'g2', machines: [{}, 'nope'] }] })
     for (const p of useStore.getState().S.equipProfiles) expect(profileMachines(p)).toEqual([])

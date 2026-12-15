@@ -5,7 +5,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { QUIET_MS, quietAt, useQuiet } from './wakelock-quiet.js'
+import { QUIET_MS, quietAt, useQuiet } from './wakelock-quiet.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const MIN = 60 * 1000

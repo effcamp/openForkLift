@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { convertWeight, parseSpokenWeight, todayRoutineIds, weightInRange } from './voice.js'
+import { convertWeight, parseSpokenWeight, todayRoutineIds, weightInRange } from './voice.ts'
 
 // A weight as a weigh-in link hands it over, and today's planned routines.
 

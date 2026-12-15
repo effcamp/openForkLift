@@ -1,4 +1,4 @@
-# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): mcp/src/http.js on port 3100,
+# The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): mcp/src/http.ts on port 3100,
 # proxied at /mcp by the web container. Built from the repository root, because the tools run
 # the app's own training helpers (frontend/src/lib) the way the stdio server does:
 #
@@ -42,19 +42,17 @@ COPY mcp/package.json ./
 COPY --from=deps /out/node_modules ./node_modules
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
-# The helpers the tools import, and the one api module they reach (the streak rules), each
-# beside its package.json so node reads them as the ES modules they are.
+# The helpers the tools import, beside their package.json so node reads them as the ES modules
+# they are.
 COPY frontend/package.json /app/frontend/package.json
 COPY frontend/src/lib/ /app/frontend/src/lib/
-COPY api/package.json /app/api/package.json
-COPY api/coach/core/ /app/api/coach/core/
 COPY mcp/src/ ./src/
 
 ENV NODE_ENV=production
 ENV MCP_PORT=3100
 EXPOSE 3100
 USER node
-CMD ["node", "src/http.js"]
+CMD ["node", "src/http.ts"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --spider -q "http://127.0.0.1:${MCP_PORT}/mcp/health" || exit 1

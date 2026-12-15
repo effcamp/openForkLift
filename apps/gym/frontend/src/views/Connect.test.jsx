@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 const calls = []
-vi.mock('../lib/api.js', () => ({
+vi.mock('../lib/api.ts', () => ({
   api: vi.fn(async (path, init) => {
     calls.push({ path, body: init?.body ? JSON.parse(init.body) : null })
     if (path.startsWith('/api/oauth/request')) {
@@ -16,7 +16,7 @@ vi.mock('../lib/api.js', () => ({
   }),
   appBase: () => '/', remoteAuth: () => null
 }))
-const { default: Connect } = await import('./Connect.jsx')
+const { default: Connect } = await import('./Connect.tsx')
 
 let host, root
 beforeEach(() => { calls.length = 0; host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host) })

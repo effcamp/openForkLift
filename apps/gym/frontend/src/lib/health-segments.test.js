@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { segmentType, workoutSegments, SEGMENT_TYPES } from './health-segments.js'
-import { sessionRecord, healthRecords } from './health-connect.js'
+import { segmentType, workoutSegments, SEGMENT_TYPES } from './health-segments.ts'
+import { sessionRecord, healthRecords } from './health-connect.ts'
 
 // The sets of a workout as Health Connect segments (#816): what each set was and when.
 const T = 1_762_400_000_000

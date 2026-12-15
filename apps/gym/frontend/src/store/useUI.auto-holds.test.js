@@ -1,23 +1,23 @@
 // @vitest-environment happy-dom
-// Timed holds that run themselves (lib/auto-holds.js): the clocks. Rest over, 3-2-1, the hold, its
+// Timed holds that run themselves (lib/auto-holds.ts): the clocks. Rest over, 3-2-1, the hold, its
 // set logged with the planned time, the rest, round again; Pause, Restart, Stop auto, an early
 // Done, a sheet in the way, and a phone that was locked through all of it (timestamps, not ticks).
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
-vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
+vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 const { beep, chime, vibrate } = vi.hoisted(() => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn() }))
-vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate, alertBuzz: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate, alertBuzz: vi.fn() }))
 
-import { useUI, bindAuto } from './useUI.js'
-import { useStore } from './useStore.js'
-import { nextAutoHold } from '../lib/auto-holds.js'
+import { useUI, bindAuto } from './useUI.ts'
+import { useStore } from './useStore.ts'
+import { nextAutoHold } from '../lib/auto-holds.ts'
 
 const REST = 60
 const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })
 const sets = () => useStore.getState().S.active.entries[0].sets
 const isTimed = idx => useStore.getState().S.active.entries[idx]?.target?.mode === 'time'
 
-// The workout screen's tick, cut down to what the chain leans on (views/Workout.jsx holdDone and
+// The workout screen's tick, cut down to what the chain leans on (views/Workout.tsx holdDone and
 // toggle): the set is logged, its rest starts (a switch pause between two sides), a rest heard of
 // late is moved back to when the hold ended, and with no rest the next hold counts in at once.
 const logs = []

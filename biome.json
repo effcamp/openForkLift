@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.mts",
+      "**/*.cts",
+      "!**/dist",
+      "!**/android",
+      "!**/ios",
+      "!**/coverage",
+      "!apps/nutrition",
+      "!apps/gym/frontend/src/lib/brand-glyph.ts",
+      "!apps/gym/api/nudge-copy.ts",
+      "!apps/gym/api/checkin-copy.ts"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "asNeeded",
+      "trailingCommas": "none",
+      "arrowParentheses": "asNeeded"
+    }
+  },
+  "linter": { "enabled": false },
+  "assist": { "enabled": false }
+}
