@@ -49,8 +49,20 @@ Tick **test release** when running it (any branch). It runs everything, but publ
 images as `:X.Y.Z-rc.<run number>`, the tag `vX.Y.Z-rc.<run number>` on the tested commit, and a GitHub
 **pre-release**. `release` and `:stable` don't move, and the next real release ignores `-rc` tags.
 
-Clean up afterwards: delete the pre-release and its tag on the Releases page, and the `-rc` image
-versions under each package's *Package settings → Manage versions* (or leave them; nothing pulls them).
+Clean up afterwards: delete the pre-release and its tag on the Releases page. Its `-rc` images go by
+themselves with a later release ([below](#old-images)).
+
+## Old images
+
+GHCR never deletes an image by itself. So after each release the *Clean images* workflow
+(`scripts/clean-images.mjs`) leaves two versions of every image, **the latest release and the one before
+it**, and deletes the rest: older releases, old `-rc` images and untagged leftovers. A server can go back one
+version with `FORKLIFT_VERSION=X.Y.Z`; anything older has to be built from its tag. Git tags, GitHub Releases
+and their APKs all stay.
+
+It leaves images newer than the latest release alone, and deletes nothing when `:stable` isn't the latest
+release. Run it by hand to list what would go, or with **delete** ticked to delete it. GitHub can restore a
+deleted version for 30 days (the package's settings, or the API).
 
 ## Versions
 
