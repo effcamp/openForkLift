@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mealBefore, nextDays, repeatCount, shortNames } from './food-copy.ts'
+import { againOf, mealBefore, nextDays, repeatCount, shortNames } from './food-copy.ts'
 import type { DiaryDay, DiaryEntry, DiaryMeal } from '../types/food.ts'
 
 const entry = (name: string) => ({ id: name, name }) as unknown as DiaryEntry
@@ -46,5 +46,48 @@ describe('nextDays', () => {
   it('lists the week after a day, across a month end', () => {
     expect(nextDays('2026-12-29', 4)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'])
     expect(nextDays('2026-03-28')).toHaveLength(7)
+  })
+})
+
+describe('againOf', () => {
+  const entry = {
+    id: 'e',
+    date: '2026-12-14',
+    mealSlot: 'dinner',
+    amount: 2,
+    unit: 'serving:s',
+    foodId: 'f',
+    recipeId: null,
+    name: 'Egg',
+    brand: null,
+    snapshot: {
+      source: 'usda',
+      basisUnit: 'g',
+      nutrients: { energy: 143 },
+      servings: [],
+      license: 'CC0-1.0',
+      attribution: 'USDA'
+    }
+  } as unknown as DiaryEntry
+  it('logs the same food, amount, meal and day again', () => {
+    expect(againOf(entry)).toEqual({
+      date: '2026-12-14',
+      mealSlot: 'dinner',
+      amount: 2,
+      unit: 'serving:s',
+      sourceKind: 'copy',
+      foodId: 'f'
+    })
+  })
+  it('sends the snapshot for a food that is not in the catalogue', () => {
+    const a = againOf({ ...entry, foodId: null })
+    expect(a.foodId).toBeUndefined()
+    expect(a.snapshot).toMatchObject({
+      name: 'Egg',
+      source: 'usda',
+      basisUnit: 'g',
+      nutrients: { energy: 143 },
+      license: 'CC0-1.0'
+    })
   })
 })

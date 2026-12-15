@@ -1,18 +1,19 @@
 // The Food tab: one day of the diary (nutrition's Today, root docs/WAVE3.md step 3). The day's
 // numbers against its targets, then each meal with what was logged in it. Tap an entry to change
 // its amount or meal or delete it; + on a meal searches for a food to add there. The day comes
-// from nutrition's handlers in the one API (lib/food-api.ts), kept in store/useFood.ts.
+// with what waits to be sent on top, from store/useFood.ts.
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
 // meal of the day before; ⋯ on a meal copies it from the day before or to the next days, or saves
 // it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now and this week so
 // far; days up to a week ahead are planned, with the shopping list; the meal plan's saved meals
 // wait in their meal on their weekdays until eaten.
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { useFood, useFoodPrefs, dayState } from '../store/useFood.ts'
+import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtDate, fmtNum } from '../lib/format.ts'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
@@ -34,7 +35,8 @@ import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'
-import { companions as getCompanions, getCheckIn } from '../lib/food-api.ts'
+import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
 import { WaterCard } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
@@ -61,11 +63,13 @@ function Totals({
   day,
   totals,
   targets,
+  targetsKnown,
   training
 }: {
   day: DiaryDay
   totals: NutrientTotals
   targets: DayTargets | null
+  targetsKnown: boolean
   training: { training: boolean | null; delta: number } | null
 }) {
   const nav = useNavigate()
@@ -101,7 +105,7 @@ function Totals({
           </div>
         )
       })}
-      {!targets && (
+      {!targets && targetsKnown && (
         <div className="food-note food-notargets">
           <span className="muted small">{t('No targets set yet.')}</span>
           <Button size="sm" variant="tinted" onClick={() => nav('/food/targets/setup')}>
@@ -125,7 +129,6 @@ function Totals({
 }
 
 function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: string }[] }) {
-  const food = useFood()
   const b = basisOf(e.snapshot)
   const kcal = kcalOf(e.nutrients)
   const waiting = isPending(e.id)
@@ -137,7 +140,7 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
       confirmText: t('Delete'),
       danger: true,
       onConfirm: () => {
-        food.remove(e).catch(err => toast((err as Error).message))
+        diary.remove(e).catch(err => toast((err as Error).message))
       }
     })
   const open = () =>
@@ -153,15 +156,15 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
           meals,
           action: t('Save'),
           onSave: async c => {
-            await food.update(e, { amount: c.amount, unit: c.unit, mealSlot: c.meal })
+            await diary.update(e, { amount: c.amount, unit: c.unit, mealSlot: c.meal })
           },
           onDuplicate: () => {
-            food.duplicate(e).then(
+            diary.duplicate(e).then(
               d =>
                 toast(t('Duplicated'), {
                   action: t('Undo'),
                   onAction: () => {
-                    food.remove(d).catch(err => toast((err as Error).message))
+                    diary.remove(d).catch(err => toast((err as Error).message))
                   }
                 }),
               err => toast((err as Error).message)
@@ -169,11 +172,11 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
           },
           onDelete: async () => {
             try {
-              await food.remove(e)
+              await diary.remove(e)
               toast(t('Deleted'), {
                 action: t('Undo'),
                 onAction: () => {
-                  food.restore(e).catch(err => toast((err as Error).message))
+                  diary.restore(e).catch(err => toast((err as Error).message))
                 }
               })
             } catch (err) {
@@ -225,9 +228,8 @@ function Waiting() {
 
 /** Copies a meal or a day into `date`, says how many, and offers Undo for all of them. */
 async function copyInto(c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }) {
-  const food = useFood.getState()
   try {
-    const copied = await food.copy(c)
+    const copied = await diary.copy(c)
     if (!copied.length) {
       toast(t('Nothing to copy from that day.'))
       return
@@ -235,7 +237,7 @@ async function copyInto(c: { fromDate: string; toDate: string; fromMeal?: string
     toast(t('Copied {0}', foodsCount(copied.length)), {
       action: t('Undo'),
       onAction: () => {
-        food.removeMany(copied).catch(e => toast(errText(e)))
+        diary.removeMany(copied).catch(e => toast(errText(e)))
       }
     })
   } catch (e) {
@@ -252,8 +254,7 @@ function MealMenu({ meal, date, close }: { meal: DiaryMeal; date: string; close:
   const copyTo = async () => {
     setBusy(true)
     try {
-      for (const d of days)
-        await useFood.getState().copy({ fromDate: date, toDate: d, fromMeal: meal.id, toMeal: meal.id })
+      for (const d of days) await diary.copy({ fromDate: date, toDate: d, fromMeal: meal.id, toMeal: meal.id })
       toast(t('Copied to {0}', daysCount(days.length)))
       close()
     } catch (e) {
@@ -266,7 +267,7 @@ function MealMenu({ meal, date, close }: { meal: DiaryMeal; date: string; close:
     setBusy(true)
     try {
       // no name typed: it takes the meal's name, as the placeholder says
-      await useFood.getState().saveMeal(name.trim() || name0, meal.entries)
+      await diary.saveMeal(name.trim() || name0, meal.entries)
       toast(t('Saved {0}', name.trim() || name0))
       close()
     } catch (e) {
@@ -334,16 +335,14 @@ function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: str
   const amount = c.unit === 'g' || c.unit === 'ml' ? measureText(c.amount, c.unit) : `${fmtNum(c.amount)} ×`
   const add = async () => {
     try {
-      const e = await useFood
-        .getState()
-        .add({ date, mealSlot: meal, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' }, c.name)
+      const e = await diary.add(
+        { date, mealSlot: meal, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' },
+        c.name
+      )
       toast(t('Logged {0}', c.name), {
         action: t('Undo'),
         onAction: () => {
-          useFood
-            .getState()
-            .remove(e)
-            .catch(err => toast(errText(err)))
+          diary.remove(e).catch(err => toast(errText(err)))
         }
       })
     } catch (e) {
@@ -475,19 +474,9 @@ function Meals({
 /** A line on today's diary when the weekly check-in has new targets to look at. */
 function CheckInDue() {
   const nav = useNavigate()
-  const [due, setDue] = useState(false)
-  useEffect(() => {
-    let live = true
-    getCheckIn(foodToday()).then(
-      s => {
-        if (live) setDue(s.due && !!s.proposal)
-      },
-      () => {}
-    )
-    return () => {
-      live = false
-    }
-  }, [])
+  const { data: due } = useQuery(
+    trpc.food.checkIn.get.queryOptions({ date: foodToday() }, { select: s => s.due && !!s.proposal })
+  )
   if (!due) return null
   return (
     <button type="button" className="card food-checkin" onClick={() => nav('/food/checkin')}>
@@ -507,54 +496,27 @@ export default function Food() {
   const today = foodToday()
   // the past, today and up to a week of planning; anything further in the address lands on today
   const date = withinPlan(dayFrom(params.get('date'), today), today)
-  const { day, targets, training, loading, error } = useFood(dayState(date))
-  const load = useFood(s => s.load)
+  const { day, targets, targetsKnown, training, loading, error, reload } = useFoodDay(date)
   const S = useStore(s => s.S)
   const note = dayNoteOf(S, date)
   const prev = shiftDay(date, -1)
-  const { day: before } = useFood(dayState(prev))
-  const [comp, setComp] = useState<Record<string, Companion[]>>({})
-  useEffect(() => {
-    load(date)
-  }, [date, load])
   // the day before, for "Repeat yesterday" and an empty meal's "Same as yesterday"
-  useEffect(() => {
-    if (!useFood.getState().days[prev]?.day) load(prev)
-  }, [prev, load])
-  // "usually with": asked again whenever the day changes, since it follows what is in each meal
+  const before = useDiaryDay(prev)
+  // "usually with": follows what is in each meal, so a change to the day asks for it again
   const withFood = !!day?.meals.some(m => m.entries.some(e => e.foodId))
-  useEffect(() => {
-    if (!withFood) {
-      setComp({})
-      return
-    }
-    let live = true
-    getCompanions(date).then(
-      c => {
-        if (live) setComp(c)
-      },
-      () => {}
-    )
-    return () => {
-      live = false
-    }
-  }, [date, day, withFood])
+  const { data: companions } = useQuery(
+    trpc.food.diary.companions.queryOptions({ date }, { enabled: withFood, select: r => r.meals })
+  )
+  const comp = (withFood && companions) || {}
   const repeat = repeatCount(day, before)
   // the meal plan: saved meals set to this weekday, each in its meal until eaten
-  const food = useFood()
-  const onPlan = plannedOn(food.user?.settings.mealPlan, date)
   useFoodPrefs()
-  useEffect(() => {
-    if (onPlan.length && !useFood.getState().savedMeals)
-      useFood
-        .getState()
-        .loadSavedMeals()
-        .catch(() => {})
-  }, [onPlan.length])
+  const onPlan = plannedOn(useFoodUser()?.settings.mealPlan, date)
+  const savedMeals = useSavedMeals(onPlan.length > 0).data
   const entries = day?.meals.flatMap(m => m.entries) ?? []
   const planned: Record<string, PlannedFor> = {}
   for (const p of onPlan) {
-    const meal = food.savedMeals?.find(x => x.id === p.mealId)
+    const meal = savedMeals?.find(x => x.id === p.mealId)
     if (meal && day && !isLogged(p, entries)) (planned[p.slot] ??= []).push({ p, meal })
   }
   const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
@@ -609,7 +571,7 @@ export default function Food() {
         <div className="card food-error">
           <div>{error}</div>
           <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => load(date)}>
+          <Button size="sm" icon="reset" onClick={reload}>
             {t('Try again')}
           </Button>
         </div>
@@ -619,7 +581,13 @@ export default function Food() {
       {day && (
         <>
           <TrainingChips date={date} />
-          <Totals day={day} totals={day.totals.combined} targets={targets} training={training} />
+          <Totals
+            day={day}
+            totals={day.totals.combined}
+            targets={targets}
+            targetsKnown={targetsKnown}
+            training={training}
+          />
           {date === today && <WeekSoFar today={today} />}
           {date > today && <PlannedDay />}
           {date === today && <CheckInDue />}

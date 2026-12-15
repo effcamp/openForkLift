@@ -1,13 +1,18 @@
-// The food diary's state on this device: the days opened lately and their targets, as the server
-// last sent them. Apart from the profile store (useStore.ts): food lives on the server, in
-// nutrition's tables, and is read and written over /api/nutrition/v1 (lib/food-api.ts). The days
-// read last are kept on the device, and logging, changing and deleting an entry work without a
-// connection: the write waits in an outbox (lib/food-outbox.ts) and is sent once the server answers.
+// The part of food this device keeps itself: diary writes made without a connection, which wait in
+// an outbox (lib/food-outbox.ts) until the server answers, and the person's units, remembered for
+// the first screen after a restart. What the server owns is read with TanStack Query
+// (lib/food-queries.ts); useFoodDay puts the two together, a day with what waits on top.
+// The diary's writes are here too, since each of them may have to wait.
+import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { create } from 'zustand'
-import { useEffect } from 'react'
-import * as foodApi from '../lib/food-api.ts'
 import { DEFAULT_PREFS, prefsOf, setFoodPrefs, type FoodPrefs } from '../lib/food-prefs.ts'
 import { t } from '../lib/i18n-core.ts'
+import { queryClient, trpc } from '../lib/query.ts'
+import { trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
+import { keepDay } from '../lib/food-days.ts'
+import { againOf } from '../lib/food-copy.ts'
+import { dayQuery, daysChanged, diaryChanged, targetsChanged, targetsQuery, userQuery } from '../lib/food-queries.ts'
 import {
   datesOf,
   enqueueAdd,
@@ -23,87 +28,28 @@ import {
   type OutboxItem
 } from '../lib/food-outbox.ts'
 import type {
-  SavedMeal,
   DayTargets,
   DiaryDay,
   DiaryEntry,
   EntryPatch,
   Food,
-  FoodSettings,
   FoodUser,
-  MyServing,
-  NewEntry
+  NewEntry,
+  SavedMeal,
+  TargetsInfo
 } from '../types/food.ts'
 
-interface DayState {
-  day: DiaryDay | null
-  targets: DayTargets | null
-  /** a training day (true), a rest day (false) or neither (null), and what that adds to the energy */
-  training: { training: boolean | null; delta: number } | null
-  loading: boolean
-  error: string | null
-}
-
 interface FoodState {
-  days: Record<string, DayState>
-  /** Reads a day and its targets from the server; the last copy stays on screen meanwhile. */
-  load: (date: string) => Promise<void>
-  /** Logs a food; without a connection it waits in the outbox and a waiting entry comes back. `name` is what a waiting entry shows. */
-  add: (e: NewEntry, name?: string) => Promise<DiaryEntry>
-  update: (e: DiaryEntry, patch: EntryPatch) => Promise<DiaryEntry>
-  remove: (e: DiaryEntry) => Promise<void>
-  /** Logs a deleted entry again, as it was. */
-  restore: (e: DiaryEntry) => Promise<DiaryEntry>
-  /** The same entry again, next to it. */
-  duplicate: (e: DiaryEntry) => Promise<DiaryEntry>
-  /** Copies a meal or a whole day into `toDate` (lib/food-api.ts copyEntries). */
-  copy: (c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }) => Promise<DiaryEntry[]>
-  /** Deletes several entries (Undo after a copy), then reads their days once. */
-  removeMany: (list: DiaryEntry[]) => Promise<void>
-
-  /** The saved meals, once read; null until then. */
-  savedMeals: SavedMeal[] | null
-  loadSavedMeals: () => Promise<void>
-  saveMeal: (name: string, entries: DiaryEntry[]) => Promise<SavedMeal>
-  deleteSavedMeal: (id: string) => Promise<void>
-  logSavedMeal: (id: string, date: string, mealSlot: string) => Promise<DiaryEntry[]>
-  /** Logs several foods one after the other (describe your meal), then reads the day once. */
-  addMany: (list: NewEntry[], names?: string[]) => Promise<DiaryEntry[]>
-  /** Eat again: a food logged before, at the portion logged last time. */
-  logLast: (f: Food, date: string, mealSlot: string) => Promise<DiaryEntry | null>
-
-  /** The favourite foods, once read; null until then. */
-  favourites: Food[] | null
-  loadFavourites: () => Promise<void>
-  /** Marks or unmarks a favourite; the list follows at once and goes back if the server says no. */
-  setFavourite: (f: Food, on: boolean) => Promise<void>
-
-  /** This person's own portions for every food ("my scoop"), once read; null until then. */
-  servings: MyServing[] | null
-  loadServings: () => Promise<void>
-  addServing: (s: { foodId: string; label: string; quantity: number; unit: 'g' | 'ml' }) => Promise<MyServing>
-  removeServing: (id: string) => Promise<void>
-  /** Nutrition's user and its settings (targets, the check-in), once read. */
-  user: FoodUser | null
-  loadUser: () => Promise<FoodUser>
-  patchSettings: (s: Parameters<typeof foodApi.patchSettings>[0]) => Promise<FoodUser>
-  /** kcal or kJ, metric or imperial and settings; the days on screen are read again (meals, day start). */
-  patchMe: (body: Parameters<typeof foodApi.patchMe>[0]) => Promise<FoodUser>
   /** kcal or kJ, metric or imperial and the day start, as last read (or remembered on this device) */
   prefs: FoodPrefs
-  /** The targets changed: the days on screen read theirs again. */
-  targetsChanged: () => Promise<void>
-
   /** Diary writes waiting for the server, oldest first (lib/food-outbox.ts). */
   outbox: OutboxItem[]
   /** Foods the server refused once they were sent, to tell the person; cleared when they have seen it. */
   refused: string[]
   clearRefused: () => void
-  /** Sends what waits, if the server answers. */
-  flushOutbox: () => Promise<void>
 }
 
-export type { FoodSettings }
+// ------------------------------------------------------------------ the units --
 
 // The settings are remembered on this device, so the first screen after a restart shows the
 // person's units and day before nutrition's user is read again.
@@ -130,336 +76,274 @@ function remember(p: FoodPrefs): void {
 const startPrefs = rememberedPrefs()
 setFoodPrefs(startPrefs)
 
-const EMPTY: DayState = { day: null, targets: null, training: null, loading: false, error: null }
-
-// The days read last, as the server sent them, so the diary opens without a connection.
-const DAYS_KEY = 'forklift_food_days'
-const KEEP_DAYS = 14
-type Kept = { day: DiaryDay; targets: DayTargets | null; training: DayState['training']; at: number }
-function keptDays(): Record<string, Kept> {
-  try {
-    const v = JSON.parse(globalThis.localStorage?.getItem(DAYS_KEY) ?? '{}')
-    return v && typeof v === 'object' ? (v as Record<string, Kept>) : {}
-  } catch {
-    return {}
+export const useFood = create<FoodState>(set => ({
+  prefs: startPrefs,
+  outbox: loadOutbox(),
+  refused: [],
+  clearRefused() {
+    set({ refused: [] })
   }
+}))
+
+function takePrefs(user: FoodUser): void {
+  const prefs = prefsOf(user)
+  const was = useFood.getState().prefs
+  setFoodPrefs(prefs)
+  remember(prefs)
+  if (JSON.stringify(prefs) !== JSON.stringify(was)) useFood.setState({ prefs })
 }
-function keepDays(all: Record<string, Kept>): void {
-  const recent = Object.entries(all)
-    .sort((a, b) => b[1].at - a[1].at)
-    .slice(0, KEEP_DAYS)
-  try {
-    globalThis.localStorage?.setItem(DAYS_KEY, JSON.stringify(Object.fromEntries(recent)))
-  } catch {
-    /* full or private */
-  }
-}
-const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
-const nameOf = (e: NewEntry) => e.custom?.name ?? e.snapshot?.name ?? t('Food')
 
-export const useFood = create<FoodState>((set, get) => {
-  // the server's copy of each day; what is shown is that with the outbox on top (withPending)
-  const server: Record<string, Kept> = keptDays()
-  const shown = (date: string, outbox = get().outbox) => withPending(server[date]?.day ?? null, outbox, date)
-  const patchDay = (date: string, p: Partial<DayState>) => {
-    if (p.day) {
-      server[date] = {
-        day: p.day,
-        targets: p.targets ?? get().days[date]?.targets ?? null,
-        training: p.training ?? get().days[date]?.training ?? null,
-        at: Date.now()
-      }
-      keepDays(server)
-      p = { ...p, day: shown(date) }
-    }
-    set(s => ({ days: { ...s.days, [date]: { ...(s.days[date] ?? EMPTY), ...p } } }))
-  }
-  const setOutbox = (outbox: OutboxItem[]) => {
-    saveOutbox(outbox)
-    set(s => ({
-      outbox,
-      days: Object.fromEntries(
-        Object.entries(s.days).map(([d, st]) => [d, { ...st, day: withPending(server[d]?.day ?? null, outbox, d) }])
-      )
-    }))
-  }
-  const wait = (fn: (list: OutboxItem[]) => OutboxItem[]) => {
-    setOutbox(fn(get().outbox))
-    schedule()
-  }
-  // Totals and subtotals are the server's to work out (unknown stays unknown): after a write
-  // the day is read again rather than summed here.
-  const reload = (...dates: string[]) =>
-    Promise.all([...new Set(dates)].filter(d => get().days[d]).map(d => get().load(d)))
-
-  let loadingUser: Promise<FoodUser> | null = null
-  const takeUser = (user: FoodUser) => {
-    const prefs = prefsOf(user)
-    setFoodPrefs(prefs)
-    remember(prefs)
-    set({ user, prefs })
-  }
-
-  let flushing: Promise<void> | null = null
-  let timer: ReturnType<typeof setTimeout> | null = null
-  // while something waits, try again every half minute; going online or back to the app tries at once
-  function schedule() {
-    if (timer || !get().outbox.length) return
-    timer = setTimeout(() => {
-      timer = null
-      void get().flushOutbox()
-    }, 30_000)
-  }
-  const send = async (x: OutboxItem) => {
-    if (x.op === 'add') await foodApi.addEntry(x.body, x.key)
-    else if (x.op === 'update') await foodApi.updateEntry(x.id, x.patch)
-    else await foodApi.deleteEntry(x.id)
-  }
-  if (typeof window !== 'undefined') {
-    window.addEventListener('online', () => {
-      void get().flushOutbox()
-    })
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void get().flushOutbox()
-    })
-  }
-  queueMicrotask(() => {
-    if (get().outbox.length) void get().flushOutbox()
-  })
-
-  const startOutbox = loadOutbox()
-  return {
-    outbox: startOutbox,
-    refused: [],
-    clearRefused() {
-      set({ refused: [] })
-    },
-    flushOutbox() {
-      flushing ??= (async () => {
-        const list = get().outbox
-        if (!list.length) return
-        const r = await flush(list, send)
-        const done = new Set([...r.sent, ...r.refused].map(x => x.key))
-        setOutbox(get().outbox.filter(x => !done.has(x.key)))
-        if (r.refused.length)
-          set(s => ({ refused: [...s.refused, ...r.refused.map(x => (x.op === 'add' ? x.name : t('A change')))] }))
-        await reload(...[...r.sent, ...r.refused].flatMap(datesOf))
-        schedule()
-      })().finally(() => {
-        flushing = null
-      })
-      return flushing
-    },
-    days: Object.fromEntries(
-      Object.entries(server).map(([d, k]) => [
-        d,
-        { ...EMPTY, day: withPending(k.day, startOutbox, d), targets: k.targets, training: k.training }
-      ])
-    ),
-    user: null,
-    prefs: startPrefs,
-    loadUser() {
-      // several screens ask at once on a cold start: one request answers them all
-      loadingUser ??= foodApi
-        .getMe()
-        .then(user => {
-          takeUser(user)
-          return user
-        })
-        .finally(() => {
-          loadingUser = null
-        })
-      return loadingUser
-    },
-    async patchSettings(settings) {
-      const user = await foodApi.patchSettings(settings)
-      takeUser(user)
-      return user
-    },
-    async patchMe(body) {
-      const user = await foodApi.patchMe(body)
-      takeUser(user)
-      // meal names and the day start change what a day reads like: read the days kept here again
-      if (body.settings?.mealSlots || body.settings?.dayStartHour !== undefined) set({ days: {} })
-      return user
-    },
-    async targetsChanged() {
-      await reload(...Object.keys(get().days))
-    },
-    async load(date) {
-      patchDay(date, { loading: true })
-      try {
-        const [day, info] = await Promise.all([foodApi.getDay(date), foodApi.getTargetsInfo(date).catch(() => null)])
-        patchDay(date, {
-          day,
-          targets: info?.current ?? null,
-          training: info?.day ?? null,
-          loading: false,
-          error: null
-        })
-        if (get().outbox.length) void get().flushOutbox()
-      } catch (e) {
-        const kept = server[date]
-        if (kept && isOffline(e)) {
-          patchDay(date, {
-            day: kept.day,
-            targets: kept.targets,
-            training: kept.training,
-            loading: false,
-            error: t('You are offline. This is the day as this device last saw it.')
-          })
-        } else patchDay(date, { loading: false, error: (e as Error).message })
-      }
-    },
-    async add(e, name) {
-      const key = newKey()
-      try {
-        const entry = await foodApi.addEntry(e, key)
-        await reload(e.date)
-        return entry
-      } catch (err) {
-        if (!isOffline(err)) throw err
-        const list = enqueueAdd(get().outbox, e, name ?? nameOf(e), key)
-        wait(() => list)
-        return pendingEntry(list[list.length - 1] as Extract<OutboxItem, { op: 'add' }>)
-      }
-    },
-    async update(e, patch) {
-      if (isPending(e.id)) {
-        wait(list => enqueueUpdate(list, e, patch, newKey()))
-        return { ...e, ...patch }
-      }
-      try {
-        const entry = await foodApi.updateEntry(e.id, patch)
-        await reload(e.date, entry.date)
-        return entry
-      } catch (err) {
-        if (!isOffline(err)) throw err
-        wait(list => enqueueUpdate(list, e, patch, newKey()))
-        return { ...e, ...patch }
-      }
-    },
-    async remove(e) {
-      if (isPending(e.id)) {
-        wait(list => enqueueDelete(list, e, newKey()))
-        return
-      }
-      try {
-        await foodApi.deleteEntry(e.id)
-        await reload(e.date)
-      } catch (err) {
-        if (!isOffline(err)) throw err
-        wait(list => enqueueDelete(list, e, newKey()))
-      }
-    },
-    async restore(e) {
-      return get().add(foodApi.againOf(e), e.name)
-    },
-    async duplicate(e) {
-      const entry = await foodApi.duplicateEntry(e.id)
-      await reload(e.date)
-      return entry
-    },
-    async copy(c) {
-      const out = await foodApi.copyEntries(c)
-      await reload(c.toDate)
-      return out
-    },
-    async removeMany(list) {
-      try {
-        for (const e of list) await foodApi.deleteEntry(e.id)
-      } finally {
-        await reload(...list.map(e => e.date))
-      }
-    },
-
-    savedMeals: null,
-    async loadSavedMeals() {
-      set({ savedMeals: await foodApi.savedMeals() })
-    },
-    async saveMeal(name, entries) {
-      const meal = await foodApi.saveMeal(
-        name,
-        entries.map(e => e.id)
-      )
-      set({ savedMeals: await foodApi.savedMeals() })
-      // the entries it was made from now count as that meal: read their days again
-      await reload(...entries.map(e => e.date))
-      return meal
-    },
-    async deleteSavedMeal(id) {
-      await foodApi.deleteSavedMeal(id)
-      set(st => ({ savedMeals: (st.savedMeals ?? []).filter(m => m.id !== id) }))
-    },
-    async logSavedMeal(id, date, mealSlot) {
-      const out = await foodApi.logSavedMeal(id, date, mealSlot)
-      await reload(date)
-      return out
-    },
-    async addMany(list, names) {
-      const out: DiaryEntry[] = []
-      for (const [i, e] of list.entries()) out.push(await get().add(e, names?.[i]))
-      return out
-    },
-    async logLast(f, date, mealSlot) {
-      if (!f.last) return null
-      return get().add(
-        { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' },
-        f.name
-      )
-    },
-
-    favourites: null,
-    async loadFavourites() {
-      set({ favourites: await foodApi.favourites() })
-    },
-    async setFavourite(f, on) {
-      const before = get().favourites
-      if (before)
-        set({ favourites: on ? [f, ...before.filter(x => x.id !== f.id)] : before.filter(x => x.id !== f.id) })
-      try {
-        await foodApi.setFavourite(f.id, on)
-      } catch (e) {
-        set({ favourites: before })
-        throw e
-      }
-    },
-
-    servings: null,
-    async loadServings() {
-      set({ servings: await foodApi.myServings() })
-    },
-    async addServing(s) {
-      const made = await foodApi.addMyServing(s)
-      // the same name again replaces the old size
-      set(st => ({ servings: [...(st.servings ?? []).filter(x => x.id !== made.id), made] }))
-      return made
-    },
-    async removeServing(id) {
-      await foodApi.removeMyServing(id)
-      set(st => ({ servings: (st.servings ?? []).filter(x => x.id !== id) }))
-    }
-  }
+// What the server answers is also kept here: the units, and the days for the next start without a
+// connection. An answer to a day says the server is there, so what waits is sent.
+const DAY = trpc.food.diary.day.pathKey()[0].join('.')
+const TARGETS = trpc.food.targets.get.pathKey()[0].join('.')
+const ME = trpc.food.me.get.pathKey()[0].join('.')
+queryClient.getQueryCache().subscribe(e => {
+  if (e.type !== 'updated' || e.action.type !== 'success') return
+  const [path, about] = e.query.queryKey as [unknown, { input?: { date?: string } }?]
+  if (!Array.isArray(path) || path[0] !== 'food') return
+  const { data } = e.query.state
+  const of = path.join('.')
+  const date = about?.input?.date
+  if (of === ME) takePrefs((data as { user: FoodUser }).user)
+  else if (of === DAY && date) {
+    keepDay(date, { day: data as DiaryDay })
+    if (useFood.getState().outbox.length) void flushOutbox()
+  } else if (of === TARGETS && date) keepDay(date, { info: data as TargetsInfo })
 })
-
-/** One day's state, loaded the first time it is shown. */
-export const dayState =
-  (date: string) =>
-  (s: FoodState): DayState =>
-    s.days[date] ?? EMPTY
 
 /**
  * The person's food settings, for a screen that shows energy, amounts or "today": re-renders when
- * they change, and reads nutrition's user once if nothing has yet.
+ * they change, and reads nutrition's user if nothing has yet.
  */
 export function useFoodPrefs(): FoodPrefs {
-  const prefs = useFood(s => s.prefs)
-  useEffect(() => {
-    if (!useFood.getState().user)
-      useFood
-        .getState()
-        .loadUser()
-        .catch(() => {})
-  }, [])
-  return prefs
+  useQuery(userQuery())
+  return useFood(s => s.prefs)
+}
+
+/** Changes kcal or kJ, metric or imperial, and settings; each setting given replaces that one whole. */
+export async function patchMe(body: AppRouterInputs['food']['me']['update']): Promise<FoodUser> {
+  const r = await trpcClient.food.me.update.mutate(body)
+  queryClient.setQueryData(trpc.food.me.get.queryKey(), r)
+  if (body.settings) {
+    // the meals and the day start change what a day reads like
+    if (body.settings.mealSlots || body.settings.dayStartHour !== undefined) void daysChanged()
+    // training days, the body, the pace: what the targets and the check-in are worked out from
+    await targetsChanged()
+  }
+  return r.user
+}
+export const patchSettings = (settings: NonNullable<Parameters<typeof patchMe>[0]['settings']>) => patchMe({ settings })
+
+// -------------------------------------------------------------------- reading --
+
+/** One day of the diary with what waits to be sent on top, or null until it is read. */
+export function useDiaryDay(date: string): DiaryDay | null {
+  const day = useQuery(dayQuery(date)).data ?? null
+  const outbox = useFood(s => s.outbox)
+  return useMemo(() => withPending(day, outbox, date), [day, outbox, date])
+}
+
+export interface FoodDay {
+  day: DiaryDay | null
+  targets: DayTargets | null
+  /** Whether the targets were read: without them, null only means "not known yet". */
+  targetsKnown: boolean
+  /** a training day (true), a rest day (false) or neither (null), and what that adds to the energy */
+  training: TargetsInfo['day'] | null
+  loading: boolean
+  error: string | null
+  reload: () => void
+}
+
+/** One day and its targets. The last copy stays on screen while they are read again. */
+export function useFoodDay(date: string): FoodDay {
+  const q = useQuery(dayQuery(date))
+  const info = useQuery(targetsQuery(date)).data
+  return {
+    day: useDiaryDay(date),
+    targets: info?.current ?? null,
+    targetsKnown: info !== undefined,
+    training: info?.day ?? null,
+    loading: q.isFetching,
+    error: !q.error
+      ? null
+      : q.data && isOffline(q.error)
+        ? t('You are offline. This is the day as this device last saw it.')
+        : q.error.message,
+    reload: () => void q.refetch()
+  }
+}
+
+// --------------------------------------------------------------------- outbox --
+
+const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+const nameOf = (e: NewEntry) => e.custom?.name ?? e.snapshot?.name ?? t('Food')
+
+const setOutbox = (outbox: OutboxItem[]) => {
+  saveOutbox(outbox)
+  useFood.setState({ outbox })
+}
+const wait = (fn: (list: OutboxItem[]) => OutboxItem[]) => {
+  setOutbox(fn(useFood.getState().outbox))
+  schedule()
+}
+
+let flushing: Promise<void> | null = null
+let timer: ReturnType<typeof setTimeout> | null = null
+// while something waits, try again every half minute; going online or back to the app tries at once
+function schedule() {
+  if (timer || !useFood.getState().outbox.length) return
+  timer = setTimeout(() => {
+    timer = null
+    void flushOutbox()
+  }, 30_000)
+}
+// The key makes a write that is sent twice (its answer was lost) count once on the server. A nutrient
+// nobody knows is undefined in the app's maps and simply absent in what is sent.
+const addBody = (e: NewEntry, key: string) => ({ ...e, key }) as AppRouterInputs['food']['diary']['add']
+const send = async (x: OutboxItem) => {
+  const { diary } = trpcClient.food
+  if (x.op === 'add') await diary.add.mutate(addBody(x.body, x.key))
+  else if (x.op === 'update') await diary.update.mutate({ ...x.patch, id: x.id })
+  else await diary.remove.mutate({ id: x.id })
+}
+
+/** Sends what waits, if the server answers. */
+export function flushOutbox(): Promise<void> {
+  flushing ??= (async () => {
+    const list = useFood.getState().outbox
+    if (!list.length) return
+    const r = await flush(list, send)
+    const done = [...r.sent, ...r.refused]
+    const keys = new Set(done.map(x => x.key))
+    const refused = r.refused.map(x => (x.op === 'add' ? x.name : t('A change')))
+    if (refused.length) useFood.setState(s => ({ refused: [...s.refused, ...refused] }))
+    // off the list once the days have them, or the food would be gone from the screen in between
+    if (done.length) await diaryChanged(...done.flatMap(datesOf))
+    setOutbox(useFood.getState().outbox.filter(x => !keys.has(x.key)))
+    schedule()
+  })().finally(() => {
+    flushing = null
+  })
+  return flushing
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => void flushOutbox())
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void flushOutbox()
+  })
+}
+queueMicrotask(() => void flushOutbox())
+
+// --------------------------------------------------------------------- writing --
+
+/** Logs one food; without a connection it waits in the outbox and a waiting entry comes back. */
+async function log(e: NewEntry, name?: string): Promise<DiaryEntry> {
+  const key = newKey()
+  try {
+    return (await trpcClient.food.diary.add.mutate(addBody(e, key))).entry
+  } catch (err) {
+    if (!isOffline(err)) throw err
+    const list = enqueueAdd(useFood.getState().outbox, e, name ?? nameOf(e), key)
+    wait(() => list)
+    return pendingEntry(list[list.length - 1] as Extract<OutboxItem, { op: 'add' }>)
+  }
+}
+
+/** The diary's writes. Each resolves once the days on screen show it. */
+export const diary = {
+  /** `name` is what the entry shows while it waits for a connection. */
+  async add(e: NewEntry, name?: string): Promise<DiaryEntry> {
+    const entry = await log(e, name)
+    if (!isPending(entry.id)) await diaryChanged(e.date)
+    return entry
+  },
+  /** Several foods, one after the other (describe your meal), then the days are read once. */
+  async addMany(list: NewEntry[], names?: string[]): Promise<void> {
+    try {
+      for (const [i, e] of list.entries()) await log(e, names?.[i])
+    } finally {
+      await diaryChanged(...list.map(e => e.date))
+    }
+  },
+  async update(e: DiaryEntry, patch: EntryPatch): Promise<void> {
+    const later = () => wait(list => enqueueUpdate(list, e, patch, newKey()))
+    if (isPending(e.id)) return later()
+    try {
+      const { entry } = await trpcClient.food.diary.update.mutate({ ...patch, id: e.id })
+      await diaryChanged(e.date, entry.date)
+    } catch (err) {
+      if (!isOffline(err)) throw err
+      later()
+    }
+  },
+  async remove(e: DiaryEntry): Promise<void> {
+    const later = () => wait(list => enqueueDelete(list, e, newKey()))
+    if (isPending(e.id)) return later()
+    try {
+      await trpcClient.food.diary.remove.mutate({ id: e.id })
+      await diaryChanged(e.date)
+    } catch (err) {
+      if (!isOffline(err)) throw err
+      later()
+    }
+  },
+  /** Several entries (Undo after a copy), then their days are read once. */
+  async removeMany(list: DiaryEntry[]): Promise<void> {
+    try {
+      for (const e of list) await trpcClient.food.diary.remove.mutate({ id: e.id })
+    } finally {
+      await diaryChanged(...list.map(e => e.date))
+    }
+  },
+  /** Logs a deleted entry again, as it was. */
+  restore: (e: DiaryEntry): Promise<DiaryEntry> => diary.add(againOf(e), e.name),
+  /** The same entry again, next to it. */
+  async duplicate(e: DiaryEntry): Promise<DiaryEntry> {
+    const { entry } = await trpcClient.food.diary.duplicate.mutate({ id: e.id, key: newKey() })
+    await diaryChanged(e.date)
+    return entry
+  },
+  /** Copies a meal, or a whole day when no meal is given, into `toDate`. */
+  async copy(c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }): Promise<DiaryEntry[]> {
+    const { entries } = await trpcClient.food.diary.copy.mutate({ ...c, key: newKey() })
+    await diaryChanged(c.toDate)
+    return entries
+  },
+  /** Eat again: a food logged before, at the portion logged last time. */
+  async logLast(f: Food, date: string, mealSlot: string): Promise<DiaryEntry | null> {
+    if (!f.last) return null
+    return diary.add(
+      { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' },
+      f.name
+    )
+  },
+  /** Every food of a saved meal, into a meal of a day. */
+  async logMeal(id: string, date: string, mealSlot: string): Promise<DiaryEntry[]> {
+    const { entries } = await trpcClient.food.savedMeals.log.mutate({ id, date, mealSlot, key: newKey() })
+    await diaryChanged(date)
+    return entries
+  },
+  /** Saves a meal's entries as a meal to log again. */
+  async saveMeal(name: string, entries: DiaryEntry[]): Promise<Pick<SavedMeal, 'id'>> {
+    const { meal } = await trpcClient.food.savedMeals.create.mutate({
+      name,
+      entryIds: entries.map(e => e.id),
+      key: newKey()
+    })
+    void queryClient.invalidateQueries(trpc.food.savedMeals.pathFilter())
+    // the entries it was made from now count as that meal
+    await diaryChanged(...entries.map(e => e.date))
+    return meal
+  },
+  /** Deletes a saved meal; it leaves the meal plan with it. */
+  async removeMeal(id: string): Promise<void> {
+    await trpcClient.food.savedMeals.remove.mutate({ id })
+    queryClient.setQueryData(
+      trpc.food.savedMeals.list.queryKey(),
+      r => r && { items: r.items.filter(m => m.id !== id) }
+    )
+    void queryClient.invalidateQueries(trpc.food.me.pathFilter())
+  }
 }

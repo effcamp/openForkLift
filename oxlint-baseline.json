@@ -389,27 +389,19 @@
   "apps/gym/frontend/src/components/FoodAmountSheet.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 2,
-   "react(hooks)": 1,
    "typescript(no-deprecated)": 1,
    "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/components/FoodHome.tsx": {
-   "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 12
   },
   "apps/gym/frontend/src/components/FoodPickerSheet.tsx": {
-   "jsx-a11y(no-autofocus)": 1,
-   "promise(always-return)": 1,
-   "react(set-state-in-effect)": 1,
-   "typescript(consistent-return)": 1
+   "jsx-a11y(no-autofocus)": 1
   },
   "apps/gym/frontend/src/components/FoodPlan.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "promise(always-return)": 2,
    "react(exhaustive-effect-dependencies)": 1,
-   "react(set-state-in-effect)": 1,
-   "typescript(consistent-return)": 1,
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 1
   },
@@ -417,7 +409,6 @@
    "eslint(no-unused-vars)": 1
   },
   "apps/gym/frontend/src/components/FoodSupplements.tsx": {
-   "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/components/FoodTraining.tsx": {
@@ -965,15 +956,6 @@
   "apps/gym/frontend/src/lib/food-amount.ts": {
    "typescript(no-non-null-assertion)": 3
   },
-  "apps/gym/frontend/src/lib/food-api.test.ts": {
-   "typescript(no-non-null-assertion)": 16,
-   "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 3
-  },
-  "apps/gym/frontend/src/lib/food-api.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1
-  },
   "apps/gym/frontend/src/lib/food-barcode.ts": {
    "typescript(no-unnecessary-type-conversion)": 1
   },
@@ -995,13 +977,6 @@
    "typescript(no-non-null-assertion)": 5,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 2
-  },
-  "apps/gym/frontend/src/lib/food-library-api.test.ts": {
-   "typescript(no-non-null-assertion)": 12,
-   "typescript(no-unsafe-return)": 1
-  },
-  "apps/gym/frontend/src/lib/food-library-api.ts": {
-   "typescript(no-unnecessary-type-conversion)": 2
   },
   "apps/gym/frontend/src/lib/food-numbers.test.ts": {
    "typescript(no-non-null-assertion)": 1
@@ -1578,9 +1553,6 @@
    "unicorn(no-useless-fallback-in-spread)": 1,
    "vitest(no-commented-out-tests)": 1
   },
-  "apps/gym/frontend/src/lib/supplement-api.test.ts": {
-   "typescript(no-non-null-assertion)": 5
-  },
   "apps/gym/frontend/src/lib/supplements.test.ts": {
    "typescript(no-non-null-assertion)": 3
   },
@@ -2071,70 +2043,42 @@
   },
   "apps/gym/frontend/src/views/Food.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,
-   "promise(always-return)": 2,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react(set-state-in-effect)": 1,
-   "typescript(consistent-return)": 1,
-   "typescript(no-floating-promises)": 3,
-   "typescript(no-misused-promises)": 16,
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 15,
    "typescript(no-non-null-assertion)": 3
   },
   "apps/gym/frontend/src/views/FoodAdd.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 2,
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 5,
    "react(purity)": 1,
-   "react(set-state-in-effect)": 3,
-   "react-hooks(exhaustive-deps)": 4,
-   "typescript(consistent-return)": 1,
-   "typescript(no-floating-promises)": 5,
-   "typescript(no-misused-promises)": 7
+   "typescript(no-floating-promises)": 4,
+   "typescript(no-misused-promises)": 6
   },
   "apps/gym/frontend/src/views/FoodBarcode.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 2,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 2,
-   "typescript(consistent-return)": 1,
    "typescript(no-deprecated)": 1,
-   "typescript(no-floating-promises)": 3,
+   "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 5
   },
   "apps/gym/frontend/src/views/FoodCheckIn.tsx": {
    "jsx-a11y(control-has-associated-label)": 1,
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 6
   },
   "apps/gym/frontend/src/views/FoodHow.tsx": {
-   "react(exhaustive-effect-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 2
   },
   "apps/gym/frontend/src/views/FoodLibrary.tsx": {
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 4,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 2,
-   "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 7,
    "typescript(no-unnecessary-type-assertion)": 3
   },
   "apps/gym/frontend/src/views/FoodMealPlan.tsx": {
    "eslint(no-unused-vars)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/views/FoodNutrients.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
    "typescript(no-misused-promises)": 3
   },
   "apps/gym/frontend/src/views/FoodSettings.tsx": {
@@ -2142,33 +2086,20 @@
   },
   "apps/gym/frontend/src/views/FoodSetup.tsx": {
    "jsx-a11y(label-has-associated-control)": 2,
-   "react(exhaustive-effect-dependencies)": 1,
    "react(purity)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 3
   },
   "apps/gym/frontend/src/views/FoodShopping.tsx": {
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 2
   },
   "apps/gym/frontend/src/views/FoodSources.tsx": {
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 2,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 2,
    "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-type-assertion)": 2
   },
   "apps/gym/frontend/src/views/FoodTargets.tsx": {
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 6,
    "typescript(no-non-null-assertion)": 4,
    "typescript(no-unnecessary-type-assertion)": 1
@@ -2299,13 +2230,10 @@
   "apps/gym/frontend/src/views/OwnFood.tsx": {
    "eslint(no-unused-vars)": 1,
    "jsx-a11y(no-autofocus)": 1,
-   "promise(always-return)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 6,
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 2
+   "typescript(no-non-null-assertion)": 2,
+   "typescript(no-unnecessary-type-assertion)": 1
   },
   "apps/gym/frontend/src/views/PermissionSteps.test.jsx": {
    "typescript(no-floating-promises)": 3
@@ -2361,12 +2289,10 @@
   },
   "apps/gym/frontend/src/views/RecipeEdit.tsx": {
    "eslint(no-unused-vars)": 1,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 3,
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 2
+   "typescript(no-non-null-assertion)": 2,
+   "typescript(no-unnecessary-type-assertion)": 1
   },
   "apps/gym/frontend/src/views/RoutineEdit.add-top.test.jsx": {
    "typescript(no-floating-promises)": 6
@@ -2556,24 +2482,19 @@
   },
   "apps/gym/frontend/src/views/SupplementEdit.tsx": {
    "jsx-a11y(no-autofocus)": 1,
-   "promise(always-return)": 2,
-   "react(exhaustive-effect-dependencies)": 1,
-   "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 2,
+   "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/views/Supplements.tsx": {
    "jsx-a11y(no-autofocus)": 1,
-   "promise(always-return)": 3,
-   "react(exhaustive-effect-dependencies)": 2,
-   "react(hooks)": 1,
+   "promise(always-return)": 1,
+   "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 2,
    "typescript(consistent-return)": 1,
-   "typescript(no-floating-promises)": 4,
-   "typescript(no-misused-promises)": 10,
+   "typescript(no-floating-promises)": 3,
+   "typescript(no-misused-promises)": 8,
    "typescript(no-non-null-assertion)": 2
   },
   "apps/gym/frontend/src/views/Tools.test.jsx": {

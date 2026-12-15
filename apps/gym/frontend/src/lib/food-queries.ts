@@ -1,0 +1,190 @@
+// What the food screens ask the server, and what a change makes them ask again. Everything food
+// lives on the server (nutrition's tables) and is read with TanStack Query over `trpc.food.*`
+// (lib/query.ts); the writes that wait without a connection, and the units, are in
+// store/useFood.ts. Most screens ask for what they show themselves:
+//
+//   const r = useQuery(trpc.food.recipes.list.queryOptions())
+//
+// Here is what more than one of them needs. A write goes out with `trpcClient.food.*` and then says
+// what it changed (diaryChanged, libraryChanged, ...), so every screen that shows it follows.
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { queryClient, trpc } from './query.ts'
+import { trpcClient, type AppRouterInputs } from './trpc.ts'
+import { keptDay } from './food-days.ts'
+import type { DayTargets, Food, FoodUser, OwnFoodBody, Recipe, RecipeBody } from '../types/food.ts'
+
+const food = trpc.food
+
+/**
+ * For what must be asked when the person does and never again by itself: a lookup that goes online
+ * and counts against a limit, and what fills a form being typed in. Asked each time its screen opens.
+ */
+export const ONCE = {
+  staleTime: Infinity,
+  gcTime: 0,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false
+} as const
+/** A call that may take a while (it goes online): on its own, so that no other call waits for it. */
+export const ALONE = { context: { alone: true } } as const
+
+// Settings, portions and favourites change here and hardly ever elsewhere.
+const SETTLED = 5 * 60_000
+
+// ------------------------------------------------------------------- reading --
+
+// A day starts from the copy on this device. That copy is always asked again (0 is "read long ago"),
+// however new it is: something may have been logged since, and the app restarted.
+/** One day of the diary. */
+export const dayQuery = (date: string) =>
+  food.diary.day.queryOptions({ date }, { initialData: () => keptDay(date)?.day, initialDataUpdatedAt: 0 })
+/** The targets that hold on a day, the ones set, whether it is a training day, and every change. */
+export const targetsQuery = (date: string) =>
+  food.targets.get.queryOptions({ date }, { initialData: () => keptDay(date)?.info, initialDataUpdatedAt: 0 })
+/** The food settings: units, meals, the check-in, the meal plan. */
+export const userQuery = () => food.me.get.queryOptions(undefined, { staleTime: SETTLED, select: r => r.user })
+
+export const useFoodUser = (): FoodUser | null => useQuery(userQuery()).data ?? null
+/** The same outside a screen, before changing one setting of it. */
+export const foodUser = async (): Promise<FoodUser> =>
+  (await queryClient.query(food.me.get.queryOptions(undefined, { staleTime: 'static' }))).user
+
+export const useSavedMeals = (enabled = true) =>
+  useQuery(food.savedMeals.list.queryOptions(undefined, { enabled, select: r => r.items }))
+/** The portions this person named ("my scoop"), for every food. */
+export const useServings = (enabled = true) =>
+  useQuery(food.servings.list.queryOptions(undefined, { enabled, staleTime: SETTLED, select: r => r.items }))
+export const useFavourites = (enabled = true) =>
+  useQuery(food.favourites.list.queryOptions(undefined, { enabled, staleTime: SETTLED, select: r => r.items }))
+
+type Search = Omit<AppRouterInputs['food']['foods']['search'], 'page'>
+/**
+ * The catalogue a page at a time. A search with `remember` files its words, so it is not asked again
+ * by itself; the words before stay on screen while the next ones are looked for.
+ */
+export function useFoodPages(input: Search, opts: { enabled?: boolean } = {}) {
+  const q = useInfiniteQuery({
+    ...opts,
+    queryKey: [...food.foods.search.pathKey(), { input, type: 'pages' }],
+    queryFn: ({ pageParam, signal }) => trpcClient.food.foods.search.query({ ...input, page: pageParam }, { signal }),
+    initialPageParam: 1,
+    getNextPageParam: last => (last.hasMore ? last.page + 1 : null),
+    placeholderData: input.q ? keepPreviousData : undefined,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
+  })
+  // a food that moved between two pages meanwhile is shown once
+  const items = q.data && [...new Map(q.data.pages.flatMap(p => p.items).map(f => [f.id, f])).values()]
+  return { ...q, items }
+}
+
+// ------------------------------------------------------------ what to ask again --
+
+/** Asked again when it is next on screen, not under the person's finger. */
+const later = (...parts: { queryKey?: readonly unknown[] }[]) => {
+  for (const p of parts) void queryClient.invalidateQueries({ ...p, refetchType: 'none' })
+}
+/** What is on screen is asked again now, the rest when it is next shown. */
+const now = (...parts: { queryKey?: readonly unknown[] }[]) =>
+  Promise.all(parts.map(p => queryClient.invalidateQueries(p)))
+
+/** Something was logged, changed or deleted on these days. Resolves once the days shown are up to date. */
+export async function diaryChanged(...dates: string[]): Promise<void> {
+  later(
+    food.foods.recent.pathFilter(),
+    food.foods.frequent.pathFilter(),
+    food.analytics.pathFilter(),
+    food.diary.shopping.pathFilter()
+  )
+  // Totals are the server's to work out (unknown stays unknown): the day is read again, not summed here.
+  await now(
+    ...[...new Set(dates)].flatMap(date => [
+      food.diary.day.queryFilter({ date }),
+      food.diary.companions.queryFilter({ date })
+    ])
+  )
+}
+/** The meals of a day, or the targets' rules: every day reads differently. */
+export const daysChanged = () => now(food.diary.day.pathFilter())
+/** New targets, or a setting they follow. */
+export async function targetsChanged(): Promise<void> {
+  later(food.analytics.pathFilter())
+  await now(food.targets.pathFilter(), food.checkIn.pathFilter())
+}
+/** A food or a recipe of one's own came, went or changed. */
+export function libraryChanged(): void {
+  later(food.favourites.pathFilter())
+  // not the food or recipe open in a form: what is being typed there is the person's
+  void now(
+    food.foods.search.pathFilter(),
+    food.foods.recent.pathFilter(),
+    food.foods.frequent.pathFilter(),
+    food.foods.categories.pathFilter(),
+    food.foods.duplicates.pathFilter(),
+    food.recipes.list.pathFilter()
+  )
+}
+
+// --------------------------------------------------------------------- targets --
+
+/** The app's maps of nutrients say undefined for "not known"; such a key is simply not sent. */
+export const knownOnly = (m: object) => m as Record<string, number>
+/** New targets from a day on (that day's are replaced). Follow it with targetsChanged(). */
+export const setTargets = (effectiveFrom: string, targets: DayTargets) =>
+  trpcClient.food.targets.set.mutate({ effectiveFrom, targets: knownOnly(targets) })
+
+// ----------------------------------------------------------- foods and recipes --
+
+/** Your own foods and recipes: each change tells the lists (also an Undo, after the screen is gone). */
+const changing = async <T>(call: Promise<T>): Promise<T> => {
+  const r = await call
+  libraryChanged()
+  return r
+}
+export const createFood = async (body: OwnFoodBody): Promise<Food> =>
+  (await changing(trpcClient.food.foods.create.mutate(body))).food
+export const updateFood = async (id: string, body: OwnFoodBody): Promise<Food> =>
+  (await changing(trpcClient.food.foods.update.mutate({ ...body, id }))).food
+/** Days it was logged on keep their own copy of its values, as with a recipe. */
+export const deleteFood = (id: string) => changing(trpcClient.food.foods.remove.mutate({ id }))
+/** Marks a food as a copy of another (it leaves search and lists), or clears that with null. */
+export const markDuplicate = (id: string, duplicateOf: string | null) =>
+  changing(trpcClient.food.foods.markDuplicate.mutate({ id, duplicateOf }))
+export const createRecipe = async (body: RecipeBody): Promise<Recipe> =>
+  (await changing(trpcClient.food.recipes.create.mutate(body))).recipe
+export const updateRecipe = async (id: string, body: RecipeBody): Promise<Recipe> =>
+  (await changing(trpcClient.food.recipes.update.mutate({ ...body, id }))).recipe
+export const deleteRecipe = (id: string) => changing(trpcClient.food.recipes.remove.mutate({ id }))
+
+// ------------------------------------------------------- portions and favourites --
+
+/** Names an amount of a food as a portion; the same name again replaces its size. */
+export async function addServing(s: AppRouterInputs['food']['servings']['add']) {
+  const { serving } = await trpcClient.food.servings.add.mutate(s)
+  queryClient.setQueryData(food.servings.list.queryKey(), r => ({
+    items: [...(r?.items ?? []).filter(x => x.id !== serving.id), serving]
+  }))
+  return serving
+}
+export async function removeServing(id: string): Promise<void> {
+  await trpcClient.food.servings.remove.mutate({ id })
+  queryClient.setQueryData(food.servings.list.queryKey(), r => r && { items: r.items.filter(x => x.id !== id) })
+}
+
+/** Marks or unmarks a favourite; the list follows at once and goes back if the server says no. */
+export async function setFavourite(f: Food, on: boolean): Promise<void> {
+  const key = food.favourites.list.queryKey()
+  await queryClient.cancelQueries({ queryKey: key })
+  const before = queryClient.getQueryData(key)
+  queryClient.setQueryData(key, r => {
+    if (!r) return r
+    const others = r.items.filter(x => x.id !== f.id)
+    return { items: on ? [f, ...others] : others }
+  })
+  try {
+    await trpcClient.food.favourites.set.mutate({ foodId: f.id, on })
+  } catch (e) {
+    queryClient.setQueryData(key, before)
+    throw e
+  }
+}

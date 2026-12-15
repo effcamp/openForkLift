@@ -13,6 +13,7 @@ import type { TRPCLink } from '@trpc/client'
 import { observable } from '@trpc/server/observable'
 import type { AppRouter, AppRouterInputs, AppRouterOutputs } from '../../../api/trpc/router.ts'
 import { trpcFetch, type ApiError } from './api.ts'
+import { foodMessage } from './food-error.ts'
 
 export type { AppRouter, AppRouterInputs, AppRouterOutputs }
 
@@ -56,7 +57,11 @@ const apiErrors: TRPCLink<AppRouter, { context: object }> =
     observable(observer =>
       next(op).subscribe({
         next: v => observer.next(v),
-        error: e => observer.error(withApiFields(TRPCClientError.from(e))),
+        error: e => {
+          const err = withApiFields(TRPCClientError.from(e))
+          if (op.path.startsWith('food.')) err.message = foodMessage(err)
+          observer.error(err)
+        },
         complete: () => observer.complete()
       })
     )
