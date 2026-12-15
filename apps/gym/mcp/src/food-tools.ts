@@ -11,12 +11,14 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate } from './tools.ts'
 import { McpError, apiConfig, foodCall, type FoodAnswers } from './api-client.ts'
-import { addDays, daysBetween, today } from '../../frontend/src/lib/time.ts'
+import { addDays, daysBetween, startOfWeek } from '../../frontend/src/lib/time.ts'
+import { foodDay } from '../../frontend/src/lib/food-prefs.ts'
 
 type Day = FoodAnswers['day']
 type Entry = Day['meals'][number]['entries'][number]
 type Food = FoodAnswers['search']['items'][number]
 type Nutrients = Entry['nutrients']
+type HistoryRow = FoodAnswers['history']['days'][number]
 type Flags = Entry['flags']
 
 const WEEKS_AFTER_DAYS = 62
@@ -97,9 +99,13 @@ const foodView = (f: Food) => ({
 /* ---------- dates ---------- */
 
 const fail = (message: string) => new McpError('EINVAL', message)
-/** The days asked for, `days` back to today when left out. */
-function rangeOf(p: { from?: string | undefined; to?: string | undefined }, days: number) {
-  const to = p.to ?? today()
+/** Today in the diary: the profile's zone, and the hour the person's food day starts. */
+const foodToday = async () => foodDay(new Date(), (await call('settings')).dayStartHour)
+/** The days asked for, `days` back to today when left out. It ends today at the latest: what the
+ *  diary holds after that is planned, not eaten. */
+function rangeOf(p: { from?: string | undefined; to?: string | undefined }, days: number, now: string) {
+  const to = p.to && p.to < now ? p.to : now
+  if (p.from && p.from > now) throw fail(`${p.from} is still to come: get_food_day shows what is planned for a day`)
   const from = p.from ?? addDays(to, 1 - days)
   if (from > to) throw fail(`from (${from}) is after to (${to})`)
   if (daysBetween(from, to) > RANGE_MAX_DAYS) throw fail('the range can be two years at most')
@@ -111,7 +117,7 @@ const call = <K extends keyof FoodAnswers>(name: K, input?: Parameters<typeof fo
 const dateArg = (what: string) => isoDate().optional().describe(`${what}, YYYY-MM-DD. Today when left out.`)
 const rangeArgs = (days: number) => ({
   from: isoDate().optional().describe(`The first day, YYYY-MM-DD. ${days} days up to \`to\` when left out.`),
-  to: isoDate().optional().describe('The last day, included, YYYY-MM-DD. Today when left out.')
+  to: isoDate().optional().describe('The last day, included, YYYY-MM-DD. Today when left out or later than today.')
 })
 
 /* ---------- the tools ---------- */
@@ -122,7 +128,7 @@ export const getFoodDay = defineTool({
     "Show one day of the user's food diary: each meal with its entries (what, how much, energy and macros), drinks, supplements taken, the day's totals and the targets that hold on that day. A day in the future holds what the user planned, and today is still in progress. `incomplete` lists totals that are a lower bound, because some foods do not state that value. Entries carry an `entry_id`.",
   schema: { date: dateArg('The day') },
   handler: async ({ date }) => {
-    const now = today()
+    const now = await foodToday()
     const d = await call('day', { date: date ?? now })
     const drinks = d.drinks.entries
     return {
@@ -156,9 +162,41 @@ export const getFoodDay = defineTool({
   }
 })
 
+const incompleteOf = (codes: readonly string[], fields: Record<string, string>) => {
+  const names = Object.keys(fields)
+    .filter(c => codes.includes(c))
+    .map(c => fields[c])
+  return names.length ? { incomplete: names } : {}
+}
+/** A week's logged days on average. A value some days do not have is the average of those that do,
+ *  and one that is a lower bound on some day is one here. */
+export function weeksOf(days: readonly HistoryRow[]) {
+  const weeks = new Map<string, HistoryRow[]>()
+  for (const d of days) {
+    const week = startOfWeek(d.date)
+    weeks.set(week, [...(weeks.get(week) ?? []), d])
+  }
+  return [...weeks].map(([week, list]) => {
+    const average: Nutrients = {}
+    for (const code of Object.keys(DAY_FIELDS)) {
+      const values = list.map(d => d.nutrients[code]).filter(v => v !== undefined)
+      if (values.length) average[code] = values.reduce((a, b) => a + b, 0) / values.length
+    }
+    return {
+      week_of: week,
+      logged_days: list.length,
+      average: named(average, DAY_FIELDS),
+      ...incompleteOf(
+        list.flatMap(d => d.partial),
+        DAY_FIELDS
+      )
+    }
+  })
+}
+
 export const getFoodHistory = defineTool({
   name: 'get_food_history',
-  description: `Show what the user ate over a range of days: each logged day's energy, macros and water next to that day's targets, and an average per week. Use it for questions about trends and consistency, or to set food beside training from list_workouts. Days with nothing logged are only counted: they are unknown, not fasting. Averages are over the logged days. A range longer than ${WEEKS_AFTER_DAYS} days comes as weeks only unless \`by\` is "day".`,
+  description: `Show what the user ate over a range of days: each logged day's energy, macros (counted supplements included) and water next to that day's targets, and an average per week from its Monday, without today, which is still in progress. Use it for questions about trends and consistency, or to set food beside training from list_workouts. Days with nothing logged are only counted: they are unknown, not fasting. Averages are over the logged days, and "incomplete" lists values that are a lower bound. A range longer than ${WEEKS_AFTER_DAYS} days comes as weeks only unless \`by\` is "day".`,
   schema: {
     ...rangeArgs(14),
     by: z
@@ -167,8 +205,8 @@ export const getFoodHistory = defineTool({
       .describe('"day" for a row per logged day, "week" for the weekly averages only.')
   },
   handler: async ({ by, ...range }) => {
-    const { from, to } = rangeOf(range, 14)
-    const now = today()
+    const now = await foodToday()
+    const { from, to } = rangeOf(range, 14, now)
     const h = await call('history', { from, to })
     const logged = h.days.filter(d => d.logged)
     const perDay = by ? by === 'day' : h.days.length <= WEEKS_AFTER_DAYS
@@ -177,27 +215,19 @@ export const getFoodHistory = defineTool({
       to,
       days: h.days.length,
       logged_days: logged.length,
-      // Today counts in its week's average as far as it has got.
-      ...(logged.some(d => d.date === now) ? { includes_today_so_far: true } : {}),
       ...(perDay
         ? {
             by_day: logged.map(d => ({
               date: d.date,
+              ...(d.date === now ? { in_progress: true } : {}),
               ...named(d.nutrients, MACROS),
+              ...incompleteOf(d.partial, MACROS),
               water_ml: d.waterMl,
-              ...(d.incomplete ? { energy_incomplete: true } : {}),
               targets: named(d.targets, MACROS)
             }))
           }
         : {}),
-      by_week: h.weeks
-        .filter(w => w.loggedDays)
-        .map(w => ({
-          week: w.week,
-          logged_days: w.loggedDays,
-          ...(w.incompleteDays ? { days_with_incomplete_energy: w.incompleteDays } : {}),
-          average: named(w.average, DAY_FIELDS)
-        }))
+      by_week: weeksOf(logged.filter(d => d.date !== now))
     }
   }
 })
@@ -208,7 +238,7 @@ export const getNutritionTargets = defineTool({
     "Show the user's daily nutrition targets: the ones that hold on a day (training and rest days can differ), the ones they set, and each change over time. `null` means none are set. Read only: the user changes targets in the app.",
   schema: { date: dateArg('The day to read the targets for') },
   handler: async ({ date }) => {
-    const on = date ?? today()
+    const on = date ?? (await foodToday())
     const r = await call('targets', { date: on })
     return {
       date: on,
@@ -223,10 +253,10 @@ export const getNutritionTargets = defineTool({
 export const getFoodCheckIn = defineTool({
   name: 'get_food_check_in',
   description:
-    "Show the app's weekly nutrition check-in: its estimate of how much energy the user burns a day, how sure it is (`confidence`, 0 to 1), the targets it proposes this week and the check-ins before. The weight trend and the lifts it compares come only when the user lets you see body weight and workouts. Read only: the user accepts or skips the proposal in the app.",
+    "Show the app's weekly nutrition check-in: its estimate of how much energy the user burns a day, how sure it is (`confidence`, 0 to 1), the targets it proposes this week and the check-ins before. The weight goal, pace and trend and the lifts it compares come only when the user lets you see body weight and workouts. Read only: the user accepts or skips the proposal in the app.",
   schema: {},
   handler: async () => {
-    const c = await call('checkIn', { date: today() })
+    const c = await call('checkIn', { date: await foodToday() })
     const macros = (m: Partial<Record<string, number>> | null) => (m ? named(m, MACROS) : null)
     return {
       state: c.paused ? 'paused' : !c.ready ? 'needs more data' : c.due ? 'due' : 'up to date',
@@ -242,7 +272,6 @@ export const getFoodCheckIn = defineTool({
             }
           }
         : {}),
-      pace_kg_per_week: Math.round(c.pace.kgPerWeek * 100) / 100,
       current_targets: macros(c.current),
       proposed_targets: macros(c.proposal),
       ...(c.weight
@@ -250,6 +279,7 @@ export const getFoodCheckIn = defineTool({
             weight: {
               goal_kg: c.weight.goalKg,
               goal_reached: c.weight.goalReached,
+              planned_pace_kg_per_week: Math.round(c.weight.paceKgPerWeek * 100) / 100,
               trend_kg: c.weight.trendKg === null ? null : round(c.weight.trendKg),
               trend_change_kg: c.weight.trendChangeKg === null ? null : Math.round(c.weight.trendChangeKg * 100) / 100,
               weigh_ins: c.weight.weighIns,
@@ -287,10 +317,11 @@ export const getNutrients = defineTool({
     'Show vitamins, minerals and similar nutrients over a range: the average of the logged days (food and supplements) against the reference for the user, and the foods most of it came from. `coverage_pct` is how much of the energy eaten came from foods that state the nutrient: with a low one the average is too low to judge, so say so instead of calling it a deficiency. `not_stated` lists nutrients none of the foods state: nothing is known about those. `at_most` marks a ceiling, not a goal.',
   schema: rangeArgs(14),
   handler: async range => {
-    const { from, to } = rangeOf(range, 14)
+    const { from, to } = rangeOf(range, 14, await foodToday())
     const r = await call('nutrients', { from, to })
-    // No food states it and no supplement has it: the server's 0 is nobody's intake.
-    const unstated = (i: (typeof r.items)[number]) => !i.coverage && !i.avgSupplements
+    // No food states it and no supplement has it: the server's 0 is nobody's intake. Coverage alone
+    // does not tell: it is a share of the energy, so caffeine from black coffee rounds to 0.
+    const unstated = (i: (typeof r.items)[number]) => !i.coverage && !i.avg && !i.sources.length
     return {
       from,
       to,
@@ -324,14 +355,22 @@ export const searchFoods = defineTool({
     query: z.string().trim().min(1).max(120).optional().describe('The words to look for, such as "greek yogurt".'),
     mine: z.boolean().optional().describe('Only foods the user added themselves.'),
     sort: z.enum(['relevance', 'protein']).optional().describe('"protein" for the most protein per kcal first.'),
-    limit: z.number().int().min(1).max(50).optional().describe('How many catalogue foods at most. 10 when left out.')
+    limit: z.number().int().min(1).max(50).optional().describe('How many catalogue foods at most. 10 when left out.'),
+    page: z.number().int().min(1).max(100).optional().describe('The next ones, when `more` was true: 2, 3, ...')
   },
-  handler: async ({ query, mine, sort, limit }) => {
+  handler: async ({ query, mine, sort, limit, page }) => {
     const searching = !!(query || mine || sort)
-    const [library, found] = await Promise.all([
+    const [settings, library, found] = await Promise.all([
+      call('settings'),
       call('library'),
       searching
-        ? call('search', { q: query ?? '', mine: !!mine, sort: sort ?? 'relevance', pageSize: limit ?? 10 })
+        ? call('search', {
+            q: query ?? '',
+            mine: !!mine,
+            sort: sort ?? 'relevance',
+            page: page ?? 1,
+            pageSize: limit ?? 10
+          })
         : null
     ])
     const words = (query ?? '').toLowerCase().split(/\s+/).filter(Boolean)
@@ -355,7 +394,7 @@ export const searchFoods = defineTool({
         ingredients: r.ingredients.map(i => i.name),
         per_serving: total({ nutrients: r.perServing, flags: r.flags }, MACROS)
       })),
-      meals_of_the_day: library.mealSlots.map(s => ({ meal_id: s.id, name: s.name }))
+      meals_of_the_day: settings.mealSlots.map(s => ({ meal_id: s.id, name: s.name }))
     }
   }
 })

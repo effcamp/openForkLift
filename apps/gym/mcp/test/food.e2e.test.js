@@ -1,7 +1,7 @@
 // The food tools against the real api/server.ts: food written the way the app writes it, read back
 // through an MCP client with a scoped token. What a token without `nutrition` gets, and what one
 // with only `nutrition` must not see of the rest.
-import { describe, test, expect, beforeAll, afterAll } from 'vitest'
+import { describe, test, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { tokenFor, withSessions, recordsReady } from '../../api/test/helpers.mjs'
-import { addDays, today } from '../../frontend/src/lib/time.ts'
+import { addDays, instantAt, today } from '../../frontend/src/lib/time.ts'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -42,7 +42,6 @@ async function connect(scopes) {
 const call = async (client, name, args = {}) => {
   const r = await client.callTool({ name, arguments: args })
   const text = r.content[0].text
-  if (process.env.SHOW) console.log(name, JSON.stringify(args), text.length, text)
   return r.isError ? { error: text } : JSON.parse(text)
 }
 
@@ -93,6 +92,14 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     await food('savedMeals.create', { name: 'Usual breakfast', entryIds: [entry.id] })
     await food('recipes.create', { name: 'Skyr bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: skyr.id, amount: 300, unit: 'g' }] })
 
+    const whey = (await food('supplements.create', {
+      brand: null, name: 'Whey', category: 'protein', form: 'powder', servingQuantity: 30, servingUnit: 'g', servingWeightG: 30, barcode: null,
+      ingredients: [{ name: 'Protein', amount: 24, unit: 'g', amountBasis: 'nutrient', nutrientCode: 'protein', compoundId: null }]
+    })).supplement
+    await food('stack.add', { supplementId: whey.id, countsTowardTotals: true, schedule: { times: ['08:00'], days: [], servings: 1 } })
+    await food('intakes.take', { supplementId: whey.id, servings: 1, date: DAY, scheduledTime: '08:00' })
+    await food('servings.add', { foodId: skyr.id, label: 'my bowl', quantity: 250, unit: 'g' })
+
     const { createMcpHandler } = await import('../src/http.ts')
     const handle = createMcpHandler({ apiUrl: base, allowedOrigins: [] })
     mcp = http.createServer((req, res) => { void handle(req, res) })
@@ -124,7 +131,8 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const plate = d.meals.find(m => m.meal_id === 'lunch').entries[0]
     expect(plate.energy_kcal).toBe(700)
     expect(plate).not.toHaveProperty('protein_g')
-    expect(d.totals).toMatchObject({ energy_kcal: 889, protein_g: 33 })
+    expect(d.totals).toMatchObject({ energy_kcal: 889, protein_g: 57 })
+    expect(d.supplements).toEqual([{ name: 'Whey', taken: '1 × 30 g', in_totals: true }])
     expect(d.totals.incomplete).toEqual(expect.arrayContaining(['protein_g', 'carbs_g', 'fat_g']))
     expect(d.totals.incomplete).not.toContain('energy_kcal')
   })
@@ -138,9 +146,15 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
   test('a range: the logged days, and weeks only when it is long', async () => {
     const c = await connect({ nutrition: 'view' })
     const h = await call(c, 'get_food_history')
-    expect(h).toMatchObject({ from: addDays(DAY, -13), to: DAY, days: 14, logged_days: 2, includes_today_so_far: true })
+    expect(h).toMatchObject({ from: addDays(DAY, -13), to: DAY, days: 14, logged_days: 2, by_week: [{ logged_days: 1, average: { energy_kcal: 126 } }] })
     expect(h.by_day.map(d => [d.date, d.energy_kcal])).toEqual([[addDays(DAY, -1), 126], [DAY, 889]])
     expect(h.by_day[0].targets.energy_kcal).toBe(2200)
+    // The counted shake is in the day, as in get_food_day, and the canteen's protein is unknown.
+    expect(h.by_day[1]).toMatchObject({ in_progress: true, protein_g: 57, incomplete: ['protein_g', 'carbs_g', 'fat_g'] })
+    // What is planned for tomorrow is not eaten.
+    const week = await call(c, 'get_food_history', { from: addDays(DAY, -1), to: addDays(DAY, 5) })
+    expect(week).toMatchObject({ to: DAY, logged_days: 2 })
+    expect((await call(c, 'get_food_history', { from: addDays(DAY, 1) })).error).toMatch(/still to come/)
     const long = await call(c, 'get_food_history', { from: addDays(DAY, -364) })
     expect(long.by_day).toBeUndefined()
     expect(long.by_week.length).toBeGreaterThan(0)
@@ -161,7 +175,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(n.not_stated).toContain('vitamin_c')
     expect(n.nutrients.map(i => i.nutrient)).not.toContain('vitamin_c')
     const found = await call(c, 'search_foods', { query: 'skyr' })
-    expect(found.foods.find(f => f.food_id === skyr.id)).toMatchObject({ per: '100 g', energy_kcal: 63, portions: [{ unit: `serving:${skyr.servings[0].id}`, is: 'cup (150 g)' }] })
+    expect(found.foods.find(f => f.food_id === skyr.id)).toMatchObject({ per: '100 g', energy_kcal: 63, portions: [{ unit: `serving:${skyr.servings[0].id}`, is: 'cup (150 g)' }, { unit: expect.stringMatching(/^serving:u-/), is: 'my bowl (250 g)' }] })
     expect(found.recipes).toMatchObject([{ name: 'Skyr bowl', per_serving: { energy_kcal: 94.5 } }])
     expect(found.saved_meals).toEqual([])
     const library = await call(c, 'search_foods')
@@ -171,6 +185,21 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     const m = await call(c, 'match_meal', { text: '200 g test skyr' })
     expect(m.items).toMatchObject([{ food: { food_id: skyr.id }, amount: 200, unit: 'g', portion: '200 g' }])
     expect((await call(c, 'get_food_day', { date: '2026-02-31' })).error).toMatch(/date|YYYY/i)
+  })
+
+  test('a day that starts at 4: at 01:30 it is still the evening before', async () => {
+    await food('me.update', { settings: { dayStartHour: 4 } })
+    try {
+      const c = await connect({ nutrition: 'view' })
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(instantAt(addDays(DAY, 1), '01:30', ZONE))
+      expect(await call(c, 'get_food_day')).toMatchObject({ date: DAY, in_progress: true })
+      vi.setSystemTime(instantAt(addDays(DAY, 1), '04:30', ZONE))
+      expect((await call(c, 'get_food_day')).date).toBe(addDays(DAY, 1))
+    } finally {
+      vi.useRealTimers()
+      await food('me.update', { settings: { dayStartHour: 0 } })
+    }
   })
 
   test('what other categories cover comes only with them', async () => {

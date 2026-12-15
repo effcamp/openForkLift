@@ -253,7 +253,7 @@ void test('a token reads food with the nutrition category only, and never what o
   const day1 = { date: DAY };
   const calls = [
     { proc: 'day', input: day1 }, { proc: 'history', input: range }, { proc: 'targets', input: day1 }, { proc: 'checkIn', input: day1 },
-    { proc: 'nutrients', input: range }, { proc: 'search', input: { q: 'porridge' } }, { proc: 'library' }, { proc: 'match', input: { text: 'porridge' }, post: true }
+    { proc: 'nutrients', input: range }, { proc: 'search', input: { q: 'porridge' } }, { proc: 'library' }, { proc: 'settings' }, { proc: 'match', input: { text: 'porridge' }, post: true }
   ];
   const own = Object.keys(appRouter._def.procedures).filter(n => n.startsWith('tokenFood.')).map(n => n.slice('tokenFood.'.length));
   assert.deepEqual(new Set(calls.map(c => c.proc)), new Set(own), 'every procedure is tried here');
@@ -263,7 +263,7 @@ void test('a token reads food with the nutrition category only, and never what o
   const other = await bearer({ nutrition: 'view' }, h.cookie('u2'));
   for (const { proc, input, post } of calls) {
     const text = JSON.stringify(data(await ask(proc, input, food, post)));
-    assert.doesNotMatch(text, /171|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|"training":\{/, proc);
+    assert.doesNotMatch(text, /171|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|pace|"training":\{/, proc);
     assert.deepEqual(refused(await ask(proc, input, gym, post)), { status: 403, code: 'scope' }, proc);
     assert.equal((await ask(proc, input, other, post)).status, 403, `${proc}: only the owner has food`);
     assert.equal((await ask(proc, input, {}, post)).status, 401, proc);
