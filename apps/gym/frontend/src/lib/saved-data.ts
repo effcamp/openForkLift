@@ -39,6 +39,9 @@ z.config({ jitless: true })
 
 // ------------------------------------------------------------------ the shapes --
 
+type Obj = Record<string, unknown>
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+
 const num = z.optional(z.nullable(z.number()))
 const text = z.optional(z.nullable(z.string()))
 const texts = z.optional(z.nullable(z.array(z.string())))
@@ -46,6 +49,32 @@ const id = z.union([z.string(), z.number()])
 const obj = z.looseObject({})
 const maybeObj = z.optional(z.nullable(obj))
 const map = z.optional(z.nullable(z.record(z.string(), z.unknown())))
+
+/* A history has some 12,000 set rows, nearly all of them nothing but numbers and switches, and Zod
+   looks every field of the schema up in each. So a flat object is first looked over by its own few
+   keys; `schema` is asked only about one that holds a list or an object, or does not pass. */
+function flatFirst<T extends z.ZodMiniObject>(schema: T): T {
+  const shape = schema._zod.def.shape
+  const texts = new Set(Object.keys(shape).filter(k => shape[k] === text))
+  const others = new Set(Object.keys(shape).filter(k => shape[k] !== text))
+  const passes = (o: unknown) => {
+    if (!isObj(o)) return false
+    for (const k in o) {
+      const v = o[k]
+      if (v === null || v === undefined) continue
+      const type = typeof v
+      if (type === 'object' || (type !== 'string' && texts.has(k)) || (type !== 'number' && others.has(k))) return false
+    }
+    return true
+  }
+  const check = z.check<unknown>(ctx => {
+    if (passes(ctx.value)) return
+    const r = z.safeParse(schema, ctx.value)
+    if (!r.success)
+      for (const i of r.error.issues) ctx.issues.push({ ...i, path: [...i.path], input: undefined } as never)
+  })
+  return z.unknown().check(check) as unknown as T
+}
 
 const rowFields = {
   w: num,
@@ -66,7 +95,9 @@ const rowFields = {
   clusters: z.optional(z.nullable(z.array(z.looseObject({ r: num, restSec: num }))))
 }
 const side = z.looseObject(rowFields)
-const row = z.looseObject({ ...rowFields, sides: z.optional(z.nullable(z.looseObject({ L: side, R: side }))) })
+const row = flatFirst(
+  z.looseObject({ ...rowFields, sides: z.optional(z.nullable(z.looseObject({ L: side, R: side }))) })
+)
 
 const cfgFields = {
   sets: num,
@@ -86,7 +117,7 @@ const cfgFields = {
   pyramid: z.optional(z.nullable(z.array(z.union([z.number(), z.string()])))),
   intensifier: maybeObj
 }
-const cfg = z.looseObject(cfgFields)
+const cfg = flatFirst(z.looseObject(cfgFields))
 
 const entry = z.looseObject({
   id,
@@ -207,8 +238,6 @@ const SETTINGS: Record<string, Schema> = {
 
 // ----------------------------------------------------------------- the mending --
 
-type Obj = Record<string, unknown>
-const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
 type Path = readonly PropertyKey[]
 
 /** What one value became: `lost` when something was taken out, and `gone` when nothing is left. */
