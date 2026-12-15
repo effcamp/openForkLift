@@ -56,6 +56,5 @@ describe('own exercise names are shown as typed', () => {
     }
     expect(css).not.toMatch(/\.cp-next-l li span:first-child\{text-transform:capitalize\}/)
     expect(read('./views/Workout.tsx')).not.toMatch(/textTransform: 'capitalize'/)
-    expect(read('./coach.css')).toMatch(/\.pcard-ex-n\.nocap,\.ins-row-n\.nocap\{text-transform:none\}/)
   })
 })

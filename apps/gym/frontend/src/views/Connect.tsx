@@ -8,6 +8,7 @@ import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
 import { ICON, TINT } from './ApiTokens.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, SelectRow, Button } from '../components/ui.tsx'
+import './connect.css'
 
 /* The consent screen of the MCP connector's sign-in (api/oauth.js, docs/MCP_REMOTE.md): Claude,
    ChatGPT or another assistant sent the browser here. It says who is asking and where the answer
