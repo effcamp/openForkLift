@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
-import { tokenFor, withSessions, recordsReady } from '../../api/test/helpers.mjs'
+import { tokenFor, withSessions, recordsReady, rpcQuery } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -142,7 +142,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     await again.close()
 
     // In Settings it is one connection, made by Claude, used.
-    const list = await (await fetch(origin + '/api/tokens', { headers: consent })).json()
+    const { body: list } = await rpcQuery(origin, 'tokens.list', undefined, consent)
     const rows = list.tokens.filter(t => t.connector)
     expect(rows).toHaveLength(1)
     expect(rows[0].connector.assistant).toBe('claude')

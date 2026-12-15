@@ -56,18 +56,35 @@ export function writeState(dir, uid, S) {
   fs.writeFileSync(path.join(dir, 'state-' + uid + '.json'), JSON.stringify(S));
 }
 
-/* Makes the owner's profile `S` on a running server, through POST /api/gym/sync as a device
+/* Calls a tRPC procedure on a running server, a query or a mutation: `{ status, headers, body }`.
+   The body is the procedure's answer, or for a refusal `{ error, code, ...extra }`: the message, the
+   app's own code and the fields that came with it (trpc/init.ts errorFormatter). `headers` sign the
+   caller in. */
+export const rpcQuery = (base, name, input, headers = {}) =>
+  rpc(`${base}/api/trpc/${name}${input === undefined ? '' : '?input=' + encodeURIComponent(JSON.stringify(input))}`, { headers });
+export const rpcMutate = (base, name, input = {}, headers = {}) =>
+  rpc(`${base}/api/trpc/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input) });
+async function rpc(url, init) {
+  const r = await fetch(url, init);
+  const answer = await r.json().catch(() => null);
+  const e = answer?.error;
+  const body = e && typeof e === 'object'
+    ? { error: e.message, ...(e.data?.appCode ? { code: e.data.appCode } : {}), ...e.data?.extra }
+    : answer?.result ? answer.result.data : answer;
+  return { status: r.status, headers: r.headers, body };
+}
+
+/* Makes the owner's profile `S` on a running server, through sync.push as a device
    would: every record of `S` written over the version the server has, and every record `S` no
    longer has deleted. `headers` sign the owner in. The server's own readers (reminders, the nudge
    check, media) see it by the time this returns. */
 export async function putProfile(base, headers, S) {
   const { splitProfile } = await import('../../../../packages/db/src/records.ts');
-  const h = { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', ...headers };
+  const h = { 'Sec-Fetch-Site': 'same-origin', ...headers };
   const have = new Map();
   for (let since = 0; ;) {
-    const r = await fetch(`${base}/api/gym/sync?since=${since}&limit=5000`, { headers: h });
-    if (r.status !== 200) throw new Error(`GET /api/gym/sync: ${r.status} ${await r.text()}`);
-    const page = await r.json();
+    const { status, body: page } = await rpcQuery(base, 'sync.pull', { since, limit: 5000 }, h);
+    if (status !== 200) throw new Error(`sync.pull: ${status} ${JSON.stringify(page)}`);
     for (const x of page.records) have.set(x.kind + ':' + x.id, x);
     since = page.cursor;
     if (!page.more) break;
@@ -82,27 +99,26 @@ export async function putProfile(base, headers, S) {
       .map(x => ({ opId: op(), kind: x.kind, id: x.id, baseVersion: x.version, at, deleted: true })),
   ];
   for (let i = 0; i < changes.length; i += 500) {
-    const r = await fetch(`${base}/api/gym/sync`, { method: 'POST', headers: h, body: JSON.stringify({ changes: changes.slice(i, i + 500) }) });
-    if (r.status !== 200) throw new Error(`POST /api/gym/sync: ${r.status} ${await r.text()}`);
-    const bad = (await r.json()).results.filter(x => x.status !== 'ok');
-    if (bad.length) throw new Error('POST /api/gym/sync: ' + JSON.stringify(bad));
+    const { status, body } = await rpcMutate(base, 'sync.push', { changes: changes.slice(i, i + 500) }, h);
+    if (status !== 200) throw new Error(`sync.push: ${status} ${JSON.stringify(body)}`);
+    const bad = body.results.filter(x => x.status !== 'ok');
+    if (bad.length) throw new Error('sync.push: ' + JSON.stringify(bad));
   }
 }
 
 /* The owner's profile as a running server's records hold it, and the cursor it was read at. */
 export async function readProfile(base, headers) {
   const { joinProfile } = await import('../../../../packages/db/src/records.ts');
-  const r = await fetch(`${base}/api/gym/sync?since=0&limit=5000`, { headers });
-  if (r.status !== 200) throw new Error(`GET /api/gym/sync: ${r.status}`);
-  const page = await r.json();
+  const { status, body: page } = await rpcQuery(base, 'sync.pull', { since: 0, limit: 5000 }, headers);
+  if (status !== 200) throw new Error(`sync.pull: ${status}`);
   return { S: joinProfile(page.records.filter(x => !x.deleted)), cursor: page.cursor };
 }
 
-/* Waits until a server's records are ready (GET /api/gym/sync stops answering 503). */
+/* Waits until a server's records are ready (sync.pull stops answering 503). */
 export async function recordsReady(base, headers) {
   for (let i = 0; i < 200; i++) {
-    const r = await fetch(`${base}/api/gym/sync?since=0&limit=1`, { headers });
-    if (r.status !== 503) return r.status;
+    const { status } = await rpcQuery(base, 'sync.pull', { since: 0, limit: 1 }, headers);
+    if (status !== 503) return status;
     await new Promise(res => setTimeout(res, 50));
   }
   throw new Error('records never came on');
