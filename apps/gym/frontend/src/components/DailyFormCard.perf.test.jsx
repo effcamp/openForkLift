@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// QA 1.4.5: the Daily form card on Stats walked the whole workout history (form-insights.js
+// QA 1.4.5: the Daily form card on Stats walked the whole workout history (form-insights.ts
 // workoutPerformance, ~120 ms over 2,000 workouts) on every visit, also when it only showed the
 // one-time "Check in before workouts?" offer. Stats spent about 180 ms more on the main thread than
 // in 1.4.4 for a long history. Now only the card that shows the comparison computes it, once per
@@ -11,7 +11,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 
 const perfSpy = vi.fn()
-vi.mock('../lib/form-insights.js', async orig => {
+vi.mock('../lib/form-insights.ts', async orig => {
   const real = await orig()
   return { ...real, workoutPerformance: S => { perfSpy(S); return real.workoutPerformance(S) } }
 })

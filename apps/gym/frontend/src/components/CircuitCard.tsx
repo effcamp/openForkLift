@@ -3,7 +3,7 @@
 // the full-screen player (components/CircuitPlayer.tsx). The sets below it stay the usual rows,
 // filled in by the clock as the stations finish, and can be fixed by hand afterwards.
 import { useStore } from '../store/useStore.ts'
-import { useCircuit } from '../store/useCircuit.js'
+import { useCircuit } from '../store/useCircuit.ts'
 import { t } from '../lib/i18n.ts'
 import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
 import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.ts'

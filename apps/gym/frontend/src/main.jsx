@@ -9,4 +9,4 @@ import { hideBoot } from './lib/boot.ts'
 window.addEventListener('error', hideBoot, { once: true })
 
 if (!('Temporal' in globalThis)) await import('temporal-polyfill/global')
-await import('./start.jsx')
+await import('./start.tsx')

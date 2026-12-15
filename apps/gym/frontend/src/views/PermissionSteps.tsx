@@ -1,17 +1,17 @@
 // Phone app, first start: the permission steps between the onboarding choice and the app
-// (lib/onboarding-perms.js decides which are due). One step per screen with a single Continue
+// (lib/onboarding-perms.ts decides which are due). One step per screen with a single Continue
 // that always goes on to the OS dialog (App Review 5.1.1(iv): no way to skip the real ask from
 // our own screen; "Don't allow" there is the user's no), and the app as soon as the list is through. A step with nothing to ask never renders, so a phone
 // that already allowed everything goes straight on without a flash of this screen.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
-import { pendingSteps, markStepSeen } from '../lib/onboarding-perms.js'
+import { pendingSteps, markStepSeen, type PermStep } from '../lib/onboarding-perms.ts'
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
 
 // What each step says. Literal t() calls, so check-source-strings sees them; a new step adds its
-// own entry here and its check/request in onboarding-perms.js.
+// own entry here and its check/request in onboarding-perms.ts.
 interface StepCopy {
   icon: string
   title: string
@@ -19,7 +19,6 @@ interface StepCopy {
   lines: string[]
   foot?: string
 }
-type PermStep = Awaited<ReturnType<typeof pendingSteps>>[number]
 const COPY: Record<string, (() => StepCopy) | undefined> = {
   notifications: () => ({
     icon: 'bell',

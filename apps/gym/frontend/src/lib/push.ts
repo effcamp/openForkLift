@@ -2,7 +2,7 @@
 // server-side per user, same as everything else under /api).
 import { api } from './api.ts'
 
-// start.jsx registers the service worker on https only, so on any other origin there is no
+// start.tsx registers the service worker on https only, so on any other origin there is no
 // worker and `navigator.serviceWorker.ready` never settles — the toggle looked usable and hung.
 const secureOrigin = (): boolean => typeof location === 'undefined' || location.protocol === 'https:'
 export const pushSupported = (): boolean =>

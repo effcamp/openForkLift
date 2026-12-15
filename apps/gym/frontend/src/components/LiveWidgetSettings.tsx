@@ -16,8 +16,9 @@ import { MOBILE } from '../lib/mobile.ts'
 import { platformNow } from '../lib/platform-now.ts'
 import { ACTIONS } from '../lib/live-layout.ts'
 import * as liveActivityJs from '../lib/live-activity.ts'
+import type { LiveStatus } from '../lib/live-activity.ts'
 import { openAppSettings } from '../lib/app-settings.ts'
-import { recordHintsOn as recordHintsOnJs } from '../lib/set-records.ts'
+import { recordHintsOn } from '../lib/set-records.ts'
 import {
   glanceOf,
   glanceView,
@@ -34,23 +35,21 @@ import {
   type KindPicks
 } from '../lib/live-glance.ts'
 import { sampleLive, sampleIds, sampleLabel, sampleBase } from '../lib/live-samples.ts'
-import * as liveNotesJs from '../lib/live-notes.js'
-import { EFFORT as EFFORT_JS, effortOf as effortOfJs } from '../lib/history.ts'
+import {
+  optionNotes,
+  jumpFor,
+  kindButtonNotes,
+  kindRecordNote,
+  rowPlatform,
+  KIND_SAMPLE,
+  type Os
+} from '../lib/live-notes.ts'
+import { EFFORT, effortOf } from '../lib/history.ts'
 import type { State } from '../types/model.ts'
 
-type Os = 'ios' | 'android'
-/** What the phone says about the widget (lib/live-activity.ts liveStatus). */
-interface LiveStatus {
-  native: boolean
-  supported: boolean
-  island: boolean
-  allowed: boolean
-  tooOld: boolean
-}
 type Notes = Record<string, string | null | undefined>
 
-// Typed views, until these libs are TypeScript. lib/live-activity.ts is looked up on each call:
-// tests mock it with only the calls they need.
+// lib/live-activity.ts is looked up on each call: tests mock it with only the calls they need.
 const liveStatus = (): Promise<LiveStatus> => liveActivityJs.liveStatus()
 const tryLive = (live: LiveGlanceData | null, S: State): Promise<boolean> => liveActivityJs.tryLive(live, S)
 const endTryLive = (): Promise<void> => liveActivityJs.endTryLive()
@@ -59,36 +58,12 @@ const setLiveOff = (v: boolean) => {
   liveActivityJs.setLiveOff(v)
 }
 const askLiveNotifications = (): Promise<boolean> => liveActivityJs.askLiveNotifications()
-const recordHintsOn = recordHintsOnJs as (S: State) => boolean
-
-const optionNotes = liveNotesJs.optionNotes as (
-  S: State,
-  G: Glance,
-  o: { os: Os | null; island: boolean; surface: string }
-) => Notes
-const jumpFor = liveNotesJs.jumpFor as (k: string, sample: string) => string | null
-const kindButtonNotes = liveNotesJs.kindButtonNotes as (
-  S: State,
-  G: Glance,
-  kind: string,
-  o: { os: Os | null; island?: boolean; sample?: string }
-) => Notes
-const kindRecordNote = liveNotesJs.kindRecordNote as (
-  S: State,
-  G: Glance,
-  kind: string,
-  o: { os: Os | null; sample: string }
-) => string | null
-const rowPlatform = liveNotesJs.rowPlatform as (os: Os | null, surface: string) => string
-const KIND_SAMPLE = liveNotesJs.KIND_SAMPLE as Record<string, string>
-const EFFORT = EFFORT_JS as Record<string, { hd?: string } | undefined>
-const effortOf = effortOfJs as (S: State) => string
 
 // Settings > Workout > Live widget. Three parts, top to bottom: a status card that says whether
 // the widget works on this phone (and a switch to turn it off here), the real Lock Screen, Dynamic
 // Island or notification for a moment you pick, pinned while you scroll, and switches grouped by
 // the moment they belong to. A switch either changes the preview at once (the preview goes to a
-// moment that shows it) or says in its own subtitle why not (lib/live-notes.js); a row that can do
+// moment that shows it) or says in its own subtitle why not (lib/live-notes.ts); a row that can do
 // nothing on this phone or profile is not there at all. Per exercise type control lives one level
 // down (LiveWidgetCustomise), for the people who want it.
 
@@ -594,7 +569,8 @@ export default function LiveWidgetSettings() {
     })
     jump(k)
   }
-  const effortWord = EFFORT[effortOf(S)]?.hd
+  const effort = effortOf(S)
+  const effortWord = effort === 'none' ? undefined : EFFORT[effort].hd
   const nav = useNavigate()
   const open = (id: string) => nav('/settings/' + id)
   const reset = () => {
@@ -974,7 +950,7 @@ export function detailNote(S: State, G: Glance, kind: string, k: string) {
 }
 
 /**
- * Where each picked button fits, from the real view of the kind's sample (lib/live-notes.js): the
+ * Where each picked button fits, from the real view of the kind's sample (lib/live-notes.ts): the
  * Lock Screen has room for four (Log set included), the Dynamic Island and Android for three, and
  * on iPhone a plain lift's − + pairs sit beside the numbers and take no place. A button that is
  * not drawn for another reason (no later exercise, no effort scale) gets no room note.
@@ -982,7 +958,7 @@ export function detailNote(S: State, G: Glance, kind: string, k: string) {
  */
 export function buttonNotes(
   G: Glance,
-  kind: string,
+  kind: GlanceKind,
   os: Os | null,
   S = {} as State,
   opts: { island?: boolean; sample?: string } = {}

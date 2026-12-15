@@ -30,9 +30,12 @@ applyDisplay()
 // Settings → About → Network log (lib/net-log.ts): from the very first request on.
 if (MOBILE) startNetLog()
 
-const render = () => createRoot(document.getElementById('root')).render(
-  <StrictMode><App /></StrictMode>
-)
+const render = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  )
 render()
 
 // The photos and videos of custom exercises, in every build (the phone and the demo included):
