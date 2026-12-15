@@ -51,7 +51,9 @@ describe('page layout (Home and Stats, #1119)', () => {
     const got = orderedCards(s, 'home').map(c => c.id)
     expect(got[0]).toBe('deload')
     expect(got).toHaveLength(ids('home').length)
-    expect(got.indexOf('bodyweight')).toBe(got.indexOf('checkin') + 1)
+    // Daily form came to Home in #241, after Check in: a stored order puts it there too.
+    expect(got.indexOf('dailyform')).toBe(got.indexOf('checkin') + 1)
+    expect(got.indexOf('bodyweight')).toBe(got.indexOf('dailyform') + 1)
   })
 
   it('ignores ids it does not know', () => {

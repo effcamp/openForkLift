@@ -39,6 +39,7 @@ import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
 import { isOn } from '@forklift/core/modules'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
+import DailyFormCard from '../components/DailyFormCard.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
 import type { Workout } from '@forklift/core/model'
 
@@ -460,6 +461,11 @@ export default function Home() {
                 />
               </div>
             )
+          },
+          // Today's check-in and vitals, compact; the insights stay in Stats (#241).
+          {
+            id: 'dailyform',
+            node: on('health') && <DailyFormCard S={S} compact onOpen={() => void nav('/stats')} />
           },
           {
             id: 'bodyweight',

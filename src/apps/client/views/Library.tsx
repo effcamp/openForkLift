@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { searchWithBrands } from '../lib/brand-search.ts'
 import {
-  EXDB,
   BODYPARTS,
   allExercises,
   byCategories,
